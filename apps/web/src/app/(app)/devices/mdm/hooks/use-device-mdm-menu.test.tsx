@@ -1,7 +1,8 @@
 /**
  * The device menu's MDM group: read only for a Windows device while Windows MDM is on, drawn from `DeviceMdm.actions`,
  * and greyed from the store once a Lock or Wipe answer lands, without asking again. On an open page the state is read
- * again on a timer, so an unlock or a finished wipe shows without a reload.
+ * again on a timer, so an unlock or a finished wipe shows without a reload. Every item needs Manage on Devices, and the
+ * state itself View on Devices (RBAC).
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -43,9 +44,10 @@ vi.mock('react-relay', async importOriginal => {
 type DialogProps = { open: boolean; onClose: () => void };
 type MachineDialogProps = DialogProps & { machineId: string; name: string };
 
-const { gate, polls, dialogs, mounts } = vi.hoisted(() => ({
+const { gate, polls, dialogs, mounts, denied } = vi.hoisted(() => ({
   gate: { current: 'on' as FeatureFlagGate },
   polls: { subscriptionOpen: true, sessionHealthy: true },
+  denied: new Set<string>(),
   dialogs: {} as { lock?: DialogProps; unlock?: MachineDialogProps; wipe?: MachineDialogProps },
   mounts: { unlock: 0 },
 }));
@@ -54,6 +56,10 @@ vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({
   useSubscriptionOpen: () => polls.subscriptionOpen,
 }));
 vi.mock('@/lib/session-poll', () => ({ sessionPollsAllowed: () => polls.sessionHealthy }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+  usePermissionGate: (permission: string) => (denied.has(permission) ? 'denied' : 'allowed'),
+}));
 vi.mock('../components/lock-device-dialog', () => ({
   LockDeviceDialog: (props: DialogProps) => {
     dialogs.lock = props;
@@ -192,6 +198,7 @@ beforeEach(() => {
   gate.current = 'on';
   polls.subscriptionOpen = true;
   polls.sessionHealthy = true;
+  denied.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -213,6 +220,17 @@ describe('useDeviceMdmMenu', () => {
       ['Wipe Device', false],
     ]);
     expect(menu.commandsBlockedReason).toBeNull();
+  });
+
+  it('requires Manage on Devices for Lock Device and Wipe Device', async () => {
+    denied.add('DEVICES_MANAGE');
+    createEnvironment(ENROLLED);
+    await render(device('WINDOWS'));
+
+    expect(menu.items.map(item => [item.label, item.requires])).toEqual([
+      ['Lock Device', { met: false, reason: 'Needs DEVICES_MANAGE' }],
+      ['Wipe Device', { met: false, reason: 'Needs DEVICES_MANAGE' }],
+    ]);
   });
 
   it('puts How to Unlock in Lock’s place on a locked PC, greys Wipe and blocks the commands', async () => {
@@ -638,6 +656,20 @@ describe('the MDM state of an open page', () => {
     await tick();
     expect(requests).toHaveLength(2);
     root = createRoot(container);
+  });
+
+  // A ticket's page keeps the device it has read, so a role that loses View on Devices must stop this read by itself.
+  it('stops asking and lets the state go once the role has no View on Devices', async () => {
+    server = LOCKED;
+    await render(device('WINDOWS'));
+    expect(menu.commandsBlockedReason).toBe("Commands can't reach a locked device.");
+
+    denied.add('DEVICES_VIEW');
+    await render(device('WINDOWS'));
+    await tick();
+
+    expect(requests).toHaveLength(1);
+    expect(menu.source).toBeNull();
   });
 
   it.each<[string, FeatureFlagGate, string]>([

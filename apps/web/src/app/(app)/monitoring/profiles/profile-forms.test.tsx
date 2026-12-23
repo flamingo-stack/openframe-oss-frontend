@@ -9,6 +9,12 @@ import { EditProfileForm } from './profile-edit-form';
 import { ProfileIncidentFields } from './profile-incident-fields';
 import type { Profile } from './profile-record';
 
+// RBAC (CU-17tkuw6b73x): every action's requirement met unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 const spies = vi.hoisted(() => ({
   create: vi.fn(),
   updateProfile: vi.fn(),
@@ -48,11 +54,17 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOri
     actions,
   }: {
     children: ReactNode;
-    actions: { label: string; onClick: () => void; disabled?: boolean }[];
+    actions: { label: string; onClick: () => void; disabled?: boolean; requires?: { met: boolean; reason: string } }[];
   }) => (
     <>
       {actions.map(action => (
-        <button key={action.label} type="button" disabled={action.disabled} onClick={action.onClick}>
+        <button
+          key={action.label}
+          type="button"
+          disabled={action.disabled || action.requires?.met === false}
+          title={action.requires?.met === false ? action.requires.reason : undefined}
+          onClick={action.onClick}
+        >
           {action.label}
         </button>
       ))}
@@ -127,6 +139,7 @@ describe('Windows MDM profile forms', () => {
   let root: ReturnType<typeof createRoot>;
 
   beforeEach(() => {
+    denied.clear();
     vi.clearAllMocks();
     vi.stubGlobal(
       'ResizeObserver',
@@ -269,6 +282,15 @@ describe('Windows MDM profile forms', () => {
     expect(dialog?.textContent).toContain(
       'Windows removes the setting where it can. Some settings keep their last value after enforcement ends.',
     );
+  });
+
+  it('disables Edit Profile and Delete Profile with the reason without Manage on Devices', async () => {
+    denied.add('DEVICES_MANAGE');
+    await act(async () => root.render(<ProfileDetailContent id={testProfile.id} profile={testProfile} />));
+    for (const label of ['Edit Profile', 'Delete Profile']) {
+      expect(button(label).disabled).toBe(true);
+      expect(button(label).title).toBe('Needs DEVICES_MANAGE');
+    }
   });
 
   it('warns about settings on previously assigned devices when no devices are listed', async () => {

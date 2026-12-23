@@ -2,6 +2,7 @@ import { InsightCheckScopeType } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import type { CheckDialog } from '../components/check-dialogs';
 import type { OverrideDevicesTarget, OverrideTableRow } from '../components/overrides-table-row';
+import type { CheckEditAccess } from '../hooks/use-check-edit-access';
 import type { Check, CheckOverride } from './check-transform';
 
 /** Where an exception's devices are: the customer's devices, or the device itself. A tag has nowhere to go yet. */
@@ -15,11 +16,14 @@ function devicesTarget(override: CheckOverride): OverrideDevicesTarget | null {
   return null;
 }
 
-/** The exceptions table's rows: each exception with where its devices are and, for an admin, its edit and delete. */
+/**
+ * The exceptions table's rows: each exception with where its devices are and, where its edit and delete are shown
+ * (`access`), those: disabled with the reason without Manage on Monitoring, and with none until that is known.
+ */
 export function overrideRows(
   check: Check,
   overrides: readonly CheckOverride[],
-  editable: boolean,
+  access: CheckEditAccess,
   openDialog: (dialog: CheckDialog) => void,
 ): OverrideTableRow[] {
   return overrides.map(override => ({
@@ -27,9 +31,10 @@ export function overrideRows(
     check,
     override,
     devices: devicesTarget(override),
-    actions: editable
+    actions: access.shown
       ? {
-          busy: false,
+          busy: access.pending,
+          requires: access.requires,
           edit: () => openDialog({ kind: 'override', editing: override }),
           delete: () => openDialog({ kind: 'delete-override', override }),
         }

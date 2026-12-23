@@ -15,6 +15,10 @@ import { routes } from '@/lib/routes';
 
 const device = vi.hoisted(() => ({
   state: { deviceDetails: null as unknown, isLoading: false, error: null as string | null },
+  /** In a loading scope: not known yet whether this person may open the page (`RemoteToolsGate`). */
+  waiting: false,
+  /** The agent the file manager was told to connect to, per render. */
+  agents: [] as string[],
 }));
 
 type Back = { label?: string; onClick: () => void } | undefined;
@@ -31,7 +35,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({
   LoadError: () => null,
   LoadingWhen: ({ children }: { children?: ReactNode }) => <>{children}</>,
   PageLayout: PageLayoutMock,
-  useLoadingScope: () => false,
+  useLoadingScope: () => device.waiting,
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui/file-manager', () => ({ FileManager: () => null }));
 vi.mock('@flamingo-stack/openframe-frontend-core/chat-protocol', () => ({
@@ -47,18 +51,21 @@ vi.mock('@/app/(app)/devices/utils/device-action-utils', () => ({
     connections?.find(connection => connection.toolType === type),
 }));
 vi.mock('@/app/(app)/devices/hooks/use-mesh-file-manager', () => ({
-  useMeshFileManager: () => ({
-    files: [],
-    currentPath: '',
-    selectedFiles: [],
-    connectionState: 'connecting',
-    loading: false,
-    isSearching: false,
-    isSearchActive: () => false,
-    uploadProgress: null,
-    downloadProgress: null,
-    clipboard: null,
-  }),
+  useMeshFileManager: ({ meshcentralAgentId }: { meshcentralAgentId: string }) => {
+    device.agents.push(meshcentralAgentId);
+    return {
+      files: [],
+      currentPath: '',
+      selectedFiles: [],
+      connectionState: 'connecting',
+      loading: false,
+      isSearching: false,
+      isSearchActive: () => false,
+      uploadProgress: null,
+      downloadProgress: null,
+      clipboard: null,
+    };
+  },
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
@@ -82,6 +89,8 @@ let root: Root;
 
 beforeEach(() => {
   device.state = { deviceDetails: null, isLoading: false, error: null };
+  device.waiting = false;
+  device.agents = [];
   historyOf('/customers/details/?id=org-1', '/devices/details/?id=machine-1', routes.devices.fileManager('machine-1'));
   container = document.createElement('div');
   document.body.append(container);
@@ -142,5 +151,19 @@ describe('FileManagerPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
     device.state.error = 'Device not found';
     render();
     expect(readCrumbs(container)).toEqual({ title: 'File Manager', titleLoading: false, parents: [] });
+  });
+});
+
+describe('FileManagerPage before it is known who may open it (RBAC, CU-17tkuw6b73x)', () => {
+  it('connects to no agent in a loading scope, the device already read, and connects after it', () => {
+    device.state.deviceDetails = { nickname: null, hostname: 'flamingo-mac', ...CUSTOMER, toolConnections: [LIVE] };
+    device.waiting = true;
+    render();
+    expect(device.agents.length).toBeGreaterThan(0);
+    expect(new Set(device.agents)).toEqual(new Set(['']));
+
+    device.waiting = false;
+    render();
+    expect(device.agents.at(-1)).toBe('node//agent-1');
   });
 });

@@ -67,6 +67,10 @@ path constant. Each builder writes only params its page already reads from the U
 → `/dashboard`, `/approvals` → `/notifications`. On a SaaS tenant `/mingo` is a new chat and
 where a session starts (`getLandingPath`), `/dashboard` redirects to `/mingo` (in `proxy.ts`
 and in the page), and `/onboarding` forwards to `/mingo`. App mode is synchronous, so nothing waits.
+The Settings card's `/settings/ai-settings` is an OSS tenant's page: on a SaaS tenant each `?tab=` has a page of its
+own (Mingo › Customization, Mingo › Settings, Settings › Device Guardrails), the old address redirects to it with
+`?edit=true` kept (`aiSettingsRedirect` in `ai-settings-new-place.ts`, run by the page itself, never by `proxy.ts`:
+OFFE-017), and a link to a tab is built with `aiSettingsHref`, which picks the place by mode.
 A SaaS `/onboarding` (where the saas-gateway lands a login whose user has not finished the tour) is Mingo's home
 and a landing route for the shell (`isSaasOnboardingRoute` in `app-shell-chrome.ts`), so it draws Start Work on the
 way and a session that owes its setup goes straight to `/setup`.

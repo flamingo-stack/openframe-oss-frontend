@@ -22,6 +22,7 @@ import { type MdmDiskEncryptionCard, useDiskEncryptionCard } from '../../mdm/hoo
 import type { MdmMenuSource } from '../../mdm/utils/mdm-presentation';
 import type { Device } from '../../types/device.types';
 import { getUnsupportedTool } from '../../utils/tool-connection-status';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -314,6 +315,9 @@ export function SecurityTab({ device, mdm = null }: SecurityTabProps) {
     : LOADING_SECTIONS;
 
   if (!loading && sections.length === 0) {
+    if (device?.sources?.fleet === 'skipped-no-access') {
+      return <TabAdminOnlyEmptyState icon={<ShieldIcon />} />;
+    }
     if (device?.sources?.fleet === 'skipped-unsupported') {
       return <TabUnsupportedEmptyState icon={<ShieldIcon />} />;
     }

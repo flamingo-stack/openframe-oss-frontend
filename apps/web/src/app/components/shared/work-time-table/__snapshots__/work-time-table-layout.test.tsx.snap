@@ -1790,7 +1790,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
             >
               <span
                 aria-hidden="true"
-                class="inline-flex shrink-0"
+                class="contents"
                 inert=""
               >
                 <button

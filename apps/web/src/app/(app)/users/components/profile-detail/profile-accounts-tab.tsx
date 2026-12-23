@@ -3,7 +3,12 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { providerMark } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { Link01BreakIcon, Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  Button,
+  Tag,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type {
@@ -14,8 +19,10 @@ import type {
   profileAccountsTabConnectionsQuery as ConnectionsQueryType,
   profileAccountsTabConnectionsQuery$data,
 } from '@/__generated__/profileAccountsTabConnectionsQuery.graphql';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { EmptyState, useRetryKey } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { formatDate } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
 import { routes } from '@/lib/routes';
@@ -138,11 +145,14 @@ function LinkedAccountCard({
   account,
   onUnlink,
   unlinking,
+  requires,
 }: {
   account: LinkedAccount;
   /** Absent where Unlink is not offered (`canUnlink`). */
   onUnlink?: (target: UnlinkTarget) => void;
   unlinking: boolean;
+  /** What Unlink needs (Manage on Cloud tenants, RBAC): unmet, it is drawn disabled with the reason. */
+  requires: ActionRequirement;
 }) {
   const state = linkStateTag(account.state);
   const linkedAt = parseInstant(account.linkedAt);
@@ -152,17 +162,23 @@ function LinkedAccountCard({
       tag={<Tag label={state.label} variant={state.variant} />}
       action={
         onUnlink && (
-          <Button
-            variant="outline"
-            size="small"
-            leftIcon={<Link01BreakIcon className="text-ods-text-secondary" />}
-            disabled={unlinking}
-            onClick={() =>
-              onUnlink({ linkedAccountId: account.id, system: account.system, signInName: account.signInName ?? null })
-            }
-          >
-            {UNLINK_LABEL}
-          </Button>
+          <RequirementTooltip requires={requires}>
+            <Button
+              variant="outline"
+              size="small"
+              leftIcon={<Link01BreakIcon className="text-ods-text-secondary" />}
+              disabled={unlinking || isUnmet(requires)}
+              onClick={() =>
+                onUnlink({
+                  linkedAccountId: account.id,
+                  system: account.system,
+                  signInName: account.signInName ?? null,
+                })
+              }
+            >
+              {UNLINK_LABEL}
+            </Button>
+          </RequirementTooltip>
         )
       }
     >
@@ -195,11 +211,14 @@ function NotLinkedCard({
   provider,
   name,
   onLink,
+  requires,
 }: {
   provider: string;
   name: string;
   /** Null for a profile marked Not a person, which is never joined. */
   onLink: (() => void) | null;
+  /** What Link needs (Manage on Cloud tenants, RBAC): unmet, it is drawn disabled with the reason. */
+  requires: ActionRequirement;
 }) {
   return (
     <AccountCard
@@ -211,9 +230,16 @@ function NotLinkedCard({
       </DetailCell>
       {onLink && (
         <DetailCell className="col-span-2 justify-end content-lg:col-span-1">
-          <Button variant="outline" onClick={onLink} aria-label={`Link an account of ${name}`}>
-            Link
-          </Button>
+          <RequirementTooltip requires={requires}>
+            <Button
+              variant="outline"
+              onClick={onLink}
+              disabled={isUnmet(requires)}
+              aria-label={`Link an account of ${name}`}
+            >
+              Link
+            </Button>
+          </RequirementTooltip>
         </DetailCell>
       )}
     </AccountCard>
@@ -280,6 +306,8 @@ function AccountCards({
   const router = useRouter();
   const onLink = profile.notAPerson ? null : () => router.push(routes.users.link(profile.id));
   const { requestUnlink, unlinking, confirmation } = useUnlinkAccount({ id: profile.id, name: profile.displayName });
+  // Unlink and Link (the join wizard) write the person (Manage on Cloud tenants, RBAC).
+  const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
 
   // F138: the person's customers have no directory connected, and nothing is linked.
   if (connections && connections.length === 0 && profile.linkedAccounts.length === 0) {
@@ -295,10 +323,17 @@ function AccountCards({
           account={account}
           onUnlink={canUnlink(profile.notAPerson, account.state) ? requestUnlink : undefined}
           unlinking={unlinking}
+          requires={manage}
         />
       ))}
       {notLinked.map(connection => (
-        <NotLinkedCard key={connection.id} provider={connection.provider} name={connection.name} onLink={onLink} />
+        <NotLinkedCard
+          key={connection.id}
+          provider={connection.provider}
+          name={connection.name}
+          onLink={onLink}
+          requires={manage}
+        />
       ))}
       {confirmation}
     </div>

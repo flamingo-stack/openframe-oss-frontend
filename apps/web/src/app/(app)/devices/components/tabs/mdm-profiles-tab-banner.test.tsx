@@ -44,7 +44,10 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 
-const { gate } = vi.hoisted(() => ({ gate: { current: 'on' as FeatureFlagGate } }));
+const { gate, denied } = vi.hoisted(() => ({ gate: { current: 'on' as FeatureFlagGate }, denied: new Set<string>() }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 vi.mock('../../mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -229,6 +232,7 @@ function type(input: HTMLInputElement, value: string) {
 beforeEach(() => {
   stubLayoutApis();
   gate.current = 'on';
+  denied.clear();
   requests = [];
   mutations = [];
   container = document.createElement('div');
@@ -422,6 +426,18 @@ it('offers Delete Device on a wiped PC', async () => {
 
   act(() => button('Delete Device').click());
   expect(document.querySelector('[role="alertdialog"][aria-label="Delete Device"]')).not.toBeNull();
+});
+
+it('disables the banner actions with the reason for a role without Manage on Devices', async () => {
+  denied.add('DEVICES_MANAGE');
+  await renderTab({
+    tab: { status: 'WIPED' },
+    banner: { status: 'WIPED', actions: actions(), wipe: wipeOf({ state: 'WIPED', wipedAt: lockedAt }) },
+  });
+
+  expect(button('Delete Device').disabled).toBe(true);
+  act(() => button('Delete Device').click());
+  expect(document.querySelector('[role="alertdialog"]')).toBeNull();
 });
 
 it('draws a failed enrollment as an empty state with the reason Windows gave', async () => {

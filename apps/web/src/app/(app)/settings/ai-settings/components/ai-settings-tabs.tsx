@@ -9,6 +9,7 @@ import {
 import { type TabItem, TabNavigation } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { type ReactNode, useMemo } from 'react';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
+import { useFeatureWithView } from '@/app/hooks/use-permission-gate';
 import { drawsNewForm } from '@/lib/feature-flags';
 
 export const AI_SETTINGS_TAB_IDS = ['mingo', 'customer', 'guardrails', 'device-guardrails'] as const;
@@ -40,16 +41,17 @@ export const MINGO_CUSTOMIZATION_TABS: TabItem[] = [
 
 interface VisibleAiSettingsTabs {
   tabs: TabItem[];
-  /** `remote-access-approval`, the one flag that shapes the set, has not answered: the set is drawn, nothing reads yet. */
+  /** What shapes the set (`remote-access-approval`, the person's access) has not answered: the set is drawn, nothing reads yet. */
   loading: boolean;
 }
 
 /**
  * Tabs visible for the current feature-flag state (server-driven). Before the flag answers it is the set the loaded page
- * keeps (`drawsNewForm`): all of them on SaaS, the set without Device Guardrails on a self-hosted tenant.
+ * keeps (`drawsNewForm`): all of them on SaaS, the set without Device Guardrails on a self-hosted tenant. Device
+ * Guardrails is the remote access policy, so it also needs View on Remote sessions.
  */
 export function useVisibleAiSettingsTabs(): VisibleAiSettingsTabs {
-  const remoteAccessApproval = useRemoteAccessApprovalGate();
+  const remoteAccessApproval = useFeatureWithView(useRemoteAccessApprovalGate(), 'REMOTE_SESSIONS_VIEW');
   // Remote access policy ships dark with the approval flow flag.
   const withDeviceGuardrails = drawsNewForm(remoteAccessApproval);
 

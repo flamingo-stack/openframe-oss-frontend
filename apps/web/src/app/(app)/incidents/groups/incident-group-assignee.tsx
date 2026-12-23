@@ -5,8 +5,10 @@ import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { graphql, useMutation } from 'react-relay';
 import type { incidentGroupAssigneeAssignMutation as AssignMutation } from '@/__generated__/incidentGroupAssigneeAssignMutation.graphql';
 import type { incidentGroupAssigneeUnassignMutation as UnassignMutation } from '@/__generated__/incidentGroupAssigneeUnassignMutation.graphql';
+import { RequirementFieldset } from '@/app/components/access/requirement-fieldset';
 import { noop } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
 import { useAssigneeOptions } from '../../tickets/hooks/use-assignee-options';
@@ -48,6 +50,8 @@ export function IncidentGroupAssignee({ incident, onAssignmentChanged }: Inciden
   const loading = useLoadingScope() || !incident;
   const { toast } = useToast();
   const { options, isLoading, onSearchChange } = useAssigneeOptions();
+  // RBAC: assigning needs Manage on Incidents; the lib's picker takes no `disabled`, so a disabled fieldset draws it so.
+  const requires = usePermissionRequirement('INCIDENTS_MANAGE');
   const [commitAssign, isAssigning] = useMutation<AssignMutation>(assignMutation);
   const [commitUnassign, isUnassigning] = useMutation<UnassignMutation>(unassignMutation);
 
@@ -87,22 +91,24 @@ export function IncidentGroupAssignee({ incident, onAssignmentChanged }: Inciden
     <div className="flex min-w-0 flex-1 items-center gap-[var(--spacing-system-xs)]">
       {/* In a table row only the picker is its own control; the name beside it opens the row like the rest of it. */}
       <div data-no-row-click className="shrink-0">
-        <AssigneeDropdown
-          variant="compact"
-          currentAssignee={
-            loading
-              ? UNREAD_ASSIGNEE
-              : assignee
-                ? { id: assignee.id, name: assignee.name, avatarSrc: assignee.avatarUrl, deleted: assignee.deleted }
-                : undefined
-          }
-          options={options}
-          isLoading={isLoading}
-          onSearchChange={onSearchChange}
-          isPending={isAssigning || isUnassigning}
-          onAssign={handleAssign}
-          onTriggerClick={loading ? noop : undefined}
-        />
+        <RequirementFieldset requires={requires}>
+          <AssigneeDropdown
+            variant="compact"
+            currentAssignee={
+              loading
+                ? UNREAD_ASSIGNEE
+                : assignee
+                  ? { id: assignee.id, name: assignee.name, avatarSrc: assignee.avatarUrl, deleted: assignee.deleted }
+                  : undefined
+            }
+            options={options}
+            isLoading={isLoading}
+            onSearchChange={onSearchChange}
+            isPending={isAssigning || isUnassigning}
+            onAssign={handleAssign}
+            onTriggerClick={loading ? noop : undefined}
+          />
+        </RequirementFieldset>
       </div>
       <InfoCell
         loading={loading}

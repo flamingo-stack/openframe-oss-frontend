@@ -19,6 +19,7 @@ import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/sh
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { MdmProfileStatus } from '@/generated/schema-enums';
@@ -99,6 +100,7 @@ interface ProfilesPageProps {
 /** The Configuration Profiles tab: search, the Customers and Status filters, and the profiles one page at a time. */
 export function ProfilesTable() {
   const router = useRouter();
+  const requires = usePermissionRequirement('DEVICES_MANAGE');
   // The Monitoring page owns `search` across its tabs (a tab switch clears it), so the box writes it to the URL. A
   // search or a filter drops the tab's cursor in the same write.
   const { params, setParams } = useApiParams(
@@ -132,7 +134,9 @@ export function ProfilesTable() {
   return (
     <PageLayout
       title="Configuration Profiles"
-      actions={[{ label: 'Add Profile', variant: 'accent', onClick: () => router.push(routes.monitoring.profileNew) }]}
+      actions={[
+        { label: 'Add Profile', variant: 'accent', requires, onClick: () => router.push(routes.monitoring.profileNew) },
+      ]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       <div className="flex flex-col gap-[var(--spacing-system-s)] content-md:flex-row content-md:items-center">
@@ -146,7 +150,7 @@ export function ProfilesTable() {
             startAdornment={<SearchIcon />}
           />
         </div>
-        <ProfileDefaultsDialog />
+        <ProfileDefaultsDialog requires={requires} />
       </div>
       <ContentErrorBoundary
         message="Couldn't load configuration profiles."

@@ -9,10 +9,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { InColumn } from '@/app/components/shared/column-crumbs.fixtures';
+import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { MdmStatus } from '@/generated/schema-enums';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 
-const { TICKET, gate, pc, seen } = vi.hoisted(() => ({
+const { TICKET, gate, pc, seen, person } = vi.hoisted(() => ({
   TICKET: {
     id: 'ticket-1',
     title: 'Printer is offline',
@@ -24,6 +25,7 @@ const { TICKET, gate, pc, seen } = vi.hoisted(() => ({
   gate: { current: 'on' as FeatureFlagGate },
   pc: { osType: 'WINDOWS', mdmStatus: null as string | null },
   seen: { commandsBlockedReason: undefined as string | null | undefined },
+  person: { me: null } as TestPerson,
 }));
 
 function Nothing() {
@@ -40,6 +42,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('id=ticket-1'),
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person),
+);
 // Tests run without the Relay compiler's transform: a `graphql` tag the page's modules hold is an object here, and the
 // page's one Relay hook (start a timer) is idle.
 vi.mock('react-relay', () => ({ graphql: () => ({}), useMutation: () => [() => {}, false] }));
@@ -153,6 +158,7 @@ beforeEach(() => {
   );
   gate.current = 'on';
   pc.osType = 'WINDOWS';
+  person.me = everythingBut();
   seen.commandsBlockedReason = undefined;
   container = document.createElement('div');
   document.body.append(container);
@@ -212,6 +218,12 @@ it.each<[string, FeatureFlagGate, string]>([
 ])('reads no MDM state and blocks nothing while %s', (_case, flag, osType) => {
   gate.current = flag;
   pc.osType = osType;
+  render(MdmStatus.LOCKED);
+  expect(seen.commandsBlockedReason).toBeNull();
+});
+
+it('reads no MDM state for a role that sees tickets but not devices', () => {
+  person.me = everythingBut('DEVICES_VIEW', 'DEVICES_MANAGE');
   render(MdmStatus.LOCKED);
   expect(seen.commandsBlockedReason).toBeNull();
 });

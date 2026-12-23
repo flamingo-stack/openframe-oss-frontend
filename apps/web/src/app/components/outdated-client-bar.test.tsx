@@ -1,7 +1,7 @@
 /**
  * The outdated-client bar (CU-17tkuw66v9b): the count is the server's `"true"` option of the outdated-client facet
  * under the default Devices statuses that can show the outdated mark (CU-17tkuw6ax0v), 0 while it is not asked (locked,
- * signed out, subscription unanswered, the device statuses not ready yet), before it answers and when it fails; Manage
+ * signed out, subscription unanswered, the device statuses not ready yet, no View on Devices), before it answers and when it fails; Manage
  * Devices opens the Devices list with outdated clients first.
  */
 import { act, useEffect } from 'react';
@@ -12,6 +12,7 @@ import type { isManagedStatusSupported as IsManagedStatusSupported } from '@/lib
 const state = vi.hoisted(() => ({
   open: true,
   statusesReady: true,
+  devicesView: 'allowed',
   pathname: '/dashboard/',
   deviceFilters: undefined as undefined | { clientOutdated: { value: string; count: number }[] },
   asked: [] as { variables: unknown; enabled: boolean }[],
@@ -35,6 +36,9 @@ vi.mock('@/app/hooks/use-non-suspending-query', () => ({
   },
 }));
 vi.mock('./subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => state.open }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionGate: (permission: string) => (permission === 'DEVICES_VIEW' ? state.devicesView : 'allowed'),
+}));
 // The readiness rule (the MANAGED answer) is the gate's, tested there; the bar only waits on it, and reads the
 // answer itself as the tab holds it.
 vi.mock('./device-status-support-gate', async () => {
@@ -72,6 +76,7 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   state.open = true;
   state.statusesReady = true;
+  state.devicesView = 'allowed';
   setManagedStatusSupported(true);
   state.pathname = '/dashboard/';
   state.deviceFilters = undefined;
@@ -107,6 +112,15 @@ describe('useOutdatedClientCount', () => {
       },
       enabled: true,
     });
+  });
+
+  it.each(['denied', 'loading'])('asks nothing while View on Devices is %s, in the Devices section either', view => {
+    state.devicesView = view;
+    state.pathname = '/devices/';
+    state.deviceFilters = { clientOutdated: [{ value: 'true', count: 3 }] };
+    expect(count()).toBe(0);
+    expect(state.asked.every(({ enabled }) => !enabled)).toBe(true);
+    expect(state.refetched).toBe(0);
   });
 
   it('builds its base once the device statuses are ready, so a backend with MANAGED is asked for it', () => {

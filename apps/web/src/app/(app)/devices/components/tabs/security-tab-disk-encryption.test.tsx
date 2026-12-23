@@ -2,7 +2,8 @@
  * The Security tab's encryption section on a Windows PC while Windows MDM is on: the MDM Disk Encryption card replaces
  * the device's own encryption row (never both), and its Show reveals the recovery key in its dialog. Off Windows, with
  * the flag off, or for a PC MDM does not manage, the row stays and nothing is asked. The page's own read of the MDM
- * state (`useDeviceMdmMenuQuery`) moves the same record under the card.
+ * state (`useDeviceMdmMenuQuery`) moves the same record under the card. Show needs Manage on Devices (RBAC): without
+ * it, it is disabled with the reason.
  */
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -38,7 +39,14 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 
-const { gate, toast } = vi.hoisted(() => ({ gate: { current: 'on' as FeatureFlagGate }, toast: vi.fn() }));
+const { gate, toast, denied } = vi.hoisted(() => ({
+  gate: { current: 'on' as FeatureFlagGate },
+  toast: vi.fn(),
+  denied: new Set<string>(),
+}));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 vi.mock('../../mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
 vi.mock('@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate', () => ({
   useWindowsMdmProfilesGate: () => 'on',
@@ -179,6 +187,7 @@ const showButton = () =>
 
 beforeEach(() => {
   gate.current = 'on';
+  denied.clear();
   toast.mockReset();
   globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
   container = document.createElement('div');
@@ -265,6 +274,17 @@ describe('SecurityTab disk encryption on a Windows PC in MDM', () => {
       'recoveryKeyDialogRevealMutation',
       'useDiskEncryptionCardQuery',
     ]);
+  });
+
+  it('disables Show with the reason for a role without Manage on Devices', async () => {
+    denied.add('DEVICES_MANAGE');
+    createEnvironment(machine(encryption()));
+    await render(device('WINDOWS'));
+
+    expect(showButton().disabled).toBe(true);
+    await act(async () => showButton().click());
+    expect(requests.map(request => request.name)).toEqual(['useDiskEncryptionCardQuery']);
+    expect(showButton().closest('span[tabindex="0"]')).not.toBeNull();
   });
 
   it('reads the card again on every visit, drawing the last answer until the new one lands', async () => {

@@ -2,7 +2,8 @@
  * The customer page's tabs while the flags are read. A tab that is on in every SaaS environment (Users, Groups, Device
  * Guardrails) keeps its place; one that is not (Memory, Incident Settings) is kept only for a link to it, so the strip
  * never draws a tab that then goes. The open tab sits in a loading scope, where it reads nothing, until its flags
- * (the tab's own and the tables') are answered.
+ * (the tab's own and the tables') are answered. A tab over another area's data (RBAC, CU-17tkuw6b73x) is there only for
+ * a person with that area's View.
  */
 
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -10,12 +11,19 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
+import type { Permission } from '@/lib/access';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 const url = vi.hoisted(() => ({ search: '' }));
 
+// The real permission gates (RBAC, CU-17tkuw6b73x) over a person whose `/me` the test sets.
+const person = vi.hoisted((): TestPerson => ({ me: null }));
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person),
+);
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
   usePathname: () => '/customers/details',
@@ -55,6 +63,7 @@ const ALL_TABS = getCustomerTabs({
   showDeviceGuardrails: true,
   showMemory: true,
   showIncidentSettings: true,
+  access: () => 'allowed',
 });
 
 let container: HTMLDivElement;
@@ -64,6 +73,7 @@ beforeEach(() => {
   stubLayoutApis();
   window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: 'saas-tenant' };
   useFeatureFlagsStore.getState().reset();
+  person.me = everythingBut();
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -137,5 +147,65 @@ describe("a customer's tabs while the flags are read", () => {
     answer(...EVERY_SAAS_ENVIRONMENT);
     expect(openTab()).toBe('devices');
     expect(strip()).not.toContain(ALL_TABS.find(({ id }) => id === tab)?.label);
+  });
+});
+
+describe("a customer's tabs by permission", () => {
+  const EVERY_FLAG = [
+    'roles',
+    ...EVERY_SAAS_ENVIRONMENT,
+    'ai-mingo-conversation-memory-management',
+    'insights',
+    INCIDENT_GROUPS_FLAG,
+  ];
+  const openAs = (me: TestPerson['me'], tab?: string) => {
+    person.me = me;
+    answer(...EVERY_FLAG);
+    open(tab);
+  };
+
+  it.each<[Permission, string[]]>([
+    ['DEVICES_VIEW', ['Devices']],
+    ['CLOUD_TENANTS_VIEW', ['Groups']],
+    ['TICKETS_VIEW', ['Tickets']],
+    ['TIME_ENTRIES_VIEW', ['Worktime']],
+    ['SETTINGS_VIEW', ['Customer AI Configuration', 'Customer AI Guardrails']],
+    ['REMOTE_SESSIONS_VIEW', ['Customer Device Guardrails']],
+    ['MINGO_VIEW', ['Memory']],
+    ['INCIDENTS_VIEW', ['Incident Settings']],
+    ['KNOWLEDGE_BASE_VIEW', ['Assigned Articles']],
+    ['AUDIT_LOG_VIEW', []],
+  ])('without %s leaves out %j, and nothing else', (view, gone) => {
+    openAs(everythingBut());
+    const whole = strip();
+    expect(whole).toHaveLength(ALL_TABS.length);
+    openAs(everythingBut(view));
+    expect(whole.filter(label => !strip().includes(label))).toEqual(gone);
+  });
+
+  it('opens the first tab there is, not Devices, for a person without View on Devices', () => {
+    openAs(everythingBut('DEVICES_VIEW'));
+    expect(openTab()).toBe('users');
+    openAs({ permissions: ['CUSTOMERS_VIEW'] });
+    expect(strip()).toEqual(['Users', 'Logs', 'Details']);
+  });
+
+  it('opens a link to a left out tab on the first one', () => {
+    openAs(everythingBut('TICKETS_VIEW'), 'tickets');
+    expect(openTab()).toBe('devices');
+  });
+
+  it('keeps the strip and draws the open tab loading while /me is read', () => {
+    openAs(null, 'tickets');
+    // Incident Settings waits, as it does for its flags: most people of most tenants do not have it.
+    expect(strip()).toEqual(ALL_TABS.map(tab => tab.label).filter(label => label !== 'Incident Settings'));
+    expect(openTab()).toBe('tickets, loading');
+  });
+
+  it('draws no panel for a person it may not be for while the roles flag is out', () => {
+    person.me = everythingBut('TICKETS_VIEW');
+    open('tickets');
+    expect(strip()).toContain('Tickets');
+    expect(openTab()).toBeUndefined();
   });
 });

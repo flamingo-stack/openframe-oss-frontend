@@ -32,6 +32,10 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/devices/details',
   useSearchParams: () => new URLSearchParams('id=machine-1'),
 }));
+// Not about roles: today's UI, every gate allowed.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
 vi.mock('../hooks/use-device-details', () => ({
   useDeviceDetails: () => ({ deviceDetails: DEVICE, isLoading: false, error: null, refreshError: null }),

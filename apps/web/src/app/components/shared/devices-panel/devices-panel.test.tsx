@@ -7,6 +7,7 @@
  * - USER and SOURCES filters in the address apply only where their columns are drawn, and can always be cleared there
  * - a tenant whose only devices are PENDING gets the pending state, never "No devices connected" (CU-17tkuw6edqb)
  * - a pick that matches nothing keeps every funnel the list offers, its values at 0 (CU-17tkuw6erma)
+ * - Add Device needs Manage on Devices and on Settings, Add Customer Manage on Customers (RBAC, CU-17tkuw6b73x)
  */
 
 import { TRASH_STATUSES } from '@flamingo-stack/openframe-frontend-core/components/features';
@@ -35,6 +36,16 @@ const env = vi.hoisted(() => ({
   refetchFacets: async (): Promise<void> => undefined,
   /** The auto-refresh tick's refetch, as the panel last handed it to the timer. */
   tick: null as (() => Promise<unknown>) | null,
+  /** The permissions the signed-in role lacks. */
+  denied: new Set<string>(),
+}));
+
+vi.mock('@/app/hooks/use-permission-gate', async () => ({
+  ...(await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+  usePermissionRequirement: (permission: string) => ({
+    met: !env.denied.has(permission),
+    reason: `Needs ${permission}`,
+  }),
 }));
 
 const FLEET_FACETS = {
@@ -215,6 +226,7 @@ describe('DevicesPanel and the directory gate', () => {
     env.facetsFail = false;
     env.refetchFacets = async () => undefined;
     env.tick = null;
+    env.denied.clear();
     const Observer = class {
       observe() {}
       unobserve() {}
@@ -248,6 +260,33 @@ describe('DevicesPanel and the directory gate', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+  });
+
+  it('disables Add Device for a role without Manage on Devices, whatever it has on Settings, and Add Customer without Manage on Customers', async () => {
+    const addDevice = () =>
+      [...container.querySelectorAll('button')].find(each => each.textContent?.trim() === 'Add Device');
+    // A link: the lib draws it disabled as `aria-disabled`, out of the tab order and the pointer's reach.
+    const addCustomer = () =>
+      [...container.querySelectorAll('a')].find(each => each.textContent?.trim() === 'Add Customer');
+    flagsOn();
+    render();
+    await settle();
+    expect(addDevice()?.disabled).toBe(false);
+
+    env.denied.add('SETTINGS_MANAGE');
+    render({ isCheckingOrganizations: false });
+    await settle();
+    expect(addDevice()?.disabled).toBe(false);
+
+    env.denied.add('DEVICES_MANAGE').add('CUSTOMERS_MANAGE');
+    render({ isCheckingOrganizations: false });
+    await settle();
+    expect(addDevice()?.disabled).toBe(true);
+
+    // With no customer Add Device is disabled whatever the role: Add Customer beside it is the way on.
+    render({ noOrganizations: true });
+    await settle();
+    expect(addCustomer()?.getAttribute('aria-disabled')).toBe('true');
   });
 
   it("draws main's panel in its loading form while the flags are out, and asks for nothing", async () => {

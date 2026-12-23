@@ -587,5 +587,14 @@ export default defineConfig([
     rules: Object.fromEntries(Object.keys(A11Y_RECOMMENDED).map(rule => [rule, 'off'])),
   },
 
+  {
+    // The reason on a control drawn disabled for a missing permission (RBAC): a disabled button takes no pointer and no
+    // focus, so the tooltip's trigger is a focusable box around it, as the core lib's PageActions draws an unmet
+    // requirement. The box is the one place the reason can be read from by keyboard.
+    name: 'openframe-frontend/requirement-tooltip-focus-box',
+    files: ['src/app/components/access/requirement-tooltip.tsx'],
+    rules: { 'jsx-a11y/no-noninteractive-tabindex': 'off' },
+  },
+
   ...prettierCompat,
 ]);

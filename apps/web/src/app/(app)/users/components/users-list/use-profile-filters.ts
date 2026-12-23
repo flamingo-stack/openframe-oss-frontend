@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { useProfileFiltersQuery as ProfileFiltersQueryType } from '@/__generated__/useProfileFiltersQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import { type FacetRow, useSeenLabels, withSelected } from '@/lib/facet-options';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { userStatusTag } from '../../utils/user-presentation';
@@ -97,6 +98,8 @@ export function useProfileFilters(
   // A contact added, edited or removed changes the counts as it does the rows (`useListRefreshEpoch`).
   const changed = useListRefreshEpoch('directoryUsers');
   const leftOut = query?.list === 'leftOut';
+  // RBAC: the Left out accounts are read with Cloud tenants View, so without it the option is not offered.
+  const offersLeftOut = usePermissionGate('CLOUD_TENANTS_VIEW') !== 'denied';
   const data = useLazyLoadQuery<ProfileFiltersQueryType>(
     profileFiltersQuery,
     {
@@ -121,7 +124,9 @@ export function useProfileFilters(
   const statuses: FacetRow[] = [
     ...profileFilters.statuses,
     { value: DEPROVISIONED_STATUS, label: STATUS_LABELS[DEPROVISIONED_STATUS], count: profileFilters.deprovisioned },
-    { value: LEFT_OUT_STATUS, label: STATUS_LABELS[LEFT_OUT_STATUS], count: profileFilters.leftOut },
+    ...(offersLeftOut
+      ? [{ value: LEFT_OUT_STATUS, label: STATUS_LABELS[LEFT_OUT_STATUS], count: profileFilters.leftOut }]
+      : []),
   ];
   return {
     customers: toOptions(
