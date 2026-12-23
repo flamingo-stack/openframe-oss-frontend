@@ -16,7 +16,11 @@ const changesFragment = graphql`
   }
 `;
 
-function AuditChangesContent({ eventRef }: { eventRef: auditEventChanges_event$key | null }) {
+/**
+ * Changes: field, before, after for each changed field; otherwise why there are none. The app's table (cards, or the
+ * grid under the `data-table-grid` flag); a section of the event's page, so the page scrolls and the header pins.
+ */
+export function AuditChangesBlock({ eventRef }: { eventRef: auditEventChanges_event$key | null }) {
   const event = useFragment(changesFragment, eventRef);
   const reading = useLoadingScope() || !event;
   const rows = reading ? null : auditChangeRows(event.changes);
@@ -32,20 +36,10 @@ function AuditChangesContent({ eventRef }: { eventRef: auditEventChanges_event$k
     );
   }
   return (
-    <AuditEventBlock title="Changes">
-      <AuditChangesTable rows={rows} />
-    </AuditEventBlock>
-  );
-}
-
-/**
- * Changes: field, before, after for each changed field; otherwise why there are none. The app's table (cards, or the
- * grid under the `data-table-grid` flag); a section of the event's page, so the page scrolls and the header pins.
- */
-export function AuditChangesBlock({ eventRef }: { eventRef: auditEventChanges_event$key | null }) {
-  return (
     <TableLayoutScope>
-      <AuditChangesContent eventRef={eventRef} />
+      <AuditEventBlock title="Changes">
+        <AuditChangesTable rows={rows} />
+      </AuditEventBlock>
     </TableLayoutScope>
   );
 }
