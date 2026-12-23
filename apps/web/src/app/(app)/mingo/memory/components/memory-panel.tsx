@@ -13,11 +13,14 @@ import { clipText } from '@/lib/clip-text';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import type { MingoMemoryTab } from '@/lib/routes';
 import { MEMORY_PAGE_SIZE, useMemoryEntries } from '../hooks/use-memory-entries';
+import { ALL_LAYERS, knownLayer, knownTab } from '../utils/memory-params';
 import { MEMORY_SEARCH_MAX_LENGTH, memoryListErrorMessage } from '../utils/memory-presentation';
 import { LoadedRulesBanner } from './loaded-rules-banner';
+import { MemoryCandidateFilter } from './memory-candidate-filter';
 import { MemoryFactModal } from './memory-fact-modal';
-import { ALL_LAYERS, CandidateFilter, knownLayer, knownTab, MemoryFilters, MemoryListSwitch } from './memory-filters';
+import { MemoryFilters } from './memory-filters';
 import { MemoryHistoryDialog } from './memory-history-dialog';
+import { MemoryListSwitch } from './memory-list-switch';
 import { MemoryTable } from './memory-table';
 
 const SEARCH_PLACEHOLDERS: Record<MingoMemoryTab, string> = {
@@ -142,7 +145,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
   );
 
   const candidates = (narrow: boolean) => (
-    <CandidateFilter
+    <MemoryCandidateFilter
       narrow={narrow}
       selected={params.candidates === 'only'}
       onChange={value => change({ candidates: value })}
