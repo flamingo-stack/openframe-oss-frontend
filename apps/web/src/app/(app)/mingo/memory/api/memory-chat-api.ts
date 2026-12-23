@@ -1,4 +1,3 @@
-import { MINGO_APPLIED_RULES_SELECTION } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { Instant } from '@/lib/graphql-scalars';
 import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
@@ -57,6 +56,7 @@ export interface ChatMemoryContext {
   activeRules: ChatMemoryRule[];
   excludedRules: ChatMemoryRule[];
   sessionEntries: SessionMemoryEntry[];
+  excludedSessionNoteIds: string[];
   organizations: MemoryOrganization[];
   totalEstimatedTokens: number;
   maxTokens: number;
@@ -68,6 +68,7 @@ const CHAT_MEMORY_FIELDS = `
   activeRules { ${CHAT_RULE_FIELDS} }
   excludedRules { ${CHAT_RULE_FIELDS} }
   sessionEntries { id currentRevision { id } kind text createdAt savedCopy { id kind } }
+  excludedSessionNoteIds
   organizations { id name }
   totalEstimatedTokens
   maxTokens
@@ -117,6 +118,15 @@ const SET_CHAT_RULE_EXCLUDED = `
   }
 `;
 
+const SET_CHAT_SESSION_NOTE_EXCLUDED = `
+  mutation SetMingoChatSessionNoteExcluded($input: SetMingoChatSessionNoteExcludedInput!) {
+    setMingoChatSessionNoteExcluded(input: $input) {
+      context { ${CHAT_MEMORY_FIELDS} }
+      userErrors { code message }
+    }
+  }
+`;
+
 const KEEP_SESSION_ENTRY = `
   mutation KeepMingoSessionMemoryEntry($input: KeepMingoSessionMemoryEntryInput!) {
     keepMingoSessionMemoryEntry(input: $input) { entry { id kind } userErrors { code message } }
@@ -145,6 +155,25 @@ export async function setChatRuleExcluded({
   }>(SET_CHAT_RULE_EXCLUDED, { input: { ...input, dialogId: ensureGlobalIdForType('Dialog', dialogId) } });
   const result = data.setMingoChatRuleExcluded;
   checkWrite(result);
+  return result.context;
+}
+
+export async function setChatSessionNoteExcluded({
+  dialogId,
+  entryId,
+  excluded,
+}: {
+  dialogId: string;
+  entryId: string;
+  excluded: boolean;
+}): Promise<ChatMemoryContext> {
+  const { setMingoChatSessionNoteExcluded: result } = await memoryGraphql<{
+    setMingoChatSessionNoteExcluded: ChatMemoryWrite & { context: ChatMemoryContext | null };
+  }>(SET_CHAT_SESSION_NOTE_EXCLUDED, {
+    input: { dialogId: ensureGlobalIdForType('Dialog', dialogId), entryId, excluded },
+  });
+  checkWrite(result);
+  if (!result.context) throw new Error('Chat memory was not updated.');
   return result.context;
 }
 
@@ -184,35 +213,6 @@ export interface ForgetCandidate {
 export interface ForgetCallPreview {
   toolExecutionRequestId: string;
   candidates: ForgetCandidate[];
-}
-
-const APPLIED_RULES_QUERY = `
-  query MingoAppliedRules($id: ID!) {
-    node(id: $id) {
-      ... on Message { id lastChunkStreamSeq ${MINGO_APPLIED_RULES_SELECTION} }
-    }
-  }
-`;
-
-interface AppliedRulesMessage {
-  id: string;
-  lastChunkStreamSeq: number | null;
-  appliedMingoRules: unknown[];
-}
-
-/** Reads the viewer's rule snapshots and the content sequence of the answer they belong to. */
-export async function fetchMessageAppliedRules(
-  messageId: string,
-  signal: AbortSignal,
-): Promise<AppliedRulesMessage | null> {
-  const { node } = await memoryGraphql<{ node: AppliedRulesMessage | null }>(
-    APPLIED_RULES_QUERY,
-    { id: ensureGlobalIdForType('Message', messageId) },
-    signal,
-  );
-  if (!node) return null;
-  const isSameMessage = rawIdOfType('Message', node.id) === rawIdOfType('Message', messageId);
-  return isSameMessage && Array.isArray(node.appliedMingoRules) ? node : null;
 }
 
 const FORGET_PREVIEW_QUERY = `

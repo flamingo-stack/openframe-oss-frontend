@@ -2,6 +2,7 @@ import { ok } from 'node:assert/strict';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
+import { asInstant } from '@/lib/graphql-scalars';
 import type { MemoryEntry } from '../api/memory-api';
 import { MemoryWriteError } from '../api/memory-write-error';
 import { MemoryFactModal } from './memory-fact-modal';
@@ -202,6 +203,52 @@ it('sends a Note edit over 2,000 characters: the server decides the length', asy
     await act(async () => dialog.querySelector<HTMLButtonElement>('button[type="submit"]')?.click());
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({ content: expect.objectContaining({ text }) }),
+      expect.anything(),
+    );
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    update.mockReset();
+  }
+});
+
+it('keeps an edited session rule in the same chat and offers no scope selector', async () => {
+  const now = asInstant('2026-12-01T10:00:00Z');
+  const entry: MemoryEntry = {
+    id: 'entry-1',
+    currentRevision: { id: 'revision-1' },
+    kind: 'RULE',
+    status: 'ACTIVE',
+    text: 'Reset the test machine on Thursday.',
+    scope: { kind: 'SESSION', organizations: [] },
+    targets: [],
+    author: { kind: 'TECHNICIAN', user: null },
+    source: null,
+    candidate: null,
+    tokenEstimate: 5,
+    createdAt: now,
+    updatedAt: now,
+    expiresAt: null,
+    lastRecalledAt: null,
+    allowedActions: ['EDIT', 'FORGET'],
+  };
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(<MemoryFactModal mode="edit" entry={entry} dialogId="dialog-1" isOpen onClose={() => {}} />),
+    );
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+    const textarea = dialog?.querySelector<HTMLTextAreaElement>('textarea');
+    ok(dialog && textarea);
+    expect(dialog.textContent).toContain('This chat only');
+    expect(dialog.querySelector('[role="radiogroup"]')).toBeNull();
+    const text = 'Reset the test machine on Friday.';
+    typeInto(textarea, text);
+    await act(async () => dialog.querySelector<HTMLButtonElement>('button[type="submit"]')?.click());
+    expect(update).toHaveBeenCalledWith(
+      { entry, content: { text, targets: [], scope: { kind: 'SESSION', organizationIds: [] } } },
       expect.anything(),
     );
   } finally {

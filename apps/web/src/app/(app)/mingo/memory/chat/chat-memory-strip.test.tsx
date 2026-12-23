@@ -35,6 +35,7 @@ it('keeps the newer exclusion when a refetch returns an older context and opens 
     version: 1,
     activeRules: [rule],
     excludedRules: [],
+    excludedSessionNoteIds: [],
     sessionEntries: [
       {
         id: 'note-1',
@@ -121,6 +122,7 @@ it('draws a rule kept for this chat only once, with Keep beside Turn Off', async
     version: 3,
     activeRules: [sessionRule],
     excludedRules: [],
+    excludedSessionNoteIds: [],
     sessionEntries: [
       {
         id: 'session-1',
@@ -174,6 +176,7 @@ it('draws Keep disabled with the reason without Manage on Mingo', async () => {
     version: 3,
     activeRules: [],
     excludedRules: [],
+    excludedSessionNoteIds: [],
     sessionEntries: [
       {
         id: 'note-1',
@@ -240,6 +243,7 @@ it('draws Turn Off disabled with the reason without Manage on Mingo, and sends n
       },
     ],
     excludedRules: [],
+    excludedSessionNoteIds: [],
     sessionEntries: [],
     organizations: [],
     totalEstimatedTokens: 5,
@@ -284,6 +288,7 @@ it('shows "Saved to Memory" with a link to the kept copy instead of Keep, as the
     version: 4,
     activeRules: [],
     excludedRules: [],
+    excludedSessionNoteIds: [],
     sessionEntries: [
       {
         id: 'note-1',

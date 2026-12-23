@@ -317,7 +317,7 @@ function DockChat({ route, chat }: DockChatProps) {
   const navigate = (href: string) => router.push(href);
   const mobileShell = useIsMobileShell();
   // Mingo Memory's approval editors and followed rules, while its flag is on.
-  const memoryExtensions = useMemoryChatExtensions(navigate);
+  const memoryExtensions = useMemoryChatExtensions(navigate, chat.state.activeDialogId ?? null);
   const view = dockViewOf(route);
   // Manhattan v2: the open chat sits in the chat column beside the page (or over it, or
   // behind it: `chatView`), not in the sheet. What the sheet did maps onto the column below.

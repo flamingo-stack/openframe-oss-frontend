@@ -1,10 +1,19 @@
 import type { CursorPagerVariables } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { apiClient } from '@/lib/api-client';
-import type { Instant } from '@/lib/graphql-scalars';
-import { ensureGlobalIdForType } from '@/lib/relay-id';
+import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
 import { API_ENDPOINTS } from '../../../tickets/constants';
 import { extractGraphQlData, type GraphQlResponse } from '../../../tickets/utils/graphql';
+import type {
+  MemoryEntriesPage,
+  MemoryEntry,
+  MemoryFilter,
+  MemoryHistoryPage,
+  MemoryPageInfo,
+  MemoryRevision,
+  MemoryScopeInput,
+  MemoryTarget,
+} from './memory-types';
 import { MemoryWriteError } from './memory-write-error';
 
 /**
@@ -14,106 +23,30 @@ import { MemoryWriteError } from './memory-write-error';
  * `userError`.
  */
 
-export type MemoryKind = 'RULE' | 'NOTE';
-export type MemoryScopeKind = 'PERSONAL' | 'CUSTOMER' | 'TENANT' | 'SESSION';
-export type MemoryStatus = 'ACTIVE' | 'FORGOTTEN' | 'EXPIRED';
-export type MemoryAction = 'EDIT' | 'PROMOTE' | 'FORGET' | 'RESTORE' | 'DELETE';
-export type MemoryChange = 'CREATED' | 'UPDATED' | 'MOVED' | 'PROMOTED' | 'FORGOTTEN' | 'RESTORED';
-export type MemoryActorKind = 'TECHNICIAN' | 'ANALYZER';
-
-export interface MemoryOrganization {
-  id: string;
-  name: string;
-}
-
-export interface MemoryScope {
-  kind: MemoryScopeKind;
-  organizations: MemoryOrganization[];
-}
-
-export interface MemoryActor {
-  kind: MemoryActorKind;
-  user: { id: string; firstName: string | null; lastName: string | null } | null;
-}
-
-export interface MemorySource {
-  dialog: { id: string; title: string | null } | null;
-  quote: string | null;
-  contributor: MemoryActor | null;
-  recordedAt: Instant;
-}
-
-export interface MemoryTarget {
-  type: string;
-  id: string;
-}
-
-export interface MemoryEntry {
-  id: string;
-  currentRevision: { id: string };
-  kind: MemoryKind;
-  status: MemoryStatus;
-  text: string;
-  scope: MemoryScope;
-  targets: MemoryTarget[];
-  author: MemoryActor;
-  source: MemorySource | null;
-  /** The analyzer's "this note reads like a rule", with the wording it suggests. */
-  candidate: { suggestedText: string } | null;
-  tokenEstimate: number | null;
-  createdAt: Instant;
-  updatedAt: Instant;
-  expiresAt: Instant | null;
-  lastRecalledAt: Instant | null;
-  allowedActions: MemoryAction[];
-}
-
-export interface MemoryRevision {
-  id: string;
-  kind: MemoryKind;
-  change: MemoryChange;
-  text: string;
-  scope: MemoryScope;
-  actor: MemoryActor;
-  recordedAt: Instant;
-  validFrom: Instant;
-  validTo: Instant | null;
-}
-
-export interface MemoryFilter {
-  kinds?: MemoryKind[];
-  statuses?: MemoryStatus[];
-  isCandidate?: boolean;
-  scope?: MemoryScopeKind | null;
-  organizationId?: string | null;
-  search?: string | null;
-}
-
-export interface MemoryScopeInput {
-  kind: MemoryScopeKind;
-  organizationIds?: string[];
-}
-
-export interface MemoryPageInfo {
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
-  startCursor: string | null;
-  endCursor: string | null;
-}
-
-export interface MemoryEntriesPage {
-  entries: MemoryEntry[];
-  pageInfo: MemoryPageInfo;
-  filteredCount: number;
-}
-
-export interface MemoryHistoryPage {
-  revisions: MemoryRevision[];
-  pageInfo: MemoryPageInfo;
-}
+export type {
+  MemoryAction,
+  MemoryActor,
+  MemoryActorKind,
+  MemoryChange,
+  MemoryEntriesPage,
+  MemoryEntry,
+  MemoryFilter,
+  MemoryHistoryPage,
+  MemoryKind,
+  MemoryOrganization,
+  MemoryPageInfo,
+  MemoryRevision,
+  MemoryScope,
+  MemoryScopeInput,
+  MemoryScopeKind,
+  MemorySource,
+  MemoryStatus,
+  MemoryTarget,
+} from './memory-types';
 
 export const SCOPE_FIELDS = `kind organizations { id name }`;
 export const ACTOR_FIELDS = `kind user { id firstName lastName }`;
+const MEMORY_ENTRY_TYPE = 'MingoMemoryEntry';
 
 const ENTRY_FIELDS = `
   id
@@ -141,6 +74,12 @@ const MEMORY_ENTRIES_QUERY = `
       edges { node { ${ENTRY_FIELDS} } }
       pageInfo { hasNextPage hasPreviousPage startCursor endCursor }
     }
+  }
+`;
+
+const MEMORY_ENTRY_QUERY = `
+  query MingoMemoryEntryForActions($id: ID!) {
+    node(id: $id) { ... on MingoMemoryEntry { ${ENTRY_FIELDS} } }
   }
 `;
 
@@ -260,6 +199,20 @@ export async function fetchMemoryEntries(
   return { entries: edges.map(edge => edge.node), pageInfo, filteredCount };
 }
 
+export async function fetchMemoryEntry(id: string, signal?: AbortSignal): Promise<MemoryEntry | null> {
+  const { node } = await memoryGraphql<{ node: MemoryEntry | null }>(
+    MEMORY_ENTRY_QUERY,
+    { id: ensureGlobalIdForType(MEMORY_ENTRY_TYPE, id) },
+    signal,
+  );
+  if (!node?.id) return null;
+  return rawMemoryEntryId(node.id) === rawMemoryEntryId(id) ? node : null;
+}
+
+export function rawMemoryEntryId(id: string): string {
+  return rawIdOfType(MEMORY_ENTRY_TYPE, id);
+}
+
 /** Every revision of an entry, newest first; `null` when the entry is gone or not the viewer's to read. */
 export async function fetchMemoryHistory(
   id: string,
@@ -268,7 +221,7 @@ export async function fetchMemoryHistory(
 ): Promise<MemoryHistoryPage | null> {
   const data = await memoryGraphql<{
     node: { history?: { edges: { node: MemoryRevision }[]; pageInfo: MemoryPageInfo } } | null;
-  }>(MEMORY_HISTORY_QUERY, { id: ensureGlobalIdForType('MingoMemoryEntry', id), first: 20, after }, signal);
+  }>(MEMORY_HISTORY_QUERY, { id: ensureGlobalIdForType(MEMORY_ENTRY_TYPE, id), first: 20, after }, signal);
   const history = data.node?.history ?? null;
   return history && { revisions: history.edges.map(({ node }) => node), pageInfo: history.pageInfo };
 }
@@ -302,11 +255,17 @@ export interface MemoryVersion {
   expectedRevisionId: string;
 }
 
-export async function updateMemoryEntry(version: MemoryVersion, content: MemoryContentInput) {
+type EditableMemoryVersion = MemoryVersion & { dialogId?: string };
+
+function editableMemoryVersionInput({ dialogId, ...version }: EditableMemoryVersion) {
+  return dialogId ? { ...version, dialogId: ensureGlobalIdForType('Dialog', dialogId) } : version;
+}
+
+export async function updateMemoryEntry(version: EditableMemoryVersion, content: MemoryContentInput) {
   const payload = await write(
     UPDATE_ENTRY_MUTATION,
     'updateMingoMemoryEntry',
-    { ...version, content: contentInput(content) },
+    { ...editableMemoryVersionInput(version), content: contentInput(content) },
     'Failed to save the change',
   );
   return payload.entry;
@@ -322,8 +281,15 @@ export async function promoteMemoryNote(version: MemoryVersion, content: MemoryC
   return payload.entry;
 }
 
-export async function forgetMemoryEntry(version: MemoryVersion) {
-  return (await write(FORGET_ENTRY_MUTATION, 'forgetMingoMemoryEntry', { ...version }, 'Failed to forget')).entry;
+export async function forgetMemoryEntry(version: EditableMemoryVersion) {
+  return (
+    await write(
+      FORGET_ENTRY_MUTATION,
+      'forgetMingoMemoryEntry',
+      editableMemoryVersionInput(version),
+      'Failed to forget',
+    )
+  ).entry;
 }
 
 export async function restoreMemoryEntry(version: MemoryVersion) {
@@ -341,6 +307,7 @@ export const memoryQueryKeys = {
   all: ['mingo-memory'] as const,
   lists: () => [...memoryQueryKeys.all, 'list'] as const,
   list: (filter: MemoryFilter) => [...memoryQueryKeys.lists(), filter] as const,
+  entry: (id: string) => [...memoryQueryKeys.all, 'entry', id] as const,
   history: (id: string) => [...memoryQueryKeys.all, 'history', id] as const,
   loadedRules: (organizationId: string | null) => [...memoryQueryKeys.all, 'loaded-rules', organizationId] as const,
 };

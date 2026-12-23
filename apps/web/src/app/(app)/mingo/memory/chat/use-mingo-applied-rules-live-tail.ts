@@ -3,7 +3,9 @@
 import type { UseChatLiveTail } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useEffect, useRef } from 'react';
 import { featureFlags, waitForFeatureFlags } from '@/lib/feature-flags';
-import { fetchMessageAppliedRules } from '../api/memory-chat-api';
+import { rawIdOfType } from '@/lib/relay-id';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { fetchMessageAppliedRules } from '../api/memory-attribution-api';
 
 const APPLIED_RULES = 'APPLIED_RULES';
 
@@ -30,18 +32,22 @@ export function withMingoAppliedRules(useLiveTail: UseChatLiveTail): UseChatLive
         onCatchUpStart?.();
       },
       onEvent: (event, topic) => {
-        const marker = event as { type?: unknown; messageId?: unknown } | null;
+        const marker = event as { type?: unknown; messageId?: unknown; streamSeq?: unknown } | null;
         if (marker?.type !== APPLIED_RULES) {
           onEvent(event, topic);
           return;
         }
 
-        const { messageId } = marker;
+        const { messageId, streamSeq } = marker;
         const read = reads.current;
         const validMessageId = typeof messageId === 'string' && messageId.length > 0;
         if (!validMessageId || !read || read.dialogId !== dialogId) return;
+        if (useFeatureFlagsStore.getState().isLoaded && !featureFlags.mingoMemory.enabled()) return;
 
         const { signal } = read.controller;
+        const rowId = rawIdOfType('Message', messageId);
+        // Bind now, before another chunk updates the turn's last sequence.
+        onEvent({ type: APPLIED_RULES, messageId: rowId, streamSeq }, topic);
         void waitForFeatureFlags()
           .then(() => {
             if (signal.aborted || !featureFlags.mingoMemory.enabled()) return null;
@@ -51,13 +57,13 @@ export function withMingoAppliedRules(useLiveTail: UseChatLiveTail): UseChatLive
             message => {
               if (signal.aborted || message?.lastChunkStreamSeq == null) return;
               if (!featureFlags.mingoMemory.enabled()) return;
-              // The read can finish after later stream events. The content sequence still targets the original answer.
               onEvent(
                 {
                   type: APPLIED_RULES,
-                  messageId,
+                  messageId: rowId,
                   lastChunkStreamSeq: message.lastChunkStreamSeq,
                   appliedMingoRules: message.appliedMingoRules,
+                  appliedMingoSessionNotes: message.appliedMingoSessionNotes,
                 },
                 topic,
               );
