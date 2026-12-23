@@ -16,10 +16,10 @@ const deviceUnstableNoticeFragment = graphql`
   fragment deviceUnstableNotice_updates on DeviceOsUpdate @relay(plural: true) {
     identifier
     title
+    kbArticleIds
     osUpdate {
       id
       displayName
-      kbArticleIds
     }
     stability {
       installedAt
@@ -64,7 +64,7 @@ export function unstableUpdate(rows: readonly UpdateRow[]): RatedRow | null {
 }
 
 function nameOf(row: UpdateRow): string {
-  return kbLabel(row.osUpdate?.kbArticleIds ?? []) ?? row.title ?? row.osUpdate?.displayName ?? row.identifier;
+  return kbLabel(row.kbArticleIds) ?? row.title ?? row.osUpdate?.displayName ?? row.identifier;
 }
 
 /**
