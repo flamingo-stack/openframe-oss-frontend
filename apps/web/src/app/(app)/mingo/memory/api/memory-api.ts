@@ -9,6 +9,7 @@ import type {
   MemoryEntry,
   MemoryFilter,
   MemoryHistoryPage,
+  MemoryKind,
   MemoryPageInfo,
   MemoryRevision,
   MemoryScopeInput,
@@ -261,11 +262,14 @@ function editableMemoryVersionInput({ dialogId, ...version }: EditableMemoryVers
   return dialogId ? { ...version, dialogId: ensureGlobalIdForType('Dialog', dialogId) } : version;
 }
 
-export async function updateMemoryEntry(version: EditableMemoryVersion, content: MemoryContentInput) {
+export async function updateMemoryEntry(
+  version: EditableMemoryVersion,
+  { kind, ...content }: MemoryContentInput & { kind?: MemoryKind },
+) {
   const payload = await write(
     UPDATE_ENTRY_MUTATION,
     'updateMingoMemoryEntry',
-    { ...editableMemoryVersionInput(version), content: contentInput(content) },
+    { ...editableMemoryVersionInput(version), content: contentInput(content), ...(kind && { kind }) },
     'Failed to save the change',
   );
   return payload.entry;

@@ -8,6 +8,7 @@ import {
   forgetMemoryEntry,
   type MemoryContentInput,
   type MemoryEntry,
+  type MemoryKind,
   type MemoryVersion,
   memoryQueryKeys,
   promoteMemoryNote,
@@ -56,10 +57,15 @@ export function useMemoryMutations(dialogId?: string) {
   });
 
   const update = useMutation({
-    mutationFn: ({ entry, content }: { entry: MemoryEntry; content: MemoryContentInput }) =>
-      updateMemoryEntry(versionOf(entry, dialogId), content),
-    onSuccess: (_, { entry }) => {
+    mutationFn: ({ entry, content, kind }: { entry: MemoryEntry; content: MemoryContentInput; kind?: MemoryKind }) =>
+      updateMemoryEntry(versionOf(entry, dialogId), kind ? { ...content, kind } : content),
+    onSuccess: (saved, { entry }) => {
       void refresh();
+      const converted = saved && saved.kind !== entry.kind;
+      if (converted) {
+        toast({ title: saved.kind === 'NOTE' ? 'Made a note' : 'Made a rule', variant: 'success' });
+        return;
+      }
       toast({
         title: 'Saved',
         description:

@@ -9,7 +9,6 @@ import {
   ModalV2Footer,
   ModalV2Header,
   ModalV2Title,
-  RadioGroupBlock,
   Textarea,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
@@ -22,13 +21,16 @@ import { rawIdOfType } from '@/lib/relay-id';
 import type { MemoryEntry } from '../api/memory-api';
 import { MemoryWriteError } from '../api/memory-write-error';
 import { useMemoryMutations } from '../hooks/use-memory-mutations';
-import { isShared, PICKABLE_SCOPES, SCOPE_AUDIENCE, scopeLabel, sharedAudience } from '../utils/memory-presentation';
+import { isShared, PICKABLE_SCOPES, sharedAudience } from '../utils/memory-presentation';
 import { MAX_MEMORY_CUSTOMERS } from './memory-customers-picker';
+import { MemoryFactKindField } from './memory-fact-kind-field';
+import { MemoryFactScopeField } from './memory-fact-scope-field';
 import { MemoryHistory } from './memory-history';
 import { MemoryRefusalAlert } from './memory-refusal-alert';
 
 const factSchema = z
   .object({
+    kind: z.enum(['RULE', 'NOTE']),
     text: z.string().trim().min(1, 'Write the fact.'),
     scope: z.enum([...PICKABLE_SCOPES, 'SESSION']),
     organizationIds: z.array(z.string()),
@@ -39,12 +41,6 @@ const factSchema = z
   });
 
 type FactValues = z.infer<typeof factSchema>;
-
-const SCOPE_OPTIONS = PICKABLE_SCOPES.map(scope => ({
-  value: scope,
-  label: scopeLabel(scope),
-  description: SCOPE_AUDIENCE[scope],
-}));
 
 export type MemoryFactModalMode = 'add' | 'edit' | 'promote';
 
@@ -75,13 +71,22 @@ function defaultValues(
 ): FactValues {
   if (!entry) {
     return organization
-      ? { text: '', scope: 'CUSTOMER', organizationIds: [rawIdOfType('Organization', organization.id)] }
-      : { text: '', scope: 'TENANT', organizationIds: [] };
+      ? { kind: 'RULE', text: '', scope: 'CUSTOMER', organizationIds: [rawIdOfType('Organization', organization.id)] }
+      : { kind: 'RULE', text: '', scope: 'TENANT', organizationIds: [] };
   }
   const scope = entry.scope.kind;
   // A note the analyzer flags as a rule comes with the wording it suggests.
   const text = mode === 'promote' && entry.candidate ? entry.candidate.suggestedText : entry.text;
-  return { text, scope, organizationIds: entry.scope.organizations.map(({ id }) => rawIdOfType('Organization', id)) };
+  return {
+    kind: entry.kind,
+    text,
+    scope,
+    organizationIds: entry.scope.organizations.map(({ id }) => rawIdOfType('Organization', id)),
+  };
+}
+
+function canChangeKind(entry: MemoryEntry): boolean {
+  return entry.scope.kind !== 'SESSION' && (entry.kind === 'RULE' || entry.allowedActions.includes('PROMOTE'));
 }
 
 function storedCustomerOptions(
@@ -153,9 +158,7 @@ function FactTextField({
 }
 
 /**
- * Add Rule, Edit and Make It a Rule (brief 5.2): the wording, who recalls it (Personal · Customers · Workspace, with the
- * customers it names), and on an existing fact its history. A person adds rules only: notes are Mingo's. Saving a shared
- * fact says whose Mingo it changes. The page is the deliberate act, so there is no approval step.
+ * Edit the wording, kind and audience of saved Memory, or review a Note before making it a Rule.
  */
 export function MemoryFactModal(props: MemoryFactModalProps) {
   const { mode, entry, dialogId, defaultOrganization, isOpen, onClose } = props;
@@ -178,6 +181,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
     defaultValues: defaultValues(mode, entry, defaultOrganization),
   });
   const scope = form.watch('scope');
+  const kind = form.watch('kind');
   const organizationIds = form.watch('organizationIds');
 
   const selectedCustomers = selectedCustomerOptions(
@@ -206,7 +210,10 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
       };
       if (mode === 'add') create.mutate({ content, requestId }, done);
       else if (entry && mode === 'promote') promote.mutate({ entry, content }, done);
-      else if (entry) update.mutate({ entry, content }, done);
+      else if (entry) {
+        const conversion = values.kind !== entry.kind ? { kind: values.kind } : {};
+        update.mutate({ entry, content, ...conversion }, done);
+      }
     },
     errors => {
       const messages = [errors.text?.message, errors.organizationIds?.message].filter(Boolean);
@@ -233,32 +240,30 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
           }}
           className="flex flex-col gap-[var(--spacing-system-l)]"
         >
+          {mode === 'edit' && entry && canChangeKind(entry) && (
+            <MemoryFactKindField
+              kind={kind}
+              originalKind={entry.kind}
+              disabled={pending}
+              onChange={next => form.setValue('kind', next)}
+            />
+          )}
           <FactTextField control={form.control} mode={mode} disabled={pending} onEdit={() => setRefusal(null)} />
 
           <div className="flex flex-col gap-[var(--spacing-system-xs)]">
             <p className="text-ods-text-primary text-h3">Who recalls it</p>
-            {sessionOnly ? (
-              <p className="text-ods-text-secondary text-h6">This chat only</p>
-            ) : (
-              <Controller
-                name="scope"
-                control={form.control}
-                render={({ field }) => (
-                  <RadioGroupBlock
-                    name="memory-scope"
-                    value={field.value}
-                    onValueChange={value => {
-                      const next = PICKABLE_SCOPES.find(option => option === value);
-                      if (next) field.onChange(next);
-                    }}
-                    options={SCOPE_OPTIONS}
-                    variant="grouped"
-                    disabled={pending}
-                    aria-label="Who recalls it"
-                  />
-                )}
-              />
-            )}
+            <Controller
+              name="scope"
+              control={form.control}
+              render={({ field }) => (
+                <MemoryFactScopeField
+                  scope={field.value}
+                  sessionOnly={sessionOnly}
+                  disabled={pending}
+                  onChange={field.onChange}
+                />
+              )}
+            />
             {scope === 'CUSTOMER' ? (
               <Controller
                 name="organizationIds"

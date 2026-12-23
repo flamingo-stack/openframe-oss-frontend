@@ -52,7 +52,7 @@ export function MemoryHistory({
           loading={loading}
           loadingRows={HISTORY_SKELETON_ROWS}
           rows={revisions.map((revision, index) => {
-            const line = revisionLine(revision);
+            const line = revisionLine(revision, revisions.at(index + 1));
             return {
               id: revision.id,
               columns: [

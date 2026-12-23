@@ -1,7 +1,7 @@
 import { ok } from 'node:assert/strict';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { expect, it, vi } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { asInstant } from '@/lib/graphql-scalars';
 import type { MemoryEntry } from '../api/memory-api';
 import { MemoryWriteError } from '../api/memory-write-error';
@@ -189,6 +189,7 @@ it('sends a Note edit over 2,000 characters: the server decides the length', asy
     text: 'Printer on the 3rd floor.',
     scope: { kind: 'PERSONAL', organizations: [] },
     targets: [],
+    allowedActions: ['EDIT'],
   } as unknown as MemoryEntry;
   const container = document.createElement('div');
   document.body.appendChild(container);
@@ -210,6 +211,44 @@ it('sends a Note edit over 2,000 characters: the server decides the length', asy
     container.remove();
     update.mockReset();
   }
+});
+
+it.each([
+  ['RULE', 'NOTE', 'Mingo stops applying this as a rule'],
+  ['NOTE', 'RULE', 'Mingo follows this rule'],
+] as const)('converts %s to %s from Edit Fact with the same entry and scope', async (kind, nextKind, hint) => {
+  const entry = {
+    id: 'entry-1',
+    kind,
+    text: 'Northwind printers use VLAN 71.',
+    scope: { kind: 'CUSTOMER', organizations: [{ id: 'org-1', name: 'Northwind' }] },
+    targets: [],
+    allowedActions: ['EDIT', 'PROMOTE'],
+  } as unknown as MemoryEntry;
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  onTestFinished(() => {
+    act(() => root.unmount());
+    container.remove();
+    update.mockReset();
+  });
+  await act(async () => root.render(<MemoryFactModal mode="edit" entry={entry} isOpen onClose={() => {}} />));
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+  const option = dialog?.querySelector<HTMLButtonElement>(`#memory-fact-kind-${nextKind}`);
+  ok(dialog && option);
+  act(() => option.click());
+  expect(dialog.textContent).toContain(hint);
+
+  await act(async () => dialog.querySelector<HTMLButtonElement>('button[type="submit"]')?.click());
+  expect(update).toHaveBeenCalledWith(
+    {
+      entry,
+      kind: nextKind,
+      content: { text: entry.text, targets: [], scope: { kind: 'CUSTOMER', organizationIds: ['org-1'] } },
+    },
+    expect.anything(),
+  );
 });
 
 it('keeps an edited session rule in the same chat and offers no scope selector', async () => {

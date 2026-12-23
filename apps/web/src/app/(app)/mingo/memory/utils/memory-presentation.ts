@@ -131,7 +131,12 @@ const CHANGE_LABEL: Record<MemoryChange, string> = {
 };
 
 /** One history row: "Wording changed · Dana Ortiz". */
-export function revisionLine(revision: MemoryRevision): { what: string; who: string } {
+export function revisionLine(revision: MemoryRevision, previous?: MemoryRevision): { what: string; who: string } {
+  const isDirectConversion =
+    revision.kind === 'NOTE' && previous?.kind === 'RULE' && previous.validTo === revision.validFrom;
+  if (isDirectConversion) {
+    return { what: 'Made a note', who: actorName(revision.actor) };
+  }
   const what =
     revision.change === 'CREATED'
       ? `Written as a ${revision.kind === 'RULE' ? 'rule' : 'note'}`
