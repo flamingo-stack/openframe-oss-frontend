@@ -10849,7 +10849,8 @@ type WebhookEvent {
   """The JSON body as sent."""
   payload: String!
   deliveries: [WebhookDelivery!]!
-  attempts: [WebhookAttempt!]!
+  """Null, with a field error, when the attempt log cannot be read; empty when there are no attempts."""
+  attempts: [WebhookAttempt!]
 }
 
 type ResendWebhookEventPayload {
