@@ -2,12 +2,17 @@
 
 import { BoxArchiveIcon, PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { DataTable } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import type { PageActionButton, SplitButtonIconAction } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type {
+  ActionRequirement,
+  PageActionButton,
+  SplitButtonIconAction,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useState } from 'react';
 import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-with-ai-action';
 import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { NewFolderModal } from '../dialogs/new-folder-modal';
@@ -24,13 +29,16 @@ const ICON_CLASS = 'size-[var(--icon-size-icon-size)]';
 
 /**
  * The header buttons. They depend on the route alone, so they are real from the
- * first paint — while a folder's name is still loading too.
+ * first paint — while a folder's name is still loading too. New Folder and Add
+ * Article need Manage on the knowledge base (`requires`, RBAC); the Archive link
+ * is a read.
  */
-function pageActions(
+export function pageActions(
   folderId: string | null,
   onNewFolder: () => void,
   emphasizeAddArticle: boolean,
   generateWithAi: SplitButtonIconAction,
+  requires: ActionRequirement,
 ) {
   const actions: PageActionButton[] = [
     {
@@ -38,6 +46,7 @@ function pageActions(
       onClick: onNewFolder,
       icon: <PlusCircleIcon size={24} className={`${ICON_CLASS} text-ods-text-secondary`} />,
       variant: 'outline',
+      requires,
     },
     {
       label: 'Add Article',
@@ -50,6 +59,7 @@ function pageActions(
       ),
       variant: emphasizeAddArticle ? 'accent' : 'outline',
       iconAction: generateWithAi,
+      requires,
     },
   ];
   // The archive is one list for the whole knowledge base, so only the root links to it.
@@ -100,8 +110,9 @@ export function KnowledgeBaseView({ folderId }: KnowledgeBaseViewProps) {
   } = useDeferredQuery(filters.tagIds, filters.urlSearch, pager.variables);
 
   // An empty level accents Add Article: it is the one thing there is to do.
-  const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_KB_ARTICLE);
-  const actions = pageActions(folderId, () => setIsNewFolderOpen(true), isEmpty, generateWithAi);
+  const manageKnowledgeBase = usePermissionRequirement('KNOWLEDGE_BASE_MANAGE');
+  const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_KB_ARTICLE, manageKnowledgeBase);
+  const actions = pageActions(folderId, () => setIsNewFolderOpen(true), isEmpty, generateWithAi, manageKnowledgeBase);
 
   const rows = (
     <KnowledgeBaseItemsTable

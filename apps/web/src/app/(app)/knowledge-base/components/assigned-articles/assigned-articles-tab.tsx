@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { ASSIGNED_ITEMS_QUERY_KEY } from '@/components/assignments';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
@@ -64,6 +65,8 @@ export function AssignedArticlesTab({ target }: AssignedArticlesTabProps) {
   const [isEmpty, setIsEmpty] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [isTagsOpen, setIsTagsOpen] = useState(false);
+  // Assigning changes the article's assignments: Manage on the knowledge base, whichever page the tab is on.
+  const manageKnowledgeBase = usePermissionRequirement('KNOWLEDGE_BASE_MANAGE');
   // An assign or an unassign marks the list changed: the tags on offer are asked for again with it.
   const assignmentsChanged = useListRefreshEpoch('assignedItems');
 
@@ -108,6 +111,7 @@ export function AssignedArticlesTab({ target }: AssignedArticlesTabProps) {
             icon={<PlusCircleIcon className={ICON_CLASS} />}
             onClick={() => setIsAssignOpen(true)}
             disabled={pending}
+            requires={manageKnowledgeBase}
           />
         </div>
 

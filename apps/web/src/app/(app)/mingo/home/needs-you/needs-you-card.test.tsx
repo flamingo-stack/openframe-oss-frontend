@@ -35,6 +35,10 @@ const env = vi.hoisted(() => ({
   approvalsCount: { count: null as number | null, loading: false, badge: 0 },
 }));
 
+// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
   isSaasTenantMode: () => env.saas,

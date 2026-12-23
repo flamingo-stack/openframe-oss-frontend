@@ -58,7 +58,11 @@ function formatRemaining(expiresAt: string, nowMs: number): string {
  * restyle without touching the flow.
  */
 export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, children }: RemoteAccessGateProps) {
-  const gate = useRemoteAccessApprovalGate();
+  // In a loading scope it is not known yet whether this person may open the page (`RemoteToolsGate`): no request goes to
+  // the device's user and no session mounts before that.
+  const waiting = useLoadingScope();
+  const flagGate = useRemoteAccessApprovalGate();
+  const gate = waiting ? 'loading' : flagGate;
   const approval = useRemoteAccessApproval(deviceId);
   const subscriptionOpen = useSubscriptionOpen();
 

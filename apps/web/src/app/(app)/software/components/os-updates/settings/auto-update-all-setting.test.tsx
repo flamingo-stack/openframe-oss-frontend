@@ -17,6 +17,10 @@ vi.mock('react-relay', () => ({
     osUpdatePolicies: env.policies,
   }),
 }));
+// Who may see and change this is not what this file is about: roles off, as every environment is today.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/app/components/shared', () => ({ useRetryKey: () => 0 }));
 vi.mock('./use-add-new-devices-setting', () => ({
   useAddNewDevicesSetting: () => ({ save: env.save, saving: false }),

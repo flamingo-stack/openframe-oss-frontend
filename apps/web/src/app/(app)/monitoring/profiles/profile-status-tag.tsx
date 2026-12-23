@@ -8,7 +8,7 @@ import { PROFILE_STATUS_LABELS } from './profile-contract';
 
 const statusVariants = {
   VERIFIED: 'success',
-  VERIFYING: 'selectedCyan',
+  VERIFYING: 'grey',
   PENDING: 'warning',
   FAILED: 'error',
 } as const satisfies Record<MdmProfileStatus, string>;

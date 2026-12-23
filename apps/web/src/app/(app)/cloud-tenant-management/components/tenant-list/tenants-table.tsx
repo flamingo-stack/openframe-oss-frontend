@@ -31,6 +31,7 @@ import { getFullImageUrl } from '@/lib/image-url';
 import { routes } from '@/lib/routes';
 import { isSyncPaused } from '../../utils/tenant-presentation';
 import { boundCustomerOptions } from '../tenant-form/bound-customer';
+import { ConnectTenantButton } from './connect-tenant-action';
 
 /** How many tenants a page holds. */
 export const TENANTS_PAGE_SIZE = 20;
@@ -242,8 +243,7 @@ function TenantsTableQuery({
         icon={<CodingForkIcon />}
         title="No tenants connected yet"
         description="Connect a Microsoft 365 or Google Workspace tenant to see its users and access state here."
-        buttonLabel="Connect Tenant"
-        buttonProps={{ href: routes.cloudTenantManagement.new() }}
+        button={<ConnectTenantButton />}
       />
     );
   }

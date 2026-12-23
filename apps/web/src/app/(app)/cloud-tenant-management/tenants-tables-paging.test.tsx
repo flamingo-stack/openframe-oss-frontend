@@ -7,6 +7,7 @@
  * - the row above the table holds the page's range over the server's `totalCount`
  * - the URL's cursor is sent as `after`, and labels the range with the URL's page
  * - a new search drops the cursor in the same URL write
+ * - Connect Tenant needs Cloud tenants Manage (RBAC): without it the page action is disabled with its new-tab arrow
  */
 
 import { act, type ReactElement } from 'react';
@@ -31,6 +32,15 @@ vi.mock('next/navigation', () => ({
 }));
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
+// What the page asks of the person: every requirement met unless a test says otherwise.
+const access = vi.hoisted(() => ({ met: true, asked: [] as string[] }));
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  usePermissionRequirement: (permission: string) => {
+    access.asked.push(permission);
+    return { met: access.met, reason: 'Needs Manage on Cloud tenants' };
+  },
+}));
 // The consent notice above the list reads its own data: not what these tests are about.
 vi.mock('./components/tenant-list/consent-announcement-banner', () => ({ ConsentAnnouncementBanner: () => null }));
 
@@ -197,6 +207,8 @@ async function typeSearch(value: string) {
 }
 
 beforeEach(() => {
+  access.met = true;
+  access.asked = [];
   stubLayoutApis();
   openAt();
   requests = [];
@@ -244,5 +256,21 @@ describe.each([
     expect(pushed.map(params => params.toString())).toEqual(['search=acme']);
     expect(urlParams().toString()).toBe('search=acme');
     expect(reads(query).at(-1)?.variables).toMatchObject({ search: 'acme', first: 20, after: null });
+  });
+
+  it.each([
+    { met: false, disabled: 'true' },
+    { met: true, disabled: null },
+  ])('Connect Tenant with Cloud tenants Manage met=$met: aria-disabled=$disabled', async ({ met, disabled }) => {
+    access.met = met;
+    answerFlags(v2);
+    await render(<TenantManagementPage />);
+
+    const connect = [...container.querySelectorAll('a')].find(a => a.textContent?.trim() === 'Connect Tenant');
+    const newTab = container.querySelector('[aria-label="Open Connect Tenant in a new tab"]');
+    expect(access.asked).toContain('CLOUD_TENANTS_MANAGE');
+    expect(connect && newTab).toBeTruthy();
+    expect(connect?.getAttribute('aria-disabled') ?? null).toBe(disabled);
+    expect(newTab?.getAttribute('aria-disabled') ?? null).toBe(disabled);
   });
 });

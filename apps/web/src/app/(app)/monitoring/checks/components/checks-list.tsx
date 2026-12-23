@@ -9,9 +9,9 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { checksListQuery as ChecksListQueryType } from '@/__generated__/checksListQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
-import { useAdminGate } from '@/app/hooks/use-admin-gate';
 import { routes } from '@/lib/routes';
 import { toggleCheck } from '../hooks/check-actions';
+import { useCheckEditAccess } from '../hooks/use-check-edit-access';
 import { useCheckMutations } from '../hooks/use-check-mutations';
 import { type Check, toCheck } from '../utils/check-transform';
 import { type CheckDialog, CheckDialogs } from './check-dialogs';
@@ -29,8 +29,8 @@ const checksListQuery = graphql`
 
 /**
  * `/monitoring/checks`: every built-in health check with its default for all devices and how many
- * exceptions change it. A row opens the check's page; admins and owners switch a check on or off,
- * edit its default and add an exception from the row.
+ * exceptions change it. A row opens the check's page; with Manage on Monitoring a check is switched on or off, its
+ * default edited and an exception added from the row.
  */
 export function ChecksList() {
   const [search, setSearch] = useState('');
@@ -84,7 +84,7 @@ function ChecksListLive({ search }: { search: string }) {
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const checks = data.insightChecks.map(toCheck);
-  const canEdit = useAdminGate() === 'admin';
+  const { shown, pending, requires } = useCheckEditAccess();
   const [open, setOpen] = useState<{ check: Check; dialog: CheckDialog } | null>(null);
   const mutations = useCheckMutations();
 
@@ -94,9 +94,10 @@ function ChecksListLive({ search }: { search: string }) {
       id: check.id,
       check,
       open: () => router.push(routes.monitoring.check(check.check)),
-      actions: canEdit
+      actions: shown
         ? {
-            busy: mutations.isSaving,
+            busy: pending || mutations.isSaving,
+            requires,
             toggle: (enabled: boolean) => toggleCheck(check, enabled, mutations, dialog => setOpen({ check, dialog })),
             editDefault: () => setOpen({ check, dialog: { kind: 'edit-default' } }),
             addOverride: () => setOpen({ check, dialog: { kind: 'override', editing: null } }),

@@ -36,6 +36,7 @@ import { toValidDate } from '@/lib/format-date';
 import type { Device, Software } from '../../types/device.types';
 import { fleetTimestampMs } from '../../utils/fleet-timestamp';
 import { deviceQueryKeys } from '../../utils/query-keys';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -310,6 +311,11 @@ export function FleetSoftwareTab({ device, tableLayout = 'cards' }: FleetSoftwar
             description="The Fleet agent for this device is disconnected, so its software inventory is unavailable."
           />
         );
+      }
+
+      // The person's role may not read Fleet (only the Owner and Admins, for now).
+      if (fleetSource === 'skipped-no-access') {
+        return <TabAdminOnlyEmptyState icon={<WebDesignIcon />} />;
       }
 
       // OS below Fleet's minimum and no live Fleet → it will never fill on this version.

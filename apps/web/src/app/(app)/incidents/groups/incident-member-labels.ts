@@ -35,7 +35,9 @@ export function isMemberStatusFilter(value: string): value is MemberStatusFilter
   return Object.hasOwn(MEMBER_STATUS_FILTERS, value);
 }
 
-export type MemberStatusOption = FilterOption & { count: number };
+/** A funnel's option with how many findings it would list. */
+export type CountedOption = FilterOption & { count: number };
+export type MemberStatusOption = CountedOption;
 
 /**
  * One entry of the findings' status facet (`insightFilters.statuses`). The device tab and the Affected table spread it

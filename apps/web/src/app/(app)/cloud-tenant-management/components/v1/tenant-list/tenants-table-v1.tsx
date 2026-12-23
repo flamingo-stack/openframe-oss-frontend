@@ -26,6 +26,7 @@ import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { getFullImageUrl } from '@/lib/image-url';
 import { routes } from '@/lib/routes';
+import { ConnectTenantButton } from '../../tenant-list/connect-tenant-action';
 
 /** How many tenants a page holds. */
 export const TENANTS_V1_PAGE_SIZE = 20;
@@ -217,8 +218,7 @@ function TenantsTableQuery({
         icon={<CodingForkIcon />}
         title="No tenants connected yet"
         description="Connect a Microsoft 365 or Google Workspace tenant to see its users and access state here."
-        buttonLabel="Connect Tenant"
-        buttonProps={{ href: routes.cloudTenantManagement.new() }}
+        button={<ConnectTenantButton />}
       />
     );
   }

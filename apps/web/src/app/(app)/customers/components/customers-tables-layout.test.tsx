@@ -69,6 +69,10 @@ vi.mock('../../tickets/requester/use-ticket-requester', () => ({
 vi.mock('@/app/hooks/use-user-status-map', () => ({
   useUserStatusMap: () => ({ isUserDeleted: env.isUserDeleted }),
 }));
+// The Tickets tab's actions read the role (RBAC): met here, so the markup is as it was.
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: () => ({ met: true, reason: 'Needs Manage on Tickets' }),
+}));
 
 // The lib measures text for truncation tooltips and reads viewport queries; jsdom has neither.
 class ObserverStub {

@@ -1,10 +1,7 @@
 'use client';
 
-import { AgentMark, UnifiedSkeleton, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import {
-  GRID_ACTION_BUTTON_CLASS,
-  renderDeviceTypeIcon,
-} from '@flamingo-stack/openframe-frontend-core/components/features';
+import { UnifiedSkeleton, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { renderDeviceTypeIcon } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   ArrowRightUpIcon,
   Filter02Icon,
@@ -52,6 +49,7 @@ import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
@@ -88,6 +86,7 @@ import {
 import { type IncidentRow, toIncidentRow, toTransitionTable } from '../utils/incident-transform';
 import { gridActionsTrigger } from './grid-actions-trigger';
 import { IncidentAssignee } from './incident-assignee';
+import { IncidentMingoCell } from './incident-mingo-cell';
 import { IncidentSeverityTag, IncidentStatusTag } from './incident-tags';
 import { INCIDENT_COLUMNS, INCIDENT_GRID_SIZES } from './incidents-table-columns';
 import { type IncidentsTablePlace, incidentsTableSettings } from './incidents-table-settings';
@@ -451,30 +450,6 @@ function IncidentDeviceGridCell({ row }: { row: IncidentTableRow }) {
   );
 }
 
-/**
- * The Mingo button, as `mingoActionFor` decides it. While the row is read it is drawn real, and inert. `grid`: the
- * bare 40px button of a grid table's action column, where a card row draws the outlined one.
- */
-function IncidentMingoCell({ row, grid = false }: { row: IncidentTableRow; grid?: boolean }) {
-  const inScope = useLoadingScope();
-  const action = inScope ? undefined : row.mingoAction;
-  return (
-    <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-      <Button
-        onClick={action?.onClick}
-        variant={grid ? 'transparent' : 'outline'}
-        size="icon"
-        leftIcon={<AgentMark agent="mingo" className="size-5" />}
-        aria-label={action?.label ?? 'Mingo'}
-        title={action?.label}
-        disabled={action ? action.disabled : true}
-        loading={action?.loading}
-        className={grid ? GRID_ACTION_BUTTON_CLASS : 'bg-ods-card'}
-      />
-    </div>
-  );
-}
-
 /** Opens the incident in a new tab. While the row is read the button is drawn real, and inert. */
 function IncidentOpenCell({ row }: { row: IncidentTableRow }) {
   const loading = useLoadingScope();
@@ -624,6 +599,7 @@ function IncidentsTableContentLive({
 }: IncidentsTableContentProps) {
   const { toast } = useToast();
   const mingoControls = useFixWithMingo();
+  const requires = usePermissionRequirement('INCIDENTS_MANAGE');
 
   // One round-trip per interaction: the filter facets (`insightFilters`) ride the
   // list operation — see the query docstring for the facet semantics.
@@ -718,7 +694,7 @@ function IncidentsTableContentLive({
           if (items.length === 0) return null;
           return (
             <ActionsMenuDropdown
-              groups={[{ items }]}
+              groups={[{ requires, items }]}
               customTrigger={grid ? gridActionsTrigger(ROW_ACTIONS_LABEL) : undefined}
             />
           );
@@ -728,6 +704,7 @@ function IncidentsTableContentLive({
       transition,
       transitionTable,
       isMutating,
+      requires,
       typeOptions,
       customerOptions,
       severityOptions,
@@ -1037,6 +1014,7 @@ export function IncidentsTable({ tab }: { tab: IncidentsTab }) {
   });
 
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const archiveRequires = usePermissionRequirement('INCIDENTS_MANAGE');
   const [commitArchiveResolved, isArchiving] = useMutation<ArchiveResolvedInsightsMutationType>(
     archiveResolvedInsightsMutation,
   );
@@ -1070,7 +1048,9 @@ export function IncidentsTable({ tab }: { tab: IncidentsTab }) {
   return (
     <PageLayout
       title={view.title}
-      actions={view.archiveResolved ? [archiveResolvedAction(() => setConfirmArchive(true))] : undefined}
+      actions={
+        view.archiveResolved ? [archiveResolvedAction(() => setConfirmArchive(true), archiveRequires)] : undefined
+      }
       actionsVariant="icon-buttons"
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >

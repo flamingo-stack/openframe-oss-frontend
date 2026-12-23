@@ -178,3 +178,44 @@ describe("AiSettingsLayout as a Mingo section's page (Customization, Settings)",
     expect(container.querySelector('header p')).toBeNull();
   });
 });
+
+describe('AiSettingsLayout actions with a requirement (RBAC)', () => {
+  const UNMET = { met: false, reason: 'Needs Manage on Settings' };
+  /** Every action button the layout drew (header at both widths, the bottom bar), with whether each is disabled. */
+  const actionButtons = () =>
+    [...container.querySelectorAll('button')]
+      .filter(button => button.textContent !== 'Back')
+      .map(button => [button.textContent || button.getAttribute('aria-label'), button.disabled]);
+  /** The focusable boxes the reasons are read from. */
+  const reasonBoxes = () => [...container.querySelectorAll('span[tabindex="0"]')].map(box => box.className);
+
+  it('met: Edit acts at both widths, with no box around it', () => {
+    render([{ ...EDIT[0], requires: { met: true, reason: UNMET.reason } }], false);
+    expect(actionButtons()).toEqual([
+      ['Edit Settings', false],
+      ['Edit Settings', false],
+    ]);
+    expect(reasonBoxes()).toEqual([]);
+  });
+
+  it('unmet: Edit is disabled at both widths, each in a box shown at its own widths', () => {
+    render([{ ...EDIT[0], requires: UNMET }], false);
+    expect(actionButtons()).toEqual([
+      ['Edit Settings', true],
+      ['Edit Settings', true],
+    ]);
+    expect(reasonBoxes()).toEqual([
+      expect.stringContaining('hidden md:inline-flex'),
+      expect.stringContaining('md:hidden'),
+    ]);
+  });
+
+  it("unmet: Save is disabled in the header and in the phone's bottom bar", () => {
+    render([{ ...SAVE[0], requires: UNMET }], true);
+    expect(actionButtons()).toEqual([
+      ['Save Settings', true],
+      ['Save Settings', true],
+    ]);
+    expect(reasonBoxes()).toHaveLength(2);
+  });
+});

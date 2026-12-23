@@ -47,6 +47,14 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/settings',
   useSearchParams: () => new URLSearchParams(),
 }));
+/** The signed-in person's Users and roles Manage (RBAC): met unless a test takes it away. */
+const access = vi.hoisted(() => ({ manage: true, asked: [] as string[] }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => {
+    access.asked.push(permission);
+    return { met: access.manage, reason: 'Needs Manage on Users and roles' };
+  },
+}));
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 
@@ -226,6 +234,8 @@ beforeEach(() => {
   stubLayoutApis();
   seen.columns = [];
   requests = [];
+  access.manage = true;
+  access.asked = [];
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -234,6 +244,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  document.body.innerHTML = '';
   answerTableFlag('loading');
   window.localStorage.clear();
 });
@@ -369,6 +380,37 @@ describe('InvitationsListTable', () => {
 
     expect(container.textContent).not.toContain('new.hire@acme.io');
     expect(hasGridMarkup(container)).toBe(false);
+  });
+
+  describe('Users and roles Manage (RBAC)', () => {
+    /** Opens the row's menu: its rows, as each reads, with whether it is disabled. */
+    function rowMenu(): Array<[string, boolean]> {
+      const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="More actions"]');
+      if (!trigger) throw new Error('no row menu');
+      act(() => {
+        trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }));
+      });
+      return Array.from(document.querySelectorAll('[role="menuitem"]')).map(item => [
+        item.textContent ?? '',
+        item.getAttribute('aria-disabled') === 'true',
+      ]);
+    }
+
+    it('with it: Revoke acts', async () => {
+      answerTableFlag('on');
+      await invitations();
+
+      expect(access.asked).toContain('USERS_AND_ROLES_MANAGE');
+      expect(rowMenu()).toEqual([['Revoke', false]]);
+    });
+
+    it('without it: Revoke is disabled with the reason', async () => {
+      access.manage = false;
+      answerTableFlag('on');
+      await invitations();
+
+      expect(rowMenu()).toEqual([['RevokeNeeds Manage on Users and roles', true]]);
+    });
   });
 
   it("keeps the card layout's columns: the row menu still hides below md", async () => {

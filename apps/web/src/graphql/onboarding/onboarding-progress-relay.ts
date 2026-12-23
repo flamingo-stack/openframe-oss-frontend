@@ -82,7 +82,12 @@ export async function fetchOnboardingProgress(environment: IEnvironment): Promis
       environment,
       onboardingProgressRelayQuery,
       {},
-      { fetchPolicy: 'network-only' },
+      {
+        fetchPolicy: 'network-only',
+        // The landing page waits for this answer, so it does not queue behind the subscription. A locked workspace
+        // refuses it; the hydrator asks again once the lock is gone.
+        networkCacheConfig: { metadata: { skipSubscriptionGate: true } },
+      },
     ).toPromise();
     if (!data) {
       // Mark loaded so the (non-suspending) chrome degrades gracefully instead of

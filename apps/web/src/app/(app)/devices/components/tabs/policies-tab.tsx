@@ -9,6 +9,7 @@ import { DEVICE_POLICIES_TABLE_SETTINGS } from '@/app/(app)/monitoring/component
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { routes } from '@/lib/routes';
 import type { Device, DevicePolicy } from '../../types/device.types';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -71,6 +72,11 @@ export function PoliciesTab({ device }: PoliciesTabProps) {
         description="Compliance policies for this device will appear here."
       />
     );
+  }
+
+  // Policies are evaluated by Fleet, which the person's role may not read (only the Owner and Admins, for now).
+  if (!loading && device?.sources?.fleet === 'skipped-no-access') {
+    return <TabAdminOnlyEmptyState icon={<FolderShieldIcon />} />;
   }
 
   // An OS below Fleet's minimum and no live Fleet: policies are evaluated by Fleet, so none will ever report here.

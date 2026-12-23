@@ -2,6 +2,7 @@
 
 import { Chevron02RightIcon, TicketIcon, TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   actionColumn,
   Button,
   type ColumnDef,
@@ -23,15 +24,17 @@ import { formatTicketFullTimestamp } from '@flamingo-stack/openframe-frontend-co
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { formatTicketRowMeta } from '@/app/(app)/tickets/utils/ticket-row-meta';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { GridRowActionButton } from '@/app/components/shared/grid-row-action-button';
 import { LIVE_ROW_GAP_CLASS } from '@/app/components/shared/live-table';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { ValueGridCell } from '@/app/components/shared/value-grid-cell';
 import { ValueText } from '@/app/components/shared/value-text';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { routes } from '@/lib/routes';
 import { multiSelectFilterFn } from '@/lib/table-filters';
-import { matchesTicketSearch, type RecordingTicket } from './recording-tickets';
+import { filterOptions, initials, matchesTicketSearch, type RecordingTicket } from './recording-tickets';
 
 /** Column layout per Figma 1755-93683: TICKET takes the rest, ASSIGNED 280, STATUS 200, two buttons. */
 const RECORDING_TICKET_COLUMNS = {
@@ -50,20 +53,6 @@ const RECORDING_TICKETS_TABLE_SETTINGS: DataTableSettings = { storageKey: 'recor
 /** The ASSIGNED funnel's value for a ticket nobody holds. */
 const UNASSIGNED = 'Unassigned';
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(part => part[0]?.toUpperCase() ?? '')
-    .join('');
-}
-
-/** The distinct values of a column, as its funnel's options. */
-function filterOptions(values: string[]) {
-  return [...new Set(values)].sort().map(value => ({ id: value, value, label: value }));
-}
-
 /** The grid's one line: the title, then "3891 • 5 min ago" (the full creation time on hover, as in a card row). */
 function TicketGridCell({ ticket }: { ticket: RecordingTicket }) {
   const meta = formatTicketRowMeta(ticket);
@@ -76,17 +65,53 @@ function TicketGridCell({ ticket }: { ticket: RecordingTicket }) {
   );
 }
 
+interface TicketCardActionsProps {
+  onUnassign: () => void;
+  onOpen: () => void;
+  unassignRequires: ActionRequirement;
+}
+
+/** A card row's Unassign and Open, in the one actions column. */
+function TicketCardActions({ onUnassign, onOpen, unassignRequires }: TicketCardActionsProps) {
+  return (
+    <div data-no-row-click className="pointer-events-auto flex items-center justify-end gap-[var(--spacing-system-m)]">
+      <RequirementTooltip requires={unassignRequires}>
+        <Button
+          variant="outline"
+          size="icon"
+          leftIcon={<TrashIcon className="h-6 w-6 text-ods-error" />}
+          aria-label="Unassign ticket"
+          onClick={onUnassign}
+          disabled={isUnmet(unassignRequires)}
+        />
+      </RequirementTooltip>
+      {/* onClick, not `href`: the row itself is a link (rowHref), and an
+          anchor nested in an anchor is invalid HTML. */}
+      <Button
+        variant="outline"
+        size="icon"
+        leftIcon={<Chevron02RightIcon className="h-6 w-6" />}
+        aria-label="Open ticket"
+        onClick={onOpen}
+      />
+    </div>
+  );
+}
+
 function recordingTicketColumns({
   tickets,
   onOpen,
   onUnassign,
   layout,
+  unassignRequires,
 }: {
   tickets: RecordingTicket[];
   onOpen: (ticket: RecordingTicket) => void;
   onUnassign: (ticket: RecordingTicket) => void;
   /** `grid`: Unassign and Open are a column each (the grid's action columns); `cards`: the one actions column. */
   layout: TableLayout;
+  /** Unassigning a ticket from a recording needs Manage on Remote sessions (RBAC). */
+  unassignRequires: ActionRequirement;
 }): ColumnDef<RecordingTicket>[] {
   const actionColumns: ColumnDef<RecordingTicket>[] =
     layout === 'grid'
@@ -98,6 +123,7 @@ function recordingTicketColumns({
                 label="Unassign ticket"
                 icon={<TrashIcon className="h-6 w-6 text-ods-error" />}
                 onClick={() => onUnassign(row.original)}
+                requires={unassignRequires}
               />
             ),
           }),
@@ -116,27 +142,11 @@ function recordingTicketColumns({
           {
             id: RECORDING_TICKET_COLUMNS.actions.id,
             cell: ({ row }: { row: Row<RecordingTicket> }) => (
-              <div
-                data-no-row-click
-                className="pointer-events-auto flex items-center justify-end gap-[var(--spacing-system-m)]"
-              >
-                <Button
-                  variant="outline"
-                  size="icon"
-                  leftIcon={<TrashIcon className="h-6 w-6 text-ods-error" />}
-                  aria-label="Unassign ticket"
-                  onClick={() => onUnassign(row.original)}
-                />
-                {/* onClick, not `href`: the row itself is a link (rowHref), and an
-                    anchor nested in an anchor is invalid HTML. */}
-                <Button
-                  variant="outline"
-                  size="icon"
-                  leftIcon={<Chevron02RightIcon className="h-6 w-6" />}
-                  aria-label="Open ticket"
-                  onClick={() => onOpen(row.original)}
-                />
-              </div>
+              <TicketCardActions
+                onUnassign={() => onUnassign(row.original)}
+                onOpen={() => onOpen(row.original)}
+                unassignRequires={unassignRequires}
+              />
             ),
             enableSorting: false,
             meta: liveColumnMeta(RECORDING_TICKET_COLUMNS.actions),
@@ -250,12 +260,15 @@ export function RecordingTicketsSection({ tickets, onUnassign, tableLayout = 'ca
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 
+  const unassignRequires = usePermissionRequirement('REMOTE_SESSIONS_MANAGE');
+
   const rows = tickets.filter(ticket => matchesTicketSearch(ticket, search));
   const columns = recordingTicketColumns({
     tickets,
     onOpen: ticket => router.push(routes.tickets.dialog(ticket.id)),
     onUnassign,
     layout: tableLayout,
+    unassignRequires,
   });
   const table = useDataTable<RecordingTicket>({
     data: rows,

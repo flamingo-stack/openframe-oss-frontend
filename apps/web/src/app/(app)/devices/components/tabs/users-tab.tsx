@@ -22,6 +22,7 @@ import { ValueGridCell } from '@/app/components/shared/value-grid-cell';
 import { ValueText } from '@/app/components/shared/value-text';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import type { Device } from '../../types/device.types';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -239,6 +240,9 @@ export function UsersTab({ device, tableLayout = 'cards' }: UsersTabProps) {
     }
 
     if (rows.length === 0) {
+      if (device.sources?.fleet === 'skipped-no-access') {
+        return <TabAdminOnlyEmptyState icon={<UsersIcon />} />;
+      }
       if (device.sources?.fleet === 'skipped-unsupported') {
         return <TabUnsupportedEmptyState icon={<UsersIcon />} />;
       }

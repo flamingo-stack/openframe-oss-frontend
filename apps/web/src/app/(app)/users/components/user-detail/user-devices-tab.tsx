@@ -8,13 +8,11 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   CheckCircleIcon,
-  Link01Icon,
   MinusCircleIcon,
   MonitorIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   type AutoRefreshControlProps,
-  Button,
   type ColumnDef,
   DataTable,
   GRID_ACTION_COLUMN_SIZE,
@@ -49,6 +47,7 @@ import { routes } from '@/lib/routes';
 import { deviceOrigin, matchedKeysLabel, recordDetail } from '../../utils/device-presentation';
 import { CustomerCell, CustomerGridCell, type UserRow } from '../users-list/user-row-cells';
 import { LinkDeviceModal, type LinkRecord } from './link-device-modal';
+import { UserDeviceLinkButton } from './user-device-link-button';
 import { UserTabHeading } from './user-tab-heading';
 
 /** The list's auto-refresh interval in the URL (`devicesRefresh`), read by its loading form and its loaded one. */
@@ -296,25 +295,6 @@ function OsCell({ row }: { row: DeviceRow }) {
   );
 }
 
-/**
- * `grid`: the button's form in a grid table's action column, the 40px button with no border or fill of its own (the
- * shared `OpenRowButton`'s grid form).
- */
-function LinkButton({ name, onClick, grid = false }: { name: string; onClick: () => void; grid?: boolean }) {
-  return (
-    <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-      <Button
-        variant={grid ? 'transparent' : 'outline'}
-        size="icon"
-        onClick={onClick}
-        leftIcon={<Link01Icon className="h-5 w-5" />}
-        aria-label={`Link ${name}`}
-        className={grid ? 'size-10 border-0 md:size-10' : 'bg-ods-card'}
-      />
-    </div>
-  );
-}
-
 /** Link only on a record that can carry an agent; a phone links from Suggested Devices (Figma 1019:35893). */
 function ActionsCell({ row, onLink }: { row: DeviceRow; onLink: (record: LinkRecord) => void }) {
   const { link, machine, name } = row;
@@ -322,7 +302,7 @@ function ActionsCell({ row, onLink }: { row: DeviceRow; onLink: (record: LinkRec
     <div className="flex items-center justify-end gap-[var(--spacing-system-xs)]">
       {link && (
         <div data-loading-optional className="hidden content-md:block">
-          <LinkButton name={link.name} onClick={() => onLink(link)} />
+          <UserDeviceLinkButton name={link.name} onClick={() => onLink(link)} />
         </div>
       )}
       <OpenRowButton
@@ -346,7 +326,7 @@ const SUGGESTED_SKELETON_ROWS = 1;
 function gridActionColumns(onLink: (record: LinkRecord) => void): ColumnDef<DeviceRow>[] {
   const linkCell = ({ row }: { row: Row<DeviceRow> }) => {
     const { link } = row.original;
-    return link ? <LinkButton grid name={link.name} onClick={() => onLink(link)} /> : null;
+    return link ? <UserDeviceLinkButton grid name={link.name} onClick={() => onLink(link)} /> : null;
   };
   return [
     {
@@ -507,7 +487,7 @@ function suggestedColumns(onLink: (record: LinkRecord) => void): ColumnDef<Sugge
       id: SUGGESTED_COLUMNS.link.id,
       cell: ({ row }: { row: Row<SuggestedRow> }) => {
         const { link } = row.original;
-        return link ? <LinkButton name={link.name} onClick={() => onLink(link)} /> : null;
+        return link ? <UserDeviceLinkButton name={link.name} onClick={() => onLink(link)} /> : null;
       },
       enableSorting: false,
       size: GRID_ACTION_COLUMN_SIZE,
@@ -516,7 +496,7 @@ function suggestedColumns(onLink: (record: LinkRecord) => void): ColumnDef<Sugge
         gridKind: 'action',
         gridCell: ({ row }: { row: Row<SuggestedRow> }) => {
           const { link } = row.original;
-          return link ? <LinkButton grid name={link.name} onClick={() => onLink(link)} /> : null;
+          return link ? <UserDeviceLinkButton grid name={link.name} onClick={() => onLink(link)} /> : null;
         },
       }),
     },

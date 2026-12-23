@@ -70,6 +70,7 @@ import { NO_ITEMS } from '../no-next-page';
 import { renderRowMenuPending } from '../row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '../stale-cursor-boundary';
 import { devicesEmptyView, pendingDeviceCount, refreshWithFacets } from './devices-empty-view';
+import { useDevicePanelRequirements } from './devices-panel-requirements';
 import { devicesTableGridProps } from './devices-table-settings';
 import { devicesViewMode } from './devices-view-mode';
 import { type DirectoryPanelState, useDirectoryPanelState } from './use-directory-panel-state';
@@ -406,6 +407,7 @@ function DevicesPanelLoaded({
 
   // Built from the declaration the Suspense fallback also reads, so the loading
   // header and the loaded one can't drift apart (see `devices-panel-header`).
+  const requirements = useDevicePanelRequirements();
   const actions = useMemo<PageActionButton[]>(
     () =>
       buildDevicePanelActions({
@@ -416,8 +418,18 @@ function DevicesPanelLoaded({
         isCheckingOrganizations,
         accent: showEmptyState && !noOrganizations,
         onAddDevice: () => router.push(addDeviceHref),
+        ...requirements,
       }),
-    [trashHref, showAddDevice, showEmptyState, noOrganizations, isCheckingOrganizations, router, addDeviceHref],
+    [
+      trashHref,
+      showAddDevice,
+      showEmptyState,
+      noOrganizations,
+      isCheckingOrganizations,
+      router,
+      addDeviceHref,
+      requirements,
+    ],
   );
 
   return (
@@ -670,6 +682,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: Devi
   const statusDisplay = useDeviceStatusDisplay();
   // The loaded panel's row above the rows: the pager waiting and the auto-refresh picker.
   const { refresh } = useLoadingPagedTable(props.paramPrefix);
+  const requirements = useDevicePanelRequirements();
   return (
     <DevicesPanelView<Device>
       pageSize={DEVICES_PAGE_SIZE}
@@ -686,6 +699,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: Devi
         isCheckingOrganizations: props.isCheckingOrganizations,
         addCustomerHref: routes.customers.new,
         disabled: true,
+        ...requirements,
       })}
       devices={NO_ITEMS}
       // The grid's filter row while the facets are out: every column with its static label, holding the row's height.

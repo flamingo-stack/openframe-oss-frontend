@@ -21,6 +21,10 @@ globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObse
 /** The address: its query, who reads it, and the one `router.replace` whose navigation has not landed yet. */
 const url = vi.hoisted(() => ({ search: '', written: null as string | null, readers: new Set<() => void>() }));
 
+// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('next/navigation', async () => {
   const { useSyncExternalStore } = await import('react');
   const router = {

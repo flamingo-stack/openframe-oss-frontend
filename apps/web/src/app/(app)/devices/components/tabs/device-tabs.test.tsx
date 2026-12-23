@@ -2,19 +2,28 @@
  * The machine's own accounts are always the Local Accounts tab, under that name. Users is the directory's users and is
  * shown only where the tenant has a directory, with Directory beside it. While the flags are read a SaaS tenant (phase 2
  * is on there) keeps the directory tabs in their loading form, as it does while only the synced-connection count is out;
- * a self-hosted one draws Local Accounts and no directory tabs.
+ * a self-hosted one draws Local Accounts and no directory tabs. A tab over another area's data (RBAC, CU-17tkuw6b73x) is
+ * there only for a person with that area's View.
  */
 
 import { act, type ComponentType } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
+import type { Permission } from '@/lib/access';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 const flags = vi.hoisted(() => ({
   phase2: 'on' as FeatureFlagGate,
   tableGrid: 'off' as FeatureFlagGate,
   auditLog: 'off' as FeatureFlagGate,
 }));
+// The real permission gates (RBAC, CU-17tkuw6b73x) over a person whose `/me` the test sets.
+const person = vi.hoisted((): TestPerson => ({ me: null }));
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person),
+);
 // The app's one table flag (`data-table-grid`), as the real hook answers it: its gate, and the layout for a gate.
 vi.mock('@/app/hooks/use-table-layout', () => ({
   useTableGridGate: () => flags.tableGrid,
@@ -90,10 +99,17 @@ vi.mock('@/app/(app)/knowledge-base/components/assigned-articles/assigned-articl
   deviceArticlesTarget: () => null,
 }));
 
+import { deviceTabView } from './device-tab-view';
 import { ALL_DEVICE_TABS, DeviceDirectoryGateContext, resolveDeviceTab, useDeviceTabs } from './device-tabs';
 
 let container: HTMLDivElement;
 let root: Root;
+
+beforeEach(() => {
+  person.me = everythingBut();
+  useFeatureFlagsStore.setState({ flags: { roles: true }, isLoaded: true });
+});
+afterEach(() => useFeatureFlagsStore.getState().reset());
 
 function renderTab(id: string, gate: FeatureFlagGate) {
   const Tab = ALL_DEVICE_TABS.find(tab => tab.id === id)?.component as ComponentType<{ device: null }>;
@@ -305,5 +321,49 @@ describe('resolveDeviceTab', () => {
   it('falls back for any other tab that is not shown', () => {
     expect(resolveDeviceTab('directory', ['overview', 'local-accounts'], 'overview')).toBe('overview');
     expect(resolveDeviceTab('users', ['overview'], 'overview')).toBe('overview');
+  });
+});
+
+describe('device tabs by permission', () => {
+  beforeEach(() => {
+    flags.phase2 = 'on';
+    flags.auditLog = 'on';
+    container = document.createElement('div');
+    root = createRoot(container);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    flags.auditLog = 'off';
+  });
+
+  it.each<[Permission, string[]]>([
+    ['SOFTWARE_VIEW', ['vulnerabilities', 'software']],
+    ['INCIDENTS_VIEW', ['incidents']],
+    ['MONITORING_VIEW', ['policies']],
+    ['TICKETS_VIEW', ['tickets']],
+    ['CLOUD_TENANTS_VIEW', ['users', 'directory']],
+    ['REMOTE_SESSIONS_VIEW', ['remote-sessions']],
+    ['KNOWLEDGE_BASE_VIEW', ['assigned-articles']],
+    ['AUDIT_LOG_VIEW', ['activity']],
+    ['CUSTOMERS_VIEW', []],
+  ])('without %s leaves out %j, and nothing else', (view, gone) => {
+    const whole = tabIds('on') ?? [];
+    person.me = everythingBut(view);
+    const left = tabIds('on') ?? [];
+    expect(whole.filter(id => !left.includes(id)).sort()).toEqual([...gone].sort());
+    expect(gone.map(deviceTabView)).toEqual(gone.map(() => view));
+  });
+
+  it("keeps the device's own tabs for a person with View on Devices alone, Overview first", () => {
+    person.me = { permissions: ['DEVICES_VIEW'] };
+    const left = tabIds('on') ?? [];
+    expect(left[0]).toBe('overview');
+    expect(left.filter(Boolean).map(deviceTabView)).toEqual(left.filter(Boolean).map(() => undefined));
+  });
+
+  it('keeps every tab in its place while /me is read', () => {
+    const whole = tabIds('on');
+    person.me = null;
+    expect(tabIds('on')).toEqual(whole);
   });
 });

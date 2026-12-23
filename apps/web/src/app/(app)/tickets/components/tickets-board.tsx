@@ -381,6 +381,7 @@ export function TicketsBoard({
     dialog: ticketsActionsDialog,
     canArchiveResolved,
     openArchiveResolvedConfirm,
+    manageTickets,
   } = useTicketsActions({
     isLoading: statusesLoading,
     filter: archiveFilter,
@@ -451,6 +452,8 @@ export function TicketsBoard({
         isLoadingMore: state?.isLoadingMore,
         allowedFromColumns: transitionRules ? (allowedFromByStatusId[status.id] ?? NO_ITEMS) : undefined,
         archivable: status.kind === 'RESOLVED' && canArchiveResolved,
+        // Moving a card is a status change: without Manage on Tickets no card lifts (RBAC). The lane has no reason slot.
+        dragDisabled: !manageTickets.met,
       };
     });
   }, [
@@ -464,6 +467,7 @@ export function TicketsBoard({
     allowedFromByStatusId,
     isLoading,
     canArchiveResolved,
+    manageTickets.met,
     isUserDeleted,
     now,
     boardResetNonce,
@@ -627,11 +631,14 @@ export function TicketsBoard({
   // assign control at all - assignment stays on the dialog page. Everything
   // else gets the plain picker: outside AI Handling the AI is already stopped
   // (`hasActiveAiDialog`), so assigning is a one-click change, not a take-over.
-  const renderAssignSlot = useCallback((ticket: BoardTicket) => {
-    // The board hands back the card object it was given, so the flag is there.
-    if ('hideAssign' in ticket && ticket.hideAssign === true) return null;
-    return <BoardAssigneePicker ticket={ticket} />;
-  }, []);
+  const renderAssignSlot = useCallback(
+    (ticket: BoardTicket) => {
+      // The board hands back the card object it was given, so the flag is there.
+      if ('hideAssign' in ticket && ticket.hideAssign === true) return null;
+      return <BoardAssigneePicker ticket={ticket} requires={manageTickets} />;
+    },
+    [manageTickets],
+  );
 
   const handleChange = useCallback(
     (change: BoardChange) => {

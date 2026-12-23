@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { NO_ITEMS, noop } from '@/app/components/shared';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { OrganizationSortField, SortDirection } from '@/generated/schema-enums';
 import { dateRangeFromParams, dateRangeToInstantBounds, toDayParam } from '@/lib/date-filter-params';
@@ -115,6 +116,8 @@ export function CustomersTable({ status }: CustomersTableProps) {
   const handleAddCustomer = useCallback(() => {
     router.push(routes.customers.new);
   }, [router]);
+  // RBAC: creating a customer needs Manage on Customers; without it the button is drawn disabled with the reason.
+  const manageCustomers = usePermissionRequirement('CUSTOMERS_MANAGE');
 
   const actions = useMemo(
     () => [
@@ -123,9 +126,10 @@ export function CustomersTable({ status }: CustomersTableProps) {
         icon: <PlusCircleIcon size={24} className={isEmpty ? 'text-ods-text-on-accent' : 'text-ods-text-secondary'} />,
         onClick: handleAddCustomer,
         variant: (isEmpty ? 'accent' : 'outline') as 'accent' | 'outline',
+        requires: manageCustomers,
       },
     ],
-    [handleAddCustomer, isEmpty],
+    [handleAddCustomer, isEmpty, manageCustomers],
   );
 
   return (

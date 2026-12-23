@@ -1,25 +1,21 @@
 'use client';
 
-import {
-  ArrowRightUpIcon,
-  Filter02Icon,
-  SearchIcon,
-} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { Filter02Icon, SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   DataTable,
   Button,
   FilterModal,
   Input,
   LoadingWhen,
-  type PageActionButton,
   PageLayout,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { PAGED_LISTS } from '@/lib/paged-lists';
-import { routes } from '@/lib/routes';
+import { connectTenantAction } from './connect-tenant-action';
 import { ConsentAnnouncementBanner } from './consent-announcement-banner';
 import {
   TENANT_SORT_COLUMNS,
@@ -30,22 +26,6 @@ import {
 } from './tenants-filter';
 import { TENANTS_PAGE_SIZE, TenantsTable } from './tenants-table';
 import { useTenantFilters } from './use-tenant-filters';
-
-/**
- * The "Connect Tenant" split button (Figma 1699-8249): the label opens the connect page in place,
- * the arrow in a new tab — the flow hands off to someone else's admin console.
- */
-const CONNECT_TENANT_ACTION: PageActionButton = {
-  label: 'Connect Tenant',
-  variant: 'outline',
-  href: routes.cloudTenantManagement.new(),
-  iconAction: {
-    icon: <ArrowRightUpIcon className="h-5 w-5" />,
-    'aria-label': 'Open Connect Tenant in a new tab',
-    href: routes.cloudTenantManagement.new(),
-    openInNewTab: true,
-  },
-};
 
 interface TenantListViewProps {
   /** The module's flag has not answered yet: the frame draws, the rows do not fetch. */
@@ -104,12 +84,13 @@ export function TenantListView({ loading = false }: TenantListViewProps) {
   const { options, pending } = useTenantFilters(debouncedSearch, query.filter, selections, !loading);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [isEmpty, setIsEmpty] = useState(false);
+  const connect = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
 
   return (
     // No page padding here: it lives in `TenantPageShell`, around the error boundary.
     <PageLayout
       title="Cloud Tenant Management"
-      actions={[CONNECT_TENANT_ACTION]}
+      actions={[connectTenantAction(connect)]}
       actionsVariant="icon-buttons"
       contentClassName="flex flex-col"
     >

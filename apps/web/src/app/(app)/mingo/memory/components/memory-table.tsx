@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type ActionRequirement,
   type AutoRefreshControlProps,
   type ColumnDef,
   GRID_ACTION_COLUMN_SIZE,
@@ -16,6 +17,7 @@ import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import type { MingoMemoryTab } from '@/lib/routes';
 import type { MemoryEntry } from '../api/memory-api';
 import { MEMORY_PAGE_SIZE } from '../hooks/use-memory-entries';
@@ -50,6 +52,7 @@ function buildColumns(
   tab: MingoMemoryTab,
   canOpenSource: (entry: MemoryEntry) => boolean,
   onAction: (entry: MemoryEntry, action: MemoryRowAction) => void,
+  requires: ActionRequirement,
 ): ColumnDef<MemoryEntry>[] {
   const forgotten = tab === 'forgotten';
   return [
@@ -103,6 +106,7 @@ function buildColumns(
           entry={row.original}
           canOpenSource={canOpenSource(row.original)}
           onAction={action => onAction(row.original, action)}
+          requires={requires}
         />
       ),
       enableSorting: false,
@@ -149,6 +153,8 @@ export function MemoryTable({
   const tableGrid = useTableGrid(storageKey);
   const { restore } = useMemoryMutations();
   const { dialog, open, close } = useRowDialog<MemoryEntry, RowDialogKind>();
+  // The row menu's writes need Manage on Mingo (RBAC); read once here for every row.
+  const manage = usePermissionRequirement('MINGO_MANAGE');
 
   const canOpenSource = (entry: MemoryEntry) => Boolean(memorySourceDialogId(entry));
 
@@ -173,7 +179,7 @@ export function MemoryTable({
   );
   const table = useDataTable<MemoryEntry>({
     data: placeholderRows ?? (rows as MemoryEntry[]),
-    columns: buildColumns(tab, canOpenSource, onAction),
+    columns: buildColumns(tab, canOpenSource, onAction, manage),
     getRowId: (row: MemoryEntry) => row.id,
     enableSorting: false,
   });
