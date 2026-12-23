@@ -296,7 +296,7 @@ export default defineConfig([
 
   {
     // The pre-paint seeds (the sidebar's, the super user strip's, the sign-up email's, where the sign-up began, the
-    // announcement's) are strings the root layout inlines into `<head>`; their tests run those strings the way the
+    // announcement's, the setup's) are strings the root layout inlines into `<head>`; their tests run those strings the way the
     // browser does.
     // `no-new-func` assumes the source is untrusted or dynamic; here it is our own constant.
     name: 'openframe-frontend/inline-head-script-test',
@@ -306,6 +306,7 @@ export default defineConfig([
       'src/lib/signup-email-seed.test.ts',
       'src/lib/signup-started-in.test.ts',
       'src/lib/announcement-cache.test.ts',
+      'src/app/(app)/setup/lib/setup-done.test.tsx',
     ],
     rules: { 'no-new-func': 'off' },
   },
