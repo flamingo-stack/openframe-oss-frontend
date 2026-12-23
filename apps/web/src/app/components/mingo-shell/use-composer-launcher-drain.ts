@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  type PlaybookRequest,
-  playbookStartedByChip,
-  WHAT_CAN_YOU_DO_MESSAGE,
-} from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { type PlaybookRequest, sentByWhatToAsk } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { EmbeddableChatHandle } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { type MingoDockRequest, useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
@@ -113,9 +109,8 @@ export function useComposerLauncherDrain({
     if (!dockRequest) return;
     if (dockRequest.kind === 'whatToAsk' && !whatToAskPage) {
       consumeDockRequest();
-      void sendInNewDialog(dockRequest.label, {
-        playbook: playbookStartedByChip({ playbook: WHAT_CAN_YOU_DO_MESSAGE }),
-      });
+      const { text, playbook } = sentByWhatToAsk(dockRequest.label);
+      void sendInNewDialog(text, { playbook });
       return;
     }
     if (dockRequest.kind === 'open') {
