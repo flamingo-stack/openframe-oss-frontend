@@ -8,7 +8,8 @@ import { graphql, useFragment } from 'react-relay';
 import type { tagRow_query$key } from '@/__generated__/tagRow_query.graphql';
 import { ContentErrorBoundary } from '../content-error-boundary';
 import { NO_ITEMS, noop } from '../no-next-page';
-import { TagValueAutocomplete, TagValuesField } from './tag-value-autocomplete';
+import { TagValueAutocomplete } from './tag-value-autocomplete';
+import { TagValuesField } from './tag-values-field';
 import type { TagEntry } from './types';
 import { useTagKeySuggestions } from './use-tag-key-suggestions';
 
