@@ -16,6 +16,9 @@ import { formatCount } from '@/lib/format-number';
 import { deviceLogLevelVariant } from '../../../utils/device-log-level';
 import type { DeviceLogEntry } from './device-log-entry';
 
+/** How many lines one read of the list takes, and how many loading rows stand in for them. */
+export const DEVICE_LOGS_PAGE_SIZE = 100;
+
 /** A line of the table: the line itself and its row id (the cursor, made unique: lines can share one). */
 export interface DeviceLogRow extends DeviceLogEntry {
   id: string;

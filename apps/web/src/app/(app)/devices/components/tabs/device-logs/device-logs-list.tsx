@@ -2,29 +2,21 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { ClipboardListIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import {
-  DataTable,
-  type DataTableBodyProps,
-  useDataTable,
-  useLoadingScope,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useCallback, useMemo, useState } from 'react';
 import { fetchQuery, graphql, useLazyLoadQuery, usePaginationFragment, useRelayEnvironment } from 'react-relay';
 import type { deviceLogsList_query$data, deviceLogsList_query$key } from '@/__generated__/deviceLogsList_query.graphql';
 import type { deviceLogsListPaginationQuery } from '@/__generated__/deviceLogsListPaginationQuery.graphql';
 import type { deviceLogsListQuery, deviceLogsListQuery$variables } from '@/__generated__/deviceLogsListQuery.graphql';
-import { SectionLoadError, useRetryKey } from '@/app/components/shared';
-import { useTableGrid } from '@/app/components/shared/table-layout-scope';
+import { useRetryKey } from '@/app/components/shared';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { useDeviceLogsLiveTail } from '../../../hooks/use-device-logs-live-tail';
 import { useIsAtTop } from '../../../hooks/use-is-at-top';
 import { uniqueRowKeys } from '../../../utils/device-log-time';
-import { deviceLogColumns, type DeviceLogRow } from './device-log-columns';
+import { DEVICE_LOGS_PAGE_SIZE, type DeviceLogRow } from './device-log-columns';
 import { type DeviceLogEntry, toDeviceLogEntry } from './device-log-entry';
-
-const PAGE_SIZE = 100;
+import { DeviceLogsTable } from './device-logs-table';
 
 export type DeviceLogsFilter = NonNullable<deviceLogsListQuery$variables['filter']>;
 
@@ -192,7 +184,7 @@ function DeviceLogsListQuery({
       machineIds: machineIds ?? null,
       organizationIds: organizationIds ?? null,
       filter,
-      first: PAGE_SIZE,
+      first: DEVICE_LOGS_PAGE_SIZE,
       after: null,
     }),
     [machineIds, organizationIds, filter],
@@ -224,7 +216,7 @@ function DeviceLogsListQuery({
   // A failed page parks the footer, which then offers Load more (its own retry); the toast says why.
   const fetchNextPage = () => {
     if (!hasNext || isLoadingNext) return;
-    loadNext(PAGE_SIZE, {
+    loadNext(DEVICE_LOGS_PAGE_SIZE, {
       onComplete: error => {
         if (!error) return;
         toast({
@@ -252,8 +244,7 @@ function DeviceLogsListQuery({
       isPending={isPending}
       // A filter change in flight with no rows of the old list to dim: its loading rows, not the empty state.
       loading={isPending && rows.length === 0}
-      topRef={topRef}
-      tailFailed={tailFailed}
+      liveTail={{ topRef, failed: tailFailed }}
       footer={{
         // Not while the next list is on its way: an older page of these rows is a Loki scan nobody will see.
         hasNextPage: hasNext && !isPending,
@@ -269,88 +260,5 @@ function DeviceLogsListQuery({
         onButtonClick: hasFilters ? onResetFilters : undefined,
       }}
     />
-  );
-}
-
-interface DeviceLogsTableProps {
-  rows: DeviceLogRow[];
-  deviceHostname: string | undefined;
-  selectedKey: string | null;
-  onSelect: (key: string, entry: DeviceLogEntry) => void;
-  /** The table's own loading rows (one page) in place of its rows. */
-  loading?: boolean;
-  /** The rows on screen are the last list's while the next one is read: dimmed, never unmounted. */
-  isPending?: boolean;
-  /** The live tail's "at top" sentinel, under the column header. */
-  topRef?: (node: HTMLDivElement | null) => void;
-  tailFailed?: boolean;
-  footer?: { hasNextPage: boolean; isFetchingNextPage: boolean; onLoadMore: () => void };
-  endOfList?: boolean;
-  emptyState?: DataTableBodyProps<DeviceLogRow>['emptyState'];
-}
-
-/**
- * The lines as a table, in the layout its page's scope asks for (`useTableGrid`), one saved column layout per
- * column set: a device's list and the tenant-wide one (with its Device column). A row opens the Log Details drawer and
- * stays marked while it is open (`activeRowId`); the row's open button is the way to it from the keyboard.
- */
-function DeviceLogsTable({
-  rows,
-  deviceHostname,
-  selectedKey,
-  onSelect,
-  loading = false,
-  isPending = false,
-  topRef,
-  tailFailed = false,
-  footer,
-  endOfList = false,
-  emptyState,
-}: DeviceLogsTableProps) {
-  const tableGrid = useTableGrid(deviceHostname === undefined ? 'troubleshooting-device-logs' : 'device-logs');
-  // Memoized for its identity, not for speed: the table rebuilds its column model on new `columns`.
-  const columns = useMemo(
-    () => deviceLogColumns({ deviceHostname, onOpen: row => onSelect(row.id, row) }),
-    [deviceHostname, onSelect],
-  );
-  const table = useDataTable<DeviceLogRow>({
-    data: rows,
-    columns,
-    getRowId: row => row.id,
-    enableSorting: false,
-  });
-
-  return (
-    <div className="grid grid-cols-1 gap-[var(--spacing-system-s)]">
-      {tailFailed && <SectionLoadError message="Auto-update failed. Retrying in 30 seconds." />}
-      <div
-        aria-busy={isPending || footer?.isFetchingNextPage}
-        className={cn(
-          'transition-opacity motion-reduce:transition-none',
-          // The dim waits half a second, and lifts at once: a fast answer swaps the rows without a flash.
-          isPending && !loading && 'opacity-60 delay-500',
-        )}
-      >
-        <DataTable table={table} {...tableGrid}>
-          <DataTable.Header loading={loading} />
-          {/* Right under the header, above the first row: see `useIsAtTop`. */}
-          <div ref={topRef} data-device-logs-top aria-hidden="true" className="h-0" />
-          <DataTable.Body
-            loading={loading}
-            skeletonRows={PAGE_SIZE}
-            compact
-            emptyState={emptyState}
-            activeRowId={selectedKey}
-            onRowClick={(row: DeviceLogRow) => onSelect(row.id, row)}
-          />
-          {footer && <DataTable.InfiniteFooter {...footer} skeletonRows={PAGE_SIZE} />}
-        </DataTable>
-      </div>
-      {endOfList && (
-        <p className="py-[var(--spacing-system-s)] text-center text-ods-text-secondary text-h6">
-          No older logs in this range
-        </p>
-      )}
-    </div>
   );
 }
