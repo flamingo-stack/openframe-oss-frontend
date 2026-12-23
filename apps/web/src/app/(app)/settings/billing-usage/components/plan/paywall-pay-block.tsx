@@ -73,8 +73,10 @@ export function PaywallPayBlock({ form, source, note, view, onViewChange }: Payw
           <Button
             ref={questionButton}
             variant="link"
+            data-tone="primary"
             size="compact"
             noPaddingX
+            className="underline underline-offset-2"
             onClick={() => {
               trackPaywall('NOT_READY_OPENED', source, form);
               onViewChange('question');
