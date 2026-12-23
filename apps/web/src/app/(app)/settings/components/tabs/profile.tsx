@@ -6,7 +6,6 @@ import { PageError, useLoadingScope } from '@flamingo-stack/openframe-frontend-c
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useState } from 'react';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
-import { useRefreshOwnProfile } from '@/app/(auth)/auth/hooks/use-refresh-own-profile';
 import { useAuthStore } from '@/app/(auth)/auth/stores';
 import { authApiClient } from '@/lib/auth-api-client';
 import { handleApiError } from '@/lib/handle-api-error';
@@ -21,7 +20,8 @@ const editIcon = <PenEditIcon className="h-5 w-5" />;
 export function ProfileTab() {
   const { toast } = useToast();
   const user = useAuthStore(state => state.user);
-  // `/me`'s own answer, from the session query rather than the store (see `ProfileCard`).
+  // `/me`'s own answer, from the session query rather than the store (see `ProfileCard`). Mounting it also reads the
+  // full profile again, where the person may.
   const { isReady: sessionResolved, isAuthenticated, user: sessionUser } = useAuthSession();
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -49,8 +49,6 @@ export function ProfileTab() {
       setIsSendingVerification(false);
     }
   };
-
-  useRefreshOwnProfile();
 
   // The page is only reached in a signed-in session, so a missing user is one the session has not read yet: loading
   // until it answers (never an error card that a moment later becomes the profile). The one terminal shape is a

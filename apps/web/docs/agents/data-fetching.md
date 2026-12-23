@@ -36,9 +36,11 @@ on the tool proxies (`/tools/*`), where a 401 is the tool's own answer.
 `sessionPollsAllowed()` first in an interval function) **and** `meta: sessionPollMeta` (`src/lib/session-poll.ts`):
 without the meta it stops on a pause and never restarts.
 **A request the backend refused** (RBAC, `FORBIDDEN`) is asked once: the client's default `retry` (`src/lib/query-client.ts`)
-and `sessionRetry` stop at `isAccessRefusal(error)`. That needs the error to keep its code, so a raw-POST read takes its
-answer through `extractGraphQlData` (`tickets/utils/graphql.ts`), never `throw new Error(errors[0].message)`. Where the UI
-already knows the person lacks the permission (`usePermissionGate`), do not ask at all.
+and `sessionRetry` stop at `isAccessRefusal(error)`; a query with a count of its own takes `retry: retryUnlessRefused(n)`
+(`src/lib/access.ts`), never a bare number. That needs the error to keep its code, so a raw-POST read takes its answer
+through `extractGraphQlData` (`tickets/utils/graphql.ts`), never `throw new Error(errors[0].message)`; a new one joins
+`src/lib/refused-reads.test.tsx`. Where the UI already knows the person lacks the permission (`usePermissionGate`), do not
+ask at all. A read made by hand (`queryClient.fetchQuery`) is one try unless it passes a `retry`.
 
 **Every request goes out BELOW `SubscriptionGuard`.** The guard (`src/app/components/subscription-lock/subscription-guard.tsx`) wraps the whole app tree in `app-layout.tsx`, and the network gate it feeds (`src/lib/subscription-gate.ts`) holds app *queries* until the subscription answers (at most 10 s, then it opens) and while it locks. **Mutations bypass that gate by design** — they are user actions, and the paywall's own are what a locked workspace needs (`useMutation` takes no `cacheConfig`, so there is no per-call opt-out either). So a mutation fired by a timer/effect rather than by a click goes straight out on a locked workspace and fails on every interval — which `recordPresence` did, once every ten seconds behind the lock screen.
 

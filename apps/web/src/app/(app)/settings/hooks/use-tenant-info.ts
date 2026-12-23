@@ -2,6 +2,7 @@
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 import type { TenantInfo, UpdateTenantInfoInput } from '../types/tenant-info';
 
@@ -65,10 +66,7 @@ export function useTenantInfo() {
       const res = await apiClient.post<GraphQlEnvelope<{ tenantInfo: TenantInfo | null }>>(MAIN_GRAPHQL_ENDPOINT, {
         query: GET_TENANT_INFO_QUERY,
       });
-      if (!res.ok || res.data?.errors?.length) {
-        throw new Error(res.error || res.data?.errors?.[0]?.message || 'Failed to load organization info');
-      }
-      return res.data?.data?.tenantInfo ?? null;
+      return extractGraphQlData(res).tenantInfo ?? null;
     },
   });
 }

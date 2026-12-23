@@ -45,7 +45,6 @@ vi.mock('@/app/hooks/use-is-mobile-shell', () => ({ useIsMobileShell: () => fals
 vi.mock('@/app/(auth)/auth/stores', () => ({
   useAuthStore: (selector: (state: { user: null }) => unknown) => selector({ user: null }),
 }));
-vi.mock('@/app/(auth)/auth/hooks/use-refresh-own-profile', () => ({ useRefreshOwnProfile: () => undefined }));
 // The cards have tests of their own (and read the session); here, only the page's own controls.
 vi.mock('./account-settings-card', () => ({ AccountSettingsCard: () => null }));
 vi.mock('./biometric-login-card', () => ({ BiometricLoginCard: () => null }));

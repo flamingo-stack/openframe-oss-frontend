@@ -221,10 +221,18 @@ export function nameRefusedPermissions(errors: unknown): void {
 
 /**
  * The backend refused the request behind this error (`FORBIDDEN`): asking again gets the same answer, so it is never
- * retried (`query-client.ts`, `sessionRetry`). A raw-POST read has to keep the code on the error it throws, as
+ * retried ({@link retryUnlessRefused}, `sessionRetry`). A raw-POST read has to keep the code on the error it throws, as
  * `extractGraphQlData` does.
  */
 export function isAccessRefusal(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   return (error as { code?: unknown }).code === 'FORBIDDEN' || getRelayErrorCodes(error).includes('FORBIDDEN');
+}
+
+/**
+ * A query's `retry`: up to `limit` more tries, none once the backend refused. The client's default (`query-client.ts`)
+ * is this one; a query with a count of its own says it through it too, or a refusal is asked `limit` more times.
+ */
+export function retryUnlessRefused(limit: number): (failureCount: number, error: Error) => boolean {
+  return (failureCount, error) => failureCount < limit && !isAccessRefusal(error);
 }

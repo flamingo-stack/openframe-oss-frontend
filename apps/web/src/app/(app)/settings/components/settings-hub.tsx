@@ -20,7 +20,6 @@ import { Button, LoadingWhen, Tag } from '@flamingo-stack/openframe-frontend-cor
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ComponentType, useState } from 'react';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
-import { useRefreshOwnProfile } from '@/app/(auth)/auth/hooks/use-refresh-own-profile';
 import { useAuthStore } from '@/app/(auth)/auth/stores';
 import { useLogoutConfirmStore } from '@/app/(auth)/auth/stores/logout-confirm-store';
 import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
@@ -251,8 +250,6 @@ export function SettingsHub() {
       setIsSendingVerification(false);
     }
   };
-
-  useRefreshOwnProfile();
 
   return (
     <PageLayout

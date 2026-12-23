@@ -2,12 +2,11 @@
 // refusal now, kept as an error like a 503, so the person stays signed in and `/me` is asked again.
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, type ReactNode } from 'react';
+import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onAccessRefused } from '@/lib/access';
 import { useAuthSession } from './use-auth-session';
-import { useRefreshOwnProfile } from './use-refresh-own-profile';
 
 const api = vi.hoisted(() => ({ me: vi.fn() }));
 vi.mock('@/lib/api-client', () => ({
@@ -34,23 +33,17 @@ function Probe({ onRender }: { onRender: typeof seeSession }) {
   onRender(useAuthSession());
   return null;
 }
-/** A page that shows the person's profile: Settings, and its Profile tab. */
-function ProfilePage() {
-  useRefreshOwnProfile();
-  return null;
-}
 
 let root: Root;
 let queryClient: QueryClient;
 
-async function renderWith(status: number, data?: unknown, page?: ReactNode) {
+async function renderWith(status: number, data?: unknown) {
   api.me.mockResolvedValue({ ok: status === 200, status, data, error: status === 200 ? undefined : 'Refused' });
   queryClient = new QueryClient();
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
         <Probe onRender={seeSession} />
-        {page}
       </QueryClientProvider>,
     );
   });
@@ -92,23 +85,26 @@ describe('useAuthSession and a refused /me', () => {
     expect(session?.me).toEqual(me);
   });
 
-  it('reads the own profile only where the backend allows it, from the session and from a page that shows it', async () => {
+  it('reads the own profile only where the backend allows it', async () => {
     const me = { authenticated: true, user: { id: 'u1' }, features: { roles: true } };
-    await renderWith(200, { ...me, permissions: ['DEVICES_VIEW'] }, <ProfilePage />);
+    await renderWith(200, { ...me, permissions: ['DEVICES_VIEW'] });
     expect(profile.read).not.toHaveBeenCalled();
   });
 
-  it('reads the own profile again for a page that shows it', async () => {
+  it('reads the own profile again when a page with a session reader of its own opens, as Settings does', async () => {
     const me = { authenticated: true, user: { id: 'u1' }, features: { roles: true } };
     await renderWith(200, { ...me, permissions: ['USERS_AND_ROLES_VIEW'] });
-    const bySession = profile.read.mock.calls.length;
-    expect(bySession).toBeGreaterThan(0);
-    act(() => root.unmount());
-    root = createRoot(document.createElement('div'));
-    profile.read.mockReset();
-    // The page's own session reader and its refresh, each once more than the session alone.
-    await renderWith(200, { ...me, permissions: ['USERS_AND_ROLES_VIEW'] }, <ProfilePage />);
-    expect(profile.read.mock.calls.length).toBe(bySession * 2 + 1);
+    profile.read.mockClear();
+    const page = createRoot(document.createElement('div'));
+    await act(async () => {
+      page.render(
+        <QueryClientProvider client={queryClient}>
+          <Probe onRender={seeSession} />
+        </QueryClientProvider>,
+      );
+    });
+    expect(profile.read).toHaveBeenCalled();
+    act(() => page.unmount());
   });
 
   it('answers a refusal once, however many readers are mounted', async () => {

@@ -6,9 +6,11 @@ import {
   type DeviceFilterInput,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useQuery } from '@tanstack/react-query';
+import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { NO_ITEMS } from '@/app/components/shared';
 import { usePermissionGate } from '@/app/hooks/use-permission-gate';
+import { retryUnlessRefused } from '@/lib/access';
 import { apiClient } from '@/lib/api-client';
 import { queryState } from '@/lib/query-state';
 import { fetchDeviceOrganizationCounts } from '../../devices/queries/devices-api';
@@ -118,11 +120,10 @@ async function fetchOrganizations(): Promise<{
     variables: { first: 100 },
   });
 
-  if (!orgsResponse.ok) {
-    throw new Error(orgsResponse.error || `Organizations request failed with status ${orgsResponse.status}`);
-  }
-
-  const orgsData = orgsResponse.data?.data?.organizations;
+  // Customers that came with an error beside them are still listed; without them the error is the answer.
+  const orgsData =
+    (orgsResponse.ok ? orgsResponse.data?.data?.organizations : undefined) ??
+    extractGraphQlData(orgsResponse).organizations;
   if (!orgsData) {
     throw new Error('Invalid organizations overview response structure');
   }
@@ -214,7 +215,7 @@ export function useCustomersOverview(limit: number = CUSTOMERS_OVERVIEW_LIMIT) {
     // Read again on every return to the dashboard, drawn over the last answer: no skeleton.
     refetchOnMount: 'always',
     gcTime: 10 * 60 * 1000,
-    retry: 1,
+    retry: retryUnlessRefused(1),
     retryDelay: 1000,
     throwOnError: false,
     refetchOnWindowFocus: false,

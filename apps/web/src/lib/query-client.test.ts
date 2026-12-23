@@ -24,4 +24,15 @@ describe('the retries of a failed query', () => {
   it("asks any other failure three more times, React Query's own default", async () => {
     expect(await askedWith(new Error('Request failed with status 500'))).toBe(4);
   });
+
+  it('asks a read made by hand once, unless it says otherwise', async () => {
+    const queryFn = vi.fn(() => Promise.reject(new Error('Request failed with status 500')));
+    const read = { queryKey: ['by-hand'], queryFn, retryDelay: 0 };
+    await expect(getQueryClient().fetchQuery(read)).rejects.toThrow('status 500');
+    expect(queryFn).toHaveBeenCalledTimes(1);
+    await getQueryClient().prefetchQuery(read);
+    expect(queryFn).toHaveBeenCalledTimes(2);
+    await expect(getQueryClient().fetchQuery({ ...read, retry: 1 })).rejects.toThrow('status 500');
+    expect(queryFn).toHaveBeenCalledTimes(4);
+  });
 });
