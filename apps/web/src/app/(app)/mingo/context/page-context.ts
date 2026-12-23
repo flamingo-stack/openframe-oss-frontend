@@ -217,7 +217,7 @@ export function resolvePageContext(
   if (pathname === routes.mingo.memory()) {
     const tab = query.get('tab');
     const section = tab === 'notes' || tab === 'forgotten' ? tab : 'rules';
-    return { currentPage: pageRef('MEMORY', 'Memory', section) };
+    return { currentPage: pageRef('MEMORY', 'Mingo › Memory', section) };
   }
   if (pathname === '/customers/details' && query.get('tab') === 'memory') {
     return { currentPage: pageRef('MEMORY', 'Memory', 'customer') };

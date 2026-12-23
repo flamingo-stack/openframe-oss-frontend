@@ -267,6 +267,11 @@ export const FEATURE_FLAG_NAMES = [
   // `/settings/branding` 404s; a brand already saved stays on the devices, so clear it before turning this off. Absent
   // on stage / prod until Fae's clean-up of old Windows notifications is released there.
   'branding-settings',
+  // OpenSec in the app (CU-17tkuw6grp2): the security stories and the CVE pages in the Help Center
+  // (`/help-center/stories*`), read from the content hub like the releases. Off = no Help Center card, those routes are
+  // not found, a story cited in a chat opens on its own site, and a vulnerability's "More Details" opens NVD. On for
+  // dev / qa, absent elsewhere until OpenSec is announced, which reads as off.
+  'opensec',
   'webhooks-settings',
 ] as const;
 

@@ -5,6 +5,7 @@ import {
   BookBookmarkIcon,
   BracketCurlyEllipsisVrIcon,
   BracketCurlyIcon,
+  BrainIcon,
   ChartDonutIcon,
   ClipboardListIcon,
   ClockHistoryIcon,
@@ -40,16 +41,8 @@ import type { UnreadCountsByCategory } from '@/app/components/notifications/unre
 import { NotificationCategory } from '@/generated/schema-enums';
 import type { Permission } from './access';
 import { isAuthOnlyMode, isSaasTenantMode } from './app-mode';
+import { BETA_BADGE } from './beta-badge';
 import { routes } from './routes';
-
-/**
- * The stamp on a module that is shipped but still behind its flag. The core sidebar
- * draws it after the label as the warning `Tag` (the chip Settings stamps "Beta"
- * with), as the bare word under the glyph in the minimized rail, and after the
- * label on the mobile burger card; the row's accessible name becomes
- * "Software (Beta)". Cased as read — the surfaces upper-case it.
- */
-const BETA_BADGE = 'Beta';
 
 /** Onboarding chrome state used to conditionally show the "Onboarding" tab + badge. */
 export interface OnboardingNavState {
@@ -86,6 +79,8 @@ export interface NavigationFlags {
   softwareManagement: boolean;
   tenantManagement: boolean;
   tenantManagementV2: boolean;
+  /** `ai-mingo-conversation-memory-management`: Mingo → Memory. */
+  mingoMemory: boolean;
   /**
    * RBAC (CU-17tkuw6b73x): the permissions `/api/me` lists, with roles on. Absent with roles off, where every entry
    * shows as before. An entry with a `view` shows only when its permission is here. The same "fewer rows, never more"
@@ -322,6 +317,16 @@ const NAV_MODULES = {
     prefixes: ['/help-center'],
   },
   settings: { label: 'Settings', icon: Settings02Icon, path: routes.settings.root(), prefixes: ['/settings'] },
+  // What Mingo keeps between chats (CU-17tkuw674by). saas-tenant only and behind its flag, like the page; drawn in the
+  // sectioned navigation's Mingo section alone, as the two settings pages below are.
+  'mingo-memory': {
+    label: 'Memory',
+    icon: BrainIcon,
+    path: routes.mingo.memory(),
+    prefixes: ['/mingo/memory'],
+    gates: ['saas-tenant', 'mingoMemory'],
+    view: 'MINGO_VIEW',
+  },
   // Mingo's own settings pages (CU-17tkuw6h6en), the Settings card's AI tabs before: how Mingo and Fae look and answer,
   // and Fae's guardrails. saas-tenant only, like the pages; drawn in the sectioned navigation's Mingo section alone.
   'mingo-customization': {
@@ -619,17 +624,23 @@ export const getGroupedNavigationItems = (
 // --------------------------------------------------------------------------
 
 /**
- * The right navigation of the three-column shell: six sections — Mingo (Customization, Settings),
+ * The right navigation of the three-column shell: six sections — Mingo (Memory, Customization, Settings),
  * Service Desk (Tickets, Worktime), Monitoring (Incidents, Checks,
  * Logs), Assets (Devices, Software), Directory (Customers,
  * Users, Cloud Tenants), Automation (Scripts, Scheduled Scripts, Policies, Queries) — then
- * Knowledge Base, Help Center and Settings at the bottom. No Dashboard (Start Work replaces it)
- * and no Beta stamps (the design has none). Gates and badges as everywhere else.
+ * Knowledge Base, Help Center and Settings at the bottom. No Dashboard (Start Work replaces it);
+ * the Beta stamp only on `SECTIONED_BETA`. Gates and badges as everywhere else.
  */
 const SECTIONED_LAYOUT: { groups: readonly NavGroup[]; secondary: readonly NavModuleId[] } = {
   groups: [
-    // First (design doc #101, CU-17tkuw6h6en): Mingo's and Fae's settings, out from behind a Settings card.
-    { id: 'mingo', label: 'Mingo', icon: MingoIcon, children: ['mingo-customization', 'mingo-settings'] },
+    // First (design doc #101, CU-17tkuw6h6en): what Mingo remembers, then Mingo's and Fae's settings, out from behind a
+    // Settings card.
+    {
+      id: 'mingo',
+      label: 'Mingo',
+      icon: MingoIcon,
+      children: ['mingo-memory', 'mingo-customization', 'mingo-settings'],
+    },
     { id: 'service-desk', label: 'Service Desk', icon: HeadsetIcon, children: ['tickets', 'worktime'] },
     { id: 'monitoring', label: 'Monitoring', icon: ActivityIcon, children: ['incidents', 'checks', 'logs'] },
     { id: 'assets', label: 'Assets', icon: LayersIcon, children: ['devices', 'software'] },
@@ -657,6 +668,7 @@ const ALL_FLAGS_ON: NavigationFlags = {
   softwareManagement: true,
   tenantManagement: true,
   tenantManagementV2: true,
+  mingoMemory: true,
 };
 
 /**
@@ -681,6 +693,12 @@ export function sectionedNavigationLoadingRows() {
 /** The Figma names of the sectioned navigation, where they differ from the module's. */
 const SECTIONED_LABELS: Partial<Record<NavModuleId, string>> = { schedules: 'Scheduled Scripts' };
 
+/**
+ * The entries the sectioned navigation stamps "Beta". Its own list, not each module's `beta`: the design draws no
+ * stamp on the modules the older sidebars stamp (Incidents, Software, Users, Cloud Tenants).
+ */
+const SECTIONED_BETA: ReadonlySet<NavModuleId> = new Set(['mingo-memory', 'checks']);
+
 /** A module's name as Manhattan v2's right navigation shows it (the page column's title too). */
 export function navModuleSectionedLabel(id: NavModuleId): string {
   const entry: NavModule = NAV_MODULES[id];
@@ -701,6 +719,7 @@ function sectionedEntry(
     icon: <Icon size={20} />,
     path: entry.path,
     match: entry.match ?? entry.prefixes,
+    ...(SECTIONED_BETA.has(id) ? { badge: BETA_BADGE } : {}),
     ...(unreadCount ? { unreadCount } : {}),
     ...(section ? { section } : {}),
   };
