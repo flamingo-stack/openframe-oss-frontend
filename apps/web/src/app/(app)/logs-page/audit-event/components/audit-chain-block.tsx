@@ -1,6 +1,5 @@
 'use client';
 
-import { Button, TabSelector } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useDeferredValue, useState } from 'react';
 import { graphql, useLazyLoadQuery, usePaginationFragment } from 'react-relay';
@@ -10,7 +9,6 @@ import type { auditChainBlockRowsPaginationQuery as BlockRowsPaginationQueryType
 import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import {
   AUDIT_CHAIN_BLOCK_PAGE_SIZE,
-  AUDIT_CHAIN_MORE_PAGE_SIZE,
   type AuditChainRow,
   type AuditChainTab,
   auditChainBlockCaption,
@@ -18,7 +16,6 @@ import {
   auditChainOutcomeCounts,
   auditChainRowsLeft,
   auditChainTabOutcomes,
-  auditChainTabs,
   auditChainSharedAction,
   auditChainTargetColumn,
 } from '../../audit/lib/audit-chain';
@@ -26,6 +23,7 @@ import { AuditChainBlockHeader } from './audit-chain-block-header';
 import { AuditChainBlockRow } from './audit-chain-block-row';
 import { readAuditChainEvent } from './audit-chain-fields';
 import type { ChainContext } from './audit-chain-row-frame';
+import { AuditNoRows, AuditOutcomeRows } from './audit-outcome-rows';
 
 /** A level of two or more rows: its outcome counts, and the tab's first page, oldest first. */
 const auditChainBlockQuery = graphql`
@@ -103,7 +101,6 @@ export function AuditChainBlock({ parent, pathRow, context, pathLevel }: AuditCh
   const rows = auditChainBlockRows(loaded, pathRow);
   const column = auditChainTargetColumn(rows.map(entry => entry.row));
   const sharedAction = auditChainSharedAction(rows.map(entry => entry.row));
-  const left = auditChainRowsLeft(counts, shownTab, loaded.length);
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-xs)] py-[var(--spacing-system-xs)]">
@@ -113,19 +110,21 @@ export function AuditChainBlock({ parent, pathRow, context, pathLevel }: AuditCh
           {auditChainBlockCaption(parent.childCount, rows.length)}
         </span>
       </div>
-      <TabSelector
-        value={tab}
-        onValueChange={value => setTab(value as AuditChainTab)}
-        items={auditChainTabs(counts)}
-        variant="secondary"
-        scrollable
-      />
-      <div className={cn('flex flex-col', tab !== shownTab && 'opacity-60')} aria-busy={tab !== shownTab || undefined}>
+      <AuditOutcomeRows
+        counts={counts}
+        tab={tab}
+        shownTab={shownTab}
+        onTabChange={setTab}
+        more={{
+          hasNext,
+          left: auditChainRowsLeft(counts, shownTab, loaded.length),
+          isLoading: isLoadingNext,
+          load: loadNext,
+        }}
+      >
         <AuditChainBlockHeader column={column} showAction={sharedAction === null} />
         {rows.length === 0 ? (
-          <p className="px-[var(--spacing-system-s)] py-[var(--spacing-system-xs)] text-ods-text-secondary text-h6">
-            No child events with this outcome.
-          </p>
+          <AuditNoRows>No child events with this outcome.</AuditNoRows>
         ) : (
           <ol className="flex flex-col">
             {rows.map(({ row, pinned }) => (
@@ -142,20 +141,7 @@ export function AuditChainBlock({ parent, pathRow, context, pathLevel }: AuditCh
             ))}
           </ol>
         )}
-      </div>
-      {hasNext && (
-        <div>
-          <Button
-            variant="link"
-            size="compact"
-            onClick={() => loadNext(AUDIT_CHAIN_MORE_PAGE_SIZE)}
-            loading={isLoadingNext}
-            disabled={isLoadingNext}
-          >
-            {left > 0 ? `Show more · ${left} left` : 'Show more'}
-          </Button>
-        </div>
-      )}
+      </AuditOutcomeRows>
     </div>
   );
 }
