@@ -51,7 +51,7 @@ export function DeviceLogsTab({ device }: DeviceLogsTabProps) {
         refresh={refresh}
         disabled={loading}
       />
-      <div className="flex flex-col gap-[var(--spacing-system-s)]">
+      <div className="grid grid-cols-1 gap-[var(--spacing-system-s)]">
         <DeviceLogWindowLine text={filters.timeWindow.text} />
         {/* The list's layout follows the app's table flag; a section of the device's page, so the page scrolls. The
           deferred key: the live one would remount a failed list and re-send it. */}

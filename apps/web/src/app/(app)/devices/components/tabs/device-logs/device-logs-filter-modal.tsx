@@ -5,10 +5,9 @@ import {
   Autocomplete,
   type AutocompleteOption,
   Button,
-  Label,
   LoadingWhen,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { type ReactNode, useId, useState } from 'react';
+import { useState } from 'react';
 import { DeviceFilter } from '@/app/(app)/settings/troubleshooting/components/device-filter';
 import { TROUBLESHOOTING_PICK_LIMIT } from '@/app/(app)/settings/troubleshooting/utils/troubleshooting-params';
 import { OrganizationFilter } from '@/app/(app)/tickets/components/organization-filter';
@@ -18,6 +17,7 @@ import type { DeviceLogPicks } from '../../../hooks/use-device-log-filters';
 import { DEVICE_LOG_LEVEL_OPTIONS } from '../../../utils/device-log-level';
 import { type DeviceLogPreset, deviceLogPickerBounds } from '../../../utils/device-log-time';
 import { DeviceLogRangeSelect } from './device-log-range-select';
+import { FilterField } from './filter-field';
 
 /** Everything the modal applies at once. A device's own list has no customers and no devices to pick. */
 export interface DeviceLogsModalPicks extends DeviceLogPicks {
@@ -46,18 +46,6 @@ interface DeviceLogsFilterModalProps {
   openedAt: number;
   /** Every filter in one call: sequential URL writes would clobber each other. */
   onApply: (picks: DeviceLogsModalPicks) => void;
-}
-
-function FilterField({ label, children }: { label: string; children: ReactNode }) {
-  const labelId = useId();
-  return (
-    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-[var(--spacing-system-xsf)]">
-      <Label id={labelId} variant="large">
-        {label}
-      </Label>
-      {children}
-    </div>
-  );
 }
 
 /**
