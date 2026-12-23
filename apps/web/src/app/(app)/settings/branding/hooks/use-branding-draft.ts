@@ -23,7 +23,13 @@ import {
   OPENFRAME_BRAND_COLOR,
   OPENFRAME_PRODUCT_NAME,
 } from '../types/branding';
-import { type BrandingFormValues, brandingFormSchema, brandingFormValues, isSameColor } from '../types/branding-form';
+import {
+  type BrandingFormValues,
+  brandingFormSchema,
+  brandingFormValues,
+  cleanProductName,
+  isSameColor,
+} from '../types/branding-form';
 import { useBrandIcons } from './use-brand-icons';
 import { brandingQueryOptions, refreshBranding, updateProductName } from './use-branding';
 
@@ -160,7 +166,8 @@ export function useBrandingDraft(branding: Branding | null, view: ClientView | n
       variant: 'destructive',
     });
 
-  const hasChanges = draftName.trim() !== savedName || !isSameColor(draftColor, savedColor) || icons.hasEdits;
+  const cleanName = cleanProductName(draftName);
+  const hasChanges = cleanName !== savedName || !isSameColor(draftColor, savedColor) || icons.hasEdits;
   const isBusy = isSaving || icons.isChecking;
   const canSave = hasChanges && !isBusy;
 
@@ -176,7 +183,7 @@ export function useBrandingDraft(branding: Branding | null, view: ClientView | n
     icons: icons.savedUrls,
   };
   const draftPreview: BrandPreview = {
-    productName: draftName.trim() || OPENFRAME_PRODUCT_NAME,
+    productName: cleanName || OPENFRAME_PRODUCT_NAME,
     color: HEX_PATTERN.test(draftColor) ? draftColor : savedColor,
     icons: {
       appIcon: icons.fields.appIcon.url,
