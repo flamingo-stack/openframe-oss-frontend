@@ -23,8 +23,9 @@ import { MemoryWriteError } from './memory-write-error';
 
 /** The tool Mingo calls to forget saved facts; its approval input is `{ entryIds }`. */
 export const FORGET_MEMORY_TOOL = 'forgetConversationMemory';
-/** The tool Mingo calls to keep a rule or a note; its approval input is `{ text, kind, scope }`. */
+/** The tool Mingo calls to keep a rule or a note. A Rule approval includes its checked preview ID. */
 export const REMEMBER_MEMORY_TOOL = 'rememberConversationMemoryRule';
+export const MEMORY_REMEMBER_PREVIEW_STALE = 'MEMORY_REMEMBER_PREVIEW_STALE';
 /** The tool Mingo calls to find past topics in memory (`searchConversationMemoryTopics` before it was renamed). */
 export const SEARCH_MEMORY_TOOLS = ['searchChatMemory', 'searchConversationMemoryTopics'] as const;
 /** The tool Mingo calls to read the facts of a topic it found. */
@@ -244,21 +245,50 @@ export async function fetchForgetApprovalPreview(
   return data.forgetApprovalPreview?.toolCalls ?? [];
 }
 
-/** What keeping a proposed rule changes: the wording it replaces, and the rule budget once it is kept. */
+export interface RememberApprovalDraft {
+  text: string;
+  kind: MemoryKind;
+  scope: MemoryScopeInput;
+}
+
+export type RememberConflictStatus = 'CLEAR' | 'CONFLICT' | 'REPLACEMENT' | 'BLOCKED' | 'UNAVAILABLE';
+
+export interface RememberRuleConflict {
+  text: string;
+  scopeKind: MemoryScope['kind'];
+  effectiveRule: 'PROPOSED' | 'EXISTING' | 'UNDETERMINED';
+}
+
 export interface RememberApprovalPreview {
   previousText: string | null;
   ruleCount: number;
   estimatedTokens: number;
   maxTokens: number;
+  conflictStatus: RememberConflictStatus | null;
+  conflicts: RememberRuleConflict[];
+  previewId: string | null;
+  checkedRuleCount: number | null;
 }
 
 const REMEMBER_PREVIEW_QUERY = `
-  query MingoRememberApprovalPreview($approvalRequestId: ID!, $toolExecutionRequestId: String!) {
-    rememberApprovalPreview(approvalRequestId: $approvalRequestId, toolExecutionRequestId: $toolExecutionRequestId) {
+  query MingoRememberApprovalPreview(
+    $approvalRequestId: ID!
+    $toolExecutionRequestId: String!
+    $draft: RememberApprovalDraftInput
+  ) {
+    rememberApprovalPreview(
+      approvalRequestId: $approvalRequestId
+      toolExecutionRequestId: $toolExecutionRequestId
+      draft: $draft
+    ) {
       previousText
       ruleCount
       estimatedTokens
       maxTokens
+      conflictStatus
+      conflicts { text scopeKind effectiveRule }
+      previewId
+      checkedRuleCount
     }
   }
 `;
@@ -267,19 +297,24 @@ const REMEMBER_PREVIEW_QUERY = `
 export async function fetchRememberApprovalPreview(
   approvalRequestId: string,
   toolExecutionRequestId: string,
+  draft?: RememberApprovalDraft,
   signal?: AbortSignal,
 ): Promise<RememberApprovalPreview | null> {
   const data = await memoryGraphql<{ rememberApprovalPreview: RememberApprovalPreview | null }>(
     REMEMBER_PREVIEW_QUERY,
-    { approvalRequestId, toolExecutionRequestId },
+    { approvalRequestId, toolExecutionRequestId, draft },
     signal,
   );
   return data.rememberApprovalPreview ?? null;
 }
 
+const rememberPreviewForCall = (approvalRequestId: string, toolExecutionRequestId: string) =>
+  ['mingo-memory', 'remember-preview', approvalRequestId, toolExecutionRequestId] as const;
+
 export const memoryChatQueryKeys = {
-  rememberPreview: (approvalRequestId: string, toolExecutionRequestId: string) =>
-    ['mingo-memory', 'remember-preview', approvalRequestId, toolExecutionRequestId] as const,
+  rememberPreviewForCall,
+  rememberPreview: (approvalRequestId: string, toolExecutionRequestId: string, draft?: RememberApprovalDraft) =>
+    [...rememberPreviewForCall(approvalRequestId, toolExecutionRequestId), draft] as const,
   context: (dialogId: string) => [...memoryQueryKeys.all, 'chat-context', dialogId] as const,
   forgetPreview: (approvalRequestId: string) => [...memoryQueryKeys.all, 'forget-preview', approvalRequestId] as const,
 };
