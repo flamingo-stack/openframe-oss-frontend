@@ -338,10 +338,13 @@ fn click_payload(envelope: &serde_json::Value) -> Option<serde_json::Value> {
             "insightId",
             "recordingId",
             "deviceId",
+            "machineId",
             "approvalRequestId",
             "link",
             "connectionId",
             "mailboxId",
+            "destination",
+            "organizationId",
         ] {
             if let Some(value) = source.get(key) {
                 attributes.insert(key.to_string(), value.clone());

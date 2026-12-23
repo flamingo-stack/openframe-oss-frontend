@@ -5,9 +5,9 @@ import { OpenFrameDropOverlay } from '@flamingo-stack/openframe-frontend-core/co
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { CSSProperties } from 'react';
+import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useDockFileDropZone } from '@/app/components/mingo-shell/dock-file-drop';
 import { RevealTogether } from '@/app/components/shared/reveal-together';
-import { routes } from '@/lib/routes';
 import { useWhatToAsk } from '../hooks/use-what-to-ask-label';
 import { GreetingText, useGreeting } from './mingo-home-greeting';
 import { NeedsYouCard, NeedsYouPanel } from './needs-you/needs-you-card';
@@ -31,7 +31,7 @@ const CENTRED_ABOVE_DOCK: CSSProperties = {
 /**
  * Start Work (`/mingo` in the Manhattan v2 shell, plan D16, Figma "Start Work"): the
  * greeting, "What to ask Mingo?" and "Needs you" (what waits for a person: approvals,
- * critical incidents, escalated tickets…), in one column in the middle of the page. No
+ * new incidents, escalated tickets…), in one column in the middle of the page. No
  * onboarding banner: "Book a call" lives in the onboarding guide (`/setup`) and the Help
  * Center only. Mingo's quick actions and the composer are the docked composer's, under the
  * page, as on the Mingo-first home. The dashboard's overview sections are not here (plan
@@ -39,7 +39,7 @@ const CENTRED_ABOVE_DOCK: CSSProperties = {
  *
  * `live` off: no reads (the shell holds the page while it waits on the onboarding answer),
  * "Needs you" in its loading form, so the hand-over moves nothing. "What to ask Mingo?" is the
- * hub's `/what-can-you-do` command: while the hub's command catalog is read the button draws its
+ * hub's `/what-can-you-do` command, sent in a new chat that opens when it exists (`showWhatToAsk`): while the hub's command catalog is read the button draws its
  * loading form in its place, so the greeting and "Needs you" do not move when it lands.
  *
  * `variant="column"`: Start Work in the chat column beside a page when no chat is open
@@ -64,6 +64,7 @@ export function ManhattanStartWork({
   const Heading = column ? 'h2' : 'h1';
   const greeting = useGreeting();
   const { label: whatToAsk, pending: whatToAskPending } = useWhatToAsk();
+  const showWhatToAsk = useMingoLauncherStore(state => state.showWhatToAsk);
   const dropZone = useDockFileDropZone();
   return (
     <div
@@ -87,15 +88,16 @@ export function ManhattanStartWork({
             What needs doing across your fleet today?
           </p>
           {/* While the catalog is read the button is its loading form, in its place: the column is centred, so its
-              height must not change when the label lands. No such command: no button. */}
-          {whatToAskPending ? (
+              height must not change when the label lands. No such command: no button. `live` off: its loading form
+              too, as a click there would queue a request no dock takes while the shell holds the page, sent only
+              after a session bound for `/setup` is through the wizard. */}
+          {whatToAskPending || (!live && whatToAsk) ? (
             <InteractiveSkeleton.Button data-what-to-ask-place className="mt-[var(--spacing-system-m)]" />
           ) : (
             whatToAsk && (
               <Button
                 variant="outline"
-                href={column && onWhatToAsk ? undefined : routes.mingo.whatToAsk}
-                onClick={column ? onWhatToAsk : undefined}
+                onClick={column && onWhatToAsk ? onWhatToAsk : showWhatToAsk}
                 leftIcon={<AgentMark agent="mingo" className="size-5" />}
                 className="mt-[var(--spacing-system-m)]"
               >

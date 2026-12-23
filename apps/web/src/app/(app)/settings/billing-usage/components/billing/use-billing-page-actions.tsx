@@ -12,7 +12,7 @@ import { resolveSubscriptionStatus, SubscriptionStatus } from '@/app/components/
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { planSchedule } from '../shared/plan-schedule';
 import { openExternalTab } from '../shared/stripe-window';
-import { READ_ONLY_BILLING_ACTIONS } from './billing-page-frame';
+import { MANAGE_AI_BALANCE_LABEL, READ_ONLY_BILLING_ACTIONS } from './billing-page-frame';
 import { useBillingPortalSession } from './use-billing-portal-session';
 import { useCancelPendingDowngrade } from './use-cancel-pending-downgrade';
 import { useResumeSubscription } from './use-resume-subscription';
@@ -224,7 +224,7 @@ export function useBillingPageActions({
           : null;
 
   const secondaryAction: PageActionButton | null = onManageAiBalance
-    ? { label: 'Manage AI Balance', onClick: onManageAiBalance, variant: 'outline' }
+    ? { label: MANAGE_AI_BALANCE_LABEL, onClick: onManageAiBalance, variant: 'outline' }
     : null;
 
   return {

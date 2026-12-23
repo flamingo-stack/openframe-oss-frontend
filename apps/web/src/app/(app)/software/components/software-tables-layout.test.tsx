@@ -195,6 +195,12 @@ describe('Software list', () => {
     expect(container.querySelectorAll('[data-grid-body] button[aria-label="Open in new tab"]')).toHaveLength(2);
   });
 
+  it('draws no Adoption column until the flag answered on: where it is off the column would go again', () => {
+    setTableGridFlag('loading');
+    const { container } = mountInScope(<SoftwareTable surface="fleet" />);
+    expect(container.textContent).not.toMatch(/adoption/i);
+  });
+
   it('keeps the two surfaces’ column layouts apart', () => {
     setTableGridFlag('on');
     const { container } = mountInScope(softwareTable('device'));

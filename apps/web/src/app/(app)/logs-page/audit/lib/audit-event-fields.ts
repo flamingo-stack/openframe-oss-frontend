@@ -158,7 +158,11 @@ const trimSlash = (path: string) => path.replace(/\/+$/, '') || '/';
 const local = (href: string) => new URL(href, 'http://local');
 const auditEventPath = trimSlash(local(routes.logs.auditEvent('id')).pathname);
 
-/** The pages an audit list is on, each by its path and the `?tab=` it needs (none: any). */
+/**
+ * The pages an audit list is on, each by its path and the `?tab=` it needs (none: any). A page that renders
+ * `AuditLogList` goes here, or an event opened from it leads back to Logs: the test lists the page of every
+ * `*AuditPlace` builder and fails for a new one until its page is added.
+ */
 const AUDIT_LIST_PAGES: readonly { path: string; tab: string | null }[] = [
   // Logs › Audit log.
   local(routes.logs.root({ tab: 'audit' })),
@@ -166,6 +170,8 @@ const AUDIT_LIST_PAGES: readonly { path: string; tab: string | null }[] = [
   local(routes.devices.details('id', { tab: 'activity' })),
   // A recording's Audit Log section.
   local(routes.devices.remoteSessionRecording('id')),
+  // An incident's Timeline.
+  local(routes.incidents.details('id', { tab: 'timeline' })),
 ].map(url => ({ path: trimSlash(url.pathname), tab: url.searchParams.get('tab') }));
 
 const isAuditListPage = (url: URL) => {
@@ -179,7 +185,8 @@ const isAuditListPage = (url: URL) => {
  * How many history entries back the audit list is, so the event page's Back and its header's "Audit log" crumb return
  * to it with its filters and page (they live in its URL): the entries behind are walked while they are event pages
  * (one event opened from another's chain); the first other entry counts only when it is a page with an audit list
- * (Logs › Audit log, a device's Activity, a recording). Null otherwise: they then open Logs › Audit log fresh.
+ * (Logs › Audit log, a device's Activity, a recording, an incident's Timeline). Null otherwise: they then open Logs ›
+ * Audit log fresh.
  */
 export function stepsBackToAuditList(entries: readonly AuditHistoryEntry[], currentIndex: number): number | null {
   for (let index = currentIndex - 1; index >= 0; index--) {

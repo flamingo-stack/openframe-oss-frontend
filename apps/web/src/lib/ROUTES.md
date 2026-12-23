@@ -16,8 +16,10 @@ or a silently wrong default tab.
 
 The registry fixes that:
 
-- **One edit per URL change.** A path lives in exactly one place; renaming a
-  route is a one-line diff plus whatever the compiler flags.
+- **One place per URL.** A path lives in exactly one place, and everything
+  built from `routes.*` follows a rename. What is not (navigation prefixes,
+  pages that read a param, Mingo's page context, old links) is listed in
+  *Maintenance rules*, item 4.
 - **Typed end to end.** Dynamic ids, query params, and tab names are
   type-checked. `routes.monitoring.root({ tab: 'policy' })` (typo) fails
   `tsc`; `` `/monitoring?tab=policy` `` did not.
@@ -61,10 +63,14 @@ path constant. Each builder writes only params its page already reads from the U
 (verify in the page's `useApiParams` schema when adding one).
 
 **App-mode routes.** `routes.mingo.*` and `routes.approvals` exist on a SaaS tenant
-(Mingo-first shell); an OSS tenant has no Mingo, and its pages redirect — `/mingo/*`
+(the SaaS shell); an OSS tenant has no Mingo, and its pages redirect — `/mingo/*`
 → `/dashboard`, `/approvals` → `/notifications`. On a SaaS tenant `/mingo` is a new chat and
-where a session starts (`getLandingPath`), `/dashboard` the Mingo-first shell's dashboard (the
-sidebar's Dashboard), and `/onboarding` forwards to `/mingo`. App mode is synchronous, so nothing waits.
+where a session starts (`getLandingPath`), `/dashboard` redirects to `/mingo` (in `proxy.ts`
+and in the page), and `/onboarding` forwards to `/mingo`. App mode is synchronous, so nothing waits.
+The Settings card's `/settings/ai-settings` is an OSS tenant's page: on a SaaS tenant each `?tab=` has a page of its
+own (Mingo › Customization, Mingo › Settings, Settings › Device Guardrails), the old address redirects to it with
+`?edit=true` kept (`aiSettingsRedirect` in `ai-settings-new-place.ts`, run by the page itself, never by `proxy.ts`:
+OFFE-017), and a link to a tab is built with `aiSettingsHref`, which picks the place by mode.
 A SaaS `/onboarding` (where the saas-gateway lands a login whose user has not finished the tour) is Mingo's home
 and a landing route for the shell (`isSaasOnboardingRoute` in `app-shell-chrome.ts`), so it draws Start Work on the
 way and a session that owes its setup goes straight to `/setup`.
@@ -115,7 +121,7 @@ Rules for one:
   `useApiParams.updateUrl` rebuilds from `useSearchParams()` and preserves it, as does
   the lib's `TabNavigation` urlSync. **Known non-conformers**, all currently unreached
   because every call site passes its own `onTabChange`: the `defaultHandleTabChange`
-  fallbacks in `customers-tabs.tsx`, `monitoring-tabs.tsx` and `scripts-tabs.tsx`,
+  fallbacks in `customers-tabs.tsx` and `monitoring-tabs.tsx`,
   which build `` `${pathname}?tab=${id}` `` from scratch. Wiring one up would drop the
   param — rebase it first.
   `useApiParams.resetParams` drops every param by design (`router.replace(pathname)`);
@@ -161,6 +167,8 @@ These mirror the app-router constraints (static-export build):
   placeholder and nothing else.
   A dynamic segment is allowed *only* when its params are fully enumerable at
   build time — `/help-center/legal/[docType]` prerenders every legal document type.
+  One existing exception, not to copy: `/help-center/knowledge-base/[...path]` prerenders a placeholder only, so its
+  deep links are served by the web build's server.
   The Help Center content routes are the one naming variation:
   `/help-center/onboarding-guides/detail?slug=…` and
   `/help-center/releases/detail?slug=…` use `slug`, not `id`, because the content
@@ -176,14 +184,29 @@ When you add or change a page, tab, or any component that links somewhere:
 
 1. **New page / route** → add its entry to `routes` first, then use
    `routes.*` at every call site. Never commit a raw internal path string.
+   Then give the page its breadcrumbs (item 7).
 2. **New `?tab=` view on a page** → add the tab id to `TAB_IDS`, derive the
    union if it's a new page, and reference the union (or `TAB_IDS`) from the
    page's `TabItem[]` definition instead of re-typing the literals.
 3. **New query param on an existing route** → extend that builder's options
    object (typed — use a literal union when the values are enumerable, e.g.
    `action?: 'runScript'`).
-4. **Renaming / restructuring a URL** → change it in `routes.ts` only; the
-   compiler and a grep for the old literal confirm nothing else refers to it.
+4. **Renaming / restructuring a URL** → change it in `routes.ts` first;
+   everything built from `routes.*` follows. These do not, and are changed by
+   hand:
+   - the module `prefixes` in `src/lib/navigation-config.tsx` (the sidebar's
+     active entry and the page's first crumb), when the page leaves its
+     module's path;
+   - the pages that read a param by name (`useSearchParams().get(...)`): a
+     param several places share is a constant in `routes.ts`
+     (`TRASH_CUSTOMER_PARAM`, `GROUP_CUSTOMER_PARAM`), read from there;
+   - the keys of `src/app/(app)/mingo/context/page-context.ts`, or the page
+     reaches Mingo as `OTHER`;
+   - old links: an entry in `LEGACY_RENAMED_ROUTES` (`src/app/not-found.tsx`).
+
+   Then check the breadcrumb lists the page is in
+   (`docs/agents/breadcrumbs.md`, "Adding, moving or renaming a page"). A grep
+   for the old literal finds the rest.
 5. **Nullable ids** — builders intentionally reject `null | undefined`.
    Guard at the call site (`id ? routes.x.details(id) : routes.x.list`)
    rather than widening the parameter type.
@@ -191,6 +214,12 @@ When you add or change a page, tab, or any component that links somewhere:
    route: `<NAME>_PARAM` + `with<Name>()` in `routes.ts`, one writer, and a
    canonical `routes.*` entry that resolves into it. See *Cross-cutting overlay
    params* above.
+7. **Breadcrumbs for a new or moved page** → its first crumb (a module's
+   prefix, `PAGES_OUTSIDE_NAV`, or an exception with its reason), its levels,
+   and the lists it belongs in (`CUSTOMER_PAGES`, `SESSION_PATHS`,
+   `AUDIT_LIST_PAGES`): `docs/agents/breadcrumbs.md`.
+   `src/app/components/manhattan-shell/page-sections.test.ts` fails, naming
+   the page, for a page with no first crumb.
 
 **Known exceptions** (intentional raw strings — do not "fix"):
 - `src/app/not-found.tsx` — the legacy-path redirect table maps *old* URLs

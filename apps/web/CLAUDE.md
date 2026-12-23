@@ -12,18 +12,18 @@ table says which file to read before you touch what.
 
 ## Core Principles
 
-**MANDATORY REQUIREMENTS:**
-1. ALL UI components MUST use `@flamingo-stack/openframe-frontend-core` — never create custom UI primitives
-2. ALL styling MUST use ODS design tokens (no hardcoded colors)
+**Requirements:**
+1. UI components come from `@flamingo-stack/openframe-frontend-core`; never create custom UI primitives
+2. Styling uses ODS design tokens (no hardcoded colors)
 3. Follow WCAG 2.1 AA accessibility standards
 4. Use `react-hook-form` + `zod` for forms; use `useToast` for all API feedback
-5. Use `react-relay` for GraphQL data fetching wherever possible — the codebase is gradually migrating to Relay. Use `@tanstack/react-query` for REST APIs and for legacy GraphQL code that has not been migrated yet. Do NOT introduce new raw-POST GraphQL calls.
+5. Use `react-relay` for GraphQL data fetching wherever possible — the codebase is gradually migrating to Relay. Use `@tanstack/react-query` for REST APIs and for legacy GraphQL code that has not been migrated yet. Don't introduce new raw-POST GraphQL calls.
 
 ## Topic docs (read the file before you change, review or explain code in its area)
 
 | Touching | Read first |
 |----------|------------|
-| Mingo, its chat dock and sheet, approvals, onboarding v2, the SaaS shell (`(app)/mingo/`, `components/mingo-shell/`, `(app)/approvals/`, `components/approvals/`, `app-layout.tsx`) | `docs/agents/mingo-shell.md` |
+| Mingo, its chat dock and column, approvals, onboarding v2, the SaaS shell (`(app)/mingo/`, `components/mingo-shell/`, `components/manhattan-shell/`, `(app)/approvals/`, `components/approvals/`, `app-layout.tsx`) | `docs/agents/mingo-shell.md` |
 | Anything that differs per shell, any payment surface (`lib/platform.ts`, `lib/native-shell.ts`, `lib/billing-visibility.ts`, `settings/billing-usage/`, `checkout/`, `components/subscription-lock/`, `data-shell` CSS) | `docs/agents/native-shells.md` |
 | A query, fragment or mutation against `/api/graphql`, a row mapper, a custom scalar, a schema enum | `docs/agents/relay.md` |
 | A new request of any kind, REST, `/chat/graphql`, polling, gateway headers, 426/410/401 handling, `SubscriptionGuard`, toasts | `docs/agents/data-fetching.md` |
@@ -37,7 +37,8 @@ table says which file to read before you touch what.
 | Device details, the Fleet / MeshCentral merge | `docs/agents/fleet-mdm.md` |
 | Where a module, route or provider lives; the root layout; backend endpoints; `apiClient` | `docs/agents/architecture.md` |
 | Local setup, env vars, build and deploy, troubleshooting | `docs/agents/setup.md` |
-| Adding or renaming a route, a `?tab=`, a query param or an overlay param | `src/lib/ROUTES.md` |
+| Adding or renaming a route, a `?tab=`, a query param or an overlay param | `src/lib/ROUTES.md`, then `docs/agents/breadcrumbs.md` for a page |
+| Breadcrumbs, a page's Back, adding or moving a page (`components/manhattan-shell/page-crumbs.ts`, `crumb-click.ts`, `components/shared/customer-origin.ts`, `hooks/use-safe-back.ts`) | `docs/agents/breadcrumbs.md` |
 | Writing or changing classes and styles, Figma to code, z-index | `node_modules/@flamingo-stack/openframe-frontend-core/src/ODS_TOKEN_RULES.md` (after `npm install`) |
 
 Each file opens with the headings it holds. A section a comment cites by name ("CLAUDE.md, Images and
@@ -49,27 +50,31 @@ Avatars") is under that heading in one of them.
 | Command | Purpose |
 |---------|----------|
 | `npm run dev` | Dev server (port 3000, `PORT` env to override) |
-| `npm run build` | Production build (`generate-enums` + `relay-compiler` + `next build`; standalone output in `dist/`) |
+| `npm run build` | Production build (`generate-enums` + `relay-compiler` + `next-styles build`; standalone output in `dist/`) |
 | `npm run build:export` | Static-export build (`OPENFRAME_BUILD_TARGET=export`) — SPA bundle for Capacitor/Tauri native shells |
 | `npm run build:local` | Production build with webpack |
-| `npm run start` | Start production server |
-| `npm run start:standalone` | Serve the standalone build (`dist/standalone/server.js`) |
+| `npm run start` | `next start`; Next warns that it does not support the standalone output, so use `start:standalone` |
+| `npm run start:standalone` | Serve the standalone build (`dist/standalone/server-entry.js`) |
 | `npm run type-check` | TypeScript validation (`tsc --noEmit`) |
+| `npm test` | Vitest plus the `node --test` suites |
+| `npm run check:loading` | Checks the loading-state rules (page skeletons, Suspense boundaries) |
+| `npm run css:budget:check` | Fails when the page stylesheet is over its brotli budget |
 | `npm run relay` | Relay compiler — regenerates `src/__generated__/` artifacts |
 | `npm run relay:watch` | Relay compiler in watch mode |
 | `npm run fetch-schema` | Pull `schema.graphql` from a backend via introspection (`-- --endpoint <url> --token <JWT>`) |
 | `npm run generate-enums` | Regenerate `src/generated/schema-enums.ts` (enum const+type) from `schema.graphql` |
 | `npm run lint` | ESLint — the fast pass (`eslint.config.mjs`), cached |
-| `npm run lint:ci` | What CI blocks on: the fast pass minus the `relay/unused-fields` backlog (`eslint.ci.mjs`) |
+| `npm run lint:ci` | What the pre-commit hook runs and a pull request keeps green: the fast pass minus the `relay/unused-fields` backlog (`eslint.ci.mjs`) |
 | `npm run lint:fix` | ESLint autofix (import order, unused imports, type imports) |
 | `npm run lint:types` | ESLint type-aware pass (`eslint.types.mjs`; slow, needs an 8 GB heap) |
-| `npm run lint:cycles` | ESLint `import/no-cycle` pass (`eslint.cycles.mjs`; walks the whole import graph) |
+| `npm run lint:cycles` | Fails on a circular import in `src/` (`scripts/check-import-cycles.mjs`, about a second); part of `lint:ci` |
+| `npm run check:loading-geometry -- <step>` | Measures skeleton vs loaded page on a running build (multi-platform-hub's script; steps in the file's header) |
 | `npm run format` | Prettier check |
 | `npm run format:fix` | Prettier write |
 | `npm run core:link` / `core:unlink` | yalc-link/unlink the core library for local lib development |
 
 ### Pre-commit Hooks
-Husky (`.husky/pre-commit`) is **staged-file-scoped**: it runs ESLint (via `eslint.ci.mjs`, the same set CI blocks on) and `prettier --check` on the staged frontend files, plus `tsc --noEmit` with errors filtered to staged files only. A clean commit does not require the whole repo to pass, but today it very nearly does: `npm run lint:ci` — the fast pass minus the `relay/unused-fields` backlog — is green, and CI blocks on it. Keep `npm run type-check` and `npm run format` green too.
+Husky (`.husky/pre-commit`) is **staged-file-scoped**: it runs ESLint (via `eslint.ci.mjs`) and `prettier --check` on the staged frontend files, plus `tsc --noEmit` with errors filtered to staged files only. A clean commit does not require the whole repo to pass, but today it very nearly does: `npm run lint:ci` — the fast pass minus the `relay/unused-fields` backlog — is green. The pull request job that runs tests and checks starts only on request, so run it yourself before you push. Keep `npm run type-check` and `npm run format` green too.
 
 ## Rules every change follows
 
@@ -120,9 +125,9 @@ Short forms of rules whose full text, with its reasons, is in the topic doc name
 ### Lint and format (lint.md)
 - No inline suppressions (`noInlineConfig`): fix the finding, or carry it in a named, `files:`-scoped block in
   `eslint.config.mjs` that states its reason.
-- `error` = autofixable, `warn` = a human decides, `--max-warnings 0`. Import order is ESLint's
+- `error` = a rule of the shared config, `warn` = one of this repo's structure rules; `--max-warnings 0`, so both fail. Import order is ESLint's
   (`perfectionist/sort-imports`), formatting is Prettier's; no `source.organizeImports`.
-- CI and the hook run `lint:ci` (the fast pass minus `relay/unused-fields`); type-aware rules are `lint:types`.
+- The pre-commit hook runs `lint:ci` (the fast pass minus `relay/unused-fields`); type-aware rules are `lint:types`.
 
 ### Dependencies and the core lib (dependencies.md)
 - `package.json` pins exact versions (no `^`/`~`; `.npmrc` has `save-exact=true`). A bump is checked against
@@ -146,7 +151,8 @@ Short forms of rules whose full text, with its reasons, is in the topic doc name
   (forms-and-state.md).
 
 ### SaaS shell (mingo-shell.md)
-- A SaaS tenant runs the Mingo-first shell, an OSS tenant the dashboard shell; `AppShell` picks by
+- A SaaS tenant runs the Manhattan v2 shell (`components/manhattan-shell/`: chats, the chat column beside the page,
+  navigation), an OSS tenant the dashboard shell; `AppShell` picks by
   `isSaasTenantMode()`, so nothing waits on a flag.
 - Open a chat only through `openMingoDialog(id)` and link one with `mingoDialogLink(id)`; a new chat, a prompt or
   a draft goes through the launcher store (`mingo-launcher-store.ts`).
@@ -156,7 +162,7 @@ Short forms of rules whose full text, with its reasons, is in the topic doc name
 
 ### Shells and billing (native-shells.md)
 - Ask the axis that owns the feature (`isAppShell()`, `isMobileShell()`, `isDesktopShell()` from
-  `src/lib/platform.ts`, the only module that reads the injected globals, Tauri first), never "is this native?".
+  `src/lib/platform.ts`, the only module that identifies the shell from the injected globals, Tauri first), never "is this native?".
 - `src/lib/billing-visibility.ts`: web shows and changes billing, desktop shows it read-only, mobile shows none of
   it. **Any new payment-adjacent UI must pick its tier: figures (price, plan, invoice) are gated on
   `isBillingHidden()`; anything that changes billing (upgrade/pay/cancel CTA, limit control) also on
@@ -216,9 +222,9 @@ Helper functions: `isOssTenantMode()`, `isSaasTenantMode()`, `isSaasSharedMode()
 
 ### Feature Flags
 
-Flags are **server-loaded**, not env-based. Names defined in `src/lib/feature-flags.ts` (e.g. `billings`, `cancel-subscription`, `insights`, `software-management`, `remote-access-approval`); fetched via the `feFeatureFlags(names:)` GraphQL query (`src/app/hooks/use-feature-flags-query.ts`) into `src/stores/feature-flags-store.ts`. `src/components/feature-flags-loader.tsx` runs that query but does NOT gate render: read a flag through `useFeatureFlagGate` (tri-state `loading | on | off`) wherever a wrong value would be visible or would redirect, and render the loading branch — see `src/app/hooks/use-feature-flag.ts`.
+Flags are **server-loaded**, not env-based. Names defined in `src/lib/feature-flags.ts` (e.g. `billings`, `cancel-subscription`, `insights`, `software-management`, `remote-access-approval`); fetched via the `feFeatureFlags(names:)` GraphQL query (`src/app/hooks/use-feature-flags-query.ts`) into `src/stores/feature-flags-store.ts`. `src/components/feature-flags-loader.tsx` runs that query but does NOT gate render: read a flag through `useFeatureFlagGate` (tri-state `loading | on | off`) wherever a wrong value would be visible or would redirect, and render the loading branch — see `src/app/hooks/use-feature-flag.ts`. The loading branch is the page's own form in a loading scope: for a flag on in every SaaS environment the one `drawsNewForm(gate)` picks, for a flag that differs between them what both forms share.
 
-### Route Registry (MANDATORY)
+### Route Registry
 
 All internal navigation URLs are built through the typed registry `src/lib/routes.ts` — never
 hand-write an internal path string in `router.push`/`<Link href>`/`useSafeBack`/`redirect`:
@@ -255,9 +261,9 @@ table, `pathname.startsWith()` active-state checks, external/API URLs):
 4. **Color/Contrast** — Use ODS design tokens only
 5. **Focus Management** — Handle focus in modals and dynamic content
 
-### ODS Design Tokens (MANDATORY)
+### ODS Design Tokens
 
-ALL styling must use ODS design tokens — never hardcode colors, font families, font sizes, or spacing.
+All styling uses ODS design tokens: never hardcode colors, font families, font sizes, or spacing.
 
 The full canonical ODS token rules (colors, spacing, typography, z-index, Figma workflow) are the **single
 source of truth** maintained in `@flamingo-stack/openframe-frontend-core`, installed at
@@ -274,30 +280,34 @@ file: read them before writing or changing classes or styles. Edit the rules in 
 
 **The stylesheet is inside each page's HTML, and small** (the lib's `style-sources` and `next-styles`, shared with
 the hub). Tailwind's `content` is what the routes import (`appStyleSources`), never a directory or the lib's
-`dist`. `next.config.mjs` wraps the config in `withInlineStyles`, so a page paints without a second request for its
-stylesheet (production builds and the static export; `next dev` keeps links). Every page then carries the sheet,
-so `npm run css:budget:check` (CI, Unit Test job) fails over its brotli budget: over budget means a route imports
-something it does not render; raise the budget in `package.json` only with the reason.
+`dist`. `<RouteStyles complete />` in the root layout writes the whole sheet into every page, so a page paints
+without a second request for it (production builds and the static export; `next dev` keeps links). So
+`npm run css:budget:check` fails over its brotli budget: over budget means a route imports something it does not
+render; raise the budget in `package.json` only with the reason. No CI job runs it: run it yourself (after
+`npm run generate-enums && npm run relay`) when you add a page, import a new lib component or bump the lib.
+Never `import()` a lib barrel: everything it exports then stays in the sheet and in the lazy chunk. Import a local
+module that re-exports the one component (`components/shared/lazy-markdown.tsx`).
 
 ### Content Area Breakpoints (page content follows its own width)
 
-The Mingo-first shell's composer dock makes `<main>` a content area: page content lays out by the
-width of `<main>`, not the window. The full rule is "Content area breakpoints" in the ODS rules
+The SaaS shell makes `<main>` a content area, and the chat column beside the page narrows it: page content
+lays out by the width of `<main>`, not the window. The full rule is "Content area breakpoints" in the ODS rules
 above; what it means here:
 
 - **Page content uses `content-md:` / `content-lg:`** (720 / 1024px of content; also `content-sm/xl/2xl`,
   `content-max-md/lg`), never `md:` / `lg:`. Outside the content area (an OSS tenant, overlays portalled to
   `<body>`) they fall back to the viewport's 800 / 1280px, so they are always safe in page content.
 - **Window chrome keeps `md:` / `lg:`**: header, navigation, modals, sheets, drawers, dropdowns,
-  toasts, fixed bars. Never mix `md:` and `content-md:` on one property of one element.
+  toasts, fixed bars. Never mix `md:` and `content-md:` in one class string (`flamingo/no-mixed-layout-variants`);
+  stacked, `md:content-max-md:`, is allowed.
 - **JS layout decisions use `useContentMdUp()` / `useContentLgUp()` / `useContentBreakpoint()`**, not
   `useMdUp()` / `useLgUp()`.
 - **Do not measure the window** (`vw`, `w-screen`, a `resize` listener on `window`) for page layout:
   it does not see the panel. Measure the element (`ResizeObserver`, see `remote-shell/page.tsx`).
 - **Tokens need nothing:** under 720px of content the mobile `text-h*` / `--spacing-system-*` values
-  apply by themselves (`ods-content-area.css` in the core lib).
+  apply by themselves (`ods-content-area-tokens.css` in the core lib).
 - A "cleanup" of `content-md:` back to `md:` is a regression, not a simplification: it only shows with
-  Mingo docked.
+  the chat beside the page.
 
 ---
 

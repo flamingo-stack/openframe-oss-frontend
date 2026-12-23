@@ -1,18 +1,18 @@
 # Project structure & build pipeline
 
-How `openframe-mobile` is laid out, how the `openframe-frontend` UI gets bundled into
-it, where the Capacitor code lives, and exactly what each platform build generates.
+How the mobile shell (`apps/mobile`) is laid out, how the web app (`apps/web`) gets bundled
+into it, where the Capacitor code lives, and exactly what each platform build generates.
 
 ---
 
 ## 1. The three layers
 
-There is **one UI codebase** (`openframe-frontend`) and a **thin native shell**
-(`openframe-mobile`). The shell never contains UI source — it consumes a *built static
+There is **one UI codebase** (`apps/web`) and a **thin native shell** (`apps/mobile`), both in
+this repository. The shell never contains UI source — it consumes a *built static
 bundle* of the frontend.
 
 ```
-┌─ openframe-frontend ───────────────┐   Next 16 App Router source (apps/web)
+┌─ apps/web ─────────────────────────┐   Next 16 App Router source
 │  src/app/**, components, lib …      │   the SAME code that serves the web app
 └───────────────┬─────────────────────┘
                 │  OPENFRAME_BUILD_TARGET=export  npm run build
@@ -20,7 +20,7 @@ bundle* of the frontend.
         dist/   (static SPA: HTML per route + _next/ JS/CSS + RSC .txt payloads)
                 │  scripts/build-web.sh:  cp dist → www/,  inject window.__ENV
                 ▼
-┌─ openframe-mobile ─────────────────┐
+┌─ apps/mobile ──────────────────────┐
 │  www/  ← the staged bundle          │   (git-ignored build artifact)
 │        │  npx cap sync               │   (cap copy + cap update)
 │        ▼                             │
@@ -36,23 +36,28 @@ everything a user sees is the shared frontend.
 
 ---
 
-## 2. Repository layout
+## 2. Layout
 
 ```
-openframe-mobile/
+apps/mobile/
 ├─ capacitor.config.ts        # SOURCE config: appId, appName, webDir, dev server.url
 ├─ package.json               # Capacitor deps + build/run scripts
 ├─ scripts/
 │  ├─ build-web.sh            # build frontend export → www/ → inject env → cap sync
 │  ├─ make-placeholder-web.mjs# dev stub bundle (run on device w/o building the frontend)
-│  └─ inject-env.mjs          # prepend window.__ENV to www/index.html
+│  ├─ inject-env.mjs          # prepend window.__ENV to www/index.html
+│  ├─ build-{ios,android}-{prod,stage,dev}.sh  # release lanes
+│  └─ ota-*.mjs               # over-the-air web bundles (docs/ota.md)
 ├─ dev/
-│  └─ push-sample.apns        # sample payload for `npm run push:demo` (simulator)
+│  └─ push-*.apns             # sample payloads for `npm run push:demo|approval|reply` (simulator)
 ├─ assets/                    # brand SOURCES for @capacitor/assets: openframe-symbol.svg +
 │                             # icon-*.png (app icon), splash-logo.svg + splash*.png (splash)
 ├─ docs/                      # this file, run-on-iphone.md, …
 ├─ www/                       # ← STAGED WEB BUNDLE (git-ignored, from build:web)
-└─ ios/                       # ← native Xcode project (committed, minus generated bits)
+├─ ota/                       # signing public keys and test fixtures of the web bundles
+├─ ios/                       # ← native Xcode project (committed, minus generated bits)
+│  └─ OtaCore/                # the update logic as its own Swift package
+└─ android/                   # ← native Gradle project (§6)
 ```
 
 **Committed (source of truth)** vs **generated (git-ignored, rebuilt on demand):**
@@ -92,17 +97,15 @@ Everything runs through **`npm run build:web`** (`scripts/build-web.sh`):
      client-side navigation.
 2. **Stage it** — `cp -R <frontend>/dist  www/` (the whole bundle becomes `www/`).
 3. **Inject runtime config** — `inject-env.mjs` prepends
-   `<script>window.__ENV = { NEXT_PUBLIC_TENANT_HOST_URL, … }</script>` to
-   `www/index.html`. The static bundle has **no server**, so this is how it learns its
-   tenant host (next-runtime-env reads `window.__ENV`; the frontend's
-   `runtime-config.ts` also falls back to `window.process.env`). Pass the vars to
-   `build:web` — they go into both the build and `window.__ENV` so build-time and
-   runtime agree.
+   `<script>window.__ENV = { NEXT_PUBLIC_SHARED_HOST_URL, … }</script>` to
+   `www/index.html`. The static bundle has
+   **no server**, so this is how it learns its shared host (the tenant host comes from
+   sign-in; next-runtime-env reads `window.__ENV`; the frontend's `runtime-config.ts` also
+   falls back to `window.process.env`). Pass the vars to `build:web` — they go into both the
+   build and `window.__ENV` so build-time and runtime agree.
 4. **Sync into native** — `npx cap sync` (see §5) copies `www/` into the iOS project.
 
-The frontend repo is the source; `www/` is a disposable copy. When the frontend moves
-to its own repo, wire it as a git submodule or CI artifact (see
-`mobile-app-plan.md` §3) — the pipeline is unchanged.
+`apps/web` is the source; `www/` is a disposable copy.
 
 ---
 
@@ -121,19 +124,21 @@ to its own repo, wire it as a git submodule or CI artifact (see
    pinned to the CLI version (`exact: "8.4.3"`). Xcode resolves it — **this is why
    there's no CocoaPods.** The file is CLI-managed (`// DO NOT MODIFY`).
 4. **Native host (Swift, yours):** `ios/App/App/AppDelegate.swift` boots the app, and
-   `SceneDelegate.swift` owns its one window scene, which Main.storyboard fills with a
-   `CAPBridgeViewController` (a `WKWebView` host that loads `public/`). The scene is
-   mandatory: an iOS 27 SDK build without one is killed by UIKit at launch.
+   `SceneDelegate.swift` owns its one window scene, which Main.storyboard fills with
+   `MainViewController`, our `CAPBridgeViewController` (a `WKWebView` host that loads
+   `public/`). The scene is mandatory: an iOS 27 SDK build without one is killed by UIKit at
+   launch.
 
-**Plugin code** (push, camera, …): each plugin is an npm package whose JS you import in
-the web layer and whose Swift/Kotlin `cap sync` wires into the native project. Installed
-today: `@capacitor-firebase/messaging` — all push goes through Firebase/FCM, which
-brokers APNs (`@capacitor/push-notifications` was removed). Its JS is driven from the
-frontend's `src/lib/native-push.ts`; the shell adds the `aps-environment` entitlement,
+**Plugin code** (push, camera, …): each plugin is an npm package whose JS you import in the
+web layer and whose Swift/Kotlin `cap sync` wires into the native project. Installed today:
+`@capacitor-firebase/messaging` — all push goes through Firebase/FCM, which brokers APNs
+(`@capacitor/push-notifications` was removed). Its JS is driven from the frontend's
+`src/lib/native-push.ts`; the shell adds the `aps-environment` entitlement,
 `remote-notification` background mode, and the APNs forwarding methods in
 `AppDelegate.swift`. Also installed: `@capacitor/splash-screen` + `@capacitor/status-bar`
-(native launch chrome) and `@capacitor/app` (Android hardware back) — all driven from the
-frontend (`native-shell.ts`, `native-back.ts`). App icon + splash images are generated by
+(native launch chrome), `@capacitor/app` (Android hardware back), `@capacitor/keyboard` and
+`@capacitor/network` — all driven from the frontend (`native-shell.ts`, `native-back.ts`,
+`keyboard-inset.ts`, `connectivity.ts`). App icon + splash images are generated by
 `@capacitor/assets` from the vector sources in `assets/`. The build *glue* (`scripts/*.mjs`,
 `.sh`) is plain TypeScript/JS.
 

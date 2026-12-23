@@ -1,6 +1,6 @@
 /**
- * The remote desktop's header breadcrumbs (CU-17tkuw6dnq7): Devices / <device> / Remote Desktop over each of its three
- * pages (the session, the approval flow's own page, the phone's dead end), and a crumb that ends the session the way
+ * The remote desktop's header breadcrumbs (CU-17tkuw6dnq7): Devices / <customer> / <device> / Remote Desktop over each
+ * of its three pages (the session, the approval flow's own page, the phone's dead end), and a crumb that ends the session the way
  * Back does, without navigating itself. "Back to Device Details" lands on that page whatever is behind in history, and a
  * refused fullscreen says so in words (CU-17tkuw6e11n). In fullscreen a toolbar that never hides is a row above the
  * stream; only "Auto-hide toolbar" floats it over the remote screen (CU-17tkuw6ft8u).
@@ -11,10 +11,14 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, leaveByCrumb, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
+import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';
 
 const page = vi.hoisted(() => ({
   gate: 'off' as 'off' | 'on' | 'loading',
+  approval: 'awaiting' as 'awaiting' | 'idle',
+  subscriptionOpen: true,
+  requestAccess: vi.fn(),
   phone: false,
   deviceLoading: false,
   fullscreen: false,
@@ -116,6 +120,7 @@ vi.mock('next/navigation', () => ({
 const DEVICE = {
   nickname: null,
   hostname: 'flamingo-mac',
+  organizationId: 'org-1',
   organization: 'Acme',
   toolConnections: [{ toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' }],
 };
@@ -129,13 +134,13 @@ vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => page.gate,
 }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval', () => ({
-  // Waiting for the end user: the gate draws its own page and sends nothing.
+  // Waiting for the end user: the gate draws its own page and sends nothing. Idle: nothing was asked yet.
   useRemoteAccessApproval: () => ({
-    state: 'awaiting',
+    state: page.approval,
     request: null,
     errorCode: null,
     error: null,
-    requestAccess: () => {},
+    requestAccess: page.requestAccess,
     cancel: () => {},
     reset: () => {},
   }),
@@ -177,6 +182,9 @@ vi.mock('@/app/(app)/devices/hooks/use-remote-session-chat', () => ({
     markRead: () => {},
   }),
   useRemoteSessionDialogId: () => null,
+}));
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({
+  useSubscriptionOpen: () => page.subscriptionOpen,
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
@@ -228,6 +236,9 @@ let root: Root;
 
 beforeEach(() => {
   page.gate = 'off';
+  page.approval = 'awaiting';
+  page.subscriptionOpen = true;
+  page.requestAccess.mockClear();
   page.phone = false;
   page.deviceLoading = false;
   page.fullscreen = false;
@@ -238,6 +249,11 @@ beforeEach(() => {
   page.backToPage.mockClear();
   page.toast.mockClear();
   for (const fn of Object.values(page.router)) fn.mockClear();
+  historyOf(
+    '/customers/details/?id=org-1',
+    '/devices/details/?id=machine-1',
+    routes.devices.remoteDesktop('machine-1'),
+  );
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -246,6 +262,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  noHistory();
 });
 
 function render() {
@@ -258,20 +275,36 @@ function render() {
   );
 }
 
-const DEVICE_LEVEL = { label: 'flamingo-mac', href: routes.devices.details('machine-1') };
+const LEVELS = [
+  { label: 'Acme', href: routes.customers.details('org-1') },
+  { label: 'flamingo-mac', href: routes.devices.details('machine-1') },
+];
 
 describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
-  it('the session: the device above Remote Desktop', () => {
+  it('the session: the customer and the device above Remote Desktop', () => {
     render();
-    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: [DEVICE_LEVEL] });
+    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: LEVELS });
   });
 
-  it('the session: the device is a bar while it is read', () => {
+  it('the session: the customer and the device are bars while the device is read', () => {
     page.deviceLoading = true;
     render();
     expect(readCrumbs(container)?.parents).toEqual([
+      { label: '', href: routes.customers.list(), loading: true },
       { label: '', href: routes.devices.details('machine-1'), loading: true },
     ]);
+  });
+
+  it.each([
+    ['the session', 'off' as const, false],
+    ["the approval flow's own page", 'on' as const, false],
+    ["the phone's dead end", 'on' as const, true],
+  ])('%s: the device alone when it was opened from the Devices list (CU-17tkuw6gty9)', (_name, gate, phone) => {
+    historyOf('/devices/', '/devices/details/?id=machine-1', routes.devices.remoteDesktop('machine-1'));
+    page.gate = gate;
+    page.phone = phone;
+    render();
+    expect(readCrumbs(container)?.parents).toEqual(LEVELS.slice(1));
   });
 
   it('a crumb ends the session as Back does, and leaves the navigating to the crumb', () => {
@@ -286,7 +319,7 @@ describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
   it("the approval flow's own page: the same trail, and nothing to end on leaving", () => {
     page.gate = 'on';
     render();
-    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: [DEVICE_LEVEL] });
+    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: LEVELS });
     leaveByCrumb(container);
     expect(page.endSession).not.toHaveBeenCalled();
   });
@@ -295,7 +328,21 @@ describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
     page.gate = 'on';
     page.phone = true;
     render();
-    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: [DEVICE_LEVEL] });
+    expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: LEVELS });
+  });
+});
+
+describe('RemoteDesktopPage access request', () => {
+  it('asks for access only once the subscription answered open: a locked workspace never prompts the end user', () => {
+    page.gate = 'on';
+    page.approval = 'idle';
+    page.subscriptionOpen = false;
+    render();
+    expect(page.requestAccess).not.toHaveBeenCalled();
+
+    page.subscriptionOpen = true;
+    render();
+    expect(page.requestAccess).toHaveBeenCalledTimes(1);
   });
 });
 

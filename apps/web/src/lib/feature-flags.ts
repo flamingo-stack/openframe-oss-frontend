@@ -1,7 +1,11 @@
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { isSaasTenantMode } from './app-mode';
 
 export const INCIDENT_INSURANCE_PDF_FLAG = 'incident-insurance-pdf';
 export const INCIDENT_GROUPS_FLAG = 'incident-groups';
+export const INCIDENT_CUSTOMER_EMAIL_FLAG = 'incident-customer-email';
+export const INCIDENT_AFFECTED_FLAG = 'incident-affected';
+export const INCIDENT_SOURCE_FLAG = 'incident-source';
 
 /**
  * Server-known flag names. Must be passed to `feFeatureFlags(names: ...)`;
@@ -65,6 +69,35 @@ export const FEATURE_FLAG_NAMES = [
   // the backend groups findings (`openframe.insight.grouping.enabled`): elsewhere no group exists. Off = the
   // per-finding screens as before, and no group operation is sent. A link to a finding opens its group while on.
   INCIDENT_GROUPS_FLAG,
+  // Email Customer on a grouped incident's page (⋯ menu, CU-17tkuw6fwgt): a technician emails the customer's contacts
+  // from a support mailbox, with a draft written from the saved Mingo summary, and What Was Done says how it ended.
+  // saas-api serves `outboundEmailOptions`, `incidentCustomerEmailDraft` and `sendIncidentCustomerEmail` only where
+  // both incident grouping and `openframe.features.email-to-ticket.enabled` are on, so the item also needs
+  // `incident-groups` and `email-to-ticket`. Absent everywhere today, which reads as off: no item, nothing sent.
+  INCIDENT_CUSTOMER_EMAIL_FLAG,
+  // What a grouped incident affects (CU-17tkuw6ggcx), on top of `incident-groups`: the list's Affected column names the
+  // first entity with its type icon and "+N", its funnel picks the type and the customer, it sorts by the count, the list
+  // has a search, and the Affected tab names each finding's entity. saas-api serves `InsightGroup.firstAffected`,
+  // `affectedCount`, `Insight.affected`, the `search` argument, `affectedTypes` and `AFFECTED_COUNT` from
+  // openframe-saas-tenant #5179 on: an older one refuses the whole list or tab, so those are asked for in operations of
+  // their own, sent only while this is on. Off = the list and the tab as before. Absent everywhere until that backend is
+  // deployed, which reads as off.
+  INCIDENT_AFFECTED_FLAG,
+  // What opened a grouped incident (CU-17tkuw6h6hq), on top of `incident-affected`: the list's Source column and its
+  // funnel, and the Source on the incident's page. saas-api serves `InsightGroup.source` and `sources` from
+  // openframe-saas-tenant #5224 on (1.7.204): an older one refuses the whole list or page, so they are asked for in
+  // operations of their own, sent only while this is on. Off = the list and the page as before. Absent = off.
+  INCIDENT_SOURCE_FLAG,
+  // New Device's "Installer File" method (CU-17tkuw6ddrx), SaaS tenants only: download a per-customer installer, send
+  // the client a link to the public `/install/?token=` page, revoke a customer's files. saas-api serves the
+  // `/api/installer/*` endpoints only where `openframe.installer.file.url-template` is set (dev and qa today);
+  // elsewhere every one of them is a 404. Off = the method is not offered and nothing is sent.
+  'installer-file',
+  // TEMPORARY - remove once Send to Client is back everywhere. "Send to Client" on that panel, on top of
+  // `installer-file`: a link to the installer, emailed or copied. Off = Download Installer and Revoke All Files only, and
+  // no Installer File in the mobile app, which cannot download one. The public `/install` page ignores it: links already
+  // sent keep working. Absent everywhere today, which reads as off.
+  'installer-file-send-to-client',
   'insight-check-settings',
   'windows-mdm-profiles',
   // Cloud Tenant Management (`/cloud-tenant-management/*`, the sidebar's
@@ -106,6 +139,12 @@ export const FEATURE_FLAG_NAMES = [
   // no query asks for an adoption field, which a backend before oss-lib #3102
   // rejects. On for dev / qa, absent elsewhere, which reads as off.
   'software-adopt',
+  // OS patching (Software → OS & Updates): the Windows updates and versions of the fleet, the auto-update policies
+  // and their settings, and the Windows Update sections of a device's OS tab, over the os-update API of oss-lib
+  // (`osUpdates`, `osUpdatePolicies`, `deviceOsState`, …). Off = no OS & Updates tab, every `/software/os` route
+  // 404s, the device's OS tab as before, and no os-update operation is sent. On for dev / qa, absent elsewhere,
+  // which reads as off.
+  'os-patching',
   // "Compact chat memory" under the Mingo composer: summarizes a dialog's AI
   // context on demand. Off = the action is absent; auto-compaction is
   // unaffected either way.
@@ -120,10 +159,21 @@ export const FEATURE_FLAG_NAMES = [
   // asks for an attachment field the backend may not have yet. On for dev /
   // qa, absent elsewhere, which reads as off.
   'mingo-chat-attachments',
+  // Mingo's AI playbooks (CU-17tkuw6dcd9): a message says which playbook it starts. Off = the field is left out, because a
+  // backend without it refuses the whole message; the agent still reads a typed command. A form's answers are sent either
+  // way: only a backend that takes them asks with a form.
+  // On for dev, absent elsewhere, which reads as off.
+  'mingo-playbooks',
   // Per-chat model in Mingo: picked in the chat's and the composer's ⋯ menus, the
   // footer name only shows it, and AI Settings stops offering the Mingo model.
   // Off = one model for every chat, chosen in AI Settings. Needs saas-tenant #4610.
   'ai-mingo-chat-model-selection',
+  // Mingo Memory (CU-17tkuw63g36): Mingo › Memory (`/mingo/memory`, the Memory entry of the navigation), the customer
+  // page's Memory tab and Manage Memory in the chat's ⋯ menu, over the ai-agent's managed-memory API. The backend reads
+  // the same key (`ai.conversation-memory-management.enabled`) and answers an empty list and refused writes while it is
+  // off. Off = none of it: no entry, no tab, and `/mingo/memory` is not found. Absent everywhere until the backend
+  // change set ships, which reads as off.
+  'ai-mingo-conversation-memory-management',
   // AI-first onboarding: the full-screen `/setup` wizard in place of the
   // dashboard's Initial Setup card, and the Getting Started tour in Mingo (the
   // block above the docked composer, in the tour's conversation) in place of
@@ -186,6 +236,12 @@ export const FEATURE_FLAG_NAMES = [
   // Settings card and every `/settings/email-to-ticket` route 404s. Turn it on only where that backend flag is on: the
   // frontend would otherwise ask for a schema that is not there.
   'email-to-ticket',
+  // Ticket types (CU-17tkuw6fcge): the Type column and its funnel on a customer's Tickets tab, over `Ticket.type` and
+  // `TicketFilterInput.types`. Needs a saas-ai-agent with both (openframe-saas-tenant #5081, 1.7.162 or later): an
+  // older one refuses the whole tickets query. On only where incident grouping is on (dev, and qa through the release
+  // copy), since elsewhere every ticket is a Support Request; absent elsewhere, which reads as off. Off = the tab as
+  // before, and neither field is sent.
+  'ticket-types',
   // Client identity, phase 1 (CU-17tkuw6e7up, CONTRACT.md 0.12 §7): the Users page, a customer's Users tab and the
   // user page read profiles (`profiles`, `profileFilters`, `profile`, `leftOutAccounts`) in place of `directoryUsers`.
   // The dashboard flag only: the backend serves those operations under its own flag (`client-identity` until
@@ -194,6 +250,11 @@ export const FEATURE_FLAG_NAMES = [
   // Management, and no identity operation is sent. On for the feature environment of saas-tenant #5017; absent
   // elsewhere, which reads as off.
   'client-identity',
+  // Settings → Branding (CU-17tkuw6c9qe): the product name, color and icons the Fae desktop app shows instead of
+  // OpenFrame's. Needs a saas-ai-agent with `branding` (openframe-saas-tenant #5137). Off = no Settings card and
+  // `/settings/branding` 404s; a brand already saved stays on the devices, so clear it before turning this off. Absent
+  // on stage / prod until Fae's clean-up of old Windows notifications is released there.
+  'branding-settings',
 ] as const;
 
 export type FeatureFlagName = (typeof FEATURE_FLAG_NAMES)[number];
@@ -206,6 +267,22 @@ export type FeatureFlagName = (typeof FEATURE_FLAG_NAMES)[number];
  * See `use-feature-flag.ts` for why the distinction is load-bearing.
  */
 export type FeatureFlagGate = 'loading' | 'on' | 'off';
+
+/**
+ * Which of two forms a gate that picks between them draws: the new one (`true`) or the one before it. An answered gate
+ * says so itself. Before the answer the form is drawn in a loading scope, and this names it: the new one on SaaS, where
+ * every environment has the flag on, the old one on a self-hosted tenant, which has none. So the loading form is the one
+ * the loaded page keeps.
+ *
+ * Only for a flag that is on in every SaaS environment (`data-table-grid`, `tenant-management-v2`,
+ * `device-managed-status`, `remote-access-approval`, `remote-access-v2`, `email-to-ticket`, `software-update-settings`,
+ * `script-schedule-device-time`; `configs/<env>/application.yml` of openframe-saas-tenant). For a flag that differs between them it would draw the wrong form somewhere: draw what both
+ * forms share, and keep a gated tab only for a link to it. It picks a drawing, never a request: nothing is asked for
+ * before the answer.
+ */
+export function drawsNewForm(gate: FeatureFlagGate): boolean {
+  return gate === 'on' || (gate === 'loading' && isSaasTenantMode());
+}
 
 /**
  * Read a feature flag value from the server-loaded store,
@@ -303,6 +380,18 @@ export const featureFlags = {
   mingoChatAttachments: {
     enabled(): boolean {
       return getFlagValue('mingo-chat-attachments', () => false);
+    },
+  },
+  /** Mingo's playbooks: a message that answers no form names the playbook it starts only while it is on. */
+  mingoPlaybooks: {
+    enabled(): boolean {
+      return getFlagValue('mingo-playbooks', () => false);
+    },
+  },
+  /** Mingo Memory: each history page asks for the rules an answer followed only while it is on. */
+  mingoMemory: {
+    enabled(): boolean {
+      return getFlagValue('ai-mingo-conversation-memory-management', () => false);
     },
   },
   /**

@@ -1,4 +1,6 @@
 import {
+  BitLockerProtector,
+  DiskEncryptionState,
   MdmActionUnavailableReason,
   MdmDeviceAction,
   MdmNotSupportedReason,
@@ -142,6 +144,53 @@ export function mdmCommandsBlockedReason(status: string | null | undefined): str
   return null;
 }
 
+/** Whether the PC is in OpenFrame's MDM, which it then leaves when its agent uninstalls. A wiped PC already left it. */
+const IN_MDM = {
+  [MdmStatus.ENROLLED]: true,
+  [MdmStatus.LOCK_PENDING]: true,
+  [MdmStatus.LOCKED]: true,
+  [MdmStatus.WIPE_PENDING]: true,
+  [MdmStatus.WIPED]: false,
+  [MdmStatus.PENDING]: false,
+  [MdmStatus.ENROLLMENT_FAILED]: false,
+  [MdmStatus.NOT_SUPPORTED]: false,
+  [MdmStatus.OTHER_MDM]: false,
+  [MdmStatus.LEAVING]: false,
+  [MdmStatus.REMOVED]: false,
+} satisfies Record<MdmStatus, boolean>;
+
+export type DeviceDeletion = 'DELETE' | 'FORCE_DELETE';
+
+/**
+ * What the Delete Device and Force Delete confirmations add for a Windows PC (CU-17tkuw6gwrn), or null. Leaving MDM is
+ * Delete Device's: Force Delete does not wait for the agent, which is what takes the PC out. Both drop the recovery
+ * key, whatever the MDM status; VIEW_RECOVERY_KEY is available while OpenFrame holds one and the PC is not wiped. With
+ * a wipe on its way nothing is promised about the PC's data or its drive.
+ */
+export function mdmDeletionWarning(
+  { status, actions }: Pick<MdmMenuSource, 'status' | 'actions'>,
+  deletion: DeviceDeletion,
+): string | null {
+  const leavesMdm = deletion === 'DELETE' && presentationFor(IN_MDM, status) === true;
+  const canViewKey = actions.some(entry => entry.action === MdmDeviceAction.VIEW_RECOVERY_KEY && entry.available);
+  const wipeSent = status === MdmStatus.WIPE_PENDING;
+
+  const keyDeleted = 'BitLocker recovery key is deleted from OpenFrame.';
+  const sentences: string[] = [];
+  if (leavesMdm) sentences.push('The PC also leaves MDM.');
+  if (leavesMdm && !wipeSent) {
+    sentences.push(canViewKey ? `Its data isn't erased, but its ${keyDeleted}` : "Its data isn't erased.");
+  } else if (canViewKey) {
+    sentences.push(`Its ${keyDeleted}`);
+  }
+  if (canViewKey) sentences.push(wipeSent ? 'Save the key first.' : 'Save the key first: the drive stays encrypted.');
+  return sentences.length > 0 ? sentences.join(' ') : null;
+}
+
+/** What both confirmations say instead when the PC's MDM state could not be read. */
+export const MDM_UNREAD_DELETION_WARNING =
+  "OpenFrame couldn't check whether it holds this PC's BitLocker recovery key. If it does, the key is deleted too.";
+
 /** The MDM tab's empty state on a PC that OpenFrame does not enroll. */
 export interface MdmNotice {
   readonly title: string;
@@ -185,4 +234,39 @@ export function mdmNotice({
   }
   if (status === MdmStatus.NOT_SUPPORTED) return presentationFor(NOT_SUPPORTED_NOTICE, notSupportedReason) ?? null;
   return null;
+}
+
+/**
+ * BitLocker's state on the system drive, in the backend's words (`DiskEncryptionState`): the Security tab's card and
+ * the Disk encryption page read it from here. The design's VERIFIED is not a state: VERIFYING is.
+ */
+const DISK_ENCRYPTION_STATE_LABEL = {
+  [DiskEncryptionState.ENCRYPTED]: 'Encrypted',
+  [DiskEncryptionState.ENCRYPTING]: 'Encrypting',
+  [DiskEncryptionState.VERIFYING]: 'Verifying',
+  [DiskEncryptionState.PENDING]: 'Pending',
+  [DiskEncryptionState.FAILED]: 'Failed',
+  [DiskEncryptionState.NOT_REQUIRED]: 'Not required',
+  [DiskEncryptionState.NOT_MANAGED]: 'Not managed',
+} satisfies Record<DiskEncryptionState, string>;
+
+/** The value itself for a state this build does not know. */
+export function diskEncryptionStateLabel(state: string): string {
+  return presentationFor(DISK_ENCRYPTION_STATE_LABEL, state) ?? state;
+}
+
+const PROTECTOR_LABEL = {
+  [BitLockerProtector.TPM]: 'TPM',
+  [BitLockerProtector.TPM_PIN]: 'TPM and PIN',
+  [BitLockerProtector.TPM_STARTUP_KEY]: 'TPM and startup key',
+  [BitLockerProtector.TPM_PIN_STARTUP_KEY]: 'TPM, PIN and startup key',
+  [BitLockerProtector.STARTUP_KEY]: 'startup key',
+  [BitLockerProtector.PASSWORD]: 'password',
+  [BitLockerProtector.RECOVERY_PASSWORD]: 'recovery password',
+} satisfies Record<BitLockerProtector, string>;
+
+/** The drive's key protectors as the card writes them: "TPM + recovery password". Empty for none. */
+export function bitLockerProtectorsLabel(protectors: readonly string[]): string {
+  const text = protectors.map(protector => presentationFor(PROTECTOR_LABEL, protector) ?? protector).join(' + ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

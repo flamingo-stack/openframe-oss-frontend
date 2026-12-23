@@ -1,5 +1,6 @@
 'use client';
 
+import type { ChatApprovalOptions } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback } from 'react';
 import { ticketService } from '@/app/(app)/tickets/services';
@@ -12,9 +13,9 @@ export function useApproveRequest() {
   const { toast } = useToast();
 
   return useCallback(
-    async (approvalRequestId: string, approve: boolean): Promise<boolean> => {
+    async (approvalRequestId: string, approve: boolean, options?: ChatApprovalOptions): Promise<boolean> => {
       try {
-        await ticketService.resolveApprovalRequest(approvalRequestId, approve);
+        await ticketService.resolveApprovalRequest(approvalRequestId, approve, options);
       } catch (error) {
         toast({
           title: 'Error',

@@ -104,6 +104,18 @@ function copyButtonClass(view: LogsTableViewProps): string {
   return className;
 }
 
+/** Whether the copy button of a loading row, as the host draws it, can be reached with no region around the table. */
+function pendingCopyIsInert(view: LogsTableViewProps): boolean {
+  const holder = document.createElement('div');
+  const holderRoot = createRoot(holder);
+  act(() => holderRoot.render(view.renderCopyAction?.({} as LogsTableViewProps['logs'][number])));
+  const button = holder.querySelector('button');
+  if (!button) throw new Error('a loading row has no copy button');
+  const inert = button.closest('[inert]') !== null;
+  act(() => holderRoot.unmount());
+  return inert;
+}
+
 describe('the logs table and the table flag', () => {
   beforeEach(() => {
     env.views = [];
@@ -167,6 +179,7 @@ describe('the logs table and the table flag', () => {
     expect(out.layout).toBe('cards');
     expect(out.loading).toBe(true);
     expect(out.logs).toHaveLength(0);
+    expect(pendingCopyIsInert(out)).toBe(true);
     expect(env.queries).toBe(0);
 
     act(() => {

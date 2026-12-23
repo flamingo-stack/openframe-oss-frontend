@@ -152,6 +152,29 @@ describe('the Scripts lists and the table flag', () => {
     });
   });
 
+  // The rows' own button, drawn while the list is read: the "…", or Unarchive where that is all an archived row offers.
+  it.each([
+    { name: 'the scripts list', list: <ScriptsTable />, unarchive: false },
+    { name: 'the archived scripts list', list: <ScriptsTable archived />, unarchive: true },
+    { name: 'the schedules list', list: <ScriptSchedulesTable />, unarchive: false },
+    { name: 'the archived schedules list', list: <ScriptSchedulesTable archived />, unarchive: true },
+    { name: "a schedule's runs", list: <ScheduleRunsTab scheduleId="sch-1" />, unarchive: false },
+  ])("$name: a loading row holds its row's button, inert", ({ list, unarchive }) => {
+    serve(true);
+    const table = render(list, { held: true });
+    const actions = table.columns?.find(column => column.id === 'actions');
+    const cell = actions?.cell;
+    if (typeof cell !== 'function') throw new Error('no actions cell');
+    act(() =>
+      root.render(<LoadingWhen loading>{cell({ row: { original: {} } } as never) as ReactElement}</LoadingWhen>),
+    );
+
+    const buttons = [...container.querySelectorAll('button')];
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]?.getAttribute('aria-label')?.startsWith('Unarchive') ?? false).toBe(unarchive);
+    expect(buttons[0]?.disabled || buttons[0]?.closest('[inert]')).toBeTruthy();
+  });
+
   // The list pages (scripts, schedules and their archives) page with First · Prev · Next: their loading form draws the
   // pager row too, waiting, so the loaded table does not push the rows down when it lands.
   describe.each(LISTS.filter(({ list }) => list().type !== ScheduleRunsTab))('$name', ({ list }) => {

@@ -46,10 +46,25 @@ describe('useTableGridGate', () => {
   });
 });
 
+/** A SaaS tenant, or the self-hosted default: which layout a table draws before the flags answer. */
+const appMode = (mode: 'saas-tenant' | 'oss-tenant') => {
+  window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: mode };
+};
+afterEach(() => {
+  window.__ENV = { NODE_ENV: 'test' };
+});
+
 describe('tableLayoutFor', () => {
-  it('draws the grid only for an answered on', () => {
+  it.each(['saas-tenant', 'oss-tenant'] as const)('follows an answered flag (%s)', mode => {
+    appMode(mode);
     expect(tableLayoutFor('on')).toBe('grid');
     expect(tableLayoutFor('off')).toBe('cards');
+  });
+
+  it('draws the layout the answer will keep before it: the grid on SaaS, card rows self-hosted', () => {
+    appMode('saas-tenant');
+    expect(tableLayoutFor('loading')).toBe('grid');
+    appMode('oss-tenant');
     expect(tableLayoutFor('loading')).toBe('cards');
   });
 });
@@ -70,7 +85,17 @@ function readGridProps(storageKey: string): GridTableProps | null {
 describe('useGridTableProps', () => {
   afterEach(() => useFeatureFlagsStore.getState().reset());
 
-  it('asks for a loading scope and card rows until the server has answered', () => {
+  it("asks for a loading scope and the grid's whole form on SaaS until the server has answered", () => {
+    appMode('saas-tenant');
+    expect(readGridProps('tickets')).toEqual({
+      loading: true,
+      layout: 'grid',
+      settings: { storageKey: 'tickets' },
+    });
+  });
+
+  it('asks for a loading scope and card rows on a self-hosted tenant until the server has answered', () => {
+    appMode('oss-tenant');
     expect(readGridProps('tickets')).toEqual({
       loading: true,
       layout: 'cards',

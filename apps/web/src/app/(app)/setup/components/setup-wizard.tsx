@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { ensureGettingStartedView } from '@/app/(app)/mingo/tour/getting-started-view';
 import { useTenantOnboardingAutoDetect } from '@/app/(app)/onboarding/hooks/use-tenant-onboarding-auto-detect';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
-import { noop } from '@/app/components/shared/no-next-page';
 import { TenantOnboardingStep } from '@/generated/schema-enums';
 import { useOnboardingMutations } from '@/graphql/onboarding/use-onboarding-mutations';
 import { isSaasTenantMode } from '@/lib/app-mode';
@@ -23,6 +22,7 @@ import { OrganizationStep } from '../steps/organization-step';
 import { ReadyStep } from '../steps/ready-step';
 import { WelcomeStep } from '../steps/welcome-step';
 import { SetupFrame } from './setup-frame';
+import { SetupLoadingFrame } from './setup-loading-frame';
 
 /**
  * How long "Start with Mingo" waits for the backend to mark the setup complete
@@ -30,27 +30,6 @@ import { SetupFrame } from './setup-frame';
  * or failed completion costs a return to this screen, not a trapped user.
  */
 const START_FAIL_OPEN_MS = 8_000;
-
-/**
- * The wizard's screen while its data is read: the screen it opens on, as the progress already in the store
- * tells it, static copy with its button inert. "Everything is set up" for a workspace set up (an admin after
- * the first, a tour reset), the welcome screen for one still to set up, and the bare frame before the progress
- * answers, so no wait shows a screen the wizard is not going to open. Rendered in a loading scope both by the
- * wizard's boundary and by the wizard itself, so the two waits are one screen.
- */
-function SetupLoadingFrame() {
-  const tenant = useOnboardingStore(state => state.tenant);
-  if (!tenant) return <SetupFrame step="welcome">{null}</SetupFrame>;
-  return tenant.completed ? (
-    <SetupFrame step="all-set">
-      <AllSetStep onStart={noop} starting={false} />
-    </SetupFrame>
-  ) : (
-    <SetupFrame step="welcome">
-      <WelcomeStep onContinue={noop} />
-    </SetupFrame>
-  );
-}
 
 /**
  * The wizard's state machine. Which screen shows comes from the tenant's
@@ -201,6 +180,7 @@ function SetupWizardLive() {
           persisting={persisting}
         />
       )}
+      {/* The two steps that read the first device each carry their own error boundary (a new retry key per visit). */}
       {step === 'device' && (
         <DeployDeviceStep organizationId={customerId} onContinue={handleEnrolled} persisting={persisting} />
       )}

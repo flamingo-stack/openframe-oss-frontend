@@ -423,7 +423,7 @@ export function SsoConfigurationTab() {
         header: 'OAuth Provider',
         cell: ({ row }: { row: Row<UiProviderRow> }) => (
           <div className="flex min-w-0 items-center">
-            <div className="flex min-w-0 flex-col justify-center">
+            <div className="flex min-w-0 flex-1 flex-col justify-center">
               <TruncateText>{row.original.displayName}</TruncateText>
               <TruncateText variant="h5" tone="secondary">
                 {row.original.provider}

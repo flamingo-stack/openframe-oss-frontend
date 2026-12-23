@@ -1,6 +1,23 @@
 {
   "cases": [
     {
+      "name": "a shared memory notification opens the customer memory tab",
+      "envelope": {
+        "type": "MINGO_SHARED_MEMORY_RULE_CHANGED",
+        "attributes": {
+          "destination": "CUSTOMER_MEMORY",
+          "organizationId": "org-1"
+        }
+      },
+      "click": {
+        "type": "MINGO_SHARED_MEMORY_RULE_CHANGED",
+        "attributes": {
+          "destination": "CUSTOMER_MEMORY",
+          "organizationId": "org-1"
+        }
+      }
+    },
+    {
       "name": "a ticket opens its dialog",
       "envelope": {
         "id": "6729a1f0c3b4d5e6f7a8b901",
@@ -144,6 +161,29 @@
         "category": "DEVICES",
         "attributes": {
           "deviceId": "machine-6729a1f0"
+        }
+      }
+    },
+    {
+      "name": "a locked device opens its MDM tab",
+      "envelope": {
+        "id": "6729a1f0c3b4d5e6f7a8b924",
+        "title": "DESKTOP-4F2K · Acme",
+        "description": "Locked by Ann. It waits for the BitLocker recovery key.",
+        "type": "DEVICE_LOCKED",
+        "category": "DEVICES",
+        "attributes": {
+          "machineId": "machine-6729a1f0",
+          "deviceName": "DESKTOP-4F2K",
+          "organizationName": "Acme",
+          "lockedBy": "Ann"
+        }
+      },
+      "click": {
+        "type": "DEVICE_LOCKED",
+        "category": "DEVICES",
+        "attributes": {
+          "machineId": "machine-6729a1f0"
         }
       }
     },

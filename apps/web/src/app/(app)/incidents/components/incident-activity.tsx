@@ -36,6 +36,12 @@ interface IncidentActivityEvent {
   actionLabel: string;
   actorName: string;
   deviceName: string | null;
+  /**
+   * What the label cannot say; null for most actions. A customer email's: to whom and from which mailbox it went, and
+   * for one not sent, why (saas-api `IncidentEmailSummary`). Its three actions (`insight_group.customer_email.send`,
+   * `.unconfirmed`, `.fail`) are all recorded as SUCCESS: the action, and so its label, is what tells them apart.
+   */
+  summary: string | null;
 }
 
 interface IncidentActivityPage {
@@ -53,7 +59,8 @@ interface ActivityRow {
   id: string;
   time?: string;
   action?: string;
-  device?: string;
+  /** The second line: the device the action was on, or the event's summary. */
+  detail?: string;
   actor?: string;
 }
 
@@ -87,7 +94,7 @@ const COLUMNS: ColumnDef<ActivityRow>[] = [
   {
     id: ACTIVITY_COLUMNS.action.id,
     header: ACTIVITY_COLUMNS.action.header,
-    cell: ({ row }: Cell) => <DataTable.Cell text={row.original.action ?? ''} secondary={row.original.device} />,
+    cell: ({ row }: Cell) => <DataTable.Cell text={row.original.action ?? ''} secondary={row.original.detail} />,
     enableSorting: false,
     size: 440,
     meta: liveColumnMeta(ACTIVITY_COLUMNS.action, { gridSecondLine: true }),
@@ -126,12 +133,13 @@ function toActivityRow({
   actionLabel,
   actorName,
   deviceName,
+  summary,
 }: IncidentActivityEvent): ActivityRow {
   return {
     id: eventId,
     time: formatAuditUtcTime(occurredAt),
     action: actionLabel,
-    device: deviceName ?? undefined,
+    detail: deviceName ?? summary ?? undefined,
     actor: actorName,
   };
 }

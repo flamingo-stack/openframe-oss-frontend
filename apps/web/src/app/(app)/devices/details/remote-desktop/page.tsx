@@ -31,13 +31,14 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LIVE_PULSE_CLASS, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useLocalStorage, useMediaQuery, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { writeClipboard } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RemoteAccessGate } from '@/app/(app)/devices/components/remote-access/remote-access-gate';
 import { useRemoteAccessSession } from '@/app/(app)/devices/components/remote-access/remote-access-session-context';
 import { RemoteDesktopDeviceInfo } from '@/app/(app)/devices/components/remote-desktop/remote-desktop-device-info';
 import { RecordingWarningAlert } from '@/app/(app)/devices/components/remote-sessions/recording-storage-banner';
-import { deviceColumnParents } from '@/app/(app)/devices/hooks/use-device-column-parents';
+import { useDeviceLevels } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useRemoteControlViewers } from '@/app/(app)/devices/hooks/use-remote-control-viewers';
@@ -223,10 +224,10 @@ function RemoteDesktopSession() {
   useTrackOpenView(deviceName ? { type: OPENFRAME_RECORD_KIND.DEVICE, id: deviceId, label: deviceName } : null, {
     loading: isDeviceLoading,
   });
-  // The header's breadcrumbs: Devices / <device> / Remote Desktop (a link carrying the legacy snapshot has no device
-  // record, so no level). A crumb ends the session at once, as Back does; the unmount stops the tunnel and leaves
-  // fullscreen, and no crumb is on screen while fullscreen hides the header.
-  useColumnParents(deviceColumnParents(deviceId, deviceDetails, !legacyDeviceData && isDeviceLoading), {
+  // The header's breadcrumbs: Devices / [<customer> /] <device> / Remote Desktop (a link carrying the legacy snapshot
+  // has no device record, so no levels). A crumb ends the session at once, as Back does; the unmount stops the tunnel
+  // and leaves fullscreen, and no crumb is on screen while fullscreen hides the header.
+  useColumnParents(useDeviceLevels(deviceId, deviceDetails, !legacyDeviceData && isDeviceLoading), {
     onLeave: endSession,
   });
 
@@ -556,17 +557,18 @@ function RemoteDesktopSession() {
         })();
       } else {
         sendKeys();
-        (async () => {
-          try {
-            await new Promise(r => setTimeout(r, 250));
-            if (controlRef.current && meshcentralAgentId) {
-              const text = await controlRef.current.getClipboard(meshcentralAgentId);
-              if (text) await navigator.clipboard.writeText(text);
-            }
-          } catch {
-            // Clipboard write failed (permissions/insecure context) — ignore
-          }
+        // Handed to the clipboard now, inside the key press, while the remote clipboard is fetched: a browser refuses a
+        // copy that starts after a wait.
+        const remoteText = (async () => {
+          await new Promise(r => setTimeout(r, 250));
+          const text =
+            controlRef.current && meshcentralAgentId ? await controlRef.current.getClipboard(meshcentralAgentId) : '';
+          if (!text) throw new Error('The remote clipboard is empty');
+          return text;
         })();
+        writeClipboard(remoteText).catch(() => {
+          // Nothing to copy, or the browser refused (permissions/insecure context): the local clipboard stays as it was.
+        });
       }
     });
 

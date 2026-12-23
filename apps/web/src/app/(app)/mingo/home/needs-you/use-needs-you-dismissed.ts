@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
-import type { NeedsYouDismissed, NeedsYouRow } from './needs-you-rows';
+import { canDismiss, type NeedsYouDismissed, type NeedsYouRow } from './needs-you-rows';
 
 const DISMISSED_KEY_PREFIX = 'openframe:needs-you-dismissed:';
 
@@ -52,8 +52,9 @@ const serverDismissed = () => NONE;
 /**
  * The "Needs you" rows this user dismissed on this device, and how to dismiss one. A row the
  * user acted on (asked Mingo about, or opened) leaves the queue and the next one moves up; it
- * comes back only if it starts needing them again later (`isDismissed`). Kept per user, the
- * newest `NEEDS_YOU_DISMISSED_LIMIT`.
+ * comes back only if it starts needing them again later (`isDismissed`). An incident is not
+ * dismissed (`canDismiss`): it leaves when its status does. Kept per user, the newest
+ * `NEEDS_YOU_DISMISSED_LIMIT`.
  *
  * An external-store read, so the server's markup (none) and the first client render agree, and
  * every card on the page (the shell's held one, the page's) reads the same list.
@@ -64,6 +65,7 @@ export function useNeedsYouDismissed(): [NeedsYouDismissed, (row: NeedsYouRow) =
   const dismissed = useSyncExternalStore(subscribe, () => readDismissed(key), serverDismissed);
   const dismiss = useCallback(
     (row: NeedsYouRow) => {
+      if (!canDismiss(row)) return;
       const next = Object.entries({ ...readDismissed(key), [row.key]: Date.now() })
         .sort((a, b) => b[1] - a[1])
         .slice(0, NEEDS_YOU_DISMISSED_LIMIT);

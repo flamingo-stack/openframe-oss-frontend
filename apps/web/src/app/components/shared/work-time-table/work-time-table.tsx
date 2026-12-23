@@ -1,7 +1,6 @@
 'use client';
 
 import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   ChartDonutIcon,
   ClockHistoryIcon,
@@ -24,7 +23,6 @@ import {
   EntityImage,
   GRID_MIN_WIDTH,
   Input,
-  LoadError,
   LoadingWhen,
   type OnChangeFn,
   SquareAvatar,
@@ -50,6 +48,7 @@ import { ASSIGNEE_FILTER_PAGE_SIZE, useAssigneeOptions } from '@/app/(app)/ticke
 import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { type ManualEntryEditTarget, ManualEntryModal } from '@/app/components/manual-entry-modal';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { DeletedUserAvatar, isDeletedUserStatus, isSelfDeletedUserStatus } from '@/app/components/shared/deleted-user';
 import { EmptyState, oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
@@ -226,7 +225,7 @@ function EmployeeCell({ row }: { row: WorkTimeRow }) {
       ) : (
         <SquareAvatar src={row.userImageUrl} fallback={row.userName ?? '?'} size="sm" variant="round" />
       )}
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         {/* An entry not read yet (no start) has no name to dash: the empty line draws its bar. */}
         <TruncateText>{row.userName ?? (row.startedAt ? '–' : '')}</TruncateText>
         {/* SELF_DELETED emails are synthetic (`deleted-{id}@deleted.invalid`) — hidden. */}
@@ -359,7 +358,7 @@ function CustomerCell({ row }: { row: WorkTimeRow }) {
   return (
     <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
       <EntityImage src={organizationImageUrl} alt={organizationName ?? ''} className="size-12 content-md:size-12" />
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <TruncateText>{organizationName ?? ''}</TruncateText>
         {(loading || organizationEmail) && (
           <TruncateText variant="h6" tone="secondary" mono>
@@ -596,10 +595,10 @@ function WorkTimeTableData(props: WorkTimeTableDataProps) {
 }
 
 /** Their own boundary, the whole output of its own component (the loading standard): in its scope the reader draws
- * the table pending. */
+ * the table pending. `contents`: the stat cards and the table stay two children of the frame, its gap between them. */
 function WorkTimeTableDataLoading(props: WorkTimeTableDataProps) {
   return (
-    <LoadingSuspense label="Loading work time">
+    <LoadingSuspense label="Loading work time" className="contents">
       <WorkTimeTableDataReader {...props} />
     </LoadingSuspense>
   );
@@ -623,8 +622,11 @@ function WorkTimeTableDataReader(props: WorkTimeTableDataProps) {
  * its footer and its auto-refresh.
  */
 function WorkTimeTableDataLive({ vars, refetch, pager, paramPrefix, ...viewProps }: WorkTimeTableDataProps) {
+  // The table's boundary gives each visit, and each Retry, a new key (`useRetryKey`).
+  const retryKey = useRetryKey();
   const queryData = useLazyLoadQuery<WorkTimeTableQueryType>(workTimeTableQuery, vars, {
     fetchPolicy: 'store-and-network',
+    fetchKey: retryKey,
   });
   const entries = queryData.employeeTimeEntries;
   const paged = usePagedTable({
@@ -972,7 +974,6 @@ function LiveWorkTimeTable({
 
   const [editTarget, setEditTarget] = useState<ManualEntryEditTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkTimeRow | null>(null);
-  const [retryNonce, setRetryNonce] = useState(0);
 
   const [deleteEntry, isDeleting] = useMutation<DeleteTimeEntryMutationType>(deleteTimeEntryMutation);
 
@@ -1100,12 +1101,7 @@ function LiveWorkTimeTable({
     <DataTable.Frame className={WORK_TIME_FRAME_CLASS}>
       <WorkTimeFilters search={search} onSearchChange={setSearch} range={range} onRangeChange={setRange} />
 
-      <ErrorBoundary
-        key={retryNonce}
-        fallback={
-          <LoadError message="Couldn't load work time entries." onRetry={() => setRetryNonce(nonce => nonce + 1)} />
-        }
-      >
+      <ContentErrorBoundary label="WorkTimeTable" message="Couldn't load work time entries.">
         <WorkTimeTableData
           showEmployee={showEmployee}
           showCustomer={showCustomer}
@@ -1122,7 +1118,7 @@ function LiveWorkTimeTable({
           onColumnFiltersChange={onColumnFiltersChange}
           richEmptyState={richEmptyState}
         />
-      </ErrorBoundary>
+      </ContentErrorBoundary>
 
       {onAddWorkTimeOpenChange && (
         <ManualEntryModal

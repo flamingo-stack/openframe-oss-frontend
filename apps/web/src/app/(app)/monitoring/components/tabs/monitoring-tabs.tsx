@@ -33,9 +33,15 @@ export const MONITORING_TABS: TabItem[] = [
   { id: PROFILES_TAB_ID, label: 'Configuration Profiles', icon: LayersIcon, component: WindowsProfiles },
 ];
 
-export function useMonitoringTabs() {
+/**
+ * The module's tabs. Configuration Profiles are not on everywhere, so while their gate is read only a link to them
+ * (`requested`, the URL's tab) keeps the tab, or the strip would draw one that then goes: the page draws it in a
+ * loading scope (`loadingProfiles`), which reads nothing.
+ */
+export function useMonitoringTabs(requested?: string) {
   const gate = useWindowsMdmProfilesGate();
-  const tabs = gate === 'on' ? MONITORING_TABS : MONITORING_TABS.filter(tab => tab.id !== PROFILES_TAB_ID);
+  const hasProfiles = gate === 'on' || (gate === 'loading' && requested === PROFILES_TAB_ID);
+  const tabs = hasProfiles ? MONITORING_TABS : MONITORING_TABS.filter(tab => tab.id !== PROFILES_TAB_ID);
   return { tabs, loadingProfiles: gate === 'loading' };
 }
 
@@ -49,7 +55,7 @@ export function MonitoringTabNavigation({ activeTab, onTabChange }: MonitoringTa
   const router = useRouter();
   const pathname = usePathname();
   const inNavigation = useManhattanDock();
-  const { tabs } = useMonitoringTabs();
+  const { tabs } = useMonitoringTabs(activeTab);
 
   const defaultHandleTabChange = useCallback(
     (tabId: string) => {

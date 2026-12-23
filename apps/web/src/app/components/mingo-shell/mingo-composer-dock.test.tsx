@@ -6,6 +6,7 @@
  * holds its place while the chat loads, and its own crash fallback.
  */
 
+import { WHAT_CAN_YOU_DO_MESSAGE } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { ModelMenu } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { act, forwardRef, type ReactNode, useEffect, useImperativeHandle } from 'react';
 import { createPortal } from 'react-dom';
@@ -32,9 +33,10 @@ import { MingoComposerDock } from './mingo-composer-dock';
 import { composerRouteOf, dockViewOf } from './mingo-dock-route';
 import { useMingoSheetStore } from './mingo-sheet-store';
 
+const appMode = vi.hoisted(() => ({ saas: true }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
-  isSaasTenantMode: () => true,
+  isSaasTenantMode: () => appMode.saas,
 }));
 
 const {
@@ -44,7 +46,6 @@ const {
   builder,
   shell,
   identity,
-  chips,
   viewport,
   composer,
   tour,
@@ -74,7 +75,6 @@ const {
   builder: { lastOptions: null as Record<string, unknown> | null },
   shell: { mobile: false },
   identity: { enabled: null as boolean | null },
-  chips: { onSend: null as ((text: string) => void) | null },
   /** `useMdUp()`: false on a phone. */
   viewport: { mdUp: true as boolean | undefined },
   /** The slot the v2 composer hangs in (`useManhattanComposerPlace`). */
@@ -99,6 +99,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => {
     return null;
   }
   return {
+    MingoQuickActionWall: () => <div>quick actions loading</div>,
     EmbeddableChat: forwardRef<unknown, Record<string, unknown>>(function FakeEmbeddableChat(props, ref) {
       const { loaded } = panel;
       useImperativeHandle(
@@ -127,6 +128,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => {
       panel.engine = engine;
       return children;
     },
+    ChatHostExtensionsProvider: ({ children }: { children: ReactNode }) => children,
     ChatIdentityProvider: ({ children, enabled }: { children: ReactNode; enabled: boolean }) => {
       identity.enabled = enabled;
       return children;
@@ -192,13 +194,6 @@ vi.mock('@/app/(app)/mingo/hooks/use-mingo-unified-chat-state', () => ({
   snapshotSendContext: () => ({ currentPage: { kind: 'OTHER', title: 'New Configuration Profile' } }),
 }));
 vi.mock('@/app/(app)/tickets/constants', () => ({ DIALOG_INTENT: { CREATE_PROFILE: 'CREATE_PROFILE' } }));
-// The chips have tests of their own; here: where they show and what a click does.
-vi.mock('./mingo-dock-quick-actions', () => ({
-  MingoDockQuickActions: ({ onSend }: { onSend: (text: string) => void }) => {
-    chips.onSend = onSend;
-    return null;
-  },
-}));
 // The tour has tests of its own (and its Relay reads need the compiler): no tour here,
 // the state passes through.
 vi.mock('@/app/(app)/mingo/tour/use-mingo-tour', () => ({
@@ -218,6 +213,9 @@ vi.mock('../dev-onboarding-shortcuts', () => ({
 // The chip has tests of its own (its sources import Relay queries); none here.
 const pageChip = vi.hoisted(() => ({ node: null as ReactNode }));
 vi.mock('./use-page-chip', () => ({ usePageChip: () => pageChip.node }));
+// Mingo Memory's chat seams have their own tests; the dock only hands them to the chat.
+vi.mock('@/app/(app)/mingo/memory/chat/use-memory-chat-extensions', () => ({ useMemoryChatExtensions: () => ({}) }));
+vi.mock('@/app/(app)/mingo/memory/chat/chat-memory-strip', () => ({ ChatMemoryStrip: () => null }));
 // The files have tests of their own (`use-mingo-attachments.test.tsx`); here: what the dock hands the chat.
 const mingoFiles = vi.hoisted((): { value: unknown; state: unknown } => ({ value: undefined, state: null }));
 vi.mock('./use-mingo-attachments', () => ({
@@ -228,6 +226,7 @@ vi.mock('./use-mingo-attachments', () => ({
 }));
 // The props builder has tests of its own; here: what the dock asks of it.
 vi.mock('./use-openframe-chat-props', () => ({
+  OPENFRAME_QUICK_ACTION_ACCENT: 'grey',
   useOpenframeChatProps: (options: Record<string, unknown>) => {
     builder.lastOptions = options;
     return {
@@ -263,12 +262,14 @@ function setSurface({
   error = null as Error | null,
   identityEnabled = true,
   modelMenu = null as ModelMenu | null,
+  modelSelection = null as Record<string, unknown> | null,
 } = {}) {
   surface.value = {
     chat: error
       ? null
       : {
           ...(modelMenu ? { modelSelection: { gate: 'on', current: null, contextSize: null, menu: modelMenu } } : {}),
+          ...(modelSelection ? { modelSelection } : {}),
           state: {
             activeDialogId,
             dialogs: [],
@@ -456,14 +457,17 @@ describe('MingoComposerDock', () => {
       expect(useMingoSheetStore.getState().open).toBe(false);
     });
 
-    it('takes "What to ask Mingo?" to its own page, the full chat, which shows it on arrival', () => {
+    it('sends "What to ask Mingo?" at once in a new chat, as a prompt, never by way of an empty chat', () => {
       render('/devices/');
+      startNewDialog.mockClear();
       act(() => useMingoLauncherStore.getState().showWhatToAsk());
-      expect(nav.push).toHaveBeenCalledWith(routes.mingo.whatToAsk);
+      expect(startNewDialog).toHaveBeenCalledExactlyOnceWith({ prompt: WHAT_CAN_YOU_DO_MESSAGE });
+      expect(nav.push).not.toHaveBeenCalledWith(routes.mingo.whatToAsk);
       expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
-      expect(useMingoSheetStore.getState().open).toBe(false);
       expect(panel.showWhatToAsk).not.toHaveBeenCalled();
+    });
 
+    it('shows "What to ask Mingo?" on arrival at its own page, where a link or a reload lands', () => {
       render(routes.mingo.whatToAsk);
       expect(panel.showWhatToAsk).toHaveBeenCalledTimes(1);
       // Once per visit, not once per render.
@@ -483,11 +487,13 @@ describe('MingoComposerDock', () => {
       expect(panel.showWhatToAsk).toHaveBeenCalledTimes(3);
     });
 
-    it('takes "What to ask Mingo?" from a chat page to its own page too', () => {
+    it('sends "What to ask Mingo?" from a chat page in a new chat too', () => {
       setSurface({ activeDialogId: 'a' });
       render(routes.mingo.chat('a'));
+      startNewDialog.mockClear();
       act(() => useMingoLauncherStore.getState().showWhatToAsk());
-      expect(nav.push).toHaveBeenCalledWith(routes.mingo.whatToAsk);
+      expect(startNewDialog).toHaveBeenCalledExactlyOnceWith({ prompt: WHAT_CAN_YOU_DO_MESSAGE });
+      expect(nav.push).not.toHaveBeenCalledWith(routes.mingo.whatToAsk);
       expect(panel.showWhatToAsk).not.toHaveBeenCalled();
     });
 
@@ -697,23 +703,35 @@ describe('MingoComposerDock', () => {
     });
   });
 
-  it('is a docked v2 chat that cannot close, without a rail, renaming inline', () => {
+  it('is a docked chat that cannot close, without a rail, renaming inline', () => {
     render('/devices/');
     expect(props()).toMatchObject({
       shell: 'inline',
-      appearance: 'v2',
       open: true,
       closable: false,
       rail: 'none',
       renameMode: 'inline',
-      modelTooltip: 'Change in Settings → AI Settings',
+      modelTooltip: 'Change in Mingo → Customization',
       contextPicker: { fromBuilder: true },
     });
     // A same-tab navigation from a thread card reports a close: ignored.
     expect(() => (props().onOpenChange as (open: boolean) => void)(false)).not.toThrow();
 
+    // The model is Mingo's own setting: its page in Mingo's section (CU-17tkuw6h6eq).
     act(() => (props().onModelClick as () => void)());
-    expect(nav.push).toHaveBeenCalledWith(routes.settings.aiSettings({ tab: 'mingo' }));
+    expect(nav.push).toHaveBeenCalledWith(routes.mingo.customization());
+  });
+
+  it("sends the model click to the Settings card's page where Mingo has no section", () => {
+    appMode.saas = false;
+    try {
+      render('/devices/');
+      expect(props().modelTooltip).toBe('Change in Settings → AI Settings');
+      act(() => (props().onModelClick as () => void)());
+      expect(nav.push).toHaveBeenCalledWith(routes.settings.aiSettings({ tab: 'mingo' }));
+    } finally {
+      appMode.saas = true;
+    }
   });
 
   it("leaves the bottom safe-area inset to the phone shell's layout root, keeps its own on the web", () => {
@@ -770,6 +788,10 @@ describe('MingoComposerDock', () => {
     render('/mingo/');
     act(() => (props().onQuickActionSend as (text: string) => void)('List every online machine'));
     expect(startNewDialog).toHaveBeenCalledWith({ prompt: 'List every online machine' });
+
+    const playbook = { ref: '/slow-device', start: 'chip' };
+    act(() => (props().onQuickActionSend as (text: string, started: object) => void)('/slow-device', playbook));
+    expect(startNewDialog).toHaveBeenLastCalledWith({ prompt: '/slow-device', playbook });
     expect(panel.prefillDraft).not.toHaveBeenCalled();
   });
 
@@ -958,7 +980,6 @@ describe('MingoComposerDock', () => {
       );
     }
     beforeEach(() => {
-      chips.onSend = null;
       useManhattanCentreStore.setState({
         chatView: 'split',
         compact: false,
@@ -1181,6 +1202,22 @@ describe('MingoComposerDock', () => {
     expect(props().composerMenuItems).toBeUndefined();
     expect(props().onModelClick).toBeUndefined();
     expect(props().modelTooltip).toBeUndefined();
+    expect(props().modelLoading).toBe(false);
+  });
+
+  // CU-17tkuw6fzqm: after a reload the flag is read after the chat mounts; the row keeps the picker's
+  // height and draws no fallback name until it answers.
+  it("draws the model row's loading form while the chat's model is read", () => {
+    const placeholder: ModelMenu = { disabled: true, groups: [] };
+    setSurface({
+      activeDialogId: 'a',
+      modelSelection: { gate: 'loading', current: null, contextSize: null, menu: placeholder, loading: true },
+    });
+    render('/tickets/');
+
+    expect(props().modelLoading).toBe(true);
+    expect(props().composerModelMenu).toBe(placeholder);
+    expect(props().onModelClick).toBeUndefined();
   });
 
   // MISSING 3.6-3.8: the thread on the chat page is the session's, with everything the
@@ -1314,7 +1351,7 @@ describe('MingoComposerDock', () => {
 
       expect(panel.props).toBeNull();
       expect(panel.loading).toMatchObject({ lock: { placeholder: 'Ask Mingo about this page…' } });
-      expect(container.textContent).toBe('locked composer');
+      expect(container.textContent).toBe('quick actions loadinglocked composer');
     });
 
     it("heads the locked composer with the page's chip, as the chat will: the dock does not grow when it lands", () => {
@@ -1390,19 +1427,17 @@ describe('MingoComposerDock', () => {
     // CU-17tkuw6d6en: the chat lands with Mingo's quick actions over its composer; a loading form without them
     // shrank the dock by their row for the frames the chat module took to load, and grew it back.
     it("draws Mingo's quick actions over the locked composer while the chat module loads, as the chat will", () => {
-      chips.onSend = null;
       panel.loaded = false;
       render('/mingo/');
       expect(container.textContent).toContain('locked composer');
-      expect(chips.onSend).not.toBeNull();
+      expect(container.textContent).toContain('quick actions loading');
     });
 
     it('draws none while the chat module loads on the chat page, whose chat draws none over its composer', () => {
-      chips.onSend = null;
       panel.loaded = false;
       render('/mingo/chat/?id=d-1');
       expect(container.textContent).toContain('locked composer');
-      expect(chips.onSend).toBeNull();
+      expect(container.textContent).not.toContain('quick actions loading');
     });
 
     // CU-17tkuw6dfxm: a reload bringing the tab's chat back beside the page: the column draws the chat on its way, and
@@ -1428,7 +1463,6 @@ describe('MingoComposerDock', () => {
       }
 
       it('draws none while the chat module loads', () => {
-        chips.onSend = null;
         panel.loaded = false;
         useManhattanCentreStore.setState({
           restoringDialogId: 'd-1',
@@ -1438,11 +1472,10 @@ describe('MingoComposerDock', () => {
         });
         renderV2('/devices/');
         expect(container.textContent).toContain('locked composer');
-        expect(chips.onSend).toBeNull();
+        expect(container.textContent).not.toContain('quick actions loading');
       });
 
       it('draws none before the session is up', () => {
-        chips.onSend = null;
         setSurface({ enabled: false });
         useManhattanCentreStore.setState({
           restoringDialogId: 'd-1',
@@ -1451,11 +1484,10 @@ describe('MingoComposerDock', () => {
           chatView: 'split',
         });
         renderV2('/devices/');
-        expect(chips.onSend).toBeNull();
+        expect(container.textContent).not.toContain('quick actions loading');
       });
 
       it('draws them under the page when the chat column was closed: the chat waits behind it', () => {
-        chips.onSend = null;
         panel.loaded = false;
         useManhattanCentreStore.setState({
           restoringDialogId: 'd-1',
@@ -1464,12 +1496,12 @@ describe('MingoComposerDock', () => {
           chatView: 'hidden',
         });
         renderV2('/devices/');
-        expect(chips.onSend).not.toBeNull();
+        expect(container.textContent).toContain('quick actions loading');
       });
 
       // CU-17tkuw6ft7c: Mingo's home is never split, so a restore still pending when the user goes there leaves its row.
       it('draws them on Mingo home while the dock is held', () => {
-        chips.onSend = null;
+        panel.loaded = false;
         useManhattanCentreStore.setState({
           restoringDialogId: 'd-1',
           compact: false,
@@ -1485,11 +1517,11 @@ describe('MingoComposerDock', () => {
             </ManhattanDockContext.Provider>,
           ),
         );
-        expect(chips.onSend).not.toBeNull();
+        expect(container.textContent).toContain('quick actions loading');
       });
 
       it('draws them on Mingo home before the session is up', () => {
-        chips.onSend = null;
+        panel.loaded = false;
         setSurface({ enabled: false });
         useManhattanCentreStore.setState({
           restoringDialogId: 'd-1',
@@ -1498,7 +1530,7 @@ describe('MingoComposerDock', () => {
           chatView: 'split',
         });
         renderV2('/mingo/');
-        expect(chips.onSend).not.toBeNull();
+        expect(container.textContent).toContain('quick actions loading');
       });
     });
 

@@ -17,6 +17,7 @@ import {
 import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useMemo } from 'react';
+import { pluralNoun } from '@/lib/pluralize';
 
 /**
  * The gap under every row of a list table, its skeleton rows included. Every table that gaps its rows uses this one
@@ -67,6 +68,11 @@ interface LiveTableShellProps<T> {
    */
   layout?: DataTableLayout;
   /**
+   * Grid layout, a short list in a modal only: the most height it takes (`'40vh'`) before it scrolls inside itself. A
+   * table on a page never states one: it is as tall as its page of rows, and the page scrolls.
+   */
+  maxHeight?: string;
+  /**
    * Grid layout: puts the settings gear in the header (hide, show and reorder columns). With a `storageKey` the
    * viewer's layout is kept in the browser: one key per table.
    */
@@ -82,6 +88,8 @@ interface LiveTableShellProps<T> {
   showRowCount?: boolean;
   /** What a row is called in the header's count ("result", "article"). The count's own default otherwise. */
   itemName?: string;
+  /** `itemName`'s plural when it does not take a plain -s ("policies"). */
+  itemNamePlural?: string;
   /** The server's total, when the list knows it (the row count otherwise counts the loaded rows). */
   totalCount?: number;
   /** Server-side sort shown on the header. */
@@ -105,8 +113,6 @@ interface LiveTableShellProps<T> {
   rowClassName?: (row: T) => string;
   /** Content attached below a row, inside the same card (the body's `renderSubRow`). */
   renderSubRow?: DataTableBodyProps<T>['renderSubRow'];
-  /** Draw `renderSubRow` below loading rows too (the body's `loadingSubRows`). */
-  loadingSubRows?: boolean;
   /** The design row height, when the list's rows are not the default (the body's `rowHeightClassName`). */
   rowHeightClassName?: string;
   /** The next page's infinite-scroll sentinel; `null` (or omitted) draws none. */
@@ -157,7 +163,7 @@ export type LiveTableProps<T> = LiveTableShellProps<T> &
  * table, so the loading table and the loaded one are the same markup and cannot lay out differently.
  *
  * A list moves to the grid layout by passing `layout="grid"` (with `settings` as it needs them), in
- * both forms. The table is always as tall as its rows (one page of them): the page scrolls, and the header pins
+ * both forms. On a page the table is as tall as its rows (one page of them): the page scrolls, and the header pins
  * under the toolbar of the `DataTable.Frame` around it. Everything the shell draws works there as it does on cards; the row gap and `rowHeightClassName` are
  * card-row options the grid does not read.
  */
@@ -184,6 +190,7 @@ function LiveTableShell<T>({
   showHeader = true,
   showRowCount = true,
   itemName,
+  itemNamePlural,
   totalCount,
   sort,
   onSortChange,
@@ -193,23 +200,24 @@ function LiveTableShell<T>({
   onRowClick,
   rowClassName,
   renderSubRow,
-  loadingSubRows,
   rowHeightClassName,
   footer,
   pager,
   refresh,
   loadingCells = false,
   layout = 'cards',
+  maxHeight,
   settings,
 }: LiveTableShellProps<T> & LiveTableRows & { table: DataTableInstance<T> }) {
   const rows = pageSize ?? skeletonRows;
   const grid = layout === 'grid';
   // An empty FIRST page draws no pager (the empty state is the whole answer); an empty later page keeps it.
+  const nounFor = itemNamePlural ? (count: number, noun: string) => pluralNoun(count, noun, itemNamePlural) : undefined;
   const paged =
     pager !== undefined &&
     (pager === null || loadingCells || table.getRowModel().rows.length > 0 || !pager.isFirstPage);
   const rowCount = showRowCount && (
-    <DataTable.RowCount itemName={itemName} totalCount={totalCount} loading={loadingCells} />
+    <DataTable.RowCount itemName={itemName} pluralize={nounFor} totalCount={totalCount} loading={loadingCells} />
   );
   // The card header's right slot is drawn OVER the column titles: it fits the short count, not a control. A table
   // with auto-refresh or a pager moves its count (a paged list: its range) into the row above the table, as a grid
@@ -217,8 +225,13 @@ function LiveTableShell<T>({
   const metaRow = paged || (showHeader && (grid || refresh) && (rowCount || refresh));
   return (
     <PendingDim isPending={isPending}>
-      {/* The settings belong to the grid: a list left on cards does not pass them. */}
-      <DataTable table={table} layout={layout} settings={grid ? settings : undefined}>
+      {/* The height and the settings belong to the grid: a list left on cards passes neither. */}
+      <DataTable
+        table={table}
+        layout={layout}
+        maxHeight={grid ? maxHeight : undefined}
+        settings={grid ? settings : undefined}
+      >
         {/* The row above the table (a direct child: the table keeps it above its rows, so the pager never
             scrolls with the rows): the results count, or a paged list's range, then the pager and the auto-refresh
             picker. The card header carries the count in `rightSlot` when there is no such row. */}
@@ -240,6 +253,7 @@ function LiveTableShell<T>({
               ? showRowCount && (
                   <DataTable.PageRange
                     itemName={itemName}
+                    pluralize={nounFor}
                     rangeStart={pager?.rangeStart}
                     totalCount={totalCount}
                     hasNextPage={pager?.hasNextPage}
@@ -267,7 +281,6 @@ function LiveTableShell<T>({
           rowHref={rowHref}
           onRowClick={onRowClick}
           renderSubRow={renderSubRow}
-          loadingSubRows={loadingSubRows}
           rowHeightClassName={rowHeightClassName}
         />
         {!paged && footer && <DataTable.InfiniteFooter {...footer} skeletonRows={rows} />}

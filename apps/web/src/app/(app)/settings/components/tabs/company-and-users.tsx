@@ -119,7 +119,10 @@ export function CompanyAndUsersTab() {
       />
       <DataTable.Frame>
         <SearchToolbar placeholder={EMPLOYEES_TAB_VIEWS[tab].search} value={searchInput} onChange={setSearchInput} />
+        {/* Keyed by the tab: Users and Invitations are two lists, so going back to one is a new visit, read under a
+            new retry key (`useRetryKey`). */}
         <ContentErrorBoundary
+          key={shownView.tab}
           label={EMPLOYEES_TAB_VIEWS[shownView.tab].label}
           message={`Couldn't load ${EMPLOYEES_TAB_VIEWS[shownView.tab].label.toLowerCase()}.`}
           resetKey={`${shownView.tab}:${deferredSearch}`}

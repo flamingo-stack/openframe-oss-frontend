@@ -1,7 +1,12 @@
 'use client';
 
 import { Collapse01Icon, Expand01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { ScrollFadeOverlay, Tag, useScrollFade } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  SCROLL_FADE_PX,
+  Tag,
+  edgeFadeMask,
+  useScrollFade,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
 import { deviceLogLevelVariant } from '@/app/(app)/devices/utils/device-log-level';
@@ -37,8 +42,6 @@ const LEVEL_COLUMN_CLASS = 'w-16';
 const LIST_CLASS = 'grid grid-cols-1 gap-[var(--spacing-system-xxs)]';
 
 /** The fades are 40px, the design's scroll gradient; they fade into the box's own surface. */
-const FADE_COLOR = 'var(--color-bg-card)';
-const VERTICAL_FADE_CLASS = 'h-10';
 /** The shortest the opened-out log gets: the closed box's height (`max-h-40`). */
 const MIN_EXPANDED_HEIGHT = 160;
 
@@ -114,6 +117,12 @@ function InstallLogBox({ rows }: { rows: InstallLogRow[] }) {
       <div
         ref={scrollRef}
         onScroll={update}
+        style={edgeFadeMask({
+          top: fadeTop && SCROLL_FADE_PX,
+          bottom: fadeBottom && SCROLL_FADE_PX,
+          left: fadeLeft && SCROLL_FADE_PX,
+          right: fadeRight && SCROLL_FADE_PX,
+        })}
         role="log"
         aria-label="Installer output"
         aria-live="polite"
@@ -143,10 +152,6 @@ function InstallLogBox({ rows }: { rows: InstallLogRow[] }) {
           ))}
         </ul>
       </div>
-      <ScrollFadeOverlay edge="top" visible={fadeTop} color={FADE_COLOR} className={VERTICAL_FADE_CLASS} />
-      <ScrollFadeOverlay edge="bottom" visible={fadeBottom} color={FADE_COLOR} className={VERTICAL_FADE_CLASS} />
-      <ScrollFadeOverlay edge="left" visible={fadeLeft} color={FADE_COLOR} />
-      <ScrollFadeOverlay edge="right" visible={fadeRight} color={FADE_COLOR} />
       <button
         type="button"
         aria-label={expanded ? 'Show the latest lines only' : 'Show the whole log'}

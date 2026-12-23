@@ -35,7 +35,7 @@ vi.mock('@/app/hooks/use-non-suspending-query', () => ({
   },
 }));
 vi.mock('./subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => state.open }));
-// The readiness rule (MANAGED answer, flags) is the gate's, tested there; the bar only waits on it, and reads the
+// The readiness rule (the MANAGED answer) is the gate's, tested there; the bar only waits on it, and reads the
 // answer itself as the tab holds it.
 vi.mock('./device-status-support-gate', async () => {
   const support = await vi.importActual<{ isManagedStatusSupported: typeof IsManagedStatusSupported }>(

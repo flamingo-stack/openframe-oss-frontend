@@ -484,13 +484,14 @@ describe('ManhattanCentre', () => {
       expect(crumbLink('Policies')?.getAttribute('href')).toBe(routes.monitoring.root({ tab: 'policies' }));
     });
 
-    it('a crumb goes back to its page when it is right behind, so its filters come back', () => {
+    it("a crumb opens its page as the user left it, as a new step, so the browser's Back returns here", () => {
       nav.pathname = '/devices/details/remote-session/';
       historyOf('/devices/?search=hp', '/devices/details/remote-session/?id=1');
       const go = vi.spyOn(window.history, 'go').mockImplementation(() => undefined);
       renderPage(BACK);
       expect(clickCrumb('Devices').prevented).toBe(true);
-      expect(go).toHaveBeenCalledWith(-1);
+      expect(nav.push).toHaveBeenCalledWith('/devices/?search=hp');
+      expect(go).not.toHaveBeenCalled();
       go.mockRestore();
     });
 

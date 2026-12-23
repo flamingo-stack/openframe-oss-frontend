@@ -11,7 +11,7 @@ import type { Terminal } from '@xterm/xterm';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RemoteShellDeviceBar } from '@/app/(app)/devices/components/remote-shell/remote-shell-device-bar';
-import { deviceColumnParents } from '@/app/(app)/devices/hooks/use-device-column-parents';
+import { useDeviceLevels } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { getMeshCentralBlockedCopy, getToolConnectionState } from '@/app/(app)/devices/utils/tool-connection-status';
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
@@ -71,8 +71,9 @@ function RemoteShellSession() {
     deviceDetails ? { type: OPENFRAME_RECORD_KIND.DEVICE, id: deviceId, label: deviceName || deviceId } : null,
     { loading: isDeviceLoading },
   );
-  // The header's breadcrumbs: Devices / <device> / Remote Shell. The unmount stops the tunnel, as Back does.
-  useColumnParents(deviceColumnParents(deviceId, deviceDetails, isDeviceLoading));
+  // The header's breadcrumbs: Devices / [<customer> /] <device> / Remote Shell. The unmount stops the tunnel, as Back
+  // does.
+  useColumnParents(useDeviceLevels(deviceId, deviceDetails, isDeviceLoading));
 
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);

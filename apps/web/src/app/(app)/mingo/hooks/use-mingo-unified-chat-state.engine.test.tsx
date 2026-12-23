@@ -17,6 +17,7 @@ import { ticketService } from '../../tickets/services';
 import { dialogModelQueryKey } from '../models/dialog-model-api';
 import { useMingoModelDraftStore } from '../models/mingo-model-draft-store';
 import type { MingoModelSelection } from '../models/use-mingo-model-selection';
+import { noteApprovalOutcome, useMingoApprovalRefusalStore } from '../stores/mingo-approval-refusal-store';
 import { useMingoCompactionStore } from '../stores/mingo-compaction-store';
 import { useMingoUnifiedChatState } from './use-mingo-unified-chat-state';
 
@@ -52,7 +53,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
 vi.mock('@flamingo-stack/openframe-frontend-core/contexts', () => ({
   useChatRuntime: () => ({ endpoints: { commandsUrl: '/content/api/docs/commands' } }),
 }));
-vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast, dismiss: vi.fn() }) }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async () => {
+  const { fakeCopyToClipboard } = await import('@/lib/__tests__/fake-copy-to-clipboard');
+  return { useToast: () => ({ toast, dismiss: vi.fn() }), useCopyToClipboard: fakeCopyToClipboard(toast) };
+});
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlag: (name: string) => flags.get(name) ?? false }));
 vi.mock('@/app/hooks/use-ai-model', () => ({ useAiModelStatus: () => ({ aiModel: null }) }));
 vi.mock('@/lib/nats/nats-app-config', () => ({
@@ -135,6 +139,33 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     );
   });
 
+  it('keeps a refused Approve by request for the card that edits it, and clears it on the next Approve', async () => {
+    render();
+    const transport = config().transport as Extract<UseChatEngineConfig['transport'], { approve?: unknown }>;
+    const refusal = Object.assign(new Error('This rule is too long, shorten it.'), { code: 'BAD_REQUEST' });
+    const resolve = vi.spyOn(ticketService, 'resolveApprovalRequest').mockRejectedValueOnce(refusal);
+
+    await expect(transport.approve?.('req-1')).rejects.toBe(refusal);
+    expect(useMingoApprovalRefusalStore.getState().refusals['req-1']).toBe(refusal);
+
+    resolve.mockResolvedValueOnce();
+    await transport.approve?.('req-1');
+    expect(useMingoApprovalRefusalStore.getState().refusals).not.toHaveProperty('req-1');
+
+    resolve.mockRejectedValueOnce(refusal).mockResolvedValueOnce();
+    await expect(transport.approve?.('req-1')).rejects.toBe(refusal);
+    await transport.reject?.('req-1');
+    expect(useMingoApprovalRefusalStore.getState().refusals).not.toHaveProperty('req-1');
+  });
+
+  it('keeps only the newest refusals', () => {
+    for (let i = 0; i < 25; i++) noteApprovalOutcome(`req-${i}`, new Error('refused'));
+    const ids = Object.keys(useMingoApprovalRefusalStore.getState().refusals);
+    expect(ids).toHaveLength(20);
+    expect(ids.at(-1)).toBe('req-24');
+    expect(ids).not.toContain('req-4');
+  });
+
   it("takes back a message the server refused before storing it, and only such a message's", () => {
     render();
     const refused = config().sendRefused;
@@ -168,6 +199,25 @@ describe('useMingoUnifiedChatState: the engine config', () => {
       'ADMIN_AI_CHAT',
       expect.objectContaining({ attachmentIds: undefined }),
     );
+  });
+
+  it("names the playbook a message starts while its flag is on, and always sends a form's answers", async () => {
+    const sendMessage = vi.spyOn(ticketService, 'sendMessage').mockResolvedValue();
+    render();
+    const transport = config().transport as Extract<UseChatEngineConfig['transport'], { publish: unknown }>;
+    const command = { ref: '/slow-device', start: 'command' as const };
+
+    useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-playbooks', enabled: false }]);
+    await transport.publish('/slow-device', { dialogId: 'd-1', playbook: command });
+    expect(sendMessage.mock.lastCall?.[3]).toMatchObject({ playbook: undefined });
+    await transport.publish('/slow-device', { dialogId: 'd-1', playbook: { ...command, inputs: { reason: 'Slow' } } });
+    expect(sendMessage.mock.lastCall?.[3]).toMatchObject({
+      playbook: { ref: '/slow-device', inputs: [{ name: 'reason', value: 'Slow' }] },
+    });
+
+    useFeatureFlagsStore.getState().setFlags([{ name: 'mingo-playbooks', enabled: true }]);
+    await transport.publish('/slow-device', { dialogId: 'd-1', playbook: command });
+    expect(sendMessage.mock.lastCall?.[3]).toMatchObject({ playbook: { ref: '/slow-device' } });
   });
 
   it("asks each history page for the messages' files only while their flag is on", async () => {

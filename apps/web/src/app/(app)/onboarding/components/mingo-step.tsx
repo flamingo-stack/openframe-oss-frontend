@@ -14,8 +14,7 @@ import { useChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts
 import Link from 'next/link';
 import { useCallback, useMemo } from 'react';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
-
-const GUARDRAILS_HREF = '/settings/ai-settings?tab=guardrails';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 const DEMO_VIDEO_ID = '_wHKKuw1Ai0';
 
@@ -102,7 +101,7 @@ export function MingoStep({
           <p className="text-ods-text-primary text-h4">
             Mingo knows your entire OpenFrame workspace - devices, tickets, Customers, team. Mingo can both answer and
             act. What it&apos;s allowed to do on its own is controlled by your{' '}
-            <Link href={GUARDRAILS_HREF} className="text-ods-accent underline">
+            <Link href={aiSettingsHref({ tab: 'guardrails' })} className="text-ods-accent underline">
               Guardrail Settings
             </Link>
             .
@@ -118,7 +117,6 @@ export function MingoStep({
                 dragScroll
                 fade={['left', 'right']}
                 fadeSize={{ left: 32 }}
-                fadeColor="var(--color-bg)"
                 copyGap="var(--spacing-system-xxs)"
                 className="max-h-44 shrink-0"
               />

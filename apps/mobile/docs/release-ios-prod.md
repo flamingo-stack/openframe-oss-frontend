@@ -27,11 +27,15 @@ Upload with Transporter or `xcrun altool --upload-app` (API key), then attach
 the build to the App Store version in App Store Connect.
 
 Flags: `SKIP_WEB=1` (reuse the staged bundle — only if *this* lane built it),
-`WEB_ONLY=1` (stop after `cap sync`; then run the `App` scheme from Xcode).
+`WEB_ONLY=1` (stop after `cap sync`; then run the `App` scheme from Xcode),
+`VERSION_NAME=x` (`MARKETING_VERSION`), and `ASC_KEY_PATH` with `ASC_KEY_ID` +
+`ASC_ISSUER_ID` (an App Store Connect API key: signs without an Xcode account).
 
 The lane refuses to proceed when any of these hold:
 
 - `capacitor.config.ts` still has a live-reload `server.url`
+- `www/ota-builtin.json` is missing: the bundle was not built from a release tag. Build from
+  the tag, or pass `OPENFRAME_BUNDLE_VERSION=x.y.z`
 - `ios/App/App/GoogleService-Info.plist` is missing (it's gitignored — without
   the guard the archive would succeed and ship a push-less binary, because the
   Firebase build phase deliberately does nothing for non-suffixed configs)
@@ -80,16 +84,6 @@ The lane refuses to proceed when any of these hold:
 - **Export compliance** — already answered by `ITSAppUsesNonExemptEncryption`
   in Info.plist; no per-build prompt.
 
-## Blocking on the frontend, not here
-
-The shell is submittable long before the bundle it wraps is. Still open in
-`openframe-frontend` at the time of writing: Sign in with Apple, in-app account
-deletion, and removing every purchase path from the mobile build — note that
-route-gating `settings/billing-usage` does **not** remove the paywall, because
-`subscription-lock-content.tsx` imports the plan picker directly and
-`app-layout.tsx` swaps the whole app for it when a tenant is locked. Full
-analysis: vault note `Releases/Mobile App - Store Review Readiness Plan`.
-
 ## Gotchas
 
 - App Store Connect rejects re-used build numbers — bump `BUILD_NUMBER` per
@@ -98,7 +92,7 @@ analysis: vault note `Releases/Mobile App - Store Review Readiness Plan`.
 - `aps-environment` comes from the per-configuration `APS_ENVIRONMENT` build
   setting, which `App.entitlements` references as `$(APS_ENVIRONMENT)`. Don't
   hardcode it back to `development` — push would silently die in the shipped
-  build. The lane asserts this on the archive before exporting.
+  build. The lane asserts this on the exported `.ipa`.
 - Don't change `PRODUCT_NAME` / `TARGET_NAME` to fix a name shown anywhere —
   the SSO consent alert reads `CFBundleName`, which is pinned to `OpenFrame`
   in Info.plist for exactly this reason.

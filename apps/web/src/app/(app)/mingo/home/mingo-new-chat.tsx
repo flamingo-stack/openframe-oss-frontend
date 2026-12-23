@@ -4,6 +4,7 @@ import { AgentMark, InteractiveSkeleton } from '@flamingo-stack/openframe-fronte
 import { OpenFrameDropOverlay } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { BackButton, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useDockFileDropZone } from '@/app/components/mingo-shell/dock-file-drop';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -15,7 +16,7 @@ import { GreetingText, useGreeting } from './mingo-home-greeting';
  * Mingo's home (`/mingo`), what "New chat" opens: the greeting in the middle of the page
  * and "What to ask Mingo?" under it (the full chat with its suggestions), and under the
  * page the shell's docked composer with Mingo's quick actions over it
- * (`MingoDockQuickActions`), always on a new chat. The fleet overview is the dashboard's
+ * (the chat's own, `composerQuickActions`), always on a new chat. The fleet overview is the dashboard's
  * (`MingoDashboard`).
  *
  * The greeting and the button carry Mingo's mark from its identity (`AgentMark`), as every
@@ -32,9 +33,10 @@ import { GreetingText, useGreeting } from './mingo-home-greeting';
  * Files dropped anywhere on it join the composer's tray, as on an open chat's thread
  * (`useDockFileDropZone`).
  */
-export function MingoNewChat() {
+export function MingoNewChat({ live = true }: { live?: boolean } = {}) {
   const greeting = useGreeting();
   const { label: whatToAsk, pending: whatToAskPending } = useWhatToAsk();
+  const showWhatToAsk = useMingoLauncherStore(state => state.showWhatToAsk);
   const phone = useMdUp() === false;
   const newChatPage = useMingoSheetStore(s => s.newChatPage);
   const showListAfterNavigation = useMingoSheetStore(s => s.showListAfterNavigation);
@@ -67,14 +69,16 @@ export function MingoNewChat() {
         Start with a quick action, or tell Mingo what needs to happen across your devices.
       </p>
       {/* While the catalog is read the button is its loading form, in its place: the block is centred, so its height
-          must not change when the label lands. No such command: no button. */}
-      {whatToAskPending ? (
+          must not change when the label lands. No such command: no button. `live` off (the shell's stand-in,
+          `PageSlot`): its loading form too, as a click there would queue a request no dock takes while the shell
+          holds the page, sent only after a session bound for `/setup` is through the wizard. */}
+      {whatToAskPending || (!live && whatToAsk) ? (
         <InteractiveSkeleton.Button data-what-to-ask-place className="mt-[var(--spacing-system-l)]" />
       ) : (
         whatToAsk && (
           <Button
             variant="outline"
-            href={routes.mingo.whatToAsk}
+            onClick={showWhatToAsk}
             leftIcon={<AgentMark agent="mingo" className="size-5" />}
             className="mt-[var(--spacing-system-l)]"
           >

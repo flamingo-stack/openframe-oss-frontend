@@ -15,6 +15,9 @@ interface ApiRequestOptions extends Omit<RequestInit, 'headers'> {
    * has answered, or during server rendering where there is no user at all —
    * and the feature-flags query is what tells the subscription guard whether to
    * ask at all, so gating it on the guard's answer would deadlock both.
+   * The one other: a public endpoint read by a page outside the app (the
+   * installer page's `/api/installer/file/{token}/info`), where no session and
+   * no subscription guard exist to answer.
    */
   skipSessionGate?: boolean;
   /**
@@ -67,6 +70,7 @@ interface ApiResponse<T = unknown> {
 export const AUTH_UNAVAILABLE_MESSAGE = 'Authentication temporarily unavailable';
 
 import { clientIdentityHeaders } from './client-identity';
+import { BailoutToClientRenderError } from './client-render-bailout';
 import { isOnline } from './connectivity';
 import { forceLogout } from './force-logout';
 import { graphqlPath } from './graphql-router';
@@ -196,6 +200,11 @@ class ApiClient {
       headers = {},
       ...fetchOptions
     } = options;
+
+    // Nothing goes out during a server render: the Node process has no user session, so the gateway would refuse it. Only
+    // a suspending query (`useSuspenseQuery`) asks there; the throw settles its boundary, the server sends the page's own
+    // loading form and the browser reads. Relay's network layer does the same.
+    if (typeof window === 'undefined') throw new BailoutToClientRenderError();
 
     const url = this.buildUrl(path);
     const toGateway = isGatewayUrl(url);

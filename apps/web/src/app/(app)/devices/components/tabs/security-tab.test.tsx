@@ -4,8 +4,14 @@
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Device } from '../../types/device.types';
+
+// The MDM disk encryption card is read over Relay (security-tab-disk-encryption.test.tsx); these devices have none.
+vi.mock('../../mdm/hooks/use-disk-encryption-card', () => ({
+  useDiskEncryptionCard: () => ({ card: null, dialogs: null }),
+}));
+
 import { SecurityTab } from './security-tab';
 
 // The lib measures text for truncation tooltips; jsdom has no ResizeObserver.

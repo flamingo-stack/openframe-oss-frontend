@@ -127,4 +127,54 @@ describe("AiSettingsLayout in the page column's header breadcrumbs (CU-17tkuw6dn
     );
     expect(readCrumbs(container)).toEqual({ title: 'Guardrails & AI Settings', titleLoading: false, parents: [] });
   });
+
+  it('hands it the title of another page built on the frame, which is its heading too', () => {
+    act(() =>
+      root.render(
+        <InColumn>
+          <AiSettingsLayout title="Branding">
+            <p>body</p>
+          </AiSettingsLayout>
+        </InColumn>,
+      ),
+    );
+    expect(readCrumbs(container)).toEqual({ title: 'Branding', titleLoading: false, parents: [] });
+    expect(container.querySelector('h1')?.textContent).toBe('Branding');
+  });
+});
+
+describe("AiSettingsLayout as a Mingo section's page (Customization, Settings)", () => {
+  function renderMingoPage(enabled: boolean) {
+    act(() =>
+      root.render(
+        <ColumnBackSlot enabled={enabled}>
+          <HeaderBack />
+          <AiSettingsLayout title="Customization" subtitle="How Mingo answers" back={false}>
+            <p>body</p>
+          </AiSettingsLayout>
+        </ColumnBackSlot>,
+      ),
+    );
+  }
+
+  it('draws its own heading and the line under it', () => {
+    renderMingoPage(false);
+    expect(container.querySelector('h1')?.textContent).toBe('Customization');
+    expect(container.querySelector('header p')?.textContent).toBe('How Mingo answers');
+  });
+
+  it.each([
+    ['beside the chat', true],
+    ['in one column', false],
+  ])('has no Back %s: it is opened from the navigation', (_, enabled) => {
+    renderMingoPage(enabled);
+    expect(headerBack()).toBeNull();
+    expect(pageBacks()).toHaveLength(0);
+  });
+
+  it("keeps the Settings card's heading, with no line under it, when it names none", () => {
+    render(EDIT, false);
+    expect(container.querySelector('h1')?.textContent).toBe('Guardrails & AI Settings');
+    expect(container.querySelector('header p')).toBeNull();
+  });
 });

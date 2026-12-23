@@ -203,6 +203,28 @@ describe('the executions list and the table flag', () => {
   });
 });
 
+describe('a list with columns of its own (`clientSearch`, the software action log)', () => {
+  beforeAll(() => vi.stubGlobal('ResizeObserver', IdleResizeObserver));
+  afterAll(() => vi.unstubAllGlobals());
+
+  it('draws its own loading form while the page is held, never the script executions’ columns', () => {
+    container = document.createElement('div');
+    root = createRoot(container);
+    env.loadingTable = null;
+    act(() =>
+      root.render(
+        <LoadingWhen loading>
+          <ExecutionsTabShell clientSearch>{() => <p>the log’s own loading rows</p>}</ExecutionsTabShell>
+        </LoadingWhen>,
+      ),
+    );
+
+    expect(container.textContent).toContain('the log’s own loading rows');
+    expect(env.loadingTable).toBeNull();
+    act(() => root.unmount());
+  });
+});
+
 describe('a list whose rows could not be read (CU-17tkuw6fp1x)', () => {
   beforeAll(() => vi.stubGlobal('ResizeObserver', IdleResizeObserver));
   afterAll(() => vi.unstubAllGlobals());

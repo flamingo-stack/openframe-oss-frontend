@@ -3,9 +3,8 @@
 import { CommandBox, isArchiveLifecycle } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { AlertTriangleIcon, CheckIcon, Copy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Alert, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { OSPlatformId } from '@flamingo-stack/openframe-frontend-core/utils';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { secretUnavailableToast, useInstallCommand } from '../hooks/use-install-command';
 import type { Device } from '../types/device.types';
 import { normalizeDevicePlatform } from '../utils/device-command-utils';
@@ -40,7 +39,7 @@ function OutdatedClientReinstall({ organizationId, platform }: OutdatedClientRei
   const { toast } = useToast();
   // No tags and no remote access mode: a re-install keeps what the device has, and the server
   // would add a tag the command repeats as a second assignment.
-  const { command, secretStatus, retrySecret, rotateMachineId } = useInstallCommand({
+  const { command, loadingCommand, secretStatus, retrySecret, rotateMachineId } = useInstallCommand({
     organizationId,
     platform,
     reinstall: true,
@@ -56,7 +55,7 @@ function OutdatedClientReinstall({ organizationId, platform }: OutdatedClientRei
     errorDescription: 'Could not copy command',
   });
 
-  const copyWith = (copy: (text: string) => Promise<void>) => {
+  const copyWith = (copy: (text: string) => Promise<unknown>) => {
     if (secretStatus !== 'ready') {
       toast(secretUnavailableToast(secretStatus));
       return;
@@ -92,7 +91,7 @@ function OutdatedClientReinstall({ organizationId, platform }: OutdatedClientRei
         <CommandBox
           title="OpenFrame Installation Script"
           command={command}
-          loading={secretStatus === 'loading'}
+          loading={{ active: secretStatus === 'loading', command: loadingCommand }}
           onCopy={() => copyWith(copyBoxCommand)}
           copyAriaLabel="Copy installation script"
           commandClassName="text-ods-accent"

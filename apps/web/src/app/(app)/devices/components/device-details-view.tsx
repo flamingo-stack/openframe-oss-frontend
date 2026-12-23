@@ -19,23 +19,26 @@ import {
   WarningBlock,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
+import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { useDeviceActionsMenu } from '../hooks/use-device-actions-menu';
-import { UNKNOWN_DEVICE_TITLE } from '../hooks/use-device-column-parents';
+import { UNKNOWN_DEVICE_TITLE, useDeviceCustomerParents } from '../hooks/use-device-column-parents';
 import { useDeviceDetails } from '../hooks/use-device-details';
 import { useDirectoryGate } from '../hooks/use-directory-gate';
 import { useDeviceMdmMenu } from '../mdm/hooks/use-device-mdm-menu';
 import type { Device } from '../types/device.types';
 import { deviceHeaderStatus } from '../utils/device-header-status';
 import { displayOsVersion, getUnsupportedTool, isDeviceStillConnecting } from '../utils/tool-connection-status';
+import { CopyDeviceLinkButton } from './copy-device-link-button';
 import { OutdatedClientBanner } from './outdated-client-banner';
 import { RecordingStorageBanner } from './remote-sessions/recording-storage-banner';
 import { RunScriptModal } from './run-script/run-script-modal';
@@ -52,12 +55,15 @@ const DETAIL_ICON_SIZE = 'w-[var(--icon-size-icon-size)] h-[var(--icon-size-icon
 /**
  * Beside the title: whether the device is online right now (its connectivity icon, last seen on hover) and its
  * lifecycle tag (Figma 3324-6819), unless `tag` is false: a managed device in the lifecycle display says it in the
- * subtitle instead (`deviceHeaderStatus`). While the device is read, both draw their skeletons.
+ * subtitle instead (`deviceHeaderStatus`). The desktop app adds the button that copies the device's link. While the
+ * device is read, each draws its skeleton.
  */
-function DeviceStatusAdornment({
+function DeviceTitleAdornment({
+  deviceId,
   device,
   tag,
 }: {
+  deviceId: string;
   device: Pick<Device, 'status' | 'connectivity' | 'lastSeen'> | null;
   tag: boolean;
 }) {
@@ -77,6 +83,7 @@ function DeviceStatusAdornment({
           />
         )
       )}
+      <CopyDeviceLinkButton deviceId={deviceId} />
     </span>
   );
 }
@@ -101,10 +108,10 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // would pass validation but render a blank panel (no component).
   const directoryGate = useDirectoryGate();
   const { deviceDetails, isLoading, error, refreshError } = useDeviceDetails(deviceId);
-  const deviceTabs = useDeviceTabs(directoryGate, deviceDetails?.osType);
+  const requestedTab = searchParams.get('tab') ?? DEFAULT_DEVICE_TAB;
+  const deviceTabs = useDeviceTabs(directoryGate, { osType: deviceDetails?.osType, requested: requestedTab });
   const deviceTabIds = deviceTabs.map(tab => tab.id);
 
-  const requestedTab = searchParams.get('tab') ?? DEFAULT_DEVICE_TAB;
   const activeTab = resolveDeviceTab(requestedTab, deviceTabIds, DEFAULT_DEVICE_TAB);
 
   // Controlled mode for TabNavigation: URL is the single source of truth.
@@ -176,6 +183,8 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   );
 
   const handleBack = useSafeBack(routes.devices.list);
+  // The header's breadcrumbs: Devices / <device>, with its customer between them when opened from the customer's page.
+  useColumnParents(useDeviceCustomerParents(deviceId, normalizedDevice, isLoading));
 
   const mdmMenu = useDeviceMdmMenu(normalizedDevice, { iconSize: DETAIL_ICON_SIZE });
   const commandsBlocked = mdmMenu.commandsBlockedReason !== null;
@@ -268,10 +277,12 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
         subtitleRow={isLoading ? 'always' : undefined}
         backButton={{ label: 'Back', onClick: handleBack }}
         actions={actions}
-        menuActions={normalizedDevice ? menuActions : undefined}
+        menuActions={normalizedDevice ? menuActions : PENDING_PAGE_MENU}
         loadingActions={isLoading}
         actionsVariant="menu-primary"
-        titleAdornment={<DeviceStatusAdornment device={normalizedDevice ?? null} tag={headerStatus.tag} />}
+        titleAdornment={
+          <DeviceTitleAdornment deviceId={deviceId} device={normalizedDevice ?? null} tag={headerStatus.tag} />
+        }
         className={PAGE_CLASS}
       >
         {/* An OS below Fleet's minimum: Fleet will never deploy here, so say why instead of "still connecting". The

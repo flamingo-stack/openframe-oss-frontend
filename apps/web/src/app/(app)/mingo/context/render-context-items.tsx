@@ -53,8 +53,18 @@ export function renderMingoContextItems({
   selectedKeys,
   onToggle,
   atLimit,
+  pageSize,
 }: ContextItemsRenderArgs): ReactNode {
   const Component = COMPONENTS[type];
   if (!Component) return null;
-  return <Component key={type} query={query} selectedKeys={selectedKeys} onToggle={onToggle} atLimit={atLimit} />;
+  return (
+    <Component
+      key={type}
+      query={query}
+      selectedKeys={selectedKeys}
+      onToggle={onToggle}
+      atLimit={atLimit}
+      pageSize={pageSize}
+    />
+  );
 }

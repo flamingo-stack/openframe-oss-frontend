@@ -5,6 +5,7 @@ import {
   HELD_EMAILS_WAITING_TYPE,
   INCIDENT_DETECTED_TYPE,
   isApprovalNotificationType,
+  isDeviceMdmResultNotificationType,
   isIncidentNotificationType,
   isMailboxNotificationType,
   isRecordingNotificationType,
@@ -20,6 +21,9 @@ import { ensureGlobalIdForType } from '@/lib/relay-id';
 import { mingoDialogLink, routes } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { type NotificationFacts, readFacts } from './notification-routing-fields';
+
+export { NOTIFICATION_ACTION_FIELDS } from './notification-routing-fields';
 
 // Backend notification `type` discriminators (`TenantNotificationType`). GraphQL rows and NATS
 // payloads carry the same string, so it is the single source of truth for routing.
@@ -36,6 +40,11 @@ export const CUSTOMER_MESSAGE_PUBLISHED_TYPE = 'CUSTOMER_MESSAGE_PUBLISHED';
 export const ADMIN_MESSAGE_PUBLISHED_TYPE = 'ADMIN_MESSAGE_PUBLISHED';
 // The spend limit paused auto top-up; names no entity, only the owner's billing page.
 export const AUTO_TOP_UP_PAUSED_TYPE = 'AUTO_TOP_UP_PAUSED';
+// An OS update failed to install on a device, or a device turned unstable after one (category SOFTWARE): both name
+// the device (`deviceId`), whose OS tab shows its updates.
+export const OS_UPDATE_INSTALL_FAILED_TYPE = 'OS_UPDATE_INSTALL_FAILED';
+export const OS_UPDATE_UNSTABLE_TYPE = 'OS_UPDATE_UNSTABLE';
+const OS_UPDATE_DEVICE_TYPES = new Set<string>([OS_UPDATE_INSTALL_FAILED_TYPE, OS_UPDATE_UNSTABLE_TYPE]);
 // Sent from the backoffice to every admin; names no entity, and opens its `link` when it has one.
 export const ANNOUNCEMENT_TYPE = 'ANNOUNCEMENT';
 // The incident family (the detection and its status transitions) is declared with the
@@ -126,6 +135,10 @@ const deviceRemoteSessionsAction = (deviceId: string): NotificationAction => ({
   label: 'Remote Sessions',
   route: routes.devices.details(deviceId, { tab: 'remote-sessions' }),
 });
+const deviceOsUpdatesAction = (deviceId: string): NotificationAction => ({
+  label: 'OS Updates',
+  route: routes.devices.details(deviceId, { tab: 'os' }),
+});
 const TENANT_LIST_ACTION: NotificationAction = { label: 'Cloud Tenants', route: routes.cloudTenantManagement.list };
 const tenantAction = (connectionId: string): NotificationAction => ({
   label: 'Tenant Details',
@@ -152,6 +165,7 @@ const nonEmptyString = (value: unknown): string | null => (typeof value === 'str
 
 /** Backend `NotificationCategory` for Mingo — the signal that an unknown type's dialog is an admin one. */
 const MINGO_CATEGORY = 'MINGO';
+const SHARED_MEMORY_CHANGED = 'MINGO_SHARED_MEMORY_RULE_CHANGED';
 
 /** The app's own origin: the tenant host, which in a shell is not the page's origin. */
 function appOrigin(): string | null {
@@ -192,44 +206,6 @@ function linkAction(link: string): NotificationAction | null {
 }
 
 /**
- * What an action is resolved from besides `type` and `category`: the entity ids, and an
- * announcement's link, read from `attributes` (or the flat push keys). A shell that forwards
- * a notification's click has to keep every one: the desktop's `click_payload`, held to this
- * list by the cases in `apps/desktop/src-tauri/src/notification-click.json`.
- */
-export const NOTIFICATION_ACTION_FIELDS = [
-  'ticketId',
-  'dialogId',
-  'insightId',
-  'recordingId',
-  'deviceId',
-  'link',
-  'connectionId',
-  'mailboxId',
-] as const;
-
-type NotificationFacts = Record<(typeof NOTIFICATION_ACTION_FIELDS)[number], string | null> & {
-  /**
-   * A deactivated customer's tenants, a JSON list read by `readConnectionIds`. Not in the list above: it has no fixed
-   * size, and a Windows toast past its size cap is dropped, so no shell carries it. Without it the click opens the
-   * tenant list, as a push that dropped it does.
-   */
-  connections: string | null;
-};
-
-const readFacts = (read: (key: keyof NotificationFacts) => string | null): NotificationFacts => ({
-  ticketId: read('ticketId'),
-  dialogId: read('dialogId'),
-  insightId: read('insightId'),
-  recordingId: read('recordingId'),
-  deviceId: read('deviceId'),
-  link: read('link'),
-  connectionId: read('connectionId'),
-  mailboxId: read('mailboxId'),
-  connections: read('connections'),
-});
-
-/**
  * The two attribution notices are Tenant Management Phase 2's: with it off they take the unknown-type routing, as on
  * main. Only an answered "off" counts as off: a cold desktop or push tap resolves once, before the flags answer, and an
  * environment running phase 2 off never sends them.
@@ -246,13 +222,25 @@ function resolveAction(
     insightId,
     recordingId,
     deviceId,
+    machineId,
     link,
     connectionId,
     mailboxId,
+    destination,
+    organizationId,
     connections,
   }: NotificationFacts,
   category: string | null,
 ): NotificationAction | null {
+  if (type === SHARED_MEMORY_CHANGED) {
+    if (useFeatureFlagsStore.getState().isLoaded && !featureFlags.mingoMemory.enabled()) return null;
+    const route =
+      destination === 'CUSTOMER_MEMORY' && organizationId
+        ? routes.customers.details(organizationId, { tab: 'memory' })
+        : routes.mingo.memory();
+    return { label: 'Open Memory', route };
+  }
+
   // Approval requests live in their ticket when one exists, otherwise the mingo dialog.
   if (isApprovalNotificationType(type)) {
     if (ticketId) return { label: 'Ticket Details', route: ticketRoute(ticketId, 'chat') };
@@ -311,9 +299,19 @@ function resolveAction(
     return deviceId ? deviceRemoteSessionsAction(deviceId) : null;
   }
 
+  // The device's OS tab lists its updates: the one that failed, and what it installed before it turned unstable.
+  if (type && OS_UPDATE_DEVICE_TYPES.has(type)) {
+    return deviceId ? deviceOsUpdatesAction(deviceId) : null;
+  }
+
   // The storage is the tenant's: every device's sessions are where space is freed.
   if (isRecordingStorageNotificationType(type)) {
     return { label: 'Remote Sessions', route: routes.devices.remoteSessions };
+  }
+
+  // A lock or wipe result opens the device's MDM tab, which shows the lock and the wipe.
+  if (isDeviceMdmResultNotificationType(type)) {
+    return machineId ? { label: 'MDM', route: routes.devices.details(machineId, { tab: 'mdm' }) } : null;
   }
 
   // Only an announcement follows a link: on any other type the payload would be choosing

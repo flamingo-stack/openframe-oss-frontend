@@ -66,7 +66,7 @@ const updateProfileDefaultsMutation = graphql`
 type Commit<T extends MutationParameters> = ReturnType<typeof useMutation<T>>[0];
 
 /** A commit as a promise of its answer: an error in the payload rejects with its message. */
-function commitAsync<T extends MutationParameters>(
+export function commitAsync<T extends MutationParameters>(
   commit: Commit<T>,
   variables: T['variables'],
   updater?: Parameters<Commit<T>>[0]['updater'],

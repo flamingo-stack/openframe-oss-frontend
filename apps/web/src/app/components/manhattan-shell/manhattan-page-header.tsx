@@ -9,7 +9,7 @@ import {
 import { useRouter } from 'next/navigation';
 import type { ComposerRoute } from '@/app/components/mingo-shell/mingo-dock-route';
 import { routes } from '@/lib/routes';
-import { pageCrumbsOf, sectionOf } from './page-crumbs';
+import { isBelowSection, pageCrumbsOf, sectionOf, sectionTrailOf } from './page-crumbs';
 
 interface ManhattanPageHeaderProps {
   route: ComposerRoute;
@@ -70,7 +70,12 @@ export function ManhattanPageHeader({
     return twoColumns ? <AppColumnHeader title="Start Work" className={PAGE_HEADER_WINDOW_CLASS} /> : null;
   }
   const section = sectionOf(pathname, search);
-  const crumbs = pageCrumbsOf(section, page) ?? undefined;
+  // The page hands them over from an effect: until then (the server's HTML, its first paint) a page under its section
+  // is known by its address, and has the row with the trail's start in it. Not behind the paywall: the lock screen
+  // stands in the page's place and has no trail.
+  const awaitsPage = !page && canShowChat && isBelowSection(pathname, section);
+  const push = (href: string) => router.push(href);
+  const crumbs = (awaitsPage ? sectionTrailOf(section, push) : pageCrumbsOf(section, page, push)) ?? undefined;
   // The open chat alone, on its page, whether it sits beside the page or waits behind it
   // (page full screen); Start Work only when no chat is open.
   // The chat comes forward: the next page shows it beside, as after closing from split.
@@ -94,13 +99,12 @@ export function ManhattanPageHeader({
   // The breadcrumbs start where a section's title does, 24px in (16px on a phone): no Back cell before them
   // (CU-17tkuw6dnq7). The layout and close buttons only where the window fits two columns, hidden in CSS too so the
   // first paint is right. Below 912px a section's main page (no Back) draws no header: under the top bar it would
-  // only repeat the menu's open item (designer's answer, 2026-12-11). Known by the first paint: the page passes its
-  // Back from a layout effect, and the shell renders on the client only (`AppLayout`'s prerender bail-out).
+  // only repeat the menu's open item (designer's answer, 2026-12-11).
   return (
     <AppColumnHeader
       title={section?.label ?? ''}
       crumbs={crumbs}
-      className={page ? undefined : PAGE_HEADER_WINDOW_CLASS}
+      className={page || awaitsPage ? undefined : PAGE_HEADER_WINDOW_CLASS}
       buttons={{
         layout,
         close: twoColumns ? { onClick: closePage, label: 'Close page' } : undefined,

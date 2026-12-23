@@ -4,7 +4,7 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { profileJoinNoteQuery as JoinNoteQueryType } from '@/__generated__/profileJoinNoteQuery.graphql';
-import { ContentErrorBoundary } from '@/app/components/shared';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { formatDate } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
 import { latestJoin } from '../link-accounts/join-presentation';
@@ -50,10 +50,12 @@ export function joinNoteText(join: { foldedName: string; at: string; actorName: 
 }
 
 function JoinNoteQuery({ profileId }: { profileId: string }) {
+  // The note's boundary gives each visit a new key (`useRetryKey`).
+  const retryKey = useRetryKey();
   const { accessChanges } = useLazyLoadQuery<JoinNoteQueryType>(
     profileJoinNoteQuery,
     { personId: profileId, first: JOIN_NOTE_ROWS },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const join = latestJoin(accessChanges.edges.map(edge => edge.node));
   if (!join) return null;
@@ -68,7 +70,7 @@ function JoinNoteBody({ profileId }: { profileId: string }) {
 
 function JoinNoteLoader({ profileId }: { profileId: string }) {
   return (
-    <LoadingSuspense label="Loading the join note" status={false}>
+    <LoadingSuspense className="contents" status={false}>
       <JoinNoteBody profileId={profileId} />
     </LoadingSuspense>
   );

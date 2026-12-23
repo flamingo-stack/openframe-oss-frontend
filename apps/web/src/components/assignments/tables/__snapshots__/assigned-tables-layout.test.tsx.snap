@@ -1616,7 +1616,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
                 class="flex-col overflow-hidden justify-start text-left min-w-0 flex-1 hidden content-lg:flex"
               >
                 <div
-                  class="flex min-w-0 items-center gap-2"
+                  class="flex w-full min-w-0 items-center gap-2"
                 >
                   <div
                     aria-hidden="true"
@@ -1641,7 +1641,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
               >
                 <span
                   aria-hidden="true"
-                  class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 w-fit shrink-0"
+                  class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 before:invisible before:min-w-0 before:overflow-hidden before:content-['xxxxx'] w-fit shrink-0"
                 />
               </div>
               <div
@@ -1765,7 +1765,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
                 class="flex-col overflow-hidden justify-start text-left min-w-0 flex-1 hidden content-lg:flex"
               >
                 <div
-                  class="flex min-w-0 items-center gap-2"
+                  class="flex w-full min-w-0 items-center gap-2"
                 >
                   <div
                     aria-hidden="true"
@@ -1790,7 +1790,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
               >
                 <span
                   aria-hidden="true"
-                  class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 w-fit shrink-0"
+                  class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 before:invisible before:min-w-0 before:overflow-hidden before:content-['xxxxx'] w-fit shrink-0"
                 />
               </div>
               <div
@@ -1914,7 +1914,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
                 class="flex-col overflow-hidden justify-start text-left min-w-0 flex-1 hidden content-lg:flex"
               >
                 <div
-                  class="flex min-w-0 items-center gap-2"
+                  class="flex w-full min-w-0 items-center gap-2"
                 >
                   <div
                     aria-hidden="true"
@@ -1939,7 +1939,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
               >
                 <span
                   aria-hidden="true"
-                  class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 w-fit shrink-0"
+                  class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 before:invisible before:min-w-0 before:overflow-hidden before:content-['xxxxx'] w-fit shrink-0"
                 />
               </div>
               <div
@@ -2063,7 +2063,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
                 class="flex-col overflow-hidden justify-start text-left min-w-0 flex-1 hidden content-lg:flex"
               >
                 <div
-                  class="flex min-w-0 items-center gap-2"
+                  class="flex w-full min-w-0 items-center gap-2"
                 >
                   <div
                     aria-hidden="true"
@@ -2088,7 +2088,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
               >
                 <span
                   aria-hidden="true"
-                  class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 w-fit shrink-0"
+                  class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 before:invisible before:min-w-0 before:overflow-hidden before:content-['xxxxx'] w-fit shrink-0"
                 />
               </div>
               <div
@@ -2212,7 +2212,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
                 class="flex-col overflow-hidden justify-start text-left min-w-0 flex-1 hidden content-lg:flex"
               >
                 <div
-                  class="flex min-w-0 items-center gap-2"
+                  class="flex w-full min-w-0 items-center gap-2"
                 >
                   <div
                     aria-hidden="true"
@@ -2237,7 +2237,7 @@ exports[`assignments tables, card rows (the flag off) > assigned tickets, loadin
               >
                 <span
                   aria-hidden="true"
-                  class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 w-fit shrink-0"
+                  class="ods-skeleton inline-flex items-center justify-center rounded-md h-8 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-xsf)] text-h5 before:invisible before:min-w-0 before:overflow-hidden before:content-['xxxxx'] w-fit shrink-0"
                 />
               </div>
               <div

@@ -15,6 +15,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { forwardRef, useImperativeHandle, useState } from 'react';
+import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import {
   useOrganizationRemoteAccessPolicy,
   useSetOrganizationRemoteAccessMode,
@@ -26,7 +27,7 @@ import {
   type RemoteAccessMode,
 } from '@/app/(app)/devices/types/remote-access';
 import { PolicyValueCard } from '@/app/components/shared/policy-value-card';
-import { routes } from '@/lib/routes';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 export interface CustomerDeviceGuardrailsHandle {
   /** Persist the selection; the parent "Save Customer" drives this. */
@@ -49,8 +50,12 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
   CustomerDeviceGuardrailsSettingsProps
 >(function CustomerDeviceGuardrailsSettingsInner({ organizationId }, ref) {
   const router = useRouter();
-  const tenant = useTenantRemoteAccessPolicy();
-  const organization = useOrganizationRemoteAccessPolicy(organizationId);
+  const inScope = useLoadingScope();
+  // Nothing is asked before the flag answers (the hosts draw this block only where it is not off); the page's own
+  // read runs beside these.
+  const flagAnswered = useRemoteAccessApprovalGate() !== 'loading';
+  const tenant = useTenantRemoteAccessPolicy({ enabled: flagAnswered });
+  const organization = useOrganizationRemoteAccessPolicy(organizationId, { enabled: flagAnswered });
   const { mutateAsync: setOrganizationMode } = useSetOrganizationRemoteAccessMode();
 
   // null until the user touches the controls; the server value renders
@@ -58,7 +63,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
   const [choice, setChoice] = useState<{ useDefault: boolean; mode: RemoteAccessMode } | null>(null);
 
   // isPending, not isLoading: the queries wait for the feature flags to answer, and that wait is loading too.
-  const isLoading = useLoadingScope() || tenant.isPending || organization.isPending;
+  const isLoading = inScope || tenant.isPending || organization.isPending;
   const savedMode = organization.data?.mode ?? null;
   const tenantMode = tenant.data?.mode ?? 'APPROVAL_REQUIRED';
 
@@ -104,7 +109,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
               variant="outline"
               onClick={e => {
                 e.preventDefault();
-                router.push(routes.settings.aiSettings({ tab: 'device-guardrails', edit: true }));
+                router.push(aiSettingsHref({ tab: 'device-guardrails', edit: true }));
               }}
               leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
               className="w-full content-md:w-auto"

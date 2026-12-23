@@ -231,6 +231,11 @@ export interface Device {
    * threshold is a server setting: never compare `agentVersion` against a version here.
    */
   clientOutdated?: boolean;
+  /**
+   * `Machine.mdm.status`, only on a device table's rows while Windows MDM is on (`useRowMdm`): a lock or a wipe draws
+   * the lib's mark after the name.
+   */
+  mdmStatus?: string | null;
   agentVersion?: string;
 
   // Unified Arrays (NO NESTING)

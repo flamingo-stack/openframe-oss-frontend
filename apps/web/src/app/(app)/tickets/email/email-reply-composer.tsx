@@ -8,7 +8,7 @@ import type { ReplyComposerState } from './use-ticket-email-side';
 
 type ChatInputProps = ComponentProps<typeof ChatInput>;
 
-interface EmailReplyComposerProps extends Pick<ChatInputProps, 'appearance' | 'onSend' | 'sending' | 'maxLength'> {
+interface EmailReplyComposerProps extends Pick<ChatInputProps, 'onSend' | 'sending' | 'maxLength'> {
   /** The reply line: its channels (null while the email side is read), the one in use and the switch. */
   reply: ReplyComposerState;
   /** The ticket itself is still read. */
@@ -22,22 +22,13 @@ interface EmailReplyComposerProps extends Pick<ChatInputProps, 'appearance' | 'o
  * the switch between email and chat, over the input, in one frame. The send goes the way the line says (the client
  * chat's transport reads it). A reply that can reach no one locks it, and so does one not known yet.
  */
-export function EmailReplyComposer({
-  reply,
-  loading,
-  closed,
-  appearance,
-  onSend,
-  sending,
-  maxLength,
-}: EmailReplyComposerProps) {
+export function EmailReplyComposer({ reply, loading, closed, onSend, sending, maxLength }: EmailReplyComposerProps) {
   const { channels, channel } = reply;
   const reachable = !!channels?.[channel].available;
   return (
     <div className="mt-[var(--spacing-system-xsf)] overflow-hidden rounded-lg border border-ods-border bg-ods-card focus-within:border-ods-accent">
       <ReplyChannelBar reply={reply} />
       <ChatInput
-        appearance={appearance}
         placeholder="Write your reply..."
         disabled={loading || closed || !reachable}
         disabledPlaceholder={

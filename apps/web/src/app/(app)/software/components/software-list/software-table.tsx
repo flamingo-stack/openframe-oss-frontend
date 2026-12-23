@@ -299,8 +299,9 @@ interface SoftwareTableLoadingProps {
 }
 
 function SoftwareTableLoading({ surface, paramPrefix }: SoftwareTableLoadingProps) {
-  // The loading table has the loaded one's columns: unanswered, the Adoption column waits with it.
-  const adopt = useSoftwareAdoptGate() !== 'off';
+  // The loading table has the loaded one's columns. The Adoption column is in it once the flag answered on: the flag
+  // differs between environments, and a column drawn before the answer would go again where it is off.
+  const adopt = useSoftwareAdoptGate() === 'on';
   const tableGrid = useTableGrid(SETTINGS_KEY[surface]);
   // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
   const controls = useLoadingPagedTable(paramPrefix);

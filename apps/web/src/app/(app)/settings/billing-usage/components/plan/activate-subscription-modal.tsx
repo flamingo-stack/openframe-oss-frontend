@@ -81,10 +81,11 @@ export function ActivateSubscriptionModal({ isOpen, status, onClose }: ActivateS
   );
 }
 
-/** The modal's body over the catalog, with its own boundary: in its scope the reader draws its own loading form. */
+/** The modal's body over the catalog, with its own boundary: in its scope the reader draws its own loading form, its
+ * scrolling content and its footer the modal's own children as once read (`contents`). */
 function ActivateSubscriptionContent({ copy }: { copy: PaywallCopy }) {
   return (
-    <LoadingSuspense label="Loading plans">
+    <LoadingSuspense label="Loading plans" className="contents">
       <ActivateSubscriptionReader copy={copy} />
     </LoadingSuspense>
   );

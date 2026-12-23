@@ -41,7 +41,7 @@ const gridHeader = (container: HTMLElement) => container.querySelector('[data-gr
 const gridBody = (container: HTMLElement) => container.querySelector('[data-grid-body]');
 /** The results row above a grid table. */
 const metaRow = (container: HTMLElement) => container.querySelector('[data-grid-meta]');
-/** The grid's own scroll viewport: no table of the app has one. */
+/** The grid's own scroll viewport: only a modal's list has one. */
 const fixedViewport = (container: HTMLElement) =>
   container.querySelector<HTMLElement>('[style*="--data-table-max-height"]');
 const settingsGear = (container: HTMLElement) => container.querySelector('[data-grid-settings-cell]');
@@ -128,6 +128,16 @@ describe('LiveTable, grid layout', () => {
   it('lets the header scroll with the rows when the table says so', () => {
     const { container } = mount(<LoadedLiveTable layout="grid" stickyHeader={false} />);
     expect(gridHeader(container)?.className).not.toContain('sticky');
+  });
+
+  it('keeps a modal’s list in a scroll area of its own, the count above it', () => {
+    const { container } = mount(<LoadedLiveTable layout="grid" maxHeight="40vh" />);
+    const viewport = fixedViewport(container);
+
+    expect(viewport?.style.getPropertyValue('--data-table-max-height')).toBe('40vh');
+    expect(viewport?.querySelector('[data-grid-header]')).not.toBeNull();
+    expect(viewport?.querySelector('[data-grid-body]')).not.toBeNull();
+    expect(viewport?.querySelector('[data-grid-meta]')).toBeNull();
   });
 
   it('hands the grid its settings: the gear, and a layout the viewer saved under the storage key', () => {

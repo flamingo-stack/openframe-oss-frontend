@@ -11,7 +11,6 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { memo, type ReactNode, useState } from 'react';
-import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
 import { markListChanged } from '@/lib/list-refresh';
@@ -22,7 +21,7 @@ import { useIncident, useIncidentDetail } from '../hooks/use-incident';
 import { useLatestIncidentDialog } from '../hooks/use-incident-dialogs';
 import type { SummaryRefreshRequest } from '../hooks/use-incident-summary-refresh';
 import { useIncidentTransitions } from '../hooks/use-incident-transitions';
-import { useInsuranceReportMenu } from '../hooks/use-insurance-report-menu';
+import { useInsuranceReportMenu, useInsuranceReportMenuPending } from '../hooks/use-insurance-report-menu';
 import { mingoIncidentId } from '../utils/fix-with-mingo-draft';
 import { INCIDENT_TRANSITION_ACTIONS } from '../utils/incident-labels';
 import { type Incident, type IncidentTransitionTable, transitionsFrom } from '../utils/incident-transform';
@@ -111,7 +110,7 @@ function IncidentHeaderView({
   onReportDownloaded,
 }: IncidentHeaderViewProps) {
   const loading = useLoadingScope() || !incident || !transitions || !onStatusTransitioned || !onReportDownloaded;
-  if (loading) return <IncidentTitleBlock actions={LOADING_ACTIONS} loading />;
+  if (loading) return <IncidentHeaderPending />;
   return (
     <IncidentHeaderLoaded
       incident={incident}
@@ -120,6 +119,10 @@ function IncidentHeaderView({
       onReportDownloaded={onReportDownloaded}
     />
   );
+}
+
+function IncidentHeaderPending() {
+  return <IncidentTitleBlock actions={LOADING_ACTIONS} menuActions={useInsuranceReportMenuPending()} loading />;
 }
 
 /** The page's title block, loaded or loading: the static title, Back to the list, the actions given. */
@@ -262,6 +265,28 @@ function IncidentEvidenceLive({ incidentId }: IncidentDetailsViewProps) {
   return <IncidentQueryResults incident={incident} />;
 }
 
+/**
+ * The assigned tickets, with their own boundary: the incident's group, whose tickets they include, is on the record.
+ * An optional section, so nothing while the record is read.
+ */
+function IncidentAssignedTicketsSection(props: IncidentDetailsViewProps) {
+  return (
+    <LoadingSuspense className="contents" status={false}>
+      <IncidentAssignedTicketsReader {...props} />
+    </LoadingSuspense>
+  );
+}
+
+function IncidentAssignedTicketsReader(props: IncidentDetailsViewProps) {
+  if (useLoadingScope()) return null;
+  return <IncidentAssignedTicketsQuery {...props} />;
+}
+
+function IncidentAssignedTicketsQuery({ incidentId }: IncidentDetailsViewProps) {
+  const incident = useIncident(incidentId);
+  return <IncidentAssignedTickets incidentId={incidentId} insightGroupId={incident.insightGroupId} />;
+}
+
 /** `PageLayout`'s two boxes, composed by hand so each island can wait on its own. */
 function IncidentDetailsFrame({ header, body }: { header: ReactNode; body: ReactNode }) {
   return (
@@ -281,19 +306,11 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
   const [summaryRefresh, requestSummaryRefresh] = useState<SummaryRefreshRequest>();
   const [activityRefresh, requestActivityRefresh] = useState<ActivityRefreshRequest>();
   const refreshActivity = (groupId: string) => requestActivityRefresh({ groupId, requestedAt: Date.now() });
-  // In a loading scope (the feature flag still unanswered) nothing may read: every part draws itself without data.
+  // In a loading scope `incident-groups` is still unanswered: a finding's link opens this page or, with it on, the
+  // finding's incident (`FindingToIncidentRedirect`). So only what both pages start with, drawn without data.
   if (useLoadingScope()) {
     return (
-      <IncidentDetailsFrame
-        header={<IncidentHeaderView />}
-        body={
-          <IncidentDetailsTabs incidentId={incidentId}>
-            <IncidentSummaryCard incidentId={incidentId} onAssignmentChanged={refreshActivity} />
-            <IncidentNotes incidentId={incidentId} />
-            <IncidentQueryResults />
-          </IncidentDetailsTabs>
-        }
-      />
+      <IncidentDetailsFrame header={<IncidentHeaderView />} body={<IncidentMingoSummary incidentId={incidentId} />} />
     );
   }
   return (
@@ -317,12 +334,8 @@ export const IncidentDetailsView = memo(function IncidentDetailsViewImpl({ incid
           />
           <IncidentSummaryCard incidentId={incidentId} onAssignmentChanged={refreshActivity} />
           <IncidentNotes incidentId={incidentId} />
-          <IncidentAssignedTickets incidentId={incidentId} />
-          {/* The profile's settings table follows the app's table flag (cards or grid) as every table does. A section of
-              the incident's page, not its main content: no fill, the page scrolls. */}
-          <TableLayoutScope>
-            <IncidentProfileDetails incidentId={incidentId} />
-          </TableLayoutScope>
+          <IncidentAssignedTicketsSection incidentId={incidentId} />
+          <IncidentProfileDetails incidentId={incidentId} />
           <IncidentEvidence incidentId={incidentId} />
         </IncidentDetailsTabs>
       }

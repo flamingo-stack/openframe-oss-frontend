@@ -7,7 +7,6 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   ArrowRightUpIcon,
-  Ellipsis01Icon,
   Filter02Icon,
   SearchIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
@@ -87,11 +86,13 @@ import {
   WORKING_SET_STATUSES,
 } from '../utils/incident-labels';
 import { type IncidentRow, toIncidentRow, toTransitionTable } from '../utils/incident-transform';
+import { gridActionsTrigger } from './grid-actions-trigger';
 import { IncidentAssignee } from './incident-assignee';
 import { IncidentSeverityTag, IncidentStatusTag } from './incident-tags';
 import { INCIDENT_COLUMNS, INCIDENT_GRID_SIZES } from './incidents-table-columns';
 import { type IncidentsTablePlace, incidentsTableSettings } from './incidents-table-settings';
 import { archiveResolvedAction, INCIDENT_TAB_VIEWS } from './incidents-tabs';
+import { pendingRowActions } from './pending-row-actions';
 import { SnoozeIncidentModal } from './snooze-incident-modal';
 import { transitionMenuItems } from './transition-menu-items';
 
@@ -549,16 +550,8 @@ function tableLayoutProps(tableLayout: TableLayout, place: IncidentsTablePlace) 
   };
 }
 
-/** The transitions menu's trigger in a grid table's action column: the bare 40px button. */
-const GRID_ACTIONS_TRIGGER = (
-  <Button
-    variant="transparent"
-    size="icon"
-    leftIcon={<Ellipsis01Icon className="h-5 w-5" />}
-    aria-label="More actions"
-    className={GRID_ACTION_BUTTON_CLASS}
-  />
-);
+/** The transitions menu's name, on its trigger, loaded and loading. */
+const ROW_ACTIONS_LABEL = 'More actions';
 
 /**
  * The incidents table, with its own boundary: in its scope the reader draws its own loading form. A cursor the server
@@ -585,7 +578,7 @@ function IncidentsTableContentLoading(props: IncidentsTableContentProps) {
 function IncidentsTableContentReader(props: IncidentsTableContentProps) {
   const controls = useLoadingPagedTable(props.paramPrefix);
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read:
-  // the live table with no rows yet (funnels pending, no row to act on), its body and range drawing themselves, the
+  // the live table with no rows yet (funnels pending, the rows' "…" inert), its body and range drawing themselves, the
   // pager drawn, waiting, and the auto-refresh picker.
   if (useLoadingScope()) {
     return (
@@ -594,7 +587,7 @@ function IncidentsTableContentReader(props: IncidentsTableContentProps) {
           options: null,
           deviceScoped: props.deviceScoped,
           statusLocked: props.statuses.length === 1,
-          renderRowActions: () => null,
+          renderRowActions: pendingRowActions(ROW_ACTIONS_LABEL),
         })}
         pageSize={PAGE_SIZE}
         {...tableLayoutProps(props.tableLayout, props.place)}
@@ -723,7 +716,12 @@ function IncidentsTableContentLive({
         renderRowActions: (row: IncidentRow, grid: boolean) => {
           const items = transitionMenuItems(row, transitionTable, transition, isMutating);
           if (items.length === 0) return null;
-          return <ActionsMenuDropdown groups={[{ items }]} customTrigger={grid ? GRID_ACTIONS_TRIGGER : undefined} />;
+          return (
+            <ActionsMenuDropdown
+              groups={[{ items }]}
+              customTrigger={grid ? gridActionsTrigger(ROW_ACTIONS_LABEL) : undefined}
+            />
+          );
         },
       }),
     [

@@ -47,8 +47,8 @@ import { toAgentAiConfigInput } from '@/app/(app)/settings/ai-settings/types/ai-
 import { getDefaultClientView } from '@/app/(app)/settings/ai-settings/types/ai-settings';
 import { NO_ITEMS } from '@/app/components/shared';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 import { getFullImageUrl } from '@/lib/image-url';
-import { routes } from '@/lib/routes';
 import { useCustomerAiConfigurationForm } from './use-customer-ai-configuration-form';
 
 /** Imperative API the parent ("Save Customer") drives to persist this block. */
@@ -236,7 +236,7 @@ export const CustomerAiConfiguration = forwardRef<CustomerAiConfigurationHandle,
             variant="outline"
             onClick={e => {
               e.preventDefault();
-              router.push(routes.settings.aiSettings({ tab: 'customer', edit: true }));
+              router.push(aiSettingsHref({ tab: 'customer', edit: true }));
             }}
             leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
             className="w-full content-md:w-auto"

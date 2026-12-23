@@ -2,7 +2,7 @@
 
 import { CheckIcon, Copy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, TruncateText } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 
 /** A stored id on the event page with its Copy button (Event ID, Request ID). */
 export function AuditCopyableValue({ value, label }: { value: string; label: string }) {

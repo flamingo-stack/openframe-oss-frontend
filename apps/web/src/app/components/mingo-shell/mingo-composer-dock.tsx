@@ -35,13 +35,16 @@
  * the `@` / slash menus and the memory popover open above the composer.
  */
 
+import type { PlaybookRequest } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { LoadingRegion } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   ChatComposer,
   ChatEngineProvider,
+  ChatHostExtensionsProvider,
   ChatIdentityProvider,
   EmbeddableChat,
   type EmbeddableChatHandle,
+  MingoQuickActionWall,
   ModelDisplay,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import {
@@ -59,6 +62,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useMingoContextMemory } from '@/app/(app)/mingo/context/use-context-memory';
 import type { MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
+import { ChatMemoryStrip } from '@/app/(app)/mingo/memory/chat/chat-memory-strip';
+import { useMemoryChatExtensions } from '@/app/(app)/mingo/memory/chat/use-memory-chat-extensions';
 import { MINGO_MODEL_FLAG } from '@/app/(app)/mingo/models/mingo-model-flag';
 import { useMingoChatSurface } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { useMingoTour } from '@/app/(app)/mingo/tour/use-mingo-tour';
@@ -69,8 +74,10 @@ import {
 } from '@/app/(app)/monitoring/profiles/use-profile-quick-actions';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useHydrated } from '@/app/hooks/use-hydrated';
+import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
+import { isSaasTenantMode } from '@/lib/app-mode';
 import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
-import { isMobileShell } from '@/lib/platform';
 import { isMingoWhatToAsk, routes } from '@/lib/routes';
 import { ResetInitialSetupDialog, useDevOnboardingMenuItems } from '../dev-onboarding-shortcuts';
 import { effectiveModeOf, useManhattanCentreStore, workAreaModeOf } from '../manhattan-shell/manhattan-centre-store';
@@ -81,7 +88,6 @@ import { ResetOnboardingDialog, useCanResetOnboarding } from '../reset-onboardin
 import { useChatPageNodeStore } from './chat-page-node-store';
 import { useDockFileDropStore } from './dock-file-drop';
 import { MingoDockErrorBoundary } from './mingo-dock-error-boundary';
-import { MingoDockQuickActions } from './mingo-dock-quick-actions';
 import {
   canShowSheet,
   type ComposerRoute,
@@ -91,12 +97,14 @@ import {
   showsDockQuickActions,
 } from './mingo-dock-route';
 import { isSheetUp, useMingoSheetStore } from './mingo-sheet-store';
+import { useAiPlaybookLink } from './use-ai-playbook-link';
 import { useChatBehindPage } from './use-chat-behind-page';
 import { useComposerLauncherDrain, usePublishComposerDock } from './use-composer-launcher-drain';
 import { followsToChatPage, useComposerTarget } from './use-composer-target';
 import { useDockComposerInset } from './use-dock-composer-inset';
+import { useDockMemoryMenu } from './use-dock-memory-menu';
 import { useMingoAttachments } from './use-mingo-attachments';
-import { useOpenframeChatProps } from './use-openframe-chat-props';
+import { OPENFRAME_QUICK_ACTION_ACCENT, useOpenframeChatProps } from './use-openframe-chat-props';
 import { usePageChip } from './use-page-chip';
 
 /** Whether `href` points at the page `pathname` is on (query aside; `trailingSlash` puts a slash after paths). */
@@ -121,9 +129,23 @@ const DOCK_GROUND_CLASS = cn(
 /** The chat's title for the "Continue" chip: shortened, so the chip leaves room for the strip. */
 const CONTINUE_TITLE_MAX = 34;
 
+/**
+ * Where the model is set while the composer offers no choice of it, the place its click opens (`aiSettingsHref`): on a
+ * SaaS tenant Mingo's own page (CU-17tkuw6h6eq), on an OSS tenant the Settings card's.
+ */
+function modelSettingsTooltip(): string {
+  return isSaasTenantMode() ? 'Change in Mingo → Customization' : 'Change in Settings → AI Settings';
+}
+
 /** Nothing closes the dock: the lib still reports a same-tab navigation from a thread card as a close. */
 const ignoreClose = () => {};
 const noop = () => {};
+
+/** The quick-action row's side inset while the chat loads, the composer's (`ChatComposer` `inset`). */
+const LOADING_ROW_INSET_CLASS = {
+  always: 'px-[var(--spacing-system-m)]',
+  wide: 'px-0 content-md:px-[var(--spacing-system-m)]',
+} as const;
 
 /** The locked composer takes no input; its `+` menu needs a picker to draw the card it sits in. */
 const LOADING_PICKER = { entityTypes: [], renderItems: () => null };
@@ -159,11 +181,22 @@ function DockComposerLoading({ route, quickActions = false }: { route: ComposerR
   // model's bar: the row holds that height, also while the flag is still read, so the dock does not grow
   // when the chat lands. Off, the live row is the model's name, the bar's height.
   const modelPicker = useFeatureFlagGate(MINGO_MODEL_FLAG) !== 'off';
+  // The hook, not `isMobileShell()`: this row is in the server's markup, and hydration does not correct a style.
+  const mobileShell = useIsMobileShell();
   return (
     <LoadingRegion label="Loading Mingo">
       {/* The home's quick actions in their loading form (the scope), so the dock is its
           loaded height from the first frame and the greeting centred above it stays put. */}
-      {quickActions && <MingoDockQuickActions onSend={noop} />}
+      {quickActions && (
+        // `data-mingo-dock-quick-actions`: the server's markup draws this row, and the reload seed's stylesheet hides it
+        // while a chat comes back beside the page (`globals.css`, CU-17tkuw6dfxm).
+        <div
+          data-mingo-dock-quick-actions=""
+          className={cn('mb-[var(--spacing-system-xs)]', LOADING_ROW_INSET_CLASS[inset])}
+        >
+          <MingoQuickActionWall quickActions={[]} loading accent={OPENFRAME_QUICK_ACTION_ACCENT} />
+        </div>
+      )}
       <ChatComposer
         lock={{ placeholder: view.placeholder }}
         inset={inset}
@@ -183,7 +216,7 @@ function DockComposerLoading({ route, quickActions = false }: { route: ComposerR
       <div
         className="flex w-full items-center gap-2 px-[var(--spacing-system-m)] pb-[var(--spacing-system-xxs)]"
         style={
-          isMobileShell() ? undefined : { paddingBottom: 'max(var(--spacing-system-xxs), env(safe-area-inset-bottom))' }
+          mobileShell ? undefined : { paddingBottom: 'max(var(--spacing-system-xxs), env(safe-area-inset-bottom))' }
         }
       >
         <div
@@ -205,6 +238,7 @@ export function MingoComposerDock({ held = false }: { held?: boolean }) {
   const pathname = usePathname();
   const route = composerRouteOf(pathname);
   usePublishComposerDock();
+  useAiPlaybookLink();
   // A phone has no composer under its pages: the chat takes the screen when it is
   // asked for (the top bar's Mingo button, a history row, a notification), in the
   // sheet over the page, with this composer under it. Mingo's home and the chat page
@@ -281,6 +315,9 @@ function DockChat({ route, chat }: DockChatProps) {
   const router = useRouter();
   const pathname = usePathname();
   const navigate = (href: string) => router.push(href);
+  const mobileShell = useIsMobileShell();
+  // Mingo Memory's approval editors and followed rules, while its flag is on.
+  const memoryExtensions = useMemoryChatExtensions(navigate);
   const view = dockViewOf(route);
   // Manhattan v2: the open chat sits in the chat column beside the page (or over it, or
   // behind it: `chatView`), not in the sheet. What the sheet did maps onto the column below.
@@ -411,9 +448,9 @@ function DockChat({ route, chat }: DockChatProps) {
   const target = useComposerTarget({
     route,
     state: tour.state,
-    sendInNewDialog: (prompt, windowsMdmProfileXml) =>
+    sendInNewDialog: (prompt, { windowsMdmProfileXml, playbook } = {}) =>
       windowsMdmProfileXml === undefined
-        ? startNewDialog({ prompt })
+        ? startNewDialog({ prompt, playbook })
         : startProfileFileCheck(startNewDialog, prompt, windowsMdmProfileXml),
     createIntentDialog: intent => startNewDialog({ intent }),
     navigate,
@@ -468,8 +505,8 @@ function DockChat({ route, chat }: DockChatProps) {
     return () => setDropFiles(undefined);
   }, [dropFiles, setDropFiles]);
 
-  function sendQuickAction(text: string) {
-    if (!profileActions.send(text)) void target.sendInNewDialog(text);
+  function sendQuickAction(text: string, playbook?: PlaybookRequest) {
+    if (!profileActions.send(text)) void target.sendInNewDialog(text, { playbook });
   }
 
   // Over a page: the open chat is one click away. Up, its header leads to the chat's
@@ -613,7 +650,12 @@ function DockChat({ route, chat }: DockChatProps) {
   ) : (
     tour.aboveComposer
   );
-  const chatMenuExtraItems = onboardingV2 === 'on' && onboardingItems.length > 0 ? onboardingItems : undefined;
+  const { memoryEnabled, chatMenuItems, chatMenuExtraItems } = useDockMemoryMenu(
+    openDialogId,
+    navigate,
+    onboardingV2 === 'on' ? onboardingItems : [],
+  );
+  const showMemoryStrip = memoryEnabled && openDialogId && (route === 'chat' || sheetOpen);
   // Over the page the thread is the chat's: its prompt; behind it, "continue or ask anew".
   const composerPlaceholder = startWorkColumn
     ? dockViewOf('home').placeholder
@@ -629,67 +671,81 @@ function DockChat({ route, chat }: DockChatProps) {
       {!handle && <DockComposerLoading route={route} quickActions={composerQuickActions} />}
       {/* The session's one engine, as the tour decorated it: the panel draws it and runs none of its own. */}
       <ChatEngineProvider engine={tour.state}>
-        <EmbeddableChat
-          ref={setHandle}
-          shell="inline"
-          appearance="v2"
-          open
-          onOpenChange={ignoreClose}
-          closable={false}
-          {...chatProps}
-          // A send from the panel: over the page into the chat it goes to, or followed into the one it creates.
-          onMessageSent={target.onMessageSent}
-          // The Getting Started tour: its block above the composer while its
-          // conversation is open. Not on Mingo's home with the sheet down: a chat that becomes
-          // active there leaves for its page (`followsToChatPage`), and home would draw the tall
-          // block until the chat page replaces it (CU-17tkuw66yf1).
-          aboveComposer={followsToChatPage(route, sheetOpen) ? null : composerHeader}
-          // A quick action sends it in a new chat, and the keyboard stays in the composer.
-          composerQuickActions={composerQuickActions}
-          onQuickActionSend={sendQuickAction}
-          chatMenuExtraItems={chatMenuExtraItems}
-          contextMemory={view.showContextMemory ? chatProps.contextMemory : undefined}
-          // An element or `null` — never `undefined`, which switches the chat back to its
-          // in-place layout and remounts the composer (draft and all). See `threadContainer` above.
-          threadContainer={threadContainer}
-          threadHeaderActions={threadHeaderActions}
-          threadHeaderLook={manhattan ? 'column' : undefined}
-          // v2: the thread fades out into the composer under it, as a page under the dock; and
-          // in a narrow column the composer takes the column's own padding as its edge. A phone
-          // has no column (the chat is its own page): the composer keeps its own side inset.
-          threadFadeEnd={manhattan}
-          composerInset={composerInset === 'wide' ? 'wide' : undefined}
-          // On the chat page the thread is a column at the composer's width under a full-width
-          // header; in the sheet it fills the sheet.
-          threadContentClassName={route === 'chat' && !manhattan ? cn('mx-auto w-full', CHAT_COLUMN_WIDTH) : undefined}
-          // "Continue …" for the chat behind the page, then the page itself: one row of chips
-          // that scrolls sideways when the strip is too narrow for all of them.
-          composerContextLeading={
-            continueChip || pageChip ? (
-              <ContextChipRow>
-                {continueChip}
-                {pageChip}
-              </ContextChipRow>
-            ) : undefined
-          }
-          rail="none"
-          renameMode="inline"
-          onModelClick={modelGate === 'off' ? () => navigate(routes.settings.aiSettings({ tab: 'mingo' })) : undefined}
-          modelTooltip={modelGate === 'off' ? 'Change in Settings → AI Settings' : undefined}
-          composerModelMenu={chat.modelSelection?.menu ?? undefined}
-          // The ai-agent refuses a message over it: the composer counts down to it and does not send past it.
-          composerMaxLength={CHAT_MESSAGE_MAX_LENGTH}
-          composerPlaceholder={composerPlaceholder}
-          // Locked with its own prompt, as in its loading form, while a restored chat is unconfirmed.
-          composerLock={restorePending ? { placeholder: composerPlaceholder } : null}
-          // One bottom inset: in the phone shell the layout root already pads it (and the
-          // keyboard's, `.app-shell-root` in globals.css), so the composer must not add it
-          // again. On the web (iOS Safari, `viewport-fit=cover`) the composer's is the one.
-          safeAreaBottom={!isMobileShell()}
-          // Mingo's edge light around the input, the hub launcher's: the one place to ask Mingo.
-          composerEdgeLight
-          openframeAttachments={attachments}
-        />
+        <ChatHostExtensionsProvider value={memoryExtensions}>
+          <EmbeddableChat
+            ref={setHandle}
+            shell="inline"
+            open
+            onOpenChange={ignoreClose}
+            closable={false}
+            {...chatProps}
+            // A send from the panel: over the page into the chat it goes to, or followed into the one it creates.
+            onMessageSent={target.onMessageSent}
+            // The Getting Started tour: its block above the composer while its
+            // conversation is open. Not on Mingo's home with the sheet down: a chat that becomes
+            // active there leaves for its page (`followsToChatPage`), and home would draw the tall
+            // block until the chat page replaces it (CU-17tkuw66yf1).
+            aboveComposer={
+              followsToChatPage(route, sheetOpen) ? null : showMemoryStrip ? (
+                <>
+                  {composerHeader}
+                  <ChatMemoryStrip key={openDialogId} dialogId={openDialogId} />
+                </>
+              ) : (
+                composerHeader
+              )
+            }
+            // A quick action sends it in a new chat, and the keyboard stays in the composer.
+            composerQuickActions={composerQuickActions}
+            onQuickActionSend={sendQuickAction}
+            chatMenuItems={chatMenuItems}
+            chatMenuExtraItems={chatMenuExtraItems}
+            contextMemory={view.showContextMemory ? chatProps.contextMemory : undefined}
+            // An element or `null` — never `undefined`, which switches the chat back to its
+            // in-place layout and remounts the composer (draft and all). See `threadContainer` above.
+            threadContainer={threadContainer}
+            threadHeaderActions={threadHeaderActions}
+            threadHeaderLook={manhattan ? 'column' : undefined}
+            // v2: the thread fades out into the composer under it, as a page under the dock; and
+            // in a narrow column the composer takes the column's own padding as its edge. A phone
+            // has no column (the chat is its own page): the composer keeps its own side inset.
+            threadFadeEnd={manhattan}
+            composerInset={composerInset === 'wide' ? 'wide' : undefined}
+            // On the chat page the thread is a column at the composer's width under a full-width
+            // header; in the sheet it fills the sheet.
+            threadContentClassName={
+              route === 'chat' && !manhattan ? cn('mx-auto w-full', CHAT_COLUMN_WIDTH) : undefined
+            }
+            // "Continue …" for the chat behind the page, then the page itself: one row of chips
+            // that scrolls sideways when the strip is too narrow for all of them.
+            composerContextLeading={
+              continueChip || pageChip ? (
+                <ContextChipRow>
+                  {continueChip}
+                  {pageChip}
+                </ContextChipRow>
+              ) : undefined
+            }
+            rail="none"
+            renameMode="inline"
+            onModelClick={modelGate === 'off' ? () => navigate(aiSettingsHref({ tab: 'mingo' })) : undefined}
+            modelTooltip={modelGate === 'off' ? modelSettingsTooltip() : undefined}
+            composerModelMenu={chat.modelSelection?.menu ?? undefined}
+            modelLoading={chat.modelSelection?.loading ?? false}
+            // The ai-agent refuses a message over it: the composer counts down to it and does not send past it.
+            composerMaxLength={CHAT_MESSAGE_MAX_LENGTH}
+            composerPlaceholder={composerPlaceholder}
+            // Locked with its own prompt, as in its loading form, while a restored chat is unconfirmed.
+            composerLock={restorePending ? { placeholder: composerPlaceholder } : null}
+            // One bottom inset: in the phone shell the layout root already pads it (and the
+            // keyboard's, `.app-shell-root` in globals.css), so the composer must not add it
+            // again. On the web (iOS Safari, `viewport-fit=cover`) the composer's is the one.
+            safeAreaBottom={!mobileShell}
+            // Mingo's edge light around the input, the hub launcher's: the one place to ask Mingo.
+            composerEdgeLight
+            openframeAttachments={attachments}
+          />
+        </ChatHostExtensionsProvider>
       </ChatEngineProvider>
       <ResetOnboardingDialog
         open={resetOnboardingOpen}

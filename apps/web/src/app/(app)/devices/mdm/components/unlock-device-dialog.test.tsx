@@ -18,7 +18,10 @@ vi.mock('react-relay', () => ({
   graphql: () => ({}),
   useMutation: () => [(config: Commit) => commits.push(config), false],
 }));
-vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async () => {
+  const { fakeCopyToClipboard } = await import('@/lib/__tests__/fake-copy-to-clipboard');
+  return { useToast: () => ({ toast }), useCopyToClipboard: fakeCopyToClipboard(toast) };
+});
 vi.mock('./mdm-dialog', () => ({
   MdmDialog: ({
     open,

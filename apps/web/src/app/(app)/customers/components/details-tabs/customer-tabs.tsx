@@ -3,6 +3,7 @@
 import {
   AlertTriangleIcon,
   BookBookmarkIcon,
+  BrainIcon,
   ChatsIcon,
   ClipboardListIcon,
   ClockHistoryIcon,
@@ -28,6 +29,7 @@ import { CustomerDevicesTab } from './customer-devices-tab';
 import { CustomerGroupsTab } from './customer-groups-tab';
 import { CustomerGuardrailsTab } from './customer-guardrails-tab';
 import { CustomerLogsTab } from './customer-logs-tab';
+import { CustomerMemoryTab } from './customer-memory-tab';
 import { CustomerTicketsTab } from './customer-tickets-tab';
 import { CustomerUsersTab } from './customer-users-tab';
 import { CustomerWorktimeTab } from './customer-worktime-tab';
@@ -85,6 +87,10 @@ function DeviceGuardrailsTab({ organizationId }: CustomerTabProps) {
   return <CustomerDeviceGuardrailsTab organizationId={organizationId} />;
 }
 
+function MemoryTab({ organizationId, organization }: CustomerTabProps) {
+  return <CustomerMemoryTab organizationId={organizationId} organizationName={organization?.name ?? null} />;
+}
+
 function ArticlesTab({ organizationId }: CustomerTabProps) {
   return <AssignedArticlesTab target={customerArticlesTarget(organizationId)} />;
 }
@@ -98,8 +104,10 @@ function IncidentSettingsTab({ organizationId, organization }: CustomerTabProps)
 export const CUSTOM_AI_ASSISTANT_TAB_ID = 'custom-ai-assistant' satisfies CustomerDetailTab;
 export const CUSTOMER_GUARDRAILS_TAB_ID = 'customer-ai-guardrails' satisfies CustomerDetailTab;
 export const CUSTOMER_DEVICE_GUARDRAILS_TAB_ID = 'customer-device-guardrails' satisfies CustomerDetailTab;
-const CUSTOMER_USERS_TAB_ID = 'users' satisfies CustomerDetailTab;
-const CUSTOMER_GROUPS_TAB_ID = 'user-groups' satisfies CustomerDetailTab;
+export const CUSTOMER_USERS_TAB_ID = 'users' satisfies CustomerDetailTab;
+export const CUSTOMER_GROUPS_TAB_ID = 'user-groups' satisfies CustomerDetailTab;
+export const CUSTOMER_MEMORY_TAB_ID = 'memory' satisfies CustomerDetailTab;
+export const CUSTOMER_INCIDENT_SETTINGS_TAB_ID = 'incident-settings' satisfies CustomerDetailTab;
 
 const DEVICES_TAB: TabItem = { id: 'devices', label: 'Devices', icon: MonitorIcon, component: DevicesTab };
 
@@ -135,9 +143,17 @@ const CUSTOMER_DEVICE_GUARDRAILS_TAB: TabItem = {
   component: DeviceGuardrailsTab,
 };
 
+// Mingo Memory (SaaS, `ai-mingo-conversation-memory-management`): what Mingo keeps about the customer.
+const MEMORY_TAB: TabItem = {
+  id: CUSTOMER_MEMORY_TAB_ID,
+  label: 'Memory',
+  icon: BrainIcon,
+  component: MemoryTab,
+};
+
 // With grouped incidents (`incident-groups`): per section, the tenant's Incident Settings or the customer's own.
 const INCIDENT_SETTINGS_TAB: TabItem = {
-  id: 'incident-settings' satisfies CustomerDetailTab,
+  id: CUSTOMER_INCIDENT_SETTINGS_TAB_ID,
   label: 'Incident Settings',
   icon: AlertTriangleIcon,
   component: IncidentSettingsTab,
@@ -159,6 +175,7 @@ const ALL_CUSTOMER_TABS: TabItem[] = [
   CUSTOM_AI_ASSISTANT_TAB,
   CUSTOMER_GUARDRAILS_TAB,
   CUSTOMER_DEVICE_GUARDRAILS_TAB,
+  MEMORY_TAB,
   INCIDENT_SETTINGS_TAB,
   ASSIGNED_ARTICLES_TAB,
 ];
@@ -172,19 +189,22 @@ interface CustomerTabsVisibility {
   showGuardrails: boolean;
   /** Remote access policy view (`remote-access-approval` gate). */
   showDeviceGuardrails: boolean;
+  /** Mingo Memory (saas-tenant, `ai-mingo-conversation-memory-management` on). */
+  showMemory: boolean;
   /** The customer's Incident Settings (`incident-groups` gate). */
   showIncidentSettings: boolean;
 }
 
 /**
- * Tabs shown for a customer — Devices, Users and Groups when gated in, base tabs, the gated AI tabs, Incident Settings
- * when gated in, then Assigned Articles.
+ * Tabs shown for a customer — Devices, Users and Groups when gated in, base tabs, the gated AI tabs, Memory, Incident
+ * Settings when gated in, then Assigned Articles.
  */
 export const getCustomerTabs = ({
   showDirectory,
   showCustomAiAssistant,
   showGuardrails,
   showDeviceGuardrails,
+  showMemory,
   showIncidentSettings,
 }: CustomerTabsVisibility): TabItem[] => [
   DEVICES_TAB,
@@ -193,6 +213,7 @@ export const getCustomerTabs = ({
   ...(showCustomAiAssistant ? [CUSTOM_AI_ASSISTANT_TAB] : []),
   ...(showGuardrails ? [CUSTOMER_GUARDRAILS_TAB] : []),
   ...(showDeviceGuardrails ? [CUSTOMER_DEVICE_GUARDRAILS_TAB] : []),
+  ...(showMemory ? [MEMORY_TAB] : []),
   ...(showIncidentSettings ? [INCIDENT_SETTINGS_TAB] : []),
   ASSIGNED_ARTICLES_TAB,
 ];
