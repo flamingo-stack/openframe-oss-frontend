@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { MDM_PROFILE_CONTEXT_KIND } from '@/app/(app)/mingo/context/context-types';
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { pluralize } from '@/lib/pluralize';
@@ -21,7 +22,7 @@ function deleteDescription(devices: number): string {
   const removal = devices
     ? `OpenFrame asks ${pluralize(devices, 'device')} to delete the setting at their next check-in.`
     : 'No devices are currently listed for this profile. Previously assigned devices may still be waiting to remove the setting.';
-  return `${removal} Windows removes the setting where it can. Some settings keep their last value after enforcement ends.`;
+  return `${removal} Windows removes it where it can; some settings keep their last value but are no longer enforced.`;
 }
 
 /** The profile's page; while the profile is read (`profile` null) the same page is drawn in the loading scope. */
@@ -31,6 +32,7 @@ export function ProfileDetailContent({ id, profile }: { id: string; profile: Pro
   const { toast } = useToast();
   const remove = useDeleteProfile();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const requires = usePermissionRequirement('DEVICES_MANAGE');
   const loading = profile === null;
   useTrackOpenView(profile ? { type: MDM_PROFILE_CONTEXT_KIND, id: profile.id, label: profile.name } : null, {
     loading,
@@ -59,13 +61,19 @@ export function ProfileDetailContent({ id, profile }: { id: string; profile: Pro
         loadingActions={loading}
         backButton={{ label: 'Configuration Profiles', onClick: back }}
         actions={[
-          { label: 'Edit Profile', variant: 'outline', href: routes.monitoring.profileEdit(id) },
-          { label: 'Delete Profile', variant: 'outline', onClick: () => setConfirmDelete(true) },
+          { label: 'Edit Profile', variant: 'outline', requires, href: routes.monitoring.profileEdit(id) },
+          { label: 'Delete Profile', variant: 'outline', requires, onClick: () => setConfirmDelete(true) },
         ]}
         className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       >
         <ProfileMetadata profile={profile} />
-        {profile && <ProfileDeviceResults profileId={id} deviceTotal={profileDeviceTotal(profile)} />}
+        {profile && (
+          <ProfileDeviceResults
+            profileId={id}
+            customerIds={profile.organizationIds}
+            deviceTotal={profileDeviceTotal(profile)}
+          />
+        )}
         {profile && confirmDelete && (
           <ConfirmDialog
             open

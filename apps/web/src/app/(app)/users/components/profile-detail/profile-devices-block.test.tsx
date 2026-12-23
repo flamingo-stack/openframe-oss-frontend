@@ -1,7 +1,8 @@
 /**
  * The person's devices on the user page (17tkuw6e7w4; prototype tab 2, Accounts and devices): each device with how it
  * became theirs, Change to one of the customer's spares (the old one goes back to spare) or to no device, and Add
- * Device, which is not offered for a person marked Not a person or deprovisioned.
+ * Device, which is not offered for a person marked Not a person or deprovisioned. The primary user is the device's:
+ * without Manage on Devices (RBAC) Change and Add Device are drawn disabled with the reason.
  */
 
 import { act } from 'react';
@@ -14,6 +15,11 @@ const { commit, toast, markListChanged, refreshProfile, answers } = vi.hoisted((
   markListChanged: vi.fn(),
   refreshProfile: vi.fn(),
   answers: { current: {} as Record<string, unknown> },
+}));
+/** The permissions the role lacks (RBAC): none unless a test takes one away. */
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
 }));
 
 vi.mock('next/navigation', async importOriginal => ({
@@ -129,6 +135,7 @@ beforeEach(() => {
   toast.mockReset();
   markListChanged.mockReset();
   refreshProfile.mockReset();
+  denied.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -164,6 +171,20 @@ describe('ProfileDevicesBlock', () => {
 
     await render(<ProfileDevicesBlock profile={profile({ deprovisionedSince: '2026-11-01T00:00:00Z' })} />);
     expect(button('Add Device')).toBeUndefined();
+  });
+
+  it('draws Change and Add Device disabled with the reason without Manage on Devices', async () => {
+    denied.add('DEVICES_MANAGE');
+    await render(<ProfileDevicesBlock profile={profile()} />);
+
+    const change = button('Change NW-LT-0455');
+    expect(change?.disabled).toBe(true);
+    expect(button('Add Device')?.disabled).toBe(true);
+    act(() => change?.click());
+    await settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    act(() => (change?.parentElement as HTMLElement).focus());
+    expect(document.body.textContent).toContain('Needs DEVICES_MANAGE');
   });
 
   it("assigns a spare in the old device's place, which goes back to spare", async () => {

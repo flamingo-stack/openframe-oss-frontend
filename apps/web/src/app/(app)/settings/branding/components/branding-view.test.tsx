@@ -10,7 +10,8 @@ import { BrandingView } from './branding-view';
 
 const page = vi.hoisted(() => ({
   flag: 'on',
-  admin: 'admin',
+  roles: 'off' as 'loading' | 'on' | 'off',
+  mayEdit: 'allowed' as 'loading' | 'allowed' | 'denied',
   branding: { data: undefined as Branding | null | undefined, error: null as string | null, isOffline: false },
   view: { data: undefined as ClientView | null | undefined, error: null as string | null, isOffline: false },
   refetch: vi.fn(),
@@ -24,7 +25,14 @@ vi.mock('next/navigation', async importOriginal => ({
   },
 }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlagGate: () => page.flag }));
-vi.mock('@/app/hooks/use-admin-gate', () => ({ useAdminGate: () => page.admin }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useRolesGate: () => page.roles,
+  usePermissionOrAdminGate: () => page.mayEdit,
+  usePermissionRequirement: (permission: string) => ({
+    met: page.roles !== 'on' || page.mayEdit !== 'denied',
+    reason: `Needs ${permission}`,
+  }),
+}));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => 'https://tenant.test' } }));
 vi.mock('@tanstack/react-query', async importOriginal => ({
@@ -61,7 +69,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  Object.assign(page, { flag: 'on', admin: 'admin' });
+  Object.assign(page, { flag: 'on', roles: 'off', mayEdit: 'allowed' });
   page.branding = { data: undefined, error: null, isOffline: false };
   page.view = { data: undefined, error: null, isOffline: false };
   page.refetch.mockClear();
@@ -85,6 +93,8 @@ function render(branding?: Branding | null, view?: ClientView | null) {
 
 const text = () => container.textContent ?? '';
 const buttons = (name: string) => [...container.querySelectorAll('button')].filter(b => b.textContent?.trim() === name);
+/** Off to a click: disabled, or kept focusable with its reason (`aria-disabled`). */
+const isOff = (button: HTMLButtonElement) => button.disabled || button.getAttribute('aria-disabled') === 'true';
 const click = (name: string) => act(() => buttons(name)[0].click());
 const group = (name: string) => {
   const found = container.querySelector(`[role="group"][aria-label="${name}"]`);
@@ -123,13 +133,43 @@ describe('BrandingView access', () => {
     silenced.mockRestore();
   });
 
-  it('offers Edit Settings to an admin only', () => {
+  it('with roles off offers Edit Settings to an admin only', () => {
     render(null, null);
     expect(buttons('Edit Settings')).toHaveLength(1);
-    page.admin = 'not-admin';
+    page.mayEdit = 'denied';
     render(brandingOf(), null);
     expect(buttons('Edit Settings')).toHaveLength(0);
     expect(text()).toContain('Stays OpenFrame');
+  });
+
+  it('with roles on draws Edit Settings disabled, with the reason, without Manage on Settings', () => {
+    Object.assign(page, { roles: 'on', mayEdit: 'denied' });
+    render(brandingOf(), null);
+    expect(buttons('Edit Settings').map(isOff)).toEqual([true]);
+    click('Edit Settings');
+    expect(buttons('Save Settings')).toHaveLength(0);
+
+    page.mayEdit = 'allowed';
+    render(brandingOf(), null);
+    expect(buttons('Edit Settings').map(isOff)).toEqual([false]);
+  });
+
+  it('keeps Edit Settings disabled until it is known who may edit', () => {
+    Object.assign(page, { roles: 'loading', mayEdit: 'loading' });
+    render(brandingOf(), null);
+    expect(buttons('Edit Settings').map(isOff)).toEqual([true]);
+  });
+
+  it('disables Save Settings when Manage is taken away while the form is open', () => {
+    page.roles = 'on';
+    render(brandingOf({ trayIconWindows: 'h1' }), null);
+    click('Edit Settings');
+    act(() => group('Tray Icon · Windows').querySelector<HTMLButtonElement>('[aria-label="Remove image"]')?.click());
+    expect(buttons('Save Settings').some(b => !isOff(b))).toBe(true);
+
+    page.mayEdit = 'denied';
+    act(() => root.render(<BrandingView />));
+    expect(buttons('Save Settings').every(isOff)).toBe(true);
   });
 
   it.each(['branding', 'view'] as const)('shows an error with Retry, and no form, when %s cannot be read', failed => {

@@ -1,6 +1,7 @@
 /**
  * Where the join wizard opens from on a person's page (17tkuw6e7w1, F13, FL5): Link Accounts in the title and Link on
- * a "Not linked" card, neither for a profile marked Not a person; and the Overview's note of a join (F137).
+ * a "Not linked" card, neither for a profile marked Not a person; and the Overview's note of a join (F137). Without
+ * Manage on Cloud tenants (RBAC) they, Edit Profile and Unlink are drawn disabled with the reason.
  */
 
 import { act } from 'react';
@@ -9,6 +10,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const answers = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+/** The permissions the role lacks (RBAC): none unless a test takes one away. */
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -39,7 +45,7 @@ vi.mock('react-relay', async importOriginal => {
 
 import { ProfileAccountsTab } from './profile-accounts-tab';
 import { ProfileJoinNote } from './profile-join-note';
-import { LINK_ACCOUNTS_LABEL, ProfileTitle } from './profile-title';
+import { EDIT_PROFILE_LABEL, LINK_ACCOUNTS_LABEL, ProfileTitle } from './profile-title';
 
 class ResizeObserverStub {
   observe() {}
@@ -66,6 +72,7 @@ const buttons = (label: string) =>
 
 beforeEach(() => {
   answers.current = {};
+  denied.clear();
   router.push.mockClear();
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -101,11 +108,24 @@ describe('Link Accounts in the title (F13)', () => {
     await render(<ProfileTitle profile={titleProfile(true)} account={null} />);
     expect(buttons(LINK_ACCOUNTS_LABEL)).toHaveLength(0);
   });
+
+  it('is drawn disabled with Edit Profile, with the reason, without Manage on Cloud tenants', async () => {
+    denied.add('CLOUD_TENANTS_MANAGE');
+    await render(<ProfileTitle profile={titleProfile(false)} account={null} />);
+
+    const [link] = buttons(LINK_ACCOUNTS_LABEL);
+    expect(link?.disabled).toBe(true);
+    expect(buttons(EDIT_PROFILE_LABEL)[0]?.disabled).toBe(true);
+    act(() => link?.click());
+    expect(router.push).not.toHaveBeenCalled();
+    act(() => (link?.parentElement as HTMLElement).focus());
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('Needs CLOUD_TENANTS_MANAGE');
+  });
 });
 
 describe('Link on a "Not linked" card (FL5)', () => {
-  const accountsProfile = (notAPerson: boolean) =>
-    ({ id: 'p-ana', notAPerson, customers: [{ organizationId: 'org-1' }], linkedAccounts: [], devices: [] }) as never;
+  const accountsProfile = (notAPerson: boolean, linkedAccounts: unknown[] = []) =>
+    ({ id: 'p-ana', notAPerson, customers: [{ organizationId: 'org-1' }], linkedAccounts, devices: [] }) as never;
 
   beforeEach(() => {
     answers.current.profileAccountsTabConnectionsQuery = {
@@ -137,6 +157,31 @@ describe('Link on a "Not linked" card (FL5)', () => {
     await render(<ProfileAccountsTab profile={accountsProfile(true)} />);
     expect(container.textContent).toContain('Brooks Microsoft 365');
     expect(buttons('Link an account of Brooks Microsoft 365')).toHaveLength(0);
+  });
+
+  it("draws Link and a linked account's Unlink disabled with the reason without Manage on Cloud tenants", async () => {
+    denied.add('CLOUD_TENANTS_MANAGE');
+    const linked = {
+      id: 'l-1',
+      system: 'GOOGLE_WORKSPACE',
+      connection: { id: 'c-2', name: 'Brooks Google Workspace' },
+      externalKey: 'key-1',
+      signInName: 'ana@brooks.example',
+      matchedBy: 'EMAIL',
+      evidence: 'EXACT',
+      linkedAt: '2026-12-01T10:00:00Z',
+      state: 'ACTIVE',
+      linkedBy: null,
+    };
+    await render(<ProfileAccountsTab profile={accountsProfile(false, [linked])} />);
+
+    const [link] = buttons('Link an account of Brooks Microsoft 365');
+    expect(link?.disabled).toBe(true);
+    act(() => link?.click());
+    expect(router.push).not.toHaveBeenCalled();
+    expect(buttons('Unlink')[0]?.disabled).toBe(true);
+    act(() => (link?.parentElement as HTMLElement).focus());
+    expect(document.body.textContent).toContain('Needs CLOUD_TENANTS_MANAGE');
   });
 });
 

@@ -20,11 +20,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
-import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useIncidentGroupsGate } from '@/app/(app)/incidents/hooks/use-incidents-gate';
+import { ViewGate } from '@/app/components/access/view-gate';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { usePermissionLookup, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { drawsNewForm, type FeatureFlagGate } from '@/lib/feature-flags';
 import { getFullImageUrl } from '@/lib/image-url';
@@ -34,6 +35,7 @@ import { runtimeEnv } from '@/lib/runtime-config';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { useCustomerArchive } from '../hooks/use-customer-archive';
 import { customerDetailsQueryKeys, useCustomerDetails } from '../hooks/use-customer-details';
+import { useCustomerDeviceGuardrailsGate } from '../hooks/use-customer-device-guardrails-gate';
 import { customersQueryKeys } from '../hooks/use-customers';
 import { ArchiveCustomerModal } from './archive-customer-modal';
 import {
@@ -44,6 +46,7 @@ import {
   CUSTOMER_INCIDENT_SETTINGS_TAB_ID,
   CUSTOMER_MEMORY_TAB_ID,
   CUSTOMER_USERS_TAB_ID,
+  customerTabView,
   getCustomerTabComponent,
   getCustomerTabs,
 } from './details-tabs/customer-tabs';
@@ -92,10 +95,10 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
   // The customer AI-assistant and guardrails tabs read per-org settings from the
   // openframe-saas-ai-agent service (/chat/graphql), so they're saas-tenant only.
   const isSaasTenant = runtimeEnv.appMode() === 'saas-tenant';
-  // Remote access policy: not saas-gated - MeshCentral runs in
-  // the OSS tenant too. Tri-state gate: the tab is kept while the gate reads (its likely answer; a deep link to it
-  // draws it in a loading scope below); it hides only on 'off'.
-  const deviceGuardrailsGate = useRemoteAccessApprovalGate();
+  // Not saas-gated: the remote access permission is in the OSS tenant too (MeshCentral runs there). Tri-state gate: the
+  // tab is kept while the gate reads (its likely answer; a deep link to it draws it in a loading scope below); it hides
+  // only on 'off'.
+  const deviceGuardrailsGate = useCustomerDeviceGuardrailsGate();
   const showDeviceGuardrails = deviceGuardrailsGate !== 'off';
   // Directory users and groups (Tenant Management Phase 2, SaaS only): on in every SaaS environment, so kept while the
   // gate reads, as the guardrails above.
@@ -118,6 +121,9 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
     [CUSTOMER_MEMORY_TAB_ID]: memoryGate,
     [CUSTOMER_INCIDENT_SETTINGS_TAB_ID]: incidentGroupsGate,
   };
+  // RBAC (CU-17tkuw6b73x): a tab whose View the person does not have is left out; while the answer is read it stays, as
+  // most people keep it, and `ViewGate` below holds its panel.
+  const access = usePermissionLookup();
   const tabs = useMemo(
     () =>
       getCustomerTabs({
@@ -127,10 +133,12 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
         showDeviceGuardrails,
         showMemory,
         showIncidentSettings,
+        access,
       }),
-    [showDirectory, isSaasTenant, showDeviceGuardrails, showMemory, showIncidentSettings],
+    [showDirectory, isSaasTenant, showDeviceGuardrails, showMemory, showIncidentSettings, access],
   );
-  const activeTab = (tabs.some(tab => tab.id === requestedTab) ? requestedTab : 'devices') as CustomerDetailTab;
+  // The first tab there is (Devices, unless it is left out) when the link names none, or one that is not here.
+  const activeTab = (tabs.some(tab => tab.id === requestedTab) ? requestedTab : tabs[0].id) as CustomerDetailTab;
 
   // Register this organization as the Mingo "open view".
   useTrackOpenView(
@@ -138,6 +146,8 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
     { loading: isLoading },
   );
   const { checkCanArchive, archiveOrganization, restoreOrganization } = useCustomerArchive();
+  // RBAC: archiving, restoring and editing the customer need Manage on Customers; drawn disabled with the reason.
+  const manageCustomers = usePermissionRequirement('CUSTOMERS_MANAGE');
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -213,6 +223,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
           icon: <Refresh01RightIcon className="h-5 w-5 text-ods-text-secondary" />,
           onClick: () => setRestoreModalOpen(true),
           disabled: organization.isDefault,
+          requires: manageCustomers,
         }
       : {
           label: 'Archive Customer',
@@ -221,6 +232,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
           onClick: handleArchiveClick,
           disabled: organization.isDefault || isChecking,
           loading: isChecking,
+          requires: manageCustomers,
         };
 
     // Land on the edit tab matching the currently open details tab; tabs
@@ -236,10 +248,11 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
       variant: 'outline',
       icon: <PenEditIcon className="h-5 w-5 text-ods-text-secondary" />,
       onClick: () => router.push(editHref),
+      requires: manageCustomers,
     };
 
     return [archiveAction, editAction];
-  }, [organization, isArchived, isChecking, handleArchiveClick, id, activeTab, router]);
+  }, [organization, isArchived, isChecking, handleArchiveClick, id, activeTab, router, manageCustomers]);
 
   // While the customer loads the page draws itself in a loading scope (`LoadingWhen` below): the header its own
   // skeleton, the tab strip for real (static labels), and the open tab its own loading state. A tab that needs only
@@ -292,13 +305,15 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
               // The layout of the tables in the tabs (Tickets, Users, Groups). No `fill`: a tab is one section of the
               // customer's page, so the page scrolls, not the table.
               <TableLayoutScope>
-                <LoadingWhen loading={tabGates[tab] === 'loading'}>
-                  <TabContent
-                    activeTab={tab}
-                    TabComponent={getCustomerTabComponent(tab)}
-                    componentProps={{ organizationId: id, organization }}
-                  />
-                </LoadingWhen>
+                <ViewGate permission={customerTabView(tab)}>
+                  <LoadingWhen loading={tabGates[tab] === 'loading'}>
+                    <TabContent
+                      activeTab={tab}
+                      TabComponent={getCustomerTabComponent(tab)}
+                      componentProps={{ organizationId: id, organization }}
+                    />
+                  </LoadingWhen>
+                </ViewGate>
               </TableLayoutScope>
             )}
           </TabNavigation>

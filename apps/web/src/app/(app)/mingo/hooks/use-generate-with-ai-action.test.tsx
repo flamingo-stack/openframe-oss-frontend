@@ -4,7 +4,7 @@
  */
 
 import { AgentMark } from '@flamingo-stack/openframe-frontend-core/components';
-import type { SplitButtonIconAction } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { ActionRequirement, SplitButtonIconAction } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act, isValidElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,8 +14,8 @@ import { useGenerateWithAiAction } from './use-generate-with-ai-action';
 
 const latest: { action: SplitButtonIconAction | null } = { action: null };
 /** The segment as a create button wires it: its click and its disabled state on a button. */
-function Probe() {
-  const action = useGenerateWithAiAction(DIALOG_INTENT.CREATE_KB_ARTICLE);
+function Probe({ requires }: { requires?: ActionRequirement }) {
+  const action = useGenerateWithAiAction(DIALOG_INTENT.CREATE_KB_ARTICLE, requires);
   useEffect(() => {
     latest.action = action;
   });
@@ -28,7 +28,7 @@ function Probe() {
 
 let container: HTMLDivElement;
 let root: Root;
-const render = () => act(() => root.render(<Probe />));
+const render = (requires?: ActionRequirement) => act(() => root.render(<Probe requires={requires} />));
 const action = () => {
   if (!latest.action) throw new Error('the hook did not run');
   return latest.action;
@@ -66,5 +66,13 @@ describe('useGenerateWithAiAction', () => {
     expect(action().disabled).toBe(false);
     act(() => container.querySelector('button')?.click());
     expect(startIntentChat).toHaveBeenCalledWith(DIALOG_INTENT.CREATE_KB_ARTICLE);
+  });
+
+  it("is inert when the create button's requirement is unmet, so Mingo creates nothing for a read-only role", () => {
+    useMingoLauncherStore.setState({ dockMounted: true });
+    render({ met: false, reason: 'Needs Manage on Knowledge base' });
+    expect(action().disabled).toBe(true);
+    render({ met: true, reason: 'Needs Manage on Knowledge base' });
+    expect(action().disabled).toBe(false);
   });
 });

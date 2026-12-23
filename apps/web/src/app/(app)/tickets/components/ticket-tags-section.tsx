@@ -1,7 +1,13 @@
 'use client';
 
-import { Tag, TagSelectDropdown, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  Tag,
+  TagSelectDropdown,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { useCreateTagMutation } from '@/app/components/shared/tags';
 import { useSetTicketTags } from '../hooks/use-ticket-detail-mutations';
 import { useTicketTagDelete } from '../hooks/use-ticket-tag-delete';
@@ -11,12 +17,18 @@ import type { Dialog } from '../types/dialog.types';
 interface TicketTagsSectionProps {
   ticketId: string;
   tags: NonNullable<Dialog['tags']>;
+  /**
+   * Manage on Tickets (RBAC): unmet, the tags stay readable, and removing one, the picker (pick, create, delete a tag)
+   * are drawn disabled, with the reason on the picker.
+   */
+  requires: ActionRequirement;
 }
 
-export function TicketTagsSection({ ticketId, tags }: TicketTagsSectionProps) {
+export function TicketTagsSection({ ticketId, tags, requires }: TicketTagsSectionProps) {
   // While the ticket is read its tags are not known yet: every write sends the whole list, so a pick
   // made now would replace the ticket's tags with that one.
   const loading = useLoadingScope();
+  const locked = isUnmet(requires);
   const { data: allTags = [], refetch } = useTicketTags();
   const { createTag, isInFlight: isCreating } = useCreateTagMutation();
   const setTags = useSetTicketTags(ticketId);
@@ -29,11 +41,11 @@ export function TicketTagsSection({ ticketId, tags }: TicketTagsSectionProps) {
   });
 
   const handleChange = (ids: string[]) => {
-    if (!loading) setTags.mutate(ids);
+    if (!loading && !locked) setTags.mutate(ids);
   };
   const removeTag = (id: string) => setTags.mutate(selectedIds.filter(cid => cid !== id));
   const handleCreate = (name: string) => {
-    if (loading) return;
+    if (loading || locked) return;
     createTag({ key: name, entityType: 'TICKET' }, realId => {
       refetch().then(() => {
         if (realId) setTags.mutate([...selectedIds, realId]);
@@ -52,25 +64,27 @@ export function TicketTagsSection({ ticketId, tags }: TicketTagsSectionProps) {
               label={t.key}
               variant="outline"
               onClose={() => removeTag(t.id)}
-              disabled={setTags.isPending}
+              disabled={setTags.isPending || locked}
               className="min-w-0 max-w-full"
               labelClassName="min-w-0"
             />
           ))}
         </div>
       )}
-      <TagSelectDropdown
-        options={options}
-        selectedIds={selectedIds}
-        onChange={handleChange}
-        onCreate={handleCreate}
-        maxCreateLength={25}
-        onDelete={requestDelete}
-        isCreating={isCreating}
-        isDeleting={isDeleting}
-        disabled={loading}
-        searchPlaceholder="Search or create tags..."
-      />
+      <RequirementTooltip requires={requires} className="flex w-full">
+        <TagSelectDropdown
+          options={options}
+          selectedIds={selectedIds}
+          onChange={handleChange}
+          onCreate={handleCreate}
+          maxCreateLength={25}
+          onDelete={requestDelete}
+          isCreating={isCreating}
+          isDeleting={isDeleting}
+          disabled={loading || locked}
+          searchPlaceholder="Search or create tags..."
+        />
+      </RequirementTooltip>
       {dialog}
     </section>
   );

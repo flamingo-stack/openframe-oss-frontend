@@ -1,6 +1,7 @@
 /**
  * This is a person on the Users list: a button on each Left out row only, before the row's open column, that sends the
- * row's directory account and keeps the click off the row.
+ * row's directory account and keeps the click off the row. Without Manage on Cloud tenants (RBAC) it is drawn disabled
+ * with the reason.
  */
 
 import { act, type ReactElement } from 'react';
@@ -55,6 +56,23 @@ describe('buildColumns', () => {
 
     act(() => button.click());
     expect(onMark).toHaveBeenCalledWith(ROW);
+  });
+
+  it('is disabled with the reason, and sends nothing, when the role lacks Manage on Cloud tenants', () => {
+    const onMark = vi.fn();
+    const requires = { met: false, reason: 'Needs Manage on Cloud tenants' };
+    const button = renderCell({ markingIds: new Set(), onMark, requires });
+    expect(button.disabled).toBe(true);
+    act(() => button.click());
+    expect(onMark).not.toHaveBeenCalled();
+    act(() => (button.parentElement as HTMLElement).focus());
+    expect(document.body.textContent).toContain('Needs Manage on Cloud tenants');
+  });
+
+  it('is drawn as before when the requirement is met', () => {
+    const button = renderCell({ markingIds: new Set(), onMark: () => {}, requires: { met: true, reason: 'unused' } });
+    expect(button.disabled).toBe(false);
+    expect(button.parentElement?.getAttribute('tabindex')).toBeNull();
   });
 
   it("waits while the row's decision is on its way, and only that row", () => {

@@ -8,6 +8,7 @@ import {
   Refresh01LeftIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   LoadingScope,
   NotFoundError,
   type PageActionButton,
@@ -19,6 +20,7 @@ import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type { mailboxDetailView_forwarding$key } from '@/__generated__/mailboxDetailView_forwarding.graphql';
 import type { mailboxDetailViewQuery as MailboxDetailViewQueryType } from '@/__generated__/mailboxDetailViewQuery.graphql';
 import { noop, useRetryKey } from '@/app/components/shared';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { ForwardingTestState, MailboxAction, MailboxReceivingState } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { ForwardingTestFailure } from '../forwarding/forwarding-test-failure';
@@ -75,11 +77,16 @@ function runningButton(label: string, icon: ReactNode, action: RunningAction): P
   };
 }
 
-function actionsFor(
+/**
+ * The mailbox's actions. Each changes the mailbox (`disconnectMailbox`, `updateMailbox`, `runForwardingTest`,
+ * `startSendAsSignIn`), and mailboxes belong to Tickets: `requires` is its Manage (RBAC), on all of them.
+ */
+export function mailboxDetailActions(
   id: string,
   onDisconnect: () => void,
   checkForwarding?: RunningAction,
   signIn?: RunningAction,
+  requires?: ActionRequirement,
 ): PageActionButton[] {
   const actions: PageActionButton[] = [
     {
@@ -101,7 +108,7 @@ function actionsFor(
     );
   }
   if (signIn) actions.push(runningButton('Sign In', <Login01Icon className={ACTION_ICON_CLASS} />, signIn));
-  return actions;
+  return actions.map(action => ({ ...action, requires }));
 }
 
 /**
@@ -126,7 +133,7 @@ function MailboxDetailReader({ id }: { id: string }) {
 /** The page before the record answers: the title as a bar, the actions inert, every card in its loading form. */
 function MailboxDetailLoading({ id }: { id: string }) {
   return (
-    <MailboxPageFrame title={MAILBOX_DETAIL_TITLE} loading actions={actionsFor(id, noop)}>
+    <MailboxPageFrame title={MAILBOX_DETAIL_TITLE} loading actions={mailboxDetailActions(id, noop)}>
       <LoadingScope className="flex flex-col gap-[var(--spacing-system-l)]">
         <MailboxSummaryCard mailbox={null} />
         <MailboxStats mailbox={null} />
@@ -141,6 +148,7 @@ function MailboxDetailQuery({ id }: { id: string }) {
   const retryKey = useRetryKey();
   const [disconnectOpen, setDisconnectOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const manage = usePermissionRequirement('TICKETS_MANAGE');
   const { mailbox } = useLazyLoadQuery<MailboxDetailViewQueryType>(
     mailboxDetailViewQuery,
     { id },
@@ -186,7 +194,7 @@ function MailboxDetailQuery({ id }: { id: string }) {
   return (
     <MailboxPageFrame
       title={mailbox.supportAddress}
-      actions={actionsFor(mailbox.id, () => setDisconnectOpen(true), checkForwarding, signIn)}
+      actions={mailboxDetailActions(mailbox.id, () => setDisconnectOpen(true), checkForwarding, signIn, manage)}
     >
       <MailboxSummaryCard mailbox={mailbox} />
       {failedTest && <ForwardingTestFailure test={failedTest} where="mailbox" />}

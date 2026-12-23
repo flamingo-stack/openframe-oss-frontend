@@ -9,6 +9,7 @@ import {
   TrashIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   ActionsMenuDropdown,
   Button,
   SquareAvatar,
@@ -18,6 +19,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type KeyboardEvent, type ReactNode, useState } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { formatDateTime } from '@/lib/format-date';
 import { ConfirmDialog } from './confirm-dialog';
 
@@ -40,6 +42,11 @@ interface NotesSectionProps {
   onDeleteNote: (id: string) => void;
   /** The notes have not been read yet (a client read); inside a loading scope the section switches itself. */
   loading?: boolean;
+  /**
+   * What adding, editing and deleting a note needs: the host's area Manage (`usePermissionRequirement`, RBAC). Unmet,
+   * "Add Note" and the note menu's rows are drawn disabled with the reason; the notes stay readable.
+   */
+  requires?: ActionRequirement;
 }
 
 interface NoteEditorProps {
@@ -104,9 +111,10 @@ interface NoteCardProps {
   note: NoteItem;
   onEdit: (id: string, text: string) => void;
   onDelete: (id: string) => void;
+  requires?: ActionRequirement;
 }
 
-function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
+function NoteCard({ note, onEdit, onDelete, requires }: NoteCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -160,6 +168,7 @@ function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
               }
               groups={[
                 {
+                  requires,
                   items: [
                     {
                       id: 'edit',
@@ -197,18 +206,28 @@ function NotesSectionFrame({ children }: { children: ReactNode }) {
   );
 }
 
-function AddNoteButton({ disabled, onClick }: { disabled?: boolean; onClick?: () => void }) {
+function AddNoteButton({
+  disabled,
+  onClick,
+  requires,
+}: {
+  disabled?: boolean;
+  onClick?: () => void;
+  requires?: ActionRequirement;
+}) {
   return (
-    <Button
-      variant="outline"
-      size="small"
-      className="w-fit"
-      leftIcon={<PlusCircleIcon />}
-      onClick={onClick}
-      disabled={disabled}
-    >
-      Add Note
-    </Button>
+    <RequirementTooltip requires={requires} className="w-fit">
+      <Button
+        variant="outline"
+        size="small"
+        className="w-fit"
+        leftIcon={<PlusCircleIcon />}
+        onClick={onClick}
+        disabled={disabled || isUnmet(requires)}
+      >
+        Add Note
+      </Button>
+    </RequirementTooltip>
   );
 }
 
@@ -219,6 +238,7 @@ export function NotesSection({
   onEditNote,
   onDeleteNote,
   loading: loadingProp,
+  requires,
 }: NotesSectionProps) {
   const loading = useLoadingScope() || !!loadingProp;
   const [isAdding, setIsAdding] = useState(false);
@@ -243,7 +263,7 @@ export function NotesSection({
   return (
     <NotesSectionFrame>
       {notes.map(note => (
-        <NoteCard key={note.id} note={note} onEdit={onEditNote} onDelete={setNoteToDelete} />
+        <NoteCard key={note.id} note={note} onEdit={onEditNote} onDelete={setNoteToDelete} requires={requires} />
       ))}
       {isAdding ? (
         <NoteEditor
@@ -255,7 +275,7 @@ export function NotesSection({
           onCancel={() => setIsAdding(false)}
         />
       ) : (
-        <AddNoteButton onClick={() => setIsAdding(true)} />
+        <AddNoteButton onClick={() => setIsAdding(true)} requires={requires} />
       )}
       <ConfirmDialog
         open={noteToDelete !== null}

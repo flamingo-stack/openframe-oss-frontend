@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { employeeDetailsHeader_user$key } from '@/__generated__/employeeDetailsHeader_user.graphql';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { UserRole } from '@/generated/schema-enums';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
@@ -44,6 +45,8 @@ export function EmployeeDetailsHeader({ user }: { user: employeeDetailsHeader_us
   // The header's breadcrumbs: Settings / <the Employees page's title> / <the user>.
   useColumnParents([{ label: EMPLOYEES_TITLE, href: routes.settings.employees }]);
   const [dialog, setDialog] = useState<HeaderDialog | null>(null);
+  // Deleting another user needs Users and roles Manage (RBAC); your own profile and account are yours to change.
+  const manage = usePermissionRequirement('USERS_AND_ROLES_MANAGE');
   const backButton = { label: 'Back', onClick: handleBack };
 
   if (!data) {
@@ -80,6 +83,7 @@ export function EmployeeDetailsHeader({ user }: { user: employeeDetailsHeader_us
           icon: <TrashIcon className="h-5 w-5 text-ods-error" />,
           danger: true,
           disabled: disableDelete,
+          requires: isSelf ? undefined : manage,
           onClick: () => setDialog(isSelf ? 'delete-account' : 'delete'),
         },
       ],

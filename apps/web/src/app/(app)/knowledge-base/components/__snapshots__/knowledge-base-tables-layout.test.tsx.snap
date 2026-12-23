@@ -913,7 +913,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -1100,7 +1100,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -1287,7 +1287,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -1474,7 +1474,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -1661,7 +1661,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -1848,7 +1848,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -2035,7 +2035,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -2222,7 +2222,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -2409,7 +2409,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -2596,7 +2596,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -2783,7 +2783,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -2970,7 +2970,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -3157,7 +3157,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -3344,7 +3344,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -3531,7 +3531,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -3718,7 +3718,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -3905,7 +3905,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -4092,7 +4092,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -4279,7 +4279,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
@@ -4466,7 +4466,7 @@ exports[`knowledge base tables, card rows (the flag off) > a level’s items, lo
                 >
                   <span
                     aria-hidden="true"
-                    class="inline-flex shrink-0"
+                    class="contents"
                     inert=""
                   >
                     <button
