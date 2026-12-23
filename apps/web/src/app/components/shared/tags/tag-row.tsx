@@ -6,8 +6,10 @@ import { Autocomplete, Button, useLoadingScope } from '@flamingo-stack/openframe
 import { useCallback, useMemo } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { tagRow_query$key } from '@/__generated__/tagRow_query.graphql';
-import { noop } from '../no-next-page';
+import { ContentErrorBoundary } from '../content-error-boundary';
+import { NO_ITEMS, noop } from '../no-next-page';
 import { TagValueAutocomplete } from './tag-value-autocomplete';
+import { TagValuesField } from './tag-values-field';
 import type { TagEntry } from './types';
 import { useTagKeySuggestions } from './use-tag-key-suggestions';
 
@@ -80,8 +82,35 @@ interface TagValuesProps extends DisabledTagValuesProps {
   focusRef: (el: HTMLDivElement | null) => void;
 }
 
-/** The key's values, with their own boundary: in its scope the reader draws the field disabled. */
+/**
+ * The key's values, with their own boundaries: in the loading scope the reader draws the field disabled, and with the
+ * suggestions failed it is the same field with none, since a value can be typed without them.
+ */
 function TagValues(props: TagValuesProps) {
+  const { values, onChange, error, label, className, focusRef } = props;
+  return (
+    <ContentErrorBoundary
+      label="TagValues"
+      resetKey={props.tagKey}
+      fallback={() => (
+        <div ref={focusRef}>
+          <TagValuesField
+            options={NO_ITEMS}
+            values={values}
+            onChange={onChange}
+            error={error}
+            label={label}
+            className={className}
+          />
+        </div>
+      )}
+    >
+      <TagValuesBoundary {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+function TagValuesBoundary(props: TagValuesProps) {
   return (
     <LoadingSuspense label="Loading tag values" className="contents">
       <TagValuesReader {...props} />

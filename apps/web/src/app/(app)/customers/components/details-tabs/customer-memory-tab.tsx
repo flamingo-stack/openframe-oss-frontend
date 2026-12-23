@@ -33,14 +33,13 @@ export function CustomerMemoryTab({ organizationId, organizationName }: Customer
           <CustomerTabHeader
             title="Memory"
             rightActions={
-              addRule ? (
-                <ResponsiveActionButton
-                  label="Add Rule"
-                  icon={<PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />}
-                  onClick={addRule}
-                  requires={manage}
-                />
-              ) : null
+              <ResponsiveActionButton
+                label="Add Rule"
+                icon={<PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />}
+                onClick={addRule ?? undefined}
+                disabled={!addRule}
+                requires={manage}
+              />
             }
           />
           {content}

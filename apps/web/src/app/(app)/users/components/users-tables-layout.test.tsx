@@ -625,8 +625,8 @@ describe('Users tables, the grid', () => {
     expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('DESKTOP-7QK');
   });
 
-  it('draws Link disabled with the reason without Manage on Devices, and opens nothing', () => {
-    denied.add('DEVICES_MANAGE');
+  it('draws Link disabled with the reason without Manage on Cloud tenants, and opens nothing', () => {
+    denied.add('CLOUD_TENANTS_MANAGE');
     try {
       const container = mountGrid('user devices');
       const link = bodyButtons(container, 'Link DESKTOP-7QK')[0] as HTMLButtonElement;
@@ -634,7 +634,7 @@ describe('Users tables, the grid', () => {
       act(() => link.dispatchEvent(new MouseEvent('click', { bubbles: true })));
       expect(document.body.querySelector('[role="dialog"]')).toBeNull();
       act(() => (link.parentElement as HTMLElement).focus());
-      expect(document.body.textContent).toContain('Needs DEVICES_MANAGE');
+      expect(document.body.textContent).toContain('Needs CLOUD_TENANTS_MANAGE');
     } finally {
       denied.clear();
     }

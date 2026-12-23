@@ -5,6 +5,7 @@ import {
   BookBookmarkIcon,
   BracketCurlyEllipsisVrIcon,
   BracketCurlyIcon,
+  BrainIcon,
   ChartDonutIcon,
   ClipboardListIcon,
   ClockHistoryIcon,
@@ -86,6 +87,8 @@ export interface NavigationFlags {
   softwareManagement: boolean;
   tenantManagement: boolean;
   tenantManagementV2: boolean;
+  /** `ai-mingo-conversation-memory-management`: Mingo → Memory. */
+  mingoMemory: boolean;
   /**
    * RBAC (CU-17tkuw6b73x): the permissions `/api/me` lists, with roles on. Absent with roles off, where every entry
    * shows as before. An entry with a `view` shows only when its permission is here. The same "fewer rows, never more"
@@ -322,6 +325,16 @@ const NAV_MODULES = {
     prefixes: ['/help-center'],
   },
   settings: { label: 'Settings', icon: Settings02Icon, path: routes.settings.root(), prefixes: ['/settings'] },
+  // What Mingo keeps between chats (CU-17tkuw674by). saas-tenant only and behind its flag, like the page; drawn in the
+  // sectioned navigation's Mingo section alone, as the two settings pages below are.
+  'mingo-memory': {
+    label: 'Memory',
+    icon: BrainIcon,
+    path: routes.mingo.memory(),
+    prefixes: ['/mingo/memory'],
+    gates: ['saas-tenant', 'mingoMemory'],
+    view: 'MINGO_VIEW',
+  },
   // Mingo's own settings pages (CU-17tkuw6h6en), the Settings card's AI tabs before: how Mingo and Fae look and answer,
   // and Fae's guardrails. saas-tenant only, like the pages; drawn in the sectioned navigation's Mingo section alone.
   'mingo-customization': {
@@ -619,7 +632,7 @@ export const getGroupedNavigationItems = (
 // --------------------------------------------------------------------------
 
 /**
- * The right navigation of the three-column shell: six sections — Mingo (Customization, Settings),
+ * The right navigation of the three-column shell: six sections — Mingo (Memory, Customization, Settings),
  * Service Desk (Tickets, Worktime), Monitoring (Incidents, Checks,
  * Logs), Assets (Devices, Software), Directory (Customers,
  * Users, Cloud Tenants), Automation (Scripts, Scheduled Scripts, Policies, Queries) — then
@@ -628,8 +641,14 @@ export const getGroupedNavigationItems = (
  */
 const SECTIONED_LAYOUT: { groups: readonly NavGroup[]; secondary: readonly NavModuleId[] } = {
   groups: [
-    // First (design doc #101, CU-17tkuw6h6en): Mingo's and Fae's settings, out from behind a Settings card.
-    { id: 'mingo', label: 'Mingo', icon: MingoIcon, children: ['mingo-customization', 'mingo-settings'] },
+    // First (design doc #101, CU-17tkuw6h6en): what Mingo remembers, then Mingo's and Fae's settings, out from behind a
+    // Settings card.
+    {
+      id: 'mingo',
+      label: 'Mingo',
+      icon: MingoIcon,
+      children: ['mingo-memory', 'mingo-customization', 'mingo-settings'],
+    },
     { id: 'service-desk', label: 'Service Desk', icon: HeadsetIcon, children: ['tickets', 'worktime'] },
     { id: 'monitoring', label: 'Monitoring', icon: ActivityIcon, children: ['incidents', 'checks', 'logs'] },
     { id: 'assets', label: 'Assets', icon: LayersIcon, children: ['devices', 'software'] },
@@ -657,6 +676,7 @@ const ALL_FLAGS_ON: NavigationFlags = {
   softwareManagement: true,
   tenantManagement: true,
   tenantManagementV2: true,
+  mingoMemory: true,
 };
 
 /**

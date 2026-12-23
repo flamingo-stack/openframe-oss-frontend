@@ -15,7 +15,7 @@ import type {
   osPoliciesTable_policy$key,
 } from '@/__generated__/osPoliciesTable_policy.graphql';
 import type { osPoliciesTableQuery as OsPoliciesTableQueryType } from '@/__generated__/osPoliciesTableQuery.graphql';
-import { EmptyState, liveColumnMeta, oneLineEmptyState } from '@/app/components/shared';
+import { EmptyState, liveColumnMeta, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { NO_ITEMS } from '@/app/components/shared/no-next-page';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
@@ -195,10 +195,11 @@ function OsPoliciesReader(props: OsPoliciesProps) {
 function OsPoliciesList({ revision, view, incidentsGrouped }: OsPoliciesProps) {
   const tableGrid = useTableGrid(OS_POLICIES_SETTINGS_KEY);
   const filter = policyFilterInput(view.query.selections.type, view.query.selections.customers);
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<OsPoliciesTableQueryType>(
     osPoliciesTableQuery,
     { filter, sort: view.query.sort },
-    { fetchPolicy: 'store-and-network', fetchKey: revision },
+    { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${revision}` },
   );
   const rows = useFragment<osPoliciesTable_policy$key>(osPoliciesTableFragment, data.osUpdatePolicies);
   const { columnFilters, onColumnFiltersChange } = multiColumnFilter(view.selections, view.setSelections);

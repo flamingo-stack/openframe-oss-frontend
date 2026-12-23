@@ -44,7 +44,7 @@ import {
   userStatusTag,
   userStatusTooltip,
 } from '@/app/(app)/users/utils/user-presentation';
-import { liveColumnMeta, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, liveColumnMeta, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
@@ -448,6 +448,8 @@ function DirectoryUsersReader({ machineId, tableLayout }: { machineId: string | 
  *
  * `tableLayout="grid"` draws the lib's grid table (48px one-line rows, the user column pinned, the open action pinned
  * right, the gear menu), at the tab's natural height. Default `cards`.
+ *
+ * Its boundary comes and goes with the tab, and the page stays when it fails.
  */
 export function DirectoryUsersTab({
   device,
@@ -456,7 +458,14 @@ export function DirectoryUsersTab({
   device: Device | null;
   tableLayout?: TableLayout;
 }) {
-  const machineId = device?.machineId ?? null;
+  return (
+    <ContentErrorBoundary label="DirectoryUsersTab" message="Couldn't load the users.">
+      <DirectoryUsersTabBody machineId={device?.machineId ?? null} tableLayout={tableLayout} />
+    </ContentErrorBoundary>
+  );
+}
+
+function DirectoryUsersTabBody({ machineId, tableLayout }: { machineId: string | null; tableLayout: TableLayout }) {
   return (
     <LoadingSuspense live label="Loading users" gated={!machineId}>
       <DirectoryUsersReader machineId={machineId} tableLayout={tableLayout} />

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type { subscriptionSettingsView_query$key } from '@/__generated__/subscriptionSettingsView_query.graphql';
 import type { subscriptionSettingsViewQuery as SubscriptionSettingsViewQueryType } from '@/__generated__/subscriptionSettingsViewQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { OutstandingInvoicesNotice } from '@/app/components/subscription-lock/outstanding-invoices-notice';
 import { PaywallSubtitle, PaywallTitle } from '@/app/components/subscription-lock/paywall-header';
 import { useSubscriptionLock } from '@/app/components/subscription-lock/subscription-guard';
@@ -77,13 +78,20 @@ export function SubscriptionSettingsView({ loading = false }: { loading?: boolea
           Next's generic failure page and the user is left with no way out at all.
           A refused or failed catalog query degrades to the same screen the
           payment-free builds show: it needs no data, and it still offers a
-          re-check and a sign-out. */}
-      <ErrorBoundary fallback={<WorkspaceInactiveScreen {...PLANS_UNAVAILABLE_COPY} />}>
-        {/* Above the boundary: its exits keep working, and their dialogs stay open, through every wait below. */}
-        <PaywallTitle copy={copy} />
-        {/* One body for every wait: the page's gates (feature flag, role: `loading`) and the catalog query. */}
-        <SubscriptionSettingsContent copy={copy} loading={loading} />
-      </ErrorBoundary>
+          re-check and a sign-out.
+
+          The outer boundary only gives each visit its own key (`useRetryKey`).
+          The plain one inside is what catches: `ContentErrorBoundary` retries on
+          its own when the network comes back, which would close a dialog opened
+          from that screen. */}
+      <ContentErrorBoundary label="Paywall">
+        <ErrorBoundary fallback={<WorkspaceInactiveScreen {...PLANS_UNAVAILABLE_COPY} />}>
+          {/* Above the boundary: its exits keep working, and their dialogs stay open, through every wait below. */}
+          <PaywallTitle copy={copy} />
+          {/* One body for every wait: the page's gates (feature flag, role: `loading`) and the catalog query. */}
+          <SubscriptionSettingsContent copy={copy} loading={loading} />
+        </ErrorBoundary>
+      </ContentErrorBoundary>
     </PageLayout>
   );
 }
@@ -105,11 +113,13 @@ function SubscriptionSettingsReader({ copy }: { copy: PaywallCopy }) {
 }
 
 function SubscriptionSettingsLive({ copy }: { copy: PaywallCopy }) {
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<SubscriptionSettingsViewQueryType>(
     subscriptionSettingsViewQuery,
     {},
     {
       fetchPolicy: 'store-and-network',
+      fetchKey: retryKey,
       // This IS the lock screen's data. Gating it behind the subscription gate
       // would park the paywall on the very state it exists to get the user out of.
       networkCacheConfig: { metadata: { skipSubscriptionGate: true } },

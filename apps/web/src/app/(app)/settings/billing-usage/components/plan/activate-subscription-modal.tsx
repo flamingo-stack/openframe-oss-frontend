@@ -1,12 +1,12 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { ModalV2Content, ModalV2Footer, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type { activateSubscriptionModal_query$key } from '@/__generated__/activateSubscriptionModal_query.graphql';
 import type { activateSubscriptionModalQuery as ActivateSubscriptionModalQueryType } from '@/__generated__/activateSubscriptionModalQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { PaywallDescription } from '@/app/components/subscription-lock/paywall-header';
 import {
@@ -67,16 +67,17 @@ export function ActivateSubscriptionModal({ isOpen, status, onClose }: ActivateS
       {/* A failed catalog stays inside the modal. Unbounded, the throw would
           reach the page's boundary and replace the whole of Billing & Usage
           with an error over a dialog that could simply be closed. */}
-      <ErrorBoundary
-        fallback={
+      <ContentErrorBoundary
+        label="ActivateSubscription"
+        fallback={() => (
           <ModalV2Content className="flex flex-col gap-[var(--spacing-system-xs)]">
             <p className="font-bold text-ods-text-primary text-h3">{PLANS_UNAVAILABLE_COPY.title}</p>
             <p className="text-ods-text-secondary text-h4">{PLANS_UNAVAILABLE_COPY.description}</p>
           </ModalV2Content>
-        }
+        )}
       >
         <ActivateSubscriptionContent copy={copy} />
-      </ErrorBoundary>
+      </ContentErrorBoundary>
     </SimpleModal>
   );
 }
@@ -98,10 +99,11 @@ function ActivateSubscriptionReader({ copy }: { copy: PaywallCopy }) {
 }
 
 function ActivateSubscriptionLive({ copy }: { copy: PaywallCopy }) {
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<ActivateSubscriptionModalQueryType>(
     activateSubscriptionModalQuery,
     {},
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   return <ActivateSubscriptionBody copy={copy} query={data} />;
 }

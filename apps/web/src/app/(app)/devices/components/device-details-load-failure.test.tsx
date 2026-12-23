@@ -33,6 +33,9 @@ vi.mock('@/app/hooks/use-safe-back', () => ({
   },
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('../hooks/use-device-details', () => ({ useDeviceDetails: () => record.current }));
 vi.mock('../hooks/use-directory-gate', () => ({ useDirectoryGate: () => 'off' }));
 vi.mock('../hooks/use-device-actions-menu', () => ({

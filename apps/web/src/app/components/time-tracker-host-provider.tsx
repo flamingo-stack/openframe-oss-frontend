@@ -6,7 +6,7 @@ import {
   TimeTrackerProvider,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useLazyLoadQuery, useMutation, usePaginationFragment } from 'react-relay';
 import type { cancelTimerMutation as CancelTimerMutationType } from '@/__generated__/cancelTimerMutation.graphql';
@@ -22,6 +22,7 @@ import { employeeDetailHref } from '@/app/(app)/settings/employees/routes';
 import { isUnmet } from '@/app/components/access/requirement-tooltip';
 import { type ManualEntryEditTarget, ManualEntryModal } from '@/app/components/manual-entry-modal';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { ContentErrorBoundary, drawNothing, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
 import { useTimeEntryRequirements } from '@/app/components/shared/work-time-table/use-time-entry-requirements';
 import { useTicketCustomerSelection } from '@/app/components/use-ticket-customer-selection';
@@ -73,6 +74,7 @@ export function TimeTrackerHostProvider({ enabled, children }: { enabled: boolea
 function TimeTrackerHost({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const { toast } = useToast();
   const router = useRouter();
+  const pathname = usePathname();
   const currentUserId = useAuthStore(state => state.user?.id);
   // RBAC: logging one's own time needs Time entries Manage (`useTimeEntryRequirements`). The lib's panel has no place
   // for the reason, so without it the panel's writes are drawn disabled: start, pause and resume, finish, manual entry
@@ -80,6 +82,8 @@ function TimeTrackerHost({ enabled, children }: { enabled: boolean; children: Re
   const canLog = !isUnmet(useTimeEntryRequirements().own);
 
   const [timerNode, setTimerNode] = useState<TimeEntryNodeShape | null>(null);
+  // The timer could not be read: whether one runs is unknown, so no tracker is offered (a Start would be a guess).
+  const [timerFailed, setTimerFailed] = useState(false);
   const [recentNodes, setRecentNodes] = useState<TimeEntryNodeShape[]>([]);
   const [notes, setNotes] = useState('');
   const [manualEntryOpen, setManualEntryOpen] = useState(false);
@@ -106,6 +110,12 @@ function TimeTrackerHost({ enabled, children }: { enabled: boolean; children: Re
   const [resumeTimer, isResuming] = useMutation<ResumeTimerMutationType>(resumeTimerMutation);
   const [stopTimer, isSubmitting] = useMutation<StopTimerMutationType>(stopTimerMutation);
   const [cancelTimer, isCancelling] = useMutation<CancelTimerMutationType>(cancelTimerMutation);
+
+  // Stable: the hydrator's effect runs on it. An answer after a failed read brings the tracker back.
+  const onTimer = useCallback((node: TimeEntryNodeShape | null) => {
+    setTimerNode(node);
+    setTimerFailed(false);
+  }, []);
 
   const clock = useMemo(() => mapTimerToTrackerState(timerNode), [timerNode]);
 
@@ -318,15 +328,26 @@ function TimeTrackerHost({ enabled, children }: { enabled: boolean; children: Re
   // nothing. The modals mount their own `useTicketCustomerSelection`, so they are
   // part of "costs anything" and are gated too.
   return (
-    <TimeTrackerProvider enabled={enabled} {...trackerData}>
+    <TimeTrackerProvider enabled={enabled && !timerFailed} {...trackerData}>
       {enabled && (
         <>
-          <HydratorBoundary>
-            <CurrentTimerHydrator onTimer={setTimerNode} />
-          </HydratorBoundary>
-          <HydratorBoundary>
-            <RecentEntriesHydrator onEntries={setRecentNodes} />
-          </HydratorBoundary>
+          {/* One boundary each: the timer failing leaves no tracker to offer, the recent entries failing costs their
+              list. Neither has a place for a Retry, so a failed one is read again on the next page. */}
+          <ContentErrorBoundary
+            label="CurrentTimer"
+            resetKey={pathname}
+            fallback={drawNothing}
+            onError={() => setTimerFailed(true)}
+          >
+            <HydratorBoundary>
+              <CurrentTimerHydrator onTimer={onTimer} />
+            </HydratorBoundary>
+          </ContentErrorBoundary>
+          <ContentErrorBoundary label="RecentTimeEntries" resetKey={pathname} fallback={drawNothing}>
+            <HydratorBoundary>
+              <RecentEntriesHydrator onEntries={setRecentNodes} />
+            </HydratorBoundary>
+          </ContentErrorBoundary>
         </>
       )}
       {children}
@@ -389,10 +410,11 @@ function CancelEntryDescription({
 }
 
 function CurrentTimerHydrator({ onTimer }: { onTimer: (node: TimeEntryNodeShape | null) => void }) {
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<CurrentTimerRelayQueryType>(
     currentTimerRelayQuery,
     {},
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   useEffect(() => {
     onTimer(data.currentTimer ?? null);
@@ -401,10 +423,11 @@ function CurrentTimerHydrator({ onTimer }: { onTimer: (node: TimeEntryNodeShape 
 }
 
 function RecentEntriesHydrator({ onEntries }: { onEntries: (nodes: TimeEntryNodeShape[]) => void }) {
+  const retryKey = useRetryKey();
   const queryData = useLazyLoadQuery<MyTimeEntriesRelayQueryType>(
     myTimeEntriesRelayQuery,
     { first: 3, after: null },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const { data } = usePaginationFragment<MyTimeEntriesPaginationQueryType, MyTimeEntriesFragmentKey>(
     myTimeEntriesRelayFragment,

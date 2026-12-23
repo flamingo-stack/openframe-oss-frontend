@@ -10,7 +10,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { fetchQuery, graphql, useLazyLoadQuery, usePaginationFragment, useRelayEnvironment } from 'react-relay';
 import type { deviceLogsList_query$data, deviceLogsList_query$key } from '@/__generated__/deviceLogsList_query.graphql';
 import type { deviceLogsListPaginationQuery } from '@/__generated__/deviceLogsListPaginationQuery.graphql';
@@ -129,20 +129,33 @@ function deviceLogRow(node: DeviceLogNode, id: string): DeviceLogRow {
  * The list, newest first, as a table; older pages on scroll, the head re-read by the live tail. Remounted per filter
  * (`listKey`). With its own boundary: in its scope the reader draws the table's own loading rows. Its layout (cards or
  * grid) is the `TableLayoutScope` above it.
+ *
+ * Every filter is a visit of its own, read under a key of its own: a filter picked again after another would take the
+ * answer its first visit left behind (docs/agents/relay.md, "A key per visit"). Counted here, above the Suspense, where
+ * the count outlives a list that is still loading. An error boundary per filter would sit under the Suspense, to keep
+ * the old rows on screen, and get another key each time the loading list is tried again.
  */
 export function DeviceLogsList({ listKey, ...props }: DeviceLogsListProps) {
+  const [visit, setVisit] = useState({ listKey, count: 0 });
+  if (visit.listKey !== listKey) setVisit({ listKey, count: visit.count + 1 });
+
   return (
     <LoadingSuspense label="Loading logs">
-      <DeviceLogsListReader key={listKey} {...props} />
+      <DeviceLogsListReader key={listKey} visit={visit.count} {...props} />
     </LoadingSuspense>
   );
+}
+
+interface DeviceLogsVisitProps extends Omit<DeviceLogsListProps, 'listKey'> {
+  /** Which visit of a filter this is: a part of the read's key. */
+  visit: number;
 }
 
 /**
  * In a loading scope (the device has not answered, the table flag or its boundary's fallback) it draws the table with
  * its loading rows, and runs no query.
  */
-function DeviceLogsListReader(props: DeviceLogsListProps) {
+function DeviceLogsListReader(props: DeviceLogsVisitProps) {
   if (useLoadingScope()) {
     return (
       <DeviceLogsTable
@@ -169,7 +182,8 @@ function DeviceLogsListQuery({
   emptyDescription = 'Nothing matched the current range and filters.',
   selectedKey,
   onSelect,
-}: DeviceLogsListProps) {
+  visit,
+}: DeviceLogsVisitProps) {
   const environment = useRelayEnvironment();
   const { toast } = useToast();
   const retryKey = useRetryKey();
@@ -185,7 +199,7 @@ function DeviceLogsListQuery({
   );
   const queryData = useLazyLoadQuery<deviceLogsListQuery>(deviceLogsListQueryNode, variables, {
     fetchPolicy: 'store-and-network',
-    fetchKey: retryKey,
+    fetchKey: `${retryKey}:${visit}`,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     deviceLogsListPaginationQuery,
