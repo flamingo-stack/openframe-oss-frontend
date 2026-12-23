@@ -13,7 +13,6 @@ import {
   useNotifications,
 } from '@flamingo-stack/openframe-frontend-core';
 import type { ChatApprovalOptions } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLocalStorage } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useNatsJsonSubscription, useOptionalNats } from '@flamingo-stack/openframe-frontend-core/nats';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -43,6 +42,7 @@ import type { notificationsDrawerRelay_query$key as NotificationsDrawerFragmentK
 import type { notificationsDrawerRelayPaginationQuery as NotificationsDrawerPaginationQueryType } from '@/__generated__/notificationsDrawerRelayPaginationQuery.graphql';
 import type { notificationsDrawerRelayQuery as NotificationsDrawerRelayQueryType } from '@/__generated__/notificationsDrawerRelayQuery.graphql';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
+import { ContentErrorBoundary, drawNothing, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
 import { NotificationReadStatus, type NotificationSeverity } from '@/generated/schema-enums';
 import { cancelPendingPushMutation } from '@/graphql/notifications/cancel-pending-push-mutation';
@@ -432,11 +432,11 @@ function NotificationsDataInner({
     >
       {enabled && (
         <>
-          <ErrorBoundary fallback={null}>
+          <ContentErrorBoundary label="NotificationsDrawer" fallback={drawNothing}>
             <HydratorBoundary>
               <NotificationsDrawerHydrator onPaginationChange={setPagination} />
             </HydratorBoundary>
-          </ErrorBoundary>
+          </ContentErrorBoundary>
           <NotificationsLiveBridge userId={userId} />
           <EntityViewAutoReader autoMarkRead={autoMarkRead} />
           <NotificationPopups className={POPUP_OFFSET_CLASS} />
@@ -526,11 +526,12 @@ interface NotificationsDrawerHydratorProps {
 
 function NotificationsDrawerHydrator({ onPaginationChange }: NotificationsDrawerHydratorProps) {
   const { setNotifications } = useNotifications();
+  const retryKey = useRetryKey();
 
   const queryData = useLazyLoadQuery<NotificationsDrawerRelayQueryType>(
     notificationsDrawerRelayQuery,
     { first: DRAWER_PAGE_SIZE, after: null },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     NotificationsDrawerPaginationQueryType,

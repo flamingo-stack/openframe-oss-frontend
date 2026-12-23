@@ -85,6 +85,11 @@ function KeepAction({
   );
 }
 
+/**
+ * One of the chat's rules, with Turn On / Turn Off and, on the chat's own rule, Keep. Both write (Turn Off is the
+ * backend's `setMingoChatRuleExcluded`): `manageRequires` is Manage on Mingo (RBAC), and unmet, both are drawn disabled
+ * with the reason.
+ */
 function RuleRow({
   rule,
   excluded,
@@ -92,7 +97,7 @@ function RuleRow({
   onToggle,
   session,
   onKeep,
-  keepRequires,
+  manageRequires,
 }: {
   rule: ChatMemoryRule;
   excluded: boolean;
@@ -101,7 +106,7 @@ function RuleRow({
   /** The rule is this chat's own (a session entry): it can be kept beyond the chat. */
   session?: SessionMemoryEntry;
   onKeep: () => void;
-  keepRequires: ActionRequirement;
+  manageRequires: ActionRequirement;
 }) {
   return (
     <li className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
@@ -110,10 +115,18 @@ function RuleRow({
         <p className="text-ods-text-secondary">{ruleCaption(rule, excluded)}</p>
       </div>
       <div className="flex shrink-0 gap-[var(--spacing-system-xxs)]">
-        {session && <KeepAction entry={session} onKeep={onKeep} requires={keepRequires} />}
-        <Button type="button" variant="outline" size="compact" disabled={disabled} onClick={onToggle}>
-          {excluded ? 'Turn On' : 'Turn Off'}
-        </Button>
+        {session && <KeepAction entry={session} onKeep={onKeep} requires={manageRequires} />}
+        <RequirementTooltip requires={manageRequires}>
+          <Button
+            type="button"
+            variant="outline"
+            size="compact"
+            disabled={disabled || isUnmet(manageRequires)}
+            onClick={onToggle}
+          >
+            {excluded ? 'Turn On' : 'Turn Off'}
+          </Button>
+        </RequirementTooltip>
       </div>
     </li>
   );
@@ -157,7 +170,7 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
   const id = useId();
   const [expanded, setExpanded] = useState(false);
   const [keeping, setKeeping] = useState<SessionMemoryEntry | null>(null);
-  const keepRequires = usePermissionRequirement('MINGO_MANAGE');
+  const manageMingo = usePermissionRequirement('MINGO_MANAGE');
   const queryKey = memoryChatQueryKeys.context(dialogId);
   const contextQuery = useQuery({
     queryKey,
@@ -242,7 +255,7 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
                         onToggle={() => exclusion.mutate({ entryId: rule.entry.id, excluded: !excluded })}
                         session={session}
                         onKeep={() => session && setKeeping(session)}
-                        keepRequires={keepRequires}
+                        manageRequires={manageMingo}
                       />
                     );
                   })}
@@ -252,7 +265,7 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
                         key={entry.id}
                         entry={entry}
                         onKeep={() => setKeeping(entry)}
-                        keepRequires={keepRequires}
+                        keepRequires={manageMingo}
                       />
                     ))}
                 </ul>
