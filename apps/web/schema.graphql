@@ -5125,6 +5125,13 @@ type Mutation {
   ACCOUNT_SUSPENDED cannot be dismissed.
   """
   dismissBillingNotice(type: BillingNoticeType!, eventKey: String!): Boolean!
+
+  """
+  Send the "What's holding you back?" answer from the paywall. Up to 2000 characters; an empty text is refused.
+  Works in every blocked subscription state and never affects the checkout.
+  """
+  sendPaywallFeedback(text: String!): Boolean!
+
   """
   Buy AI tokens for the given amount in USD. The amount must be a whole number of dollars and at
   least the configured minimum; the backend converts it to a quantity at the current tiered price
