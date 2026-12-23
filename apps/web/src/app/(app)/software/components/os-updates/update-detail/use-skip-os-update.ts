@@ -11,6 +11,10 @@ const skipMutation = graphql`
     skipOsUpdate(id: $id) {
       id
       skippedAt
+      skippedByUser {
+        firstName
+        lastName
+      }
     }
   }
 `;
@@ -20,12 +24,16 @@ const unskipMutation = graphql`
     unskipOsUpdate(id: $id) {
       id
       skippedAt
+      skippedByUser {
+        firstName
+        lastName
+      }
     }
   }
 `;
 
 /**
- * Skip This Update / Allow This Update. The answer carries `skippedAt`, which Relay writes into the update's record, so
+ * Skip This Update / Allow This Update. The answer carries who skipped it and when, which Relay writes into the update's record, so
  * the page's notice, menu and Update All follow without a refetch.
  */
 export function useSkipOsUpdate(id: string, name: string) {
