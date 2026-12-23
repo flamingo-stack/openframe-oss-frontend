@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { deviceQueryKeys } from '@/app/(app)/devices/utils/query-keys';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
+import { retryUnlessRefused } from '@/lib/access';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { queryState } from '@/lib/query-state';
@@ -55,7 +56,7 @@ export function useDevicesOverview() {
     // Read again on every return to the dashboard, drawn over the last answer: no skeleton.
     refetchOnMount: 'always',
     gcTime: 5 * 60 * 1000,
-    retry: 2,
+    retry: retryUnlessRefused(2),
     retryDelay: 1000,
   });
 
@@ -91,7 +92,7 @@ export function useTicketsOverview() {
     // Read again on every return to the dashboard, drawn over the last answer: no skeleton.
     refetchOnMount: 'always',
     gcTime: 5 * 60 * 1000,
-    retry: 2,
+    retry: retryUnlessRefused(2),
     retryDelay: 1000,
   });
 

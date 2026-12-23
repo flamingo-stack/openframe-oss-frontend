@@ -3,6 +3,7 @@ import { graphql } from 'react-relay';
 import { fetchQuery } from 'relay-runtime';
 import type { devicePackageManagersQuery as DevicePackageManagersQueryType } from '@/__generated__/devicePackageManagersQuery.graphql';
 import { PackageManagerState, PackageManagerType } from '@/generated/schema-enums';
+import { retryUnlessRefused } from '@/lib/access';
 import { knownValue } from '@/lib/exhaustive-map';
 import type { Instant } from '@/lib/graphql-scalars';
 import { getRelayEnvironment } from '@/lib/relay/environment';
@@ -101,6 +102,6 @@ export function useDevicePackageManagers(machineId: string | null | undefined) {
     queryKey: deviceQueryKeys.packageManagers(machineId ?? ''),
     queryFn: machineId ? () => fetchDevicePackageManagers(machineId) : skipToken,
     staleTime: PACKAGE_MANAGERS_STALE_MS,
-    retry: 1,
+    retry: retryUnlessRefused(1),
   });
 }

@@ -68,10 +68,12 @@ import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS, STORAGE_ORIGIN } from '@/app/
  * the content hub.
  */
 import { useOpenframeContentUrl } from '@/app/(app)/help-center/help-center-content-href';
+import { opensecInAppHref } from '@/app/(app)/help-center/opensec-in-app-href';
 import { OpenPageRecord } from '@/app/(app)/mingo/context/open-page-record';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
+import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
 import { ASSISTANT_AGENT_SLUG } from '@/lib/assistant-agent';
 import { routes } from '@/lib/routes';
@@ -101,11 +103,15 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   // page it swaps the doc in place; otherwise it finds no navigator, returns false
   // and we `router.push` instead.
   const docNav = useDocNavigation();
+  // An answer may write a story's or a CVE's address on opensec.ai as an ordinary link. While this workspace has those
+  // pages (`opensec`), such a link opens the page here. Both callbacks below ask, so the tab and the target agree.
+  const hasOpensec = useFeatureFlag('opensec');
 
   // Host-mode navigation callbacks — mirror MPH's `HubRuntimeProvider` so the
   // `openframe-docs` chips / cards / search results navigate identically here.
   const navigate = useCallback<NonNullable<ChatRuntime['navigation']['navigate']>>(
-    ({ href, path }) => {
+    ({ href: linkHref, path }) => {
+      const href = (hasOpensec && opensecInAppHref(linkHref)) || linkHref;
       const target = stripSameOriginToPath(href);
       // 1. In-page doc-tree swap when the link (`path`, else the address) is a document of a mounted viewer. An address
       //    with a fragment or a query names a place the swap would lose (it opens the document at its top), so it goes
@@ -129,7 +135,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
       // 3. Cross-origin → let the lib open it (new tab).
       return false;
     },
-    [router, docNav],
+    [router, docNav, hasOpensec],
   );
 
   // New-tab decision is purely ORIGIN-based, and deliberately drops the incoming
@@ -144,8 +150,10 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   // origin. Passing `targetPlatform: null` forces the lib onto its origin-compare
   // fallback, which is exactly right once in-app=relative / hub=absolute holds.
   const decideNewTab = useCallback<NonNullable<ChatRuntime['navigation']['decideNewTab']>>(
-    ({ href }) => libDecideNewTab({ href, targetPlatform: null, currentSource: CHAT_SOURCE }),
-    [],
+    ({ href }) =>
+      !(hasOpensec && opensecInAppHref(href)) &&
+      libDecideNewTab({ href, targetPlatform: null, currentSource: CHAT_SOURCE }),
+    [hasOpensec],
   );
 
   // How a link the rule above sent to a "new tab" actually opens. The lib's
@@ -155,8 +163,8 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   // `location.assign` is handed to the system browser, so external content still
   // leaves the app rather than replacing it.
   //
-  // Only ever fed CROSS-ORIGIN hrefs: `decideNewTab` above is origin-based, so
-  // everything on our origin already resolves to `navigate` (a `router.push`).
+  // Only ever fed CROSS-ORIGIN hrefs: `decideNewTab` above is origin-based (an
+  // OpenSec page we have counts as ours), so everything on our origin already resolves to `navigate` (a `router.push`).
   // Synchronous, as the runtime requires — a deferred `window.open` is a blocked
   // popup on Safari.
   const sameWindow = useSameWindowLinks();
@@ -280,8 +288,8 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
       source: CHAT_SOURCE,
     };
     // `navigate` / `decideNewTab` / `openExternal` / `sameWindow` / `composeContentUrl` are the only reactive deps.
-    // The first two are stable `useCallback`s; the next two change only on a
-    // resize across the md breakpoint and the last once, when the flags answer, so the runtime object is rebuilt
+    // The first two and the last change once, when the flags answer; the middle two only on a
+    // resize across the md breakpoint, so the runtime object is rebuilt
     // about as often as never.
   }, [navigate, decideNewTab, openExternal, sameWindow, composeContentUrl]);
 

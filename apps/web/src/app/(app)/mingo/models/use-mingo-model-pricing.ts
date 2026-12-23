@@ -3,6 +3,7 @@
 import { graphql } from 'react-relay';
 import type { useMingoModelPricingQuery as UseMingoModelPricingQueryType } from '@/__generated__/useMingoModelPricingQuery.graphql';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import type { AIProvider } from '@/generated/schema-enums';
 import { isBillingHidden } from '@/lib/billing-visibility';
 
@@ -20,9 +21,13 @@ const useMingoModelPricingQuery = graphql`
 /** The standard public price for one million OpenFrame tokens. @see https://www.flamingo.run/pricing */
 const USD_PER_MILLION_OPENFRAME_TOKENS = 10;
 
-/** Reads current billing rates without blocking the model picker. Nothing in the mobile shell, which shows no prices. */
+/**
+ * Reads current billing rates without blocking the model picker. Nothing in the mobile shell, which shows no prices, nor
+ * for a person without View on Billing (RBAC), whom the backend refuses the rates.
+ */
 export function useMingoModelPricing(enabled: boolean) {
-  const shown = enabled && !isBillingHidden();
+  const billing = usePermissionGate('BILLING_VIEW');
+  const shown = enabled && !isBillingHidden() && billing === 'allowed';
   const { data } = useNonSuspendingQuery<UseMingoModelPricingQueryType>(
     useMingoModelPricingQuery,
     { list: true },
