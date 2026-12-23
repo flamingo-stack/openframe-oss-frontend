@@ -18,7 +18,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
             class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start"
           >
             <button
-              aria-controls="radix-_r_39_"
+              aria-controls="radix-_r_27_"
               aria-expanded="false"
               aria-haspopup="dialog"
               class="group flex w-full items-center gap-[var(--spacing-system-xsf)] select-none cursor-pointer"
@@ -163,7 +163,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
       class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
     >
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -362,7 +362,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -574,7 +574,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -761,7 +761,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -1094,7 +1094,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -1202,7 +1202,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -1460,7 +1460,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -1560,7 +1560,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -1656,7 +1656,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -1917,7 +1917,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         inert=""
       >
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2038,7 +2038,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2159,7 +2159,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2280,7 +2280,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2401,7 +2401,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2522,7 +2522,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2643,7 +2643,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2764,7 +2764,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -2885,7 +2885,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -3006,7 +3006,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -3312,7 +3312,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -3459,7 +3459,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
           </div>
         </div>
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
           data-loading-item="true"
         >
           <div
@@ -3781,7 +3781,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
         class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
       >
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/tickets/dialog?id=t-1"
         >
@@ -3939,7 +3939,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
           </div>
         </a>
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/tickets/dialog?id=t-2"
         >
@@ -4097,7 +4097,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
             class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start"
           >
             <button
-              aria-controls="radix-_r_5s_"
+              aria-controls="radix-_r_3v_"
               aria-expanded="false"
               aria-haspopup="dialog"
               class="group flex w-full items-center gap-[var(--spacing-system-xsf)] select-none cursor-pointer"
@@ -4217,7 +4217,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
       class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
     >
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -4421,7 +4421,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -4637,7 +4637,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
@@ -4795,7 +4795,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
         </div>
       </div>
       <div
-        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block"
+        class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block"
         data-loading-item="true"
       >
         <div
