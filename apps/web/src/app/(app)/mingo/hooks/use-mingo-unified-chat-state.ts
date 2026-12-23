@@ -47,6 +47,7 @@ import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { windowsMdmProfilesEnabled } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
+import { useApprovalFailureToast } from '@/app/components/approvals/use-approval-failure-toast';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
 import { useAiModelStatus } from '@/app/hooks/use-ai-model';
@@ -454,6 +455,7 @@ function useCopyDialogLink(): (dialog: DialogItem) => void {
 /** `onScreen`: the open chat's thread is in front of the user (the provider counts the surfaces that show it). */
 export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): MingoUnifiedChat {
   const { toast } = useToast();
+  const approvalFailureToast = useApprovalFailureToast();
   const { aiModel } = useAiModelStatus();
   const currentUserId = useAuthStore(s => s.user?.id);
   const expecting = useMingoDialogRowsStore(s => awaitsOwnReply(s.rows, currentUserId));
@@ -493,13 +495,16 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
     // A message the server refused before storing it (a check of its files) leaves no row: the composer gets the draft
     // and its files back, and says why under the tray (`useMingoAttachments`).
     sendRefused: isOpenFrameSendRefusal,
-    // An approval the server refused (no AI budget left, already answered elsewhere): the card goes back to pending, and
-    // the user is told why instead of facing the same buttons again.
+    // An approval the server refused (no AI budget left, already answered elsewhere, the person's role): the card goes
+    // back to pending, and the user is told why instead of facing the same buttons again.
     onActionError: (action, error) =>
       toast({
-        title: action.startsWith('approve') ? 'Approval Failed' : 'Rejection Failed',
-        description: error instanceof Error ? error.message : 'Unable to resolve request',
-        variant: 'destructive',
+        ...approvalFailureToast({
+          approve: action === 'approve',
+          error,
+          title: action.startsWith('approve') ? 'Approval Failed' : 'Rejection Failed',
+          fallback: 'Unable to resolve request',
+        }),
         duration: 5000,
       }),
   });
