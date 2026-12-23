@@ -1,8 +1,8 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { ModalV2Content, ModalV2Footer, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useState } from 'react';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type { activateSubscriptionModal_query$key } from '@/__generated__/activateSubscriptionModal_query.graphql';
 import type { activateSubscriptionModalQuery as ActivateSubscriptionModalQueryType } from '@/__generated__/activateSubscriptionModalQuery.graphql';
@@ -14,12 +14,11 @@ import {
   type PaywallCopy,
   PLANS_UNAVAILABLE_COPY,
 } from '@/app/components/subscription-lock/subscription-lock-copy';
-import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import type { SubscriptionStatus } from '@/generated/schema-enums';
-import { BillingCountryFooterField } from './billing-country-footer-field';
-import { PlanCheckoutCards } from './plan-checkout-cards';
-import { PlanTotalSummary } from './plan-total-summary';
-import { SubscriptionSubmitButton } from './subscription-submit-button';
+import { usePaywallOpened } from './paywall-analytics';
+import type { PaywallView } from './paywall-pay-block';
+import { PaywallPayButton } from './paywall-pay-button';
+import { PlanCheckoutBody } from './plan-checkout-body';
 import { usePlanCheckout } from './use-plan-checkout';
 
 const activateSubscriptionModalQuery = graphql`
@@ -28,11 +27,10 @@ const activateSubscriptionModalQuery = graphql`
   }
 `;
 
-/** The same data as the lock screen's paywall: the form's fragment and the cards'. */
+/** The same data as the lock screen's paywall. */
 const activateSubscriptionBodyFragment = graphql`
   fragment activateSubscriptionModal_query on Query {
     ...usePlanCheckout_query
-    ...planCheckoutCards_query
   }
 `;
 
@@ -47,8 +45,8 @@ interface ActivateSubscriptionModalProps {
  * Starting the subscription before the trial runs out — the paywall, in a modal.
  *
  * The same form as the lock screen (`SubscriptionSettingsView`): the device
- * plan, the first AI top-up, and one "Proceed to Payment" that opens Stripe
- * Checkout with the whole plan. Nothing here is a different purchase; it is the
+ * plan, the AI credit, and one button that opens Stripe Checkout with the whole
+ * plan. Nothing here is a different purchase; it is the
  * same one, made early. Over its own query, run only once the modal opens — the
  * billing page has no reason to hold the catalog's prices until then.
  *
@@ -76,106 +74,67 @@ export function ActivateSubscriptionModal({ isOpen, status, onClose }: ActivateS
           </ModalV2Content>
         )}
       >
-        <ActivateSubscriptionContent copy={copy} />
+        <ActivateSubscriptionContent copy={copy} status={status} />
       </ContentErrorBoundary>
     </SimpleModal>
   );
 }
 
+interface PaywallHeadProps {
+  copy: PaywallCopy;
+  status: SubscriptionStatus;
+}
+
 /** The modal's body over the catalog, with its own boundary: in its scope the reader draws its own loading form, its
  * scrolling content and its footer the modal's own children as once read (`contents`). */
-function ActivateSubscriptionContent({ copy }: { copy: PaywallCopy }) {
+function ActivateSubscriptionContent({ copy, status }: PaywallHeadProps) {
   return (
     <LoadingSuspense label="Loading plans" className="contents">
-      <ActivateSubscriptionReader copy={copy} />
+      <ActivateSubscriptionReader copy={copy} status={status} />
     </LoadingSuspense>
   );
 }
 
-function ActivateSubscriptionReader({ copy }: { copy: PaywallCopy }) {
+function ActivateSubscriptionReader({ copy, status }: PaywallHeadProps) {
   // In a loading scope (its boundary's fallback) it draws the body with no catalog and runs no read.
-  if (useLoadingScope()) return <ActivateSubscriptionBody copy={copy} query={null} />;
-  return <ActivateSubscriptionLive copy={copy} />;
+  if (useLoadingScope()) return <ActivateSubscriptionBody copy={copy} status={status} query={null} />;
+  return <ActivateSubscriptionLive copy={copy} status={status} />;
 }
 
-function ActivateSubscriptionLive({ copy }: { copy: PaywallCopy }) {
+function ActivateSubscriptionLive({ copy, status }: PaywallHeadProps) {
   const retryKey = useRetryKey();
   const data = useLazyLoadQuery<ActivateSubscriptionModalQueryType>(
     activateSubscriptionModalQuery,
     {},
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
-  return <ActivateSubscriptionBody copy={copy} query={data} />;
+  return <ActivateSubscriptionBody copy={copy} status={status} query={data} />;
 }
 
-interface ActivateSubscriptionBodyProps {
-  copy: PaywallCopy;
+interface ActivateSubscriptionBodyProps extends PaywallHeadProps {
   /** `null` while the catalog is on its way — every slot below handles that itself. */
   query: activateSubscriptionModal_query$key | null;
 }
 
-/**
- * Content and footer both, so the footer's total and button read the same
- * form state the cards write — `SimpleModal`'s own footer slot sits outside
- * this boundary and could not.
- */
-function ActivateSubscriptionBody({ copy, query }: ActivateSubscriptionBodyProps) {
+/** Content and footer both, so the footer's button sends the form the content fills in. */
+function ActivateSubscriptionBody({ copy, status, query }: ActivateSubscriptionBodyProps) {
   const data = useFragment(activateSubscriptionBodyFragment, query) ?? null;
   const form = usePlanCheckout(data);
-  // The field joins the footer only once the flag says so; until then the button waits disabled.
-  const countryStep = useFeatureFlagGate('billing-country-step');
+  const [view, setView] = useState<PaywallView>('pay');
+  const source = { surface: 'modal', subscription_status: status } as const;
+  usePaywallOpened(source, !form.loading);
 
   return (
     <>
       <ModalV2Content className="flex flex-col gap-[var(--spacing-system-l)]">
-        <PaywallDescription copy={copy} deviceCount={form.deviceCount} loading={form.loading} />
-        <PlanCheckoutCards query={data} form={form} />
+        <PaywallDescription copy={copy} deviceCount={form.fleetSize} loading={form.loading} />
+        <PlanCheckoutBody form={form} source={source} note={copy.checkoutNote} view={view} onViewChange={setView} />
       </ModalV2Content>
-      <ModalV2Footer className="flex-col items-stretch gap-[var(--spacing-system-sf)]">
-        {/* In the footer, not at the end of the content: the content scrolls and the footer does not, so the
-            consequence of the click is on screen whenever the button is. A trial ends the moment it is paid for. */}
-        {copy.checkoutNote && (
-          <div role="note" className="flex items-center gap-[var(--spacing-system-xsf)]">
-            <AlertTriangleIcon className="size-6 shrink-0 text-ods-warning" />
-            <p className="text-ods-text-secondary text-h4">{copy.checkoutNote}</p>
-          </div>
-        )}
-        <div className="flex flex-col items-stretch gap-[var(--spacing-system-mf)] sm:flex-row sm:items-center">
-          <PlanTotalSummary
-            mode={form.deviceUpdates?.mode ?? null}
-            total={form.selectionTotal}
-            topUpUsd={form.tokenAmountUsd}
-            showAiNote={form.showAiCard}
-            firstBillingDate={form.paygFirstBillingDate}
-            loading={form.loading}
-            className="flex-1"
-          />
-          {/* In the footer beside the button it unlocks, not in the scrolling content: a disabled button with its
-              reason scrolled out of view would read as broken. */}
-          {countryStep === 'on' && (
-            <BillingCountryFooterField
-              value={form.billingCountry}
-              onChange={form.setBillingCountry}
-              prompt={form.billingCountryPrompt}
-              disabled={form.loading}
-            />
-          )}
-          <SubscriptionSubmitButton
-            needsCheckout
-            packageUpdates={form.packageUpdates}
-            checkoutProducts={form.checkoutProducts}
-            hasInvalidCustom={form.hasInvalidCustom}
-            checkout={{
-              tokenAmountUsd: form.tokenAmountUsd,
-              autoTopUpEnabled: form.autoTopUp,
-              validateTopUp: form.topUp.validate,
-              billingCountry: form.billingCountry,
-              onCountryMissing: form.promptBillingCountry,
-            }}
-            className="shrink-0"
-          />
-        </div>
-      </ModalV2Footer>
+      {view !== 'question' && (
+        <ModalV2Footer className="md:hidden">
+          <PaywallPayButton form={form} source={source} className="w-full" />
+        </ModalV2Footer>
+      )}
     </>
   );
 }

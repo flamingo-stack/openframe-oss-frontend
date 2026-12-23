@@ -46,6 +46,11 @@ const format = (input: DateInput | null | undefined, fmt: Intl.DateTimeFormat): 
 
 export const formatDate = (input: DateInput | null | undefined): string => format(input, dateFmt);
 
+const monthDayFmt = new Intl.DateTimeFormat(viewerLocale(), { month: 'long', day: 'numeric' });
+
+/** A day in the coming year, read in a sentence: "January 22". */
+export const formatMonthDay = (input: DateInput | null | undefined): string => format(input, monthDayFmt);
+
 const utcDateFmt = new Intl.DateTimeFormat(viewerLocale(), { dateStyle: 'short', timeZone: 'UTC' });
 
 /**

@@ -46,27 +46,76 @@ export interface SignInRequiredClick {
 }
 
 /**
- * Record a tap on the "Sign in required" overlay, so a "Sign in does nothing" report can be
- * checked against what the tap did. Captured on the GTM-loaded `window.posthog` directly rather
- * than through the dataLayer: it needs no GTM trigger, and `sendBeacon` lets it survive the
- * cross-origin navigation the same tap starts.
+ * Capture on the GTM-loaded `window.posthog` directly rather than through the dataLayer: it needs no GTM trigger,
+ * and `sendBeacon` lets the event survive a navigation the same tap starts. False while the SDK has not loaded.
  *
- * Best-effort and silent: a no-op until the SDK has loaded, and in the native shells, whose store
- * privacy labels this event is not part of.
+ * Best-effort and silent, and a no-op in the native shells, whose store privacy labels these events are not part of.
  */
-export function captureSignInRequiredClick(properties: SignInRequiredClick): void {
-  if (typeof window === 'undefined' || isAppShell()) return;
+function captureDirect(event: string, properties: object): boolean {
+  if (typeof window === 'undefined' || isAppShell()) return false;
   try {
     const posthog = (window as unknown as { posthog?: { capture?: unknown } }).posthog;
-    if (typeof posthog?.capture !== 'function') return;
-    (posthog.capture as (event: string, props: object, options: object) => void)(
-      SIGN_IN_REQUIRED_CLICK_EVENT,
-      properties,
-      { transport: 'sendBeacon' },
-    );
+    if (typeof posthog?.capture !== 'function') return false;
+    (posthog.capture as (name: string, props: object, options: object) => void)(event, properties, {
+      transport: 'sendBeacon',
+    });
+    return true;
   } catch {
-    // Analytics is best-effort — never break sign-in.
+    // Analytics is best-effort: it never breaks the page it reports on.
+    return false;
   }
+}
+
+/**
+ * Record a tap on the "Sign in required" overlay, so a "Sign in does nothing" report can be
+ * checked against what the tap did.
+ */
+export function captureSignInRequiredClick(properties: SignInRequiredClick): void {
+  captureDirect(SIGN_IN_REQUIRED_CLICK_EVENT, properties);
+}
+
+/** PostHog events of the paywall, in the order a customer meets them. */
+export const PAYWALL_EVENTS = {
+  OPENED: 'paywall_opened',
+  PAY_CLICKED: 'paywall_pay_clicked',
+  NOT_READY_OPENED: 'paywall_not_ready_opened',
+  FEEDBACK_SENT: 'paywall_feedback_sent',
+} as const;
+
+/** Where the paywall was and what it showed. Never the text of an answer: that goes to HubSpot only. */
+export interface PaywallEventProperties {
+  /** The lock screen, or the Activate Subscription modal on the billing page. */
+  surface: 'lock_screen' | 'modal';
+  subscription_status: string;
+  plan?: 'monthly' | 'annual';
+  /** Due today, in USD. */
+  amount_usd?: number;
+}
+
+export function capturePaywallEvent(
+  event: (typeof PAYWALL_EVENTS)[keyof typeof PAYWALL_EVENTS],
+  properties: PaywallEventProperties,
+): void {
+  captureDirect(event, properties);
+}
+
+/** How long a page that has just opened waits for GTM to load PostHog. */
+const SDK_WAIT_MS = 30_000;
+const SDK_RETRY_MS = 1_000;
+
+/**
+ * Record that the paywall opened. It is often the first page of a visit, drawn before GTM has loaded PostHog, so it
+ * waits for the SDK. Returns the way to stop waiting.
+ */
+export function capturePaywallOpened(properties: PaywallEventProperties): () => void {
+  if (typeof window === 'undefined' || isAppShell()) return () => undefined;
+  if (captureDirect(PAYWALL_EVENTS.OPENED, properties)) return () => undefined;
+  let waited = 0;
+  const timer = setInterval(() => {
+    waited += SDK_RETRY_MS;
+    if (captureDirect(PAYWALL_EVENTS.OPENED, properties) || waited >= SDK_WAIT_MS) clearInterval(timer);
+  }, SDK_RETRY_MS);
+  return () => clearInterval(timer);
 }
 
 /** Signup form rendered / first interaction. */
