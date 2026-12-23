@@ -20,7 +20,7 @@ import { crumbClick, type PushHref } from './crumb-click';
 export interface PageSection {
   label: string;
   href: string;
-  /** The crumb before it on the section's own page: Mingo's, on its settings pages ("Mingo / Settings"). */
+  /** The crumb before it on the section's own page: Mingo's, on the pages of its section ("Mingo / Settings"). */
   group?: { label: string; href: string };
 }
 
@@ -29,19 +29,19 @@ export interface PageSection {
  * history's ⋯ or a notification). Path prefixes, compared as the sidebar's active checks are.
  */
 const PAGES_OUTSIDE_NAV: ReadonlyArray<{ prefix: string; title: string }> = [
-  { prefix: routes.mingo.memory(), title: 'Memory' },
   { prefix: routes.mingo.archive, title: 'Chat Archive' },
   { prefix: routes.approvals, title: 'Needs approval' },
   { prefix: routes.notifications(), title: 'Notifications' },
 ];
 
 /**
- * Mingo's settings pages start their crumbs at Mingo ("Mingo / Customization"), as the navigation's Mingo section holds
+ * The pages of the navigation's Mingo section start their crumbs at Mingo ("Mingo / Memory"), as the section holds
  * them: "Settings" alone would read as the workspace's Settings. Whichever way the page is named (its module or its
  * title), by its path.
  */
 const MINGO_GROUP = { label: 'Mingo', href: routes.mingo.home };
 const PAGES_IN_A_GROUP: ReadonlyArray<{ prefix: string; group: PageSection['group'] }> = [
+  { prefix: routes.mingo.memory(), group: MINGO_GROUP },
   { prefix: routes.mingo.customization(), group: MINGO_GROUP },
   { prefix: routes.mingo.settings(), group: MINGO_GROUP },
 ];
@@ -121,7 +121,7 @@ function levelsOf(section: PageSection | null, page: ColumnCrumbs, push: PushHre
 
 /**
  * The page header's breadcrumbs (CU-17tkuw6dnq7): a section's main page (no Back) its section's name alone, after its
- * group's on Mingo's settings pages ("Mingo / Settings"); a page with a Back, the section (or the one the page names
+ * group's on the pages of Mingo's section ("Mingo / Settings"); a page with a Back, the section (or the one the page names
  * instead, CU-17tkuw6e71m), the levels the page passes
  * (`useColumnParents`), then its own title. Each crumb opens its page through `push` (the router's), as the user left
  * it when this page was opened over it (`crumbClick`); a level with its own click keeps it, after the page's `onLeave`.
