@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AuditActorType } from '@/generated/schema-enums';
-import { auditActorDisplay } from './audit-actor';
+import { AUDIT_ACTOR_TYPE_LABELS, auditActorDisplay } from './audit-actor';
 
 describe('auditActorDisplay', () => {
   it('names the person behind Mingo', () => {
@@ -65,6 +65,30 @@ describe('auditActorDisplay', () => {
       secondary: '· OpenFrame staff',
     });
     expect(auditActorDisplay({ actorType: AuditActorType.SYSTEM, actorName: 'Scheduler' }).primary).toBe('Scheduler');
+  });
+
+  it("names the technician behind a remote session's start, and no other job's person", () => {
+    const start = { actorType: AuditActorType.SYSTEM, actorName: 'remote-access', onBehalfOfName: 'Kai Novak' };
+    expect(auditActorDisplay(start)).toEqual({ primary: 'Kai Novak', secondary: 'via remote access' });
+    expect(auditActorDisplay({ ...start, onBehalfOfName: null })).toEqual({
+      primary: 'remote-access',
+      secondary: null,
+    });
+    // It expired by itself: the technician of the session did nothing.
+    expect(auditActorDisplay({ ...start, actorName: 'recording-retention' })).toEqual({
+      primary: 'recording-retention',
+      secondary: null,
+    });
+  });
+
+  it("names a tool's account by its name in the tool, else its email", () => {
+    const account = { actorType: AuditActorType.TOOL_ACCOUNT, actorEmail: 'admin@example.com' };
+    expect(auditActorDisplay({ ...account, actorName: 'openframe-admin' })).toEqual({
+      primary: 'openframe-admin',
+      secondary: null,
+    });
+    expect(auditActorDisplay(account).primary).toBe('admin@example.com');
+    expect(AUDIT_ACTOR_TYPE_LABELS[AuditActorType.TOOL_ACCOUNT]).toBe('Tool account');
   });
 
   it('falls back to the email for a user, and to nothing when nothing is stored', () => {

@@ -657,18 +657,38 @@ describe('the audit list on a place', () => {
     expect(container.textContent).not.toContain('Customer:');
   });
 
-  it("reads the session's events by target, with no search or Time control, whatever the link says", async () => {
+  it('reads the events about the session and inside it, with no search or Time control, whatever the link says', async () => {
     openAt('?id=rec-1&auditSearch=kai&auditTime=24h&auditTarget=TICKET');
     await render(<AuditLogList place={sessionAuditPlace(SESSION, { keepWhenEmpty: false })} header={header} />);
 
-    expect(filterOf(reads()[0])).toMatchObject({ targetTypes: ['REMOTE_SESSION'], targetIds: [SESSION] });
-    expect(filterOf(reads()[0])).not.toHaveProperty('topLevelOnly');
+    expect(filterOf(reads()[0])).toMatchObject({ remoteSessionIds: [SESSION] });
+    for (const absent of ['targetTypes', 'targetIds', 'topLevelOnly'])
+      expect(filterOf(reads()[0])).not.toHaveProperty(absent);
     expect(Date.parse(String(filterOf(reads()[0])?.occurredFrom))).toBe(ANCHOR - 92 * DAY);
     expect(reads()[0]?.variables).toMatchObject({ search: null });
     expect(container.querySelector('input')).toBeNull();
     for (const id of ['time', 'actor', 'action', 'outcome']) expect(captured.table?.getColumn(id)).toBeTruthy();
     for (const id of ['target', 'customer']) expect(captured.table?.getColumn(id)).toBeUndefined();
     expect(leftOut()).toBe(false);
+  });
+
+  it("opens a funnel of the session's list with one request for its own list, under the session's filter", async () => {
+    await render(<AuditLogList place={sessionAuditPlace(SESSION, { keepWhenEmpty: false })} header={header} />);
+    expect(facetReads()).toHaveLength(0);
+
+    act(() => column('action').columnDef.meta?.filter?.onOpenChange?.(true));
+    await settle();
+
+    expect(facetReads()).toHaveLength(1);
+    expect(facetReads()[0]?.variables).toMatchObject({
+      actions: true,
+      actorTypes: false,
+      targetTypes: false,
+      organizations: false,
+      outcomes: false,
+    });
+    expect(filterOf(facetReads()[0])).toEqual(filterOf(reads()[0]));
+    expect(filterOf(facetReads()[0])).toMatchObject({ remoteSessionIds: [SESSION] });
   });
 
   it('leaves out a session list with no event and no tick, header included', async () => {
