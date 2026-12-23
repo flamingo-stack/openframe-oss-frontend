@@ -1,3 +1,4 @@
+import { pluralize } from '@/lib/pluralize';
 import { ALL_EVENT_TYPES } from './webhook-row';
 
 /** The group of an event type is its name before the dot: `ticket.created` is one of Ticket. */
@@ -35,5 +36,5 @@ export function groupEventTypes(catalogue: readonly EventTypeOption[], chosen: r
 export function eventTypesSummary(eventTypes: readonly string[]): { text: string; groups?: string } {
   if (eventTypes.includes(ALL_EVENT_TYPES)) return { text: 'All events' };
   const groups = [...new Set(eventTypes.map(eventGroupLabel))].join(', ');
-  return { text: eventTypes.length === 1 ? '1 event' : `${eventTypes.length} events`, groups: groups || undefined };
+  return { text: pluralize(eventTypes.length, 'event'), groups: groups || undefined };
 }

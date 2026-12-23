@@ -19,9 +19,13 @@ export function DeliverySettingsOverview({ settings }: { settings?: DeliverySett
       <section className="flex items-center justify-between gap-[var(--spacing-system-m)] rounded-md border border-ods-border bg-ods-card p-[var(--spacing-system-l)]">
         <div className="flex min-w-0 flex-col gap-[var(--spacing-system-xxs)]">
           <h2 className="text-ods-text-primary text-h3">Delivery</h2>
-          <p className="text-ods-text-secondary text-h6">
-            {enabled ? 'Events are sent to your webhooks.' : 'Events wait, and expire on their usual schedule.'}
-          </p>
+          {settings ? (
+            <p className="text-ods-text-secondary text-h6">
+              {enabled ? 'Events are sent to your webhooks.' : 'Events wait, and expire on their usual schedule.'}
+            </p>
+          ) : (
+            <TextLineSkeleton type="h6" className="w-56 max-w-full" />
+          )}
         </div>
         <Tag label={enabled ? 'ON' : 'OFF'} variant={enabled ? 'success' : 'grey'} loading={loading} />
       </section>

@@ -4,6 +4,7 @@ import { type TabItem, TabNavigation } from '@flamingo-stack/openframe-frontend-
 import { KeyIcon, Send01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { useRouter } from 'next/navigation';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { useWebhooksAccess } from '../webhooks/hooks/use-webhooks-access';
 
@@ -20,14 +21,15 @@ const TABS: TabItem[] = [
 ];
 
 /**
- * The switcher between API Keys and Webhooks: two routes, so a tab navigates. Drawn only once both answers are known
- * (the flag on, webhooks allowed): the flag differs between environments, and API Keys alone needs no tabs.
+ * The switcher between API Keys and Webhooks: two routes, so a tab navigates. Drawn only once every answer is known
+ * (the flag on, both pages allowed): the flag differs between environments, and one page alone needs no tabs.
  */
 export function ApiAccessTabs({ activeTab }: { activeTab: ApiAccessTab }) {
   const router = useRouter();
   const gate = useFeatureFlagGate('webhooks-settings');
   const { view } = useWebhooksAccess();
-  if (gate !== 'on' || view !== 'allowed') return null;
+  const apiKeys = usePermissionGate('API_KEYS_VIEW');
+  if (gate !== 'on' || view !== 'allowed' || apiKeys !== 'allowed') return null;
 
   const handleTabChange = (tabId: string) => {
     if (tabId !== activeTab && (tabId === 'api-keys' || tabId === 'webhooks')) router.push(HREFS[tabId]);

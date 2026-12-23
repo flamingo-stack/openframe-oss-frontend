@@ -1,7 +1,7 @@
 'use client';
 'use no memo';
 
-import { Switch } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, Switch } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useId } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
@@ -72,7 +72,9 @@ export function DeliverySettingsForm({ id, settings, onSaving, onSaved }: Delive
         </DeliverySection>
       ))}
       {/* Enter in a field saves: a form with several fields submits on it only through a submit button. */}
-      <button type="submit" hidden disabled={isSaving} />
+      <Button type="submit" className="hidden" disabled={isSaving}>
+        Save Settings
+      </Button>
     </form>
   );
 }

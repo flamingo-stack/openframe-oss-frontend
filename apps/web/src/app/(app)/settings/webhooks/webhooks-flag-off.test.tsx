@@ -13,7 +13,7 @@ import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
 const relay = vi.hoisted(() => ({ asked: vi.fn() }));
-const access = vi.hoisted(() => ({ gate: 'admin' }));
+const access = vi.hoisted(() => ({ settings: 'allowed', apiKeys: 'allowed' }));
 
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -35,7 +35,10 @@ vi.mock('next/navigation', () => ({
     throw new Error('NOT_FOUND');
   },
 }));
-vi.mock('@/app/hooks/use-admin-gate', () => ({ useAdminGate: () => access.gate }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionOrAdminGate: () => access.settings,
+  usePermissionGate: () => access.apiKeys,
+}));
 
 import { ApiAccessTabs } from '../components/api-access-tabs';
 import { DeliverySettingsView } from './components/delivery-settings/delivery-settings-view';
@@ -54,7 +57,8 @@ const text = (page: ReactNode) => mount(<Caught>{page}</Caught>).container.textC
 
 beforeEach(() => {
   stubLayoutApis();
-  access.gate = 'admin';
+  access.settings = 'allowed';
+  access.apiKeys = 'allowed';
   relay.asked.mockReset();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -77,13 +81,16 @@ describe.each(PAGES)('webhooks-settings, %s', (_name, page) => {
 
   it('not answered: the page is drawn and nothing is asked for', () => {
     answerTableFlag('loading');
-    expect(text(page())).not.toBe('NOT_FOUND');
+    const drawn = text(page());
+    expect(drawn).not.toBe('NOT_FOUND');
+    // Whether delivery is on is not known yet.
+    expect(drawn).not.toContain('Events are sent');
     expect(relay.asked).not.toHaveBeenCalled();
   });
 
   it('on, for a person without access: says so and asks for nothing', () => {
     answerFeatureFlags({ 'webhooks-settings': true });
-    access.gate = 'not-admin';
+    access.settings = 'denied';
     expect(text(page())).toContain("You don't have access to webhooks");
     expect(relay.asked).not.toHaveBeenCalled();
   });
@@ -96,13 +103,16 @@ describe.each(PAGES)('webhooks-settings, %s', (_name, page) => {
 });
 
 describe('the API Keys and Webhooks tabs', () => {
-  it('are there only with the flag on, for a person who may see webhooks', () => {
+  it('are there only with the flag on, for a person who may see both pages', () => {
     answerFeatureFlags({ 'webhooks-settings': false });
     expect(text(<ApiAccessTabs activeTab="api-keys" />)).toBe('');
     answerFeatureFlags({ 'webhooks-settings': true });
     expect(text(<ApiAccessTabs activeTab="api-keys" />)).toContain('Webhooks');
-    access.gate = 'not-admin';
+    access.settings = 'denied';
     expect(text(<ApiAccessTabs activeTab="api-keys" />)).toBe('');
+    access.settings = 'allowed';
+    access.apiKeys = 'denied';
+    expect(text(<ApiAccessTabs activeTab="webhooks" />)).toBe('');
   });
 });
 
