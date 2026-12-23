@@ -35,8 +35,9 @@ interface TestClockPanelProps {
  * which strips these fields from the schema when off, so an ungated render would fire
  * requests that fail GraphQL validation on prod.
  *
- * It has its own boundaries: a failed read costs the panel, not the billing page; in a loading scope (the boundary's own, or the billing page drawn while it loads) the
- * reader draws the panel without its query, like every other part of the page.
+ * It has its own boundaries: a failed read costs the panel, not the billing page; in a loading scope (the boundary's
+ * own, or the billing page drawn while it loads) the reader draws the panel without its query, like every other part of
+ * the page.
  */
 export function TestClockPanel({ onClockChanged }: TestClockPanelProps) {
   const testClockEnabled = useFeatureFlag('test-clock');

@@ -217,6 +217,7 @@ beforeEach(() => {
   harness.setup();
 });
 afterEach(() => {
+  window.history.replaceState(null, '', '/');
   harness.teardown();
   vi.unstubAllGlobals();
 });
@@ -372,6 +373,34 @@ describe('a read that fails', () => {
     await harness.show(<AppErrorPage>{timeTracker(false)}</AppErrorPage>);
     await harness.show(<AppErrorPage>{timeTracker()}</AppErrorPage>);
     await harness.settleUntil(() => drawn() !== 'no tracker');
+    expect(drawn()).toBe('timer paused, 1 recent');
+  });
+
+  it('of the current timer is read again on the next page, and only there', async () => {
+    await fail('currentTimerRelayQuery', timeTracker());
+    harness.state.failing.clear();
+    const before = harness.reads('currentTimerRelayQuery').length;
+
+    // The same page drawn again asks nothing.
+    await harness.show(<AppErrorPage>{timeTracker()}</AppErrorPage>);
+    await harness.settle(50);
+    expect(harness.reads('currentTimerRelayQuery')).toHaveLength(before);
+    expect(drawn()).toBe('no tracker');
+
+    window.history.pushState(null, '', '/devices');
+    await harness.show(<AppErrorPage>{timeTracker()}</AppErrorPage>);
+    await harness.settleUntil(() => drawn() !== 'no tracker');
+    expect(drawn()).toBe('timer paused, 1 recent');
+    expect(harness.reads('currentTimerRelayQuery')).toHaveLength(before + 1);
+  });
+
+  it('of the recent entries is read again on the next page', async () => {
+    await fail('myTimeEntriesRelayQuery', timeTracker());
+    harness.state.failing.clear();
+
+    window.history.pushState(null, '', '/devices');
+    await harness.show(<AppErrorPage>{timeTracker()}</AppErrorPage>);
+    await harness.settleUntil(() => drawn().includes('1 recent'));
     expect(drawn()).toBe('timer paused, 1 recent');
   });
 
