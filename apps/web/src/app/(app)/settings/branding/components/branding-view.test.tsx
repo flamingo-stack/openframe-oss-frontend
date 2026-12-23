@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClientView } from '../../ai-settings/types/ai-settings';
-import { brandingOf, clientViewOf } from '../branding.fixtures';
+import { brandingOf, clientViewOf, pngFile } from '../branding.fixtures';
 import type { Branding } from '../types/branding';
 import { BrandingView } from './branding-view';
 
@@ -253,6 +253,19 @@ describe('BrandingView edit mode', () => {
     expect(description('App Icon')).toContain('1024 × 1024 px or larger, up to 5 MB');
     expect(group('App Icon').querySelector('img')?.getAttribute('src')).toContain('h1');
     expect(buttons('Save Settings').map(b => b.disabled)).toEqual([true, true]);
+  });
+
+  it('never draws a damaged menu bar icon, even where the browser would', async () => {
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 64, height: 64, close: () => {} }));
+    render(brandingOf({ menuBarIconMacos: 'h1' }), null);
+    click('Edit Settings');
+    const half = new File([pngFile(64, 64, { bytes: 4000 }).slice(0, 2000)], 'half.png', { type: 'image/png' });
+    await pick('Menu Bar Icon · macOS', half);
+    vi.unstubAllGlobals();
+    expect(description('Menu Bar Icon · macOS')).toContain('This file could not be read as a PNG image');
+    expect(group('Menu Bar Icon · macOS').textContent).toContain('How macOS draws it, at its real size.');
+    const drawn = [...group('Menu Bar Icon · macOS').querySelectorAll('img')].map(img => img.getAttribute('src'));
+    expect(drawn.filter(src => !src?.includes('h1'))).toEqual([]);
   });
 
   it('clears an icon back to OpenFrame', () => {
