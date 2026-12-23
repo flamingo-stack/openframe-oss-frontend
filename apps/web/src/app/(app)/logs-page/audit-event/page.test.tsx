@@ -611,6 +611,24 @@ describe("a remote session's events", () => {
     expect(section('Chain')).toBeNull();
     expect(section('Session events')?.textContent).toContain('Remote session ended');
   });
+
+  it("counts only the path under a start nothing caused, on its event's page", async () => {
+    openStart({ parentEventId: null, rootEventId: null });
+    open({ ...ENDED, parentEventId: 'started', rootEventId: 'started' });
+    answers.auditChainRootQuery = () => ({ data: { auditEvent: start } });
+    // Under the start: joined, ended. The start is the chain's root, so neither count has it.
+    answers.auditChainTotalQuery = { data: { auditEventFilters: { filteredCount: 2 }, auditEvents: { edges: [] } } };
+    answers.auditChainTotalSessionsQuery = { data: { auditEventFilters: { filteredCount: 2 } } };
+    await render();
+    const chain = section('Chain')?.textContent ?? '';
+    expect(chain).toContain('2 events · open from the event that started it');
+    expect(chain).toContain('Remote session started');
+    expect(chain).toContain('Remote session ended');
+    expect(chain).not.toContain('Shared desktop');
+    expect(reads('auditChainTotalSessionsQuery').map(request => request.variables)).toEqual([
+      { rootEventId: 'started', remoteSessionIds: [SESSION_ID] },
+    ]);
+  });
 });
 
 describe("the audit event page's way back (CU-17tkuw6e71m)", () => {

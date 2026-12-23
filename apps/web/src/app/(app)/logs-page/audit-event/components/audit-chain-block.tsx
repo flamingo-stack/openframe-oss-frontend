@@ -23,7 +23,8 @@ import { AuditChainBlockHeader } from './audit-chain-block-header';
 import { AuditChainBlockRow } from './audit-chain-block-row';
 import { readAuditChainEvent } from './audit-chain-fields';
 import type { ChainContext } from './audit-chain-row-frame';
-import { AuditNoRows, AuditOutcomeRows } from './audit-outcome-rows';
+import { AuditNoRows } from './audit-no-rows';
+import { AuditOutcomeRows } from './audit-outcome-rows';
 
 /** A level of two or more rows: its outcome counts, and the tab's first page, oldest first. */
 const auditChainBlockQuery = graphql`

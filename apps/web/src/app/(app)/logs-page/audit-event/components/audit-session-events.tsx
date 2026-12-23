@@ -21,7 +21,8 @@ import {
 import { readAuditChainEvent } from './audit-chain-fields';
 import { AuditChainRailRow } from './audit-chain-rail-row';
 import type { ChainContext } from './audit-chain-row-frame';
-import { AuditNoRows, AuditOutcomeRows } from './audit-outcome-rows';
+import { AuditNoRows } from './audit-no-rows';
+import { AuditOutcomeRows } from './audit-outcome-rows';
 import { AuditReadBlock } from './audit-read-block';
 
 /** A session's outcome counts, and the tab's first page, oldest first. */
