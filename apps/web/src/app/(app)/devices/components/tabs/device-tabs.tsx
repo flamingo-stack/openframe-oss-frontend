@@ -32,6 +32,7 @@ import { deviceArticlesTarget } from '@/app/(app)/knowledge-base/components/assi
 import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
+import { usePermissionLookup } from '@/app/hooks/use-permission-gate';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { drawsNewForm, type FeatureFlagGate } from '@/lib/feature-flags';
 import type { DeviceDetailTab } from '@/lib/routes';
@@ -40,6 +41,7 @@ import type { Device } from '../../types/device.types';
 import { ActivityTab } from './activity-tab';
 import { AgentsTab } from './agents-tab';
 import { DeviceLogsTab } from './device-logs/device-logs-tab';
+import { deviceTabView } from './device-tab-view';
 import { DirectoryTab } from './directory-tab';
 import { DirectoryUsersTab } from './directory-users-tab';
 import { HardwareTab } from './hardware-tab';
@@ -336,7 +338,9 @@ export const ALL_DEVICE_TABS: TabItem[] = [
  * goes with it. Local Accounts, the machine's own accounts, is always shown under
  * that name. Activity is the audit log's (`useAuditLogGate`), off for most tenants:
  * while the gate is read only a link to it (`requested`, the URL's tab) keeps it, so
- * the strip never draws a tab that then goes.
+ * the strip never draws a tab that then goes. A tab whose View the person does not have
+ * is left out (`deviceTabView`); while that is read it keeps its place, as most people
+ * have it, and the page holds its panel (`ViewGate`).
  */
 export function useDeviceTabs(
   directoryGate: FeatureFlagGate,
@@ -347,6 +351,11 @@ export function useDeviceTabs(
   const auditGate = useAuditLogGate();
   const phase2 = useTenantManagementV2Gate();
   const mdmGate = useWindowsMdmProfilesGate();
+  const access = usePermissionLookup();
+  const mayView = (tabId: string) => {
+    const view = deviceTabView(tabId);
+    return !view || access(view) !== 'denied';
+  };
   const hasDirectory = drawsNewForm(phase2) && directoryGate !== 'off';
   const hasActivity = auditGate === 'on' || (auditGate === 'loading' && requested === ACTIVITY_TAB_ID);
   return ALL_DEVICE_TABS.filter(
@@ -355,6 +364,7 @@ export function useDeviceTabs(
       (tab.id !== REMOTE_SESSIONS_TAB_ID || recordingsGate !== 'off') &&
       (tab.id !== INCIDENTS_TAB_ID || incidentsGate !== 'off') &&
       (tab.id !== ACTIVITY_TAB_ID || hasActivity) &&
+      mayView(tab.id) &&
       ((tab.id !== DIRECTORY_TAB_ID && tab.id !== USERS_TAB_ID) || hasDirectory),
   );
 }

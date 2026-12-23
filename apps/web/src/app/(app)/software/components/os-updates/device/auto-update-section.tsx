@@ -4,6 +4,8 @@ import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core
 import { graphql, useFragment } from 'react-relay';
 import type { autoUpdateSection_policy$key } from '@/__generated__/autoUpdateSection_policy.graphql';
 import type { autoUpdateSection_state$key } from '@/__generated__/autoUpdateSection_state.graphql';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { OsUpdateManageabilityState } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { AutoUpdateOffSection } from './auto-update-off-section';
@@ -46,10 +48,14 @@ export function AutoUpdateSection({ state: stateRef, policy: policyRef, ...devic
   const loading = useLoadingScope();
   const state = useFragment(autoUpdateSectionStateFragment, loading ? null : stateRef);
   const policy = useFragment(autoUpdateSectionPolicyFragment, loading ? null : policyRef);
+  // RBAC: a policy opens in its form, which needs Manage on Software.
+  const requires = usePermissionRequirement('SOFTWARE_MANAGE');
   const actions = policy ? (
-    <Button variant="outline" href={routes.software.osPolicy(policy.id)}>
-      Open Policy
-    </Button>
+    <RequirementTooltip requires={requires}>
+      <Button variant="outline" href={routes.software.osPolicy(policy.id)} disabled={isUnmet(requires)}>
+        Open Policy
+      </Button>
+    </RequirementTooltip>
   ) : undefined;
 
   if (!state || policy) {

@@ -2,13 +2,26 @@
  * The Fleet-fed tabs on a Mac below Fleet's minimum with no live Fleet (`sources.fleet === 'skipped-unsupported'`):
  * the section will never fill there, so each says the macOS version is unsupported instead of "still deploying".
  * Hardware, OS and Security have their own test files; this one covers the tabs that only gained the placeholder.
+ * Every Fleet-fed tab also says who can see it when the person's role may not read Fleet (`'skipped-no-access'`).
  */
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Device, DeviceDataSources } from '../../types/device.types';
+
+// Both are read over Relay, which vitest does not compile; these devices have neither.
+vi.mock('./os-tab-updates', () => ({ OsTabUpdates: () => null }));
+vi.mock('../../mdm/hooks/use-disk-encryption-card', () => ({
+  useDiskEncryptionCard: () => ({ card: null, dialogs: null }),
+}));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+import { HardwareTab } from './hardware-tab';
 import { NetworkTab } from './network-tab';
+import { OsTab } from './os-tab';
+import { PoliciesTab } from './policies-tab';
+import { SecurityTab } from './security-tab';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 import { UsersTab } from './users-tab';
 
@@ -63,6 +76,33 @@ describe.each(TABS)('%s tab', (_name, renderTab) => {
 
     expect(container.textContent).toContain('finishes deploying');
     expect(container.textContent).not.toContain('Not available on this macOS version');
+  });
+});
+
+const FLEET_TABS: [string, (device: Device) => ReactNode][] = [
+  ...TABS,
+  ['Hardware', device => <HardwareTab device={device} />],
+  ['OS', device => <OsTab device={device} />],
+  ['Security', device => <SecurityTab device={device} />],
+  ['Policies', device => <PoliciesTab device={device} />],
+];
+
+describe.each(FLEET_TABS)('%s tab for a role that may not read Fleet', (_name, renderTab) => {
+  it('says only the Owner and Admins can see it, not that the device is deploying or empty', () => {
+    act(() => root.render(renderTab(deviceWith('skipped-no-access'))));
+
+    expect(container.textContent).toContain('Owner and Admins only');
+    expect(container.textContent).not.toContain('finishes deploying');
+    expect(container.textContent).not.toContain('Not available on this macOS version');
+  });
+});
+
+describe('TabAdminOnlyEmptyState', () => {
+  it('says who can see the section and where it comes from', () => {
+    act(() => root.render(<TabAdminOnlyEmptyState icon={null} />));
+
+    expect(container.textContent).toContain('Owner and Admins only');
+    expect(container.textContent).toContain('only the Owner and Admins can read for now');
   });
 });
 

@@ -13,6 +13,7 @@ import type { runCommandMutation as RunCommandMutationType } from '@/__generated
 import type { scriptDetailRelayQuery as ScriptDetailQueryType } from '@/__generated__/scriptDetailRelayQuery.graphql';
 import { NO_ITEMS } from '@/app/components/shared';
 import { EntityTagPicker } from '@/app/components/shared/tags';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { TagEntityType } from '@/generated/schema-enums';
@@ -183,6 +184,9 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
   const handleBack = useSafeBack(scriptId ? routes.scripts.details(scriptId) : routes.scripts.list);
 
   const { form, isSubmitting, handleSave } = useEditScriptForm({ scriptId, isEditMode });
+  // RBAC: the page needs Manage on Script library (its layout); Test Script runs the body on a device, which needs
+  // Manage on Script runs too.
+  const testRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
 
   // ONLY Save reveals inline errors. The form validates on every change, but
   // painting a half-filled form red before the user has claimed to be done is
@@ -308,7 +312,13 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
 
   const actions = useMemo<PageActionButton[]>(
     () => [
-      { label: 'Test Script', onClick: handleOpenTest, variant: 'outline' as const, disabled: !isRecordReady },
+      {
+        label: 'Test Script',
+        onClick: handleOpenTest,
+        variant: 'outline' as const,
+        disabled: !isRecordReady,
+        requires: testRequires,
+      },
       {
         label: 'Save Script',
         onClick: handleSaveClick,
@@ -317,7 +327,7 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
         loading: isSubmitting,
       },
     ],
-    [handleSaveClick, isSubmitting, handleOpenTest, isRecordReady],
+    [handleSaveClick, isSubmitting, handleOpenTest, isRecordReady, testRequires],
   );
 
   return (

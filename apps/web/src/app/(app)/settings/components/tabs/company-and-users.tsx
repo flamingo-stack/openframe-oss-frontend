@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
@@ -50,6 +51,8 @@ function isEmployeesTab(value: string): value is EmployeesTab {
 export function CompanyAndUsersTab() {
   const handleBack = useSafeBack(routes.settings.root());
   const [isAddOpen, setIsAddOpen] = useState(false);
+  // Inviting needs Users and roles Manage (RBAC): without it, Add Users is drawn disabled with the reason.
+  const manage = usePermissionRequirement('USERS_AND_ROLES_MANAGE');
 
   const { params, setParam, setParams } = useApiParams(
     {
@@ -102,6 +105,7 @@ export function CompanyAndUsersTab() {
       icon: <PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />,
       onClick: () => setIsAddOpen(true),
       variant: 'outline' as const,
+      requires: manage,
     },
   ];
 
@@ -126,7 +130,10 @@ export function CompanyAndUsersTab() {
           value={searchInput}
           onChange={setSearchInput}
         />
+        {/* Keyed by the tab: Users and Invitations are two lists, so going back to one is a new visit, read under a
+            new retry key (`useRetryKey`). */}
         <ContentErrorBoundary
+          key={shownView.tab}
           label={EMPLOYEES_TAB_VIEWS[shownView.tab].label}
           message={`Couldn't load ${EMPLOYEES_TAB_VIEWS[shownView.tab].label.toLowerCase()}.`}
           resetKey={`${shownView.tab}:${deferredSearch}`}

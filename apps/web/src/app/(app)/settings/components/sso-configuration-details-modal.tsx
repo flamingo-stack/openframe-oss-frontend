@@ -1,8 +1,14 @@
 'use client';
 
 import { EyeIcon, EyeOffIcon, TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, ModalV2Title, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  Button,
+  ModalV2Title,
+  Tag,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { type ReactNode, useState } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 
 export interface SsoConfigurationDetails {
@@ -24,6 +30,8 @@ interface SsoConfigurationDetailsModalProps {
   /** Disabling and deleting open their confirmation dialogs first. */
   onDisableRequest: () => void;
   onDeleteRequest: () => void;
+  /** What changing the configuration needs (Settings Manage, RBAC): unmet, Enable, Disable and Delete are drawn disabled with the reason. */
+  requires?: ActionRequirement;
 }
 
 /** Label ... leader line ... value — the key-value row treatment from the mockup. */
@@ -45,8 +53,10 @@ export function SsoConfigurationDetailsModal({
   onEnable,
   onDisableRequest,
   onDeleteRequest,
+  requires,
 }: SsoConfigurationDetailsModalProps) {
   const [showSecret, setShowSecret] = useState(false);
+  const inert = isPending || isUnmet(requires);
 
   // Seeded when the modal opens, during render rather than in an effect: an effect
   // paints the field with the previous value once before correcting it. Keyed off
@@ -69,15 +79,17 @@ export function SsoConfigurationDetailsModal({
           <Button variant="outline" onClick={onClose} disabled={isPending} className="flex-1">
             Cancel
           </Button>
-          {details?.isEnabled ? (
-            <Button variant="destructive" onClick={onDisableRequest} disabled={isPending} className="flex-1">
-              Disable
-            </Button>
-          ) : (
-            <Button variant="accent" onClick={onEnable} disabled={isPending} loading={isPending} className="flex-1">
-              Enable
-            </Button>
-          )}
+          <RequirementTooltip requires={requires} className="flex-1">
+            {details?.isEnabled ? (
+              <Button variant="destructive" onClick={onDisableRequest} disabled={inert} className="flex-1">
+                Disable
+              </Button>
+            ) : (
+              <Button variant="accent" onClick={onEnable} disabled={inert} loading={isPending} className="flex-1">
+                Enable
+              </Button>
+            )}
+          </RequirementTooltip>
         </div>
       }
       contentClassName="flex flex-col gap-6"
@@ -128,15 +140,17 @@ export function SsoConfigurationDetailsModal({
         />
       </div>
 
-      <Button
-        variant="outline"
-        onClick={onDeleteRequest}
-        disabled={isPending}
-        leftIcon={<TrashIcon className="h-6 w-6" />}
-        className="w-full border-ods-error text-ods-error"
-      >
-        Delete Configuration
-      </Button>
+      <RequirementTooltip requires={requires} className="w-full">
+        <Button
+          variant="outline"
+          onClick={onDeleteRequest}
+          disabled={inert}
+          leftIcon={<TrashIcon className="h-6 w-6" />}
+          className="w-full border-ods-error text-ods-error"
+        >
+          Delete Configuration
+        </Button>
+      </RequirementTooltip>
     </SimpleModal>
   );
 }

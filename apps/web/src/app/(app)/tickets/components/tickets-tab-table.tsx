@@ -14,6 +14,7 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { CustomerTabHeader } from '../../customers/components/details-tabs/customer-tab-header';
@@ -71,6 +72,8 @@ export function TicketsTabTable({
   const { search, setSearch, querySearch, types, setTypes, pager, prefix } = useTicketsTabParams({ typeFilter });
   const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   const tableGrid = useTableGrid(gridKey);
+  // New Ticket creates a ticket wherever the tab is (a customer's, a person's): Manage on Tickets (RBAC).
+  const manageTickets = usePermissionRequirement('TICKETS_MANAGE');
 
   const {
     dialogs: tickets,
@@ -133,6 +136,7 @@ export function TicketsTabTable({
             label={newTicket.label}
             icon={<PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />}
             onClick={newTicket.onClick}
+            requires={manageTickets}
           />
         }
       />

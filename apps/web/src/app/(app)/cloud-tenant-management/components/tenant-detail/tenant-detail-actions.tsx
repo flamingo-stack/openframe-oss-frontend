@@ -6,30 +6,40 @@ import {
   Refresh02VrIcon,
   TrashIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import type { ActionsMenuGroup, PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type {
+  ActionRequirement,
+  ActionsMenuGroup,
+  PageActionButton,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { routes } from '@/lib/routes';
 
 const MENU_ICON_CLASS = 'h-6 w-6 text-ods-text-secondary';
 
-export function reconnectAction(id: string): PageActionButton {
+// Every action here changes the tenant: `requires` is the page's Cloud tenants Manage (RBAC), drawn disabled with the
+// reason when unmet.
+
+export function reconnectAction(id: string, requires?: ActionRequirement): PageActionButton {
   return {
     label: 'Reconnect',
     icon: <Refresh02VrIcon className="h-5 w-5 text-ods-text-secondary" />,
     variant: 'outline',
     href: routes.cloudTenantManagement.reconnect(id),
+    requires,
   };
 }
 
-export function editAction(id: string): PageActionButton {
+export function editAction(id: string, requires?: ActionRequirement): PageActionButton {
   return {
     label: 'Edit Integration',
     icon: <PenEditIcon className="h-5 w-5 text-ods-text-secondary" />,
     variant: 'outline',
     href: routes.cloudTenantManagement.edit(id),
+    requires,
   };
 }
 
-const deleteGroup = (id: string): ActionsMenuGroup => ({
+const deleteGroup = (id: string, requires?: ActionRequirement): ActionsMenuGroup => ({
+  requires,
   items: [
     {
       id: 'delete',
@@ -57,6 +67,7 @@ interface TenantMenuOptions {
   onResume: () => void;
   /** A pause or a resume is in flight. */
   busy: boolean;
+  requires?: ActionRequirement;
 }
 
 /**
@@ -71,10 +82,12 @@ export function tenantMenuGroups({
   onPause,
   onResume,
   busy,
+  requires,
 }: TenantMenuOptions): ActionsMenuGroup[] {
-  if (!readable) return [{ items: [reconnectItem(id)], separator: true }, deleteGroup(id)];
+  if (!readable) return [{ requires, items: [reconnectItem(id)], separator: true }, deleteGroup(id, requires)];
   return [
     {
+      requires,
       items: [
         paused
           ? {
@@ -101,6 +114,6 @@ export function tenantMenuGroups({
       ],
       separator: true,
     },
-    deleteGroup(id),
+    deleteGroup(id, requires),
   ];
 }

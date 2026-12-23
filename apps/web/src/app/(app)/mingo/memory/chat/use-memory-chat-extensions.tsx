@@ -17,9 +17,8 @@ const APPROVAL_INPUT: ChatHostExtensions['approvalInput'] = {
   render: props => <MemoryApprovalInput {...props} />,
 };
 
-/** An approval rule covers one customer (the one the call is about), so "always" says so. */
 const APPROVAL_RULE_SCOPE_LABEL: NonNullable<ChatHostExtensions['approvalRuleScopeLabel']> = scope =>
-  scope === 'SESSION' ? 'Approve for this chat' : 'Always approve for this customer';
+  scope === 'SESSION' ? 'Approve for this chat' : 'Always approve';
 
 /** "Workspace", "Northwind Logistics +1": the layer a followed rule came from, as the Memory page names it. */
 function ruleScopeLabel(rule: ChatAppliedRule): string {

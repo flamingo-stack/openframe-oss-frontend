@@ -3,6 +3,7 @@
 import { AgentMark } from '@flamingo-stack/openframe-frontend-core/components';
 import { ChatFaceIcon, CheckCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { ContentErrorBoundary } from '@/app/components/shared/content-error-boundary';
 import { SetupHeading } from '../components/setup-heading';
 import { type FirstDevice, useFirstDeviceEnrollment } from '../hooks/use-first-device-enrollment';
 
@@ -18,17 +19,24 @@ const ASSISTANT_POINTS = [
  *
  * The device is the one the deploy screen watched come up; when that screen was
  * walked over (the device was enrolled on an earlier visit), the name is read
- * once from the same query instead.
+ * once from the same query instead. Under its own error boundary, mounted with
+ * the step: each visit reads the device under a new retry key (`useRetryKey`).
  */
-export function ReadyStep({
-  device,
-  onStart,
-  starting,
-}: {
+export function ReadyStep(props: ReadyStepProps) {
+  return (
+    <ContentErrorBoundary message="Couldn't check for your device.">
+      <ReadyStepBody {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+interface ReadyStepProps {
   device: FirstDevice | null;
   onStart: () => void;
   starting: boolean;
-}) {
+}
+
+function ReadyStepBody({ device, onStart, starting }: ReadyStepProps) {
   const known = useFirstDeviceEnrollment(false);
   const first = device ?? known;
   const deviceName = first?.name ?? 'your device';

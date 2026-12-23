@@ -31,6 +31,10 @@ const env = vi.hoisted(() => ({
   tick: null as (() => Promise<unknown>) | null,
 }));
 
+// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('next/navigation', () => ({
   useRouter: () => env.router,
   usePathname: () => window.location.pathname,

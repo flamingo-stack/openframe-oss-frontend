@@ -46,6 +46,10 @@ vi.mock('@/lib/runtime-config', async importOriginal => {
   const actual = await importOriginal<{ runtimeEnv: object }>();
   return { ...actual, runtimeEnv: { ...actual.runtimeEnv, appMode: () => 'saas-tenant' } };
 });
+// Who may see and change this is not what this file is about: roles off, as every environment is today.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 // The auto-refresh waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 // The fleet facets, the row menus and their remote-access policies read their own data: not what this file is about.
