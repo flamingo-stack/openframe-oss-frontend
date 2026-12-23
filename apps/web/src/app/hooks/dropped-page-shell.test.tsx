@@ -93,8 +93,21 @@ import { stubLayoutApis } from './use-table-layout.fixtures';
 const NOTICE = { severity: 'WARNING', eventKey: 'event-1' };
 const DATE = '2026-01-15T10:00:00Z';
 
+/** The smallest catalog the paywall prices a plan from. */
+const PAYWALL = {
+  billingPlan: {
+    products: [
+      { name: 'MANAGED_DEVICES', unitSize: 1, payAsYouGoOption: { price: 1 } },
+      { name: 'AI_ASSISTANCE', unitSize: 1_000_000, payAsYouGoOption: { price: 10 } },
+    ],
+  },
+  subscription: { activationTokenPurchaseRequired: true, usage: { activeDevices: 2, inactiveDevices: 1 } },
+};
+
 const harness = droppedPageHarness({
   answers: {
+    subscriptionSettingsViewQuery: PAYWALL,
+    activateSubscriptionModalQuery: PAYWALL,
     subscriptionGuardQuery: { subscription: { status: 'ACTIVE' } },
     billingBarsQuery: { subscription: { status: 'ACTIVE', usage: { aiTokensFree: 100, purchasedTokensRemaining: 5 } } },
     useBillingNoticesQuery: {
@@ -300,7 +313,7 @@ const READERS: ReaderCase[] = [
     name: 'The paywall',
     list: 'subscriptionSettingsViewQuery',
     render: () => <SubscriptionSettingsView />,
-    draws: 'Proceed to Payment',
+    draws: 'Pay $10 and activate',
   },
   {
     name: 'The billing page',
@@ -324,7 +337,7 @@ const READERS: ReaderCase[] = [
     name: 'The Activate Subscription modal',
     list: 'activateSubscriptionModalQuery',
     render: () => <ActivateSubscriptionModal isOpen status={SubscriptionStatus.TRIAL} onClose={noop} />,
-    draws: 'Proceed to Payment',
+    draws: 'Pay $10 and activate',
   },
   {
     name: "The models' token rates",

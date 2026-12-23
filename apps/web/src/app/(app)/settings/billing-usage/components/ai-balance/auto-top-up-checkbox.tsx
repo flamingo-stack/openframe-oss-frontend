@@ -4,6 +4,8 @@ import { CheckboxBlock } from '@flamingo-stack/openframe-frontend-core/component
 import { useId } from 'react';
 
 interface AutoTopUpCheckboxProps {
+  /** Where the surface names it its own way. */
+  label?: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   /** A purchase or a save in flight, or a catalog that has not landed. */
@@ -18,10 +20,10 @@ const DEFAULT_DESCRIPTION = 'Automatically refill your balance with the selected
 
 /**
  * "Enable Auto Top-up", wherever the mockups put it: under the amounts in the
- * Manage AI Balance modal, and under them again on the paywall's AI Token
- * Balance card. The amounts above it become the refill amount once it is on.
+ * Manage AI Balance modal, and under them again on the paywall. The amounts above it become the refill amount once it is on.
  */
 export function AutoTopUpCheckbox({
+  label = 'Enable Auto Top-up',
   checked,
   onCheckedChange,
   disabled = false,
@@ -33,7 +35,7 @@ export function AutoTopUpCheckbox({
   return (
     <CheckboxBlock
       id={id}
-      label="Enable Auto Top-up"
+      label={label}
       description={description}
       checked={checked}
       onCheckedChange={onCheckedChange}
