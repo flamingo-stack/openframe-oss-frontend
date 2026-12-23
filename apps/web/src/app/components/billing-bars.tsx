@@ -9,6 +9,7 @@ import { AnnouncementBarView, Button } from '@flamingo-stack/openframe-frontend-
 import { useEffect } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { billingBarsQuery as BillingBarsQueryType } from '@/__generated__/billingBarsQuery.graphql';
+import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { useAiBalanceLowTokens } from '@/app/hooks/use-ai-balance-low-tokens';
 import { AutoTopUpDisabledReason, BillingNoticeType, SubscriptionStatus } from '@/generated/schema-enums';
 import { type AiBalanceTone, aiBalanceTone, freeTokensOf } from '@/lib/ai-balance-tone';
@@ -206,7 +207,12 @@ const NO_BARS: BillingBarsState = { ai: { tone: 'default' } };
  * whose fallback is the nothing this renders.
  */
 export function BillingBarsHydrator({ onResolved }: { onResolved: (state: BillingBarsState) => void }) {
-  const data = useLazyLoadQuery<BillingBarsQueryType>(billingBarsQuery, {}, { fetchPolicy: 'store-and-network' });
+  const retryKey = useRetryKey();
+  const data = useLazyLoadQuery<BillingBarsQueryType>(
+    billingBarsQuery,
+    {},
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+  );
   const lowTokens = useAiBalanceLowTokens();
 
   const subscription = data.subscription;

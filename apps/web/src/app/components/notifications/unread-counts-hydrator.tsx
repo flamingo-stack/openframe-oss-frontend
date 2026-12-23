@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { unreadCountsRelayQuery as UnreadCountsRelayQueryType } from '@/__generated__/unreadCountsRelayQuery.graphql';
+import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { NotificationCategory } from '@/generated/schema-enums';
 import { unreadCountsRelayQuery } from '@/graphql/notifications/unread-counts-relay';
 
@@ -21,10 +22,11 @@ interface UnreadCountsHydratorProps {
  * calls (NATS pushes, mark-read mutations) propagate here automatically.
  */
 export function UnreadCountsHydrator({ onChange }: UnreadCountsHydratorProps) {
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<UnreadCountsRelayQueryType>(
     unreadCountsRelayQuery,
     {},
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
 
   const counts = useMemo(() => {
