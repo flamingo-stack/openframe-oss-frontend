@@ -18,8 +18,11 @@ const MENU_ICON = 'w-6 h-6 text-ods-text-secondary';
 /** No colour class: `danger` paints the label and the icon. */
 const DANGER_ICON = 'h-6 w-6';
 
-/** `opener` gets the focus back when the dialog closes: the menu row that was pressed is gone by then. */
-export type OpenWebhookDialog = (dialog: WebhookDialog, opener: HTMLElement | null) => void;
+/**
+ * `opener` gets the focus back when the dialog closes; the focused element when absent. A row's menu names its own
+ * button: the menu row that was pressed is gone by then.
+ */
+export type OpenWebhookDialog = (dialog: WebhookDialog, opener?: HTMLElement | null) => void;
 
 interface WebhookRowMenuProps {
   webhook: WebhookRow;

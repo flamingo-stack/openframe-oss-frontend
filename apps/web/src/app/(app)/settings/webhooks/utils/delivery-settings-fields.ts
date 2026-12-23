@@ -1,21 +1,13 @@
 import { graphql, readInlineData } from 'react-relay';
 import type { deliverySettingsFields_settings$key } from '@/__generated__/deliverySettingsFields_settings.graphql';
-import type { deliverySettingsFields_values$key } from '@/__generated__/deliverySettingsFields_values.graphql';
+import type {
+  deliverySettingsFields_values$data,
+  deliverySettingsFields_values$key,
+} from '@/__generated__/deliverySettingsFields_values.graphql';
 import { formatSeconds } from './format-seconds';
 
-/** The values a workspace may set, by the API's own names. */
-export type DeliveryValueName =
-  | 'rateLimitPerSecond'
-  | 'maxConcurrent'
-  | 'maxConcurrentPerEndpoint'
-  | 'timeoutSeconds'
-  | 'initialDelaySeconds'
-  | 'multiplier'
-  | 'maxDelaySeconds'
-  | 'maxAttempts'
-  | 'deadlineSeconds'
-  | 'breakerThreshold'
-  | 'autoDisableAfterSeconds';
+/** The values a workspace may set, by the API's own names: what the fragment below selects. */
+export type DeliveryValueName = Exclude<keyof deliverySettingsFields_values$data, ' $fragmentType'>;
 
 export type DeliveryValues = Record<DeliveryValueName, number | null>;
 
@@ -66,19 +58,7 @@ export const deliverySettingsFragment = graphql`
 
 function toValues(ref: deliverySettingsFields_values$key): DeliveryValues {
   const values = readInlineData(valuesFragment, ref);
-  return {
-    rateLimitPerSecond: values.rateLimitPerSecond ?? null,
-    maxConcurrent: values.maxConcurrent ?? null,
-    maxConcurrentPerEndpoint: values.maxConcurrentPerEndpoint ?? null,
-    timeoutSeconds: values.timeoutSeconds ?? null,
-    initialDelaySeconds: values.initialDelaySeconds ?? null,
-    multiplier: values.multiplier ?? null,
-    maxDelaySeconds: values.maxDelaySeconds ?? null,
-    maxAttempts: values.maxAttempts ?? null,
-    deadlineSeconds: values.deadlineSeconds ?? null,
-    breakerThreshold: values.breakerThreshold ?? null,
-    autoDisableAfterSeconds: values.autoDisableAfterSeconds ?? null,
-  };
+  return mapDeliveryFields(({ name }) => values[name] ?? null);
 }
 
 export function toDeliverySettings(ref: deliverySettingsFields_settings$key): DeliverySettings {
@@ -168,6 +148,10 @@ export const DELIVERY_SECTIONS: { title: string; description: string; fields: De
 ];
 
 export const DELIVERY_FIELDS: DeliveryField[] = DELIVERY_SECTIONS.flatMap(section => section.fields);
+
+export function mapDeliveryFields<T>(read: (field: DeliveryField) => T): Record<DeliveryValueName, T> {
+  return Object.fromEntries(DELIVERY_FIELDS.map(field => [field.name, read(field)])) as Record<DeliveryValueName, T>;
+}
 
 /** A value as a person reads it: "3 days", "× 1.5", "20". */
 export function formatDeliveryValue({ unit }: DeliveryField, value: number | null): string {

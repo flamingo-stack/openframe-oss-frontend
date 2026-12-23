@@ -8,6 +8,7 @@ import {
   formatDeliveryValue,
   fromFieldText,
   knownDefault,
+  mapDeliveryFields,
   toFieldText,
 } from './delivery-settings-fields';
 
@@ -17,12 +18,8 @@ export interface DeliveryFormData {
   values: Record<DeliveryValueName, string>;
 }
 
-function mapFields<T>(read: (field: DeliveryField) => T): Record<DeliveryValueName, T> {
-  return Object.fromEntries(DELIVERY_FIELDS.map(field => [field.name, read(field)])) as Record<DeliveryValueName, T>;
-}
-
 export function deliveryFormValues({ enabled, overrides }: DeliverySettings): DeliveryFormData {
-  return { enabled, values: mapFields(field => toFieldText(field, overrides[field.name])) };
+  return { enabled, values: mapDeliveryFields(field => toFieldText(field, overrides[field.name])) };
 }
 
 /** "From 1 to 100", in the field's reading form. */
@@ -38,7 +35,7 @@ export function toDeliveryOverrides(
   values: DeliveryFormData['values'],
   { overrides }: DeliverySettings,
 ): DeliveryValues {
-  return mapFields(field => {
+  return mapDeliveryFields(field => {
     const text = values[field.name].trim();
     if (text === '') return null;
     const stored = overrides[field.name];
@@ -68,7 +65,7 @@ function perWebhookError(next: DeliveryValues, settings: DeliverySettings): stri
 /** The form's rules, from the bounds the API answered. */
 export function deliveryFormSchema(settings: DeliverySettings) {
   return z
-    .object({ enabled: z.boolean(), values: z.object(mapFields(() => z.string())) })
+    .object({ enabled: z.boolean(), values: z.object(mapDeliveryFields(() => z.string())) })
     .superRefine(({ values }, context) => {
       const next = toDeliveryOverrides(values, settings);
       for (const field of DELIVERY_FIELDS) {

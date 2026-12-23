@@ -53,15 +53,15 @@ export function WebhooksTable(props: WebhooksTableProps) {
 }
 
 function WebhooksReader(props: WebhooksTableProps) {
-  if (useLoadingScope()) return <LoadingWebhooks />;
+  if (useLoadingScope()) return <LoadingWebhooks canManage={props.canManage} />;
   return <LiveWebhooks {...props} />;
 }
 
-function LoadingWebhooks() {
+function LoadingWebhooks({ canManage }: Pick<WebhooksTableProps, 'canManage'>) {
   const grid = useTableGrid(STORAGE_KEY);
   return (
     <LiveTable
-      columns={webhookColumns(renderRowMenuPending)}
+      columns={webhookColumns(canManage ? renderRowMenuPending : null)}
       skeletonRows={SKELETON_ROWS}
       itemName="webhook"
       {...grid}
@@ -110,7 +110,7 @@ function LiveWebhooks({ canManage, onOpen }: WebhooksTableProps) {
       skeletonRows={SKELETON_ROWS}
       itemName="webhook"
       refresh={refresh}
-      onRowClick={canManage ? webhook => onOpen({ kind: 'edit', webhook, delivery }, null) : undefined}
+      onRowClick={canManage ? webhook => onOpen({ kind: 'edit', webhook, delivery }) : undefined}
       {...grid}
     />
   );

@@ -1,19 +1,15 @@
-import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   actionColumn,
   type ColumnDef,
   DataTable,
   type Row,
-  Tag,
-  TruncateText,
-  useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { formatDateTime } from '@/lib/format-date';
 import { eventTypesSummary } from '../../utils/webhook-event-types';
 import type { WebhookRow } from '../../utils/webhook-row';
-import { WEBHOOK_STATUS } from '../../utils/webhook-status';
+import { type Lines, OneLine, StatusTag, TwoLines } from './webhook-cells';
 
 const COLUMNS = {
   name: { id: 'name', header: 'Name', width: 'flex-1 min-w-0' },
@@ -23,46 +19,6 @@ const COLUMNS = {
 } satisfies Record<string, TableSkeletonColumn>;
 
 type Cell = { row: Row<WebhookRow> };
-
-interface Lines {
-  text: string;
-  secondary?: string;
-}
-
-/** A card row's two lines; two bars on a loading row, whose record holds only an id. */
-function TwoLines({ read }: { read: () => Lines }) {
-  if (useLoadingScope()) {
-    return (
-      <div className="flex min-w-0 flex-col">
-        <TextLineSkeleton type="h4" className="w-3/4" />
-        <TextLineSkeleton type="h6" className="w-1/2" />
-      </div>
-    );
-  }
-  const { text, secondary } = read();
-  return (
-    <div className="flex min-w-0 flex-col">
-      <TruncateText>{text}</TruncateText>
-      {secondary && (
-        <TruncateText variant="h6" tone="secondary">
-          {secondary}
-        </TruncateText>
-      )}
-    </div>
-  );
-}
-
-/** The same two lines on the grid's one. */
-function OneLine({ read }: { read: () => Lines }) {
-  if (useLoadingScope()) return <DataTable.Cell text="" />;
-  return <DataTable.Cell {...read()} />;
-}
-
-function StatusTag({ state }: { state: WebhookRow['state'] | undefined }) {
-  const loading = useLoadingScope();
-  const { label, variant } = WEBHOOK_STATUS[state ?? 'active'];
-  return <Tag className="self-start" label={label} variant={variant} loading={loading} />;
-}
 
 const nameLines = ({ name, url }: WebhookRow): Lines => ({ text: name, secondary: url });
 

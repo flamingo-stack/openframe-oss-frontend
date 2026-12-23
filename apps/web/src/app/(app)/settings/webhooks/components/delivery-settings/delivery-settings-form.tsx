@@ -1,21 +1,14 @@
 'use client';
 'use no memo';
 
-import { Input, Switch } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
+import { Switch } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useId } from 'react';
-import { type Control, Controller, useWatch } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
-import {
-  DELIVERY_SECTIONS,
-  type DeliveryField,
-  type DeliverySettings,
-  knownDefault,
-  toFieldText,
-} from '../../utils/delivery-settings-fields';
-import { boundsText, type DeliveryFormData } from '../../utils/delivery-settings-form';
+import { DELIVERY_SECTIONS, type DeliverySettings } from '../../utils/delivery-settings-fields';
 import { formatSeconds } from '../../utils/format-seconds';
 import { DeliverySection } from './delivery-section';
+import { DeliveryValueField } from './delivery-value-field';
 import { useDeliverySettingsForm } from './use-delivery-settings-form';
 
 interface DeliverySettingsFormProps {
@@ -81,50 +74,5 @@ export function DeliverySettingsForm({ id, settings, onSaving, onSaved }: Delive
       {/* Enter in a field saves: a form with several fields submits on it only through a submit button. */}
       <button type="submit" hidden disabled={isSaving} />
     </form>
-  );
-}
-
-interface DeliveryValueFieldProps {
-  field: DeliveryField;
-  control: Control<DeliveryFormData>;
-  settings: DeliverySettings;
-  disabled: boolean;
-}
-
-function DeliveryValueField({ field, control, settings, disabled }: DeliveryValueFieldProps) {
-  const fallback = knownDefault(field, settings);
-  const { unit } = field;
-  const hintId = useId();
-  return (
-    <Controller
-      name={`values.${field.name}`}
-      control={control}
-      render={({ field: input, fieldState: { error } }) => (
-        <div className="flex min-w-0 flex-col gap-[var(--spacing-system-xxs)]">
-          <Input
-            label={field.label}
-            labelVariant="large"
-            aria-label={field.label}
-            aria-describedby={hintId}
-            aria-invalid={!!error}
-            inputMode="decimal"
-            placeholder={fallback === null ? 'Default' : `Default: ${toFieldText(field, fallback)}`}
-            value={input.value}
-            onChange={input.onChange}
-            onBlur={input.onBlur}
-            disabled={disabled}
-            endAdornment={
-              unit.kind === 'period' && <span className="text-ods-text-secondary text-h6">{unit.noun}</span>
-            }
-            invalid={!!error}
-            error={error?.message}
-          />
-          {/* The field's own message is one line laid over this place, so an error takes the hint's and nothing moves. */}
-          <p id={hintId} className={cn('text-ods-text-secondary text-h6', error && 'invisible')}>
-            {field.description}. {boundsText(field, settings)}
-          </p>
-        </div>
-      )}
-    />
   );
 }

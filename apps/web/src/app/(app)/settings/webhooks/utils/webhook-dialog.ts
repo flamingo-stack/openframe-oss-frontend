@@ -17,6 +17,9 @@ export interface IssuedSecret {
   note?: string;
 }
 
+/** What a signing secret is for, under every dialog that shows one. */
+export const SECRET_USE_NOTE = 'Use it to check that a request really comes from OpenFrame.';
+
 /** The one dialog the Webhooks page has open. Mounted only while open, so every opening starts fresh. */
 export type WebhookDialog =
   | { kind: 'add' }

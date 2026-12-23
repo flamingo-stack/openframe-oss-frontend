@@ -1,11 +1,8 @@
+import type { useWebhookFormCreateMutation$data } from '@/__generated__/useWebhookFormCreateMutation.graphql';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 
-/** One refusal of a webhook mutation (`userErrors`). */
-export interface WebhookUserError {
-  readonly code: string;
-  readonly message: string;
-  readonly field?: string | null;
-}
+/** One refusal of a webhook mutation that names its field (`userErrors`). */
+export type WebhookUserError = useWebhookFormCreateMutation$data['createWebhookEndpoint']['userErrors'][number];
 
 const RETRY = 'Try again in a moment.';
 
@@ -15,7 +12,7 @@ const ERROR_COPY: Record<string, string> = {
 };
 
 /** What a refusal says: ours where the server's text names an id, its own otherwise. */
-export function webhookUserErrorMessage({ code, message }: WebhookUserError): string {
+export function webhookUserErrorMessage({ code, message }: Pick<WebhookUserError, 'code' | 'message'>): string {
   return ERROR_COPY[code] ?? (message || RETRY);
 }
 

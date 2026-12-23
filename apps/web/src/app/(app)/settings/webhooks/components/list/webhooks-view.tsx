@@ -26,7 +26,7 @@ export function WebhooksView() {
   const handleBack = useSafeBack(routes.settings.root());
   const access = useWebhooksAccess();
   const [opened, setOpened] = useState<{ dialog: WebhookDialog; opener: HTMLElement | null } | null>(null);
-  const open: OpenWebhookDialog = (dialog, opener) => setOpened({ dialog, opener });
+  const open: OpenWebhookDialog = (dialog, opener = focusedElement()) => setOpened({ dialog, opener });
   const close = () => {
     setOpened(null);
     // After the dialog is gone: while it is open it pulls the focus back into itself.
@@ -39,7 +39,7 @@ export function WebhooksView() {
       <ApiAccessTabs activeTab="webhooks" />
       <PageLayout
         title="Webhooks"
-        actions={ready ? pageActions(access.manage, () => open({ kind: 'add' }, null)) : undefined}
+        actions={ready ? pageActions(access.manage, () => open({ kind: 'add' })) : undefined}
         className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
         backButton={{ label: 'Back', onClick: handleBack }}
       >
@@ -50,7 +50,8 @@ export function WebhooksView() {
             {/* Neither answer is known yet: the list's loading form, and nothing is asked for. */}
             <LoadingWhen loading={!ready}>
               <ContentErrorBoundary message="Couldn't load the webhooks.">
-                <WebhooksTable canManage={access.manage} onOpen={open} />
+                {/* Until the access is known the loading list is drawn as for most people: with the menus. */}
+                <WebhooksTable canManage={access.view === 'loading' || access.manage} onOpen={open} />
               </ContentErrorBoundary>
             </LoadingWhen>
           </TableLayoutScope>
@@ -59,6 +60,10 @@ export function WebhooksView() {
       {opened && <WebhookDialogs dialog={opened.dialog} onOpen={next => open(next, opened.opener)} onClose={close} />}
     </>
   );
+}
+
+function focusedElement(): HTMLElement | null {
+  return document.activeElement instanceof HTMLElement ? document.activeElement : null;
 }
 
 function pageActions(canManage: boolean, onAdd: () => void): PageActionButton[] {

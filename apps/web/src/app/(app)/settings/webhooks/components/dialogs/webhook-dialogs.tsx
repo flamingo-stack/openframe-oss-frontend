@@ -4,8 +4,9 @@ import type { WebhookDialog } from '../../utils/webhook-dialog';
 import { WebhookFormModal } from '../form/webhook-form-modal';
 import { DeleteWebhookDialog } from './delete-webhook-dialog';
 import { DisableWebhookDialog } from './disable-webhook-dialog';
+import { IssuedSecretModal } from './issued-secret-modal';
 import { RegenerateSecretModal } from './regenerate-secret-modal';
-import { IssuedSecretModal, SigningSecretModal } from './signing-secret-modal';
+import { SigningSecretModal } from './signing-secret-modal';
 import { TestEventModal } from './test-event-modal';
 
 interface WebhookDialogsProps {
