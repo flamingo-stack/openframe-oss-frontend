@@ -3,6 +3,7 @@
 import type { KeepRecordingSelection } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { retryUnlessRefused } from '@/lib/access';
 import { handleApiError } from '@/lib/handle-api-error';
 import { sessionInterval, sessionPollMeta, sessionRetry } from '@/lib/session-poll';
 import { isAwaitingRecording } from '../components/remote-sessions/session-status';
@@ -11,6 +12,8 @@ import { RecordingNotFoundError, SessionNotFoundError } from '../services/sessio
 import type { LiveSessionDetail, RecordingSummary } from '../types/session-recording';
 import { deviceQueryKeys } from '../utils/query-keys';
 import { useSessionRecordingsGate } from './use-session-recordings-gate';
+
+const retryRead = retryUnlessRefused(3);
 
 /** How often a polled list is read again: a session started or ended elsewhere shows within this. */
 export const LIVE_POLL_MS = 10_000;
@@ -35,7 +38,7 @@ export function useSessionRecording(recordingId: string | null) {
   return useQuery({
     queryKey: deviceQueryKeys.sessionRecording(recordingId ?? ''),
     queryFn: recordingId ? () => service.get(recordingId) : skipToken,
-    retry: (failureCount, error) => !(error instanceof RecordingNotFoundError) && failureCount < 3,
+    retry: (failureCount, error) => !(error instanceof RecordingNotFoundError) && retryRead(failureCount, error),
   });
 }
 
@@ -50,7 +53,7 @@ export function useLiveSession(sessionId: string | null) {
     queryKey: deviceQueryKeys.liveSession(sessionId ?? ''),
     queryFn: sessionId ? () => service.live(sessionId) : skipToken,
     refetchInterval: query => (isSettledSession(query.state.data) ? false : LIVE_POLL_MS),
-    retry: (failureCount, error) => !(error instanceof SessionNotFoundError) && failureCount < 3,
+    retry: (failureCount, error) => !(error instanceof SessionNotFoundError) && retryRead(failureCount, error),
   });
 }
 

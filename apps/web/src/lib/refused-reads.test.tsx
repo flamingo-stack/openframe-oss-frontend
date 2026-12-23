@@ -12,6 +12,7 @@ import { useDevicePackageManagers } from '@/app/(app)/devices/hooks/device-packa
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { useDeviceOrganizations } from '@/app/(app)/devices/hooks/use-device-organizations';
 import { useHasOrganizations } from '@/app/(app)/devices/hooks/use-has-organizations';
+import { useLiveSession, useSessionRecording } from '@/app/(app)/devices/hooks/use-session-recordings';
 import { useLatestIncidentDialog } from '@/app/(app)/incidents/hooks/use-incident-dialogs';
 import { useLogFilters, useLogs } from '@/app/(app)/logs-page/hooks/use-logs';
 import { ChatReferenceChip } from '@/app/(app)/mingo/context/mention-chips/chat-reference-chip';
@@ -29,7 +30,13 @@ import { getQueryClient } from './query-client';
 
 const backend = vi.hoisted(() => {
   const errors = () => [{ message: 'Access denied', extensions: { code: 'FORBIDDEN', permission: 'DEVICES_VIEW' } }];
-  return { errors, post: vi.fn(async () => ({ ok: true, status: 200, data: { data: null, errors: errors() } })) };
+  return {
+    errors,
+    post: vi.fn(async () => ({ ok: true, status: 200, data: { data: null, errors: errors() } })),
+    relayFetch: () => ({
+      toPromise: () => Promise.reject(Object.assign(new Error('Refused'), { source: { errors: errors() } })),
+    }),
+  };
 });
 vi.mock('@/lib/api-client', () => ({ REQUEST_TIMEOUT_MS: 30_000, apiClient: { post: backend.post } }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
@@ -47,13 +54,15 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   return { ...(await importOriginal<object>()), useToast: () => ({ toast }) };
 });
 // The modules under the hooks carry Relay tags, which need the Babel transform vitest does not run.
-vi.mock('react-relay', async importOriginal => ({ ...(await importOriginal<object>()), graphql: () => ({}) }));
+vi.mock('react-relay', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  graphql: () => ({}),
+  fetchQuery: backend.relayFetch,
+}));
 vi.mock('@/lib/relay/environment', () => ({ getRelayEnvironment: () => ({}) }));
 vi.mock('relay-runtime', async importOriginal => ({
   ...(await importOriginal<object>()),
-  fetchQuery: () => ({
-    toPromise: () => Promise.reject(Object.assign(new Error('Refused'), { source: { errors: backend.errors() } })),
-  }),
+  fetchQuery: backend.relayFetch,
 }));
 
 class Caught extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -95,6 +104,8 @@ const reads: Record<string, ReactNode> = {
   "the dashboard's ticket figures": read(useTicketsOverview),
   'a device': read(useDeviceDetails, 'machine-1'),
   "a device's package managers": read(useDevicePackageManagers, 'machine-1'),
+  'a recording': read(useSessionRecording, 'recording-1'),
+  'a running remote session': read(useLiveSession, 'session-1'),
   'the customers to pick from': read(useDeviceOrganizations),
   'whether there is a customer': read(useHasOrganizations),
   "an incident's chat": read(useLatestIncidentDialog, 'incident-1'),
