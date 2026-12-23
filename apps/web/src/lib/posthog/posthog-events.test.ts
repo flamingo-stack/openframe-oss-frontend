@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const shell = vi.hoisted(() => ({ desktop: false, mobile: false }));
 
@@ -6,7 +6,7 @@ vi.mock('@/lib/platform', () => ({
   isAppShell: () => shell.desktop || shell.mobile,
 }));
 
-import { captureSignInRequiredClick, SIGN_IN_REQUIRED_CLICK_EVENT } from './posthog-events';
+import { capturePaywallOpened, captureSignInRequiredClick, SIGN_IN_REQUIRED_CLICK_EVENT } from './posthog-events';
 
 const win = window as unknown as { posthog?: unknown };
 
@@ -55,5 +55,30 @@ describe('captureSignInRequiredClick', () => {
     sdk.posthog = { capture };
     captureSignInRequiredClick(CLICK);
     expect(capture).not.toHaveBeenCalled();
+  });
+});
+
+describe('capturePaywallOpened', () => {
+  const OPENED = { surface: 'lock_screen', subscription_status: 'TRIAL_EXPIRED' } as const;
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('waits for an SDK that loads after the page, and captures once', () => {
+    capturePaywallOpened(OPENED);
+    const capture = vi.fn();
+    vi.advanceTimersByTime(3_000);
+    win.posthog = { capture };
+    vi.advanceTimersByTime(30_000);
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledWith('paywall_opened', OPENED, { transport: 'sendBeacon' });
+  });
+
+  it('gives up on an SDK that never loads, and stops when the paywall is gone', () => {
+    capturePaywallOpened(OPENED);
+    vi.advanceTimersByTime(30_000);
+    expect(vi.getTimerCount()).toBe(0);
+    capturePaywallOpened(OPENED)();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
