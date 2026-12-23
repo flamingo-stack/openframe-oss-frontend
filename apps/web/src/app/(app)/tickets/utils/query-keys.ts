@@ -113,6 +113,8 @@ export const ticketsQueryKeys = {
   requesterOpenTickets: (personId: string) => [...ticketsQueryKeys.all, 'requester-open', personId] as const,
   /** Where each of the ticket's files came from (chat attachments): under its detail key, refreshed with it. */
   attachmentSources: (id: string) => [...ticketsQueryKeys.detail(id), 'attachment-sources'] as const,
+  /** The ticket's counterpart in the PSA: under its detail key, refreshed with it. */
+  externalRef: (id: string) => [...ticketsQueryKeys.detail(id), 'external-ref'] as const,
   // Edit-form ticket fetch. Distinct from `detail` (which caches a Dialog) so the
   // full Ticket shape (statusDefinition, availableTransitions) isn't clobbered by — or read from — the Dialog cache.
   editForm: (id: string) => [...ticketsQueryKeys.all, 'editForm', id] as const,

@@ -66,6 +66,8 @@ import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { ASSISTANT_CONFIG, CHAT_TYPE, CREATION_SOURCE } from '../constants';
 import { sendRestoringRefusedDraft } from '../email/send-ticket-reply';
 import { useTicketEmailSide } from '../email/use-ticket-email-side';
+import { ticketExternalRefRows } from '../external-ref/ticket-external-ref-row';
+import { useTicketExternalRef } from '../external-ref/use-ticket-external-ref';
 import { useAssignTicket } from '../hooks/use-assign-ticket';
 import { useAssigneeOptions } from '../hooks/use-assignee-options';
 import { useDirectChat } from '../hooks/use-direct-chat';
@@ -175,6 +177,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     refetch: refetchTicket,
   } = useTicketDetail(ticketId);
   useTicketColumnParents(ticketId, dialog, isLoading);
+  const externalRef = useTicketExternalRef(ticketId);
   // The ticket's email side (email-to-ticket): its rows, its matched person and where a reply can go.
   const emailSide = useTicketEmailSide(ticketId, {
     closed: dialog?.statusKind === TICKET_STATUS_KIND.RESOLVED || dialog?.statusKind === TICKET_STATUS_KIND.ARCHIVED,
@@ -624,6 +627,8 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       label: 'Ticket Number',
       value: { text: dialog?.ticketNumber != null ? String(dialog?.ticketNumber) : EMPTY_VALUE },
     },
+    // With the ticket itself, never before it: the reference is a read of its own and can answer first.
+    ...ticketExternalRefRows(dialog ? externalRef : null),
     {
       id: 'customer',
       label: 'Customer',
