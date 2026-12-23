@@ -1,7 +1,6 @@
 // Send to Client's email (CU-17tkuw6h9rz): the ai-agent sends an installer link from one of the MSP's own Email to
 // Ticket mailboxes and answers how it ended. Raw POST, as every `/chat/graphql` call.
 
-import { isRefusedQuery } from '@/app/(app)/mingo/utils/refused-query';
 import { API_ENDPOINTS } from '@/app/(app)/tickets/constants';
 import type { GraphQlResponse } from '@/app/(app)/tickets/utils/graphql';
 import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
@@ -41,7 +40,7 @@ interface SendInstallerLinkPayload {
 type SendInstallerLinkResponse = GraphQlResponse<{ sendInstallerLink: SendInstallerLinkPayload | null }>;
 
 /** How a send ended. `reason` is a sentence to show. */
-export type InstallerLinkEmailOutcome =
+type InstallerLinkEmailOutcome =
   | { state: 'SENT' }
   /** `problem`: what the dialog has to change before the next try, null when there is nothing. */
   | { state: 'NOT_SENT'; reason: string; problem: InstallerLinkEmailProblem | null }
@@ -49,7 +48,7 @@ export type InstallerLinkEmailOutcome =
   | { state: 'UNCONFIRMED'; reason: string };
 
 /** `address`: not a valid one. `mailbox`: it is gone or cannot send. `link`: revoked, or its customer was deleted. */
-export type InstallerLinkEmailProblem = 'address' | 'mailbox' | 'link';
+type InstallerLinkEmailProblem = 'address' | 'mailbox' | 'link';
 
 const NOT_SENT = 'The email could not be sent. Try again.';
 const NOT_CONFIRMED = 'The server did not confirm it. Check with the client before sending it again.';
@@ -60,8 +59,11 @@ const MAILBOX_REFUSALS: ReadonlySet<string> = new Set([
   'EMAIL_REPLY_MAILBOX_NOT_ALLOWED',
 ]);
 
-/** The top-level errors the ai-agent answers before it runs the mutation. */
-const REFUSED_BEFORE_SENDING: ReadonlySet<string> = new Set(['FORBIDDEN', 'INVALID_ID']);
+/**
+ * The top-level errors the ai-agent answers before it runs the mutation. `ValidationError` is graphql-java's
+ * classification for a mutation its schema does not have.
+ */
+const REFUSED_BEFORE_SENDING: ReadonlySet<string> = new Set(['FORBIDDEN', 'INVALID_ID', 'ValidationError']);
 
 function problemOf({ code, field }: SendInstallerLinkPayload['userErrors'][number]): InstallerLinkEmailProblem | null {
   if (field?.includes('to')) return 'address';
@@ -69,10 +71,13 @@ function problemOf({ code, field }: SendInstallerLinkPayload['userErrors'][numbe
   return code && MAILBOX_REFUSALS.has(code) ? 'mailbox' : null;
 }
 
-/** Whether a send that answered no payload is known to have sent nothing: it was refused before the mutation ran. */
+/**
+ * Whether a send that answered no payload is known to have sent nothing: it was refused before the mutation ran. An
+ * error without a code is no proof, nor is a 408: the federation router answers so for a send it lost track of.
+ */
 function neverRan({ ok, status, data }: ApiResponse<SendInstallerLinkResponse>): boolean {
-  if (!ok && status >= 400 && status < 500) return true;
-  return isRefusedQuery(data) || REFUSED_BEFORE_SENDING.has(graphqlErrorCode(data?.errors?.[0]) ?? '');
+  if (!ok && status >= 400 && status < 500 && status !== 408) return true;
+  return REFUSED_BEFORE_SENDING.has(graphqlErrorCode(data?.errors?.[0]) ?? '');
 }
 
 /**

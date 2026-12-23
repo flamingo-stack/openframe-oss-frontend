@@ -67,7 +67,8 @@ export function SendToClientDialog({ organizationId, customerName, onClose, onUn
 
   const unavailable = isInstallerNotAvailable(create.error);
   const noEmail = sender.status !== 'pending' && !mailbox;
-  const canSend = form.formState.isValid && mailbox !== undefined && busy === null && !unavailable;
+  // Off while the mailboxes are read again too: it would use the one just refused.
+  const canSend = form.formState.isValid && mailbox && !sender.reading && busy === null && !unavailable;
 
   /** The link of this opening: the one already made, or a new one. */
   const openingLink = async () => {
@@ -102,19 +103,14 @@ export function SendToClientDialog({ organizationId, customerName, onClose, onUn
     const outcome = await sendInstallerLink({ link: made, to, mailboxId });
     if (outcome.state === 'SENT') {
       toast({ title: 'Link sent', description: `Sent to ${to}`, variant: 'success' });
-      return;
-    }
-    if (outcome.state === 'UNCONFIRMED') {
+    } else if (outcome.state === 'UNCONFIRMED') {
       toast({ title: 'The email may have been sent', description: outcome.reason, variant: 'destructive' });
-      return;
+    } else {
+      notSent(outcome.reason);
+      if (outcome.problem === 'address') form.setError('email', { message: outcome.reason });
+      if (outcome.problem === 'link') setLink(null);
+      if (outcome.problem === 'mailbox') sender.reread();
     }
-    if (outcome.problem === 'address') {
-      form.setError('email', { message: outcome.reason });
-      return;
-    }
-    if (outcome.problem === 'link') setLink(null);
-    if (outcome.problem === 'mailbox') sender.reread();
-    notSent(outcome.reason);
   };
 
   const send = () => {
@@ -184,9 +180,11 @@ export function SendToClientDialog({ organizationId, customerName, onClose, onUn
             type="email"
             autoComplete="email"
             label="Client Email"
+            aria-label="Client Email"
             labelVariant="large"
             placeholder="client@example.com"
             error={fieldState.error?.message}
+            aria-invalid={fieldState.invalid}
             disabled={noEmail || busy !== null}
             onKeyDown={event => {
               if (event.key === 'Enter') {

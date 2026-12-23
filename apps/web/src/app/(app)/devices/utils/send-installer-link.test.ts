@@ -78,11 +78,6 @@ describe('sendInstallerLink', () => {
       topLevelError("Field 'sendInstallerLink' is undefined", { classification: 'ValidationError' }),
       "Field 'sendInstallerLink' is undefined",
     ],
-    [
-      'a router without the mutation',
-      topLevelError('Cannot query field "sendInstallerLink" on type "Mutation".'),
-      'Cannot query field "sendInstallerLink" on type "Mutation".',
-    ],
     ['an app too old', { ok: false, status: 426, error: 'Update required' }, 'Update required'],
   ])('knows nothing was sent after %s', async (_case, response, reason) => {
     post.mockResolvedValue(response);
@@ -92,7 +87,9 @@ describe('sendInstallerLink', () => {
   it.each([
     ['no answer', { ok: false, status: 0, error: 'Request timed out after 30000ms' }],
     ['a gateway timeout', { ok: false, status: 504, error: 'Gateway Timeout' }],
+    ['a federation router timeout', { ok: false, status: 408, error: 'Server timeout' }],
     ['a server error', topLevelError('Internal error', { code: 'INTERNAL_ERROR', httpStatus: 500 })],
+    ['a federation router that lost the ai-agent', topLevelError("Failed to fetch from Subgraph 'ai-agent'.")],
     ['an empty answer', { ok: true, status: 200, data: {} }],
   ])('does not say "not sent" after %s', async (_case, response) => {
     post.mockResolvedValue(response);

@@ -20,16 +20,25 @@ import { OutboundEmailUnavailableReason } from '@/generated/schema-enums';
  */
 export function useSenderMailbox(organizationId: string) {
   const [pickedId, pick] = useState<string | null>(null);
-  const { data, status, refetch } = useQuery({
+  const { data, status, isFetching, refetch } = useQuery({
     queryKey: incidentQueryKeys.customerEmailOptions(organizationId),
     queryFn: () => fetchCustomerEmailOptions(organizationId),
     retry: false,
+    refetchOnReconnect: false,
     gcTime: 0,
   });
   const mailboxes = status === 'success' ? data.mailboxes : [];
   const sendable = mailboxes.filter(entry => entry.canSend);
   const mailbox = sendable.find(entry => entry.id === pickedId) ?? sendable.find(entry => entry.suggested);
-  return { status, mailboxes, mailbox, severalCanSend: sendable.length > 1, pick, reread: () => void refetch() };
+  return {
+    status,
+    mailboxes,
+    mailbox,
+    severalCanSend: sendable.length > 1,
+    pick,
+    reading: isFetching,
+    reread: () => void refetch(),
+  };
 }
 
 interface SendToClientFromProps {
@@ -55,7 +64,7 @@ export function SendToClientFrom({ sender, disabled }: SendToClientFromProps) {
       {severalCanSend && mailbox ? (
         <MailboxSelect mailboxes={mailboxes} value={mailbox.id} onChange={pick} disabled={disabled} />
       ) : (
-        <Input label="From" labelVariant="large" value={mailbox?.address ?? ''} readOnly />
+        <Input label="From" aria-label="From" labelVariant="large" value={mailbox?.address ?? ''} readOnly />
       )}
     </LoadingWhen>
   );

@@ -21,7 +21,7 @@ interface MailboxSelectProps {
 export function MailboxSelect({ mailboxes, value, onChange, disabled }: MailboxSelectProps) {
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger label="From" labelVariant="large">
+      <SelectTrigger label="From" aria-label="From" labelVariant="large">
         <SelectValue placeholder="Choose a mailbox" />
       </SelectTrigger>
       <SelectContent>

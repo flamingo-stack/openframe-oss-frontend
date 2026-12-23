@@ -2,12 +2,12 @@
  * Pins New Device's Installer File panel against the `/api/installer/*` endpoints (CU-17tkuw6ddrx): Download Installer
  * saves the file under the name the server gave it, Send to Client shows a link and copies it or emails it from one of
  * the MSP's own mailboxes (`sendInstallerLink`, CU-17tkuw6h9rz), Revoke All Files asks first and then revokes every
- * file and link of the customer. A tenant whose name looks like a brand gets
- * no file or link (409 INSTALLER_NOT_AVAILABLE), and the panel says so and stops offering them. Without `canSend` there
- * is no Send to Client, and the panel names no link.
+ * file and link of the customer. A tenant whose name looks like a brand gets no file or link (409
+ * INSTALLER_NOT_AVAILABLE), and the panel says so and stops offering them. Without `canSend` there is no Send to
+ * Client, and the panel names no link.
  */
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -117,6 +117,12 @@ async function click(label: string) {
   const target = button(label);
   if (!target) throw new Error(`no ${label} button in: ${document.body.textContent}`);
   await act(async () => target.click());
+  await settle();
+}
+
+async function pressEnter(target: HTMLElement | null | undefined) {
+  if (!target) throw new Error('nothing to press Enter on');
+  await act(async () => target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
   await settle();
 }
 
@@ -288,6 +294,24 @@ describe('Send to Client', () => {
     expect(button('Send')?.disabled).toBe(false);
   });
 
+  it('sends one email on Enter, and none on Enter while it is on its way', async () => {
+    serve({ emails: [new Promise(() => {}), delivery('SENT')] });
+    await openDialog();
+    await type(emailInput(), 'client@example.com');
+    await pressEnter(emailInput());
+    expect(emailsSent()).toHaveLength(1);
+    await pressEnter(emailInput());
+    expect(emailsSent()).toHaveLength(1);
+  });
+
+  it('names every field for a screen reader', async () => {
+    await openDialog();
+    const names = [...document.querySelectorAll('[role="dialog"] input')].map(input =>
+      input.getAttribute('aria-label'),
+    );
+    expect(names).toEqual(['From', 'Client Email']);
+  });
+
   it('offers From when several mailboxes can send, and emails from the one picked', async () => {
     // Radix scrolls to the chosen item on open; jsdom has no layout to scroll.
     Element.prototype.scrollIntoView = () => {};
@@ -296,18 +320,16 @@ describe('Send to Client', () => {
     await openAndSend();
     expect(emailsSent()[0]).toMatchObject({ mailboxId: 'mailbox-1' });
 
-    const from = document.querySelector<HTMLElement>('[role="combobox"]');
+    const from = document.querySelector<HTMLElement>('[role="combobox"][aria-label="From"]');
     expect(from?.textContent).toContain('support@msp.com');
-    await act(async () => from?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
-    await settle();
+    await pressEnter(from);
     const choices = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
     expect(choices.map(choice => [choice.textContent, choice.hasAttribute('data-disabled')])).toEqual([
       ['support@msp.com', false],
       ['helpdesk@msp.com', false],
       ['old@msp.com', true],
     ]);
-    await act(async () => choices[1]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
-    await settle();
+    await pressEnter(choices[1]);
     await click('Send');
     expect(emailsSent()[1]).toMatchObject({ mailboxId: 'mailbox-2' });
   });
@@ -403,6 +425,32 @@ describe('Send to Client', () => {
     expect(button('Send')?.disabled).toBe(true);
   });
 
+  it('keeps only Send off while the mailboxes are read again', async () => {
+    serve({ emails: [refusal('EMAIL_REPLY_NOT_AVAILABLE', 'Email cannot be sent from this mailbox.')] });
+    let answerMailboxes: (value: unknown) => void = () => {};
+    state.mailboxes.mockResolvedValueOnce(optionsWith(SUPPORT));
+    state.mailboxes.mockReturnValueOnce(new Promise(resolve => (answerMailboxes = resolve)));
+    await openAndSend();
+    expect(state.toast).toHaveBeenCalledTimes(1);
+    expect(button('Send')?.disabled).toBe(true);
+    for (const label of ['Close', 'Copy Link']) expect(button(label)?.disabled).toBe(false);
+
+    await act(async () => answerMailboxes(optionsWith({ ...HELPDESK, suggested: true })));
+    await settle();
+    expect(document.querySelector<HTMLInputElement>('input[readonly]')?.value).toBe('helpdesk@msp.com');
+    expect(button('Send')?.disabled).toBe(false);
+  });
+
+  it('does not read the mailboxes again when the connection comes back', async () => {
+    await openDialog();
+    await act(async () => {
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+    });
+    await settle();
+    expect(state.mailboxes).toHaveBeenCalledTimes(1);
+  });
+
   it('offers no mailbox once reading them again fails', async () => {
     serve({ emails: [refusal('EMAIL_REPLY_NOT_AVAILABLE', 'Email cannot be sent from this mailbox.')] });
     state.mailboxes.mockResolvedValueOnce(optionsWith(SUPPORT));
@@ -423,8 +471,11 @@ describe('Send to Client', () => {
   it('shows an address the server refuses under the field, and takes a corrected one', async () => {
     serve({ emails: [refusal('VALIDATION_ERROR', 'Enter another email address', ['to']), delivery('SENT')] });
     await openAndSend();
-    expect(document.body.textContent).toContain('Enter another email address');
-    expect(state.toast).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Enter another email address');
+    expect(emailInput().getAttribute('aria-invalid')).toBe('true');
+    expect(state.toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: 'Email not sent', description: 'Enter another email address' }),
+    );
 
     await type(emailInput(), 'other@example.com');
     await click('Send');
@@ -491,10 +542,7 @@ describe('Send to Client', () => {
 
     await type(emailInput(), 'client@example.com');
     expect(button('Send')?.disabled).toBe(true);
-    await act(async () => {
-      emailInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    });
-    await settle();
+    await pressEnter(emailInput());
     expect(state.post).toHaveBeenCalledTimes(1);
 
     await click('Close');
