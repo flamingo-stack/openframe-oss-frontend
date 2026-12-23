@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import type { Permission } from '@/lib/access';
+import { BETA_BADGE } from '@/lib/beta-badge';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
@@ -100,7 +101,7 @@ function open(tab?: string) {
 const strip = () => {
   const labels = new Set(ALL_TABS.map(tab => tab.label));
   return [...container.querySelectorAll('button')]
-    .map(b => (b.textContent?.trim() ?? '').replace(/Beta$/, ''))
+    .map(b => (b.textContent?.trim() ?? '').replace(new RegExp(`${BETA_BADGE}$`), ''))
     .filter(l => labels.has(l));
 };
 const openTab = () => container.querySelector('output')?.textContent;

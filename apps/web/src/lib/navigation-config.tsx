@@ -41,16 +41,8 @@ import type { UnreadCountsByCategory } from '@/app/components/notifications/unre
 import { NotificationCategory } from '@/generated/schema-enums';
 import type { Permission } from './access';
 import { isAuthOnlyMode, isSaasTenantMode } from './app-mode';
+import { BETA_BADGE } from './beta-badge';
 import { routes } from './routes';
-
-/**
- * The stamp on a module that is shipped but still behind its flag. The core sidebar
- * draws it after the label as the warning `Tag` (the chip Settings stamps "Beta"
- * with), as the bare word under the glyph in the minimized rail, and after the
- * label on the mobile burger card; the row's accessible name becomes
- * "Software (Beta)". Cased as read — the surfaces upper-case it.
- */
-const BETA_BADGE = 'Beta';
 
 /** Onboarding chrome state used to conditionally show the "Onboarding" tab + badge. */
 export interface OnboardingNavState {

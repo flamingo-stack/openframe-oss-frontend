@@ -34,6 +34,7 @@ import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
 import { usePermissionLookup } from '@/app/hooks/use-permission-gate';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
+import { BETA_BADGE } from '@/lib/beta-badge';
 import { drawsNewForm, type FeatureFlagGate } from '@/lib/feature-flags';
 import type { DeviceDetailTab } from '@/lib/routes';
 import { useSessionRecordingsGate } from '../../hooks/use-session-recordings-gate';
@@ -263,12 +264,7 @@ export const ALL_DEVICE_TABS: TabItem[] = [
     icon: TerminalMonitorIcon,
     component: OsTab,
   },
-  {
-    id: 'network',
-    label: 'Network',
-    icon: Hierarchy02Icon,
-    component: NetworkTab,
-  },
+  { id: 'network', label: 'Network', icon: Hierarchy02Icon, component: NetworkTab },
   {
     id: USERS_TAB_ID,
     label: 'Users',
@@ -298,7 +294,7 @@ export const ALL_DEVICE_TABS: TabItem[] = [
     label: 'Device Logs',
     icon: ClipboardListIcon,
     // Shipped behind its flag — the same stamp the sidebar puts on flagged modules.
-    badge: 'Beta',
+    badge: BETA_BADGE,
     component: DeviceLogsTab,
   },
   {

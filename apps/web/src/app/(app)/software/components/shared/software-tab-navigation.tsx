@@ -4,9 +4,9 @@ import { type TabItem, TabNavigation } from '@flamingo-stack/openframe-frontend-
 import { useRouter } from 'next/navigation';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { useOsPatchingGate } from '../os-updates/shared/use-os-patching-gate';
-import { SOFTWARE_SECTIONS, type SoftwareSectionId } from './software-sections';
+import { SOFTWARE_SECTIONS, type SoftwareSection, type SoftwareSectionId } from './software-sections';
 
-const SOFTWARE_TABS: TabItem[] = Object.entries(SOFTWARE_SECTIONS).map(([id, section]) => ({
+const SOFTWARE_TABS: TabItem[] = Object.entries<SoftwareSection>(SOFTWARE_SECTIONS).map(([id, section]) => ({
   id,
   label: section.label,
   icon: section.icon,
