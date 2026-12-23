@@ -16,6 +16,7 @@ import {
   Store,
 } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import lockDeviceDialogMutation from '@/__generated__/lockDeviceDialogMutation.graphql';
 import mdmProfilesTabQuery from '@/__generated__/mdmProfilesTabQuery.graphql';
 import wipeDeviceDialogMutation from '@/__generated__/wipeDeviceDialogMutation.graphql';
 import { MdmActionUnavailableReason, MdmDeviceAction, MdmStatus } from '@/generated/schema-enums';
@@ -109,6 +110,17 @@ const ENROLLED = machine(MdmStatus.ENROLLED, [
   available(MdmDeviceAction.WIPE),
 ]);
 
+/** The next device a page moves to. */
+const NEXT_ENROLLED = { ...ENROLLED, id: 'node-machine-8', machineId: 'machine-8' };
+
+const PENDING_ACTIONS = [
+  unavailable(MdmDeviceAction.LOCK, MdmActionUnavailableReason.ACTION_PENDING),
+  unavailable(MdmDeviceAction.UNLOCK, MdmActionUnavailableReason.NOT_IN_MDM),
+  unavailable(MdmDeviceAction.WIPE, MdmActionUnavailableReason.ACTION_PENDING),
+];
+const LOCK_SENT = machine(MdmStatus.LOCK_PENDING, PENDING_ACTIONS);
+const WIPE_SENT = machine(MdmStatus.WIPE_PENDING, PENDING_ACTIONS);
+
 const LOCKED = machine(MdmStatus.LOCKED, [
   unavailable(MdmDeviceAction.LOCK, MdmActionUnavailableReason.LOCKED),
   available(MdmDeviceAction.UNLOCK),
@@ -157,6 +169,24 @@ async function render(target: Device) {
     );
   });
 }
+
+const landLockAnswer = () =>
+  act(async () => {
+    environment.commitPayload(
+      createOperationDescriptor(lockDeviceDialogMutation, { input: { machineId: 'machine-7' } }),
+      { lockWindowsDevice: LOCK_SENT },
+    );
+  });
+
+const landWipeAnswer = () =>
+  act(async () => {
+    environment.commitPayload(
+      createOperationDescriptor(wipeDeviceDialogMutation, {
+        input: { machineId: 'machine-7', confirmation: 'NW-LT-007' },
+      }),
+      { wipeWindowsDevice: WIPE_SENT },
+    );
+  });
 
 beforeEach(() => {
   gate.current = 'on';
@@ -245,7 +275,7 @@ describe('useDeviceMdmMenu', () => {
   });
 
   it('a Lock answer from the previous device leaves the Lock dialog opened on this one', async () => {
-    createEnvironment(ENROLLED, { 'machine-8': { ...ENROLLED, id: 'node-machine-8', machineId: 'machine-8' } });
+    createEnvironment(ENROLLED, { 'machine-8': NEXT_ENROLLED });
     await render(device('WINDOWS'));
     await act(async () => menu.items[0]?.onClick?.());
     const closeLockOnPrevious = dialogs.lock?.onClose;
@@ -259,7 +289,7 @@ describe('useDeviceMdmMenu', () => {
 
   // The Unlock dialog holds a revealed recovery key in its own state: only a new dialog keeps it off the next device.
   it('starts the dialogs afresh on the next device, even one whose answer is already in the store', async () => {
-    createEnvironment(ENROLLED, { 'machine-8': { ...ENROLLED, id: 'node-machine-8', machineId: 'machine-8' } });
+    createEnvironment(ENROLLED, { 'machine-8': NEXT_ENROLLED });
     await render(device('WINDOWS', 'machine-8'));
     await render(device('WINDOWS'));
     const before = mounts.unlock;
@@ -271,7 +301,7 @@ describe('useDeviceMdmMenu', () => {
   });
 
   it('drops an open dialog when the page moves to another device', async () => {
-    createEnvironment(ENROLLED, { 'machine-8': { ...ENROLLED, id: 'node-machine-8', machineId: 'machine-8' } });
+    createEnvironment(ENROLLED, { 'machine-8': NEXT_ENROLLED });
     await render(device('WINDOWS'));
     await act(async () => menu.items[1]?.onClick?.());
     expect(dialogs.wipe?.open).toBe(true);
@@ -316,20 +346,7 @@ describe('useDeviceMdmMenu', () => {
     createEnvironment(ENROLLED);
     await render(device('WINDOWS'));
 
-    await act(async () => {
-      environment.commitPayload(
-        createOperationDescriptor(wipeDeviceDialogMutation, {
-          input: { machineId: 'machine-7', confirmation: 'NW-LT-007' },
-        }),
-        {
-          wipeWindowsDevice: machine(MdmStatus.WIPE_PENDING, [
-            unavailable(MdmDeviceAction.LOCK, MdmActionUnavailableReason.ACTION_PENDING),
-            unavailable(MdmDeviceAction.UNLOCK, MdmActionUnavailableReason.NOT_IN_MDM),
-            unavailable(MdmDeviceAction.WIPE, MdmActionUnavailableReason.ACTION_PENDING),
-          ]),
-        },
-      );
-    });
+    await landWipeAnswer();
 
     expect(requests).toHaveLength(1);
     expect(menu.items.map(item => [item.label, item.disabled, item.description])).toEqual([
@@ -342,15 +359,26 @@ describe('useDeviceMdmMenu', () => {
 describe('the MDM state of an open page', () => {
   /** What the server says now: a device, an HTTP 200 whose device or its `mdm` failed, or null for a failed request. */
   let server: ReturnType<typeof machine> | { device: null } | { id: string; machineId: string; mdm: null } | null;
+  /** While a list: the server answers a request at once, and the answer lands when the test calls it. */
+  let onTheWay: (() => void)[] | null;
 
   beforeEach(() => {
     vi.useFakeTimers();
     requests = [];
+    onTheWay = null;
     environment = new Environment({
       network: Network.create(request => {
         requests.push(request);
         if (!server) return Observable.create(sink => sink.error(new Error('unreachable')));
-        return Observable.from({ data: { device: 'device' in server ? null : server } });
+        const answer = { data: { device: 'device' in server ? null : server } };
+        return Observable.create(sink => {
+          const land = () => {
+            sink.next(answer);
+            sink.complete();
+          };
+          if (onTheWay) onTheWay.push(land);
+          else land();
+        });
       }),
       store: new Store(new RecordSource()),
     });
@@ -361,6 +389,38 @@ describe('the MDM state of an open page', () => {
   });
 
   const tick = () => act(async () => vi.advanceTimersByTimeAsync(MDM_STATE_POLL_MS));
+
+  const reopen = async () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    await render(device('WINDOWS'));
+  };
+
+  /** The MDM tab's own query: the same record, without the actions. */
+  const landTabAnswer = (status: string) =>
+    act(async () => {
+      environment.commitPayload(createOperationDescriptor(mdmProfilesTabQuery, { machineId: 'machine-7' }), {
+        device: {
+          id: 'node-machine-7',
+          mdm: {
+            state: 'MANAGED',
+            status,
+            notSupportedReason: null,
+            otherMdmName: null,
+            enrolledAt: null,
+            lastCheckInAt: null,
+            profiles: [],
+          },
+        },
+      });
+    });
+
+  const landWaiting = () =>
+    act(async () => {
+      const waiting = onTheWay ?? [];
+      onTheWay = null;
+      for (const land of waiting) land();
+    });
 
   it('gives the commands back once a locked PC is unlocked', async () => {
     server = LOCKED;
@@ -392,11 +452,9 @@ describe('the MDM state of an open page', () => {
   it('draws the stored state on a return to the page and asks for the one now', async () => {
     server = LOCKED;
     await render(device('WINDOWS'));
-    act(() => root.unmount());
 
     server = ENROLLED;
-    root = createRoot(container);
-    await render(device('WINDOWS'));
+    await reopen();
 
     expect(requests).toHaveLength(2);
     expect(menu.commandsBlockedReason).toBeNull();
@@ -445,27 +503,108 @@ describe('the MDM state of an open page', () => {
     expect(menu.source).toBeNull();
   });
 
+  it('takes back a tab refresh answered before a Lock and landing after it, and settles', async () => {
+    server = ENROLLED;
+    await render(device('WINDOWS'));
+    server = LOCK_SENT;
+    await landLockAnswer();
+    expect(requests).toHaveLength(1);
+
+    await landTabAnswer(MdmStatus.ENROLLED);
+
+    expect(menu.source?.status).toBe(MdmStatus.LOCK_PENDING);
+    expect(menu.items.map(item => item.disabled)).toEqual([true, true]);
+    expect(requests).toHaveLength(2);
+    await act(async () => vi.advanceTimersByTimeAsync(MDM_STATE_POLL_MS - 1));
+    expect(requests).toHaveLength(2);
+  });
+
+  it.each([
+    ['the first read of a page that drew a stored answer', reopen],
+    ['a poll', tick],
+  ])('takes back %s, answered before a Lock and landing after it', async (_name, read) => {
+    server = ENROLLED;
+    await render(device('WINDOWS'));
+    onTheWay = [];
+    await read();
+    expect(menu.source?.status).toBe(MdmStatus.ENROLLED);
+
+    server = LOCK_SENT;
+    await landLockAnswer();
+    expect(requests).toHaveLength(2);
+    await landWaiting();
+
+    expect(menu.source?.status).toBe(MdmStatus.LOCK_PENDING);
+    expect(requests).toHaveLength(3);
+  });
+
+  it('reads a device once as the page opens on it, the next one with the same status too', async () => {
+    server = ENROLLED;
+    await render(device('WINDOWS'));
+    expect(requests).toHaveLength(1);
+
+    server = NEXT_ENROLLED;
+    await render(device('WINDOWS', 'machine-8'));
+    expect(menu.source?.status).toBe(MdmStatus.ENROLLED);
+    expect(requests).toHaveLength(2);
+  });
+
+  it.each([
+    ['Lock', LOCK_SENT, landLockAnswer],
+    ['Wipe', WIPE_SENT, landWipeAnswer],
+  ])('keeps a %s sent again after a failed one, with the server still behind', async (_name, sent, landAnswer) => {
+    server = sent;
+    await render(device('WINDOWS'));
+    server = ENROLLED;
+    await tick();
+    expect(menu.source?.status).toBe(MdmStatus.ENROLLED);
+
+    await landAnswer();
+
+    expect(menu.source?.status).toBe(sent.mdm.status);
+    expect(requests).toHaveLength(2);
+  });
+
+  // The read that checks the first late answer joins the second one, which says the same: nothing changes to ask about.
+  it('leaves two late answers at once to the next poll', async () => {
+    server = ENROLLED;
+    await render(device('WINDOWS'));
+    onTheWay = [];
+    await tick();
+    server = LOCK_SENT;
+    await landLockAnswer();
+
+    await landTabAnswer(MdmStatus.ENROLLED);
+    expect(requests).toHaveLength(2);
+    await landWaiting();
+    expect(menu.source?.status).toBe(MdmStatus.ENROLLED);
+
+    await tick();
+    expect(menu.source?.status).toBe(MdmStatus.LOCK_PENDING);
+  });
+
+  it.each([
+    ['behind a lock', () => void (polls.subscriptionOpen = false)],
+    ['in an unhealthy session', () => void (polls.sessionHealthy = false)],
+    ['in a hidden tab', () => void vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')],
+  ])('does not check a status that went back %s', async (_name, close) => {
+    server = ENROLLED;
+    await render(device('WINDOWS'));
+    await landLockAnswer();
+
+    close();
+    await landTabAnswer(MdmStatus.ENROLLED);
+    vi.restoreAllMocks();
+
+    expect(requests).toHaveLength(1);
+  });
+
   // The MDM tab's query reads the same record and does not ask for the actions.
   it('reads nothing from a record only the MDM tab has filled', async () => {
     server = { id: 'node-machine-7', machineId: 'machine-7', mdm: null };
     await render(device('WINDOWS'));
 
-    await act(async () => {
-      environment.commitPayload(createOperationDescriptor(mdmProfilesTabQuery, { machineId: 'machine-7' }), {
-        device: {
-          id: 'node-machine-7',
-          mdm: {
-            state: 'MANAGED',
-            status: MdmStatus.LOCKED,
-            notSupportedReason: null,
-            otherMdmName: null,
-            enrolledAt: null,
-            lastCheckInAt: null,
-            profiles: [],
-          },
-        },
-      });
-    });
+    await landTabAnswer(MdmStatus.LOCKED);
     expect(menu.source).toBeNull();
 
     server = LOCKED;

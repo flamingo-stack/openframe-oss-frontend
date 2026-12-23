@@ -3,12 +3,12 @@
 import type { ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core';
 import { EraserIcon, LockIcon, UnlockIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import { type ReactNode, useEffect, useEffectEvent } from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useRef } from 'react';
 import { graphql } from 'react-relay';
 import type { useDeviceMdmMenuQuery as UseDeviceMdmMenuQueryType } from '@/__generated__/useDeviceMdmMenuQuery.graphql';
 import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
-import { MdmDeviceAction } from '@/generated/schema-enums';
+import { MdmDeviceAction, MdmStatus } from '@/generated/schema-enums';
 import { sessionPollsAllowed } from '@/lib/session-poll';
 import type { Device } from '../../types/device.types';
 import { isWindowsDevice } from '../../utils/device-action-utils';
@@ -98,7 +98,7 @@ export function useLiveDeviceMdmSource(device: Device | null | undefined): MdmMe
   const polls = subscriptionOpen && refetch !== null;
 
   const readAgain = useEffectEvent(() => {
-    if (document.visibilityState !== 'visible' || !sessionPollsAllowed()) return;
+    if (!polls || document.visibilityState !== 'visible' || !sessionPollsAllowed()) return;
     // A failed read leaves the page as it is; the next one asks again.
     refetch?.().catch(() => undefined);
   });
@@ -107,6 +107,20 @@ export function useLiveDeviceMdmSource(device: Device | null | undefined): MdmMe
     const timer = setInterval(() => readAgain(), MDM_STATE_POLL_MS);
     return () => clearInterval(timer);
   }, [polls]);
+
+  // The page's reads, its tabs' and the Lock and Wipe answers write one record, and the last to land wins: a read
+  // answered before a Lock and landing after it puts the old status back. So a status that goes back to the one before
+  // it is read again at once. Not a pending one: a Lock or Wipe sent again after a failed one answers with it, and right
+  // after that write the database copy `device` is read from can still be behind.
+  const status = source?.status;
+  const seen = useRef<{ before?: MdmMenuSource['status']; now?: MdmMenuSource['status'] }>({});
+  useEffect(() => {
+    const { before, now } = seen.current;
+    if (status === now) return;
+    seen.current = status ? { before: now, now: status } : {};
+    if (status === MdmStatus.LOCK_PENDING || status === MdmStatus.WIPE_PENDING) return;
+    if (status && status === before) readAgain();
+  }, [status]);
 
   return source;
 }
