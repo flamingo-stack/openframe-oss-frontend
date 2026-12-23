@@ -15,14 +15,13 @@ import { mingoActionFor, useFixWithMingo } from '../hooks/use-fix-with-mingo';
 import { useLatestIncidentDialogs } from '../hooks/use-incident-dialogs';
 import { type MingoIncident, mingoIncidentId } from '../utils/fix-with-mingo-draft';
 import {
-  type CountedOption,
   type DeviceIncident,
   type DeviceIncidentRow,
   DEVICE_COLUMNS,
   deviceIncidentColumns,
   incidentHref,
 } from './device-incident-groups-columns';
-import type { MemberStatusFilter } from './incident-member-labels';
+import type { CountedOption, MemberStatusFilter } from './incident-member-labels';
 import { isOpenMember } from './insight-group-member-fields';
 import { insightGroupGlobalId } from './insight-group-route';
 import { ResolveIncidentGroupDialog, type ResolveIncidentGroupTarget } from './resolve-incident-group-dialog';

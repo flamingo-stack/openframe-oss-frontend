@@ -10,7 +10,9 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useMemo } from 'react';
-import { graphql, useLazyLoadQuery } from 'react-relay';
+import { graphql, readInlineData, useLazyLoadQuery } from 'react-relay';
+import type { deviceIncidentGroupsTable_incident$key } from '@/__generated__/deviceIncidentGroupsTable_incident.graphql';
+import type { deviceIncidentGroupsTable_source$key } from '@/__generated__/deviceIncidentGroupsTable_source.graphql';
 import type {
   deviceIncidentGroupsTableSourceQuery as SourceQueryType,
   InsightFilter,
@@ -27,12 +29,7 @@ import { PAGED_LISTS } from '@/lib/paged-lists';
 import { pendingRowActions } from '../components/pending-row-actions';
 import { useIncidentSource } from '../hooks/use-incidents-gate';
 import { useInsightsFetchKey } from '../hooks/use-insights-fetch-key';
-import {
-  type CountedOption,
-  type DeviceIncident,
-  DEVICE_COLUMNS,
-  deviceIncidentColumns,
-} from './device-incident-groups-columns';
+import { type DeviceIncident, DEVICE_COLUMNS, deviceIncidentColumns } from './device-incident-groups-columns';
 import {
   DEVICE_PAGE_SIZE,
   DEVICE_PREFIX,
@@ -43,6 +40,7 @@ import {
 } from './device-incident-groups-table-view';
 import { SOURCE_OPTIONS } from './incident-groups-filters';
 import {
+  type CountedOption,
   isMemberStatusFilter,
   MEMBER_STATUS_FILTERS,
   type MemberStatusFilter,
@@ -56,6 +54,43 @@ const DEVICE_PARAMS = defineParamSchema({
 });
 /** With nothing chosen the tab lists the incidents still open on the device. */
 const ACTIVE: readonly MemberStatusFilter[] = ['OPEN'];
+
+/** A row of the tab: the device's own finding and what the incident is. */
+const deviceIncidentGroupsTableIncidentFragment = graphql`
+  fragment deviceIncidentGroupsTable_incident on Insight @inline {
+    ...insightGroupMemberFields_insight
+    title
+    type
+    severity
+    insightGroupId
+  }
+`;
+
+/**
+ * What opened the incident, beside the row step: only the operation for `incident-source` spreads it. A backend before
+ * the field refuses the whole document.
+ */
+const deviceIncidentGroupsTableSourceFragment = graphql`
+  fragment deviceIncidentGroupsTable_source on Insight @inline {
+    source
+  }
+`;
+
+/** The row; `sourceRef` from the operation that asks what opened each incident. */
+function toDeviceIncident(
+  ref: deviceIncidentGroupsTable_incident$key,
+  sourceRef?: deviceIncidentGroupsTable_source$key,
+): DeviceIncident {
+  const node = readInlineData(deviceIncidentGroupsTableIncidentFragment, ref);
+  return {
+    member: toIncidentGroupMember(node),
+    title: node.title,
+    type: node.type,
+    severity: node.severity,
+    insightGroupId: node.insightGroupId ?? null,
+    ...(sourceRef && { source: readInlineData(deviceIncidentGroupsTableSourceFragment, sourceRef).source }),
+  };
+}
 
 /**
  * One page of the device's findings, newest first, each the device's own part in an incident. The facets ride the
@@ -80,11 +115,7 @@ const deviceIncidentGroupsTableQuery = graphql`
     ) {
       edges {
         node {
-          ...insightGroupMemberFields_insight
-          title
-          type
-          severity
-          insightGroupId
+          ...deviceIncidentGroupsTable_incident
         }
       }
       pageInfo {
@@ -125,12 +156,8 @@ const deviceIncidentGroupsTableSourceQuery = graphql`
     ) {
       edges {
         node {
-          ...insightGroupMemberFields_insight
-          title
-          type
-          severity
-          insightGroupId
-          source
+          ...deviceIncidentGroupsTable_incident
+          ...deviceIncidentGroupsTable_source
         }
       }
       pageInfo {
@@ -291,15 +318,7 @@ function DeviceTablePage({ withSource, filters, pageVariables, ...props }: Devic
   const refetch = useRefetchPage<SourceQueryType>(operation, variables);
   const { edges, pageInfo } = data.insights;
   const incidents = useMemo<DeviceIncident[]>(
-    () =>
-      edges.map(({ node }) => ({
-        member: toIncidentGroupMember(node),
-        title: node.title,
-        type: node.type,
-        severity: node.severity,
-        insightGroupId: node.insightGroupId ?? null,
-        ...(withSource && { source: node.source }),
-      })),
+    () => edges.map(({ node }) => toDeviceIncident(node, withSource ? node : undefined)),
     [edges, withSource],
   );
   const options = {

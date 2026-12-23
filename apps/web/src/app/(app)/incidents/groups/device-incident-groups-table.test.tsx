@@ -57,6 +57,10 @@ vi.mock('react-relay', async importOriginal => {
     deviceIncidentGroupsTableQuery: (await import('@/__generated__/deviceIncidentGroupsTableQuery.graphql')).default,
     deviceIncidentGroupsTableSourceQuery: (await import('@/__generated__/deviceIncidentGroupsTableSourceQuery.graphql'))
       .default,
+    deviceIncidentGroupsTable_incident: (await import('@/__generated__/deviceIncidentGroupsTable_incident.graphql'))
+      .default,
+    deviceIncidentGroupsTable_source: (await import('@/__generated__/deviceIncidentGroupsTable_source.graphql'))
+      .default,
     insightGroupMemberFields_insight: (await import('@/__generated__/insightGroupMemberFields_insight.graphql'))
       .default,
     incidentMemberLabels_statusFacet: (await import('@/__generated__/incidentMemberLabels_statusFacet.graphql'))

@@ -1,29 +1,25 @@
 'use client';
 
-import { AgentMark } from '@flamingo-stack/openframe-frontend-core/components';
-import { GRID_ACTION_BUTTON_CLASS } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
-  Button,
   type ColumnDef,
   DataTable,
   GRID_ACTION_COLUMN_SIZE,
   type Row,
   TruncateText,
-  useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { MouseEvent, ReactNode } from 'react';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
-import type { FilterOption } from '@/lib/filter-utils';
 import { formatDateTime } from '@/lib/format-date';
 import { openInNewTab } from '@/lib/open-in-new-tab';
 import { routes } from '@/lib/routes';
+import { IncidentMingoCell } from '../components/incident-mingo-cell';
 import { IncidentSeverityTag } from '../components/incident-tags';
 import { INCIDENT_COLUMNS } from '../components/incidents-table-columns';
 import type { MingoAction } from '../hooks/use-fix-with-mingo';
 import { clearedLine, MemberStatusTag } from './incident-group-affected-columns';
-import { sourceText } from './incident-group-row-labels';
-import { GROUP_COLUMNS, TwoLines, typeText } from './incident-groups-columns';
+import { GROUP_COLUMNS, sourceColumn, TwoLines, typeText } from './incident-groups-columns';
+import type { CountedOption } from './incident-member-labels';
 import type { IncidentGroupMember } from './insight-group-member-fields';
 import { insightGroupGlobalId } from './insight-group-route';
 import type { IncidentSource } from './insight-group-row-fields';
@@ -70,9 +66,6 @@ type Cell = { row: Row<DeviceIncidentRow> };
 
 const memberOf = (row: DeviceIncidentRow) => row.member ?? ({} as IncidentGroupMember);
 
-/** A funnel's option with how many of the device's findings it would list. */
-export type CountedOption = FilterOption & { count: number };
-
 interface DeviceColumnsInput {
   /** The funnels' options; `null` while loading (the funnels are pending). */
   options: {
@@ -83,45 +76,6 @@ interface DeviceColumnsInput {
   /** `incident-source`: the Source column, with its funnel. Off: no such column. */
   withSource: boolean;
   renderActions: (row: DeviceIncidentRow, grid: boolean) => ReactNode;
-}
-
-function sourceColumn(options: CountedOption[] | undefined): ColumnDef<DeviceIncidentRow> {
-  return {
-    id: DEVICE_COLUMNS.source.id,
-    header: DEVICE_COLUMNS.source.header,
-    cell: ({ row }: Cell) => (
-      <div className="flex min-w-0 items-center">
-        <TruncateText>{sourceText(row.original)}</TruncateText>
-      </div>
-    ),
-    enableSorting: false,
-    size: 140,
-    meta: liveColumnMeta(DEVICE_COLUMNS.source, {
-      label: 'Source',
-      filter: options ? { options } : { options: [], pending: true },
-      gridCell: ({ row }: Cell) => <DataTable.Cell text={sourceText(row.original)} />,
-    }),
-  };
-}
-
-/** The row's Mingo button, as `mingoActionFor` decides it. While the row is read it is drawn real, and inert. */
-function MingoCell({ row, grid = false }: { row: DeviceIncidentRow; grid?: boolean }) {
-  const action = useLoadingScope() ? undefined : row.mingoAction;
-  return (
-    <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-      <Button
-        onClick={action?.onClick}
-        variant={grid ? 'transparent' : 'outline'}
-        size="icon"
-        leftIcon={<AgentMark agent="mingo" className="size-5" />}
-        aria-label={action?.label ?? 'Mingo'}
-        title={action?.label}
-        disabled={action ? action.disabled : true}
-        loading={action?.loading}
-        className={grid ? GRID_ACTION_BUTTON_CLASS : 'bg-ods-card'}
-      />
-    </div>
-  );
 }
 
 export function deviceIncidentColumns({
@@ -143,7 +97,7 @@ export function deviceIncidentColumns({
         ),
       }),
     },
-    ...(withSource ? [sourceColumn(options?.source)] : []),
+    ...(withSource ? [sourceColumn<DeviceIncidentRow>(options?.source)] : []),
     {
       id: DEVICE_COLUMNS.severity.id,
       header: DEVICE_COLUMNS.severity.header,
@@ -218,12 +172,12 @@ export function deviceIncidentColumns({
     },
     {
       id: DEVICE_COLUMNS.mingo.id,
-      cell: ({ row }: Cell) => <MingoCell row={row.original} />,
+      cell: ({ row }: Cell) => <IncidentMingoCell row={row.original} />,
       enableSorting: false,
       size: GRID_ACTION_COLUMN_SIZE,
       meta: liveColumnMeta(DEVICE_COLUMNS.mingo, {
         gridKind: 'action',
-        gridCell: ({ row }: Cell) => <MingoCell row={row.original} grid />,
+        gridCell: ({ row }: Cell) => <IncidentMingoCell row={row.original} grid />,
       }),
     },
     {

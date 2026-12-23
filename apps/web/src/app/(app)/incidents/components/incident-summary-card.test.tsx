@@ -152,6 +152,25 @@ describe("the summary card's Interval cell", () => {
     expect(valueOver('Category')).toBe('IT');
   });
 
+  it('stays a bar, label and all, while the flag has not answered for an incident with no interval', async () => {
+    await render(null);
+    expect(valueOver('Category')).toBe('IT');
+    expect(container.textContent).not.toMatch(/Interval|Source/);
+    expect(requests).toEqual(['incidentDetailRelayQuery']);
+
+    await act(async () => {
+      answerFeatureFlags({ 'incident-source': true });
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(valueOver('Source')).toBe('MDM');
+  });
+
+  it('names an interval it has without waiting for the flag', async () => {
+    await render(3600);
+
+    expect(valueOver('Interval')).toMatch(/1/);
+  });
+
   it.each([
     { flag: undefined, names: false },
     { flag: true, names: false },

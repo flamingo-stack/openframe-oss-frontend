@@ -187,14 +187,16 @@ function IncidentSummaryView({ incident, onAssignmentChanged }: IncidentSummaryV
 /**
  * How often the detecting query runs. Nothing polls for an incident no query detected (a Windows MDM profile the device
  * refused): with `incident-source` on, the cell says what opened it instead of an empty interval. Which of the two it
- * is comes with the record, so until then its label is a bar too, unless the flag is off.
+ * is comes with the record and, with no interval, with the flag: until then its label is a bar too, unless the flag is
+ * off.
  */
 function IntervalCell({ incident }: { incident?: Incident }) {
   const sourceGate = useFeatureFlagGate(INCIDENT_SOURCE_FLAG);
   if (incident?.interval === null && sourceGate === 'on') return <IncidentSourceCell incidentId={incident.id} />;
+  const undecided = incident?.interval === null && sourceGate === 'loading';
   return (
     <InfoCell
-      loading={!incident}
+      loading={!incident || undecided}
       value={!incident || incident.interval === null ? EMPTY_VALUE : formatInterval(incident.interval)}
       label="Interval"
       labelSkeletonWidth={sourceGate === 'off' ? undefined : 'w-16'}
