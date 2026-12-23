@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storedPolicy } from './os-policy-fixture';
 import { OsPolicyForm } from './os-policy-form';
 import { toFormValues } from './os-policy-stored-fields';
+import type { PolicyDevice } from './policy-device';
+import type { PolicyDeviceSelection } from './use-policy-device-selection';
 
 const save = vi.hoisted(() => vi.fn());
 
@@ -23,7 +25,13 @@ vi.mock('./use-delete-os-policy', () => ({
 }));
 vi.mock('@/app/(app)/monitoring/profiles/profile-ticket-fields', () => ({ ProfileTicketFields: () => null }));
 vi.mock('./os-policy-scope-fields', () => ({ OsPolicyScopeFields: () => null }));
-vi.mock('./os-policy-device-picker', () => ({ OsPolicyDevicePicker: () => null }));
+// The picker's one pick: a device the test says another policy names, or none does.
+const pick = vi.hoisted(() => ({ currentPolicy: null as { id: string; name: string } | null }));
+vi.mock('./os-policy-device-picker', () => ({
+  OsPolicyDevicePicker: ({ selection }: { selection: PolicyDeviceSelection }) => (
+    <button onClick={() => selection.add([{ id: 'n', machineId: 'picked', ...pick } as PolicyDevice])}>Pick</button>
+  ),
+}));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
 
 let container: HTMLDivElement;
@@ -38,8 +46,8 @@ async function render(overrides: Parameters<typeof storedPolicy>[0] = {}) {
   });
 }
 
-async function click(label: string) {
-  const button = [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === label);
+async function click(label: string, within: HTMLElement = container) {
+  const button = [...within.querySelectorAll('button')].find(item => item.textContent?.trim() === label);
   if (!button) throw new Error(`no button ${label}`);
   await act(async () => button.click());
 }
@@ -76,5 +84,26 @@ describe('OsPolicyForm', () => {
     expect(container.textContent).toContain('2 minutes');
     await click('Save');
     expect(save.mock.calls[0]?.[0]).toMatchObject({ restartDeadline: '172800', countdown: '120' });
+  });
+
+  it('asks before it takes a device from another policy, then saves it as a move', async () => {
+    pick.currentPolicy = { id: 'p2', name: 'Servers' };
+    await render();
+    await click('Pick');
+    await click('Save');
+    expect(document.body.textContent).toContain('1 device will move to Workstations from: Servers (1 device)');
+    expect(save).not.toHaveBeenCalled();
+    await click('Move and Save', document.body);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0]?.[1]).toMatchObject({ moveDevices: true });
+    expect(save.mock.calls[0]?.[1].machineIds).toContain('picked');
+  });
+
+  it('saves a device in no policy without asking, and not as a move', async () => {
+    pick.currentPolicy = null;
+    await render();
+    await click('Pick');
+    await click('Save');
+    expect(save.mock.calls[0]?.[1]).toMatchObject({ moveDevices: false });
   });
 });

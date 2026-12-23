@@ -15,27 +15,32 @@ import type { osPolicyPickerListsAvailablePaginationQuery } from '@/__generated_
 import type { osPolicyPickerListsQuery as OsPolicyPickerListsQueryType } from '@/__generated__/osPolicyPickerListsQuery.graphql';
 import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
-import { DEVICE_PICKER_PAGE_SIZE, toDevices } from '@/app/components/shared/device-selector/picker-narrowing';
+import { DEVICE_PICKER_PAGE_SIZE } from '@/app/components/shared/device-selector/picker-narrowing';
 import { NO_ITEMS } from '@/app/components/shared/no-next-page';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { OsPolicyPickerFacets } from './os-policy-picker-facets';
+import { toPolicyDevices } from './policy-device';
+import { POLICY_DEVICE_COLUMNS } from './policy-device-columns';
 import { policyPickerRows } from './policy-picker-rows';
 import { policyDeviceKey, type PolicyDeviceSelection } from './use-policy-device-selection';
 import { usePolicyPickerBulk } from './use-policy-picker-bulk';
 
 /**
- * Both halves at once, under the same search and filters: switching tabs reads the store. The devices a policy can
- * take (no policy names them), and the stored policy's own; search, filters and paging are the server's.
+ * Both halves at once, under the same search and filters: switching tabs reads the store. The devices this policy
+ * can take (in no policy, or in another one, which Save takes them from), and the stored policy's own; search, filters
+ * and paging are the server's. `forPolicyId` is the stored policy, null for a new one.
  */
 const osPolicyPickerListsQuery = graphql`
   query osPolicyPickerListsQuery(
     $policyId: ID!
+    $forPolicyId: ID
     $stored: Boolean!
     $filter: DeviceFilterInput
     $search: String
     $first: Int!
   ) {
-    ...osPolicyPickerLists_available @arguments(filter: $filter, search: $search, first: $first)
+    ...osPolicyPickerLists_available
+      @arguments(forPolicyId: $forPolicyId, filter: $filter, search: $search, first: $first)
     ...osPolicyPickerLists_assigned
       @arguments(policyId: $policyId, stored: $stored, filter: $filter, search: $search, first: $first)
   }
@@ -45,18 +50,29 @@ const availableFragment = graphql`
   fragment osPolicyPickerLists_available on Query
   @refetchable(queryName: "osPolicyPickerListsAvailablePaginationQuery")
   @argumentDefinitions(
+    forPolicyId: { type: "ID" }
     filter: { type: "DeviceFilterInput" }
     search: { type: "String" }
     first: { type: "Int", defaultValue: 20 }
     after: { type: "String" }
   ) {
-    osUpdatePolicyAssignableDevices(filter: $filter, search: $search, first: $first, after: $after)
-      @connection(key: "osPolicyPickerLists_osUpdatePolicyAssignableDevices") {
+    osUpdatePolicyAssignableDevices(
+      withDevicesOfOtherPolicies: true
+      policyId: $forPolicyId
+      filter: $filter
+      search: $search
+      first: $first
+      after: $after
+    ) @connection(key: "osPolicyPickerLists_osUpdatePolicyAssignableDevices") {
       filteredCount
       edges {
         node {
           id
           machineId
+          osUpdatePolicy {
+            id
+            name
+          }
           ...deviceSelectorFields_machine
         }
       }
@@ -83,6 +99,10 @@ const assignedFragment = graphql`
           node {
             id
             machineId
+            osUpdatePolicy {
+              id
+              name
+            }
             ...deviceSelectorFields_machine
           }
         }
@@ -125,6 +145,7 @@ function PolicyPickerListsReader(props: PolicyPickerListsProps) {
         skeletonRows={DEVICE_PICKER_PAGE_SIZE}
         showSelectionModeRadio={false}
         getDeviceKey={policyDeviceKey}
+        extraColumns={POLICY_DEVICE_COLUMNS}
       />
     );
   }
@@ -137,7 +158,14 @@ function PolicyPickerListsQuery(props: PolicyPickerListsProps) {
   const search = deferred.search || null;
   const data = useLazyLoadQuery<OsPolicyPickerListsQueryType>(
     osPolicyPickerListsQuery,
-    { policyId: policyId ?? '', stored: policyId !== null, filter, search, first: DEVICE_PICKER_PAGE_SIZE },
+    {
+      policyId: policyId ?? '',
+      forPolicyId: policyId,
+      stored: policyId !== null,
+      filter,
+      search,
+      first: DEVICE_PICKER_PAGE_SIZE,
+    },
     { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
   const available = usePaginationFragment<
@@ -155,8 +183,8 @@ function PolicyPickerListsQuery(props: PolicyPickerListsProps) {
     search !== null ||
     Object.values(filter ?? {}).some(value => (Array.isArray(value) ? value.length > 0 : value != null));
   const rows = policyPickerRows(
-    { rows: toDevices(availableConnection.edges), filteredCount: availableConnection.filteredCount },
-    { rows: toDevices(assignedConnection?.edges), filteredCount: assignedConnection?.filteredCount ?? 0 },
+    { rows: toPolicyDevices(availableConnection.edges), filteredCount: availableConnection.filteredCount },
+    { rows: toPolicyDevices(assignedConnection?.edges), filteredCount: assignedConnection?.filteredCount ?? 0 },
     selection,
     narrowed,
   );
@@ -178,6 +206,7 @@ function PolicyPickerListsQuery(props: PolicyPickerListsProps) {
           disabled={disabled || bulk.busy}
           showSelectionModeRadio={false}
           getDeviceKey={policyDeviceKey}
+          extraColumns={POLICY_DEVICE_COLUMNS}
           selectedIds={isAvailable ? (selection.machineIds as Set<string>) : undefined}
           infiniteScroll={{
             hasNextPage: half.hasNext,
