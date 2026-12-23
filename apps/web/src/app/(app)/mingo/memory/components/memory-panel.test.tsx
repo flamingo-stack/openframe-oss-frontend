@@ -4,11 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { MemoryPanel } from './memory-panel';
 
-const list = vi.hoisted(() => ({ useEntries: vi.fn(), refetch: vi.fn(), params: { search: '' }, gate: 'disabled' }));
+const list = vi.hoisted(() => ({
+  useEntries: vi.fn(),
+  refetch: vi.fn(),
+  params: { search: '' },
+  setParam: vi.fn(),
+  gate: 'disabled',
+}));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<object>()),
-  useApiParams: () => ({ params: { tab: 'rules', ...list.params }, setParam: vi.fn(), setParams: vi.fn() }),
+  useApiParams: () => ({ params: { tab: 'rules', ...list.params }, setParam: list.setParam, setParams: vi.fn() }),
   useCursorPager: () => ({}),
 }));
 vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
@@ -128,5 +134,16 @@ describe('MemoryPanel search', () => {
     act(() => root.render(<MemoryPanel storageKey="memory-panel-test" frame={({ content }) => content} />));
 
     expect(container.querySelector('[data-testid="table"]')?.textContent).toBe('grid page scroll');
+  });
+
+  it('switches the list from the search row, with no tab bar', () => {
+    renderPanel();
+
+    expect(container.querySelector('[role="tab"]')).toBeNull();
+    const pressed = Array.from(container.querySelectorAll('button[aria-pressed="true"]'), button => button.textContent);
+    expect(new Set(pressed)).toEqual(new Set(['Rules']));
+    const notes = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Notes');
+    act(() => notes?.click());
+    expect(list.setParam).toHaveBeenCalledWith('tab', 'notes');
   });
 });

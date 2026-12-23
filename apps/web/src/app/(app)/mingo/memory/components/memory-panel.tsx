@@ -1,52 +1,23 @@
 'use client';
 
-import {
-  Autocomplete,
-  LoadingWhen,
-  PageError,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  TabNavigation,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
-import {
-  CURSOR_PAGER_KEYS,
-  useApiParams,
-  useCursorPager,
-  useDebounce,
-} from '@flamingo-stack/openframe-frontend-core/hooks';
+import { LoadingWhen, PageError } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useState } from 'react';
-import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { clipText } from '@/lib/clip-text';
 import { PAGED_LISTS } from '@/lib/paged-lists';
-import { type MingoMemoryTab, TAB_IDS } from '@/lib/routes';
-import type { MemoryScopeKind } from '../api/memory-api';
+import type { MingoMemoryTab } from '@/lib/routes';
 import { MEMORY_PAGE_SIZE, useMemoryEntries } from '../hooks/use-memory-entries';
-import {
-  MEMORY_SEARCH_MAX_LENGTH,
-  memoryListErrorMessage,
-  PICKABLE_SCOPES,
-  scopeLabel,
-} from '../utils/memory-presentation';
+import { MEMORY_SEARCH_MAX_LENGTH, memoryListErrorMessage } from '../utils/memory-presentation';
 import { LoadedRulesBanner } from './loaded-rules-banner';
 import { MemoryFactModal } from './memory-fact-modal';
+import { ALL_LAYERS, CandidateFilter, knownLayer, knownTab, MemoryFilters, MemoryListSwitch } from './memory-filters';
 import { MemoryHistoryDialog } from './memory-history-dialog';
 import { MemoryTable } from './memory-table';
-
-const TAB_ITEMS: { id: MingoMemoryTab; label: string }[] = [
-  { id: 'rules', label: 'Rules' },
-  { id: 'notes', label: 'Notes' },
-  { id: 'forgotten', label: 'Forgotten' },
-];
-
-const ALL_LAYERS = 'all';
 
 const SEARCH_PLACEHOLDERS: Record<MingoMemoryTab, string> = {
   rules: 'Search rules',
@@ -73,87 +44,6 @@ const SCHEMA = {
   entry: { type: 'string', default: '' },
 } as const;
 
-function knownTab(value: string): MingoMemoryTab {
-  return TAB_IDS.mingoMemory.find(tab => tab === value) ?? 'rules';
-}
-
-function knownLayer(value: string): MemoryScopeKind | null {
-  return PICKABLE_SCOPES.find(scope => scope === value) ?? null;
-}
-
-/** All notes or the rule candidates: beside the search where there is room (`narrow` off), a row of its own where not. */
-function CandidateFilter({
-  narrow,
-  selected,
-  onChange,
-}: {
-  narrow: boolean;
-  selected: boolean;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Select value={selected ? 'only' : 'all'} onValueChange={value => onChange(value === 'only' ? 'only' : '')}>
-      <SelectTrigger className={cn('bg-ods-card', narrow ? 'w-full' : 'w-40 shrink-0')} aria-label="Rule candidates">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="all">All notes</SelectItem>
-        <SelectItem value="only">Candidate rules</SelectItem>
-      </SelectContent>
-    </Select>
-  );
-}
-
-/** The layer and the customer filters: beside the search where there is room (`narrow` off), under it where not. */
-function MemoryFilters({
-  narrow,
-  layer,
-  customer,
-  onLayer,
-  onCustomer,
-  enabled,
-}: {
-  narrow: boolean;
-  layer: MemoryScopeKind | null;
-  customer: string | null;
-  onLayer: (layer: MemoryScopeKind | null) => void;
-  onCustomer: (customer: string | null) => void;
-  enabled: boolean;
-}) {
-  const [search, setSearch] = useState('');
-  const debouncedSearch = useDebounce(search, 300);
-  const { options, isLoading } = useOrganizationOptions(debouncedSearch, enabled);
-  return (
-    <>
-      <Select value={layer ?? ALL_LAYERS} onValueChange={value => onLayer(knownLayer(value))}>
-        <SelectTrigger className={cn('bg-ods-card', narrow ? 'min-w-0 flex-1' : 'w-44 shrink-0')} aria-label="Layer">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL_LAYERS}>All layers</SelectItem>
-          {PICKABLE_SCOPES.map(scope => (
-            <SelectItem key={scope} value={scope}>
-              {scopeLabel(scope)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <div className={narrow ? 'min-w-0 flex-1' : 'w-60 shrink-0'}>
-        <Autocomplete
-          options={options}
-          value={customer}
-          onChange={onCustomer}
-          onInputChange={setSearch}
-          disableClientFilter
-          loading={isLoading}
-          placeholder="Every customer"
-          className="w-full"
-        />
-      </div>
-    </>
-  );
-}
-
 interface MemoryPanelProps {
   /**
    * The customer whose memory this is (the customer page's tab): the list shows that customer's facts only, and Add Rule
@@ -176,8 +66,8 @@ interface MemoryPanelProps {
 /**
  * The list of Mingo Memory (brief 5.1 and 5.6): Rules · Notes · Forgotten, what is loaded into every chat, the search
  * and the filters, the table and the dialogs its rows open. Its state lives in the URL, under `prefix` when given.
- * The page scrolls, not the table (`TableLayoutScope` without `fill`): the title, the banner and the tabs scroll away
- * and the rows get the window, with the search and the column header pinned over them, as on a device's Vulnerabilities.
+ * The page scrolls, not the table (`TableLayoutScope` without `fill`): the title and the banner scroll away and the rows
+ * get the window, with the switch, the search and the column header pinned over them (as a device's Vulnerabilities).
  */
 export function MemoryPanel({ organization, prefix, storageKey, loading = false, frame }: MemoryPanelProps) {
   const { params, setParam, setParams } = useApiParams(SCHEMA, {
@@ -222,6 +112,10 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
     (tab === 'notes' && params.candidates === 'only') ||
     (!scoped && (layer !== null || !!params.customer));
 
+  const listSwitch = (className: string) => (
+    <MemoryListSwitch value={tab} onChange={value => setParam('tab', value)} className={className} />
+  );
+
   const filters = (narrow: boolean) => (
     <MemoryFilters
       narrow={narrow}
@@ -247,13 +141,8 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
       <div className="flex flex-col gap-[var(--spacing-system-l)]">
         <LoadedRulesBanner organization={organization} enabled={!loading} />
 
-        <TabNavigation
-          urlSync={false}
-          tabs={TAB_ITEMS}
-          activeTab={tab}
-          onTabChange={value => setParam('tab', knownTab(value))}
-          staticLabels
-        />
+        {/* Narrow content: a row of its own, that scrolls away; else it stands before the search (`leading`). */}
+        {listSwitch('content-md:hidden')}
 
         <TableLayoutScope>
           <div className="flex flex-col" style={containerStyle}>
@@ -263,6 +152,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
               value={search}
               maxLength={MEMORY_SEARCH_MAX_LENGTH}
               onChange={setSearch}
+              leading={listSwitch('hidden shrink-0 content-md:flex')}
               actions={
                 <>
                   {tab === 'notes' && <div className="hidden content-md:flex">{candidates(false)}</div>}
