@@ -4,9 +4,12 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-l)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
     <div
-      class="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      data-table-frame-toolbar="true"
     >
       <label
         class="flex cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled w-full content-md:flex-1"
@@ -329,7 +332,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
           </div>
         </div>
         <div
-          class="hidden content-md:flex content-md:flex-col"
+          class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
         >
           <div
             class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -410,7 +413,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
           </div>
         </div>
         <div
-          class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+          class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
         >
           <div
             class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
@@ -744,9 +747,12 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-l)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
     <div
-      class="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      data-table-frame-toolbar="true"
     >
       <label
         class="flex cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled w-full content-md:flex-1"
@@ -1069,7 +1075,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
           </div>
         </div>
         <div
-          class="hidden content-md:flex content-md:flex-col"
+          class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
         >
           <div
             class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -1150,7 +1156,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
           </div>
         </div>
         <div
-          class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+          class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
         >
           <div
             class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
@@ -1447,9 +1453,12 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
   >
     <div
       class="flex flex-col gap-[var(--spacing-system-l)]"
+      data-table-frame="true"
+      style="--sticky-toolbar-h: 0px;"
     >
       <div
-        class="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+        class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+        data-table-frame-toolbar="true"
       >
         <label
           class="flex cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled w-full content-md:flex-1"
@@ -1846,7 +1855,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
             </div>
           </div>
           <div
-            class="hidden content-md:flex content-md:flex-col"
+            class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
           >
             <div
               class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -6401,9 +6410,12 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-l)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
     <div
-      class="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      data-table-frame-toolbar="true"
     >
       <label
         class="flex cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled w-full content-md:flex-1"
@@ -6726,7 +6738,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
           </div>
         </div>
         <div
-          class="hidden content-md:flex content-md:flex-col"
+          class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
         >
           <div
             class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -6843,7 +6855,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
           </div>
         </div>
         <div
-          class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+          class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
         >
           <div
             class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"

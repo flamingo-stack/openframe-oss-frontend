@@ -3,6 +3,7 @@
 import { Filter02Icon, PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   Button,
+  DataTable,
   LoadingWhen,
   type PageActionButton,
   PageLayout,
@@ -14,7 +15,6 @@ import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { usePermissionGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { useClientIdentityGate } from '../../../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { PossibleDuplicates } from '../possible-duplicates/possible-duplicates';
@@ -99,7 +99,6 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
   const [isEmpty, setIsEmpty] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [addingContact, setAddingContact] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // A person is a Cloud tenants record, on a customer's Users tab too (RBAC): without its Manage, Add Contact is drawn
   // disabled with the reason.
   const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
@@ -154,10 +153,9 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
       {profiles && organizationId && !isEmpty && tenants === 'allowed' && (
         <PossibleDuplicates organizationId={organizationId} />
       )}
-      <div className="flex flex-col" style={containerStyle}>
+      <DataTable.Frame className="flex flex-col">
         {!isEmpty && (
           <SearchToolbar
-            toolbarRef={toolbarRef}
             placeholder="Search for Users"
             value={searchInput}
             onChange={setSearchInput}
@@ -186,7 +184,6 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
               onSelectionsChange={onSelectionsChange}
               isPending={isPending}
               onEmptyChange={setIsEmpty}
-              stickyHeaderOffset={stickyHeaderOffset}
               filtersWindow={{ open: filtersOpen, onClose: () => setFiltersOpen(false) }}
               position={{ pager, pageVariables: deferredPage, paramPrefix }}
               onAddContact={addContact}
@@ -200,13 +197,12 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
               onSelectionsChange={onSelectionsChange}
               isPending={isPending}
               onEmptyChange={setIsEmpty}
-              stickyHeaderOffset={stickyHeaderOffset}
               filtersWindow={{ open: filtersOpen, onClose: () => setFiltersOpen(false) }}
               position={{ pager, pageVariables: deferredPage, paramPrefix }}
             />
           )}
         </LoadingWhen>
-      </div>
+      </DataTable.Frame>
       {addingContact && <AddContactModal organizationId={organizationId} onClose={() => setAddingContact(false)} />}
     </PageLayout>
   );

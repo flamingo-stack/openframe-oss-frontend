@@ -133,9 +133,7 @@ const settle = async () => {
 };
 
 async function list(rowVariant: 'unread' | 'read' = 'unread') {
-  const mounted = mount(
-    <SectionTableView rows={ROWS} rowVariant={rowVariant} searchValue="" stickyHeaderOffset="0px" />,
-  );
+  const mounted = mount(<SectionTableView rows={ROWS} rowVariant={rowVariant} searchValue="" />);
   await settle();
   return mounted.container;
 }
@@ -199,9 +197,7 @@ describe('the notifications list', () => {
   });
 
   it('hands the approval block to the grid’s sub-row, which keeps it as wide as the visible table', async () => {
-    const approvals = (
-      <SectionTableView rows={[APPROVAL_ROW]} rowVariant="unread" searchValue="" stickyHeaderOffset="0px" />
-    );
+    const approvals = <SectionTableView rows={[APPROVAL_ROW]} rowVariant="unread" searchValue="" />;
     answerTableFlag('on');
     const grid = mount(approvals);
     await settle();
@@ -227,7 +223,7 @@ describe('the notifications list', () => {
     answerTableFlag(flag);
     const { container } = mount(
       <LoadingWhen loading>
-        <SectionTableView rows={[]} rowVariant="unread" searchValue="" stickyHeaderOffset="0px" />
+        <SectionTableView rows={[]} rowVariant="unread" searchValue="" />
       </LoadingWhen>,
     );
     await settle();

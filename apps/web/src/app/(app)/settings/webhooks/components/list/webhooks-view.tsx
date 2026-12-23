@@ -46,7 +46,7 @@ export function WebhooksView() {
         {access.view === 'denied' ? (
           <WebhooksNoAccess />
         ) : (
-          <TableLayoutScope fill>
+          <TableLayoutScope>
             {/* Neither answer is known yet: the list's loading form, and nothing is asked for. */}
             <LoadingWhen loading={!ready}>
               <ContentErrorBoundary message="Couldn't load the webhooks.">

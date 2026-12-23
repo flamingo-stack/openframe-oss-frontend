@@ -187,7 +187,6 @@ export function DeviceTableView({
         {...tableGrid}
         table={table}
         pageSize={DEVICE_PAGE_SIZE}
-        stickyHeader={false}
         itemName="incident"
         isPending={isPending}
         emptyState={oneLineEmptyState(emptyText(chosen))}

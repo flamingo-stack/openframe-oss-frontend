@@ -1,7 +1,6 @@
 import type { DateRange } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { startOfDay, subDays } from 'date-fns';
-import { dateRangeToInstantBounds, toDayParam } from '@/lib/date-filter-params';
-import { toValidDate } from '@/lib/format-date';
+import { dateRangeToInstantBounds } from '@/lib/date-filter-params';
 import { type Instant, parseInstant, toInstant } from '@/lib/graphql-scalars';
 
 // --- The range control ---
@@ -71,45 +70,12 @@ export function deviceLogPickerBounds(anchorMs: number): { fromDate: Date; toDat
 
 // --- The lines ---
 
-/** The local day a line belongs to; an unreadable instant is its own day. */
-function localDayOf(instant: Instant): string {
-  const date = toValidDate(instant);
-  return date ? toDayParam(date) : instant;
-}
-
-/** The cursor is the line's timestamp, so lines sharing one get a suffix to stay unique as React keys. */
-function uniqueRowKeys(cursors: readonly string[]): string[] {
+/** The cursor is the line's timestamp, so lines sharing one get a suffix to stay unique as row ids. */
+export function uniqueRowKeys(cursors: readonly string[]): string[] {
   const seen = new Map<string, number>();
   return cursors.map(cursor => {
     const repeat = seen.get(cursor) ?? 0;
     seen.set(cursor, repeat + 1);
     return repeat === 0 ? cursor : `${cursor}#${repeat}`;
   });
-}
-
-export interface DeviceLogDayGroup<T> {
-  key: string;
-  date: Date | null;
-  rows: { key: string; item: T }[];
-}
-
-/** Consecutive lines of one local day, in list order. */
-export function groupByLocalDay<T>(
-  items: readonly T[],
-  instantOf: (item: T) => Instant,
-  cursorOf: (item: T) => string,
-): DeviceLogDayGroup<T>[] {
-  const keys = uniqueRowKeys(items.map(cursorOf));
-  const groups: DeviceLogDayGroup<T>[] = [];
-
-  items.forEach((item, index) => {
-    const instant = instantOf(item);
-    const day = localDayOf(instant);
-    const row = { key: keys[index], item };
-    const current = groups.at(-1);
-    if (current?.key === day) current.rows.push(row);
-    else groups.push({ key: day, date: toValidDate(instant), rows: [row] });
-  });
-
-  return groups;
 }

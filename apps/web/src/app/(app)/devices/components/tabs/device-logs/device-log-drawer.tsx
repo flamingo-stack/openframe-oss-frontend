@@ -4,12 +4,13 @@ import { LogDrawer, type LogDrawerInfoField } from '@flamingo-stack/openframe-fr
 import { CheckIcon, Copy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { NO_ITEMS } from '@/app/components/shared';
 import { logDrawerDeviceCard } from '@/app/components/shared/log-drawer-device-card';
 import { formatDateTime } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
 import { deviceLogLevelVariant } from '../../../utils/device-log-level';
-import type { DeviceLogEntry } from './device-log-row';
+import type { DeviceLogEntry } from './device-log-entry';
 
 interface DeviceLogDrawerProps {
   /** The line open in the drawer; null closes it. */
@@ -34,6 +35,23 @@ function infoFields(entry: DeviceLogEntry): LogDrawerInfoField[] {
 /** Device Logs → a line's details, in the Logs page's own "Log Details" drawer. */
 export function DeviceLogDrawer({ entry, onClose, deviceId }: DeviceLogDrawerProps) {
   const { copy, copied } = useCopyToClipboard({ successDescription: 'Log line copied' });
+  const isOpen = entry !== null;
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  // The drawer is a non-modal Radix dialog with no Trigger, so on close Radix has nothing to hand focus back to and it
+  // falls to <body>. Remember what opened it (a row's "Open log details" button) and return focus there. A layout
+  // effect: it runs before the drawer's own effect moves focus to its Close button.
+  useLayoutEffect(() => {
+    if (isOpen && openerRef.current === null && document.activeElement instanceof HTMLElement) {
+      openerRef.current = document.activeElement;
+    }
+  }, [isOpen]);
+  useEffect(() => {
+    if (isOpen) return;
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+  }, [isOpen]);
 
   return (
     <LogDrawer

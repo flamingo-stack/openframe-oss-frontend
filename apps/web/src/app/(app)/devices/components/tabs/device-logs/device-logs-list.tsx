@@ -2,25 +2,21 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { ClipboardListIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { LoadingItems, LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useCallback, useMemo, useState } from 'react';
 import { fetchQuery, graphql, useLazyLoadQuery, usePaginationFragment, useRelayEnvironment } from 'react-relay';
-import type { deviceLogsList_query$key } from '@/__generated__/deviceLogsList_query.graphql';
+import type { deviceLogsList_query$data, deviceLogsList_query$key } from '@/__generated__/deviceLogsList_query.graphql';
 import type { deviceLogsListPaginationQuery } from '@/__generated__/deviceLogsListPaginationQuery.graphql';
 import type { deviceLogsListQuery, deviceLogsListQuery$variables } from '@/__generated__/deviceLogsListQuery.graphql';
-import { noop, SectionLoadError, useRetryKey } from '@/app/components/shared';
+import { useRetryKey } from '@/app/components/shared';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { useDeviceLogsLiveTail } from '../../../hooks/use-device-logs-live-tail';
-import { useGridInfiniteScroll } from '../../../hooks/use-grid-infinite-scroll';
 import { useIsAtTop } from '../../../hooks/use-is-at-top';
-import { groupByLocalDay } from '../../../utils/device-log-time';
-import { TabEmptyState } from '../tab-empty-state';
-import { DEVICE_LOG_LIST_CLASS, DEVICE_LOG_SENTINEL_CLASS } from './device-log-layout';
-import { DeviceLogDayGroup, type DeviceLogEntry, DeviceLogRow } from './device-log-row';
-
-const PAGE_SIZE = 100;
+import { uniqueRowKeys } from '../../../utils/device-log-time';
+import { DEVICE_LOGS_PAGE_SIZE, type DeviceLogRow } from './device-log-columns';
+import { type DeviceLogEntry, toDeviceLogEntry } from './device-log-entry';
+import { DeviceLogsTable } from './device-logs-table';
 
 export type DeviceLogsFilter = NonNullable<deviceLogsListQuery$variables['filter']>;
 
@@ -67,8 +63,7 @@ const deviceLogsListFragment = graphql`
       edges {
         cursor
         node {
-          timestamp
-          ...deviceLogRow_entry
+          ...deviceLogEntry_entry
         }
       }
     }
@@ -81,7 +76,10 @@ interface DeviceLogsListProps {
   /** The customers to read, 1-50, intersected with `machineIds`; omitted = every customer. Never an empty list. */
   organizationIds?: readonly string[];
   filter: DeviceLogsFilter;
-  /** The one device the list belongs to; omitted on a multi-device list — see `DeviceLogRow`. */
+  /**
+   * The one device the list belongs to; omitted on a multi-device list, which draws a Device column (see
+   * `deviceLogColumns`).
+   */
   deviceHostname?: string;
   /** The rows lag the controls while a filter change is in flight. */
   isPending: boolean;
@@ -91,7 +89,7 @@ interface DeviceLogsListProps {
   onResetFilters: () => void;
   /** The empty state's second line; the default speaks of the range and filters. */
   emptyDescription?: string;
-  /** The row open in the Log Details drawer, by its cursor. */
+  /** The row open in the Log Details drawer, by its row id; null when the drawer is closed. */
   selectedKey: string | null;
   onSelect: (key: string, entry: DeviceLogEntry) => void;
   /**
@@ -101,26 +99,28 @@ interface DeviceLogsListProps {
   listKey?: string;
 }
 
+const NO_ROWS: DeviceLogRow[] = [];
+
+type DeviceLogNode = deviceLogsList_query$data['deviceLogs']['edges'][number]['node'];
+
+const rowsByNode = new WeakMap<DeviceLogNode, DeviceLogRow>();
+
 /**
- * A page of lines not read yet, one per row the page holds: each row (and the day heading the live list opens each
- * day with) draws its own loading form. `dayHeader` is on for a list's first page, off for the page a scroll appends
- * under one drawn.
+ * The line's row, the same object while its node is: Relay keeps an unchanged node's identity when a page arrives,
+ * and the table draws again only the rows whose object changed. Without it each older page redrew every line read.
  */
-function DeviceLogsLoadingPage({ dayHeader = false }: { dayHeader?: boolean }) {
-  return (
-    <LoadingWhen loading>
-      <DeviceLogDayGroup date={dayHeader ? null : undefined}>
-        <LoadingItems count={PAGE_SIZE}>
-          {() => <DeviceLogRow entry={null} selected={false} onSelect={noop} />}
-        </LoadingItems>
-      </DeviceLogDayGroup>
-    </LoadingWhen>
-  );
+function deviceLogRow(node: DeviceLogNode, id: string): DeviceLogRow {
+  const known = rowsByNode.get(node);
+  if (known?.id === id) return known;
+  const row = { ...toDeviceLogEntry(node), id };
+  rowsByNode.set(node, row);
+  return row;
 }
 
 /**
- * The list, newest first, grouped by local day; older pages on scroll, the head re-read by the live tail. Remounted
- * per filter (`listKey`). With its own boundary: in its scope the reader draws its own loading form.
+ * The list, newest first, as a table; older pages on scroll, the head re-read by the live tail. Remounted per filter
+ * (`listKey`). With its own boundary: in its scope the reader draws the table's own loading rows. Its layout (cards or
+ * grid) is the `TableLayoutScope` above it.
  *
  * Every filter is a visit of its own, read under a key of its own: a filter picked again after another would take the
  * answer its first visit left behind (docs/agents/relay.md, "A key per visit"). Counted here, above the Suspense, where
@@ -144,16 +144,19 @@ interface DeviceLogsVisitProps extends Omit<DeviceLogsListProps, 'listKey'> {
 }
 
 /**
- * In a loading scope (the device has not answered, or its boundary's fallback) it draws its first page's loading
- * form under the live list's top sentinel, and runs no query.
+ * In a loading scope (the device has not answered, the table flag or its boundary's fallback) it draws the table with
+ * its loading rows, and runs no query.
  */
 function DeviceLogsListReader(props: DeviceLogsVisitProps) {
   if (useLoadingScope()) {
     return (
-      <div className={DEVICE_LOG_LIST_CLASS}>
-        <div aria-hidden="true" className={DEVICE_LOG_SENTINEL_CLASS} />
-        <DeviceLogsLoadingPage dayHeader />
-      </div>
+      <DeviceLogsTable
+        rows={NO_ROWS}
+        deviceHostname={props.deviceHostname}
+        selectedKey={null}
+        onSelect={props.onSelect}
+        loading
+      />
     );
   }
   return <DeviceLogsListQuery {...props} />;
@@ -181,7 +184,7 @@ function DeviceLogsListQuery({
       machineIds: machineIds ?? null,
       organizationIds: organizationIds ?? null,
       filter,
-      first: PAGE_SIZE,
+      first: DEVICE_LOGS_PAGE_SIZE,
       after: null,
     }),
     [machineIds, organizationIds, filter],
@@ -210,14 +213,12 @@ function DeviceLogsListQuery({
     atTop,
   });
 
-  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+  // A failed page parks the footer, which then offers Load more (its own retry); the toast says why.
   const fetchNextPage = () => {
     if (!hasNext || isLoadingNext) return;
-    setLoadMoreFailed(false);
-    loadNext(PAGE_SIZE, {
+    loadNext(DEVICE_LOGS_PAGE_SIZE, {
       onComplete: error => {
         if (!error) return;
-        setLoadMoreFailed(true);
         toast({
           title: 'Error loading older logs',
           description: getRelayErrorMessage(error, 'Failed to load older logs'),
@@ -226,69 +227,38 @@ function DeviceLogsListQuery({
       },
     });
   };
-  const bottomRef = useGridInfiniteScroll({
-    // Not while the next list is on its way: an older page of these rows is a Loki scan nobody will see.
-    enabled: edges.length > 0 && !loadMoreFailed && !isPending,
-    hasNextPage: hasNext,
-    isFetchingNextPage: isLoadingNext,
-    fetchNextPage,
-  });
 
-  const days = groupByLocalDay(
-    edges,
-    edge => edge.node.timestamp,
-    edge => edge.cursor,
-  );
+  // Memoized for its identity, not for speed: the table rebuilds its row model on a new `data`. The cursor is the
+  // line's timestamp, so lines sharing one get a suffix to stay unique as row ids.
+  const rows = useMemo<DeviceLogRow[]>(() => {
+    const keys = uniqueRowKeys(edges.map(edge => edge.cursor));
+    return edges.map((edge, index) => deviceLogRow(edge.node, keys[index]));
+  }, [edges]);
 
   return (
-    <div className={DEVICE_LOG_LIST_CLASS}>
-      <div ref={topRef} aria-hidden="true" className={DEVICE_LOG_SENTINEL_CLASS} />
-      {tailFailed && <SectionLoadError message="Auto-update failed. Retrying in 30 seconds." />}
-      {edges.length === 0 ? (
-        isPending ? (
-          <DeviceLogsLoadingPage dayHeader />
-        ) : (
-          <TabEmptyState
-            icon={<ClipboardListIcon />}
-            title="No logs in this range"
-            description={emptyDescription}
-            buttonLabel={hasFilters ? 'Reset filters' : undefined}
-            onButtonClick={hasFilters ? onResetFilters : undefined}
-          />
-        )
-      ) : (
-        <div
-          aria-busy={isPending || isLoadingNext}
-          className={cn(
-            DEVICE_LOG_LIST_CLASS,
-            'transition-opacity motion-reduce:transition-none',
-            // The dim waits half a second, and lifts at once: a fast answer swaps the rows without a flash.
-            isPending && 'opacity-60 delay-500',
-          )}
-        >
-          {days.map(day => (
-            <DeviceLogDayGroup key={day.key} date={day.date}>
-              {day.rows.map(row => (
-                <DeviceLogRow
-                  key={row.key}
-                  entry={row.item.node}
-                  deviceHostname={deviceHostname}
-                  selected={row.key === selectedKey}
-                  onSelect={entry => onSelect(row.key, entry)}
-                />
-              ))}
-            </DeviceLogDayGroup>
-          ))}
-        </div>
-      )}
-      <div ref={bottomRef} aria-hidden="true" className={DEVICE_LOG_SENTINEL_CLASS} />
-      {isLoadingNext && <DeviceLogsLoadingPage />}
-      {loadMoreFailed && <SectionLoadError message="Couldn't load older logs." onRetry={fetchNextPage} />}
-      {edges.length > 0 && !hasNext && (
-        <p className="py-[var(--spacing-system-s)] text-center text-ods-text-secondary text-h6">
-          No older logs in this range
-        </p>
-      )}
-    </div>
+    <DeviceLogsTable
+      rows={rows}
+      deviceHostname={deviceHostname}
+      selectedKey={selectedKey}
+      onSelect={onSelect}
+      isPending={isPending}
+      // A filter change in flight with no rows of the old list to dim: its loading rows, not the empty state.
+      loading={isPending && rows.length === 0}
+      liveTail={{ topRef, failed: tailFailed }}
+      footer={{
+        // Not while the next list is on its way: an older page of these rows is a Loki scan nobody will see.
+        hasNextPage: hasNext && !isPending,
+        isFetchingNextPage: isLoadingNext,
+        onLoadMore: fetchNextPage,
+      }}
+      endOfList={rows.length > 0 && !hasNext}
+      emptyState={{
+        icon: <ClipboardListIcon />,
+        title: 'No logs in this range',
+        description: emptyDescription,
+        buttonLabel: hasFilters ? 'Reset filters' : undefined,
+        onButtonClick: hasFilters ? onResetFilters : undefined,
+      }}
+    />
   );
 }

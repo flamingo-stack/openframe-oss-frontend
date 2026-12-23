@@ -86,15 +86,7 @@ function OsVersionsReader(props: OsVersionsSectionProps) {
 /** The table's loading form: in the boundary's scope, and while the page holds its sections (`RevealTogether`). */
 function LoadingOsVersionsTable() {
   const tableGrid = useTableGrid(OS_VERSIONS_SETTINGS_KEY);
-  return (
-    <LiveTable
-      {...tableGrid}
-      columns={buildOsVersionsColumns(() => {})}
-      pageSize={3}
-      itemName="result"
-      stickyHeader={false}
-    />
-  );
+  return <LiveTable {...tableGrid} columns={buildOsVersionsColumns(() => {})} pageSize={3} itemName="result" />;
 }
 
 function OsVersionsTable({ organizationIds, revision }: OsVersionsSectionProps) {
@@ -133,7 +125,6 @@ function OsVersionsTable({ organizationIds, revision }: OsVersionsSectionProps) 
         pageSize={Math.max(rows.length, 1)}
         itemName="result"
         totalCount={rows.length}
-        stickyHeader={false}
         emptyState={oneLineEmptyState('No Windows versions reported yet.')}
         onRowClick={setPicked}
       />

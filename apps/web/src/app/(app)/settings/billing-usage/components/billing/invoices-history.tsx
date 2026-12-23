@@ -97,13 +97,14 @@ export function InvoicesHistory({ subscription }: { subscription: invoicesHistor
   }
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]">
+    // The search pins with the column header under it while the billing page scrolls.
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       <h2 className="text-ods-text-primary text-h2">Invoices History</h2>
 
       {/* Below `md` the whole table header is gone (`hidden content-md:flex`), and the
           STATUS funnel with it — so the filter moves next to the search, the same
           toolbar shape the scripts and schedules tables use. */}
-      <div className="flex items-center gap-[var(--spacing-system-m)]">
+      <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] py-[var(--spacing-system-l)]">
         <div className="flex-1">
           <Input
             userValue
@@ -125,7 +126,7 @@ export function InvoicesHistory({ subscription }: { subscription: invoicesHistor
             leftIcon={<Filter02Icon className="text-ods-text-primary" />}
           />
         )}
-      </div>
+      </DataTable.Frame.Toolbar>
 
       {/* A section of the billing page: the grid keeps its natural height and the page scrolls. Card rows do not read
           the settings. */}
@@ -159,6 +160,6 @@ export function InvoicesHistory({ subscription }: { subscription: invoicesHistor
         columnFilters={columnFilters}
         onColumnFiltersChange={setColumnFilters}
       />
-    </div>
+    </DataTable.Frame>
   );
 }

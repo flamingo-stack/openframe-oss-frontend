@@ -1,6 +1,6 @@
 'use client';
 
-import { LoadingWhen, PageError } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, LoadingWhen, PageError } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useState } from 'react';
@@ -8,7 +8,6 @@ import { scrollListToTop } from '@/app/components/shared/scroll-list-to-top';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { clipText } from '@/lib/clip-text';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import type { MingoMemoryTab } from '@/lib/routes';
@@ -107,7 +106,6 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
     resetOn: JSON.stringify({ ...params, search: urlSearch, entry: undefined }),
   });
   const { search, setSearch } = useSearchParam(urlSearch, value => change({ search: value }), 300);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // A new opening of Add Rule is a new dialog (a new `requestId`); closing keeps it mounted so it animates out.
   const [adding, setAdding] = useState<{ open: boolean; key: number } | null>(null);
 
@@ -162,9 +160,8 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
         {listSwitch('content-md:hidden')}
 
         <TableLayoutScope>
-          <div className="flex flex-col" style={containerStyle}>
+          <DataTable.Frame className="flex flex-col">
             <SearchToolbar
-              toolbarRef={toolbarRef}
               placeholder={SEARCH_PLACEHOLDERS[tab]}
               value={search}
               maxLength={MEMORY_SEARCH_MAX_LENGTH}
@@ -206,14 +203,13 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
                   totalCount={list.data?.filteredCount ?? 0}
                   isFiltered={isFiltered}
                   isPending={list.isPending}
-                  stickyHeaderOffset={stickyHeaderOffset}
                   pager={list.pager}
                   refresh={list.refresh}
                   storageKey={storageKey}
                 />
               </LoadingWhen>
             )}
-          </div>
+          </DataTable.Frame>
         </TableLayoutScope>
 
         <MemoryFooter tab={tab} scoped={scoped} />

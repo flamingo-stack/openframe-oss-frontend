@@ -1,13 +1,11 @@
 'use client';
 
 import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ReactNode } from 'react';
 
 interface SearchToolbarProps {
-  /** `useStickyToolbar`'s ref — the table's sticky header is measured off this bar. */
-  toolbarRef: (node: HTMLDivElement | null) => void;
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
@@ -20,9 +18,11 @@ interface SearchToolbarProps {
   actions?: ReactNode;
 }
 
-/** The search bar pinned above a list page's table. */
+/**
+ * The search bar pinned above a table: the toolbar of the `DataTable.Frame` it sits in (a direct child of the frame),
+ * so the table's column header pins flush under it.
+ */
 export function SearchToolbar({
-  toolbarRef,
   placeholder,
   value,
   onChange,
@@ -32,10 +32,9 @@ export function SearchToolbar({
   actions,
 }: SearchToolbarProps) {
   return (
-    <div
-      ref={toolbarRef}
+    <DataTable.Frame.Toolbar
       className={cn(
-        'sticky top-0 z-20 -mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] bg-ods-bg p-[var(--spacing-system-l)]',
+        '-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] p-[var(--spacing-system-l)]',
         leading && 'flex-wrap',
       )}
     >
@@ -51,6 +50,6 @@ export function SearchToolbar({
         startAdornment={<SearchIcon className="h-4 w-4 content-md:h-6 content-md:w-6" />}
       />
       {actions}
-    </div>
+    </DataTable.Frame.Toolbar>
   );
 }

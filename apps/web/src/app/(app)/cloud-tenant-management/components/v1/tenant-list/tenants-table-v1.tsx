@@ -39,11 +39,9 @@ const TENANTS_TABLE_SETTINGS: DataTableSettings = { storageKey: 'cloud-tenants-v
 
 /**
  * What both of the table's branches (its loading form and the read rows) hand the view, so a refetch never swaps one
- * layout for the other. The grid table is the page's scroll area (`fill`); card rows read neither the height nor the
- * settings.
+ * layout for the other. Card rows do not read the settings.
  */
-const tenantsTableLayoutProps = (layout: TableLayout) =>
-  ({ layout, tableMaxHeight: 'fill', tableSettings: TENANTS_TABLE_SETTINGS }) as const;
+const tenantsTableLayoutProps = (layout: TableLayout) => ({ layout, tableSettings: TENANTS_TABLE_SETTINGS }) as const;
 
 // One page of tenants per request, its cursor in the URL (no `@connection`: a cursor from a link must read exactly its
 // page); `directoryConnections` pages forward only (`first` / `after`). The fields of a row are the core library's
@@ -91,7 +89,6 @@ interface TenantsTableProps {
   /** A deferred value lags the URL: the rows on screen are the previous result (dimmed, the pager waiting). */
   isPending: boolean;
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -155,7 +152,6 @@ function TenantsTableReader(props: TenantsTableReaderProps) {
         search={props.search}
         isPending={props.isPending}
         totalCount={0}
-        stickyHeaderOffset={props.stickyHeaderOffset}
         skeletonRows={TENANTS_V1_PAGE_SIZE}
         metaRow={{ pager: null, actions: <AutoRefreshControl {...refresh} /> }}
         {...tenantsTableLayoutProps(props.layout)}
@@ -170,7 +166,6 @@ function TenantsTableQuery({
   search,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
   layout,
   pager,
   pageVariables,
@@ -235,7 +230,6 @@ function TenantsTableQuery({
       search={search}
       isPending={isPending}
       totalCount={totalCount}
-      stickyHeaderOffset={stickyHeaderOffset}
       skeletonRows={TENANTS_V1_PAGE_SIZE}
       // The pager and the auto-refresh picker in the row above the table, the range over the server's total in place
       // of the count. The view holds the pager's buttons while `isPending` itself.

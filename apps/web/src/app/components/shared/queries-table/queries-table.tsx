@@ -53,8 +53,6 @@ interface QueriesTableBaseProps {
   emptyState?: NoDataProps;
   /** Make each row a link to its `href`. */
   rowAsLink?: boolean;
-  /** Pins the column header below the page's sticky toolbar. */
-  stickyHeaderOffset?: string;
   /** Show the row count at the header's right edge. Default `false`. */
   showRowCount?: boolean;
   /**
@@ -62,8 +60,6 @@ interface QueriesTableBaseProps {
    * the table flag (`useTableGridGate`), with the table in a loading scope until the flag answers.
    */
   layout?: DataTableLayout;
-  /** Grid layout: the table's height (`'fill'` where the table is the page's main content). */
-  maxHeight?: number | string;
   /** Grid layout: the gear's menu of columns, the viewer's layout kept under the host's own `storageKey`. */
   settings?: DataTableSettings;
   /** The auto-refresh picker in the row above the table (`useAutoRefresh`), once the list is read. */
@@ -105,10 +101,8 @@ export function QueriesTable({
   isLoading: isLoadingProp = false,
   emptyState,
   rowAsLink = false,
-  stickyHeaderOffset,
   showRowCount = false,
   layout = 'cards',
-  maxHeight,
   settings,
   refresh,
   pageSize,
@@ -215,7 +209,6 @@ export function QueriesTable({
       <LiveTable
         table={table}
         {...(pageSize === undefined ? { skeletonRows } : { pageSize })}
-        stickyHeaderOffset={stickyHeaderOffset}
         showHeader={showHeader}
         showRowCount={showRowCount}
         emptyState={emptyState}
@@ -224,7 +217,6 @@ export function QueriesTable({
         pager={pager}
         loadingCells={isLoading}
         layout={layout}
-        maxHeight={maxHeight}
         settings={settings}
         refresh={refresh}
       />

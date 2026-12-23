@@ -35,7 +35,7 @@ export const gridLoadingHeaderCells = (scope: ParentNode) => scope.querySelector
 /** The settings gear in the grid header: there only when the table passes `settings`. */
 export const gridSettingsGear = (scope: ParentNode) => scope.querySelector('[data-grid-settings-cell]');
 
-/** The grid's own scroll viewport: there only when the table states a height (`maxHeight`). */
+/** The grid's own scroll viewport: none of the app's tables has one, the page scrolls. */
 export const gridViewport = (scope: ParentNode) => scope.querySelector('[style*="--data-table-max-height"]');
 
 /** The results row above a grid table. */

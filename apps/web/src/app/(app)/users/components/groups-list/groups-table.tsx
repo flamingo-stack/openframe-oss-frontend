@@ -70,7 +70,6 @@ interface GroupsTableProps {
   isPending: boolean;
   /** No group at all (not a search miss): the view drops its title and toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The list's position in the URL, under the view's prefix (`groups`: the auto-refresh interval is `groupsRefresh`). */
   position: PagedListPosition;
 }
@@ -159,7 +158,6 @@ function GroupsRows({
   onToggleMembersSort,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
 }: GroupsRowsProps) {
   const loading = useLoadingScope();
   const tableGrid = useTableGrid('groups');
@@ -197,7 +195,6 @@ function GroupsRows({
       table={table}
       pageSize={GROUPS_PAGE_SIZE}
       loadingCells={loading}
-      stickyHeaderOffset={stickyHeaderOffset}
       itemName="result"
       totalCount={totalCount}
       isPending={isPending}

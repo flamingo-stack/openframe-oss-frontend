@@ -1,13 +1,12 @@
 'use client';
 
-import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { memo, useMemo, useState } from 'react';
 import type { SoftwareOnDeviceFilterInput } from '@/__generated__/softwareDevicesTableQuery.graphql';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { SoftwareAdoptionBanner } from '../../adopt/software-adoption-banner';
 import { useSoftwareAdoptGate } from '../../adopt/use-software-adopt-gate';
@@ -63,7 +62,6 @@ export const SoftwareDevicesTab = memo(function SoftwareDevicesTabImpl({
   // The banner is a hint that draws nothing until it answers, so it waits for the gate's "on" rather than drawing loading.
   const adoptGate = useSoftwareAdoptGate();
   const [isEmpty, setIsEmpty] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const { sort, sortState, onSortChange } = useServerSort({
     sortBy: params.sortBy,
@@ -100,7 +98,6 @@ export const SoftwareDevicesTab = memo(function SoftwareDevicesTabImpl({
       onStatusFilterChange={values => setParam('status', values)}
       isPending={isPending}
       onEmptyChange={setIsEmpty}
-      stickyHeaderOffset={stickyHeaderOffset}
       pager={pager}
       pageVariables={deferredPage}
       paramPrefix={PARAM_PREFIX}
@@ -108,12 +105,11 @@ export const SoftwareDevicesTab = memo(function SoftwareDevicesTabImpl({
   );
 
   return (
-    <div className="flex flex-col pt-[var(--spacing-system-l)]" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col pt-[var(--spacing-system-l)]">
       {adoptGate === 'on' && <SoftwareAdoptionBanner softwareId={softwareId} loading={loading} />}
 
       {!isEmpty && (
         <SearchToolbar
-          toolbarRef={toolbarRef}
           placeholder="Search for Devices"
           value={searchInput}
           onChange={setSearchInput}
@@ -124,7 +120,7 @@ export const SoftwareDevicesTab = memo(function SoftwareDevicesTabImpl({
       {/* The rows before they answer, the same for a query in flight (the table's own boundary) and for the flag's own
           window: the table itself, in a loading scope, where it draws its own loading state and does not fetch. */}
       <LoadingWhen loading={loading}>{rows}</LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 });
 SoftwareDevicesTab.displayName = 'SoftwareDevicesTab';

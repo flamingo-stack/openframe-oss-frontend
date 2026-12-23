@@ -64,7 +64,6 @@ interface DeviceVulnerabilitiesTableProps extends Pick<
   emptyState: ReactNode;
   /** No CVE at all (not a search miss) — the tab drops its toolbar and banner. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
 }
 
 /** The viewer's saved column layout of this tab's table, apart from the fleet-wide list's. */
@@ -101,13 +100,7 @@ function DeviceVulnerabilitiesTableBoundary(props: DeviceVulnerabilitiesTablePro
  */
 function DeviceVulnerabilitiesTableReader(props: DeviceVulnerabilitiesTableProps) {
   if (useLoadingScope()) {
-    return (
-      <VulnerabilityTable
-        stickyHeaderOffset={props.stickyHeaderOffset}
-        settingsKey={SETTINGS_KEY}
-        paramPrefix={props.paramPrefix}
-      />
-    );
+    return <VulnerabilityTable settingsKey={SETTINGS_KEY} paramPrefix={props.paramPrefix} />;
   }
   return <DeviceVulnerabilitiesTableQuery {...props} />;
 }
@@ -119,7 +112,6 @@ function DeviceVulnerabilitiesTableQuery({
   isPending,
   emptyState,
   onEmptyChange,
-  stickyHeaderOffset,
   pager,
   pageVariables,
   paramPrefix,
@@ -154,7 +146,6 @@ function DeviceVulnerabilitiesTableQuery({
       isPending={isPending}
       emptyState={emptyState}
       onEmptyChange={onEmptyChange}
-      stickyHeaderOffset={stickyHeaderOffset}
       settingsKey={SETTINGS_KEY}
       pager={paged.pager}
       refresh={paged.refresh}

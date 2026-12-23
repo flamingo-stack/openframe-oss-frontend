@@ -36,8 +36,8 @@ vi.mock('./memory-fact-modal', () => ({ MemoryFactModal: () => null }));
 vi.mock('./memory-history-dialog', () => ({ MemoryHistoryDialog: () => null }));
 vi.mock('./memory-table', () => ({
   MemoryTable: () => {
-    const { layout, maxHeight } = useTableGrid('memory-panel-test');
-    return <output data-testid="table">{`${layout} ${maxHeight ?? 'page scroll'}`}</output>;
+    const { layout } = useTableGrid('memory-panel-test');
+    return <output data-testid="table">{layout}</output>;
   },
 }));
 
@@ -137,11 +137,11 @@ describe('MemoryPanel search', () => {
     expect(list.refetch).toHaveBeenCalledOnce();
   });
 
-  it('scrolls with the page on Mingo › Memory too, instead of keeping the rows in what the page leaves', () => {
+  it('draws the new table layout on Mingo › Memory', () => {
     list.gate = 'on';
     act(() => root.render(<MemoryPanel storageKey="memory-panel-test" frame={({ content }) => content} />));
 
-    expect(container.querySelector('[data-testid="table"]')?.textContent).toBe('grid page scroll');
+    expect(container.querySelector('[data-testid="table"]')?.textContent).toBe('grid');
   });
 
   it('switches the list from the search row, with no tab bar', () => {

@@ -24,7 +24,6 @@ import type { TableDateFilter } from '@/app/components/shared/date-column-header
 import { LIVE_ROW_GAP_CLASS, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useNow } from '@/app/hooks/use-now';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { dateRangeToInstantBounds } from '@/lib/date-filter-params';
 import { formatDateTime } from '@/lib/format-date';
@@ -113,7 +112,6 @@ export function RemoteSessionsTab({ device, tableLayout = 'cards' }: RemoteSessi
   const debouncedSearch = useDebounce(search, 300);
   const [deleteTarget, setDeleteTarget] = useState<RecordingSummary | null>(null);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const allRecordings = data ?? EMPTY_RECORDINGS;
   const recordings = useMemo(() => {
@@ -282,12 +280,9 @@ export function RemoteSessionsTab({ device, tableLayout = 'cards' }: RemoteSessi
   const showHeader = isLoading || !isEmpty || dateRange !== undefined;
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       {(!isEmpty || isNarrowed || isLoading) && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 -my-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] bg-ods-bg py-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] py-[var(--spacing-system-l)]">
           {/* showDropdown={false}: the input filters the table below - the
               component's own suggestions dropdown ("No results found") makes
               no sense here. */}
@@ -310,7 +305,7 @@ export function RemoteSessionsTab({ device, tableLayout = 'cards' }: RemoteSessi
             aria-label="Open filters"
             leftIcon={<Filter02Icon className="text-ods-text-primary" />}
           />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
 
       {/* The settings belong to the grid; the table keeps its natural height in both layouts (the page scrolls). */}
@@ -328,8 +323,6 @@ export function RemoteSessionsTab({ device, tableLayout = 'cards' }: RemoteSessi
         )}
         {showHeader && (
           <DataTable.Header
-            stickyHeader
-            stickyHeaderOffset={stickyHeaderOffset}
             sort={sortState}
             onSortChange={handleSortChange}
             // The results count at the right edge of the header row, per the
@@ -394,6 +387,6 @@ export function RemoteSessionsTab({ device, tableLayout = 'cards' }: RemoteSessi
           );
         }}
       />
-    </div>
+    </DataTable.Frame>
   );
 }

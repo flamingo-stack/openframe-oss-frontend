@@ -1,6 +1,7 @@
 'use client';
 
 import { DocNavigationProvider } from '@flamingo-stack/openframe-frontend-core/components/docs';
+import { DataTablePinning } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { AppLayout } from '../components/app-layout';
@@ -35,10 +36,13 @@ export default function AppGroupLayout({ children }: { children: React.ReactNode
         </Suspense>
         {/* The device status look (`device-managed-status`), for the pages and the Mingo panel alike. */}
         <DeviceStatusDisplayFromFlag>
-          <AppLayout mainClassName={mainClassNameOverride || APP_MAIN_CLASS_NAME}>
-            {/* Device lists send MANAGED only to a backend that has it (device status phase 2). */}
-            <DeviceStatusSupportGate>{children}</DeviceStatusSupportGate>
-          </AppLayout>
+          {/* Every table's column header pins by default, flush under its toolbar inside a `DataTable.Frame`. */}
+          <DataTablePinning>
+            <AppLayout mainClassName={mainClassNameOverride || APP_MAIN_CLASS_NAME}>
+              {/* Device lists send MANAGED only to a backend that has it (device status phase 2). */}
+              <DeviceStatusSupportGate>{children}</DeviceStatusSupportGate>
+            </AppLayout>
+          </DataTablePinning>
         </DeviceStatusDisplayFromFlag>
       </OpenframeChatRuntimeProvider>
     </DocNavigationProvider>

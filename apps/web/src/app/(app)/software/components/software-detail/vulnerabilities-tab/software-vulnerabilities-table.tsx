@@ -150,7 +150,6 @@ interface SoftwareVulnerabilitiesTableProps {
   isPending: boolean;
   /** Nothing matched to this title at all (not a search miss) — the tab drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -251,7 +250,6 @@ function SoftwareVulnerabilitiesTableRows({
   onSortChange,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
 }: SoftwareVulnerabilitiesTableRowsProps) {
   const loading = useLoadingScope();
   const tableGrid = useTableGrid('software-vulnerabilities');
@@ -295,7 +293,6 @@ function SoftwareVulnerabilitiesTableRows({
       table={table}
       pageSize={SOFTWARE_VULNERABILITIES_PAGE_SIZE}
       loadingCells={loading}
-      stickyHeaderOffset={stickyHeaderOffset}
       itemName="result"
       totalCount={totalCount}
       sort={sortState}

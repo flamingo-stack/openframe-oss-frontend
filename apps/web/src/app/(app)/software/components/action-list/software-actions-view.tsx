@@ -4,6 +4,7 @@ import { SOFTWARE_ACTION_COPY } from '@flamingo-stack/openframe-frontend-core/co
 import { PlusCircleIcon, Refresh02HrIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   type ActionRequirement,
+  DataTable,
   LoadingWhen,
   type PageActionButton,
   PageLayout,
@@ -15,7 +16,6 @@ import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { SOFTWARE_SECTIONS } from '../shared/software-sections';
@@ -92,7 +92,6 @@ export function SoftwareActionsView({ loading = false }: { loading?: boolean }) 
   );
 
   const [isEmpty, setIsEmpty] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   const manageRequires = usePermissionRequirement('SOFTWARE_MANAGE');
 
   // Memoized for its identity, not for speed: `useDeferredQuery` tells a pending
@@ -121,7 +120,6 @@ export function SoftwareActionsView({ loading = false }: { loading?: boolean }) 
       onSelectionsChange={next => setParams(next)}
       isPending={isPending}
       onEmptyChange={setIsEmpty}
-      stickyHeaderOffset={stickyHeaderOffset}
       pager={pager}
       pageVariables={deferredPage}
     />
@@ -131,10 +129,9 @@ export function SoftwareActionsView({ loading = false }: { loading?: boolean }) 
     // No page padding here: it lives in `SoftwarePageShell`, around the error
     // boundary, so a thrown query keeps the title indented.
     <PageLayout title={SOFTWARE_SECTIONS.actions.label} actions={pageActions(manageRequires)}>
-      <div className="flex flex-col" style={containerStyle}>
+      <DataTable.Frame className="flex flex-col">
         {!isEmpty && (
           <SearchToolbar
-            toolbarRef={toolbarRef}
             placeholder="Search for Update"
             value={searchInput}
             onChange={setSearchInput}
@@ -145,7 +142,7 @@ export function SoftwareActionsView({ loading = false }: { loading?: boolean }) 
         {/* The rows before they answer, the same for a query in flight (the table's own boundary) and for the flag's
             own window: the table itself, in a loading scope, where it draws its own loading state and does not fetch. */}
         <LoadingWhen loading={loading}>{rows}</LoadingWhen>
-      </div>
+      </DataTable.Frame>
     </PageLayout>
   );
 }

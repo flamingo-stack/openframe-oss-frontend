@@ -21,6 +21,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 const gate = vi.hoisted(() => ({ value: 'on' as FeatureFlagGate }));
 const notFound = vi.hoisted(() => vi.fn());
@@ -180,6 +181,8 @@ afterAll(() => vi.unstubAllGlobals());
 
 beforeEach(() => {
   gate.value = 'on';
+  // The Changes table reads the app's table flag (`data-table-grid`) like every table: served, as the app does.
+  useFeatureFlagsStore.getState().setFlags([{ name: 'data-table-grid', enabled: false }]);
   notFound.mockReset();
   answers = { auditEventViewQuery: { data: { auditEvent: FAILED_EVENT } } };
   requests = [];

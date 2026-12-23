@@ -8,7 +8,7 @@
  *
  * The grid (the flag on): the lib's grid table with the gear of its saved column settings, the open action as an
  * action column, the ticket's number and time under its title and the customer, when it has one, under the device (the
- * cells' second lines), and the page's scroll area on the list and the archive.
+ * cells' second lines), and no scroll of their own.
  */
 
 import { type ColumnDef, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -68,9 +68,6 @@ vi.mock('../requester/use-ticket-requester', () => ({
 }));
 vi.mock('@/app/hooks/use-user-status-map', () => ({
   useUserStatusMap: () => ({ isUserDeleted: (id?: string | null) => id === 'user-gone' }),
-}));
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 'top-[72px]' }),
 }));
 // Something under the shared ticket columns reaches a Relay-tagged query; the tag needs the Babel transform vitest
 // does not run, and nothing here executes it.
@@ -197,14 +194,14 @@ const openButtons = (scope: ParentNode) =>
   scope.querySelectorAll('[data-grid-body] button[aria-label="Open in new tab"]');
 
 describe('ticket tables, the grid (the flag on)', () => {
-  it('the /tickets list: the number and time under the title, the customer (when it has one) under the device, the open action in every row, the page’s scroll area', () => {
+  it('the /tickets list: the number and time under the title, the customer (when it has one) under the device, the open action in every row, as tall as its rows', () => {
     setTableGridFlag('on');
     const { container } = mount(list());
 
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['title', 'source', 'assignee', 'status']);
     expect(settingsGear(container)).not.toBeNull();
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
 
     expect(gridColumnLines(container, 'title')).toEqual([
       ['Printer on the second floor prints blank pages', '3891 • 5 min ago'],
@@ -270,7 +267,7 @@ describe('ticket tables, the grid (the flag on)', () => {
     setTableGridFlag('on');
     const { container } = mount(archive());
     expect(gridRoot(container)).not.toBeNull();
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     expect(container.querySelector('[data-unassigned="pick"]')).toBeNull();
     expect(container.querySelector('[data-unassigned="label"]')).not.toBeNull();
   });

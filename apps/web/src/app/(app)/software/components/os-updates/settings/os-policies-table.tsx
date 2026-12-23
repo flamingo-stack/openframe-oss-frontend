@@ -186,7 +186,6 @@ function OsPoliciesReader(props: OsPoliciesProps) {
         pageSize={3}
         itemName="policy"
         itemNamePlural="policies"
-        stickyHeader={false}
       />
     );
   }
@@ -232,7 +231,6 @@ function OsPoliciesList({ revision, view, incidentsGrouped }: OsPoliciesProps) {
       itemName="policy"
       itemNamePlural="policies"
       totalCount={rows.length}
-      stickyHeader={false}
       sort={view.sortState}
       onSortChange={view.onSortChange}
       isPending={view.isPending}

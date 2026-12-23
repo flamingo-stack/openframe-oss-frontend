@@ -218,7 +218,7 @@ exports[`LiveTable, card layout (the default) > loaded, sorted, a refetch in fli
         />
       </div>
       <div
-        class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+        class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
       >
         <div
           class="isolate overflow-hidden rounded-md border border-ods-border data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1 bg-ods-card"
@@ -316,7 +316,7 @@ exports[`LiveTable, card layout (the default) > loaded, with a next page 1`] = `
       class="flex w-full flex-col"
     >
       <div
-        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[56px]"
+        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[var(--table-pin-top,0px)]"
       >
         <div
           class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -390,7 +390,7 @@ exports[`LiveTable, card layout (the default) > loaded, with a next page 1`] = `
         </div>
       </div>
       <div
-        class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+        class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
       >
         <a
           class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
@@ -487,7 +487,7 @@ exports[`LiveTable, card layout (the default) > loaded, without the header 1`] =
       class="flex w-full flex-col"
     >
       <div
-        class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+        class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
       >
         <a
           class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
