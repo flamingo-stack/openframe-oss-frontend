@@ -12,9 +12,10 @@ export default function MailboxDetailsPage() {
     return null;
   }
   return (
-    <EmailToTicketPageShell title={MAILBOX_DETAIL_TITLE} errorMessage="Couldn't load this mailbox." resetKey={id}>
-      {/* Keyed by id: the router reuses this segment when only `?id=` changes. */}
-      {loading => <MailboxDetailView key={id} id={id} loading={loading} />}
+    // Keyed by id: the router reuses this segment when only `?id=` changes. The shell holds the boundary, so going back
+    // to a mailbox is a new visit, read under a new retry key (`useRetryKey`).
+    <EmailToTicketPageShell key={id} title={MAILBOX_DETAIL_TITLE} errorMessage="Couldn't load this mailbox.">
+      {loading => <MailboxDetailView id={id} loading={loading} />}
     </EmailToTicketPageShell>
   );
 }

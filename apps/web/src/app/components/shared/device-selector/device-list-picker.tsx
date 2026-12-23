@@ -1,12 +1,12 @@
 'use client';
 
-import { LoadError } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { type DeviceFilterInput, ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
+import type { DeviceFilterInput } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { DEVICE_LIST_LIMIT, useDeviceList } from '@/app/(app)/devices/hooks/use-device-list';
 import type { Device } from '@/app/(app)/devices/types/device.types';
+import { ContentErrorBoundary } from '../content-error-boundary';
 import { NO_ITEMS } from '../no-next-page';
 import { DevicePicker, type DevicePickerProps } from './device-picker';
 
@@ -18,8 +18,6 @@ export type DeviceListPickerProps = Omit<
   search?: string;
   /** Result cap. Defaults to the shared device-list limit. */
   first?: number;
-  /** Bumped by the retry action; changes the query's cache key so it refetches. */
-  retryKey?: number;
   /** Extract the selection key. Used for both the selector and the id set built here. */
   getDeviceKey: (device: Device) => string;
   /**
@@ -38,13 +36,12 @@ function DeviceListPickerContent({
   filter,
   search,
   first,
-  retryKey,
   selected,
   onSelectionChange,
   getDeviceKey,
   ...selectorProps
 }: DeviceListPickerProps) {
-  const { devices } = useDeviceList({ filter, search, first, retryKey });
+  const { devices } = useDeviceList({ filter, search, first });
 
   const selectedIds = useMemo(() => new Set(selected.map(getDeviceKey)), [selected, getDeviceKey]);
 
@@ -72,7 +69,6 @@ function LoadingDeviceListPicker({
   filter: _filter,
   search: _search,
   first = DEVICE_LIST_LIMIT,
-  retryKey: _retryKey,
   selected: _selected,
   onSelectionChange: _onSelectionChange,
   getDeviceKey,
@@ -95,7 +91,6 @@ function LoadingDeviceListPicker({
  * loading state and runs nothing.
  */
 export function DeviceListPicker(props: DeviceListPickerProps) {
-  const [retryNonce, setRetryNonce] = useState(0);
   // In a loading scope (a parent's Suspense fallback) the picker draws its own loading state and mounts no query:
   // nothing in a scope fetches.
   if (useLoadingScope()) return <LoadingDeviceListPicker {...props} />;
@@ -103,17 +98,11 @@ export function DeviceListPicker(props: DeviceListPickerProps) {
   return (
     // The Relay hook THROWS on failure, and every caller here holds unsaved work
     // — a run config, an open selection. Without a boundary that throw reaches
-    // the route-level `error.tsx` and discards it.
-    //
-    // The `key` clears the boundary's caught state; `retryKey` (threaded into the
-    // query's fetch key) is what actually refetches. Remounting alone would find
-    // Relay's cached Error under the unchanged cache identifier and re-throw it.
-    <ErrorBoundary
-      key={retryNonce}
-      fallback={<LoadError message="Couldn't load devices." onRetry={() => setRetryNonce(nonce => nonce + 1)} />}
-    >
-      <DeviceListPickerQuery {...props} retryKey={retryNonce} />
-    </ErrorBoundary>
+    // the route-level `error.tsx` and discards it. It comes and goes with the picker,
+    // so each opening of a modal, and each Retry, reads the devices under a new key.
+    <ContentErrorBoundary label="DeviceListPicker" message="Couldn't load devices.">
+      <DeviceListPickerQuery {...props} />
+    </ContentErrorBoundary>
   );
 }
 

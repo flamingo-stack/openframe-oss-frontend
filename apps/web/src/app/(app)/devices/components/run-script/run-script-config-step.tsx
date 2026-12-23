@@ -31,7 +31,7 @@ import {
   platformsToIds,
   shellToId,
 } from '@/app/(app)/scripts/shared/utils/script-mappers';
-import { NO_ITEMS } from '@/app/components/shared';
+import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { batchRunScriptMutation } from '@/graphql/scripts/batch-run-script-mutation';
 import { scriptDetailRelayQuery } from '@/graphql/scripts/script-detail-relay';
 
@@ -83,7 +83,7 @@ function RunScriptConfigStepLive(props: RunScriptConfigStepProps) {
   const data = useLazyLoadQuery<ScriptDetailQueryType>(
     scriptDetailRelayQuery,
     { id: props.scriptId },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
   return <RunScriptConfigStepView {...props} script={data.script ?? null} />;
 }

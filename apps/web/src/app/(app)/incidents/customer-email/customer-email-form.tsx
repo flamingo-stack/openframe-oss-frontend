@@ -9,11 +9,6 @@ import {
   type AutocompleteOption,
   Input,
   LoadingWhen,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Textarea,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { type Control, Controller } from 'react-hook-form';
@@ -21,6 +16,7 @@ import { z } from 'zod';
 import { SectionLoadError } from '@/app/components/shared/section-load-error';
 import { formatCount } from '@/lib/format-number';
 import type { CustomerEmailDraft, CustomerEmailOptions, CustomerEmailRecipient } from './customer-email-api';
+import { MailboxSelect } from './mailbox-select';
 
 /** `SendIncidentCustomerEmailInput`'s limits. */
 const MAX_RECIPIENTS = 20;
@@ -96,18 +92,12 @@ export function RouteFields({
           name="mailboxId"
           control={control}
           render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange} disabled={disabled}>
-              <SelectTrigger label="From" labelVariant="large">
-                <SelectValue placeholder="Choose a mailbox" />
-              </SelectTrigger>
-              <SelectContent>
-                {options?.mailboxes.map(mailbox => (
-                  <SelectItem key={mailbox.id} value={mailbox.id} disabled={!mailbox.canSend}>
-                    {mailbox.address}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <MailboxSelect
+              mailboxes={options?.mailboxes ?? []}
+              value={field.value}
+              onChange={field.onChange}
+              disabled={disabled}
+            />
           )}
         />
       )}

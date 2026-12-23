@@ -34,6 +34,8 @@ The parts that change how you write code here:
   save-time actor, no fight with Prettier. Do not add VS Code's `source.organizeImports`.
 - **Prettier settings reproduce the old Biome formatter** (2-space, 120 cols, single quotes,
   trailing commas, semicolons, avoided arrow parens) and add Tailwind class sorting on top.
+- **A `store-and-network` read takes its boundary's key** (`openframe/relay-visit-key`): `docs/agents/relay.md`, "A key
+  per visit".
 - **Type-aware rules are a separate pass.** `npm run lint:types` (floating promises, the unsafe-`any`
   family, misused await) needs a TypeScript program and an 8 GB heap, so the editor does not run it.
 

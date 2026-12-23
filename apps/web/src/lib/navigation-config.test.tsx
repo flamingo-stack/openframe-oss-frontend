@@ -31,7 +31,7 @@ const ALL_UNREAD: UnreadCountsByCategory = Object.fromEntries(
   Object.values(NotificationCategory).map((category, index) => [category, index + 1]),
 );
 
-type ExistingFlags = Omit<NavigationFlags, 'windowsMdmProfiles'>;
+type ExistingFlags = Omit<NavigationFlags, 'windowsMdmProfiles' | 'mingoMemory'>;
 
 const FLAG_COMBOS: ExistingFlags[] = [false, true].flatMap(insights =>
   [false, true].flatMap(softwareManagement =>
@@ -92,7 +92,7 @@ describe('flat navigation (classic shell)', () => {
           const key = `${mode} | ${flagsLabel(flags)} | onboarding:${onboarding ? 'in-progress' : 'none'}`;
           output[key] = getNavigationItems(
             '/devices',
-            { ...flags, windowsMdmProfiles: true },
+            { ...flags, windowsMdmProfiles: true, mingoMemory: true },
             ALL_UNREAD,
             onboarding,
           ).map(describeItem);
@@ -111,6 +111,7 @@ describe('flat navigation (classic shell)', () => {
       softwareManagement: true,
       tenantManagement: true,
       tenantManagementV2: true,
+      mingoMemory: true,
     };
     const pathnames = [
       '/',
@@ -170,6 +171,7 @@ describe('flat navigation (classic shell)', () => {
       softwareManagement: true,
       tenantManagement: true,
       tenantManagementV2: true,
+      mingoMemory: true,
     };
     expect(getNavigationItems('/devices', allOn, ALL_UNREAD, { inProgress: true, remaining: 2 })).toEqual([]);
   });
@@ -182,6 +184,7 @@ const ALL_ON: NavigationFlags = {
   softwareManagement: true,
   tenantManagement: true,
   tenantManagementV2: true,
+  mingoMemory: true,
 };
 const ALL_OFF: NavigationFlags = {
   insights: false,
@@ -190,6 +193,7 @@ const ALL_OFF: NavigationFlags = {
   softwareManagement: false,
   tenantManagement: false,
   tenantManagementV2: false,
+  mingoMemory: false,
 };
 
 /** `group: child, child` per top-level entry; a leaf is its id alone, `[secondary]` marks the bottom block. */
@@ -251,11 +255,10 @@ describe('grouped navigation (Mingo-first shell)', () => {
       setAppMode(mode);
       const saas = mode === 'saas-tenant';
       for (const flags of FLAG_COMBOS) {
-        const grouped = getGroupedNavigationItems({ ...flags, windowsMdmProfiles: true }).flatMap(item => [
-          item,
-          ...(item.children ?? []),
-        ]);
-        const flat = getNavigationItems('/', { ...flags, windowsMdmProfiles: true });
+        const grouped = getGroupedNavigationItems({ ...flags, windowsMdmProfiles: true, mingoMemory: true }).flatMap(
+          item => [item, ...(item.children ?? [])],
+        );
+        const flat = getNavigationItems('/', { ...flags, windowsMdmProfiles: true, mingoMemory: true });
         const has = (items: NavigationSidebarItem[], id: string) => items.some(item => item.id === id);
         const context = `${mode} ${flagsLabel(flags)}`;
 
@@ -404,7 +407,7 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     setAppMode('saas-tenant');
     const items = getSectionedNavigationItems(ALL_ON);
     expect(items.map(item => [item.id, item.label, (item.children ?? []).map(child => child.label)])).toEqual([
-      ['mingo', 'Mingo', ['Customization', 'Settings']],
+      ['mingo', 'Mingo', ['Memory', 'Customization', 'Settings']],
       ['service-desk', 'Service Desk', ['Tickets', 'Worktime']],
       ['monitoring', 'Monitoring', ['Incidents', 'Checks', 'Logs']],
       ['assets', 'Assets', ['Devices', 'Software']],
@@ -429,8 +432,8 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     };
     const items = getSectionedNavigationItems(ALL_ON);
     expect(items.map(item => [item.id, iconOf(item), (item.children ?? []).map(iconOf)])).toEqual([
-      // The prototype's (design doc #101): Mingo's mark, the palette, the sliders.
-      ['mingo', 'MingoIcon@20', ['ColorPaletteIcon@20', 'SlidersIcon@20']],
+      // The prototype's (design doc #101): Mingo's mark, the brain, the palette, the sliders.
+      ['mingo', 'MingoIcon@20', ['BrainIcon@20', 'ColorPaletteIcon@20', 'SlidersIcon@20']],
       ['service-desk', 'HeadsetIcon@20', ['TagIcon@20', 'ClockHistoryIcon@20']],
       ['monitoring', 'ActivityIcon@20', ['AlertTriangleIcon@20', 'ListCheckIcon@20', 'ClipboardListIcon@20']],
       ['assets', 'LayersIcon@20', ['MonitorIcon@20', 'Parcel02Icon@20']],
@@ -462,11 +465,14 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     expect(((integrations?.icon as ReactElement).type as { name?: string }).name).toBe('CodingForkIcon');
   });
 
-  it('has no Dashboard, no Needs approval and no Beta stamps', () => {
+  it('has no Dashboard and no Needs approval, and stamps only Memory and Checks Beta', () => {
     setAppMode('saas-tenant');
     const all = getSectionedNavigationItems(ALL_ON).flatMap(item => [item, ...(item.children ?? [])]);
     expect(all.map(item => item.id)).not.toContain('dashboard');
-    expect(all.some(item => item.badge)).toBe(false);
+    expect(all.filter(item => item.badge).map(item => [item.id, item.badge])).toEqual([
+      ['mingo-memory', 'Beta'],
+      ['checks', 'Beta'],
+    ]);
   });
 
   it('applies the same gates as the other shells', () => {
@@ -478,6 +484,7 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
       softwareManagement: false,
       tenantManagement: false,
       tenantManagementV2: false,
+      mingoMemory: false,
     });
     const ids = off.flatMap(item => [item.id, ...(item.children ?? []).map(child => child.id)]);
     expect(ids).not.toContain('incidents');
@@ -495,12 +502,12 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     expect(rows.sections).toEqual(
       loaded.filter(item => item.children).map(item => ({ id: item.id, rows: item.children?.length ?? 0 })),
     );
-    expect(rows.sections.map(section => section.rows)).toEqual([2, 2, 3, 2, 3, 5]);
+    expect(rows.sections.map(section => section.rows)).toEqual([3, 2, 3, 2, 3, 5]);
     expect(rows.secondary).toBe(loaded.filter(item => item.section === 'secondary').length);
   });
 
   // CU-17tkuw6h6en: an entry is lit on its page whatever the page's query (its tab, its edit form).
-  it("lights Mingo's Customization and Settings on their pages, on any tab and in the edit form", () => {
+  it("lights Mingo's Memory, Customization and Settings on their pages, on any tab and in the edit form", () => {
     setAppMode('saas-tenant');
     const items = getSectionedNavigationItems(ALL_ON);
     const activeAt = (currentPath: string) => {
@@ -520,6 +527,8 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
           routes.mingo.home,
           routes.mingo.chat('d-1'),
           routes.mingo.memory(),
+          routes.mingo.memory({ tab: 'notes', entry: 'e-1' }),
+          routes.mingo.archive,
           routes.settings.root(),
         ].map(path => [path, activeAt(path)]),
       ),
@@ -531,18 +540,35 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
       '/mingo/customization?edit=true': 'mingo/mingo-customization',
       '/mingo/settings': 'mingo/mingo-settings',
       '/mingo/settings?edit=true': 'mingo/mingo-settings',
-      // Start Work, a chat and Memory are no entry of the section; the workspace's Settings stays its own.
+      '/mingo/memory': 'mingo/mingo-memory',
+      '/mingo/memory?tab=notes&entry=e-1': 'mingo/mingo-memory',
+      // Start Work, a chat and the archive are no entry of the section; the workspace's Settings stays its own.
       '/mingo': '',
       '/mingo/chat?id=d-1': '',
-      '/mingo/memory': '',
+      '/mingo/archive': '',
       '/settings': 'settings',
     });
+  });
+
+  it('shows Memory only on the SaaS tenant with its flag on; the two settings pages stay without it', () => {
+    const mingoSection = (flags: NavigationFlags) =>
+      getSectionedNavigationItems(flags)
+        .find(item => item.id === 'mingo')
+        ?.children?.map(child => child.id);
+
+    setAppMode('saas-tenant');
+    expect(mingoSection(ALL_ON)).toEqual(['mingo-memory', 'mingo-customization', 'mingo-settings']);
+    expect(mingoSection({ ...ALL_ON, mingoMemory: false })).toEqual(['mingo-customization', 'mingo-settings']);
+
+    setAppMode('oss-tenant');
+    expect(mingoSection(ALL_ON)).toBeUndefined();
   });
 
   it('has no Mingo section for an OSS tenant, loaded or loading: its pages are a SaaS tenant’s', () => {
     setAppMode('oss-tenant');
     const ids = getSectionedNavigationItems(ALL_ON).flatMap(item => [item.id, ...(item.children ?? []).map(c => c.id)]);
     expect(ids).not.toContain('mingo');
+    expect(ids).not.toContain('mingo-memory');
     expect(ids).not.toContain('mingo-customization');
     expect(ids).not.toContain('mingo-settings');
     // The placeholder keeps the loaded shape: no empty Mingo section either.
@@ -612,6 +638,7 @@ describe('navigation by permission', () => {
       'users',
       'worktime',
       'integrations',
+      'mingo-memory',
       'mingo-customization',
       'mingo-settings',
     ]) {
@@ -635,6 +662,7 @@ describe('navigation by permission', () => {
     expect([...shownWith('INCIDENTS_VIEW')]).toEqual(['incidents']);
     expect([...shownWith('SOFTWARE_VIEW')]).toEqual(['software']);
     expect([...shownWith('TIME_ENTRIES_VIEW')]).toEqual(['worktime']);
+    expect([...shownWith('MINGO_VIEW')]).toEqual(['mingo-memory']);
     expect([...shownWith('SETTINGS_VIEW')].sort()).toEqual(['mingo-customization', 'mingo-settings']);
   });
 
