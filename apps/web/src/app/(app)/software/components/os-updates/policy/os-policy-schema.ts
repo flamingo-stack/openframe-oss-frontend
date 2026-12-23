@@ -92,11 +92,24 @@ export function newPolicyValues(incidentDefaults: IncidentSettings): OsPolicyFor
   };
 }
 
+/** The devices half of a save. */
+export interface PolicyDevicesInput {
+  machineIds: readonly string[];
+  /** Some of them are taken from other policies, which the user confirmed. */
+  moveDevices: boolean;
+}
+
 /**
  * `OsUpdatePolicyInput` from the form and the picked devices. Without grouped incidents (`incident-groups` off) the
- * policy is sent with no incident and no ticket (`incidentSettings: null`), whatever the form holds.
+ * policy is sent with no incident and no ticket (`incidentSettings: null`), whatever the form holds. `moveDevices` only
+ * when the form's own picks come from other policies: without it the backend refuses a device that another policy took
+ * after the form read it, instead of taking it back unasked.
  */
-export function toPolicyInput(values: OsPolicyFormValues, machineIds: readonly string[], incidentsGrouped: boolean) {
+export function toPolicyInput(
+  values: OsPolicyFormValues,
+  { machineIds, moveDevices }: PolicyDevicesInput,
+  incidentsGrouped: boolean,
+) {
   const deadline = values.restartDeadline === 'none' ? null : Number(values.restartDeadline);
   return {
     name: values.name.trim(),
@@ -109,6 +122,7 @@ export function toPolicyInput(values: OsPolicyFormValues, machineIds: readonly s
     daysAfterRelease: values.daysAfterRelease,
     incidentSettings: incidentsGrouped ? incidentSettingsInput(values) : null,
     machineIds: [...machineIds],
+    moveDevices,
     organizationIds: values.organizationIds.length > 0 ? values.organizationIds : null,
     osProductType: values.osProductType === NO_PRODUCT_TYPE ? null : values.osProductType,
   };

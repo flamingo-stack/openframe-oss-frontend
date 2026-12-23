@@ -354,9 +354,8 @@ export function ApiKeysTab() {
             description="Keys that let your scripts and integrations call the OpenFrame API will be listed here."
           />
         ) : (
-          // The grid table is the page's main content: it fills the height under the title, and the page does not
-          // scroll. Card rows read neither the height nor the settings.
-          <DataTable table={table} layout={layout} maxHeight="fill" settings={API_KEYS_TABLE_SETTINGS}>
+          // Card rows do not read the settings.
+          <DataTable table={table} layout={layout} settings={API_KEYS_TABLE_SETTINGS}>
             {/* The row above the table, in both layouts: the count and the auto-refresh picker. */}
             <DataTable.Meta actions={<AutoRefreshControl {...refresh} />}>
               <DataTable.RowCount itemName="API key" loading={loadingRows} />

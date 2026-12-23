@@ -37,7 +37,6 @@ function renderEmpty(onAddContact: () => void) {
       onSelectionsChange={() => {}}
       isPending={false}
       onEmptyChange={() => {}}
-      stickyHeaderOffset="0px"
       filtersWindow={{ open: false, onClose: () => {} }}
       onAddContact={onAddContact}
     />,

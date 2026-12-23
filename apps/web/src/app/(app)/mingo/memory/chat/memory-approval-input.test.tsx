@@ -2,6 +2,8 @@ import type { ApprovalInputEditorProps } from '@flamingo-stack/openframe-fronten
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/use-approval-failure-toast';
+import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import { noteApprovalOutcome, useMingoApprovalRefusalStore } from '../../stores/mingo-approval-refusal-store';
 import { FORGET_MEMORY_TOOL, REMEMBER_MEMORY_TOOL } from '../api/memory-chat-api';
 import { MemoryApprovalInput } from './memory-approval-input';
@@ -21,6 +23,8 @@ function FakeEditor({ onChange }: ApprovalInputEditorProps) {
     </button>
   );
 }
+const adminRole = vi.hoisted(() => ({ gate: 'allowed' as PermissionGate }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({ useAdminRoleGate: () => adminRole.gate }));
 vi.mock('./remember-approval-editor', () => ({ RememberApprovalEditor: FakeEditor }));
 vi.mock('./forget-approval-editor', () => ({ ForgetApprovalEditor: FakeEditor }));
 
@@ -31,6 +35,7 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   Element.prototype.scrollIntoView = vi.fn();
   useMingoApprovalRefusalStore.setState({ refusals: {} });
+  adminRole.gate = 'allowed';
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -74,6 +79,22 @@ describe('MemoryApprovalInput', () => {
     render(FORGET_MEMORY_TOOL);
     refuse(Object.assign(new Error('Already forgotten.'), { code: 'MEMORY_INVALID_INPUT' }));
     expect(alertText()).toBe('Nothing was forgotten. Already forgotten.');
+  });
+
+  it.each([
+    { tool: REMEMBER_MEMORY_TOOL, lead: 'Not kept.' },
+    { tool: FORGET_MEMORY_TOOL, lead: 'Nothing was forgotten.' },
+  ])("says who has to approve what the person's role does not allow ($tool)", ({ tool, lead }) => {
+    adminRole.gate = 'denied';
+    render(tool);
+    refuse(Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' }));
+    expect(alertText()).toBe(`${lead} ${APPROVAL_NEEDED_TEXT}`);
+  });
+
+  it("keeps the server's words for the Owner and Admins", () => {
+    render(REMEMBER_MEMORY_TOOL);
+    refuse(Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' }));
+    expect(alertText()).toBe('Not kept. Access denied');
   });
 
   it('lets the refusal go once the approver changes the answer, and with the next Approve', () => {

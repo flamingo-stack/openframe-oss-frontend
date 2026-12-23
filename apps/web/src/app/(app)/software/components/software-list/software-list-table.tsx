@@ -102,7 +102,6 @@ interface SoftwareListTableProps extends Pick<
    */
   isPending: boolean;
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   emptyTitle: string;
   emptyDescription: string;
 }
@@ -131,10 +130,7 @@ function SoftwareListTableLoading(props: SoftwareListTableProps) {
 }
 
 function SoftwareListTableReader(props: SoftwareListTableProps) {
-  if (useLoadingScope())
-    return (
-      <SoftwareTable surface="fleet" stickyHeaderOffset={props.stickyHeaderOffset} paramPrefix={props.paramPrefix} />
-    );
+  if (useLoadingScope()) return <SoftwareTable surface="fleet" paramPrefix={props.paramPrefix} />;
   return <SoftwareListTableQuery {...props} />;
 }
 
@@ -209,7 +205,6 @@ function SoftwareListPage({
   debouncedSearch,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
   emptyTitle,
   emptyDescription,
   filtersOpen,
@@ -241,7 +236,6 @@ function SoftwareListPage({
       isPending={isPending}
       emptyState={<EmptyState icon={<Parcel02Icon />} title={emptyTitle} description={emptyDescription} />}
       onEmptyChange={onEmptyChange}
-      stickyHeaderOffset={stickyHeaderOffset}
       selections={selections}
       onSelectionsChange={onSelectionsChange}
       filterOptions={filterOptions}

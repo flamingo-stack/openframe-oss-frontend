@@ -67,7 +67,6 @@ export function OsUpdateDevicesRows({
           {...tableGrid}
           table={table}
           pageSize={PAGE_SIZE}
-          stickyHeaderOffset={list.stickyHeaderOffset}
           itemName="device"
           totalCount={totalCount}
           sort={list.sortState}

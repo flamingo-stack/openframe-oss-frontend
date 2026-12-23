@@ -38,9 +38,6 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
     reason: `Needs ${permission}`,
   }),
 }));
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 0 }),
-}));
 vi.mock('react-relay', () => ({ graphql: () => ({}), fetchQuery: vi.fn(), commitMutation: vi.fn() }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),

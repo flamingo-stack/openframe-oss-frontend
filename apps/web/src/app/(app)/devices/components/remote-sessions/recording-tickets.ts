@@ -62,3 +62,18 @@ export function matchesTicketSearch(ticket: RecordingTicket, search: string): bo
     (ticket.ticketNumber != null && String(ticket.ticketNumber).includes(query.replace(/^#/, '')))
   );
 }
+
+/** An assignee's initials, for a missing picture. */
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
+/** The distinct values of a column, as its funnel's options. */
+export function filterOptions(values: string[]) {
+  return [...new Set(values)].sort().map(value => ({ id: value, value, label: value }));
+}

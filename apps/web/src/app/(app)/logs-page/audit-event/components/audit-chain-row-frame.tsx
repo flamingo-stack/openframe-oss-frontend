@@ -24,8 +24,8 @@ export const RAIL_CLASS = 'ml-[var(--spacing-system-sf)] border-l border-ods-bor
 /** Every row keeps room for the open row's bar, so the rows of a level line up. */
 export const ROW_FRAME_CLASS =
   'flex items-center gap-[var(--spacing-system-s)] rounded-[6px] border-l-2 border-transparent px-[var(--spacing-system-s)] py-[var(--spacing-system-xs)]';
-/** A row's time, in the chain's narrow first column. */
-export const TIME_CLASS = 'shrink-0 whitespace-nowrap text-ods-text-secondary text-h6 tabular-nums';
+/** A row's time, in the chain's narrow first column: a day before the clock (another UTC day) wraps above it. */
+export const TIME_CLASS = 'shrink-0 text-ods-text-secondary text-h6 tabular-nums';
 /** A block row's cells (time, what the row is, reason), stacked in a narrow column. */
 export const BLOCK_CELLS_CLASS =
   'grid grid-cols-1 gap-x-[var(--spacing-system-s)] content-md:grid-cols-[5.5rem_minmax(0,2fr)_minmax(0,3fr)] content-md:items-center';

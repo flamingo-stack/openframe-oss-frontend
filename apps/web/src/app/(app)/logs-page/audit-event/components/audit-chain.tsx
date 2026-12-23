@@ -1,18 +1,19 @@
 'use client';
 
-import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { auditChainAncestorQuery as AncestorQueryType } from '@/__generated__/auditChainAncestorQuery.graphql';
 import type { auditChainRootQuery as RootQueryType } from '@/__generated__/auditChainRootQuery.graphql';
-import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
-import { SectionLoadError } from '@/app/components/shared/section-load-error';
-import { loadErrorProps } from '@/lib/query-state';
-import { type AuditChainRow, auditChainPath, nextAuditAncestorRead } from '../../audit/lib/audit-chain';
+import { useRetryKey } from '@/app/components/shared/content-error-boundary';
+import {
+  type AuditChainRow,
+  auditChainPath,
+  auditStartedSession,
+  nextAuditAncestorRead,
+} from '../../audit/lib/audit-chain';
 import { readAuditChainDetails, readAuditChainEvent } from './audit-chain-fields';
 import { AuditChainTree } from './audit-chain-tree';
-import { AUDIT_EVENT_CARD_CLASS, AuditEventBlock } from './audit-event-block';
 import { AuditEventReadError, auditEventReadMissing } from './audit-event-read';
+import { AuditReadBlock } from './audit-read-block';
 
 /**
  * The chain block of the event page (plan decision 16). It reads on its own, inside its own error boundary: its level
@@ -58,46 +59,24 @@ interface AuditChainSectionProps {
   open: AuditChainRow;
 }
 
-/** The Chain section: left out for an event in no chain (no parent, no children). */
+/**
+ * The Chain section: left out for an event in no chain (no parent, no children), and for a session's start that nothing
+ * else caused, whose children are the session's events.
+ */
 export function AuditChainSection({ open }: AuditChainSectionProps) {
-  if (!open.parentEventId && open.childCount === 0) return null;
+  if (!open.parentEventId && (open.childCount === 0 || auditStartedSession(open))) return null;
   return (
-    <AuditEventBlock title="Chain" data-loading-optional>
-      <div className={AUDIT_EVENT_CARD_CLASS}>
-        <ContentErrorBoundary
-          label="AuditChain"
-          resetKey={open.eventId}
-          // Quiet, inside the block: the rest of the page stays as it is.
-          fallback={(retry, { isOffline }) => (
-            <SectionLoadError {...loadErrorProps(isOffline, CHAIN_ERROR_MESSAGE, retry)} />
-          )}
-        >
-          <AuditChain open={open} />
-        </ContentErrorBoundary>
-      </div>
-    </AuditEventBlock>
+    <AuditReadBlock
+      title="Chain"
+      label="AuditChain"
+      eventId={open.eventId}
+      loadingLabel="Loading the chain"
+      errorMessage={CHAIN_ERROR_MESSAGE}
+      skeletonLines={AUDIT_CHAIN_SKELETON_LINES}
+    >
+      <AuditChainWalk open={open} ancestors={[]} />
+    </AuditReadBlock>
   );
-}
-
-function AuditChain({ open }: AuditChainSectionProps) {
-  return (
-    <LoadingSuspense label="Loading the chain">
-      <AuditChainReader open={open} />
-    </LoadingSuspense>
-  );
-}
-
-/** In a loading scope (its boundary's fallback) it draws the chain's lines and reads nothing. */
-function AuditChainReader({ open }: AuditChainSectionProps) {
-  if (useLoadingScope()) {
-    return (
-      <div className="flex flex-col gap-[var(--spacing-system-s)]">
-        <TextLineSkeleton type="h6" className="w-64 max-w-full" />
-        <TextLineSkeleton type="h4" lines={AUDIT_CHAIN_SKELETON_LINES} />
-      </div>
-    );
-  }
-  return <AuditChainWalk open={open} ancestors={[]} />;
 }
 
 /** Up the chain: the next parent is read, until the root (or an ancestor that cannot be read). */

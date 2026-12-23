@@ -30,10 +30,9 @@ import { useEffect, useRef } from 'react';
  * document, so it must render its own `<html>`/`<body>` with no providers.
  *
  * The in-page tier is not yet down to one implementation:
- * `shared/device-selector/device-list-picker.tsx` and
- * `shared/work-time-table/` still wrap core-lib `ErrorBoundary` with their own
- * retry-nonce, so they predate `OfflineError` and show a dead Retry offline.
- * Converting them is tracked with the rest of the rollout.
+ * `shared/work-time-table/` still wraps core-lib `ErrorBoundary` with its own
+ * retry-nonce, so it predates `OfflineError` and shows a dead Retry offline.
+ * Converting it is tracked with the rest of the rollout.
  */
 export function RouteError({
   error,

@@ -264,7 +264,6 @@ type CustomersTableBodyProps = {
   isLoading?: boolean;
   /** The row the body draws when there is no customer to list. */
   emptyState?: ComponentProps<typeof LiveTable<UiCustomerEntry>>['emptyState'];
-  stickyHeaderOffset?: string;
   /** When set, the Last Activity header hosts the date sort + range popover. */
   dateFilter?: CustomersDateFilter;
   /**
@@ -295,7 +294,6 @@ export function CustomersTableBody({
   customers,
   isLoading = false,
   emptyState = NO_CUSTOMERS,
-  stickyHeaderOffset,
   dateFilter,
   pager,
   refresh,
@@ -343,8 +341,6 @@ export function CustomersTableBody({
         {...tableGrid}
         table={table}
         {...rowCount}
-        stickyHeader={!!stickyHeaderOffset}
-        stickyHeaderOffset={stickyHeaderOffset}
         emptyState={emptyState}
         rowHref={customerRowHref}
         // A paged list's range names what it counts ("21–40 of 340 customers"); a list read whole keeps its count.

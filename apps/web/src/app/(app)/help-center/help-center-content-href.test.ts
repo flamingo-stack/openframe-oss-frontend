@@ -18,7 +18,10 @@ import {
 import { platformOfUrl } from '@flamingo-stack/openframe-frontend-core/platform-domains';
 import { describe, expect, it } from 'vitest';
 import { KNOWLEDGE_BASE_ROUTE } from './endpoints';
-import { composeOpenframeInAppContentUrl } from './help-center-content-href';
+import {
+  composeOpenframeInAppContentUrl,
+  composeOpenframeInAppContentUrlWithStories,
+} from './help-center-content-href';
 
 const href = (input: Parameters<typeof composeOpenframeInAppContentUrl>[0]) =>
   composeOpenframeInAppContentUrl(input).href;
@@ -86,6 +89,32 @@ describe('composeOpenframeInAppContentUrl', () => {
     expect(href({ type: 'webinar', identifier: 'x', externalUrl: 'https://www.flamingo.run/webinars/abc' })).toBe(
       'https://www.flamingo.run/webinars/abc',
     );
+  });
+});
+
+describe('a security story', () => {
+  const story = {
+    type: 'security_advisory',
+    identifier: '42',
+    slug: 'sharepoint-toolshell',
+    externalUrl: 'https://www.opensec.ai/stories/sharepoint-toolshell',
+  };
+
+  it('opens in the app where the workspace has the stories', () => {
+    expect(composeOpenframeInAppContentUrlWithStories(story).href).toBe(
+      '/help-center/stories/detail?slug=sharepoint-toolshell',
+    );
+  });
+
+  it('opens on its own site where it does not', () => {
+    expect(href(story)).toBe('https://www.opensec.ai/stories/sharepoint-toolshell');
+  });
+
+  it('changes nothing for the other records', () => {
+    for (const type of ['product_release', 'roadmap_item', 'faq', 'blog_post']) {
+      const input = { type, identifier: 'x-1' };
+      expect(composeOpenframeInAppContentUrlWithStories(input)).toEqual(composeOpenframeInAppContentUrl(input));
+    }
   });
 });
 

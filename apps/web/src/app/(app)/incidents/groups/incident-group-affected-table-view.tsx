@@ -126,7 +126,6 @@ export function AffectedTableView({
       {...tableGrid}
       table={table}
       pageSize={AFFECTED_PAGE_SIZE}
-      stickyHeader={false}
       itemName={noun}
       totalCount={facets.filteredCount ?? undefined}
       isPending={isPending}

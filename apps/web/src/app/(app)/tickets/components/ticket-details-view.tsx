@@ -66,6 +66,8 @@ import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { ASSISTANT_CONFIG, CHAT_TYPE, CREATION_SOURCE } from '../constants';
 import { sendRestoringRefusedDraft } from '../email/send-ticket-reply';
 import { useTicketEmailSide } from '../email/use-ticket-email-side';
+import { ticketExternalRefRows } from '../external-ref/ticket-external-ref-row';
+import { useTicketExternalRef } from '../external-ref/use-ticket-external-ref';
 import { useAssignTicket } from '../hooks/use-assign-ticket';
 import { useAssigneeOptions } from '../hooks/use-assignee-options';
 import { useDirectChat } from '../hooks/use-direct-chat';
@@ -175,6 +177,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     refetch: refetchTicket,
   } = useTicketDetail(ticketId);
   useTicketColumnParents(ticketId, dialog, isLoading);
+  const externalRef = useTicketExternalRef(ticketId);
   // The ticket's email side (email-to-ticket): its rows, its matched person and where a reply can go.
   const emailSide = useTicketEmailSide(ticketId, {
     closed: dialog?.statusKind === TICKET_STATUS_KIND.RESOLVED || dialog?.statusKind === TICKET_STATUS_KIND.ARCHIVED,
@@ -624,6 +627,8 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       label: 'Ticket Number',
       value: { text: dialog?.ticketNumber != null ? String(dialog?.ticketNumber) : EMPTY_VALUE },
     },
+    // With the ticket itself, never before it: the reference is a read of its own and can answer first.
+    ...ticketExternalRefRows(dialog ? externalRef : null),
     {
       id: 'customer',
       label: 'Customer',
@@ -675,10 +680,11 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // Time tracking only applies to tickets that have reached a human-handled
   // status (tech-required or a custom lifecycle status); it's hidden for
   // AI-assistance, resolved, and archived tickets. Once a timer is running the
-  // button disables — only one timer can be active at a time.
+  // button disables — only one timer can be active at a time — and so it does with
+  // no tracker at all: whether one runs is unknown then (its read failed).
   const canTrackTime =
     dialog?.statusKind === TICKET_STATUS_KIND.TECH_REQUIRED || dialog?.statusKind === TICKET_STATUS_KIND.CUSTOM;
-  const isTimerActive = (timeTracker?.status ?? 'ready') !== 'ready';
+  const canStartTimer = timeTracker?.status === 'ready';
 
   const sidebarActions: PageActionButton[] = [];
   if (!isArchived) {
@@ -704,7 +710,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       variant: 'outline',
       icon: <ClockHistoryIcon className="text-ods-text-secondary" />,
       onClick: handleStartTimeTracking,
-      disabled: isTimerActive || isStartingTimer,
+      disabled: !canStartTimer || isStartingTimer,
       iconOnlyOnDesktop: true,
       requires: manageTimeEntries,
     });

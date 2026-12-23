@@ -251,11 +251,11 @@ describe('the monitoring tables and the table flag', () => {
   });
 
   describe('Monitoring → Policies', () => {
-    it('draws the grid table where the flag is on: it fills the page and keeps its own column layout', () => {
+    it('draws the grid table where the flag is on: it is as tall as its rows and keeps its own column layout', () => {
       flag(true);
       render(<Policies />);
       expect(policiesTable().layout).toBe('grid');
-      expect(policiesTable().tableMaxHeight).toBe('fill');
+      expect(policiesTable().tableMaxHeight).toBeUndefined();
       expect(policiesTable().tableSettings).toEqual({ storageKey: 'monitoring-policies' });
       expect(policiesTable().inLoadingScope).toBe(false);
       expect(policiesTable().rows.map(row => row.name)).toEqual(['Disk encryption']);
@@ -317,15 +317,13 @@ describe('the monitoring tables and the table flag', () => {
       name: 'Monitoring → Queries',
       table: () => <Queries />,
       storageKey: 'monitoring-queries',
-      fillsThePage: true,
     },
     {
       name: "a device's Queries tab",
       table: () => <QueriesTab device={DEVICE} />,
       storageKey: 'device-queries',
-      fillsThePage: false,
     },
-  ])('$name', ({ table, storageKey, fillsThePage }) => {
+  ])('$name', ({ table, storageKey }) => {
     it('draws the grid table where the flag is on, a query on one line, with the gear in its header', () => {
       flag(true);
       const markup = render(table());
@@ -334,8 +332,8 @@ describe('the monitoring tables and the table flag', () => {
       expect(gridColumns(markup)).toEqual(['name', 'frequencyLabel']);
       // Name 560, Frequency 200, then the row menu and the open button, 56 each.
       expect([0, 1, 2, 3].map(index => columnWidth(markup, index))).toEqual([560, 200, 56, 56]);
-      // The Queries page's table is the page's scroll area; a device's tab scrolls with its page.
-      expect(markup.includes('--data-table-max-height')).toBe(fillsThePage);
+      // As tall as its rows: the page scrolls, not the table.
+      expect(markup).not.toContain('--data-table-max-height');
       expect(container.textContent).toContain('Chrome installsDevices with Chrome installed');
       expect(container.textContent).toContain('Every 1h');
     });

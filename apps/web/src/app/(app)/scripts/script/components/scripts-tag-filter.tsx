@@ -5,7 +5,14 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { type ReactNode, useMemo } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptTagsRelayFilterQuery as ScriptTagsFilterQueryType } from '@/__generated__/scriptTagsRelayFilterQuery.graphql';
-import { NO_ITEMS, type SelectableTag, TagFilterBar, useRetryKey } from '@/app/components/shared';
+import {
+  ContentErrorBoundary,
+  NO_ITEMS,
+  rethrow,
+  type SelectableTag,
+  TagFilterBar,
+  useRetryKey,
+} from '@/app/components/shared';
 import { scriptTagsRelayFilterQuery } from '@/graphql/scripts/script-tags-relay';
 
 const SEARCH_PLACEHOLDER = 'Search for Scripts';
@@ -32,8 +39,18 @@ interface ScriptsTagFilterProps {
  * skeleton. The search takes input meanwhile (its node is replaced, the value
  * kept, when the tags land), and the URL's selected tags stay on it (their chips
  * are bars until the keys land), so Clear all clears both.
+ * The page takes the bar away while the list is empty, so it has a boundary of its own for its key; the page's (or the
+ * modal's) owns the failure.
  */
 export function ScriptsTagFilter(props: ScriptsTagFilterProps) {
+  return (
+    <ContentErrorBoundary label="ScriptsTagFilter" fallback={rethrow}>
+      <ScriptsTagFilterBoundary {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+function ScriptsTagFilterBoundary(props: ScriptsTagFilterProps) {
   return (
     <LoadingSuspense live label="Loading script tags">
       <ScriptsTagFilterReader {...props} />

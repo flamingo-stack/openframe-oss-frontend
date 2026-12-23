@@ -3,13 +3,14 @@
  * lanes render, subscribe and load, and the filter shows as an applied control — inline
  * and in the mobile modal — that clears it. With no filter (or one naming no lane) the
  * board is the board it always was: every lane, no status control. Without Manage on Tickets (RBAC) no lane lets a
- * card lift: a move is a status change.
+ * card lift: a move is a status change. An Approve the person's role does not cover says who has to approve.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/use-approval-failure-toast';
 import { TicketsBoard } from './tickets-board';
 
 const STATUSES = [
@@ -24,6 +25,8 @@ const probe = vi.hoisted(() => ({
   subscribed: [] as string[],
   modalStatus: undefined as { value: string[] } | undefined,
   manage: { met: true, reason: 'Needs Manage on Tickets' },
+  approve: vi.fn<(requestId: string) => Promise<void>>(),
+  toast: vi.fn(),
 }));
 
 // The held-emails notice reads its count through Relay, which vitest does not transform; the board's own tests draw
@@ -33,8 +36,17 @@ vi.mock('@/app/(app)/settings/email-to-ticket/components/held/held-emails-notice
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async importOriginal => ({
   ...(await importOriginal<object>()),
-  Board: ({ columns }: { columns: Array<{ id: string; label: string; dragDisabled?: boolean }> }) => (
+  Board: ({
+    columns,
+    onApprove,
+  }: {
+    columns: Array<{ id: string; label: string; dragDisabled?: boolean }>;
+    onApprove: (ticketId: string, requestId: string) => void;
+  }) => (
     <ul>
+      <button type="button" onClick={() => onApprove('ticket-1', 'request-1')}>
+        approve
+      </button>
       {columns.map(column => (
         <li key={column.id} data-lane={column.id} data-drag-disabled={String(!!column.dragDisabled)}>
           {column.label}
@@ -59,7 +71,15 @@ vi.mock('../hooks/use-move-ticket', () => ({
 }));
 vi.mock('@/app/hooks/use-user-status-map', () => ({ useUserStatusMap: () => ({ isUserDeleted: () => false }) }));
 vi.mock('../hooks/use-approval-requests', () => ({
-  useApprovalRequests: () => ({ handleApproveRequest: vi.fn(), handleRejectRequest: vi.fn() }),
+  useApprovalRequests: () => ({ handleApproveRequest: probe.approve, handleRejectRequest: vi.fn() }),
+}));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useToast: () => ({ toast: probe.toast, dismiss: vi.fn() }),
+}));
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useAdminRoleGate: () => 'denied',
 }));
 vi.mock('../hooks/use-tickets-actions', () => ({
   useTicketsActions: () => ({
@@ -202,5 +222,18 @@ describe('TicketsBoard without Manage on Tickets', () => {
   it('lets cards lift with Manage', () => {
     renderBoard(undefined);
     expect(dragDisabled()).toEqual(['false', 'false', 'false', 'false']);
+  });
+});
+
+describe('TicketsBoard approvals', () => {
+  it('says who has to approve what the person’s role does not allow', async () => {
+    probe.approve.mockRejectedValueOnce(Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' }));
+    renderBoard(undefined);
+    const approve = Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'approve');
+    await act(async () => approve?.click());
+    expect(probe.approve).toHaveBeenCalledExactlyOnceWith('request-1');
+    expect(probe.toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ description: APPROVAL_NEEDED_TEXT, variant: 'warning' }),
+    );
   });
 });

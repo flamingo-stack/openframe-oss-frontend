@@ -16,6 +16,10 @@ import { exploitedNotice } from './exploited-notice';
 const osUpdateNoticesFragment = graphql`
   fragment osUpdateNotices_osUpdate on OsUpdate {
     skippedAt
+    skippedByUser {
+      firstName
+      lastName
+    }
     exploited
     pendingDeviceCount
     stability {
@@ -63,11 +67,10 @@ export function OsUpdateNotices({
   const update = useFragment(osUpdateNoticesFragment, ref);
   const notInstalled = update.pendingDeviceCount;
   if (update.skippedAt) {
-    const skippedAt = parseInstant(update.skippedAt);
     return (
       <OsNotice
         tone="info"
-        title={skippedAt ? `Skipped ${formatRelativeTime(skippedAt).toLowerCase()}` : 'Skipped'}
+        title={skippedTitle(update)}
         description={`OpenFrame won't install it on the ${pluralize(notInstalled, 'device')} that ${dont(notInstalled)} have it, and won't remove it where it's installed. A device without a policy may still get it from Windows itself.`}
         actions={[{ label: 'Allow This Update', onClick: onAllow, disabled: busy, requires }]}
       />
@@ -95,6 +98,13 @@ export function OsUpdateNotices({
       )}
     </>
   );
+}
+
+/** "Skipped by Kai Novak just now"; without the name when the user is gone or gave none. */
+function skippedTitle({ skippedAt, skippedByUser }: osUpdateNotices_osUpdate$data): string {
+  const name = [skippedByUser?.firstName, skippedByUser?.lastName].filter(Boolean).join(' ');
+  const when = skippedAt ? parseInstant(skippedAt) : null;
+  return ['Skipped', name && `by ${name}`, when && formatRelativeTime(when).toLowerCase()].filter(Boolean).join(' ');
 }
 
 function dont(count: number): string {

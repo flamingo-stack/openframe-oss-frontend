@@ -69,15 +69,13 @@ export interface AuditLogTableProps {
    * event and nothing narrows the list (a place may then leave the list out).
    */
   onRead: (nodes: readonly auditRow_event$key[], tenantName: string | null, empty: boolean) => void;
-  /** A place's list (`AuditListPlace`): its columns only, its own height (no inner scroll), no gear, no auto-refresh. */
+  /** A place's list (`AuditListPlace`): its columns only, no gear, no auto-refresh. */
   place?: AuditListPlace;
 }
 
-/** The grid's props that differ on a place: the whole log fills the page and has the gear, a place's list neither. */
+/** The grid's props that differ on a place: the whole log has the gear, a place's list does not. */
 function tableFrame(place: AuditListPlace | undefined) {
-  return place
-    ? { maxHeight: undefined, settings: undefined }
-    : { maxHeight: 'fill' as const, settings: AUDIT_LOG_TABLE_SETTINGS };
+  return { settings: place ? undefined : AUDIT_LOG_TABLE_SETTINGS };
 }
 
 /**

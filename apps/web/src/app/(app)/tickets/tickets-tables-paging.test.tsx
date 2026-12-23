@@ -36,7 +36,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
-vi.mock('@/lib/api-client', () => ({ apiClient: { post: network.post } }));
+vi.mock('@/lib/api-client', () => ({ apiClient: { post: network.post }, REQUEST_TIMEOUT_MS: 30_000 }));
 // The archive is a SaaS page.
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -62,9 +62,6 @@ vi.mock('./components/tickets-filter-modal', () => ({ TicketsFilterModal: () => 
 vi.mock('./components/tickets-empty-state', () => ({ TicketsEmptyState: () => <p data-empty-state /> }));
 vi.mock('./components/table-assignee-cell', () => ({ UnassignedTicketCell: () => <span>Unassigned</span> }));
 vi.mock('@/app/hooks/use-user-status-map', () => ({ useUserStatusMap: () => ({ isUserDeleted: () => false }) }));
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 'top-[72px]' }),
-}));
 vi.mock('@/app/(app)/mingo/hooks/use-generate-with-ai-action', () => ({ useGenerateWithAiAction: () => undefined }));
 // Something under the shared ticket columns reaches a Relay-tagged query; the tag needs the Babel transform vitest
 // does not run, and nothing here executes it.
@@ -299,7 +296,11 @@ describe('the /tickets table', () => {
     openAt('/tickets', '?viewMode=table&cursor=c-40&page=3');
     await render(page());
 
-    expect(container.textContent).toContain('Offline');
+    // The error shows once the read's own retries are spent, however long a busy machine takes over them.
+    await vi.waitFor(async () => {
+      await settle();
+      expect(container.textContent).toContain('Offline');
+    });
     expect(urlParams().toString()).toBe('viewMode=table&cursor=c-40&page=3');
     expect(ticketReads.every(read => read.after === 'c-40')).toBe(true);
 

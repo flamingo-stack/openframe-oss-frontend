@@ -68,20 +68,20 @@ interface LiveTableShellProps<T> {
    */
   layout?: DataTableLayout;
   /**
-   * Grid layout: the table's height. A length (`360`, `'60vh'`) makes the table its own scroll area; `'fill'` takes
-   * the height the page leaves under the table's top, so the table scrolls and the page does not. Without it the page
-   * scrolls and the header sticks at `stickyHeaderOffset`.
+   * Grid layout, a short list in a modal only: the most height it takes (`'40vh'`) before it scrolls inside itself. A
+   * table on a page never states one: it is as tall as its page of rows, and the page scrolls.
    */
-  maxHeight?: number | string;
+  maxHeight?: string;
   /**
    * Grid layout: puts the settings gear in the header (hide, show and reorder columns). With a `storageKey` the
    * viewer's layout is kept in the browser: one key per table.
    */
   settings?: DataTableSettings;
-  /** `false` lets the column header scroll with the rows (a table embedded in a scrolling section). Default `true`. */
+  /**
+   * `false` lets the column header scroll with the rows (a table in a box that scrolls on its own). Leave it out: the
+   * header pins by default (`DataTablePinning` in the app shell), under the toolbar of a `DataTable.Frame` around it.
+   */
   stickyHeader?: boolean;
-  /** Pins the column header below the page's sticky toolbar. */
-  stickyHeaderOffset?: string;
   /** `false` hides the column header (a list embedded under its own heading). Default `true`. */
   showHeader?: boolean;
   /** `false` leaves the row count out of the header (a list whose count says nothing). Default `true`. */
@@ -162,8 +162,9 @@ export type LiveTableProps<T> = LiveTableShellProps<T> &
  * pager, and the auto-refresh picker), the sticky column header, the body and the infinite-scroll footer. The loaded list hands it its table; its loading form hands it the same columns with no
  * table, so the loading table and the loaded one are the same markup and cannot lay out differently.
  *
- * A list moves to the grid layout by passing `layout="grid"` (with `maxHeight` and `settings` as it needs them), in
- * both forms. Everything the shell draws works there as it does on cards; the row gap and `rowHeightClassName` are
+ * A list moves to the grid layout by passing `layout="grid"` (with `settings` as it needs them), in
+ * both forms. On a page the table is as tall as its rows (one page of them): the page scrolls, and the header pins
+ * under the toolbar of the `DataTable.Frame` around it. Everything the shell draws works there as it does on cards; the row gap and `rowHeightClassName` are
  * card-row options the grid does not read.
  */
 export function LiveTable<T>(props: LiveTableProps<T>) {
@@ -185,8 +186,7 @@ function LiveTableShell<T>({
   table,
   pageSize,
   skeletonRows,
-  stickyHeader = true,
-  stickyHeaderOffset,
+  stickyHeader,
   showHeader = true,
   showRowCount = true,
   itemName,
@@ -232,7 +232,7 @@ function LiveTableShell<T>({
         maxHeight={grid ? maxHeight : undefined}
         settings={grid ? settings : undefined}
       >
-        {/* The row above the table (a direct child: the table keeps it out of its scroll area, so the pager never
+        {/* The row above the table (a direct child: the table keeps it above its rows, so the pager never
             scrolls with the rows): the results count, or a paged list's range, then the pager and the auto-refresh
             picker. The card header carries the count in `rightSlot` when there is no such row. */}
         {metaRow && (
@@ -266,7 +266,6 @@ function LiveTableShell<T>({
         {showHeader && (
           <DataTable.Header
             stickyHeader={stickyHeader}
-            stickyHeaderOffset={stickyHeaderOffset}
             rightSlot={metaRow ? undefined : rowCount}
             sort={sort}
             onSortChange={onSortChange}

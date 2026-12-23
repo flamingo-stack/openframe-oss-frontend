@@ -24,7 +24,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/contexts';
 import { type ReactNode, useContext, useMemo } from 'react';
 import { CONTENT_ENDPOINTS } from './endpoints';
-import { composeOpenframeInAppContentUrl } from './help-center-content-href';
+import { useOpenframeContentUrl } from './help-center-content-href';
 
 // NOTE: the lib `PageShell`'s padding is overridden with OpenFrame's host grid
 // spacing via the `--page-shell-*` CSS vars set on the section wrapper in
@@ -37,6 +37,7 @@ import { composeOpenframeInAppContentUrl } from './help-center-content-href';
 
 export function HelpCenterRuntimeProvider({ children }: { children: ReactNode }) {
   const parent = useContext(ChatRuntimeContext);
+  const composeContentUrl = useOpenframeContentUrl();
 
   const runtime = useMemo<ChatRuntime>(
     () => ({
@@ -56,9 +57,9 @@ export function HelpCenterRuntimeProvider({ children }: { children: ReactNode })
       // `useDocSearch`), so picking a guide there soft-navs to
       // `/help-center/onboarding-guides/<slug>` instead of the hub URL the RAG
       // returns. Hub-only rows keep their absolute hub href → new tab.
-      composeContentUrl: composeOpenframeInAppContentUrl,
+      composeContentUrl,
     }),
-    [parent],
+    [parent, composeContentUrl],
   );
 
   // EndpointsRuntime: the authed ticket create form wraps the lib `<ContactForm>`,

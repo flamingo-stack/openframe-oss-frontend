@@ -14,7 +14,7 @@ import type {
   joinReviewStepQuery as ReviewQueryType,
   joinReviewStepQuery$data,
 } from '@/__generated__/joinReviewStepQuery.graphql';
-import { ContentErrorBoundary, SectionLoadError, useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, rethrow, SectionLoadError, useRetryKey } from '@/app/components/shared';
 import { ProfileField } from '@/generated/schema-enums';
 import { type JoinMoveCounts, joinBlockMessage, joinSide, joinValueRule, keptProfileId } from './join-presentation';
 import { JoinProfileCard } from './join-profile-card';
@@ -108,12 +108,21 @@ function usePreview(keepId: string, foldId: string, refreshKey: number): Preview
 /**
  * The preview with the page's person as `keepId`: it carries `suggestedKeepId`. When the profile that stays is the
  * other one (suggested or picked), the preview is read again the other way round, since what moves is counted on the
- * profile that folds.
+ * profile that folds. That read comes and goes with the pick, so it has a boundary of its own for its key; the step's
+ * boundary owns the failed state of both.
  */
 function PairPreview({ pair, state }: { pair: Pair; state: ReviewState }) {
   const preview = usePreview(pair.pageId, pair.otherId, state.refreshKey);
   const keepId = keptProfileId(pair, state.keepPick, preview.suggestedKeepId);
   if (keepId === pair.pageId) return <Review pair={pair} preview={preview} state={state} />;
+  return (
+    <ContentErrorBoundary label="SwappedPreview" fallback={rethrow}>
+      <SwappedPreviewBoundary pair={pair} state={state} />
+    </ContentErrorBoundary>
+  );
+}
+
+function SwappedPreviewBoundary({ pair, state }: { pair: Pair; state: ReviewState }) {
   return (
     <LoadingSuspense label="Loading the join">
       <SwappedPreviewBody pair={pair} state={state} />

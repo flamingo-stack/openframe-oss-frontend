@@ -15,8 +15,7 @@ export default function SoftwareActionsPage() {
       title={SOFTWARE_SECTIONS.actions.label}
       errorMessage="Couldn't load software actions."
     >
-      {/* The list is the page's content: in the grid layout its table is the page's scroll area. */}
-      <TableLayoutScope fill>
+      <TableLayoutScope>
         <SoftwareActionsView loading={gate === 'loading'} />
       </TableLayoutScope>
     </SoftwarePageShell>

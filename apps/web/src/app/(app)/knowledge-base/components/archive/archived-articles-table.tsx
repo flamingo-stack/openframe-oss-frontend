@@ -124,7 +124,6 @@ interface ArchivedArticlesTableProps {
   tagIds: readonly string[];
   /** A refetch is in flight and the rows on screen are the previous result. */
   isPending: boolean;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -160,7 +159,7 @@ function ArchivedArticlesTableReader(props: ArchivedArticlesTableProps) {
   const scoped = useLoadingScope();
   // While the table flag is read the table draws its loading state too (and reads nothing): it never draws one layout
   // and swaps to the other.
-  const { loading: flagLoading } = useGridTableProps(ARCHIVE_TABLE_KEY, { fill: true });
+  const { loading: flagLoading } = useGridTableProps(ARCHIVE_TABLE_KEY);
   // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
   const controls = useLoadingPagedTable(undefined);
   if (scoped || flagLoading) {
@@ -227,12 +226,10 @@ function ArchivedArticlesRows({
   search,
   tagIds,
   isPending,
-  stickyHeaderOffset,
 }: ArchivedArticlesRowsProps) {
   const loading = useLoadingScope();
-  // The new grid table, behind the app's one table flag; card rows while it is off. The list is the page's main
-  // content, so in the grid it is the page's scroll area.
-  const tableGrid = useGridTableProps(ARCHIVE_TABLE_KEY, { fill: true });
+  // The new grid table, behind the app's one table flag; card rows while it is off.
+  const tableGrid = useGridTableProps(ARCHIVE_TABLE_KEY);
   const { dialog, open: openDialog, close: closeDialog } = useRowDialog<ArchivedRow, 'unarchive'>();
   const manageKnowledgeBase = usePermissionRequirement('KNOWLEDGE_BASE_MANAGE');
 
@@ -268,9 +265,7 @@ function ArchivedArticlesRows({
         pager={pager}
         refresh={refresh}
         isPending={isPending}
-        stickyHeaderOffset={stickyHeaderOffset}
         layout={tableGrid.layout}
-        maxHeight={tableGrid.maxHeight}
         settings={tableGrid.settings}
       />
 

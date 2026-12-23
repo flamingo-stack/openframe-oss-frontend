@@ -22,7 +22,7 @@ export const gridColumns = (scope: ParentNode) =>
 export const loadingHeaderCells = (scope: ParentNode) => scope.querySelectorAll('[data-grid-header-loading]');
 /** The gear of the saved column settings. */
 export const settingsGear = (scope: ParentNode) => scope.querySelector('[data-grid-settings-cell]');
-/** The grid's own scroll viewport: there only when the table states a height (`fill`). */
+/** The grid's own scroll viewport: none of the app's tables has one, the page scrolls. */
 export const fixedViewport = (scope: ParentNode) => scope.querySelector('[style*="--data-table-max-height"]');
 /** The results row above a grid table. */
 export const metaRow = (scope: ParentNode) => scope.querySelector('[data-grid-meta]');

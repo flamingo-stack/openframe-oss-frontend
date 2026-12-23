@@ -36,7 +36,6 @@ interface MailboxesRowsProps {
   isPending: boolean;
   /** No mailbox at all (not a search or funnel miss): the view drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /**
    * The query's answer: the page's rows, the total that matches, the pager (`null` while the first page is read) and
    * the auto-refresh picker.
@@ -68,7 +67,6 @@ export function MailboxesRows({
   onToggleTicketsSort,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
 }: MailboxesRowsProps) {
   const loading = useLoadingScope();
   const tableGrid = useTableGrid('email-to-ticket-mailboxes');
@@ -111,7 +109,6 @@ export function MailboxesRows({
       table={table}
       pageSize={MAILBOXES_PAGE_SIZE}
       loadingCells={loading}
-      stickyHeaderOffset={stickyHeaderOffset}
       itemName="result"
       totalCount={totalCount}
       isPending={isPending}

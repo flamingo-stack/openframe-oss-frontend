@@ -169,7 +169,6 @@ function BlockListRows({ rows, totalCount, isPending = false, pager, refresh }: 
       table={table}
       pageSize={BLOCK_LIST_PAGE_SIZE}
       loadingCells={loading}
-      stickyHeader={false}
       itemName="result"
       totalCount={totalCount}
       isPending={isPending}

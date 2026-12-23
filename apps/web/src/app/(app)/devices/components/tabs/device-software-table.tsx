@@ -57,7 +57,6 @@ interface DeviceSoftwareTableProps extends Pick<
   emptyState: ReactNode;
   /** Nothing installed at all (not a search miss) — the tab drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
 }
 
 /** The Software tab's rows, with their own boundary: in its scope the reader draws its own loading form. */
@@ -90,10 +89,7 @@ function DeviceSoftwareTableBoundary(props: DeviceSoftwareTableProps) {
  * fallback) it draws the table's own loading state and runs no query; otherwise the query below.
  */
 function DeviceSoftwareTableReader(props: DeviceSoftwareTableProps) {
-  if (useLoadingScope())
-    return (
-      <SoftwareTable surface="device" stickyHeaderOffset={props.stickyHeaderOffset} paramPrefix={props.paramPrefix} />
-    );
+  if (useLoadingScope()) return <SoftwareTable surface="device" paramPrefix={props.paramPrefix} />;
   return <DeviceSoftwareTableQuery {...props} />;
 }
 
@@ -104,7 +100,6 @@ function DeviceSoftwareTableQuery({
   isPending,
   emptyState,
   onEmptyChange,
-  stickyHeaderOffset,
   pager,
   pageVariables,
   paramPrefix,
@@ -140,7 +135,6 @@ function DeviceSoftwareTableQuery({
       isPending={isPending}
       emptyState={emptyState}
       onEmptyChange={onEmptyChange}
-      stickyHeaderOffset={stickyHeaderOffset}
       pager={paged.pager}
       refresh={paged.refresh}
     />
