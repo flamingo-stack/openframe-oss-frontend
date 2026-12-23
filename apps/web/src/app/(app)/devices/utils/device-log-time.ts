@@ -71,13 +71,15 @@ const WINDOW_TEXT: Record<DeviceLogPreset, string> = {
 
 /**
  * The time window in words, from the bounds that are asked for (`deviceLogRangeBounds`), so days the API's limit cut
- * off are not named: `label` for the filter chip, `text` for the line over the table.
+ * off are not named: `label` for the filter chip, `text` for the line over the table. `null` bounds are the server's
+ * markup: the days are written in the viewer's locale and zone, which only the browser knows.
  */
 export function deviceLogWindow(
   range: DeviceLogRange,
-  bounds: { from?: Instant | null; to?: Instant | null },
+  bounds: { from?: Instant | null; to?: Instant | null } | null,
 ): { label: string; text: string } {
   if (range !== 'custom') return { label: DEVICE_LOG_RANGE_LABELS[range], text: WINDOW_TEXT[range] };
+  if (!bounds) return { label: DEVICE_LOG_RANGE_LABELS.custom, text: 'Logs from a custom range' };
   const to = formatDate(bounds.to);
   // Only a hand-written link has an end and no start.
   if (bounds.from == null) return { label: `Up to ${to}`, text: `Logs up to ${to}` };

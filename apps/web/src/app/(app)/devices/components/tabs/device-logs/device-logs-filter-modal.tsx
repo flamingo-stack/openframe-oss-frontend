@@ -82,6 +82,7 @@ export function DeviceLogsFilterModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Filter Logs"
+      className="max-w-[600px]"
       // A scrolling body: with the phone keyboard up the fields are taller than the room above it.
       contentClassName="flex flex-col gap-[var(--spacing-system-l)]"
       footer={

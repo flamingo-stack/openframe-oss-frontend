@@ -1,12 +1,7 @@
 'use client';
 
-import {
-  AutoRefreshControl,
-  type AutoRefreshControlProps,
-  DataTable,
-  TagSearchInput,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useState } from 'react';
+import { DataTable, TagSearchInput } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useId, useState } from 'react';
 import { FilterButton } from '@/app/components/shared/filter-button';
 import type { DeviceLogFilters } from '../../../hooks/use-device-log-filters';
 import { DeviceLogsFilterModal, type DeviceLogsModalPicks, type DeviceLogsScope } from './device-logs-filter-modal';
@@ -22,8 +17,6 @@ interface DeviceLogsToolbarProps {
   onApply: (picks: DeviceLogsModalPicks) => void;
   /** Every filter and the search text: the box's clear button. */
   onResetFilters: () => void;
-  /** The list's auto-refresh picker (`useAutoRefresh`), the control every table has. */
-  refresh: AutoRefreshControlProps;
   /** The device is still loading: the real bar, locked. */
   disabled?: boolean;
 }
@@ -37,19 +30,19 @@ interface FilterChip {
 const PLACEHOLDER = 'Search for Log';
 
 /**
- * One row above a device-log list: the search box with a chip per filter in effect, the button of the filter modal, the
- * auto-refresh picker. A device's Device Logs tab and Troubleshooting share it. Outside the list's Suspense so the
- * search box keeps focus. The table frame's pinned toolbar: render it as a direct child of the `DataTable.Frame` around
- * the list, and the list's column header pins flush under it.
+ * One row above a device-log list: the search box with a chip per filter in effect and the button of the filter modal.
+ * A device's Device Logs tab and Troubleshooting share it. Outside the list's Suspense so the search box keeps focus.
+ * The table frame's pinned toolbar: render it as a direct child of the `DataTable.Frame` around the list, and the list's
+ * column header pins flush under it.
  */
 export function DeviceLogsToolbar({
   filters,
   scope,
   onApply,
   onResetFilters,
-  refresh,
   disabled = false,
 }: DeviceLogsToolbarProps) {
+  const searchErrorId = useId();
   const [modalOpen, setModalOpen] = useState(false);
   // Read when the modal opens, not on render: on a page left open overnight the custom range still offers today.
   const [openedAt, setOpenedAt] = useState(() => Date.now());
@@ -101,9 +94,11 @@ export function DeviceLogsToolbar({
               onSearchChange={filters.setSearch}
               onTagRemove={value => chips.find(chip => chip.value === value)?.remove()}
               onClearAll={onResetFilters}
-              // The same words with and without chips: they are the box's only name.
               placeholder={PLACEHOLDER}
               addMorePlaceholder={PLACEHOLDER}
+              aria-label="Search device logs"
+              aria-invalid={!!filters.searchError}
+              aria-describedby={filters.searchError ? searchErrorId : undefined}
               disabled={disabled}
             />
           </div>
@@ -115,10 +110,9 @@ export function DeviceLogsToolbar({
             }}
             disabled={disabled}
           />
-          <AutoRefreshControl {...refresh} disabled={disabled} className="shrink-0" />
         </div>
         {filters.searchError && (
-          <p role="alert" className="text-ods-error text-h6">
+          <p id={searchErrorId} role="alert" className="text-ods-error text-h6">
             {filters.searchError}
           </p>
         )}

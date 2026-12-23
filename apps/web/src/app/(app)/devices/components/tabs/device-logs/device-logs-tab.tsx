@@ -11,7 +11,7 @@ import { DEVICE_LOG_PARAM_SCHEMA, useDeviceLogFilters } from '../../../hooks/use
 import type { Device } from '../../../types/device.types';
 import { DeviceLogDrawer } from './device-log-drawer';
 import type { DeviceLogEntry } from './device-log-entry';
-import { DeviceLogWindowLine } from './device-log-window-line';
+import { DeviceLogMetaRow } from './device-log-meta-row';
 import { DeviceLogsList } from './device-logs-list';
 import { DeviceLogsToolbar } from './device-logs-toolbar';
 
@@ -35,7 +35,7 @@ export function DeviceLogsTab({ device }: DeviceLogsTabProps) {
   );
   const { deferredList, isPending } = useDeferredLogList(list);
 
-  // The list's auto-refresh, as on every table: the picker beside the search, its interval in the URL (`logRefresh`). The
+  // The list's auto-refresh, as on every table: the picker right above it, its interval in the URL (`logRefresh`). The
   // list re-reads its head at it; a range that ended before now has nothing new to read.
   const { control: refresh, intervalMs } = useAutoRefresh({ prefix: 'log' });
   // Kept here, above the list: an open drawer does not close with a line that leaves it.
@@ -48,11 +48,10 @@ export function DeviceLogsTab({ device }: DeviceLogsTabProps) {
         filters={filters}
         onApply={picks => filters.applyPicks(picks)}
         onResetFilters={filters.resetFilters}
-        refresh={refresh}
         disabled={loading}
       />
-      <div className="grid grid-cols-1 gap-[var(--spacing-system-s)]">
-        <DeviceLogWindowLine text={filters.timeWindow.text} />
+      <div>
+        <DeviceLogMetaRow text={filters.timeWindow.text} refresh={refresh} disabled={loading} />
         {/* The list's layout follows the app's table flag; a section of the device's page, so the page scrolls. The
           deferred key: the live one would remount a failed list and re-send it. */}
         <TableLayoutScope>

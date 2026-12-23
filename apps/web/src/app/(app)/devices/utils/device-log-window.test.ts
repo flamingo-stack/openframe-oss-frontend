@@ -29,6 +29,10 @@ describe('deviceLogWindow', () => {
     expect(custom(new Date(2026, 8, 20)).text).toBe(`Logs for ${day(20)}`);
   });
 
+  it('names no days where the locale of the reader is not known', () => {
+    expect(deviceLogWindow('custom', null)).toEqual({ label: 'Custom range', text: 'Logs from a custom range' });
+  });
+
   it('names the end of a link that has no first day', () => {
     expect(custom(undefined, new Date(2026, 8, 23))).toEqual({
       label: `Up to ${day(23)}`,

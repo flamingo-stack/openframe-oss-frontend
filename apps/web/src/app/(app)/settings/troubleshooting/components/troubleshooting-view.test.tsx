@@ -223,7 +223,7 @@ function refreshButton() {
 }
 
 function searchInput() {
-  const input = container.querySelector<HTMLInputElement>('input[placeholder="Search for Log"]');
+  const input = container.querySelector<HTMLInputElement>('input[aria-label="Search device logs"]');
   if (!input) throw new Error('no search box');
   return input;
 }
@@ -337,6 +337,17 @@ describe('TroubleshootingView', () => {
     expect(filterButton()?.getAttribute('aria-label')).toBe('Open filters');
     expect(container.textContent).toContain('No logs in this range');
     expect(container.textContent).not.toContain('Reset filters');
+  });
+
+  it('names the window and offers the auto-refresh in one row under the pinned bar', async () => {
+    await mount('');
+    const row = container.querySelector('[data-table-meta]');
+    expect(row?.textContent).toContain('Logs from the last hour');
+    expect(row?.querySelector('button[aria-label^="Auto-refresh"]')).not.toBeNull();
+    // The bar holds the search and the filter button only: the row scrolls away with the lines.
+    const bar = container.querySelector('[data-table-frame-toolbar]');
+    expect(bar?.querySelector('button[aria-label^="Open filters"]')).not.toBeNull();
+    expect(bar?.querySelector('button[aria-label^="Auto-refresh"]')).toBeNull();
   });
 
   it('sends the picked devices and levels from the URL', async () => {

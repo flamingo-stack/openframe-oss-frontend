@@ -18,6 +18,7 @@ import {
 } from 'next/navigation';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDate } from '@/lib/format-date';
 import {
@@ -59,9 +60,13 @@ vi.mock('next/navigation', async () => {
   const { useMemo, useSyncExternalStore } = await import('react');
   return {
     useRouter: () => env.router,
-    usePathname: () => useSyncExternalStore(env.subscribe, () => window.location.pathname),
+    usePathname: () => {
+      const read = () => window.location.pathname;
+      return useSyncExternalStore(env.subscribe, read, read);
+    },
     useSearchParams: () => {
-      const search = useSyncExternalStore(env.subscribe, () => window.location.search);
+      const read = () => window.location.search;
+      const search = useSyncExternalStore(env.subscribe, read, read);
       return useMemo(() => new URLSearchParams(search), [search]);
     },
     useParams: () => ({}),
@@ -112,7 +117,6 @@ function Bar({ disabled }: { disabled?: boolean }) {
         filters={filters}
         onApply={picks => filters.applyPicks(picks)}
         onResetFilters={filters.resetFilters}
-        refresh={{ value: 'off', onChange: vi.fn() }}
         disabled={disabled}
       />
     </DataTable.Frame>
@@ -140,7 +144,7 @@ const press = (name: string) =>
     target.click();
   });
 const searchBox = () => {
-  const box = container.querySelector<HTMLInputElement>('input[placeholder="Search for Log"]');
+  const box = container.querySelector<HTMLInputElement>('input[aria-label="Search device logs"]');
   if (!box) throw new Error('no search box');
   return box;
 };
@@ -209,6 +213,16 @@ describe('DeviceLogsToolbar', () => {
     expect(current().timeWindow.text).toBe('Logs from the last 24 hours');
   });
 
+  it("leaves a link's days out of the server's markup, which does not know the reader's locale", async () => {
+    const query = 'logRange=custom&logFrom=2026-12-01&logTo=2026-12-02';
+    env.go(`/devices/details?${query}`);
+    expect(renderToString(<Bar />)).toContain('Custom range');
+    expect(current().timeWindow.text).toBe('Logs from a custom range');
+
+    await show(query);
+    expect(chipNames()).toEqual([`${formatDate(new Date(2026, 11, 1))} – ${formatDate(new Date(2026, 11, 2))}`]);
+  });
+
   it('shows a chip per level and one for the range, and counts the groups', async () => {
     await show('logLevels=WARN&logLevels=ERROR&logRange=7d');
     expect(chipNames()).toEqual(['Last 7 days', 'WARN', 'ERROR']);
@@ -238,13 +252,17 @@ describe('DeviceLogsToolbar', () => {
     expect(document.activeElement).toBe(searchBox());
   });
 
-  it('says under the box why the text is not searched for', async () => {
+  it('says under the box why the text is not searched for, and ties it to the box', async () => {
     await show();
     expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(searchBox().getAttribute('aria-invalid')).toBe('false');
+    expect(searchBox().hasAttribute('aria-describedby')).toBe(false);
     await type('one two three four five six');
     await wait(DEVICE_LOG_SEARCH_DEBOUNCE_MS);
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(current().searchError);
     expect(current().searchError).toBeTruthy();
+    expect(searchBox().getAttribute('aria-invalid')).toBe('true');
+    expect(searchBox().getAttribute('aria-describedby')).toBe(container.querySelector('[role="alert"]')?.id);
   });
 
   it('is locked while the device is read', async () => {

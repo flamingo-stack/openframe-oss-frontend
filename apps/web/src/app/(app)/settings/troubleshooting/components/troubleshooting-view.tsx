@@ -16,7 +16,7 @@ import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils
 import { type ReactNode, useMemo, useState } from 'react';
 import { DeviceLogDrawer } from '@/app/(app)/devices/components/tabs/device-logs/device-log-drawer';
 import type { DeviceLogEntry } from '@/app/(app)/devices/components/tabs/device-logs/device-log-entry';
-import { DeviceLogWindowLine } from '@/app/(app)/devices/components/tabs/device-logs/device-log-window-line';
+import { DeviceLogMetaRow } from '@/app/(app)/devices/components/tabs/device-logs/device-log-meta-row';
 import type { DeviceLogsModalPicks } from '@/app/(app)/devices/components/tabs/device-logs/device-logs-filter-modal';
 import { DeviceLogsList } from '@/app/(app)/devices/components/tabs/device-logs/device-logs-list';
 import { DeviceLogsToolbar } from '@/app/(app)/devices/components/tabs/device-logs/device-logs-toolbar';
@@ -115,7 +115,7 @@ export function TroubleshootingView() {
   const listHeld =
     customerFilter === 'loading' || (customerFilter === 'off' && deferredList.organizationIds !== undefined);
 
-  // The list's auto-refresh, as on every table: the picker beside the search, its interval in the URL (`logRefresh`).
+  // The list's auto-refresh, as on every table: the picker right above it, its interval in the URL (`logRefresh`).
   const { control: refresh, intervalMs } = useAutoRefresh({ prefix: 'log' });
   // Kept here, above the list: an open drawer does not close with a line that leaves it.
   const [selected, setSelected] = useState<{ key: string; entry: DeviceLogEntry } | null>(null);
@@ -207,10 +207,9 @@ export function TroubleshootingView() {
           }}
           onApply={applyPicks}
           onResetFilters={resetFilters}
-          refresh={refresh}
         />
-        <div className="grid grid-cols-1 gap-[var(--spacing-system-s)]">
-          <DeviceLogWindowLine text={filters.timeWindow.text} />
+        <div>
+          <DeviceLogMetaRow text={filters.timeWindow.text} refresh={refresh} />
           {/* The list's layout follows the app's table flag. The page scrolls, not the table: the toolbar and the header
             pin over the rows. The deferred key: the live one would remount a failed list and re-send it. */}
           <TableLayoutScope>

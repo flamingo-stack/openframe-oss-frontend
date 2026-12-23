@@ -5,6 +5,7 @@ import type { UseApiParamsReturn } from '@flamingo-stack/openframe-frontend-core
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { useHydrated } from '@/app/hooks/use-hydrated';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import type { DeviceLogLevel } from '@/generated/schema-enums';
 import { dateRangeFromParams, toDayParam } from '@/lib/date-filter-params';
@@ -160,6 +161,7 @@ export function useDeviceLogFilters(
   { defaultRange = DEFAULT_DEVICE_LOG_RANGE }: DeviceLogFiltersOptions = {},
 ): DeviceLogFilters {
   const searchParams = useSearchParams();
+  const hydrated = useHydrated();
   const { search, setSearch } = useSearchParam(
     params.logSearch,
     value => setParam('logSearch', value),
@@ -221,7 +223,7 @@ export function useDeviceLogFilters(
     customRange,
     applyPicks,
     defaultRange,
-    timeWindow: deviceLogWindow(range, filter),
+    timeWindow: deviceLogWindow(range, hydrated ? filter : null),
     filter,
     anchor,
     rangeClosed,
