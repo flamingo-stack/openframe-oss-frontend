@@ -77,6 +77,8 @@ import {
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useHydrated } from '@/app/hooks/use-hydrated';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
+import { isSaasTenantMode } from '@/lib/app-mode';
 import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
 import { isMingoWhatToAsk, routes } from '@/lib/routes';
 import { ResetInitialSetupDialog, useDevOnboardingMenuItems } from '../dev-onboarding-shortcuts';
@@ -128,6 +130,14 @@ const DOCK_GROUND_CLASS = cn(
 
 /** The chat's title for the "Continue" chip: shortened, so the chip leaves room for the strip. */
 const CONTINUE_TITLE_MAX = 34;
+
+/**
+ * Where the model is set while the composer offers no choice of it, the place its click opens (`aiSettingsHref`): on a
+ * SaaS tenant Mingo's own page (CU-17tkuw6h6eq), on an OSS tenant the Settings card's.
+ */
+function modelSettingsTooltip(): string {
+  return isSaasTenantMode() ? 'Change in Mingo → Customization' : 'Change in Settings → AI Settings';
+}
 
 /** Nothing closes the dock: the lib still reports a same-tab navigation from a thread card as a close. */
 const ignoreClose = () => {};
@@ -725,10 +735,8 @@ function DockChat({ route, chat }: DockChatProps) {
             }
             rail="none"
             renameMode="inline"
-            onModelClick={
-              modelGate === 'off' ? () => navigate(routes.settings.aiSettings({ tab: 'mingo' })) : undefined
-            }
-            modelTooltip={modelGate === 'off' ? 'Change in Settings → AI Settings' : undefined}
+            onModelClick={modelGate === 'off' ? () => navigate(aiSettingsHref({ tab: 'mingo' })) : undefined}
+            modelTooltip={modelGate === 'off' ? modelSettingsTooltip() : undefined}
             composerModelMenu={chat.modelSelection?.menu ?? undefined}
             modelLoading={chat.modelSelection?.loading ?? false}
             // The ai-agent refuses a message over it: the composer counts down to it and does not send past it.

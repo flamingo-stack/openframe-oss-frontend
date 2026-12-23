@@ -13,6 +13,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { areaOfPage } from '@/app/components/access/page-area.fixtures';
+import { ACCESS_AREAS } from '@/lib/access';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { SettingsHub } from './settings-hub';
 
@@ -36,6 +38,9 @@ vi.mock('@/lib/use-billing-visibility', () => ({ useIsBillingHidden: () => billi
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => mode.remoteAccessApproval,
 }));
+// RBAC (CU-17tkuw6b73x): roles off unless a test says otherwise, so every card is open, as before.
+const access = vi.hoisted(() => ({ held: 'all' as 'loading' | 'all' | ReadonlySet<string> }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({ useHeldPermissions: () => access.held }));
 vi.mock('@/app/hooks/use-is-mobile-shell', () => ({ useIsMobileShell: () => false }));
 vi.mock('@/app/(auth)/auth/stores', () => ({
   useAuthStore: (selector: (state: { user: null; fetchFullProfile: () => void }) => unknown) =>
@@ -66,8 +71,11 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  access.held = 'all';
 });
 
+/** The titles of the cards on the page, in order. */
+const titles = () => [...container.querySelectorAll('a')].map(card => card.textContent);
 const logOutButton = () => [...container.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Log Out');
 
 describe('SettingsHub Log Out', () => {
@@ -82,6 +90,68 @@ describe('SettingsHub Log Out', () => {
     act(() => root.render(<SettingsHub />));
     expect(container.textContent).toContain('Settings');
     expect(logOutButton()).toBeUndefined();
+  });
+});
+
+/**
+ * RBAC (CU-17tkuw6b73x): with roles on, a card for an area the person has no View on leaves the grid; with roles off
+ * every card stays. Download Apps needs nothing.
+ */
+describe('SettingsHub cards by permission', () => {
+  beforeEach(() => Object.assign(mode, { oss: true, remoteAccessApproval: 'off' }));
+
+  const shownWith = (permission: string) => {
+    access.held = new Set([permission]);
+    act(() => root.render(<SettingsHub key={permission} />));
+    return titles().filter(title => title !== 'Download Apps');
+  };
+
+  it('keeps every card with roles off', () => {
+    act(() => root.render(<SettingsHub />));
+    expect(titles()).toEqual(
+      expect.arrayContaining(['Employees', 'API Keys Management', 'SSO Configuration', 'Troubleshooting']),
+    );
+  });
+
+  it('shows only the cards whose View the person holds', () => {
+    access.held = new Set(['API_KEYS_VIEW', 'DEVICES_VIEW']);
+    act(() => root.render(<SettingsHub />));
+    expect(titles()).toEqual(['API Keys Management', 'Download Apps', 'Troubleshooting']);
+  });
+
+  it("names each card's permission", () => {
+    mode.flags = { 'branding-settings': 'on' };
+    expect(shownWith('SETTINGS_VIEW')).toEqual([
+      'Guardrails & AI Settings',
+      'Architecture Overview',
+      'SSO Configuration',
+      'Branding',
+    ]);
+    expect(shownWith('USERS_AND_ROLES_VIEW')).toEqual(['Employees']);
+  });
+
+  it.each(['an OSS', 'a SaaS'])("on %s tenant names the permission each card's page asks for", tenant => {
+    Object.assign(mode, { oss: tenant === 'an OSS', remoteAccessApproval: 'on' });
+    mode.flags = { 'branding-settings': 'on', 'troubleshooting-page': 'on', 'email-to-ticket': 'on' };
+    let checked = 0;
+    for (const area of ACCESS_AREAS) {
+      shownWith(`${area}_VIEW`);
+      for (const card of container.querySelectorAll('a')) {
+        if (card.textContent === 'Download Apps') continue;
+        expect([card.textContent, areaOfPage(card.getAttribute('href') ?? '')]).toEqual([
+          card.textContent,
+          `${area}_VIEW`,
+        ]);
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(5);
+  });
+
+  it('on a SaaS tenant gives Device Guardrails the permission its policy is read with', () => {
+    Object.assign(mode, { oss: false, remoteAccessApproval: 'on' });
+    expect(shownWith('REMOTE_SESSIONS_VIEW')).toEqual(['Device Guardrails']);
+    expect(shownWith('SETTINGS_VIEW')).not.toContain('Device Guardrails');
   });
 });
 
@@ -134,8 +204,6 @@ describe('SettingsHub first card', () => {
 });
 
 describe('SettingsHub Branding card', () => {
-  const titles = () => [...container.querySelectorAll('a')].map(card => card.textContent);
-
   it('follows Download Apps once its flag is on', () => {
     mode.flags = { 'branding-settings': 'on' };
     act(() => root.render(<SettingsHub />));

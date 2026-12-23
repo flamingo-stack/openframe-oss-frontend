@@ -25,6 +25,10 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {}, back: () => {} }));
 const env = vi.hoisted(() => ({ appMode: 'saas-tenant' as 'saas-tenant' | 'oss-tenant' }));
 
+// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
   usePathname: () => window.location.pathname,

@@ -19,6 +19,7 @@ import { formatDateTime } from '@/lib/format-date';
 import { type MdmDiskEncryptionCard, useDiskEncryptionCard } from '../../mdm/hooks/use-disk-encryption-card';
 import type { Device } from '../../types/device.types';
 import { getUnsupportedTool } from '../../utils/tool-connection-status';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -310,6 +311,9 @@ export function SecurityTab({ device }: SecurityTabProps) {
   const sections = device ? withMdmEncryption(buildSections(device), mdmEncryption.card) : LOADING_SECTIONS;
 
   if (!loading && sections.length === 0) {
+    if (device?.sources?.fleet === 'skipped-no-access') {
+      return <TabAdminOnlyEmptyState icon={<ShieldIcon />} />;
+    }
     if (device?.sources?.fleet === 'skipped-unsupported') {
       return <TabUnsupportedEmptyState icon={<ShieldIcon />} />;
     }

@@ -1,4 +1,4 @@
-import type { OpenFrameRecordKind } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import { OPENFRAME_RECORD_KIND, type OpenFrameRecordKind } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 
 /**
  * Mingo entity-context types shared across the host's context layer (the
@@ -72,6 +72,15 @@ export function isContextKindAvailable(
   if (type === AUDIT_EVENT_CONTEXT_KIND) return auditLog;
   return true;
 }
+
+/**
+ * The kinds read from Fleet. Only the Owner and Admins pass the gateway's Fleet proxy until 17tkuw6b737 checks it
+ * against permissions, so the picker offers them, and a chip reads them, only for a role it lets through.
+ */
+export const FLEET_RECORD_KINDS: readonly OpenFrameRecordKind[] = [
+  OPENFRAME_RECORD_KIND.POLICY,
+  OPENFRAME_RECORD_KIND.QUERY,
+];
 
 /** Minimal wire shape for `contextItems` / `currentView` / `recentViews`. */
 export interface ContextRef {

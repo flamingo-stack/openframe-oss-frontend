@@ -1,6 +1,7 @@
 /**
  * The composer of a ticket that another person resolves while a reply is being written: it stays with the draft, locked,
- * and opens again on a reopen. A ticket that opens closed has none.
+ * and opens again on a reopen. A ticket that opens closed has none. A reply is a ticket write: without Manage on
+ * Tickets (RBAC) the composer is locked and its placeholder says why.
  */
 
 import { act, type ComponentProps } from 'react';
@@ -54,6 +55,7 @@ function show(gate: Gate, props: Partial<ComponentProps<typeof TicketComposer>> 
         }}
         onSend={onSend}
         sending={false}
+        requires={{ met: true, reason: 'Needs Manage on Tickets' }}
         {...props}
       />,
     ),
@@ -97,6 +99,15 @@ describe.each<Gate>(['on', 'off'])('TicketComposer with email-to-ticket %s', gat
     expect(editor()).toBeNull();
     show(gate, { isDirectMode: false });
     expect(editor()).toBeNull();
+  });
+});
+
+describe.each<Gate>(['on', 'off'])('TicketComposer with email-to-ticket %s, without Manage on Tickets', gate => {
+  it('is locked and says why', () => {
+    show(gate, { requires: { met: false, reason: 'Needs Manage on Tickets' } });
+    expect(editor()?.getAttribute('contenteditable')).toBe('false');
+    expect(sendButton()?.disabled).toBe(true);
+    expect(container.textContent).toContain('Needs Manage on Tickets');
   });
 });
 

@@ -50,10 +50,30 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+/**
+ * The signed-in person's permissions (RBAC): all held unless a test takes some away. `asked` lists every permission the
+ * tab asked about.
+ */
+const access = vi.hoisted(() => ({ missing: new Set<string>(), asked: [] as string[] }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionGate: (permission: string) => {
+    access.asked.push(permission);
+    return access.missing.has(permission) ? 'denied' : 'allowed';
+  },
+  usePermissionRequirement: (permission: string) => {
+    access.asked.push(permission);
+    return { met: !access.missing.has(permission), reason: `Needs ${permission}` };
+  },
+}));
+
 // The hooks hand back the same functions on every render, as the real ones do (the tab reads on mount, keyed on them).
 const sso = vi.hoisted(() => ({
   config: {
-    fetchAvailableProviders: async () => [{ provider: 'google', displayName: 'Google Workspace' }],
+    // Microsoft has no configuration yet: it is what Add SSO Configuration offers.
+    fetchAvailableProviders: async () => [
+      { provider: 'google', displayName: 'Google Workspace' },
+      { provider: 'microsoft', displayName: 'Microsoft' },
+    ],
     fetchProviderConfig: async (provider: string) =>
       provider === 'google'
         ? {
@@ -69,7 +89,7 @@ const sso = vi.hoisted(() => ({
     deleteProviderConfig: async () => undefined,
   },
   domain: {
-    fetchTenantDomain: async () => null,
+    fetchTenantDomain: vi.fn(async () => ({ domain: 'acme.io', generic: false, autoAllow: false })),
     updateSharedAutoProvision: async () => undefined,
     isLoading: false,
     isUpdating: false,
@@ -96,6 +116,9 @@ const gridActions = () =>
 beforeEach(() => {
   stubLayoutApis();
   seen.columns = [];
+  access.missing = new Set();
+  access.asked = [];
+  sso.domain.fetchTenantDomain.mockClear();
 });
 
 afterEach(() => {
@@ -109,7 +132,16 @@ async function tab() {
   await settle();
   return mounted.container;
 }
-const editButton = (container: HTMLElement) => container.querySelector('button[aria-label="Edit Google Workspace"]');
+const editButton = (container: HTMLElement) =>
+  container.querySelector<HTMLButtonElement>('button[aria-label="Edit Google Workspace"]');
+/** The page action labelled `label`. */
+const pageButton = (container: HTMLElement, label: string) =>
+  Array.from(container.querySelectorAll('button')).find(button => button.textContent?.trim() === label);
+/** A sign-in option's switch, by its row's id: whether it is disabled, or null when the row is not drawn. */
+const optionDisabled = (container: HTMLElement, id: string) => {
+  const option = container.querySelector<HTMLButtonElement>(`#${id}`);
+  return option ? option.disabled : null;
+};
 
 describe('SsoConfigurationTab', () => {
   it('flag off: card rows, the edit button outlined', async () => {
@@ -157,5 +189,48 @@ describe('SsoConfigurationTab', () => {
       ['hasConfig', 'w-[140px] shrink-0', 'lg', undefined],
       ['actions', 'w-11 shrink-0 content-md:w-16', undefined, 'right'],
     ]);
+  });
+
+  describe('RBAC', () => {
+    it('with every permission: the providers, the OpenFrame login and open access all act', async () => {
+      answerTableFlag('off');
+      const container = await tab();
+
+      expect(pageButton(container, 'Add SSO Configuration')?.disabled).toBe(false);
+      expect(editButton(container)?.disabled).toBe(false);
+      expect(optionDisabled(container, 'openframe-sso-enabled')).toBe(false);
+      expect(optionDisabled(container, 'shared-auto-provision')).toBe(false);
+    });
+
+    it('without Settings Manage: Add, Edit and the OpenFrame login are disabled; open access stays its own', async () => {
+      access.missing = new Set(['SETTINGS_MANAGE']);
+      answerTableFlag('off');
+      const container = await tab();
+
+      expect(pageButton(container, 'Add SSO Configuration')?.disabled).toBe(true);
+      expect(editButton(container)?.disabled).toBe(true);
+      expect(optionDisabled(container, 'openframe-sso-enabled')).toBe(true);
+      expect(optionDisabled(container, 'shared-auto-provision')).toBe(false);
+    });
+
+    it('without Users and roles Manage: the open access switch is disabled', async () => {
+      access.missing = new Set(['USERS_AND_ROLES_MANAGE']);
+      answerTableFlag('off');
+      const container = await tab();
+
+      expect(optionDisabled(container, 'shared-auto-provision')).toBe(true);
+      expect(optionDisabled(container, 'openframe-sso-enabled')).toBe(false);
+    });
+
+    it('without Users and roles View: the domain is never asked for and its row is not drawn', async () => {
+      access.missing = new Set(['USERS_AND_ROLES_VIEW', 'USERS_AND_ROLES_MANAGE']);
+      answerTableFlag('off');
+      const container = await tab();
+
+      expect(access.asked).toContain('USERS_AND_ROLES_VIEW');
+      expect(sso.domain.fetchTenantDomain).not.toHaveBeenCalled();
+      expect(optionDisabled(container, 'shared-auto-provision')).toBeNull();
+      expect(optionDisabled(container, 'openframe-sso-enabled')).toBe(false);
+    });
   });
 });

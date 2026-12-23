@@ -1,6 +1,7 @@
 /**
  * The device menu's MDM group: read only for a Windows device while Windows MDM is on, drawn from `DeviceMdm.actions`,
- * and greyed from the store once a Lock or Wipe answer lands, without asking again.
+ * and greyed from the store once a Lock or Wipe answer lands, without asking again. Every item needs Manage on Devices
+ * (RBAC).
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -40,12 +41,16 @@ vi.mock('react-relay', async importOriginal => {
 type DialogProps = { open: boolean; onClose: () => void };
 type MachineDialogProps = DialogProps & { machineId: string; name: string };
 
-const { gate, dialogs, mounts } = vi.hoisted(() => ({
+const { gate, dialogs, mounts, denied } = vi.hoisted(() => ({
   gate: { current: 'on' as FeatureFlagGate },
+  denied: new Set<string>(),
   dialogs: {} as { lock?: DialogProps; unlock?: MachineDialogProps; wipe?: MachineDialogProps },
   mounts: { unlock: 0 },
 }));
 vi.mock('./use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 vi.mock('../components/lock-device-dialog', () => ({
   LockDeviceDialog: (props: DialogProps) => {
     dialogs.lock = props;
@@ -143,6 +148,7 @@ async function render(target: Device) {
 
 beforeEach(() => {
   gate.current = 'on';
+  denied.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -164,6 +170,17 @@ describe('useDeviceMdmMenu', () => {
       ['Wipe Device', false],
     ]);
     expect(menu.commandsBlockedReason).toBeNull();
+  });
+
+  it('requires Manage on Devices for Lock Device and Wipe Device', async () => {
+    denied.add('DEVICES_MANAGE');
+    createEnvironment(ENROLLED);
+    await render(device('WINDOWS'));
+
+    expect(menu.items.map(item => [item.label, item.requires])).toEqual([
+      ['Lock Device', { met: false, reason: 'Needs DEVICES_MANAGE' }],
+      ['Wipe Device', { met: false, reason: 'Needs DEVICES_MANAGE' }],
+    ]);
   });
 
   it('puts How to Unlock in Lock’s place on a locked PC, greys Wipe and blocks the commands', async () => {

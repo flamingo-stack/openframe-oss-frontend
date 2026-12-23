@@ -47,6 +47,10 @@ vi.mock('next/navigation', () => {
   };
 });
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
+// Who may see and change this is not what this file is about: roles off, as every environment is today.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 // The agents' marks are drawn from their server identities, provided at the app's root: a stand-in here.
 vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOriginal => ({
   ...(await importOriginal<object>()),

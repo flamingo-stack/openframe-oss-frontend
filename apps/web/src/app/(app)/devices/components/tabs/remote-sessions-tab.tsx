@@ -23,6 +23,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { TableDateFilter } from '@/app/components/shared/date-column-header';
 import { LIVE_ROW_GAP_CLASS, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useNow } from '@/app/hooks/use-now';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { dateRangeToInstantBounds } from '@/lib/date-filter-params';
@@ -199,6 +200,8 @@ export function RemoteSessionsTab({ device, tableLayout = 'cards' }: RemoteSessi
   }, []);
   const handleModalSortClear = useCallback(() => setSorting([]), []);
 
+  // RBAC: deleting a session needs Manage on Remote sessions.
+  const deleteRequires = usePermissionRequirement('REMOTE_SESSIONS_MANAGE');
   const columns = useMemo<ColumnDef<RecordingSummary>[]>(
     () =>
       remoteSessionColumns({
@@ -211,9 +214,10 @@ export function RemoteSessionsTab({ device, tableLayout = 'cards' }: RemoteSessi
           if (href) router.push(href);
         },
         onDelete: setDeleteTarget,
+        deleteRequires,
         layout: tableLayout,
       }),
-    [dateFilter, employeeOptions, now, liveRows, router, tableLayout],
+    [dateFilter, employeeOptions, now, liveRows, router, tableLayout, deleteRequires],
   );
   const rowHref = (row: RecordingSummary) => sessionHref(row, liveRows);
   const rowClassName = (row: RecordingSummary) => cn(LIVE_ROW_GAP_CLASS, liveSessionRowClass(row, liveRows));

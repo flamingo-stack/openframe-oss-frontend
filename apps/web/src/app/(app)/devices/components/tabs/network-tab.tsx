@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { EMPTY_CARD, labelsOf } from '@/app/components/shared/info-card-loading';
 import type { Device } from '../../types/device.types';
 import { type DeviceInfoRow, deviceInfoItems, hasDeviceInfo } from '../../utils/device-info-rows';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -92,6 +93,9 @@ export function NetworkTab({ device }: NetworkTabProps) {
   const showIpv6 = loading || hasIpv6;
 
   if (!loading && !hasInterface && !hasLocation && !hasIpv4 && !hasIpv6) {
+    if (device?.sources?.fleet === 'skipped-no-access') {
+      return <TabAdminOnlyEmptyState icon={<Hierarchy02Icon />} />;
+    }
     if (device?.sources?.fleet === 'skipped-unsupported') {
       return <TabUnsupportedEmptyState icon={<Hierarchy02Icon />} />;
     }

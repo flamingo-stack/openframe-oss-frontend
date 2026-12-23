@@ -33,9 +33,10 @@ import { MingoComposerDock } from './mingo-composer-dock';
 import { composerRouteOf, dockViewOf } from './mingo-dock-route';
 import { useMingoSheetStore } from './mingo-sheet-store';
 
+const appMode = vi.hoisted(() => ({ saas: true }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
-  isSaasTenantMode: () => true,
+  isSaasTenantMode: () => appMode.saas,
 }));
 
 const {
@@ -187,6 +188,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(nav.search),
   useRouter: () => ({ push: nav.push }),
 }));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/lib/platform', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   isMobileShell: () => shell.mobile,
@@ -721,14 +725,27 @@ describe('MingoComposerDock', () => {
       closable: false,
       rail: 'none',
       renameMode: 'inline',
-      modelTooltip: 'Change in Settings → AI Settings',
+      modelTooltip: 'Change in Mingo → Customization',
       contextPicker: { fromBuilder: true },
     });
     // A same-tab navigation from a thread card reports a close: ignored.
     expect(() => (props().onOpenChange as (open: boolean) => void)(false)).not.toThrow();
 
+    // The model is Mingo's own setting: its page in Mingo's section (CU-17tkuw6h6eq).
     act(() => (props().onModelClick as () => void)());
-    expect(nav.push).toHaveBeenCalledWith(routes.settings.aiSettings({ tab: 'mingo' }));
+    expect(nav.push).toHaveBeenCalledWith(routes.mingo.customization());
+  });
+
+  it("sends the model click to the Settings card's page where Mingo has no section", () => {
+    appMode.saas = false;
+    try {
+      render('/devices/');
+      expect(props().modelTooltip).toBe('Change in Settings → AI Settings');
+      act(() => (props().onModelClick as () => void)());
+      expect(nav.push).toHaveBeenCalledWith(routes.settings.aiSettings({ tab: 'mingo' }));
+    } finally {
+      appMode.saas = true;
+    }
   });
 
   it("leaves the bottom safe-area inset to the phone shell's layout root, keeps its own on the web", () => {

@@ -14,6 +14,11 @@ import type { Device } from '../types/device.types';
 
 const { seen } = vi.hoisted(() => ({ seen: { commandsBlockedReason: undefined as string | null | undefined } }));
 
+// RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: () => ({ met: true, reason: '' }),
+}));
 // Vitest runs no Relay Babel transform: the MDM hooks' tags are evaluated on import, and nothing here reads them.
 vi.mock('react-relay', async importOriginal => ({ ...(await importOriginal<object>()), graphql: () => ({}) }));
 // The commands themselves are `use-device-actions-menu.test.tsx`'s: here, only what the menu is told and where it goes.

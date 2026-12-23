@@ -1,6 +1,7 @@
 'use client';
 
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { useFeatureWithView } from '@/app/hooks/use-permission-gate';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import {
   type FeatureFlagGate,
@@ -10,11 +11,12 @@ import {
 } from '@/lib/feature-flags';
 
 /**
- * Whether the Incidents module exists here: the insights API is saas-api only, so
- * any other app mode is a definitive 'off' whatever the `insights` flag says.
+ * Whether the Incidents module exists here for this person: the insights API is saas-api only, so
+ * any other app mode is a definitive 'off' whatever the `insights` flag says; with roles on its
+ * reads need View on Incidents (RBAC, CU-17tkuw6b73x).
  */
 export function useIncidentsGate(): FeatureFlagGate {
-  const gate = useFeatureFlagGate('insights');
+  const gate = useFeatureWithView(useFeatureFlagGate('insights'), 'INCIDENTS_VIEW');
   return isSaasTenantMode() ? gate : 'off';
 }
 

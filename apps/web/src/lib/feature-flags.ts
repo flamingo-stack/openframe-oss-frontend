@@ -250,6 +250,16 @@ export const FEATURE_FLAG_NAMES = [
   // Management, and no identity operation is sent. On for the feature environment of saas-tenant #5017; absent
   // elsewhere, which reads as off.
   'client-identity',
+  // Roles and permissions (RBAC, CU-17tkuw6b73x): the UI hides what a person may not see and disables what they may not
+  // change, from `/me` `permissions` (`usePermissionGate`); the Roles page, the default access card and the invite's
+  // role picker. The UI draws roles only where `/me` also says the backend runs them (`features.roles`), so a tenant
+  // with this on and the backend off sees today's UI. Turn it on only where every service runs `enforce`. Absent
+  // everywhere until then, which reads as off.
+  'roles',
+  // The customer scope on top of `roles`: "for your customers" empty states, not-found outside the person's customers,
+  // Monitoring hidden for a scoped person. Read from the flags only (`/me` carries no scope switch), and only with
+  // `roles` on (`useCustomerScopeGate`). Absent everywhere, which reads as off.
+  'roles-customer-scope',
   // Settings → Branding (CU-17tkuw6c9qe): the product name, color and icons the Fae desktop app shows instead of
   // OpenFrame's. Needs a saas-ai-agent with `branding` (openframe-saas-tenant #5137). Off = no Settings card and
   // `/settings/branding` 404s; a brand already saved stays on the devices, so clear it before turning this off. Absent

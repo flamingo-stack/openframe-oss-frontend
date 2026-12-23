@@ -33,11 +33,13 @@ import { AUDIT_EVENT_RECORD_TYPE } from '@/app/(app)/logs-page/audit/lib/audit-m
 import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { useAdminRoleGate } from '@/app/hooks/use-permission-gate';
 import { KnowledgeBaseItemType } from '@/generated/schema-enums';
 import type { FeatureFlagName } from '@/lib/feature-flags';
 import { navModuleIcon } from '@/lib/navigation-config';
 import {
   AUDIT_EVENT_CONTEXT_KIND,
+  FLEET_RECORD_KINDS,
   isContextKindAvailable,
   MDM_PROFILE_CONTEXT_KIND,
   MDM_PROFILE_RECORD_TYPE,
@@ -174,22 +176,24 @@ const KIND_FLAG: Partial<Record<OpenFrameRecordKind, ModuleFlag>> = {
 };
 
 /**
- * The picker's list, shaped by the flags. Its identity is held while the flags hold still: the lib's picker
+ * The picker's list, shaped by the flags and, for Fleet's kinds, the role. Its identity is held while the flags hold still: the lib's picker
  * configuration compares it by reference. Existing mentions render through `renderMingoRecordChip` regardless.
  */
 export function useMingoContextEntityTypes(): ChatContextEntityType[] {
   const insights = useFeatureFlag('insights');
   const softwareManagement = useFeatureFlag('software-management');
   const windowsMdmProfiles = useWindowsMdmProfilesGate() === 'on';
+  const fleet = useAdminRoleGate() !== 'denied';
 
   return useMemo(() => {
     const enabled: Record<ModuleFlag, boolean> = { insights, 'software-management': softwareManagement };
     return MINGO_CONTEXT_ENTITY_TYPES.filter(({ type }) => {
       if (!isContextKindAvailable(type, { windowsMdmProfiles })) return false;
+      if (!fleet && FLEET_RECORD_KINDS.some(kind => kind === type)) return false;
       const flag = KIND_FLAG[type as OpenFrameRecordKind];
       return flag === undefined || enabled[flag];
     });
-  }, [insights, softwareManagement, windowsMdmProfiles]);
+  }, [insights, softwareManagement, windowsMdmProfiles, fleet]);
 }
 
 /** The kinds a page's record is named by here, shaped by the flags: the picker's list, and an audit event. */

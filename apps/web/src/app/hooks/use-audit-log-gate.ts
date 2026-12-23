@@ -4,6 +4,7 @@ import { isSaasTenantMode } from '@/lib/app-mode';
 import { type FeatureFlagGate, featureFlags } from '@/lib/feature-flags';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { useFeatureFlagGate } from './use-feature-flag';
+import { useFeatureWithView } from './use-permission-gate';
 import { tableGridEnabled, useTableGridGate } from './use-table-layout';
 
 /**
@@ -16,14 +17,14 @@ const localOn = (): boolean => process.env.NODE_ENV === 'development' && runtime
 /**
  * Whether the audit log (the Logs page's Audit log tab, the audit event page, a device's Activity tab and a recording's
  * Audit Log section) is available. Needs a saas tenant (the audit API runs only where the backend's audit switches are
- * on), the `audit-log` flag, and the data table grid (the list is drawn in the grid only). `'loading'` until both
- * flags are answered.
+ * on), the `audit-log` flag, the data table grid (the list is drawn in the grid only) and, with roles on, View on the
+ * audit log (RBAC, CU-17tkuw6b73x). `'loading'` until all are answered.
  */
 export function useAuditLogGate(): FeatureFlagGate {
   const flag = useFeatureFlagGate('audit-log');
   const grid = useTableGridGate();
+  const audit = useFeatureWithView(localOn() ? 'on' : flag, 'AUDIT_LOG_VIEW');
   if (!isSaasTenantMode()) return 'off';
-  const audit = localOn() ? 'on' : flag;
   if (audit === 'off' || grid === 'off') return 'off';
   if (audit === 'loading' || grid === 'loading') return 'loading';
   return 'on';

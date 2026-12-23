@@ -6,6 +6,10 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { AUDIT_EVENT_CONTEXT_KIND, type ContextRefWithLabel, MDM_PROFILE_CONTEXT_KIND } from './context-types';
 import { type MingoContextMemory, useMingoContextMemory } from './use-context-memory';
 
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
+
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
   isSaasTenantMode: () => true,
