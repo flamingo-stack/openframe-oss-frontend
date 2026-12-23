@@ -16,7 +16,7 @@ import {
   type SendCustomerEmailInput,
   sendCustomerEmail,
 } from './customer-email-api';
-import { queuedToast, sendFailure, unavailableCopy } from './customer-email-errors';
+import { queuedToast, sendFailure } from './customer-email-errors';
 import {
   type CustomerEmailForm,
   customerEmailFormSchema,
@@ -24,6 +24,7 @@ import {
   RouteFields,
   seededForm,
 } from './customer-email-form';
+import { EmailUnavailable } from './email-unavailable';
 
 const DIALOG_TITLE = 'Email Customer';
 
@@ -157,11 +158,7 @@ export function IncidentCustomerEmailDialog({
             onRetry={() => void options.refetch()}
           />
         )}
-        {loaded && !loaded.available && (
-          <p role="status" className="text-ods-text-primary text-h4">
-            {unavailableCopy(loaded.unavailableReason)}
-          </p>
-        )}
+        {loaded && !loaded.available && <EmailUnavailable reason={loaded.unavailableReason} />}
 
         <RouteFields
           control={form.control}

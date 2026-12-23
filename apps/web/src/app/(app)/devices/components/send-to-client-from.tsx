@@ -7,7 +7,7 @@ import {
   type CustomerEmailMailbox,
   fetchCustomerEmailOptions,
 } from '@/app/(app)/incidents/customer-email/customer-email-api';
-import { unavailableCopy } from '@/app/(app)/incidents/customer-email/customer-email-errors';
+import { EmailUnavailable } from '@/app/(app)/incidents/customer-email/email-unavailable';
 import { MailboxSelect } from '@/app/(app)/incidents/customer-email/mailbox-select';
 import { incidentQueryKeys } from '@/app/(app)/incidents/utils/query-keys';
 import { SectionLoadError } from '@/app/components/shared/section-load-error';
@@ -52,13 +52,7 @@ export function SendToClientFrom({ sender, disabled }: SendToClientFromProps) {
   if (status === 'error') {
     return <SectionLoadError message="Couldn't read the mailboxes an email can be sent from." onRetry={reread} />;
   }
-  if (status === 'success' && !mailbox) {
-    return (
-      <p role="status" className="text-ods-text-primary text-h4">
-        {unavailableCopy(noSenderReason(mailboxes))}
-      </p>
-    );
-  }
+  if (status === 'success' && !mailbox) return <EmailUnavailable reason={noSenderReason(mailboxes)} />;
   return (
     <LoadingWhen loading={status === 'pending'} label="Reading the mailboxes">
       {severalCanSend && mailbox ? (

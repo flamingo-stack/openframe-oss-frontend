@@ -335,13 +335,20 @@ describe('Send to Client', () => {
   });
 
   it.each([
-    ['none is connected', [], 'No support mailbox is connected. Connect one in Settings → Email to ticket.'],
-    ['none can send', [SIGNED_OUT], 'Email is off: nobody has signed in to send from a support mailbox.'],
-  ])('says why no email can go when %s, and still copies a link', async (_case, mailboxes, reason) => {
+    [
+      'none is connected',
+      [],
+      'No support mailbox is connected. Connect one in Settings → Email to ticket.',
+      '/settings/email-to-ticket',
+    ],
+    ['none can send', [SIGNED_OUT], 'Email is off: nobody has signed in to send from a support mailbox.', undefined],
+  ])('says why no email can go when %s, and still copies a link', async (_case, mailboxes, reason, settingsHref) => {
     serve({ emails: [] });
     state.mailboxes.mockResolvedValue(optionsWith(...mailboxes));
     await openDialog();
-    expect(document.body.textContent).toContain(reason);
+    const notice = document.querySelector('[role="dialog"] p[role="status"]');
+    expect(notice?.textContent).toBe(reason);
+    expect(notice?.querySelector('a')?.getAttribute('href')).toBe(settingsHref);
     expect(emailInput().disabled).toBe(true);
     expect(button('Send')?.disabled).toBe(true);
 
