@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { onAccessRefused } from '@/lib/access';
 import { extractGraphQlData } from './graphql';
 
 function refusal(extensions: unknown) {
@@ -18,10 +19,23 @@ describe('extractGraphQlData', () => {
     expect(error.field).toBe('search');
   });
 
-  it('keeps the permission a refusal names', () => {
+  it('says which permission a refusal needed, and keeps it', () => {
     const error = refusal({ code: 'FORBIDDEN', permission: 'MINGO_VIEW' });
+    expect(error.message).toBe('You need View on Mingo to do this. Ask your administrator for access.');
     expect(error.code).toBe('FORBIDDEN');
     expect(error.permission).toBe('MINGO_VIEW');
+  });
+
+  it.each([
+    { extensions: { code: 'FORBIDDEN', permission: 'MINGO_VIEW' }, told: [['MINGO_VIEW']] },
+    { extensions: { code: 'FORBIDDEN' }, told: [[null]] },
+    { extensions: { code: 'INTERNAL_ERROR' }, told: [] },
+  ])('has the session ask for the access again only after a refusal: $extensions', ({ extensions, told }) => {
+    const listener = vi.fn();
+    const stop = onAccessRefused(listener);
+    refusal(extensions);
+    stop();
+    expect(listener.mock.calls).toEqual(told);
   });
 
   it('adds none of them when the error carries none', () => {

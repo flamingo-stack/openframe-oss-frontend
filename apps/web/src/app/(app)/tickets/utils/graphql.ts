@@ -1,4 +1,5 @@
 import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
+import { nameRefusedPermissions } from '@/lib/access';
 
 export interface GraphQlResponse<T> {
   data?: T;
@@ -45,6 +46,8 @@ export function extractGraphQlData<T>(response: {
 
   const gql = response.data;
   if (gql?.errors && gql.errors.length > 0) {
+    // A refused permission check reads as the permission it needed and has the session ask `/me` again, as in Relay.
+    nameRefusedPermissions(gql.errors);
     throw graphQlError(gql.errors[0].message || 'GraphQL error occurred', gql.errors[0]);
   }
 
