@@ -16,6 +16,10 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/monitoring',
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
+// Who may see and change this is not what this file is about: roles off, as every environment is today.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 // The tabs are stand-ins (the real ones read Relay and Fleet): which one is open, and whether it sits in a loading scope.
 vi.mock('./profiles/profiles-list', () => ({ WindowsProfiles: () => <Scope name="profiles" /> }));
 vi.mock('./profiles/profiles-table', () => ({ PROFILES_RESET_PARAMS: [] }));

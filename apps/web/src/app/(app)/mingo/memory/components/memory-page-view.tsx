@@ -5,6 +5,7 @@ import { LoadError, PageLayout } from '@flamingo-stack/openframe-frontend-core/c
 import { notFound } from 'next/navigation';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { loadErrorProps } from '@/lib/query-state';
 import { ApprovalRulesPanel } from './approval-rules-panel';
 import { MemoryPanel } from './memory-panel';
@@ -15,6 +16,8 @@ const SUBTITLE = 'What Mingo keeps between chats: the rules people give it, and 
 /** Mingo › Memory (brief 5.1): every fact the viewer may see. Behind its flag: off is a 404, unanswered is loading. */
 export function MemoryPageView() {
   const gate = useFeatureFlagGate('ai-mingo-conversation-memory-management');
+  // Add Rule writes to Memory (Manage on Mingo, RBAC): drawn disabled with the reason without it.
+  const manage = usePermissionRequirement('MINGO_MANAGE');
   if (gate === 'off') {
     notFound();
   }
@@ -46,6 +49,7 @@ export function MemoryPageView() {
                         variant: 'outline',
                         onClick: addRule,
                         icon: <PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />,
+                        requires: manage,
                       },
                     ]
                   : []

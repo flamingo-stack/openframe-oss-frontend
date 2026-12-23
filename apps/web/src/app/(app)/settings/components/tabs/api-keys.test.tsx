@@ -44,6 +44,15 @@ vi.mock('react-relay', async importOriginal => ({
   graphql: () => ({}),
 }));
 
+/** The signed-in person's API keys Manage (RBAC): met unless a test takes it away. */
+const access = vi.hoisted(() => ({ manage: true, asked: [] as string[] }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => {
+    access.asked.push(permission);
+    return { met: access.manage, reason: 'Needs Manage on API keys' };
+  },
+}));
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => undefined, replace: () => undefined, back: () => undefined }),
   usePathname: () => '/settings',
@@ -90,6 +99,8 @@ const gridActions = () =>
 beforeEach(() => {
   stubLayoutApis();
   seen.columns = [];
+  access.manage = true;
+  access.asked = [];
 });
 
 afterEach(() => {
@@ -97,6 +108,25 @@ afterEach(() => {
   answerTableFlag('loading');
   window.localStorage.clear();
 });
+
+/** The page action labelled `label`. */
+const pageButton = (container: HTMLElement, label: string) =>
+  Array.from(container.querySelectorAll('button')).find(button => button.textContent?.trim() === label);
+
+/** Opens the first row's menu; its rows, by label, with whether each is disabled. */
+function rowMenu(container: HTMLElement): Record<string, boolean> {
+  const trigger = container.querySelector<HTMLButtonElement>('[data-no-row-click] button[aria-label="More actions"]');
+  if (!trigger) throw new Error('no row menu');
+  act(() => {
+    trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }));
+  });
+  return Object.fromEntries(
+    Array.from(document.querySelectorAll('[role="menuitem"]')).map(item => [
+      item.textContent ?? '',
+      item.getAttribute('aria-disabled') === 'true',
+    ]),
+  );
+}
 
 async function tab() {
   const mounted = mount(<ApiKeysTab />);
@@ -154,5 +184,30 @@ describe('ApiKeysTab', () => {
       ['expiresAt', 'w-[140px] shrink-0', 'md', undefined],
       ['actions', 'w-12 shrink-0 flex-none', undefined, 'right'],
     ]);
+  });
+
+  describe('API keys Manage (RBAC)', () => {
+    it('with it: Create API Key and every row action act', async () => {
+      answerTableFlag('off');
+      const container = await tab();
+
+      expect(access.asked).toContain('API_KEYS_MANAGE');
+      expect(pageButton(container, 'Create API Key')?.disabled).toBe(false);
+      expect(rowMenu(container)).toEqual({ Details: false, Edit: false, Regenerate: false, Disable: false });
+    });
+
+    it('without it: Create API Key and the changes are disabled with the reason; Details stays open', async () => {
+      access.manage = false;
+      answerTableFlag('off');
+      const container = await tab();
+
+      expect(pageButton(container, 'Create API Key')?.disabled).toBe(true);
+      expect(rowMenu(container)).toEqual({
+        Details: false,
+        'EditNeeds Manage on API keys': true,
+        'RegenerateNeeds Manage on API keys': true,
+        'DisableNeeds Manage on API keys': true,
+      });
+    });
   });
 });

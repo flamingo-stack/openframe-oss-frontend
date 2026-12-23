@@ -12,6 +12,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 
+// RBAC (CU-17tkuw6b73x): every action's requirement met unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const { gate, subscription, content, notFound, toast } = vi.hoisted(() => ({
   /** Whether the page has the width of a tablet or more. */
@@ -212,6 +218,7 @@ const click = async (element: HTMLElement | undefined) => {
 };
 
 beforeEach(() => {
+  denied.clear();
   vi.clearAllMocks();
   stubLayoutApis();
   answerTableFlag('off');
@@ -365,6 +372,13 @@ describe('the Disk encryption page', () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
     expect(dialog()).toBeNull();
     expect(named('diskEncryptionDeviceTableQuery').length).toBeGreaterThan(1);
+  });
+
+  it('draws Edit Customers disabled without Manage on Devices', async () => {
+    denied.add('DEVICES_MANAGE');
+    openAt();
+    await render();
+    expect(button('Edit Customers')?.disabled).toBe(true);
   });
 
   it('says whether Windows MDM is connected here and how many PCs it manages', async () => {

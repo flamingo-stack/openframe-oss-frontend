@@ -1,14 +1,16 @@
 /**
  * The primary user of a device on its Overview (17tkuw6e7w4; CONTRACT.md 0.15 t6, "Device"): the person and how the
  * device became theirs, or what it is with nobody (spare, shared, nobody decided); Mark as Spare / Shared only on a
- * device with no primary user; nothing at all while the client identity gate is off.
+ * device with no primary user; nothing at all while the client identity gate is off. Marking needs Manage on Devices
+ * (RBAC).
  */
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { commit, toast, answers, gate } = vi.hoisted(() => ({
+const { commit, toast, answers, gate, denied } = vi.hoisted(() => ({
+  denied: new Set<string>(),
   commit: vi.fn(),
   toast: vi.fn(),
   answers: { current: {} as Record<string, unknown> },
@@ -33,6 +35,9 @@ vi.mock('react-relay', async importOriginal => {
 });
 vi.mock('@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate', () => ({
   useClientIdentityGate: () => gate.value,
+}));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
 }));
 
 import { DevicePrimaryUserSection } from './device-primary-user-section';
@@ -69,6 +74,7 @@ const button = (label: string) =>
 
 beforeEach(() => {
   gate.value = 'on';
+  denied.clear();
   commit.mockReset();
   toast.mockReset();
   container = document.createElement('div');
@@ -113,6 +119,16 @@ describe('DevicePrimaryUserSection', () => {
       description: 'NW-LT-0455 waits for a person now.',
       variant: 'success',
     });
+  });
+
+  it('disables both marks with the reason for a role without Manage on Devices', async () => {
+    denied.add('DEVICES_MANAGE');
+    await render(machine({ use: 'UNASSIGNED', primaryUser: null }));
+
+    expect(button('Mark as Spare')?.disabled).toBe(true);
+    expect(button('Mark as Shared')?.disabled).toBe(true);
+    act(() => button('Mark as Spare')?.click());
+    expect(commit).not.toHaveBeenCalled();
   });
 
   it('offers only the other mark on a spare, and tells a refusal', async () => {

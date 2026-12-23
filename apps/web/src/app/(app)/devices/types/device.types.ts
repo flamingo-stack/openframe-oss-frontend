@@ -121,8 +121,12 @@ export interface ToolConnection {
  * was deleted from Fleet) AND a malformed agentToolId.
  */
 export interface DeviceDataSources {
-  /** 'skipped-unsupported': Fleet does not run on this OS version and has no live connection to read from. */
-  fleet: 'skipped-pending' | 'skipped-disconnected' | 'skipped-unsupported' | 'ok' | 'error';
+  /**
+   * 'skipped-unsupported': Fleet does not run on this OS version and has no live connection to read from.
+   * 'skipped-no-access': the person's role may not read Fleet (only the Owner and Admins may, until 17tkuw6b737
+   * checks the Fleet proxy against permissions), so it was not asked.
+   */
+  fleet: 'skipped-pending' | 'skipped-disconnected' | 'skipped-unsupported' | 'skipped-no-access' | 'ok' | 'error';
 }
 
 /**

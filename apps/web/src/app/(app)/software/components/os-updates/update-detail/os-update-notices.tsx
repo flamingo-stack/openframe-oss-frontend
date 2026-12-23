@@ -1,5 +1,6 @@
 'use client';
 
+import type { ActionRequirement } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { graphql, useFragment } from 'react-relay';
 import type {
@@ -42,6 +43,8 @@ interface OsUpdateNoticesProps {
   /** Skip or Allow is on its way. */
   busy: boolean;
   onUpdateAll: () => void;
+  /** What Allow, Skip and Update All need: Manage on Software (RBAC). */
+  requires: ActionRequirement;
 }
 
 /**
@@ -55,6 +58,7 @@ export function OsUpdateNotices({
   onSkip,
   busy,
   onUpdateAll,
+  requires,
 }: OsUpdateNoticesProps) {
   const update = useFragment(osUpdateNoticesFragment, ref);
   const notInstalled = update.pendingDeviceCount;
@@ -65,7 +69,7 @@ export function OsUpdateNotices({
         tone="info"
         title={skippedAt ? `Skipped ${formatRelativeTime(skippedAt).toLowerCase()}` : 'Skipped'}
         description={`OpenFrame won't install it on the ${pluralize(notInstalled, 'device')} that ${dont(notInstalled)} have it, and won't remove it where it's installed. A device without a policy may still get it from Windows itself.`}
-        actions={[{ label: 'Allow This Update', onClick: onAllow, disabled: busy }]}
+        actions={[{ label: 'Allow This Update', onClick: onAllow, disabled: busy, requires }]}
       />
     );
   }
@@ -78,7 +82,7 @@ export function OsUpdateNotices({
           tone="warning"
           title={unstableTitle(update.stability)}
           description={<UnstableDescription update={update} />}
-          actions={notInstalled > 0 ? [{ label: 'Skip This Update', onClick: onSkip, disabled: busy }] : []}
+          actions={notInstalled > 0 ? [{ label: 'Skip This Update', onClick: onSkip, disabled: busy, requires }] : []}
         />
       )}
       {exploited && (
@@ -86,7 +90,7 @@ export function OsUpdateNotices({
           tone="warning"
           title="A vulnerability this update fixes is being exploited"
           description={exploited.description}
-          actions={exploited.canInstall ? [{ label: 'Update All', primary: true, onClick: onUpdateAll }] : []}
+          actions={exploited.canInstall ? [{ label: 'Update All', primary: true, onClick: onUpdateAll, requires }] : []}
         />
       )}
     </>

@@ -13,6 +13,12 @@ import { toGlobalId } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import type { ProfileResultRow } from './profile-result-row';
 
+// RBAC (CU-17tkuw6b73x): every action's requirement met unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 const { commit, push, toast, gate, opened } = vi.hoisted(() => ({
   commit: vi.fn(async () => {}),
   push: vi.fn(),
@@ -33,15 +39,22 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast }),
 }));
-// The row menu as plain buttons, so a test can choose an action.
+type MenuItem = { id: string; label: string; onClick?: () => void; requires?: { met: boolean; reason: string } };
+// The row menu as plain buttons, so a test can choose an action; an unmet requirement disables it with its reason.
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  ActionsMenuDropdown: ({ groups }: { groups: { items: { id: string; label: string; onClick?: () => void }[] }[] }) => (
+  ActionsMenuDropdown: ({ groups }: { groups: { items: MenuItem[] }[] }) => (
     <>
       {groups
         .flatMap(group => group.items)
         .map(item => (
-          <button key={item.id} type="button" onClick={item.onClick}>
+          <button
+            key={item.id}
+            type="button"
+            disabled={item.requires?.met === false}
+            title={item.requires?.met === false ? item.requires.reason : undefined}
+            onClick={item.onClick}
+          >
             {item.label}
           </button>
         ))}
@@ -71,6 +84,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  denied.clear();
   stubLayoutApis();
   answerTableFlag('off');
   commit.mockClear();
@@ -112,6 +126,14 @@ it('offers Open Incident on a failed profile that has one, the built-in one incl
   expect(push.mock.calls).toEqual(
     ['built-in', 'p-2'].map(key => [routes.incidents.details(toGlobalId('Insight', `insight-${key}`))]),
   );
+});
+
+it('disables Retry Profile with the reason without Manage on Devices', () => {
+  denied.add('DEVICES_MANAGE');
+  act(() => root.render(<MachineProfileResults rows={rows} loading={false} refresh={null} />));
+  const [retry] = buttons('Retry Profile');
+  expect(retry?.disabled).toBe(true);
+  expect(retry?.title).toBe('Needs DEVICES_MANAGE');
 });
 
 /** Each row's ↗, clicked: its name and the address it opened. */

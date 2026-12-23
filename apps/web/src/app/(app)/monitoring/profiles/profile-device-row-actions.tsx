@@ -8,6 +8,7 @@ import {
 import { type ActionsMenuItem, ActionsMenuDropdown } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { MdmProfileStatus } from '@/generated/schema-enums';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
@@ -17,10 +18,11 @@ import { useRetryProfile } from './use-profile-mutations';
 
 const MENU_ICON = 'size-6 text-ods-text-secondary';
 
-/** Retry Profile on a failed profile; null on every other row. */
+/** Retry Profile on a failed profile, disabled with the reason without Manage on Devices; null on every other row. */
 function useRetryProfileItem({ profileId, machineId, status }: ProfileResultRow): ActionsMenuItem | null {
   const retry = useRetryProfile();
   const { toast } = useToast();
+  const requires = usePermissionRequirement('DEVICES_MANAGE');
 
   async function retryProfile(id: string) {
     try {
@@ -37,6 +39,7 @@ function useRetryProfileItem({ profileId, machineId, status }: ProfileResultRow)
     label: 'Retry Profile',
     icon: <Refresh02VrIcon className={MENU_ICON} />,
     disabled: retry.isPending,
+    requires,
     onClick: () => void retryProfile(profileId),
   };
 }
