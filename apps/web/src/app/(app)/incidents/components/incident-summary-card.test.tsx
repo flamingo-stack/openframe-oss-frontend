@@ -24,7 +24,7 @@ vi.mock('./incident-profile-row', () => ({ IncidentProfileRow: () => null }));
 vi.mock('react-relay', async importOriginal => {
   const artifacts: Record<string, unknown> = {
     incidentDetailRelayQuery: (await import('@/__generated__/incidentDetailRelayQuery.graphql')).default,
-    incidentSummaryCardSourceQuery: (await import('@/__generated__/incidentSummaryCardSourceQuery.graphql')).default,
+    incidentIntervalCellSourceQuery: (await import('@/__generated__/incidentIntervalCellSourceQuery.graphql')).default,
     insightFields_insight: (await import('@/__generated__/insightFields_insight.graphql')).default,
     insightRowFields_insight: (await import('@/__generated__/insightRowFields_insight.graphql')).default,
     insightTransitions_query: (await import('@/__generated__/insightTransitions_query.graphql')).default,
@@ -74,7 +74,7 @@ async function render(interval: number | null, { loading = false } = {}) {
     network: Network.create(async request => {
       requests.push(request.name);
       return (
-        request.name === 'incidentSummaryCardSourceQuery'
+        request.name === 'incidentIntervalCellSourceQuery'
           ? sourceAnswer()
           : { data: { insight: incident(interval), insightStatusTransitions: [] } }
       ) as never;

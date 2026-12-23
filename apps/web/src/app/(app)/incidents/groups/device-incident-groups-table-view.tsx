@@ -4,7 +4,7 @@ import { AlertTriangleIcon, CheckCircleIcon } from '@flamingo-stack/openframe-fr
 import { ActionsMenuDropdown, useDataTable } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { CursorPageInfo, UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
@@ -85,14 +85,10 @@ function toMingoIncident({ member, title, insightGroupId }: DeviceIncident): Min
 function useMingoRows(incidents: DeviceIncident[]): DeviceIncidentRow[] {
   const controls = useFixWithMingo();
   const sessions = useLatestIncidentDialogs(incidents.map(incident => mingoIncidentId(toMingoIncident(incident))));
-  return useMemo(
-    () =>
-      incidents.map(incident => {
-        const target = toMingoIncident(incident);
-        return { ...incident, mingoAction: mingoActionFor(target, sessions[mingoIncidentId(target)], controls) };
-      }),
-    [incidents, sessions, controls],
-  );
+  return incidents.map(incident => {
+    const target = toMingoIncident(incident);
+    return { ...incident, mingoAction: mingoActionFor(target, sessions[mingoIncidentId(target)], controls) };
+  });
 }
 
 /** The tab's table over one page: its funnels, each row's ⋯ menu, Mingo and open buttons, and the resolve dialog. */
