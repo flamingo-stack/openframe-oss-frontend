@@ -6,18 +6,31 @@ import { fetchQuery, graphql, useRelayEnvironment } from 'react-relay';
 import type { Environment } from 'relay-runtime';
 import type { usePolicyPickerBulkAssignableQuery as AssignableQueryType } from '@/__generated__/usePolicyPickerBulkAssignableQuery.graphql';
 import type { usePolicyPickerBulkAssignedQuery as AssignedQueryType } from '@/__generated__/usePolicyPickerBulkAssignedQuery.graphql';
-import type { Device } from '@/app/(app)/devices/types/device.types';
-import { toDevices } from '@/app/components/shared/device-selector/picker-narrowing';
 import type { RelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
+import { type PolicyDevice, toPolicyDevices } from './policy-device';
 import type { PolicyDeviceSelection } from './use-policy-device-selection';
 
-/** Every device a policy can take under the picker's search and filters: what Add All Devices picks. */
+/** Every device the policy can take, from other policies too, under the search and filters: what Add All picks. */
 const assignableQuery = graphql`
-  query usePolicyPickerBulkAssignableQuery($filter: DeviceFilterInput, $search: String, $first: Int!, $after: String) {
-    osUpdatePolicyAssignableDevices(filter: $filter, search: $search, first: $first, after: $after) {
+  query usePolicyPickerBulkAssignableQuery(
+    $forPolicyId: ID
+    $filter: DeviceFilterInput
+    $search: String
+    $first: Int!
+    $after: String
+  ) {
+    osUpdatePolicyAssignableDevices(
+      withDevicesOfOtherPolicies: true
+      policyId: $forPolicyId
+      filter: $filter
+      search: $search
+      first: $first
+      after: $after
+    ) {
       edges {
         node {
+          ...policyDevice_machine
           ...deviceSelectorFields_machine
         }
       }
@@ -42,6 +55,7 @@ const assignedQuery = graphql`
       assignedDevices(filter: $filter, search: $search, first: $first, after: $after) {
         edges {
           node {
+            ...policyDevice_machine
             ...deviceSelectorFields_machine
           }
         }
@@ -70,21 +84,21 @@ interface PolicyPickerBulkOptions {
 }
 
 /** One page of the narrowing's devices and where the next one starts; null `next` = that was the last. */
-type ReadPage = (after: string | null) => Promise<{ devices: Device[]; next: string | null }>;
+type ReadPage = (after: string | null) => Promise<{ devices: PolicyDevice[]; next: string | null }>;
 
 interface DevicePage {
-  readonly edges: Parameters<typeof toDevices>[0];
+  readonly edges: Parameters<typeof toPolicyDevices>[0];
   readonly pageInfo: { readonly hasNextPage: boolean; readonly endCursor: string | null | undefined };
 }
 
-function toPage(connection: DevicePage | null | undefined): { devices: Device[]; next: string | null } {
+function toPage(connection: DevicePage | null | undefined): { devices: PolicyDevice[]; next: string | null } {
   const next = connection?.pageInfo.hasNextPage ? (connection.pageInfo.endCursor ?? null) : null;
-  return { devices: toDevices(connection?.edges), next };
+  return { devices: toPolicyDevices(connection?.edges), next };
 }
 
 /** Reads page after page until the server says there is no next one. */
-async function readAll(readPage: ReadPage): Promise<Device[]> {
-  const devices: Device[] = [];
+async function readAll(readPage: ReadPage): Promise<PolicyDevice[]> {
+  const devices: PolicyDevice[] = [];
   let after: string | null = null;
   do {
     const page = await readPage(after);
@@ -103,7 +117,7 @@ export function usePolicyPickerBulk({ policyId, selection, filter, search }: Pol
   const environment: Environment = useRelayEnvironment();
   const [busy, setBusy] = useState(false);
 
-  const run = (readPage: ReadPage, apply: (devices: Device[]) => void) => {
+  const run = (readPage: ReadPage, apply: (devices: PolicyDevice[]) => void) => {
     setBusy(true);
     readAll(readPage)
       .then(apply)
@@ -118,20 +132,20 @@ export function usePolicyPickerBulk({ policyId, selection, filter, search }: Pol
   };
 
   /** `count`: how many the server counts under the narrowing; `alsoShown`: the picks shown beside its rows. */
-  const addAll = (count: number, alsoShown: readonly Device[]) => {
+  const addAll = (count: number, alsoShown: readonly PolicyDevice[]) => {
     if (count === 0) {
       selection.add(alsoShown);
       return;
     }
     const readPage: ReadPage = async after => {
-      const variables = { filter, search, first: BULK_PAGE_SIZE, after };
+      const variables = { forPolicyId: policyId, filter, search, first: BULK_PAGE_SIZE, after };
       const data = await fetchQuery<AssignableQueryType>(environment, assignableQuery, variables).toPromise();
       return toPage(data?.osUpdatePolicyAssignableDevices);
     };
     run(readPage, devices => selection.add([...alsoShown, ...devices]));
   };
 
-  const removeAll = (count: number, alsoShown: readonly Device[]) => {
+  const removeAll = (count: number, alsoShown: readonly PolicyDevice[]) => {
     if (!policyId || count === 0) {
       selection.remove(alsoShown);
       return;
