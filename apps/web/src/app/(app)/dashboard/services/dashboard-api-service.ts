@@ -7,7 +7,7 @@ import {
   expandDeviceStatuses,
   TRASH_STATUSES,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
+import { extractGraphQlField } from '@/app/(app)/tickets/utils/graphql';
 import { isAccessRefusal } from '@/lib/access';
 import { apiClient } from '@/lib/api-client';
 import { EMPTY_VALUE } from '@/lib/empty-value';
@@ -131,10 +131,7 @@ class DashboardApiService {
         query: GET_TICKET_STATISTICS_QUERY,
       });
 
-      // Figures that came with an error beside them are still shown; without them the error is the answer.
-      const data =
-        (response.ok ? response.data?.data?.ticketStatistics : undefined) ??
-        extractGraphQlData(response).ticketStatistics;
+      const data = extractGraphQlField(response, 'ticketStatistics');
       if (!data) {
         throw new Error('Invalid ticket stats response structure');
       }

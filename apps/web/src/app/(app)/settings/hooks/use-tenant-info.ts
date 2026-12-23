@@ -2,7 +2,7 @@
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
+import { extractGraphQlData, type GraphQlResponse } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 import type { TenantInfo, UpdateTenantInfoInput } from '../types/tenant-info';
 
@@ -49,11 +49,6 @@ const UPDATE_TENANT_INFO_MUTATION = `
   }
 `;
 
-interface GraphQlEnvelope<T> {
-  data?: T;
-  errors?: Array<{ message: string }>;
-}
-
 interface UserError {
   message: string;
   field?: string[] | null;
@@ -63,7 +58,7 @@ export function useTenantInfo() {
   return useQuery({
     queryKey: tenantInfoQueryKeys.all,
     queryFn: async (): Promise<TenantInfo | null> => {
-      const res = await apiClient.post<GraphQlEnvelope<{ tenantInfo: TenantInfo | null }>>(MAIN_GRAPHQL_ENDPOINT, {
+      const res = await apiClient.post<GraphQlResponse<{ tenantInfo: TenantInfo | null }>>(MAIN_GRAPHQL_ENDPOINT, {
         query: GET_TENANT_INFO_QUERY,
       });
       return extractGraphQlData(res).tenantInfo ?? null;
@@ -78,7 +73,7 @@ export function useUpdateTenantInfo() {
   return useMutation({
     mutationFn: async (input: UpdateTenantInfoInput): Promise<TenantInfo> => {
       const res = await apiClient.post<
-        GraphQlEnvelope<{ updateTenantInfo: { tenantInfo: TenantInfo | null; userErrors: UserError[] } }>
+        GraphQlResponse<{ updateTenantInfo: { tenantInfo: TenantInfo | null; userErrors: UserError[] } }>
       >(MAIN_GRAPHQL_ENDPOINT, {
         query: UPDATE_TENANT_INFO_MUTATION,
         variables: { input },

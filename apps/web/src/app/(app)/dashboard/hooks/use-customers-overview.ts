@@ -6,7 +6,7 @@ import {
   type DeviceFilterInput,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useQuery } from '@tanstack/react-query';
-import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
+import { extractGraphQlField } from '@/app/(app)/tickets/utils/graphql';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { NO_ITEMS } from '@/app/components/shared';
 import { usePermissionGate } from '@/app/hooks/use-permission-gate';
@@ -120,10 +120,7 @@ async function fetchOrganizations(): Promise<{
     variables: { first: 100 },
   });
 
-  // Customers that came with an error beside them are still listed; without them the error is the answer.
-  const orgsData =
-    (orgsResponse.ok ? orgsResponse.data?.data?.organizations : undefined) ??
-    extractGraphQlData(orgsResponse).organizations;
+  const orgsData = extractGraphQlField(orgsResponse, 'organizations');
   if (!orgsData) {
     throw new Error('Invalid organizations overview response structure');
   }
