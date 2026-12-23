@@ -110,7 +110,8 @@ export function usePermissionRequirement(permission: Permission): { met: boolean
  * - MeshCentral, the gateway's `/ws/tools/**`: remote desktop, terminal, files, watching a live session, reboot
  *   (`useRemoteToolsAccess` adds the Remote sessions Manage it also needs);
  * - the Fleet proxy, the gateway's `/tools/**`: Monitoring's policies and queries with their live runs;
- * - creating, changing and deleting other people's time entries (`useTimeEntryRequirements`).
+ * - creating, changing and deleting other people's time entries (`useTimeEntryRequirements`);
+ * - other people's Mingo chats: the chat list's My / All Chats switch.
  *
  * The one place the UI reads `/me` `role.id`, so it is easy to replace once the backend gates these on permissions.
  * With roles off it allows: today's UI, so the Owner and Admins never wait for the flag.
