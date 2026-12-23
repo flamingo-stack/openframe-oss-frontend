@@ -669,10 +669,11 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // Time tracking only applies to tickets that have reached a human-handled
   // status (tech-required or a custom lifecycle status); it's hidden for
   // AI-assistance, resolved, and archived tickets. Once a timer is running the
-  // button disables — only one timer can be active at a time.
+  // button disables — only one timer can be active at a time — and so it does with
+  // no tracker at all: whether one runs is unknown then (its read failed).
   const canTrackTime =
     dialog?.statusKind === TICKET_STATUS_KIND.TECH_REQUIRED || dialog?.statusKind === TICKET_STATUS_KIND.CUSTOM;
-  const isTimerActive = (timeTracker?.status ?? 'ready') !== 'ready';
+  const canStartTimer = timeTracker?.status === 'ready';
 
   const sidebarActions: PageActionButton[] = [];
   if (!isArchived) {
@@ -698,7 +699,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       variant: 'outline',
       icon: <ClockHistoryIcon className="text-ods-text-secondary" />,
       onClick: handleStartTimeTracking,
-      disabled: isTimerActive || isStartingTimer,
+      disabled: !canStartTimer || isStartingTimer,
       iconOnlyOnDesktop: true,
       requires: manageTimeEntries,
     });
