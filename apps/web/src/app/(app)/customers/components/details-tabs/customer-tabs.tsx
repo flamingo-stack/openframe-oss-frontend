@@ -22,6 +22,7 @@ import { AssignedArticlesTab } from '@/app/(app)/knowledge-base/components/assig
 import { customerArticlesTarget } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-target';
 import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import type { Permission } from '@/lib/access';
+import { BETA_BADGE } from '@/lib/beta-badge';
 import type { CustomerDetailTab } from '@/lib/routes';
 import type { CustomerDetails } from '../../hooks/use-customer-details';
 import { CustomerCustomAiAssistantTab } from './customer-custom-ai-assistant-tab';
@@ -150,6 +151,7 @@ const MEMORY_TAB: TabItem = {
   id: CUSTOMER_MEMORY_TAB_ID,
   label: 'Memory',
   icon: BrainIcon,
+  badge: BETA_BADGE,
   component: MemoryTab,
 };
 

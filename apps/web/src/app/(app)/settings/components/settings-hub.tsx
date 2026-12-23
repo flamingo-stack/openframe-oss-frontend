@@ -29,6 +29,7 @@ import { useHeldPermissions } from '@/app/hooks/use-permission-gate';
 import type { Permission } from '@/lib/access';
 import { isOssTenantMode, isSaasTenantMode } from '@/lib/app-mode';
 import { authApiClient } from '@/lib/auth-api-client';
+import { BETA_BADGE } from '@/lib/beta-badge';
 import { handleApiError } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
 import { useIsBillingHidden } from '@/lib/use-billing-visibility';
@@ -111,7 +112,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: ColorPaletteIcon,
     title: 'Branding',
     description: 'Your name and icons on the desktop app your customers use',
-    badge: 'Beta',
+    badge: BETA_BADGE,
     view: 'SETTINGS_VIEW',
   },
   {
@@ -120,7 +121,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: ClipboardListIcon,
     title: 'Troubleshooting',
     description: 'Device logs across every device in your workspace',
-    badge: 'Beta',
+    badge: BETA_BADGE,
     view: 'DEVICES_VIEW',
   },
   // The other two cells whose presence waits on an answer close the grid: drawn while the gates load, they are the cells
@@ -137,7 +138,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: MailboxIcon,
     title: 'Email to ticket',
     description: 'Turn emails to your support mailboxes into tickets',
-    badge: 'Beta',
+    badge: BETA_BADGE,
     view: 'TICKETS_VIEW',
   },
 ];
