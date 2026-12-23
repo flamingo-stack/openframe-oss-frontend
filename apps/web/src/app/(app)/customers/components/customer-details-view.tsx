@@ -20,7 +20,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
-import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useIncidentGroupsGate } from '@/app/(app)/incidents/hooks/use-incidents-gate';
 import { ViewGate } from '@/app/components/access/view-gate';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
@@ -36,6 +35,7 @@ import { runtimeEnv } from '@/lib/runtime-config';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { useCustomerArchive } from '../hooks/use-customer-archive';
 import { customerDetailsQueryKeys, useCustomerDetails } from '../hooks/use-customer-details';
+import { useCustomerDeviceGuardrailsGate } from '../hooks/use-customer-device-guardrails-gate';
 import { customersQueryKeys } from '../hooks/use-customers';
 import { ArchiveCustomerModal } from './archive-customer-modal';
 import {
@@ -95,10 +95,10 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
   // The customer AI-assistant and guardrails tabs read per-org settings from the
   // openframe-saas-ai-agent service (/chat/graphql), so they're saas-tenant only.
   const isSaasTenant = runtimeEnv.appMode() === 'saas-tenant';
-  // Remote access policy: not saas-gated - MeshCentral runs in
-  // the OSS tenant too. Tri-state gate: the tab is kept while the gate reads (its likely answer; a deep link to it
-  // draws it in a loading scope below); it hides only on 'off'.
-  const deviceGuardrailsGate = useRemoteAccessApprovalGate();
+  // Not saas-gated: the remote access permission is in the OSS tenant too (MeshCentral runs there). Tri-state gate: the
+  // tab is kept while the gate reads (its likely answer; a deep link to it draws it in a loading scope below); it hides
+  // only on 'off'.
+  const deviceGuardrailsGate = useCustomerDeviceGuardrailsGate();
   const showDeviceGuardrails = deviceGuardrailsGate !== 'off';
   // Directory users and groups (Tenant Management Phase 2, SaaS only): on in every SaaS environment, so kept while the
   // gate reads, as the guardrails above.
