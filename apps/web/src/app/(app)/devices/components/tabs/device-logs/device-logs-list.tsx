@@ -121,20 +121,33 @@ function DeviceLogsLoadingPage({ dayHeader = false }: { dayHeader?: boolean }) {
 /**
  * The list, newest first, grouped by local day; older pages on scroll, the head re-read by the live tail. Remounted
  * per filter (`listKey`). With its own boundary: in its scope the reader draws its own loading form.
+ *
+ * Every filter is a visit of its own, read under a key of its own: a filter picked again after another would take the
+ * answer its first visit left behind (docs/agents/relay.md, "A key per visit"). Counted here, above the Suspense, where
+ * the count outlives a list that is still loading. An error boundary per filter would sit under the Suspense, to keep
+ * the old rows on screen, and get another key each time the loading list is tried again.
  */
 export function DeviceLogsList({ listKey, ...props }: DeviceLogsListProps) {
+  const [visit, setVisit] = useState({ listKey, count: 0 });
+  if (visit.listKey !== listKey) setVisit({ listKey, count: visit.count + 1 });
+
   return (
     <LoadingSuspense label="Loading logs">
-      <DeviceLogsListReader key={listKey} {...props} />
+      <DeviceLogsListReader key={listKey} visit={visit.count} {...props} />
     </LoadingSuspense>
   );
+}
+
+interface DeviceLogsVisitProps extends Omit<DeviceLogsListProps, 'listKey'> {
+  /** Which visit of a filter this is: a part of the read's key. */
+  visit: number;
 }
 
 /**
  * In a loading scope (the device has not answered, or its boundary's fallback) it draws its first page's loading
  * form under the live list's top sentinel, and runs no query.
  */
-function DeviceLogsListReader(props: DeviceLogsListProps) {
+function DeviceLogsListReader(props: DeviceLogsVisitProps) {
   if (useLoadingScope()) {
     return (
       <div className={DEVICE_LOG_LIST_CLASS}>
@@ -158,7 +171,8 @@ function DeviceLogsListQuery({
   emptyDescription = 'Nothing matched the current range and filters.',
   selectedKey,
   onSelect,
-}: DeviceLogsListProps) {
+  visit,
+}: DeviceLogsVisitProps) {
   const environment = useRelayEnvironment();
   const { toast } = useToast();
   const retryKey = useRetryKey();
@@ -174,7 +188,7 @@ function DeviceLogsListQuery({
   );
   const queryData = useLazyLoadQuery<deviceLogsListQuery>(deviceLogsListQueryNode, variables, {
     fetchPolicy: 'store-and-network',
-    fetchKey: retryKey,
+    fetchKey: `${retryKey}:${visit}`,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     deviceLogsListPaginationQuery,

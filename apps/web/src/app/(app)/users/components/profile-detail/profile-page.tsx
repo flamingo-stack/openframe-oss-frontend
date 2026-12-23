@@ -80,6 +80,8 @@ const TAB_ERRORS: Partial<Record<UserDetailTab, string>> = {
   licences: "Couldn't load this account's licences.",
 };
 
+const tabError = (tabId: string) => TAB_ERRORS[tabId as UserDetailTab] ?? TAB_ERRORS.overview;
+
 /** A person's page: the title for the directory account it is on (`?account=`, else the first), then the tabs. */
 export function ProfilePage({ profile: profileKey }: { profile: profilePage_profile$key }) {
   const profile = useFragment(profilePageFragment, profileKey);
@@ -105,8 +107,11 @@ export function ProfilePage({ profile: profileKey }: { profile: profilePage_prof
     return (
       <>
         <AccountPicker accounts={accounts} selectedId={selected.id} onSelect={id => setParam('account', id)} />
-        {/* Keyed by account: each tab reads and pages by the account it was given. */}
-        <TabBody key={selected.id} id={selected.id} />
+        {/* Keyed by account: each tab reads and pages by the account it was given. The boundary carries the key, so an
+            account picked again is read under a new retry key, and one that fails leaves the picker in place. */}
+        <ContentErrorBoundary key={selected.id} label="UserAccountTab" message={tabError(tabId)}>
+          <TabBody id={selected.id} />
+        </ContentErrorBoundary>
       </>
     );
   };
@@ -117,12 +122,7 @@ export function ProfilePage({ profile: profileKey }: { profile: profilePage_prof
       <div className="flex flex-1 flex-col">
         <TabNavigation tabs={tabs} urlSync defaultTab={PROFILE_TABS[0].id}>
           {activeTab => (
-            <ContentErrorBoundary
-              key={activeTab}
-              label="UserTab"
-              resetKey={profile.id}
-              message={TAB_ERRORS[activeTab as UserDetailTab] ?? TAB_ERRORS.overview}
-            >
+            <ContentErrorBoundary key={activeTab} label="UserTab" resetKey={profile.id} message={tabError(activeTab)}>
               {body(activeTab)}
             </ContentErrorBoundary>
           )}

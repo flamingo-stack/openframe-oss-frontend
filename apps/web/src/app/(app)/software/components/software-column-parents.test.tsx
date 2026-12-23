@@ -63,7 +63,12 @@ vi.mock('react-relay', () => ({
   useLazyLoadQuery: () => relay.data,
   useMutation: () => [() => {}, false],
 }));
-vi.mock('@/app/components/shared', () => ({ EmptyState: () => null, noop: () => {}, useRetryKey: () => 0 }));
+vi.mock('@/app/components/shared', async () => ({
+  ContentErrorBoundary: (await import('@/app/components/shared/content-error-boundary')).ContentErrorBoundary,
+  EmptyState: () => null,
+  noop: () => {},
+  useRetryKey: () => 0,
+}));
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlagGate: () => 'on' }));
 vi.mock('@/app/hooks/use-safe-back', () => ({
   useSafeBack: (fallback: string) => {

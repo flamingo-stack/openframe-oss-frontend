@@ -1,6 +1,6 @@
 'use client';
 
-import { Autocomplete } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Autocomplete, type AutocompleteOption } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCallback } from 'react';
 import { useTagValueSuggestions } from './use-tag-value-suggestions';
 
@@ -13,7 +13,8 @@ interface TagValueAutocompleteProps {
   className?: string;
 }
 
-export function TagValueAutocomplete({ tagKey, values, onChange, error, label, className }: TagValueAutocompleteProps) {
+/** The key's values, with the values other devices have for it suggested. */
+export function TagValueAutocomplete({ tagKey, onChange, ...field }: TagValueAutocompleteProps) {
   const { options, isRefetching, handleInputChange, resetInput } = useTagValueSuggestions(tagKey);
 
   const handleChange = useCallback(
@@ -25,18 +26,32 @@ export function TagValueAutocomplete({ tagKey, values, onChange, error, label, c
   );
 
   return (
-    <Autocomplete
-      multiple
+    <TagValuesField
+      {...field}
       options={options}
-      value={values}
       onChange={handleChange}
       onInputChange={handleInputChange}
+      loading={isRefetching}
+    />
+  );
+}
+
+interface TagValuesFieldProps extends Omit<TagValueAutocompleteProps, 'tagKey'> {
+  options: AutocompleteOption[];
+  onInputChange?: (value: string) => void;
+  loading?: boolean;
+}
+
+/** The field itself: any value can be typed, so it works with nothing to suggest too. */
+export function TagValuesField({ values, label, ...field }: TagValuesFieldProps) {
+  return (
+    <Autocomplete
+      {...field}
+      multiple
+      value={values}
       placeholder={values.length > 0 ? 'Add More...' : 'Enter value...'}
       label={label}
       labelVariant="large"
-      className={className}
-      loading={isRefetching}
-      error={error}
       showChevron={false}
       disableClientFilter
       creatable

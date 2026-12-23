@@ -1,4 +1,4 @@
-export { ContentErrorBoundary, useRetryKey } from './content-error-boundary';
+export { ContentErrorBoundary, drawNothing, rethrow, useRetryKey } from './content-error-boundary';
 export { CVE_SEVERITY, CVE_SEVERITY_BANDS, cveSeverityRank, resolveCveSeverity } from './cve/cve-severity';
 export { CveSeverityTag } from './cve/cve-severity-tag';
 export { CustomerInfoCell, type CustomerInfoCellProps } from './customer-info-cell';
