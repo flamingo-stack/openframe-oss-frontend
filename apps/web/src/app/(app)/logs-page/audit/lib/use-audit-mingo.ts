@@ -5,12 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
-import {
-  AUDIT_LOG_QUICK_ACTIONS,
-  type AuditEventMingoFacts,
-  auditEventQuickActions,
-  auditQuickActionPage,
-} from './audit-mingo';
+import { AUDIT_LOG_QUICK_ACTIONS, type AuditEventMingoFacts, auditEventQuickActions, auditPageOf } from './audit-mingo';
 
 /**
  * The event the audit event page shows, for the dock beside it: the page reads it, the dock's prompts follow it. `event`
@@ -71,7 +66,7 @@ export function useAuditQuickActions(shown: boolean): AuditQuickActions {
   const params = useSearchParams();
   const gate = useAuditLogGate();
   const onScreen = useAuditMingoStore(s => s.onScreen);
-  const page = shown && pathname ? auditQuickActionPage(pathname, params.get('tab')) : undefined;
+  const page = shown && pathname ? auditPageOf(pathname, params.get('tab')) : undefined;
   if (!page || gate === 'off') return { actions: undefined, loading: false };
   if (gate === 'loading') return { actions: undefined, loading: true };
   if (page === 'log') return { actions: AUDIT_LOG_QUICK_ACTIONS, loading: false };

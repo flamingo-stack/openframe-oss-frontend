@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AuditOutcome } from '@/generated/schema-enums';
-import {
-  AUDIT_LOG_QUICK_ACTIONS,
-  type AuditEventMingoFacts,
-  auditEventQuickActions,
-  auditQuickActionPage,
-} from './audit-mingo';
+import { AUDIT_LOG_QUICK_ACTIONS, type AuditEventMingoFacts, auditEventQuickActions, auditPageOf } from './audit-mingo';
 
 const event = (overrides: Partial<AuditEventMingoFacts> = {}): AuditEventMingoFacts => ({
   eventId: 'evt-1',
@@ -17,15 +12,15 @@ const event = (overrides: Partial<AuditEventMingoFacts> = {}): AuditEventMingoFa
 
 const labels = (actions: { label: string }[]) => actions.map(a => a.label);
 
-describe('auditQuickActionPage', () => {
+describe('auditPageOf', () => {
   it('knows the Audit log tab and the event page, and nothing else', () => {
-    expect(auditQuickActionPage('/logs-page', 'audit')).toBe('log');
-    expect(auditQuickActionPage('/logs-page/', 'audit')).toBe('log');
-    expect(auditQuickActionPage('/logs-page/audit-event', null)).toBe('event');
-    expect(auditQuickActionPage('/logs-page/audit-event/', 'audit')).toBe('event');
-    expect(auditQuickActionPage('/logs-page', 'logs')).toBeUndefined();
-    expect(auditQuickActionPage('/logs-page', null)).toBeUndefined();
-    expect(auditQuickActionPage('/devices', 'audit')).toBeUndefined();
+    expect(auditPageOf('/logs-page', 'audit')).toBe('log');
+    expect(auditPageOf('/logs-page/', 'audit')).toBe('log');
+    expect(auditPageOf('/logs-page/audit-event', null)).toBe('event');
+    expect(auditPageOf('/logs-page/audit-event/', 'audit')).toBe('event');
+    expect(auditPageOf('/logs-page', 'logs')).toBeUndefined();
+    expect(auditPageOf('/logs-page', null)).toBeUndefined();
+    expect(auditPageOf('/devices', 'audit')).toBeUndefined();
   });
 });
 

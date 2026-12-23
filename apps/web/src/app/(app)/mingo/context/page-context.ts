@@ -12,6 +12,7 @@ import { clientOutdatedFilter, TRASH_STATUSES } from '@flamingo-stack/openframe-
 import { type NavModuleId, navModuleLabel, navModuleOf } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
 import { readDeviceStatusPicks } from '../../devices/utils/device-status-picks';
+import { auditPageOf } from '../../logs-page/audit/lib/audit-mingo';
 import { mingoCustomizationViewOf } from '../../settings/ai-settings/mingo-customization-views';
 import type { ListModule, MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
 import { MINGO_VIEW_ENTITY_TYPES } from './context-sources';
@@ -271,9 +272,9 @@ export function resolvePageContext(
   // filters are not sent as a Logs list's. An audit event's page is its event (ENTITY, below), and the page by its
   // name without one: while the event is read, or when there is none. With the audit log off the tab is Logs and the
   // event page is not found, and they are named as such.
-  if (auditLog && pathname === routes.logs.page && query.get('tab') === 'audit')
-    return { currentPage: pageRef('OTHER', AUDIT_LOG_PAGE_TITLE) };
-  if (auditLog && pathname === routes.logs.auditEventPath && openView?.type !== AUDIT_EVENT_CONTEXT_KIND)
+  const auditPage = auditLog ? auditPageOf(pathname, query.get('tab')) : undefined;
+  if (auditPage === 'log') return { currentPage: pageRef('OTHER', AUDIT_LOG_PAGE_TITLE) };
+  if (auditPage === 'event' && openView?.type !== AUDIT_EVENT_CONTEXT_KIND)
     return { currentPage: pageRef('OTHER', AUDIT_EVENT_PAGE_TITLE) };
 
   const list = LIST_PAGES[pathname];

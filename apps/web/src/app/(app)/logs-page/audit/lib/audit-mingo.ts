@@ -19,10 +19,14 @@ export interface AuditEventMingoFacts {
   hasFailures: boolean;
 }
 
-/** The audit log's pages whose composer offers their own prompts. */
-export type AuditQuickActionPage = 'log' | 'event';
+/** The audit log's pages: the Logs page's Audit log tab, and an event's page. */
+export type AuditPage = 'log' | 'event';
 
-export function auditQuickActionPage(pathname: string, tab: string | null): AuditQuickActionPage | undefined {
+/**
+ * Which of them a URL is, whatever the audit log's gate says: the composer's prompts and the page a message is about
+ * (`resolvePageContext`) both read it here.
+ */
+export function auditPageOf(pathname: string, tab: string | null): AuditPage | undefined {
   const path = pathname.replace(/\/$/, '');
   if (path === routes.logs.auditEventPath) return 'event';
   if (path === routes.logs.page && tab === 'audit') return 'log';

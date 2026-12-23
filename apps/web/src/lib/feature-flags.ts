@@ -308,6 +308,14 @@ function getFlagValue(flagName: string, envFallback: () => boolean): boolean {
 }
 
 /**
+ * Whether the server has answered the flags (or terminally failed): `useFeatureFlagsReady` outside React, for a read
+ * where "not answered yet" must not pass for off.
+ */
+export function featureFlagsReady(): boolean {
+  return useFeatureFlagsStore.getState().isLoaded;
+}
+
+/**
  * How long a read waits for the flags before it goes on with their defaults. Well under the chat engine's 30 s wait for a
  * dialog's first page: a slow or failing flags call (two 30 s attempts) must not fail the page that waits on it.
  */
@@ -318,7 +326,7 @@ export const FEATURE_FLAGS_WAIT_MS = 5_000;
  * for a flag-gated field from its first request, where the env fallback is only the last resort.
  */
 export function waitForFeatureFlags(timeoutMs = FEATURE_FLAGS_WAIT_MS): Promise<void> {
-  if (useFeatureFlagsStore.getState().isLoaded) return Promise.resolve();
+  if (featureFlagsReady()) return Promise.resolve();
   return new Promise(resolve => {
     const unsubscribe = useFeatureFlagsStore.subscribe(state => {
       if (state.isLoaded) finish();
@@ -378,6 +386,16 @@ export const featureFlags = {
   auditLog: {
     enabled(): boolean {
       return getFlagValue('audit-log', () => false);
+    },
+  },
+
+  /**
+   * Roles (RBAC), the flag alone: `permissionAllowed` adds what `/me` says. Components use `useRolesGate`. Off opens
+   * every permission, so read it with `featureFlagsReady`.
+   */
+  roles: {
+    enabled(): boolean {
+      return getFlagValue('roles', () => false);
     },
   },
   subscription: {
