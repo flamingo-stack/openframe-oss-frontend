@@ -8,6 +8,8 @@
  * - a failed action leads with the error alert and its reason
  * - the chain reads its middle ancestors among the chain's events, and only the root by `auditEvent` (a view event
  *   each); a root it cannot read stops the walk, under the archive line or quietly
+ * - a remote session's start lists the session's other events under the chain, and the chain ends at the start on every
+ *   page, so each event is shown once
  * - its way back is Back and the header's "Logs / Audit log / <action>" (CU-17tkuw6e71m), no breadcrumb in the page
  */
 
@@ -47,7 +49,12 @@ vi.mock('react-relay', async importOriginal => {
     'auditChainAncestorQuery',
     'auditChainRootQuery',
     'auditChainTotalQuery',
+    'auditChainTotalSessionsQuery',
     'auditChainOnlyChildQuery',
+    'auditDeviceActivityBlock_event',
+    'auditSessionEventsQuery',
+    'auditSessionEvents_rows',
+    'auditSessionEventsRowsPaginationQuery',
   ];
   const loaded = await Promise.all(names.map(name => import(`@/__generated__/${name}.graphql.ts`)));
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index].default]));
@@ -330,7 +337,7 @@ describe('the chain above the open event', () => {
       }),
       auditChainRootQuery: { data: { auditEvent: MESSAGE } },
       // The events under the root, which the caption counts with it.
-      auditChainTotalQuery: { data: { auditEventFilters: { filteredCount: 3 } } },
+      auditChainTotalQuery: { data: { auditEventFilters: { filteredCount: 3 }, auditEvents: { edges: [] } } },
     };
   });
 
@@ -395,6 +402,235 @@ describe('the chain above the open event', () => {
     expect(chain()?.textContent).toContain("Couldn't load the chain.");
     expect(text()).toContain('This action failed');
     expect(text()).not.toContain("Couldn't load this audit event.");
+  });
+});
+
+/** Remote access requested → approved → started, the events of the session under and beside the start. */
+const SESSION_ID = 'session-1';
+const DEVICE = { id: 'Machine:m-1', machineId: 'm-1', displayName: 'NW-WS-0021', hostname: 'nw-ws-0021' };
+const sessionChainEvent = (eventId: string, actionLabel: string, fields: Record<string, unknown>) =>
+  chainEvent(eventId, actionLabel, { rootEventId: 'request', ...fields });
+const REQUEST = sessionChainEvent('request', 'Remote access requested', { parentEventId: null, rootEventId: null });
+const APPROVED = sessionChainEvent('approved', 'Remote access approved', { parentEventId: 'request' });
+const STARTED = sessionChainEvent('started', 'Remote session started', {
+  action: 'remote_session.start',
+  actorType: 'SYSTEM',
+  actorName: 'remote-access',
+  actorEmail: null,
+  onBehalfOfName: 'Kai Novak',
+  parentEventId: 'approved',
+  childCount: 2,
+  targetType: 'REMOTE_SESSION',
+  targetId: SESSION_ID,
+  deviceId: 'm-1',
+  deviceName: 'NW-WS-0021',
+  device: DEVICE,
+});
+const JOINED = sessionChainEvent('joined', 'Shared desktop joined or left', {
+  parentEventId: 'started',
+  childCount: 0,
+});
+const LINKED = sessionChainEvent('linked', 'Tickets linked', { parentEventId: null, rootEventId: null, childCount: 0 });
+const ENDED = sessionChainEvent('ended', 'Remote session ended', {
+  action: 'remote_session.end',
+  parentEventId: 'started',
+  childCount: 0,
+  targetType: 'REMOTE_SESSION',
+  targetId: SESSION_ID,
+});
+const SESSION_OTHERS = [JOINED, LINKED, ENDED];
+
+/** A page of events, as `auditEvents` answers it. */
+const eventsPage = (nodes: unknown[], hasNextPage = false) => ({
+  edges: nodes.map((node, index) => ({
+    cursor: `c-${index}`,
+    node: { __typename: 'AuditEvent', ...(node as object) },
+  })),
+  pageInfo: { endCursor: `c-${nodes.length - 1}`, hasNextPage },
+});
+const outcomes = (success: number, refused = 0) => [
+  { value: 'SUCCESS', count: success },
+  ...(refused ? [{ value: 'REFUSED', count: refused }] : []),
+];
+
+describe("a remote session's events", () => {
+  /** The session's start, the same in every answer: the store keeps one record per event. */
+  let start: typeof STARTED;
+  /** Opens the page of one of the chain's events. */
+  const open = (event: object) => {
+    answers.auditEventViewQuery = { data: { auditEvent: { ...event } } };
+  };
+  const openStart = (fields: Record<string, unknown> = {}) => {
+    start = { ...STARTED, ...fields };
+    open(start);
+  };
+
+  beforeEach(() => {
+    answers = {
+      auditChainAncestorQuery: ({ id }) => ({
+        data: {
+          auditEvents: { edges: [APPROVED, start].filter(event => event.eventId === id).map(node => ({ node })) },
+        },
+      }),
+      auditChainRootQuery: { data: { auditEvent: REQUEST } },
+      auditChainOnlyChildQuery: () => ({ data: { auditEvents: { edges: [{ node: start }] } } }),
+      // Under the request: approved, started, joined, ended. A ticket linked has no parent.
+      auditChainTotalQuery: () => ({
+        data: { auditEventFilters: { filteredCount: 4 }, auditEvents: { edges: [{ node: start }] } },
+      }),
+      auditChainTotalSessionsQuery: { data: { auditEventFilters: { filteredCount: 3 } } },
+      // The start is one of the session's events: the session is its target.
+      auditSessionEventsQuery: ({ outcomes: only }) => ({
+        data: {
+          auditEventFilters: { filteredCount: 4, outcomes: outcomes(4) },
+          auditEvents: eventsPage(only && !(only as string[]).includes('SUCCESS') ? [] : [start, ...SESSION_OTHERS]),
+        },
+      }),
+    };
+    openStart();
+  });
+
+  const section = (name: string) => container.querySelector(`section[aria-label="${name}"]`);
+  const links = (name: string) =>
+    [...(section(name)?.querySelectorAll('a') ?? [])].map(link => link.getAttribute('href'));
+  const tab = (label: string) =>
+    [...container.querySelectorAll('button')].find(el => el.textContent?.startsWith(label));
+
+  it("lists every other event of the session on its start's page, and ends the chain at the start", async () => {
+    await render();
+    expect(reads('auditSessionEventsQuery').map(request => request.variables)).toEqual([
+      { remoteSessionIds: [SESSION_ID], outcomes: null, first: 6 },
+    ]);
+    const session = section('Session events')?.textContent ?? '';
+    expect(session).toContain('3 events · what belongs to this session');
+    for (const label of ['All · 3', 'Success · 3', 'Failure · 0', 'Refused · 0']) expect(session).toContain(label);
+    expect(session).not.toContain('Remote session started');
+    expect(links('Session events')).toEqual(SESSION_OTHERS.map(event => routes.logs.auditEvent(event.eventId)));
+
+    const chain = section('Chain')?.textContent ?? '';
+    expect(chain).toContain('3 events · open from the event that started it');
+    expect(chain).toContain('Remote session started');
+    expect(chain).not.toContain('Remote session ended');
+    expect(chain).not.toContain('Shared desktop');
+    expect(links('Chain')).toEqual([routes.logs.auditEvent('request'), routes.logs.auditEvent('approved')]);
+    expect(reads('auditChainTotalSessionsQuery').map(request => request.variables)).toEqual([
+      { rootEventId: 'request', remoteSessionIds: [SESSION_ID] },
+    ]);
+  });
+
+  it("names the technician behind the start, and links the device's Activity tab", async () => {
+    await render();
+    expect(text()).toContain('Kai Novak via remote access');
+    expect(links('Device Activity')).toEqual([routes.devices.details('m-1', { tab: 'activity' })]);
+    expect(section('Device Activity')?.textContent).toContain('Open the Activity tab of NW-WS-0021');
+  });
+
+  it('leaves out the Activity link once the device is gone', async () => {
+    openStart({ device: null });
+    await render();
+    expect(section('Session events')).toBeTruthy();
+    expect(section('Device Activity')).toBeNull();
+  });
+
+  it("reads one outcome's rows for its tab, and says when there are none", async () => {
+    await render();
+    act(() => tab('Refused')?.click());
+    await settle();
+    expect(reads('auditSessionEventsQuery').at(-1)?.variables).toEqual({
+      remoteSessionIds: [SESSION_ID],
+      outcomes: ['REFUSED'],
+      first: 5,
+    });
+    expect(section('Session events')?.textContent).toContain('No events with this outcome.');
+    expect(section('Session events')?.textContent).toContain('3 events · what belongs to this session');
+  });
+
+  it('shows five, then twenty more, and counts what is left without the start', async () => {
+    const inside = Array.from({ length: 8 }, (_, index) =>
+      sessionChainEvent(`inside-${index}`, `Inside ${index}`, { parentEventId: null, childCount: 0 }),
+    );
+    answers.auditSessionEventsQuery = {
+      data: {
+        auditEventFilters: { filteredCount: 9, outcomes: outcomes(9) },
+        auditEvents: eventsPage([STARTED, ...inside.slice(0, 5)], true),
+      },
+    };
+    answers.auditSessionEventsRowsPaginationQuery = { data: { auditEvents: eventsPage(inside.slice(5)) } };
+    await render();
+    expect(links('Session events')).toHaveLength(5);
+    act(() => button('Show more · 3 left')?.click());
+    await settle();
+    expect(reads('auditSessionEventsRowsPaginationQuery').map(request => request.variables)).toMatchObject([
+      { remoteSessionIds: [SESSION_ID], first: 20, after: 'c-5' },
+    ]);
+    expect(links('Session events')).toHaveLength(8);
+    expect(section('Session events')?.textContent).not.toContain('Show more');
+  });
+
+  it('says so when nothing else belongs to the session, with no tabs', async () => {
+    answers.auditSessionEventsQuery = {
+      data: { auditEventFilters: { filteredCount: 1, outcomes: outcomes(1) }, auditEvents: eventsPage([STARTED]) },
+    };
+    await render();
+    expect(section('Session events')?.textContent).toContain('No other events in this session.');
+    expect(tab('All')).toBeUndefined();
+  });
+
+  it('costs only itself when its read fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    answers.auditSessionEventsQuery = new Error('Unknown field remoteSessionIds');
+    await render();
+    expect(section('Session events')?.textContent).toContain("Couldn't load the session's events.");
+    expect(section('Chain')?.textContent).toContain('Remote access approved');
+    expect(text()).toContain('Target, origin and IDs');
+  });
+
+  it("ends the chain at the start on an earlier event's page too, with no session list there", async () => {
+    open(APPROVED);
+    await render();
+    const chain = section('Chain')?.textContent ?? '';
+    expect(chain).toContain('3 events · open from the event that started it');
+    expect(chain).toContain('Remote session started');
+    expect(chain).not.toContain('Remote session ended');
+    expect(section('Session events')).toBeNull();
+    expect(section('Device Activity')).toBeNull();
+    expect(reads('auditChainOnlyChildQuery').map(request => request.variables.parentEventId)).toEqual(['approved']);
+    expect(reads('auditSessionEventsQuery')).toEqual([]);
+  });
+
+  it("draws the path down to an event under the start on that event's own page, without its siblings", async () => {
+    open(ENDED);
+    await render();
+    const chain = section('Chain')?.textContent ?? '';
+    expect(chain).toContain('4 events · open from the event that started it');
+    expect(chain).toContain('Remote session ended');
+    expect(chain).not.toContain('Shared desktop');
+    expect(section('Session events')).toBeNull();
+  });
+
+  it('has no chain when nothing caused the start: its children are the session', async () => {
+    openStart({ parentEventId: null, rootEventId: null });
+    await render();
+    expect(section('Chain')).toBeNull();
+    expect(section('Session events')?.textContent).toContain('Remote session ended');
+  });
+
+  it("counts only the path under a start nothing caused, on its event's page", async () => {
+    openStart({ parentEventId: null, rootEventId: null });
+    open({ ...ENDED, parentEventId: 'started', rootEventId: 'started' });
+    answers.auditChainRootQuery = () => ({ data: { auditEvent: start } });
+    // Under the start: joined, ended. The start is the chain's root, so neither count has it.
+    answers.auditChainTotalQuery = { data: { auditEventFilters: { filteredCount: 2 }, auditEvents: { edges: [] } } };
+    answers.auditChainTotalSessionsQuery = { data: { auditEventFilters: { filteredCount: 2 } } };
+    await render();
+    const chain = section('Chain')?.textContent ?? '';
+    expect(chain).toContain('2 events · open from the event that started it');
+    expect(chain).toContain('Remote session started');
+    expect(chain).toContain('Remote session ended');
+    expect(chain).not.toContain('Shared desktop');
+    expect(reads('auditChainTotalSessionsQuery').map(request => request.variables)).toEqual([
+      { rootEventId: 'started', remoteSessionIds: [SESSION_ID] },
+    ]);
   });
 });
 

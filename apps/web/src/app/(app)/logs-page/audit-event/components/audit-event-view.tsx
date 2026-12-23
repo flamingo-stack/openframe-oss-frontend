@@ -18,6 +18,7 @@ import { JsonPanel } from '@/app/(app)/log-details/components/json-panel';
 import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { getRelayErrorCodes } from '@/lib/handle-api-error';
 import { loadErrorProps } from '@/lib/query-state';
+import { auditStartedSession } from '../../audit/lib/audit-chain';
 import {
   AUDIT_CHAT_MESSAGE_ACTION,
   type AuditEventMissing,
@@ -30,12 +31,14 @@ import { formatAuditUtcTime } from '../../audit/lib/audit-time';
 import { AuditActorBlock } from './audit-actor-block';
 import { AuditChainSection } from './audit-chain';
 import { readAuditChainDetails } from './audit-chain-fields';
+import { AuditDeviceActivityBlock } from './audit-device-activity-block';
 import { useAuditEventBack } from './audit-event-back';
 import { AuditChangesBlock } from './audit-event-changes';
 import { AuditEventReadError, auditEventReadMissing } from './audit-event-read';
 import { readAuditEventHeader, readAuditEventRecord } from './audit-event-record';
 import { AuditMessageBlock } from './audit-message-block';
 import { AuditOutcomeAlertBlock } from './audit-outcome-alert-block';
+import { AuditSessionEventsSection } from './audit-session-events';
 import { AuditTargetBlock } from './audit-target-block';
 
 /**
@@ -51,6 +54,7 @@ const auditEventViewQuery = graphql`
       ...auditChainFields_details
       ...auditOutcomeAlertBlock_event
       ...auditActorBlock_event
+      ...auditDeviceActivityBlock_event
       ...auditTargetBlock_event
       ...auditEventChanges_event
     }
@@ -165,6 +169,7 @@ function AuditEventPage({ event }: { event: AuditEventRef | null }) {
   const backButton = useAuditEventBack();
   const header = event ? readAuditEventHeader(event) : null;
   const record = event ? readAuditEventRecord(event) : null;
+  const chainRow = event ? readAuditChainDetails(event) : null;
   const actor = header ? auditActorText(header) : null;
   const subtitle = header ? [actor, formatAuditUtcTime(header.occurredAt)].filter(Boolean).join(' · ') : '';
   const outcome = header ? auditOutcomeTag(header.outcome) : null;
@@ -195,7 +200,9 @@ function AuditEventPage({ event }: { event: AuditEventRef | null }) {
     >
       <AuditOutcomeAlertBlock eventRef={event} />
       {header && isChatMessage && <AuditMessageBlock link={auditChatLink(header)} />}
-      {event && <AuditChainSection open={readAuditChainDetails(event)} />}
+      {chainRow && <AuditChainSection open={chainRow} />}
+      {chainRow && <AuditSessionEventsSection open={chainRow} />}
+      {event && chainRow && auditStartedSession(chainRow) && <AuditDeviceActivityBlock eventRef={event} />}
       <AuditActorBlock eventRef={event} actor={actor} />
       <AuditTargetBlock eventRef={event} />
       <AuditChangesBlock eventRef={event} />
