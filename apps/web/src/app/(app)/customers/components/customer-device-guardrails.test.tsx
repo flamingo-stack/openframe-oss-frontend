@@ -1,7 +1,7 @@
 /**
  * A customer's device guardrails, on the details tab and in the edit page's block: the remote access permission behind
  * `remote-access-approval` and the lock screen message behind `windows-mdm`, each drawn, read, failed and saved
- * without the other.
+ * without the other, and each with permissions of its own once roles are on (RBAC, CU-17tkuw6b73x).
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import { act, createRef, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtures';
+import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import type { AdminGate } from '@/app/hooks/use-admin-gate';
 import { routes } from '@/lib/routes';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
@@ -37,6 +38,8 @@ const lock = vi.hoisted(() => ({
   commits: [] as Commit[],
 }));
 const admin = vi.hoisted(() => ({ gate: 'admin' as AdminGate }));
+// The real permission gates over a person whose `/me` the test sets; they count only with the `roles` flag on.
+const person = vi.hoisted((): TestPerson => ({ me: null }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: spies.push }) }));
 vi.mock('react-relay', async importOriginal => ({
@@ -54,6 +57,9 @@ vi.mock('@/app/(app)/devices/services/remote-access-policy-api-service', () => (
   remoteAccessPolicyApiService: spies.service,
 }));
 vi.mock('@/app/hooks/use-admin-gate', () => ({ useAdminGate: () => admin.gate }));
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person),
+);
 
 import {
   type CustomerDeviceGuardrailsHandle,
@@ -92,6 +98,7 @@ beforeEach(() => {
   lock.commits = [];
   lock.read = { data: {}, isLoading: true };
   admin.gate = 'admin';
+  person.me = everythingBut();
   spies.service.getTenantPolicy.mockResolvedValue({ mode: 'NOTIFY_ONLY' });
   spies.service.setOrganizationMode.mockResolvedValue({ mode: null, effectiveMode: 'NOTIFY_ONLY' });
   permissionIs(null);
@@ -140,6 +147,17 @@ describe('the details tab', () => {
     expect(spies.push).toHaveBeenCalledExactlyOnceWith(routes.customers.edit('org-1', { tab: 'device-guardrails' }));
   });
 
+  it("keeps the message's line breaks", async () => {
+    answerFeatureFlags(BOTH);
+    messageIs('Locked by Northwind IT\n+1 555 0123');
+    await open();
+
+    const value = [...container.querySelectorAll('span')].find(
+      element => element.textContent === 'Locked by Northwind IT\n+1 555 0123',
+    );
+    expect(value?.className).toContain('whitespace-pre-wrap');
+  });
+
   it('names every value that is its own, and speaks of others only when there are any', async () => {
     answerFeatureFlags(BOTH);
     messageIs('Call us');
@@ -151,7 +169,7 @@ describe('the details tab', () => {
     expect(text()).not.toContain('(default)');
   });
 
-  it('says the customer follows the defaults when nothing is its own, and leads to them', async () => {
+  it('says the customer follows the defaults when nothing is its own, and leads to where both can be set', async () => {
     answerFeatureFlags(BOTH);
     messageIs(null);
     await open();
@@ -159,6 +177,17 @@ describe('the details tab', () => {
     expect(text()).toContain('Using Default Settings');
     expect(text()).toContain(`${DEFAULT_TEXT} (default)Lock Screen Message`);
 
+    // The defaults page holds the permission alone, and changes it for every customer.
+    expect(button('Edit Default Guardrails')).toBeUndefined();
+    click('Edit Guardrails');
+    expect(spies.push).toHaveBeenCalledExactlyOnceWith(routes.customers.edit('org-1', { tab: 'device-guardrails' }));
+  });
+
+  it('without the message on the card a customer on the default permission leads to the defaults', async () => {
+    answerFeatureFlags({ 'remote-access-approval': true });
+    await open();
+
+    expect(text()).toContain('Using Default Settings');
     click('Edit Default Guardrails');
     expect(spies.push).toHaveBeenCalledExactlyOnceWith('/settings/device-guardrails?edit=true');
   });
@@ -182,8 +211,6 @@ describe('the details tab', () => {
     expect(text()).toContain('Lock Screen Message');
     expect(text()).not.toContain('Remote Access Permission');
     expect(spies.service.getOrganizationPolicy).not.toHaveBeenCalled();
-    // The defaults page holds the permission alone, so there is nothing to edit there.
-    expect(button('Edit Default Guardrails')).toBeUndefined();
     expect(button('Edit Guardrails')).toBeDefined();
   });
 
@@ -208,45 +235,69 @@ describe('the details tab', () => {
   });
 
   it.each([
+    { mode: null, label: 'Edit Default Guardrails', target: '/settings/device-guardrails?edit=true' },
     {
-      name: 'a customer on the defaults',
-      flags: BOTH,
-      message: null,
-      held: 'Edit Default Guardrails',
-      label: 'Edit Default Guardrails',
-      target: '/settings/device-guardrails?edit=true',
-    },
-    {
-      name: 'a customer with its own message',
-      flags: BOTH,
-      message: 'Call us',
-      held: 'Edit Default Guardrails',
+      mode: 'DENY_ACCESS',
       label: 'Edit Guardrails',
       target: routes.customers.edit('org-1', { tab: 'device-guardrails' }),
     },
-    {
-      name: '`windows-mdm` alone',
-      flags: { 'windows-mdm': true },
-      message: null,
-      held: 'Edit Guardrails',
-      label: 'Edit Guardrails',
-      target: routes.customers.edit('org-1', { tab: 'device-guardrails' }),
-    },
-  ])('the edit button cannot be used before the values say where it leads: $name', async row => {
-    answerFeatureFlags(row.flags);
+  ])('the edit button cannot be used before the permission says where it leads: $mode', async row => {
+    let answer: (policy: unknown) => void = () => undefined;
+    spies.service.getOrganizationPolicy.mockReturnValue(new Promise(resolve => (answer = resolve)));
+    answerFeatureFlags({ 'remote-access-approval': true });
     await open();
 
-    const edit = button(row.held);
+    const edit = button('Edit Default Guardrails');
     expect(edit?.closest('[inert]')).not.toBeNull();
     // Held as a bar: a label that may still change is not shown.
-    expect(edit?.querySelector('[aria-hidden]')?.textContent).toBe(row.held);
+    expect(edit?.querySelector('[aria-hidden]')?.textContent).toBe('Edit Default Guardrails');
 
-    messageIs(row.message);
-    await open();
+    await act(async () => answer({ mode: row.mode, effectiveMode: row.mode ?? 'NOTIFY_ONLY' }));
+    await settle();
     expect(button(row.label)).toBe(edit);
     expect(edit?.closest('[inert]')).toBeNull();
     click(row.label);
     expect(spies.push).toHaveBeenCalledExactlyOnceWith(row.target);
+  });
+
+  it('without View on Remote sessions: the message alone, and the permission is not asked for', async () => {
+    person.me = everythingBut('REMOTE_SESSIONS_VIEW');
+    answerFeatureFlags({ ...BOTH, roles: true });
+    messageIs('Call us');
+    await open();
+
+    expect(text()).toContain('Northwind Logistics has its own lock screen message.');
+    expect(text()).not.toContain('Remote Access Permission');
+    expect(spies.service.getOrganizationPolicy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { flags: BOTH, mode: null, needs: 'CUSTOMERS_MANAGE', other: 'SETTINGS_MANAGE', label: 'Edit Guardrails' },
+    {
+      flags: { 'remote-access-approval': true },
+      mode: 'DENY_ACCESS',
+      needs: 'CUSTOMERS_MANAGE',
+      other: 'SETTINGS_MANAGE',
+      label: 'Edit Guardrails',
+    },
+    {
+      flags: { 'remote-access-approval': true },
+      mode: null,
+      needs: 'SETTINGS_MANAGE',
+      other: 'CUSTOMERS_MANAGE',
+      label: 'Edit Default Guardrails',
+    },
+  ] as const)('$label needs $needs, and not $other: $flags, $mode', async ({ flags, mode, needs, other, label }) => {
+    answerFeatureFlags({ ...flags, roles: true });
+    messageIs(null);
+    permissionIs(mode);
+    person.me = everythingBut(needs);
+    await open();
+    expect(button(label)?.disabled).toBe(true);
+
+    person.me = everythingBut(other);
+    await open();
+    expect(button(label)?.disabled).toBe(false);
   });
 
   it('a message that failed to load leaves the permission on screen, and Retry asks for the message alone', async () => {
@@ -420,6 +471,28 @@ describe("the edit page's block", () => {
     expect(lock.commits).toHaveLength(0);
   });
 
+  it.each([
+    { why: 'its read failed', flags: BOTH, me: everythingBut(), fails: true },
+    { why: 'its flag is off', flags: { 'windows-mdm': true }, me: everythingBut(), fails: false },
+    {
+      why: 'the person has no View on Remote sessions',
+      flags: { ...BOTH, roles: true },
+      me: everythingBut('REMOTE_SESSIONS_VIEW'),
+      fails: false,
+    },
+  ])('a permission that was not read has no select, and Save does not write it: $why', async ({ flags, me, fails }) => {
+    person.me = me;
+    answerFeatureFlags(flags);
+    permissionIs('DENY_ACCESS');
+    if (fails) spies.service.getOrganizationPolicy.mockRejectedValue(new Error('502'));
+    await open();
+    expect(trigger()).toBeNull();
+    await type('New text');
+    expect(await save()).toBeNull();
+    expect(lock.commits.map(commit => commit.variables)).toEqual([{ organizationId: 'org-1', message: 'New text' }]);
+    expect(spies.service.setOrganizationMode).not.toHaveBeenCalled();
+  });
+
   it("keeps the user's text when the permission answers after it", async () => {
     let answer: (policy: unknown) => void = () => undefined;
     spies.service.getOrganizationPolicy.mockReturnValue(new Promise(resolve => (answer = resolve)));
@@ -436,6 +509,37 @@ describe("the edit page's block", () => {
     await open();
     expect(field()?.disabled).toBe(true);
     expect(field()?.value).toBe('Call us');
+  });
+
+  it('with roles on, takes the message from a person with Manage on Customers, admin or not', async () => {
+    answerFeatureFlags({ ...BOTH, roles: true });
+    admin.gate = 'not-admin';
+    person.me = everythingBut('SETTINGS_MANAGE');
+    await open();
+    expect(field()?.disabled).toBe(false);
+
+    admin.gate = 'admin';
+    person.me = everythingBut('CUSTOMERS_MANAGE');
+    await open();
+    expect(field()?.disabled).toBe(true);
+  });
+
+  it('without what the permission needs: its select is locked, and Save writes the message alone', async () => {
+    // Chosen while it was allowed: `/me` can answer again with less on an open page.
+    await open();
+    await choose('Deny Access');
+    await render(
+      <CustomerDeviceGuardrailsSettings
+        ref={handle}
+        organizationId="org-1"
+        requires={{ met: false, reason: 'Needs Manage on Settings' }}
+      />,
+    );
+    expect(trigger()?.disabled).toBe(true);
+    await type('New text');
+    expect(await save()).toBeNull();
+    expect(lock.commits.map(commit => commit.variables)).toEqual([{ organizationId: 'org-1', message: 'New text' }]);
+    expect(spies.service.setOrganizationMode).not.toHaveBeenCalled();
   });
 
   it('draws each field with its own flag', async () => {

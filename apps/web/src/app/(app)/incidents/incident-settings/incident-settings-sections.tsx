@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type ActionRequirement,
   Select,
   SelectContent,
   SelectItem,
@@ -9,6 +10,7 @@ import {
   Switch,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { type ReactNode, useId, useState } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { InsightSeverity } from '@/generated/schema-enums';
 import { IncidentSeverityTag } from '../components/incident-tags';
 import { INCIDENT_SEVERITY_LABELS } from '../utils/incident-labels';
@@ -55,6 +57,8 @@ interface SectionProps {
   settings?: IncidentSettingsValues;
   /** The values are inherited, the user may not change settings, or a save is on its way. */
   readOnly: boolean;
+  /** Manage on Incidents (RBAC): unmet, each control carries the reason. */
+  requires: ActionRequirement;
   actions: Actions;
 }
 
@@ -65,7 +69,7 @@ const LOADING_LASTS: AcknowledgementLasts[] = Object.values(InsightSeverity).map
 }));
 
 /** Every severity with how long an acknowledgement of it lasts; a change saves the whole section at once. */
-export function ResponseTimesRows({ settings, readOnly, actions }: SectionProps) {
+export function ResponseTimesRows({ settings, readOnly, requires, actions }: SectionProps) {
   const [draft, setDraft] = useState<AcknowledgementLasts[] | null>(null);
   const lasts = draft ?? settings?.responseTimes.lasts ?? LOADING_LASTS;
 
@@ -87,26 +91,28 @@ export function ResponseTimesRows({ settings, readOnly, actions }: SectionProps)
           className="flex items-center justify-between gap-[var(--spacing-system-m)] border-b border-ods-border py-[var(--spacing-system-s)] last:border-b-0"
         >
           <IncidentSeverityTag severity={severity} />
-          <div className="w-[180px] shrink-0">
-            <Select
-              value={ackLastsValue(minutes)}
-              onValueChange={value => change(severity, parseAckLastsValue(value))}
-              disabled={readOnly}
-            >
-              <SelectTrigger
-                aria-label={`How long an acknowledgement of a ${INCIDENT_SEVERITY_LABELS[severity].toLowerCase()} incident lasts`}
+          <RequirementTooltip requires={requires} className="w-[180px] shrink-0">
+            <div className="w-[180px] shrink-0">
+              <Select
+                value={ackLastsValue(minutes)}
+                onValueChange={value => change(severity, parseAckLastsValue(value))}
+                disabled={readOnly || isUnmet(requires)}
               >
-                <SelectValue>{formatAckLasts(minutes)}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {ackLastsOptions(minutes).map(option => (
-                  <SelectItem key={ackLastsValue(option)} value={ackLastsValue(option)}>
-                    {formatAckLasts(option)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                <SelectTrigger
+                  aria-label={`How long an acknowledgement of a ${INCIDENT_SEVERITY_LABELS[severity].toLowerCase()} incident lasts`}
+                >
+                  <SelectValue>{formatAckLasts(minutes)}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {ackLastsOptions(minutes).map(option => (
+                    <SelectItem key={ackLastsValue(option)} value={ackLastsValue(option)}>
+                      {formatAckLasts(option)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </RequirementTooltip>
         </div>
       ))}
     </div>
@@ -114,7 +120,7 @@ export function ResponseTimesRows({ settings, readOnly, actions }: SectionProps)
 }
 
 /** Whether a new incident opens a ticket by itself, and from which severity. */
-export function TicketsControls({ settings, readOnly, actions }: SectionProps) {
+export function TicketsControls({ settings, readOnly, requires, actions }: SectionProps) {
   const switchId = useId();
   // `undefined`: nothing on its way; `null`: turning Create a ticket off.
   const [draft, setDraft] = useState<InsightSeverity | null | undefined>(undefined);
@@ -129,17 +135,19 @@ export function TicketsControls({ settings, readOnly, actions }: SectionProps) {
   return (
     <div className="flex flex-col gap-[var(--spacing-system-m)]">
       <div className="flex items-start gap-[var(--spacing-system-s)]">
-        <Switch
-          id={switchId}
-          checked={on}
-          disabled={readOnly}
-          onCheckedChange={checked =>
-            save(
-              checked ? DEFAULT_TICKET_FROM : null,
-              checked ? 'Create a ticket turned on' : 'Create a ticket turned off',
-            )
-          }
-        />
+        <RequirementTooltip requires={requires}>
+          <Switch
+            id={switchId}
+            checked={on}
+            disabled={readOnly || isUnmet(requires)}
+            onCheckedChange={checked =>
+              save(
+                checked ? DEFAULT_TICKET_FROM : null,
+                checked ? 'Create a ticket turned on' : 'Create a ticket turned off',
+              )
+            }
+          />
+        </RequirementTooltip>
         <label htmlFor={switchId} className="flex min-w-0 flex-col gap-[var(--spacing-system-xxs)]">
           <span className="text-ods-text-primary text-h4">Create a ticket</span>
           <span className="text-ods-text-secondary text-h6">
@@ -149,26 +157,28 @@ export function TicketsControls({ settings, readOnly, actions }: SectionProps) {
           </span>
         </label>
       </div>
-      <div className="content-md:w-[320px]">
-        <Select
-          value={minSeverity ?? DEFAULT_TICKET_FROM}
-          onValueChange={value =>
-            save(value as InsightSeverity, `Tickets for ${ticketFromLine(value as InsightSeverity)}`)
-          }
-          disabled={readOnly || !on}
-        >
-          <SelectTrigger label="From severity" labelVariant="large">
-            <SelectValue>{INCIDENT_SEVERITY_LABELS[minSeverity ?? DEFAULT_TICKET_FROM]}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {TICKET_FROM_SEVERITIES.map(severity => (
-              <SelectItem key={severity} value={severity} description={ticketFromLine(severity)}>
-                {INCIDENT_SEVERITY_LABELS[severity]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <RequirementTooltip requires={requires} className="content-md:w-[320px]">
+        <div className="w-full content-md:w-[320px]">
+          <Select
+            value={minSeverity ?? DEFAULT_TICKET_FROM}
+            onValueChange={value =>
+              save(value as InsightSeverity, `Tickets for ${ticketFromLine(value as InsightSeverity)}`)
+            }
+            disabled={readOnly || !on || isUnmet(requires)}
+          >
+            <SelectTrigger label="From severity" labelVariant="large">
+              <SelectValue>{INCIDENT_SEVERITY_LABELS[minSeverity ?? DEFAULT_TICKET_FROM]}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {TICKET_FROM_SEVERITIES.map(severity => (
+                <SelectItem key={severity} value={severity} description={ticketFromLine(severity)}>
+                  {INCIDENT_SEVERITY_LABELS[severity]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </RequirementTooltip>
     </div>
   );
 }

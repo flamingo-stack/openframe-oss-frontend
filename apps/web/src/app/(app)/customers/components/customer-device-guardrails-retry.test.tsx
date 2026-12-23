@@ -39,7 +39,9 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   useToast: () => ({ toast: spies.toast, dismiss: vi.fn() }),
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ safeBackOrReplace: spies.safeBack }));
-vi.mock('@/app/hooks/use-admin-gate', () => ({ useAdminGate: () => 'admin' }));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/lib/api-client', async importOriginal => ({
   ...(await importOriginal<object>()),
   apiClient: {

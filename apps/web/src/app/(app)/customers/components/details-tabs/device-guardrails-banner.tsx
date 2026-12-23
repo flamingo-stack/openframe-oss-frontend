@@ -3,6 +3,8 @@
 import { InfoCircleIcon, PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, InertWhileLoading, TextHold } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { aiSettingsHref } from '@/lib/ai-settings-href';
 import { routes } from '@/lib/routes';
 
@@ -18,7 +20,7 @@ export function GuardrailsBanner({
   customerName,
   loading,
   own,
-  showsPermission,
+  showsMessage,
   total,
 }: {
   organizationId: string;
@@ -26,7 +28,8 @@ export function GuardrailsBanner({
   loading: boolean;
   /** The names of the guardrails the customer has its own value for. */
   own: readonly string[];
-  showsPermission: boolean;
+  /** The lock screen message is on the card. */
+  showsMessage: boolean;
   /** How many guardrails the card shows. */
   total: number;
 }) {
@@ -35,8 +38,13 @@ export function GuardrailsBanner({
   const customText = `${customerName} has its own ${own.join(' and ')}.${
     own.length < total ? ' Other device guardrails follow the defaults.' : ''
   }`;
-  // The defaults page holds the permission alone: OpenFrame's lock screen text is fixed.
-  const editsDefaults = !isCustom && showsPermission;
+  // The defaults page holds the permission alone (OpenFrame's lock screen text is fixed), so with the message on the
+  // card the button leads to the customer, where both are set.
+  const editsDefaults = !isCustom && !showsMessage;
+  // RBAC: the defaults live in Settings, the customer's own values on its edit page; drawn disabled with the reason.
+  const manageSettings = usePermissionRequirement('SETTINGS_MANAGE');
+  const manageCustomers = usePermissionRequirement('CUSTOMERS_MANAGE');
+  const requires = editsDefaults ? manageSettings : manageCustomers;
   const buttonLabel = editsDefaults ? 'Edit Default Guardrails' : 'Edit Guardrails';
 
   return (
@@ -54,20 +62,23 @@ export function GuardrailsBanner({
       </div>
       {/* What it says and where it leads follow from the values, so it is held with them. */}
       <InertWhileLoading loading={loading} className="contents">
-        <Button
-          variant="outline"
-          onClick={() =>
-            router.push(
-              editsDefaults
-                ? aiSettingsHref({ tab: 'device-guardrails', edit: true })
-                : routes.customers.edit(organizationId, { tab: 'device-guardrails' }),
-            )
-          }
-          leftIcon={editsDefaults ? <PenEditIcon className="size-5 text-ods-text-secondary" /> : undefined}
-          className="w-full shrink-0 content-sm:w-auto"
-        >
-          {loading ? <TextHold>{buttonLabel}</TextHold> : buttonLabel}
-        </Button>
+        <RequirementTooltip requires={requires} className="w-full shrink-0 content-sm:w-auto">
+          <Button
+            variant="outline"
+            onClick={() =>
+              router.push(
+                editsDefaults
+                  ? aiSettingsHref({ tab: 'device-guardrails', edit: true })
+                  : routes.customers.edit(organizationId, { tab: 'device-guardrails' }),
+              )
+            }
+            disabled={isUnmet(requires)}
+            leftIcon={editsDefaults ? <PenEditIcon className="size-5 text-ods-text-secondary" /> : undefined}
+            className="w-full shrink-0 content-sm:w-auto"
+          >
+            {loading ? <TextHold>{buttonLabel}</TextHold> : buttonLabel}
+          </Button>
+        </RequirementTooltip>
       </InertWhileLoading>
     </div>
   );

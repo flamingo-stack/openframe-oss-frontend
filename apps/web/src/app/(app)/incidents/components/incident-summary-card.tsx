@@ -7,16 +7,15 @@ import Link from 'next/link';
 import { CustomerInfoCell, TitleLines } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { InsightStatus } from '@/generated/schema-enums';
-import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
 import { routes } from '@/lib/routes';
 import { useIncident } from '../hooks/use-incident';
-import { formatInterval } from '../utils/format-interval';
 import { INCIDENT_TYPE_LABELS, labelOf } from '../utils/incident-labels';
 import type { Incident } from '../utils/incident-transform';
 import { IncidentAssignee } from './incident-assignee';
 import { IncidentAttackTechniqueRow } from './incident-attack-technique-row';
 import { IncidentCheckRow } from './incident-check-row';
+import { IntervalCell } from './incident-interval-cell';
 import { IncidentProfileRow } from './incident-profile-row';
 import { SummaryCell } from './incident-summary-cell';
 import { SummaryRow } from './incident-summary-row';
@@ -60,7 +59,7 @@ interface IncidentSummaryViewProps {
 /**
  * The summary card of the incident page: the finding's title and what the
  * detecting query looks for, then two strips — device / customer / detected /
- * assignee, and severity / category / interval / status (+ until, while snoozed).
+ * assignee, and severity / category / interval (or source) / status (+ until, while snoozed).
  *
  * In a loading scope (or without the incident) it draws itself: the same cells
  * and labels, the values bars (`InfoCell`), the tags tag-shaped bars, the
@@ -147,11 +146,7 @@ function IncidentSummaryView({ incident, onAssignmentChanged }: IncidentSummaryV
           />
         </SummaryCell>
         <SummaryCell>
-          <InfoCell
-            loading={loading}
-            value={!incident || incident.interval === null ? EMPTY_VALUE : formatInterval(incident.interval)}
-            label="Interval"
-          />
+          <IntervalCell incident={loading ? undefined : incident} />
         </SummaryCell>
         <SummaryCell>
           <InfoCell loading={loading} value={<IncidentStatusTag status={incident?.status} />} label="Status" />

@@ -20,7 +20,7 @@ import {
 import {
   type ActionsMenuGroup,
   type ActionsMenuItem,
-  Button,
+  type AssigneeDropdownProps,
   InfoSection,
   type InfoSectionRow,
   LoadingWhen,
@@ -30,6 +30,7 @@ import {
   resolveStatusTagProps,
   type TabItem,
   TabNavigation,
+  unmetRequirement,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useContentLgUp, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
@@ -41,6 +42,7 @@ import { useClientView } from '@/app/(app)/settings/ai-settings/hooks/use-client
 import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config';
 import { getProviderModelLabel, useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
 import { NotesSection, useTitleSkeletonLines } from '@/app/components/shared';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { AssignedItemsView, useAssignedItems } from '@/components/assignments';
@@ -56,6 +58,8 @@ import { useAuthStore } from '@/stores';
 import { useClientIdentityGate } from '../../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { useDeviceActionsMenu } from '../../devices/hooks/use-device-actions-menu';
 import { useDeviceDetails } from '../../devices/hooks/use-device-details';
+import { useLiveDeviceMdmSource } from '../../devices/mdm/hooks/use-device-mdm-menu';
+import { mdmCommandsBlockedReason } from '../../devices/mdm/utils/mdm-presentation';
 import { WATCH_LIVE_ITEM_ID } from '../../devices/utils/device-menu-items';
 import { useSentChatFiles } from '../../mingo/attachments/use-sent-chat-files';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
@@ -83,7 +87,9 @@ import { getTicketDeviceName } from '../utils/ticket-device-name';
 import { formatTicketRef } from '../utils/ticket-ref';
 import { TICKET_STATUS_KIND } from '../utils/ticket-statistics';
 import { ReopenTicketModal, type ReopenTicketTarget } from './reopen-ticket-modal';
+import { StartDirectChatOffer } from './start-direct-chat-offer';
 import { TakeOverTicketModal, type TakeOverTicketTarget } from './take-over-ticket-modal';
+import { ticketAssigneeValue } from './ticket-assignee-value';
 import { TicketAttachmentsSection } from './ticket-attachments-section';
 import { TicketComposer } from './ticket-composer';
 import { TicketDescription } from './ticket-description';
@@ -149,6 +155,11 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // Which of the two always-mounted layout columns is showing. Same 1280px the core preset
   // gives the `lg:` classes below; `undefined` until the client viewport is known.
   const isLgUp = useContentLgUp();
+  // RBAC: every change on the page needs Manage on Tickets (Track Time, Manage on Time entries); without it the page
+  // stays readable and each change is drawn disabled with the reason.
+  const manageTickets = usePermissionRequirement('TICKETS_MANAGE');
+  const ticketsLocked = unmetRequirement(manageTickets);
+  const manageTimeEntries = usePermissionRequirement('TIME_ENTRIES_MANAGE');
   const assignedItems = useAssignedItems({ itemId: ticketId, itemType: 'TICKET' });
   const { modelsByProvider } = useSupportedModels();
   const isClientOwner = useCallback((owner: ClientDialogOwner | DialogOwner): owner is ClientDialogOwner => {
@@ -192,7 +203,11 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // resolves to nothing (see above) — the name the ticket itself carries. An ADMIN-owned
   // ticket has no owner.machine, so without the registry it would only ever show hostname.
   const ticketDeviceName = getDeviceName(deviceDetails) || (dialog ? getTicketDeviceName(dialog) : '');
-  const { items: deviceMenuItems } = useDeviceActionsMenu(deviceDetails, { deviceId: machineId });
+  const deviceMdm = useLiveDeviceMdmSource(deviceDetails);
+  const { items: deviceMenuItems } = useDeviceActionsMenu(deviceDetails, {
+    deviceId: machineId,
+    commandsBlockedReason: mdmCommandsBlockedReason(deviceMdm?.status),
+  });
 
   const currentUser = useAuthStore(state => state.user);
 
@@ -331,6 +346,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     modelsByProvider,
     onTicketChanged: refetchDialog,
     email: emailSide.chat,
+    readOnly: !!ticketsLocked,
   });
   const clientMessages = clientChat.messages;
   const isClientChatTyping = clientChat.streamingPhase !== 'idle';
@@ -583,6 +599,23 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     (dialog && isClientOwner(dialog.owner) ? dialog.owner.machine?.organizationId : undefined) ||
     undefined;
 
+  const assigneeProps: AssigneeDropdownProps = {
+    currentAssignee:
+      dialog?.assignedName && dialog?.assignedTo
+        ? {
+            id: dialog?.assignedTo,
+            name: dialog?.assignedName,
+            avatarSrc: getFullImageUrl(dialog?.assigneeImageUrl, dialog?.assigneeImageHash),
+            deleted: isUserDeleted(dialog?.assignedTo),
+          }
+        : undefined,
+    options: assigneeOptions.options.map(o => ({ ...o, imageUrl: getFullImageUrl(o.imageUrl) })),
+    isLoading: assigneeOptions.isLoading,
+    onSearchChange: assigneeOptions.onSearchChange,
+    isPending: assignTicketMutation.isPending,
+    onAssign: handleAssign,
+  };
+
   const infoRows: InfoSectionRow[] = [
     // First row per Figma tickets 8001-100805: the bare sequential number, no
     // `#`, no trailing icon - the reference technicians and clients quote.
@@ -614,23 +647,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     {
       id: 'assigned',
       label: 'Assigned',
-      value: {
-        type: 'assignee',
-        currentAssignee:
-          dialog?.assignedName && dialog?.assignedTo
-            ? {
-                id: dialog?.assignedTo,
-                name: dialog?.assignedName,
-                avatarSrc: getFullImageUrl(dialog?.assigneeImageUrl, dialog?.assigneeImageHash),
-                deleted: isUserDeleted(dialog?.assignedTo),
-              }
-            : undefined,
-        options: assigneeOptions.options.map(o => ({ ...o, imageUrl: getFullImageUrl(o.imageUrl) })),
-        isLoading: assigneeOptions.isLoading,
-        onSearchChange: assigneeOptions.onSearchChange,
-        isPending: assignTicketMutation.isPending,
-        onAssign: handleAssign,
-      },
+      value: ticketAssigneeValue(assigneeProps, manageTickets),
     },
     {
       id: 'created',
@@ -649,8 +666,8 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
         options: dialog?.availableTransitions,
         onSelect: handleTransition,
         isPending: transitionTicket.isPending,
-        disabled: isStatusLocked,
-        disabledReason: isStatusLocked ? STATUS_LOCKED_BY_APPROVAL_REASON : undefined,
+        disabled: isStatusLocked || !!ticketsLocked,
+        disabledReason: ticketsLocked?.reason ?? (isStatusLocked ? STATUS_LOCKED_BY_APPROVAL_REASON : undefined),
       },
     },
   ];
@@ -676,6 +693,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       // Drawn while the ticket loads (its place in the header), usable once it is here.
       disabled: loading,
       iconOnlyOnDesktop: true,
+      requires: manageTickets,
     });
   }
   if (canTrackTime) {
@@ -688,6 +706,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       onClick: handleStartTimeTracking,
       disabled: isTimerActive || isStartingTimer,
       iconOnlyOnDesktop: true,
+      requires: manageTimeEntries,
     });
   }
   const sidebarMenuItems: ActionsMenuItem[] = menuActions
@@ -700,6 +719,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       icon: <BoxArchiveIcon className="text-ods-text-secondary" />,
       onClick: handleArchive,
       disabled: transitionTicket.isPending,
+      requires: manageTickets,
     });
   }
   if (isArchived) {
@@ -709,6 +729,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       icon: <BoxArchiveIcon className="text-ods-text-secondary" />,
       onClick: handleUnarchive,
       disabled: transitionTicket.isPending,
+      requires: manageTickets,
     });
   }
   if (sidebarMenuItems.length > 0) {
@@ -752,26 +773,12 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
         />
       </div>
 
-      {/* The direct-chat offer an open AI-assisted ticket shows in the composer's place. Left out while the ticket
-        loads (the loading form draws the typical ticket's composer below), so it carries `data-loading-optional`. */}
       {!loading && !isClosed && !isDirectMode && (
-        <div
-          data-loading-optional
-          className="mt-[var(--spacing-system-xsf)] flex items-start gap-[var(--spacing-system-m)]"
-        >
-          <p className="min-w-0 flex-1 text-ods-text-secondary text-h6">
-            The AI assistant will be stopped and you will be able to communicate with the user directly.
-          </p>
-          <Button
-            variant="outline"
-            onClick={handleStartDirectChat}
-            disabled={isStartingDirectChat}
-            leftIcon={<ChatsIcon size={24} className="text-ods-text-secondary" />}
-            className="shrink-0"
-          >
-            {isStartingDirectChat ? 'Starting...' : 'Start Direct Chat'}
-          </Button>
-        </div>
+        <StartDirectChatOffer
+          onStart={handleStartDirectChat}
+          starting={isStartingDirectChat}
+          requires={manageTickets}
+        />
       )}
       <TicketComposer
         // One per ticket: a draft, and a refused reply that answers after the page moved on, stay with their ticket.
@@ -782,6 +789,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
         emailSide={emailSide}
         onSend={text => sendRestoringRefusedDraft(clientChat.sendMessage, text)}
         sending={clientChat.isLoading || isClientChatTyping || isClientCompacting}
+        requires={manageTickets}
       />
       {/* The model row's place is kept while the ticket loads (an open ticket shows it); the row draws its own
           skeleton in the loading scope. */}
@@ -844,15 +852,20 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const sidebarContent = (
     <>
       <InfoSection title="Ticket Details" rows={infoRows} />
-      <TicketRequesterSection ticketId={dialog?.id ?? ticketId} gate={requesterGate} />
-      <TicketAttachmentsSection ticketId={dialog?.id ?? ticketId} attachments={dialog?.attachments ?? []} />
-      <TicketTagsSection ticketId={dialog?.id ?? ticketId} tags={dialog?.tags ?? []} />
+      <TicketRequesterSection ticketId={dialog?.id ?? ticketId} gate={requesterGate} requires={manageTickets} />
+      <TicketAttachmentsSection
+        ticketId={dialog?.id ?? ticketId}
+        attachments={dialog?.attachments ?? []}
+        requires={manageTickets}
+      />
+      <TicketTagsSection ticketId={dialog?.id ?? ticketId} tags={dialog?.tags ?? []} requires={manageTickets} />
       <NotesSection
         notes={uiNotes}
         isAddingNote={addNoteMutation.isPending}
         onAddNote={text => addNoteMutation.mutate({ content: text })}
         onEditNote={(id, text) => updateNoteMutation.mutate({ id, content: text })}
         onDeleteNote={id => deleteNoteMutation.mutate(id)}
+        requires={manageTickets}
       />
     </>
   );

@@ -14,6 +14,10 @@ import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 const env = vi.hoisted(() => ({ appMode: 'saas-tenant' }));
 
+// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { appMode: () => env.appMode } }));
 
 // Vitest runs no Relay Babel transform, so the tag resolves to its compiled artifact, as the transform makes it.

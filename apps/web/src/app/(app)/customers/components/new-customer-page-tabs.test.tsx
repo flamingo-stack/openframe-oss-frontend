@@ -16,6 +16,9 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/customers/edit',
   useSearchParams: () => new URLSearchParams('id=org-1&tab=device-guardrails'),
 }));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('../hooks/use-customer-form', () => ({
   useCustomerForm: () => ({ form: {}, isEditMode: true, customerLoaded: true, refs: {} }),
 }));

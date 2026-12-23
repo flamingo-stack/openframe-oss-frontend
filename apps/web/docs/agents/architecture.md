@@ -52,7 +52,7 @@ Routes live under the `(app)` / `(auth)` route groups. **Detail pages use query 
 - **Worktime** (`/worktime`) — Time entries
 - **Cloud Tenant Management** (`/cloud-tenant-management/*`) — Microsoft 365 / Google Workspace directory connections (sidebar item "Integrations" on OSS, "Cloud Tenants" on SaaS; flag `tenant-management`)
 - **Notifications** (`/notifications`) — Relay reference implementation
-- **Settings** (`/settings/*`) — ai-settings, api-keys, architecture (OSS-only), billing-usage (flag `billings`), download-apps, email-to-ticket (flag `email-to-ticket`), employees, sso, troubleshooting
+- **Settings** (`/settings/*`) — ai-settings, api-keys, architecture (OSS-only), billing-usage (flag `billings`), download-apps, email-to-ticket (flag `email-to-ticket`), employees, sso, troubleshooting, webhooks (flag `webhooks-settings`)
 - **Checkout** (`/checkout/success|cancel`) — Stripe checkout result pages
 - **Setup** (`/setup`) — Full-screen setup wizard (flag `onboarding-v2`)
 - **Public pages outside `(app)`** — `/install`, `/account-deletion`, `/account-deleted`

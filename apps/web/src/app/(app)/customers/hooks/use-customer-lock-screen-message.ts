@@ -74,7 +74,7 @@ export function useCustomerLockScreenMessage(organizationId: string): {
 }
 
 /**
- * Saves the customer's message; `null` returns it to the default. Admins and owners only. The caller owns the toast.
+ * Saves the customer's message; `null` returns it to the default. Needs Customers Manage. The caller owns the toast.
  * The answer has no `id`, so it is filed under the customer's read by hand: the edit page can stay open after a save,
  * and compares the next one with it.
  */

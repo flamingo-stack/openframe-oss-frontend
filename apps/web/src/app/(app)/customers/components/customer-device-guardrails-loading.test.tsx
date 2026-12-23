@@ -29,7 +29,9 @@ vi.mock('react-relay', async importOriginal => ({
 vi.mock('@/app/hooks/use-non-suspending-query', () => ({
   useNonSuspendingQuery: () => ({ data: {}, isLoading: false, refetch: vi.fn() }),
 }));
-vi.mock('@/app/hooks/use-admin-gate', () => ({ useAdminGate: () => 'admin' }));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/app/(app)/devices/services/remote-access-policy-api-service', () => ({
   remoteAccessPolicyApiService: service,
 }));

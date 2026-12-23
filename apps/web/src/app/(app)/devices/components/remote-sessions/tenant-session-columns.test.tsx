@@ -1,7 +1,8 @@
 /**
  * The tenant-wide Remote Sessions page: the URL state becomes the server's
  * filter and sort, single-value funnels keep the newest pick, a session row
- * carries its device and customer, and the DEVICE / CUSTOMER cells name them.
+ * carries its device and customer, and the DEVICE / CUSTOMER cells name them. Delete takes the caller's requirement
+ * (Manage on Remote sessions, RBAC).
  */
 import type { ReactNode } from 'react';
 import { act } from 'react';
@@ -203,5 +204,28 @@ describe('tenantSessionColumns', () => {
   it('reads the empty value for a session whose device is gone', () => {
     const row = toTenantSessionRow({ ...NODE, device: null } as unknown as Parameters<typeof toTenantSessionRow>[0]);
     expect(renderCell(TENANT_SESSION_COLUMNS.device.id, row)).toBe(EMPTY_VALUE);
+  });
+
+  it.each([
+    ['met', true, false],
+    ['unmet', false, true],
+  ])('draws Delete session disabled only with its requirement unmet (%s)', (_label, met, disabled) => {
+    const withRequirement = tenantSessionColumns({
+      dateFilter: { sortDirection: 'desc', range: undefined, onApply: vi.fn() },
+      deviceOptions: [],
+      customerOptions: [],
+      optionsPending: false,
+      now: Date.parse('2026-10-09T10:00:00Z'),
+      liveRows: null,
+      onOpen: vi.fn(),
+      onDelete: vi.fn(),
+      deleteRequires: { met, reason: 'Needs Manage on Remote sessions' },
+    });
+    const actions = withRequirement.find(candidate => candidate.id === TENANT_SESSION_COLUMNS.actions.id);
+    const cell = actions?.cell as (context: { row: { original: TenantSessionRow } }) => ReactNode;
+    const row = toTenantSessionRow(NODE as unknown as Parameters<typeof toTenantSessionRow>[0]);
+    act(() => root.render(<>{cell({ row: { original: row } })}</>));
+    const button = container.querySelector<HTMLButtonElement>('[aria-label="Delete session"]');
+    expect(button?.disabled).toBe(disabled);
   });
 });

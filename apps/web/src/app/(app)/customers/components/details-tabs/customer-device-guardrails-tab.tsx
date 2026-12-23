@@ -1,10 +1,10 @@
 'use client';
 
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useOrganizationRemoteAccessPolicy } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { REMOTE_ACCESS_MODE_META } from '@/app/(app)/devices/types/remote-access';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { usePermissionGuardrailGate } from '../../hooks/use-customer-device-guardrails-gate';
 import { useCustomerLockScreenMessage } from '../../hooks/use-customer-lock-screen-message';
 import { DEVICE_GUARDRAIL_LABEL, DEVICE_GUARDRAIL_NAME } from '../../types/customer-device-guardrails.types';
 import { DeviceGuardrailsLoadError } from '../device-guardrails-load-error';
@@ -18,14 +18,14 @@ interface CustomerDeviceGuardrailsTabProps {
 
 /**
  * "Customer Device Guardrails" tab on the customer details page (Figma 6192:308749): what applies to the customer's
- * devices, each value its own or the default, and a banner that says which. The remote access permission shows while
- * `remote-access-approval` is on, the lock screen message while `windows-mdm` is, and neither waits for the other or
+ * devices, each value its own or the default, and a banner that says which. The remote access permission shows behind
+ * `usePermissionGuardrailGate`, the lock screen message while `windows-mdm` is on, and neither waits for the other or
  * fails with it. Read-only: the edit page's Device Guardrails tab changes them.
  */
 export function CustomerDeviceGuardrailsTab({ organizationId, customerName }: CustomerDeviceGuardrailsTabProps) {
   const inScope = useLoadingScope();
-  // Nothing is asked before the flag says on; the page's own read (the customer) runs beside these.
-  const permissionGate = useRemoteAccessApprovalGate();
+  // Nothing is asked before the gate says on; the page's own read (the customer) runs beside these.
+  const permissionGate = usePermissionGuardrailGate();
   const policy = useOrganizationRemoteAccessPolicy(organizationId, { enabled: permissionGate === 'on' });
   const { lockScreen, ...messageRead } = useCustomerLockScreenMessage(organizationId);
 
@@ -52,7 +52,7 @@ export function CustomerDeviceGuardrailsTab({ organizationId, customerName }: Cu
             ...(permission?.mode ? [DEVICE_GUARDRAIL_NAME.permission] : []),
             ...(message?.message ? [DEVICE_GUARDRAIL_NAME.lockScreenMessage] : []),
           ]}
-          showsPermission={showsPermission}
+          showsMessage={messageRead.isOn}
           total={Number(showsPermission) + Number(messageRead.isOn)}
         />
       )}
@@ -92,10 +92,10 @@ function GuardrailRow({ label, value, isDefault }: { label: string; value: strin
     <div className="flex min-h-16 items-center p-[var(--spacing-system-xsf)]">
       <InfoCell
         label={label}
-        // The cell keeps a value on one line; the lock screen message is read whole.
+        // The cell keeps a value on one line; the lock screen message is read whole, with its line breaks.
         value={
           value && (
-            <span className="block whitespace-normal break-words">{isDefault ? `${value} (default)` : value}</span>
+            <span className="block whitespace-pre-wrap break-words">{isDefault ? `${value} (default)` : value}</span>
           )
         }
         loading={!value}

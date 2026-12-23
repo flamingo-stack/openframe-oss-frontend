@@ -2,6 +2,7 @@
 'use no memo';
 
 import {
+  type ActionRequirement,
   LoadingWhen,
   Select,
   SelectContent,
@@ -14,14 +15,15 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { forwardRef, useId, useImperativeHandle } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import {
   useOrganizationRemoteAccessPolicy,
   useSetOrganizationRemoteAccessMode,
   useTenantRemoteAccessPolicy,
 } from '@/app/(app)/devices/hooks/use-remote-access-policy';
-import { useAdminGate } from '@/app/hooks/use-admin-gate';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionOrAdminGate } from '@/app/hooks/use-permission-gate';
 import { getErrorMessage } from '@/lib/handle-api-error';
+import { usePermissionGuardrailGate } from '../hooks/use-customer-device-guardrails-gate';
 import { setCustomerLockScreenMessage, useCustomerLockScreenMessage } from '../hooks/use-customer-lock-screen-message';
 import {
   CUSTOMER_PERMISSION_CHOICES,
@@ -45,31 +47,37 @@ export interface CustomerDeviceGuardrailsHandle {
 
 interface CustomerDeviceGuardrailsSettingsProps {
   organizationId: string;
+  /**
+   * What changing the permission needs: Settings Manage, which the backend checks (`usePermissionRequirement`, RBAC).
+   * Unmet, its select is drawn disabled with the reason, and `commit()` leaves it as it is. The message is the
+   * customer's: Customers Manage, which the page itself needs.
+   */
+  requires?: ActionRequirement;
 }
 
 /**
  * "Customer Device Guardrails" block on the customer edit page (Figma 6193:446): the customer's own remote access
- * permission, or the tenant's default, and the message its locked Windows PCs show. Each field shows while its flag is
- * on (`remote-access-approval`, `windows-mdm`) and loads, fails and saves apart from the other. No Save button of its
+ * permission, or the tenant's default, and the message its locked Windows PCs show. Each field has a gate of its own
+ * (`usePermissionGuardrailGate`, `windows-mdm`) and loads, fails and saves apart from the other. No Save button of its
  * own: the page's "Save Customer" drives it through the ref.
  */
 export const CustomerDeviceGuardrailsSettings = forwardRef<
   CustomerDeviceGuardrailsHandle,
   CustomerDeviceGuardrailsSettingsProps
->(function CustomerDeviceGuardrailsSettingsInner({ organizationId }, ref) {
+>(function CustomerDeviceGuardrailsSettingsInner({ organizationId, requires }, ref) {
   const inScope = useLoadingScope();
   const messageHelpId = useId();
   const messageErrorId = useId();
 
-  // Nothing is asked before the flag says on; the page's own read runs beside these.
-  const permissionGate = useRemoteAccessApprovalGate();
+  // Nothing is asked before the gate says on; the page's own read runs beside these.
+  const permissionGate = usePermissionGuardrailGate();
   const tenant = useTenantRemoteAccessPolicy({ enabled: permissionGate === 'on' });
   const organization = useOrganizationRemoteAccessPolicy(organizationId, { enabled: permissionGate === 'on' });
   const { mutateAsync: setOrganizationMode } = useSetOrganizationRemoteAccessMode();
 
   const { lockScreen, ...messageRead } = useCustomerLockScreenMessage(organizationId);
-  // The backend takes the message from admins and owners only.
-  const canEditMessage = useAdminGate() === 'admin';
+  const canEditPermission = !isUnmet(requires);
+  const canEditMessage = usePermissionOrAdminGate('CUSTOMERS_MANAGE') === 'allowed';
 
   // Until the flags answer the block draws the permission alone: its flag is on in every SaaS environment,
   // `windows-mdm` is not.
@@ -98,7 +106,7 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
       const values = form.getValues();
       const saves: { label: string; done: Promise<unknown> }[] = [];
 
-      if (savedPermission !== undefined && values.permission !== savedPermission) {
+      if (savedPermission !== undefined && canEditPermission && values.permission !== savedPermission) {
         const mode = values.permission === TENANT_DEFAULT ? null : values.permission;
         saves.push({ label: DEVICE_GUARDRAIL_LABEL.permission, done: setOrganizationMode({ organizationId, mode }) });
       }
@@ -126,24 +134,28 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
             name="permission"
             control={form.control}
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger
-                  label={DEVICE_GUARDRAIL_LABEL.permission}
-                  labelVariant="large"
-                  aria-label={DEVICE_GUARDRAIL_LABEL.permission}
-                >
-                  {/* Children override Radix's item mirror, so the closed trigger
-                      reads the label straight from the choice, not from a mounted item. */}
-                  <SelectValue>{customerPermissionLabel(field.value, tenant.data?.mode)}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {CUSTOMER_PERMISSION_CHOICES.map(choice => (
-                    <SelectItem key={choice} value={choice} description={customerPermissionDescription(choice)}>
-                      {customerPermissionLabel(choice, tenant.data?.mode)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <RequirementTooltip requires={requires} className="w-full">
+                <div className="w-full">
+                  <Select value={field.value} onValueChange={field.onChange} disabled={!canEditPermission}>
+                    <SelectTrigger
+                      label={DEVICE_GUARDRAIL_LABEL.permission}
+                      labelVariant="large"
+                      aria-label={DEVICE_GUARDRAIL_LABEL.permission}
+                    >
+                      {/* Children override Radix's item mirror, so the closed trigger
+                          reads the label straight from the choice, not from a mounted item. */}
+                      <SelectValue>{customerPermissionLabel(field.value, tenant.data?.mode)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CUSTOMER_PERMISSION_CHOICES.map(choice => (
+                        <SelectItem key={choice} value={choice} description={customerPermissionDescription(choice)}>
+                          {customerPermissionLabel(choice, tenant.data?.mode)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </RequirementTooltip>
             )}
           />
         </LoadingWhen>

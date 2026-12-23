@@ -20,6 +20,8 @@ import type { ComponentType } from 'react';
 import { CustomerIncidentSettingsTab } from '@/app/(app)/incidents/incident-settings/customer-incident-settings-tab';
 import { AssignedArticlesTab } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-tab';
 import { customerArticlesTarget } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-target';
+import type { PermissionGate } from '@/app/hooks/use-permission-gate';
+import type { Permission } from '@/lib/access';
 import type { CustomerDetailTab } from '@/lib/routes';
 import type { CustomerDetails } from '../../hooks/use-customer-details';
 import { CustomerCustomAiAssistantTab } from './customer-custom-ai-assistant-tab';
@@ -180,6 +182,26 @@ const ALL_CUSTOMER_TABS: TabItem[] = [
   ASSIGNED_ARTICLES_TAB,
 ];
 
+/**
+ * The View each tab's own requests need, as the backend checks them (RBAC, CU-17tkuw6b73x). Users and Details need no
+ * more than the page (Customers), and Logs is open to every staff member. Device Guardrails holds two settings with a
+ * View each, so its own gate reads them (`useCustomerDeviceGuardrailsGate`).
+ */
+const CUSTOMER_TAB_VIEW: Partial<Record<CustomerDetailTab, Permission>> = {
+  devices: 'DEVICES_VIEW',
+  [CUSTOMER_GROUPS_TAB_ID]: 'CLOUD_TENANTS_VIEW',
+  tickets: 'TICKETS_VIEW',
+  worktime: 'TIME_ENTRIES_VIEW',
+  [CUSTOM_AI_ASSISTANT_TAB_ID]: 'SETTINGS_VIEW',
+  [CUSTOMER_GUARDRAILS_TAB_ID]: 'SETTINGS_VIEW',
+  [CUSTOMER_MEMORY_TAB_ID]: 'MINGO_VIEW',
+  [CUSTOMER_INCIDENT_SETTINGS_TAB_ID]: 'INCIDENTS_VIEW',
+  'assigned-articles': 'KNOWLEDGE_BASE_VIEW',
+};
+
+/** The View a tab needs beyond the page's own; `undefined`: none. */
+export const customerTabView = (tabId: string): Permission | undefined => CUSTOMER_TAB_VIEW[tabId as CustomerDetailTab];
+
 interface CustomerTabsVisibility {
   /** The customer's directory users and groups (saas-tenant, `useTenantManagementV2Gate` on). */
   showDirectory: boolean;
@@ -193,11 +215,14 @@ interface CustomerTabsVisibility {
   showMemory: boolean;
   /** The customer's Incident Settings (`incident-groups` gate). */
   showIncidentSettings: boolean;
+  /** What the person may see (`usePermissionLookup`): a tab whose View they do not have is left out. */
+  access: (permission: Permission) => PermissionGate;
 }
 
 /**
  * Tabs shown for a customer — Devices, Users and Groups when gated in, base tabs, the gated AI tabs, Memory, Incident
- * Settings when gated in, then Assigned Articles.
+ * Settings when gated in, then Assigned Articles; of these, the ones the person has the View for (`CUSTOMER_TAB_VIEW`).
+ * Never empty: Logs and Details need none.
  */
 export const getCustomerTabs = ({
   showDirectory,
@@ -206,17 +231,22 @@ export const getCustomerTabs = ({
   showDeviceGuardrails,
   showMemory,
   showIncidentSettings,
-}: CustomerTabsVisibility): TabItem[] => [
-  DEVICES_TAB,
-  ...(showDirectory ? [USERS_TAB, GROUPS_TAB] : []),
-  ...BASE_CUSTOMER_TABS,
-  ...(showCustomAiAssistant ? [CUSTOM_AI_ASSISTANT_TAB] : []),
-  ...(showGuardrails ? [CUSTOMER_GUARDRAILS_TAB] : []),
-  ...(showDeviceGuardrails ? [CUSTOMER_DEVICE_GUARDRAILS_TAB] : []),
-  ...(showMemory ? [MEMORY_TAB] : []),
-  ...(showIncidentSettings ? [INCIDENT_SETTINGS_TAB] : []),
-  ASSIGNED_ARTICLES_TAB,
-];
+  access,
+}: CustomerTabsVisibility): TabItem[] =>
+  [
+    DEVICES_TAB,
+    ...(showDirectory ? [USERS_TAB, GROUPS_TAB] : []),
+    ...BASE_CUSTOMER_TABS,
+    ...(showCustomAiAssistant ? [CUSTOM_AI_ASSISTANT_TAB] : []),
+    ...(showGuardrails ? [CUSTOMER_GUARDRAILS_TAB] : []),
+    ...(showDeviceGuardrails ? [CUSTOMER_DEVICE_GUARDRAILS_TAB] : []),
+    ...(showMemory ? [MEMORY_TAB] : []),
+    ...(showIncidentSettings ? [INCIDENT_SETTINGS_TAB] : []),
+    ASSIGNED_ARTICLES_TAB,
+  ].filter(tab => {
+    const view = customerTabView(tab.id);
+    return !view || access(view) !== 'denied';
+  });
 
 export const getCustomerTab = (tabId: string): TabItem | undefined => ALL_CUSTOMER_TABS.find(tab => tab.id === tabId);
 

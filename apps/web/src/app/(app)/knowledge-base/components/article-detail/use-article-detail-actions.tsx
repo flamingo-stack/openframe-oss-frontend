@@ -7,13 +7,18 @@ import {
   PenEditIcon,
   Refresh01LeftIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import type { ActionsMenuGroup, PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type {
+  ActionRequirement,
+  ActionsMenuGroup,
+  PageActionButton,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ReactNode, useState } from 'react';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import type { useArticleDetailActions_article$key } from '@/__generated__/useArticleDetailActions_article.graphql';
 import type { useArticleDetailActionsPublishMutation as PublishMutationType } from '@/__generated__/useArticleDetailActionsPublishMutation.graphql';
 import type { useArticleDetailActionsUnpublishMutation as UnpublishMutationType } from '@/__generated__/useArticleDetailActionsUnpublishMutation.graphql';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { KnowledgeBaseArticleStatus } from '@/generated/schema-enums';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
@@ -58,13 +63,17 @@ const unpublishMutation = graphql`
 
 const ACTION_ICON_CLASS = 'text-ods-text-secondary';
 
-/** "Edit Article": the entry every status but "archived" carries, and what the loading header draws inert. */
-export function editArticleAction(href?: string): PageActionButton {
+/**
+ * "Edit Article": the entry every status but "archived" carries, and what the loading header draws inert. `requires`
+ * is Manage on the knowledge base (RBAC).
+ */
+export function editArticleAction(href?: string, requires?: ActionRequirement): PageActionButton {
   return {
     label: 'Edit Article',
     href,
     icon: <PenEditIcon size={24} className={ACTION_ICON_CLASS} />,
     variant: 'outline',
+    requires,
   };
 }
 const MENU_ICON_CLASS = 'h-6 w-6 text-ods-text-secondary';
@@ -81,7 +90,8 @@ interface ArticleDetailActions {
 /**
  * What the article page offers, by the article's status: an archived article can
  * only be restored; a live one is edited, moved and archived, a draft is
- * published and a published one sent back to draft.
+ * published and a published one sent back to draft. Every one of them needs
+ * Manage on the knowledge base: without it they are drawn disabled with the reason.
  */
 export function useArticleDetailActions(article: useArticleDetailActions_article$key): ArticleDetailActions {
   const { toast } = useToast();
@@ -90,6 +100,7 @@ export function useArticleDetailActions(article: useArticleDetailActions_article
   const [commitUnpublish, isUnpublishing] = useMutation<UnpublishMutationType>(unpublishMutation);
   const [dialog, setDialog] = useState<ArticleDialog | null>(null);
   const closeDialog = () => setDialog(null);
+  const requires = usePermissionRequirement('KNOWLEDGE_BASE_MANAGE');
 
   const status = toArticleStatus(data.status);
 
@@ -141,6 +152,7 @@ export function useArticleDetailActions(article: useArticleDetailActions_article
           onClick: () => setDialog('unarchive'),
           icon: <Refresh01LeftIcon size={24} className={ACTION_ICON_CLASS} />,
           variant: 'outline',
+          requires,
         },
       ],
       menuActions: [],
@@ -148,7 +160,7 @@ export function useArticleDetailActions(article: useArticleDetailActions_article
     };
   }
 
-  const actions: PageActionButton[] = [editArticleAction(routes.knowledgeBase.edit(data.id))];
+  const actions: PageActionButton[] = [editArticleAction(routes.knowledgeBase.edit(data.id), requires)];
   if (status === KnowledgeBaseArticleStatus.DRAFT) {
     actions.push({
       label: 'Publish Article',
@@ -156,6 +168,7 @@ export function useArticleDetailActions(article: useArticleDetailActions_article
       variant: 'accent',
       disabled: isPublishing,
       loading: isPublishing,
+      requires,
     });
   }
 
@@ -183,5 +196,5 @@ export function useArticleDetailActions(article: useArticleDetailActions_article
     });
   }
 
-  return { actions, menuActions: [{ items: menuItems }], dialogs };
+  return { actions, menuActions: [{ items: menuItems, requires }], dialogs };
 }

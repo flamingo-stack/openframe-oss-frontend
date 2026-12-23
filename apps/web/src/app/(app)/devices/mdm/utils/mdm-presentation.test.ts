@@ -253,18 +253,23 @@ describe('mdmNotice', () => {
     expect(notice('NOT_SUPPORTED', 'WINDOWS_HOME')).toEqual({
       title: "Windows Home can't enroll in MDM",
       body: 'Profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.',
+      hint: "Windows Home can't enroll in MDM: profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.",
     });
     expect(notice('NOT_SUPPORTED', 'WINDOWS_SERVER')).toEqual({
       title: "Windows Server can't enroll in MDM",
       body: "Profiles, disk encryption, Lock and Wipe aren't available.",
+      hint: "Windows Server can't enroll in MDM: profiles, disk encryption, Lock and Wipe aren't available.",
     });
     expect(notice('NOT_SUPPORTED', 'WINDOWS_IOT')).toBeNull();
   });
 
   it('names the other MDM', () => {
+    const body =
+      "Microsoft Intune manages this device, so OpenFrame doesn't enroll it: profiles, Lock and Wipe aren't available.";
     expect(notice('OTHER_MDM', null, 'Microsoft Intune')).toEqual({
       title: 'Another MDM manages this device',
-      body: "Microsoft Intune manages this device, so OpenFrame doesn't enroll it: profiles, Lock and Wipe aren't available.",
+      body,
+      hint: body,
     });
     expect(notice('OTHER_MDM')?.body).toMatch(/^Another MDM manages this device, so/);
   });
@@ -275,6 +280,10 @@ describe('mdmNotice', () => {
   });
 
   it('has the Mac its own', () => {
-    expect(MAC_OS_MDM_NOTICE.title).toBe("macOS can't enroll in MDM yet");
+    expect(MAC_OS_MDM_NOTICE).toEqual({
+      title: "macOS can't enroll in MDM yet",
+      body: "Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
+      hint: "macOS can't enroll in MDM yet. Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
+    });
   });
 });

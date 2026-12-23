@@ -5,6 +5,7 @@ import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/compo
 import { Button, type PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ReactNode } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 
@@ -112,16 +113,21 @@ export function AiSettingsLayout({
       {useMobileBottomBar && (
         <div className="fixed bottom-0 left-0 right-0 z-50 flex items-start gap-4 border-t border-ods-border bg-ods-card p-4 md:hidden">
           {bottomBarActions.map((action, idx) => (
-            <Button
+            <RequirementTooltip
               key={`mobile-${action.label ?? action.ariaLabel ?? 'action'}-${idx}`}
-              variant={action.variant}
-              onClick={action.onClick}
-              disabled={action.disabled}
-              loading={action.loading}
-              fullWidth
+              requires={action.requires}
+              className="flex-1"
             >
-              {action.label}
-            </Button>
+              <Button
+                variant={action.variant}
+                onClick={action.onClick}
+                disabled={action.disabled || isUnmet(action.requires)}
+                loading={action.loading}
+                fullWidth
+              >
+                {action.label}
+              </Button>
+            </RequirementTooltip>
           ))}
         </div>
       )}
@@ -129,30 +135,39 @@ export function AiSettingsLayout({
   );
 }
 
+/**
+ * One header action, a labelled button from md up and an icon below. Drawn with plain `Button`s, which take no
+ * `requires`: an unmet requirement (RBAC) disables both and puts the reason in a tooltip, as the lib's page actions do.
+ */
 function ResponsiveAction({ action, hideMobileIcon }: { action: PageActionButton; hideMobileIcon: boolean }) {
+  const disabled = action.disabled || isUnmet(action.requires);
   return (
     <>
-      <Button
-        variant={action.variant}
-        onClick={action.onClick}
-        disabled={action.disabled}
-        loading={action.loading}
-        leftIcon={action.icon}
-        className="hidden md:inline-flex"
-      >
-        {action.label}
-      </Button>
-      {!hideMobileIcon && (
+      <RequirementTooltip requires={action.requires} className="hidden md:inline-flex">
         <Button
           variant={action.variant}
           onClick={action.onClick}
-          disabled={action.disabled}
+          disabled={disabled}
           loading={action.loading}
           leftIcon={action.icon}
-          size="icon"
-          aria-label={action.ariaLabel ?? action.label}
-          className="md:hidden [&_svg]:!text-ods-text-primary"
-        />
+          className="hidden md:inline-flex"
+        >
+          {action.label}
+        </Button>
+      </RequirementTooltip>
+      {!hideMobileIcon && (
+        <RequirementTooltip requires={action.requires} className="md:hidden">
+          <Button
+            variant={action.variant}
+            onClick={action.onClick}
+            disabled={disabled}
+            loading={action.loading}
+            leftIcon={action.icon}
+            size="icon"
+            aria-label={action.ariaLabel ?? action.label}
+            className="md:hidden [&_svg]:!text-ods-text-primary"
+          />
+        </RequirementTooltip>
       )}
     </>
   );

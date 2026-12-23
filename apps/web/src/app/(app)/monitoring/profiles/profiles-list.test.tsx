@@ -17,6 +17,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import { markListChanged } from '@/lib/list-refresh';
 
+// RBAC (CU-17tkuw6b73x): every action's requirement met unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const toast = vi.hoisted(() => vi.fn());
 
@@ -173,6 +179,7 @@ async function moveInHistory(direction: 'back' | 'forward') {
 }
 
 beforeEach(() => {
+  denied.clear();
   vi.clearAllMocks();
   stubLayoutApis();
   answerTableFlag('off');
@@ -206,6 +213,17 @@ describe('the Configuration Profiles list', () => {
 
     expect(dialog()).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('draws Add Profile and Incident Defaults disabled without Manage on Devices', async () => {
+    denied.add('DEVICES_MANAGE');
+    openAt('');
+    await render(<WindowsProfiles />);
+
+    expect(button('Add Profile')?.disabled).toBe(true);
+    expect(button('Incident Defaults')?.disabled).toBe(true);
+    await click('Incident Defaults');
+    expect(dialog()).toBeNull();
   });
 
   it('draws the defaults controls disabled while loading and allows cancellation', async () => {

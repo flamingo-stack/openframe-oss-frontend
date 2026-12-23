@@ -17,6 +17,11 @@ import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
+// RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: () => ({ met: true, reason: '' }),
+}));
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {}, back: () => {} }));
 
 // The page's own router. The core library's hooks (the URL params, the pager, the auto-refresh) read and write the

@@ -32,6 +32,15 @@ vi.mock('next/navigation', () => ({
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
+/** The signed-in person's permissions (RBAC): all held unless a test takes some away. */
+const access = vi.hoisted(() => ({ missing: new Set<string>() }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionGate: (permission: string) => (access.missing.has(permission) ? 'denied' : 'allowed'),
+  usePermissionRequirement: (permission: string) => ({
+    met: !access.missing.has(permission),
+    reason: `Needs ${permission}`,
+  }),
+}));
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 
@@ -197,6 +206,7 @@ beforeEach(() => {
   stubLayoutApis();
   answerTableFlag('off');
   requests = [];
+  access.missing = new Set();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -291,6 +301,29 @@ describe('the Mailboxes list', () => {
     } finally {
       ANSWERS.mailboxesTableQuery = answer;
     }
+  });
+});
+
+describe('the Mailboxes list and RBAC (mailboxes belong to Tickets)', () => {
+  const PATH = '/settings/email-to-ticket';
+  /** Connect mailbox: a link, drawn disabled with `aria-disabled`. */
+  const connect = () =>
+    [...container.querySelectorAll('a')].find(link => link.textContent?.trim() === 'Connect mailbox') ?? null;
+
+  it('with Tickets Manage: Connect mailbox leads to the new mailbox page', async () => {
+    openAt(PATH);
+    await render(<MailboxesView />);
+
+    expect(connect()?.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('with Tickets View only: the list is read, Connect mailbox is disabled', async () => {
+    access.missing = new Set(['TICKETS_MANAGE']);
+    openAt(PATH);
+    await render(<MailboxesView />);
+
+    expect(container.textContent).toContain('support-1@acme.test');
+    expect(connect()?.getAttribute('aria-disabled')).toBe('true');
   });
 });
 
