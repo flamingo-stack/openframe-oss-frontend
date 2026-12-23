@@ -31,6 +31,8 @@ vi.mock('next/navigation', () => ({
 }));
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
+// Add Customer's requirement (RBAC) reads the session: met, as with roles off.
+vi.mock('@/app/hooks/use-permission-gate', () => ({ usePermissionRequirement: () => ({ met: true, reason: '' }) }));
 // The DEVICES column reads its own tenant-wide map (react-query): not what these tests are about.
 vi.mock('./hooks/use-customer-device-counts', () => {
   const answer = { deviceCounts: new Map<string, number>(), isLoading: false };

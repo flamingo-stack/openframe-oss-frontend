@@ -3,12 +3,18 @@ import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import { ActionsCell } from './checks-table-cells';
 
-const adminGate = vi.hoisted(() => ({ current: 'admin' as 'admin' | 'not-admin' | 'loading' }));
-vi.mock('@/app/hooks/use-admin-gate', () => ({ useAdminGate: () => adminGate.current }));
+// Who gets a menu at all: with roles off, the Owner and Admins; with roles on, everyone (`useCheckEditAccess`).
+const access = vi.hoisted(() => ({ roles: 'off' as 'off' | 'on', gate: 'allowed' as 'allowed' | 'denied' }));
+vi.mock('@/app/hooks/use-permission-gate', async () => ({
+  ...(await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+  useRolesGate: () => access.roles,
+  usePermissionOrAdminGate: () => access.gate,
+}));
 
 beforeEach(() => {
   stubLayoutApis();
-  adminGate.current = 'admin';
+  access.roles = 'off';
+  access.gate = 'allowed';
 });
 afterEach(unmountAll);
 
@@ -28,9 +34,17 @@ describe('a check row still being read', () => {
   });
 
   it('draws nothing for a reader who will have no menu', () => {
-    adminGate.current = 'not-admin';
+    access.gate = 'denied';
     const { container } = mount(<ActionsCell grid />);
 
     expect(container.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('draws it for everyone with roles on: the menu names what is missing', () => {
+    access.roles = 'on';
+    access.gate = 'denied';
+    const { container } = mount(<ActionsCell grid />);
+
+    expect(container.querySelectorAll('button')).toHaveLength(1);
   });
 });

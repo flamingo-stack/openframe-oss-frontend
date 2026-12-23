@@ -11,6 +11,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import { routes } from '@/lib/routes';
 
+// RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: () => ({ met: true, reason: '' }),
+}));
 const relay = vi.hoisted(() => ({
   data: {} as Record<string, unknown>,
   /** Thrown by the read instead of answering: a request that failed. */

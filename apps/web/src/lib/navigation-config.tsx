@@ -38,6 +38,7 @@ import type {
 import type { ComponentType } from 'react';
 import type { UnreadCountsByCategory } from '@/app/components/notifications/unread-counts-hydrator';
 import { NotificationCategory } from '@/generated/schema-enums';
+import type { Permission } from './access';
 import { isAuthOnlyMode, isSaasTenantMode } from './app-mode';
 import { routes } from './routes';
 
@@ -85,6 +86,18 @@ export interface NavigationFlags {
   softwareManagement: boolean;
   tenantManagement: boolean;
   tenantManagementV2: boolean;
+  /**
+   * RBAC (CU-17tkuw6b73x): the permissions `/api/me` lists, with roles on. Absent with roles off, where every entry
+   * shows as before. An entry with a `view` shows only when its permission is here. The same "fewer rows, never more"
+   * direction as the flags: while `/me` and the roles flag are unanswered the shell draws its placeholder
+   * (`chromeLoading` in `app-layout.tsx`), so the absent value is not looked at then.
+   */
+  permissions?: ReadonlySet<string>;
+  /**
+   * RBAC: whether the person holds the Owner or Admin role (`useAdminRoleGate`), with roles on; absent with roles off.
+   * An entry marked `adminRole` shows only when this is not false.
+   */
+  adminRole?: boolean;
 }
 
 // --------------------------------------------------------------------------
@@ -114,6 +127,16 @@ interface NavModule {
   /** Grouped only: the active rule when a prefix cannot say it (a `?tab=` view). */
   match?: NavigationSidebarMatch;
   gates?: readonly NavGate[];
+  /**
+   * RBAC: the View the entry needs (`NavigationFlags.permissions`); its pages show an access message without it
+   * (`AreaGate`). The permission the backend checks on the page's own query.
+   */
+  view?: Permission;
+  /**
+   * RBAC: the entry's pages read through a gateway proxy the backend opens only to the Owner and Admins, whatever the
+   * permissions (Fleet's Policies and Queries, `/tools/**`): it shows only when `NavigationFlags.adminRole` is not false.
+   */
+  adminRole?: true;
   /** The unread-notification category counted on the entry. */
   category?: NotificationCategory;
   /** Shipped, still behind its flag: the "Beta" stamp. */
@@ -145,6 +168,7 @@ const NAV_MODULES = {
     gates: ['saas-tenant', 'insights'],
     category: NotificationCategory.INSIGHTS,
     beta: true,
+    view: 'INCIDENTS_VIEW',
   },
   // The route was renamed from `/organizations`; the id (and the badge key) was not.
   organizations: {
@@ -153,6 +177,7 @@ const NAV_MODULES = {
     path: routes.customers.list(),
     prefixes: ['/customers'],
     category: NotificationCategory.CUSTOMERS,
+    view: 'CUSTOMERS_VIEW',
   },
   devices: {
     label: 'Devices',
@@ -160,6 +185,7 @@ const NAV_MODULES = {
     path: routes.devices.list,
     prefixes: ['/devices'],
     category: NotificationCategory.DEVICES,
+    view: 'DEVICES_VIEW',
   },
   scripts: {
     label: 'Scripts',
@@ -167,12 +193,14 @@ const NAV_MODULES = {
     path: routes.scripts.list,
     prefixes: ['/scripts'],
     category: NotificationCategory.SCRIPTS,
+    view: 'SCRIPT_LIBRARY_VIEW',
   },
   schedules: {
     label: 'Schedules',
     icon: TimerIcon,
     path: routes.scripts.schedules.list,
     prefixes: ['/scripts/schedules'],
+    view: 'SCRIPT_RUNS_VIEW',
   },
   monitoring: {
     label: 'Monitoring',
@@ -180,6 +208,7 @@ const NAV_MODULES = {
     path: routes.monitoring.root(),
     prefixes: ['/monitoring'],
     category: NotificationCategory.MONITORING,
+    view: 'MONITORING_VIEW',
   },
   // The `/monitoring` tabs. No `tab` is the policies tab (the page's default).
   policies: {
@@ -189,6 +218,8 @@ const NAV_MODULES = {
     prefixes: ['/monitoring/policy'],
     match: [{ path: '/monitoring', exact: true, query: { tab: ['policies', null] } }, '/monitoring/policy'],
     category: NotificationCategory.MONITORING,
+    view: 'MONITORING_VIEW',
+    adminRole: true,
   },
   queries: {
     label: 'Queries',
@@ -196,6 +227,8 @@ const NAV_MODULES = {
     path: routes.monitoring.root({ tab: 'queries' }),
     prefixes: ['/monitoring/query'],
     match: [{ path: '/monitoring', exact: true, query: { tab: ['queries'] } }, '/monitoring/query'],
+    view: 'MONITORING_VIEW',
+    adminRole: true,
   },
   profiles: {
     label: 'Configuration Profiles',
@@ -204,6 +237,7 @@ const NAV_MODULES = {
     prefixes: ['/monitoring/profiles'],
     match: [{ path: '/monitoring', exact: true, query: { tab: ['profiles'] } }, '/monitoring/profiles'],
     gates: ['saas-tenant', 'windowsMdmProfiles'],
+    view: 'DEVICES_VIEW',
   },
   // The built-in health checks and a check's page. saas-tenant only, beside Incidents: the checks raise them.
   checks: {
@@ -212,6 +246,7 @@ const NAV_MODULES = {
     path: routes.monitoring.checks,
     prefixes: ['/monitoring/checks', '/monitoring/check'],
     gates: ['saas-tenant', 'insights', 'insightCheckSettings'],
+    view: 'MONITORING_VIEW',
   },
   // The Software module — behind `software-management`, like its routes. Its tabs
   // (Software Actions, Vulnerabilities) and their detail pages are pages under
@@ -224,8 +259,10 @@ const NAV_MODULES = {
     gates: ['softwareManagement'],
     category: NotificationCategory.SOFTWARE,
     beta: true,
+    view: 'SOFTWARE_VIEW',
   },
-  // The users of every connected directory: Tenant Management Phase 2, so behind both of its flags.
+  // The users of every connected directory: Tenant Management Phase 2, so behind both of its flags. They are the
+  // customers' people, which the backend reads under Customers, not Cloud tenants.
   users: {
     label: 'Users',
     icon: UsersIcon,
@@ -233,6 +270,7 @@ const NAV_MODULES = {
     prefixes: ['/users'],
     gates: ['tenantManagement', 'tenantManagementV2'],
     beta: true,
+    view: 'CUSTOMERS_VIEW',
   },
   logs: {
     label: 'Logs',
@@ -248,8 +286,15 @@ const NAV_MODULES = {
     prefixes: ['/tickets'],
     gates: ['saas-tenant'],
     category: NotificationCategory.TICKETS,
+    view: 'TICKETS_VIEW',
   },
-  worktime: { label: 'Worktime', icon: ClockHistoryIcon, path: routes.worktime, prefixes: ['/worktime'] },
+  worktime: {
+    label: 'Worktime',
+    icon: ClockHistoryIcon,
+    path: routes.worktime,
+    prefixes: ['/worktime'],
+    view: 'TIME_ENTRIES_VIEW',
+  },
   // Cloud Tenant Management — behind `tenant-management`, like its routes.
   integrations: {
     label: 'Integrations',
@@ -261,12 +306,14 @@ const NAV_MODULES = {
     prefixes: ['/cloud-tenant-management'],
     gates: ['tenantManagement'],
     beta: true,
+    view: 'CLOUD_TENANTS_VIEW',
   },
   'knowledge-base': {
     label: 'Knowledge Base',
     icon: BookBookmarkIcon,
     path: routes.knowledgeBase.list,
     prefixes: ['/knowledge-base'],
+    view: 'KNOWLEDGE_BASE_VIEW',
   },
   'help-center': {
     label: 'Help Center',
@@ -283,6 +330,7 @@ const NAV_MODULES = {
     path: routes.mingo.customization(),
     prefixes: ['/mingo/customization'],
     gates: ['saas-tenant'],
+    view: 'SETTINGS_VIEW',
   },
   'mingo-settings': {
     label: 'Settings',
@@ -290,6 +338,7 @@ const NAV_MODULES = {
     path: routes.mingo.settings(),
     prefixes: ['/mingo/settings'],
     gates: ['saas-tenant'],
+    view: 'SETTINGS_VIEW',
   },
 } as const satisfies Record<string, NavModule>;
 
@@ -427,6 +476,8 @@ export const NAVIGATION_LOADING_ROWS = {
 } as const;
 
 function moduleShown(entry: NavModule, flags: NavigationFlags): boolean {
+  if (entry.view && flags.permissions && !flags.permissions.has(entry.view)) return false;
+  if (entry.adminRole && flags.adminRole === false) return false;
   return (entry.gates ?? []).every(gate => (gate === 'saas-tenant' ? isSaasTenantMode() : flags[gate]));
 }
 

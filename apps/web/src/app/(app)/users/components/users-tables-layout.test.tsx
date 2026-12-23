@@ -350,6 +350,11 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/users',
   useSearchParams: () => new URLSearchParams(),
 }));
+/** The permissions the role lacks (RBAC): none unless a test takes one away. */
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 
 // The lib measures text for truncation tooltips and reads viewport queries; jsdom has neither.
 class ObserverStub {
@@ -620,6 +625,21 @@ describe('Users tables, the grid', () => {
     const link = bodyButtons(container, 'Link DESKTOP-7QK')[0];
     act(() => link.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('DESKTOP-7QK');
+  });
+
+  it('draws Link disabled with the reason without Manage on Devices, and opens nothing', () => {
+    denied.add('DEVICES_MANAGE');
+    try {
+      const container = mountGrid('user devices');
+      const link = bodyButtons(container, 'Link DESKTOP-7QK')[0] as HTMLButtonElement;
+      expect(link.disabled).toBe(true);
+      act(() => link.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+      act(() => (link.parentElement as HTMLElement).focus());
+      expect(document.body.textContent).toContain('Needs DEVICES_MANAGE');
+    } finally {
+      denied.clear();
+    }
   });
 
   it.each(['user groups', 'groups'])('draws the %s list with the tenant under the group’s name', name => {

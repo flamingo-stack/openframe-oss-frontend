@@ -1,8 +1,9 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { type MeAccess, onAccessRefused } from '@/lib/access';
 import { apiClient, AUTH_UNAVAILABLE_MESSAGE } from '@/lib/api-client';
 import { isSaasSharedMode } from '@/lib/app-mode';
 import { isDevTicketExchangePending } from '@/lib/dev-ticket-pending';
@@ -46,7 +47,7 @@ export const authSessionQueryKey = ['auth', 'session'] as const;
  * doubles its way out to a minute, so a tab left open on a dead deployment costs
  * one cheap request a minute instead of twelve.
  *
- * A definite "no user" (401/403 → `null`) is NOT this case: that resolves the
+ * A definite "no user" (401 → `null`) is NOT this case: that resolves the
  * session, and the poll below stays off for it.
  */
 const AUTH_RECHECK_BASE_MS = 5_000;
@@ -79,7 +80,53 @@ export function shouldRetryAuthSession(failureCount: number, error: Error): bool
   return failureCount < AUTH_SESSION_RETRIES;
 }
 
-interface MeResponse {
+/**
+ * How soon after one refused request (`noteAccessRefused`) the session may ask `/me` again: a page whose every query
+ * is refused would otherwise ask once per query.
+ */
+const ACCESS_RECHECK_MIN_GAP_MS = 5_000;
+let lastAccessRecheckAt = Number.NEGATIVE_INFINITY;
+
+/**
+ * A request was refused for want of a permission: the person's access may have changed under the page (an admin
+ * changed their role), so `/me` is asked again and every gate follows the answer. At most once per
+ * {@link ACCESS_RECHECK_MIN_GAP_MS}, however many readers of the session are mounted.
+ */
+export function recheckAccessAfterRefusal(queryClient: ReturnType<typeof useQueryClient>, now = Date.now()): void {
+  if (now - lastAccessRecheckAt < ACCESS_RECHECK_MIN_GAP_MS) return;
+  lastAccessRecheckAt = now;
+  void queryClient.invalidateQueries({ queryKey: authSessionQueryKey });
+}
+
+/** One refusal subscription per client, however many readers of the session are mounted. */
+const refusalWatchers = new WeakMap<QueryClient, { readers: number; stop: () => void }>();
+
+/**
+ * Has `client` ask `/me` again after a refused request ({@link recheckAccessAfterRefusal}) while at least one reader of
+ * the session is mounted; returns the reader's release. Every reader calls it, and they share one subscription, so a
+ * refusal is answered once rather than once per mounted reader.
+ */
+export function watchAccessRefusals(client: QueryClient): () => void {
+  let watcher = refusalWatchers.get(client);
+  if (!watcher) {
+    watcher = { readers: 0, stop: onAccessRefused(() => recheckAccessAfterRefusal(client)) };
+    refusalWatchers.set(client, watcher);
+  }
+  watcher.readers += 1;
+  const shared = watcher;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    shared.readers -= 1;
+    if (shared.readers > 0) return;
+    shared.stop();
+    refusalWatchers.delete(client);
+  };
+}
+
+/** `/api/me`: who is signed in, and (RBAC, `MeAccess`) what they may do. */
+export interface MeResponse extends MeAccess {
   authenticated: boolean;
   user?: {
     id?: string;
@@ -101,6 +148,14 @@ interface MeResponse {
     status?: string;
     image?: { imageUrl: string; hash: string };
   };
+}
+
+/**
+ * Whether the backend runs roles for this person (`/me` `features.roles`). A backend from before RBAC sends no
+ * `features`, which reads as off.
+ */
+export function backendRunsRoles(me: MeResponse | null | undefined): boolean {
+  return me?.features?.roles === true;
 }
 
 /**
@@ -157,10 +212,12 @@ export function useAuthSession() {
       if (response.ok && response.data?.authenticated) {
         return response.data;
       }
-      // 401 (unauthenticated) and 403 (forbidden) both mean "not signed in" —
-      // resolve to null so the user is shown the sign-in page instead of a
-      // blank screen / error state.
-      if (response.status === 401 || response.status === 403) {
+      // Only a 401 means "not signed in": resolve to null so the user is shown
+      // the sign-in page instead of a blank screen / error state. A 403 is a
+      // refusal, never a sign-out (RBAC: "sign out only on 401"), and a 503 a
+      // lookup that failed (it comes with Retry-After): both fall through to the
+      // error below, which keeps the session and asks again.
+      if (response.status === 401) {
         return null;
       }
       // The 401 went through a refresh that failed: not retried here (see
@@ -190,10 +247,19 @@ export function useAuthSession() {
     // immediately rather than waiting out the interval. Narrowed to the failed
     // case on purpose — the app-wide default is off, and re-asking `/me` on every
     // focus of an already-resolved session is what that default exists to avoid.
-    refetchOnWindowFocus: liveQuery => liveQuery.state.status === 'error',
+    // Except where the backend runs roles: an admin may have changed this
+    // person's access while the tab sat in the background, and there is no event
+    // for it, so the gates are brought up to date on every return to the tab.
+    refetchOnWindowFocus: liveQuery => {
+      if (backendRunsRoles(liveQuery.state.data)) return 'always';
+      return liveQuery.state.status === 'error';
+    },
     retry: shouldRetryAuthSession,
     retryDelay: 1000,
   });
+
+  // A refused request may mean the person's access changed: ask `/me` again (one subscription for all readers).
+  useEffect(() => watchAccessRefusals(queryClient), [queryClient]);
 
   // Sync React Query data to Zustand auth store
   useEffect(() => {
@@ -229,7 +295,7 @@ export function useAuthSession() {
       // and we're not still loading
       const currentState = useAuthStore.getState();
       if (currentState.isAuthenticated && query.fetchStatus === 'idle' && !query.isError) {
-        // Session expired / forbidden (401/403) - clear state
+        // Session expired (401) - clear state
         // Skip logout if query is in error state (transient 5xx/network errors)
         storeLogout();
       }
@@ -269,7 +335,7 @@ export function useAuthSession() {
    * documents for the stat cards. Being unable to ask is not an answer, so the
    * overlay and the OSS redirect now wait, and the shell renders from the
    * persisted auth store meanwhile (`app-layout.tsx`'s `storeAuthenticated`).
-   * A definitive 401/403 still resolves to `null` and still signs the user out.
+   * A definitive 401 still resolves to `null` and still signs the user out.
    */
   const isReady = !query.isPending && !(query.isError && query.data === undefined);
 
@@ -280,6 +346,11 @@ export function useAuthSession() {
     /** Waiting for the network to come back (offline): not asking, so not failing either. */
     isPaused: query.isPaused,
     user: query.data?.user ?? null,
+    /**
+     * The whole `/me` answer, with its access keys (`MeAccess`), straight from the query: the gates read it here,
+     * never from the persisted auth store. `null` until answered or when signed out.
+     */
+    me: query.data ?? null,
     recheck,
   };
 }

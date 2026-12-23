@@ -9,9 +9,12 @@ import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmptyValue } from '@/app/components/shared/empty-value';
+import { MdmNotSupportedReason, MdmStatus } from '@/generated/schema-enums';
 import { EMPTY_VALUE } from '@/lib/empty-value';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
 import type { Instant } from '@/lib/graphql-scalars';
 import type { DevicePackageManager } from '../../hooks/device-package-managers';
+import type { MdmMenuSource } from '../../mdm/utils/mdm-presentation';
 import type { Device, InstalledAgent, ToolConnection, ToolType } from '../../types/device.types';
 import { AgentsTab } from './agents-tab';
 import { packageManagerCardData } from './package-manager-card';
@@ -27,6 +30,9 @@ const packageManagers = vi.hoisted(() => ({ data: undefined as DevicePackageMana
 vi.mock('../../hooks/device-package-managers', () => ({
   useDevicePackageManagers: () => ({ data: packageManagers.data }),
 }));
+
+const mdmGate = vi.hoisted(() => ({ current: 'off' as FeatureFlagGate }));
+vi.mock('../../mdm/hooks/use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => mdmGate.current }));
 
 // The lib measures text for truncation tooltips; jsdom has no ResizeObserver.
 class ResizeObserverStub {
@@ -62,9 +68,9 @@ function connection(toolType: ToolType, overrides: Partial<ToolConnection> = {})
 let container: HTMLDivElement;
 let root: Root;
 
-function render(target: Device) {
+function render(target: Device, mdm?: MdmMenuSource | null) {
   act(() => {
-    root.render(<AgentsTab device={target} />);
+    root.render(<AgentsTab device={target} mdm={mdm} />);
   });
 }
 
@@ -108,6 +114,7 @@ function toolNames(texts: string[]): string[] {
 beforeEach(() => {
   appMode.isSaasTenantMode.mockReturnValue(false);
   packageManagers.data = undefined;
+  mdmGate.current = 'off';
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -213,6 +220,88 @@ describe('AgentsTab on an OS below the Fleet minimum', () => {
 
     expect(pendingCount()).toBe(2);
     expect(container.textContent).not.toContain('NOT SUPPORTED');
+  });
+});
+
+describe('AgentsTab MDM row (Figma 6158:253424)', () => {
+  const everyAgent = {
+    installedAgents: [agent('fleetmdm-agent', '4.70.0'), agent('osqueryd', '5.12.0'), agent('meshcentral-agent')],
+    toolConnections: [connection('FLEET_MDM'), connection('MESHCENTRAL')],
+  };
+  const windowsPc = device({ ...everyAgent, osType: 'WINDOWS' });
+  const mdm = (status: string, rest: Partial<MdmMenuSource> = {}): MdmMenuSource => ({
+    status,
+    notSupportedReason: null,
+    otherMdmName: null,
+    actions: [],
+    ...rest,
+  });
+  const SERVER = mdm(MdmStatus.NOT_SUPPORTED, { notSupportedReason: MdmNotSupportedReason.WINDOWS_SERVER });
+
+  beforeEach(() => {
+    mdmGate.current = 'on';
+  });
+
+  it.each<[string, Device, MdmMenuSource | null, string]>([
+    [
+      'Windows Server',
+      windowsPc,
+      SERVER,
+      "Windows Server can't enroll in MDM: profiles, disk encryption, Lock and Wipe aren't available.",
+    ],
+    [
+      'Windows Home',
+      windowsPc,
+      mdm(MdmStatus.NOT_SUPPORTED, { notSupportedReason: MdmNotSupportedReason.WINDOWS_HOME }),
+      "Windows Home can't enroll in MDM: profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.",
+    ],
+    [
+      'a PC in another MDM',
+      windowsPc,
+      mdm(MdmStatus.OTHER_MDM, { otherMdmName: 'Microsoft Intune' }),
+      "Microsoft Intune manages this device, so OpenFrame doesn't enroll it: profiles, Lock and Wipe aren't available.",
+    ],
+    [
+      'a Mac',
+      device({ ...everyAgent, osType: 'MACOS' }),
+      null,
+      "macOS can't enroll in MDM yet. Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
+    ],
+  ])('says Not supported and why at the end of the Fleet card on %s', (_name, target, source, reason) => {
+    render(target, source);
+
+    const [fleet, mesh, osquery] = cardElements();
+    expect(fleet.textContent).toMatch(/MDMNot supported/);
+    expect(fleet.textContent?.lastIndexOf('MDM')).toBeGreaterThan(fleet.textContent?.indexOf('Version') ?? 0);
+    expect(fleet.textContent).toContain(reason);
+    expect(fleet.querySelector('button[aria-label*="MDM"]')).not.toBeNull();
+    expect(mesh.textContent).not.toContain('Not supported');
+    expect(osquery.textContent).not.toContain('Not supported');
+  });
+
+  it.each([MdmStatus.ENROLLED, MdmStatus.LOCKED, MdmStatus.WIPED, MdmStatus.ENROLLMENT_FAILED])(
+    'has no MDM row on a PC that is %s',
+    status => {
+      render(windowsPc, mdm(status));
+      expect(container.textContent).not.toContain('Not supported');
+    },
+  );
+
+  it('has none before the state is read, or for a reason this build does not know', () => {
+    render(windowsPc, null);
+    expect(container.textContent).not.toContain('Not supported');
+
+    render(windowsPc, mdm(MdmStatus.NOT_SUPPORTED, { notSupportedReason: 'WINDOWS_IOT' }));
+    expect(container.textContent).not.toContain('Not supported');
+  });
+
+  it.each<FeatureFlagGate>(['off', 'loading'])('has none while Windows MDM is %s, on a PC or a Mac', gate => {
+    mdmGate.current = gate;
+    render(windowsPc, SERVER);
+    expect(container.textContent).not.toContain('Not supported');
+
+    render(device({ ...everyAgent, osType: 'MACOS' }));
+    expect(container.textContent).not.toContain('Not supported');
   });
 });
 

@@ -13,7 +13,8 @@ export const dashboardQueryKeys = {
 
   // Organization statistics — `orgStatsAll` is the invalidation root across limits
   orgStatsAll: () => [...dashboardQueryKeys.all, 'org-stats'] as const,
-  orgStats: (limit: number) => [...dashboardQueryKeys.orgStatsAll(), { limit }] as const,
+  orgStats: (limit: number, withDeviceCounts: boolean) =>
+    [...dashboardQueryKeys.orgStatsAll(), { limit, withDeviceCounts }] as const,
 
   // SSO provider count (onboarding)
   ssoProviders: () => [...dashboardQueryKeys.all, 'sso-providers'] as const,

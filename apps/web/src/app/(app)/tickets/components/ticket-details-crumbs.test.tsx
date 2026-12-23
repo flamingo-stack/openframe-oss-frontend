@@ -55,6 +55,7 @@ vi.mock('@/app/(app)/devices/hooks/use-device-details', () => ({
   useDeviceDetails: () => ({ deviceDetails: null, isLoading: false }),
 }));
 vi.mock('@/app/(app)/devices/hooks/use-device-actions-menu', () => ({ useDeviceActionsMenu: () => ({ items: {} }) }));
+vi.mock('@/app/(app)/devices/mdm/hooks/use-device-mdm-menu', () => ({ useLiveDeviceMdmSource: () => null }));
 vi.mock('@/app/hooks/use-user-status-map', () => ({ useUserStatusMap: () => ({ isUserDeleted: () => false }) }));
 vi.mock('@/components/assignments', () => ({ AssignedItemsView: Nothing, useAssignedItems: () => ({}) }));
 vi.mock('../hooks/use-ticket-detail', () => ({ useTicketDetail: () => record.current }));

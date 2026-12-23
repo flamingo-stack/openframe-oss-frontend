@@ -18,8 +18,10 @@ import type {
   noAutoUpdateDevicesModalQuery as NoAutoUpdateDevicesModalQueryType,
   noAutoUpdateDevicesModalQuery$data,
 } from '@/__generated__/noAutoUpdateDevicesModalQuery.graphql';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { ValueText } from '@/app/components/shared/value-text';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { CANT_MANAGE_COLUMNS_WITH_OPEN, CantManageDevicesTable } from './cant-manage-devices-table';
@@ -92,6 +94,8 @@ export function NoAutoUpdateDevicesModal({
   organizationIds,
   onTurnOn,
 }: NoAutoUpdateDevicesModalProps) {
+  // RBAC: putting the devices in auto-update policies needs Manage on Software.
+  const requires = usePermissionRequirement('SOFTWARE_MANAGE');
   return (
     <ModalV2 isOpen={isOpen} onClose={onClose} className={LIST_MODAL_WIDTH}>
       <ModalV2Header>
@@ -102,9 +106,11 @@ export function NoAutoUpdateDevicesModal({
         <Button variant="outline" onClick={onClose} className="flex-1">
           Close
         </Button>
-        <Button variant="accent" onClick={onTurnOn} className="flex-1">
-          Turn On for All
-        </Button>
+        <RequirementTooltip requires={requires} className="flex-1">
+          <Button variant="accent" onClick={onTurnOn} disabled={isUnmet(requires)} className="flex-1">
+            Turn On for All
+          </Button>
+        </RequirementTooltip>
       </ModalV2Footer>
     </ModalV2>
   );

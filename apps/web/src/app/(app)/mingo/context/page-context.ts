@@ -234,6 +234,12 @@ export function resolvePageContext(
   if (pathname === routes.settings.deviceGuardrails()) {
     return { currentPage: pageRef('SETTINGS', 'Device Guardrails', 'device-guardrails') };
   }
+  if (pathname === routes.settings.webhooks.list) {
+    return { currentPage: pageRef('SETTINGS', 'Webhooks', 'webhooks') };
+  }
+  if (pathname === routes.settings.webhooks.deliverySettings) {
+    return { currentPage: pageRef('SETTINGS', 'Webhook Delivery Settings', 'webhooks') };
+  }
 
   const named = NAMED_PAGES[pathname];
   if (named) return { currentPage: named };

@@ -11,7 +11,9 @@ import { useRegistrationSecret } from './use-registration-secret';
 
 type Answer = { ok: boolean; status: number; data?: { key?: string }; error?: string };
 
-const api = vi.hoisted(() => ({ get: vi.fn<(url: string) => Promise<Answer>>() }));
+const api = vi.hoisted(() => ({
+  get: vi.fn<(url: string, options?: { signal?: AbortSignal }) => Promise<Answer>>(),
+}));
 vi.mock('@/lib/api-client', () => ({ apiClient: api }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
@@ -46,7 +48,7 @@ describe('useRegistrationSecret', () => {
   it('reads the active key on mount', async () => {
     api.get.mockResolvedValue({ ok: true, status: 200, data: { key: 'secret-1' } });
     await mount();
-    expect(api.get).toHaveBeenCalledWith('/api/agent/registration-secret/active');
+    expect(api.get).toHaveBeenCalledWith('/api/agent/registration-secret/active', expect.anything());
     expect(latest).toMatchObject({ initialKey: 'secret-1', error: null });
   });
 
@@ -70,5 +72,26 @@ describe('useRegistrationSecret', () => {
 
     await act(async () => answer({ ok: true, status: 200, data: { key: 'secret-2' } }));
     expect(latest).toMatchObject({ initialKey: 'secret-2', error: null });
+  });
+
+  // CU-17tkuw6b73x: Add Device is mounted until `/me` answers, so a person without Manage on Devices had this request
+  // refused behind the access message, and its toast over it.
+  it('is cancelled with the page it was asked for, and says nothing', async () => {
+    let answer!: (value: Answer) => void;
+    api.get.mockReturnValueOnce(
+      new Promise<Answer>(resolve => {
+        answer = resolve;
+      }),
+    );
+    await mount();
+    const signal = api.get.mock.calls[0]?.[1]?.signal;
+    expect(signal?.aborted).toBe(false);
+
+    act(() => root?.unmount());
+    root = undefined;
+    expect(signal?.aborted).toBe(true);
+
+    await act(async () => answer({ ok: false, status: 0, error: 'Request aborted' }));
+    expect(toast).not.toHaveBeenCalled();
   });
 });

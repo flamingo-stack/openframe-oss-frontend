@@ -645,6 +645,12 @@ export const routes = {
      */
     deviceGuardrails: (o?: { edit?: boolean }) => withQuery('/settings/device-guardrails', { edit: o?.edit }),
     apiKeys: '/settings/api-keys',
+    /** Outbound webhooks: the addresses that get OpenFrame events, a tab beside API Keys. */
+    webhooks: {
+      list: '/settings/webhooks',
+      /** The workspace's limits and retry schedule for every webhook. */
+      deliverySettings: '/settings/webhooks/delivery-settings',
+    },
     sso: '/settings/sso',
     architecture: '/settings/architecture',
     downloadApps: '/settings/download-apps',

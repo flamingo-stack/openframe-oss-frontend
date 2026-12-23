@@ -3,9 +3,10 @@
 import { Switch, TruncateText, type ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { IncidentSeverityTag } from '@/app/(app)/incidents/components/incident-tags';
 import { INCIDENT_SEVERITY_LABELS, labelOf } from '@/app/(app)/incidents/utils/incident-labels';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
-import { useAdminGate } from '@/app/hooks/use-admin-gate';
 import { EMPTY_VALUE } from '@/lib/empty-value';
+import { useCheckEditAccess } from '../hooks/use-check-edit-access';
 import { formatDefaultThreshold } from '../utils/check-labels';
 import type { Check } from '../utils/check-transform';
 import type { CheckRowActions, CheckTableRow } from './checks-table-row';
@@ -48,14 +49,16 @@ export function ExceptionsCell({ check }: { check?: Check }) {
 export function EnabledCell({ check, actions }: { check?: Check; actions?: CheckRowActions | null }) {
   return (
     <div data-no-row-click className="pointer-events-auto flex min-w-0 items-center">
-      <Switch
-        // A switch drawn before the check is read would show it as off.
-        loading={!check}
-        checked={check?.enabled}
-        onCheckedChange={enabled => actions?.toggle(enabled)}
-        disabled={!actions || actions.busy}
-        aria-label={check && `${check.name} for all devices`}
-      />
+      <RequirementTooltip requires={actions?.requires}>
+        <Switch
+          // A switch drawn before the check is read would show it as off.
+          loading={!check}
+          checked={check?.enabled}
+          onCheckedChange={enabled => actions?.toggle(enabled)}
+          disabled={!actions || actions.busy || isUnmet(actions.requires)}
+          aria-label={check && `${check.name} for all devices`}
+        />
+      </RequirementTooltip>
     </div>
   );
 }
@@ -69,9 +72,9 @@ export function ActionsCell({
   actions?: CheckRowActions | null;
   grid?: boolean;
 }) {
-  const canEdit = useAdminGate() !== 'not-admin';
+  const { shown } = useCheckEditAccess();
   // A row still being read: its menu, inert, for a reader who will have one.
-  if (!check) return canEdit ? <RowMenuCell loading grid={grid} /> : null;
+  if (!check) return shown ? <RowMenuCell loading grid={grid} /> : null;
   if (!actions) return null;
   const items: ActionsMenuItem[] = [];
   // An on/off check has no default threshold to edit: its default is the switch.
@@ -89,7 +92,7 @@ export function ActionsCell({
     disabled: actions.busy,
     onClick: actions.addOverride,
   });
-  return <RowMenuCell groups={[{ items }]} grid={grid} />;
+  return <RowMenuCell groups={[{ requires: actions.requires, items }]} grid={grid} />;
 }
 
 /** The row's ↗: the check's page. Bare in the grid's action column, outlined in card rows. */

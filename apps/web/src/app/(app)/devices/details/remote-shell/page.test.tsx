@@ -41,6 +41,9 @@ const shell = vi.hoisted(() => {
       move: (state: number) => void;
     }>,
     deviceLoading: false,
+    /** In a loading scope: not known yet whether this person may open the page (`RemoteToolsGate`). */
+    waiting: false,
+    controls: 0,
     /** The page's query string: `shellType=powershell` opens the PowerShell mode. */
     search: 'id=machine-1',
     /**
@@ -77,6 +80,9 @@ vi.mock('@xterm/addon-fit', () => ({
 
 vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
   MeshControlClient: class {
+    constructor() {
+      shell.controls += 1;
+    }
     getAuthCookies() {
       return shell.authCookie.promise;
     }
@@ -136,6 +142,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', () => ({
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({
   LoadingWhen: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  useLoadingScope: () => shell.waiting,
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
   useToast: () => ({ toast: (t: (typeof shell.toasts)[number]) => shell.toasts.push(t) }),
@@ -204,6 +211,8 @@ beforeEach(() => {
   shell.toasts.length = 0;
   shell.tunnels.length = 0;
   shell.deviceLoading = false;
+  shell.waiting = false;
+  shell.controls = 0;
   shell.search = 'id=machine-1';
   vi.stubGlobal(
     'ResizeObserver',
@@ -238,6 +247,19 @@ describe('RemoteShellPage', () => {
     expect(shell.tunnels).toHaveLength(1);
     expect(shell.tunnels[0].started).toBe(true);
     expect(shell.tunnels[0].params).toMatchObject({ authCookie: 'cookie-1', options: { cols: 120, rows: 30 } });
+  });
+
+  it('connects to nothing in a loading scope, the device already read (RBAC): the role is not known yet', async () => {
+    shell.waiting = true;
+    const container = await renderPage();
+    shell.xterm.resolve();
+    shell.authCookie.resolve({ authCookie: 'cookie-1' });
+    await settle();
+
+    expect(shell.controls).toBe(0);
+    expect(shell.tunnels).toEqual([]);
+    // The page's own loading form, not "not available" for a device that is connected.
+    expect(container.querySelector('button')).toBeNull();
   });
 
   it('reports nothing and starts no tunnel when the page closes while connecting', async () => {

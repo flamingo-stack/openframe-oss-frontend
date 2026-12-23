@@ -16,7 +16,7 @@ export function ProfileAddedValue({ profile }: { profile: Profile }) {
   return (
     <Link
       href={routes.settings.employeeDetails(author.rawId)}
-      className="text-ods-text-primary underline hover:text-ods-accent"
+      className="whitespace-normal text-ods-text-primary underline hover:text-ods-accent"
     >
       {date} by {author.name}
     </Link>

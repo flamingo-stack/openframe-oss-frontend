@@ -24,6 +24,7 @@ import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { HeldEmailReason } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
@@ -197,6 +198,9 @@ function HeldEmailsRows({
   const loading = useLoadingScope();
   const tableGrid = useTableGrid(withMailbox ? 'email-to-ticket-held-emails' : 'email-to-ticket-mailbox-held-emails');
   const actions = useHeldEmailActions();
+  // Discarding an email and making a ticket of it are ticket changes (`discardHeldEmail`, `releaseHeldEmail`): Tickets
+  // Manage (RBAC), drawn disabled with the reason without it.
+  const manageTickets = usePermissionRequirement('TICKETS_MANAGE');
   const [discarding, setDiscarding] = useState<HeldEmailRow | null>(null);
   const [releasing, setReleasing] = useState<HeldEmailRow | null>(null);
   const { columnFilters, onColumnFiltersChange } = singleColumnFilter(HELD_EMAIL_COLUMNS.status.id, reasons, next =>
@@ -210,6 +214,7 @@ function HeldEmailsRows({
       withMailbox,
       onDiscard: setDiscarding,
       onRelease: setReleasing,
+      requires: manageTickets,
     }),
     getRowId: getHeldEmailRowId,
     enableSorting: false,
