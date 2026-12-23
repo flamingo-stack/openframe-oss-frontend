@@ -17,6 +17,7 @@ import { Toaster } from '@/lib/openframe-core-ui';
 import { DesktopAnalytics } from '@/lib/posthog/desktop-analytics';
 import { PostHogAnalyticsBridge } from '@/lib/posthog/posthog-analytics-bridge';
 import { runtimeEnv } from '@/lib/runtime-config';
+import { SIGN_IN_DESCRIPTION, SIGN_IN_TITLE } from '@/lib/sign-in-metadata';
 import { signupEmailSeedScript } from '@/lib/signup-email-seed';
 import { signupStartedInSeedScript } from '@/lib/signup-started-in';
 import { superUserSeedScript } from '@/lib/super-user-seed';
@@ -45,37 +46,35 @@ export const metadata: Metadata = {
   metadataBase: new URL(getAppUrl()),
 
   title: {
-    default: 'OpenFrame - AI-Driven Open-Source OS for MSPs',
+    default: SIGN_IN_TITLE,
     template: '%s | OpenFrame',
   },
 
-  description:
-    'Swap bloated vendor tools for open ones. Automate the boring crap. Take your margin back. AI-driven open-source OS for MSPs.',
+  description: SIGN_IN_DESCRIPTION,
 
-  keywords: ['OpenFrame', 'MSP', 'managed service provider', 'open source', 'AI', 'automation', 'vendor tools', 'RMM'],
+  keywords: ['OpenFrame', 'MSP', 'managed service provider', 'AI', 'automation', 'vendor tools', 'RMM'],
 
   openGraph: {
     type: 'website',
     locale: 'en_US',
     url: getAppUrl(),
     siteName: 'OpenFrame',
-    title: 'OpenFrame - AI-Driven Open-Source OS for MSPs',
-    description:
-      'Swap bloated vendor tools for open ones. Automate the boring crap. Take your margin back. AI-driven open-source OS for MSPs.',
+    title: SIGN_IN_TITLE,
+    description: SIGN_IN_DESCRIPTION,
     images: [
       {
         url: '/assets/openframe/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'OpenFrame - AI-Driven Open-Source OS for MSPs',
+        alt: SIGN_IN_TITLE,
       },
     ],
   },
 
   twitter: {
     card: 'summary_large_image',
-    title: 'OpenFrame - AI-Driven Open-Source OS for MSPs',
-    description: 'Swap bloated vendor tools for open ones. Automate the boring crap. Take your margin back.',
+    title: SIGN_IN_TITLE,
+    description: SIGN_IN_DESCRIPTION,
     images: ['/assets/openframe/twitter-image.png'],
   },
 

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { proxy } from './proxy';
+import { config, proxy } from './proxy';
 
 /**
  * The Edge allowlist is a deliberate second copy of `isRouteAllowedInCurrentMode`
@@ -77,5 +77,50 @@ describe("Manhattan v2's dashboard", () => {
     expect(redirectedTo('/dashboard', 'oss-tenant')).toBeNull();
     expect(redirectedTo('/dashboard/settings', 'saas-tenant')).toBeNull();
     expect(redirectedTo('/devices', 'saas-tenant')).toBeNull();
+  });
+});
+
+describe('robots.txt', () => {
+  /** What the proxy answers itself; null when the app's own robots.ts, which blocks everything, answers. */
+  async function robots(mode: string, headers: Record<string, string>): Promise<string | null> {
+    process.env.NEXT_PUBLIC_APP_MODE = mode;
+    const response = proxy(new NextRequest(new URL('http://pod:3000/robots.txt'), { headers }));
+    return response.headers.get('x-middleware-next') ? null : response.text();
+  }
+
+  it('reaches the proxy, while the static files still skip it', () => {
+    const matches = (path: string) => config.matcher.some(source => new RegExp(`^${source}$`).test(path));
+    expect(matches('/robots.txt')).toBe(true);
+    expect(matches('/_next/static/a.js')).toBe(false);
+    expect(matches('/assets/openframe/og-image.png')).toBe(false);
+  });
+
+  it('lets search engines read only the root, Sign Up and Login on openframe.ai', async () => {
+    const lines = (await robots('saas-shared', { host: 'pod:3000', 'x-forwarded-host': 'openframe.ai' }))?.split('\n');
+    expect(lines).toEqual([
+      'User-Agent: *',
+      'Allow: /$',
+      'Allow: /auth$',
+      'Allow: /auth/$',
+      'Allow: /auth/login$',
+      'Allow: /auth/login/$',
+      'Allow: /_next/',
+      'Allow: /assets/',
+      'Disallow: /',
+      '',
+    ]);
+    expect(await robots('saas-shared', { host: 'openframe.ai' })).not.toBeNull();
+  });
+
+  it('keeps every other host and mode blocked', async () => {
+    for (const host of ['auth.openframe.ai', 'openframe.miami', 'qa.openframe.build', 'acme.openframe.ai']) {
+      expect(await robots('saas-shared', { host: 'pod:3000', 'x-forwarded-host': host })).toBeNull();
+    }
+    expect(await robots('saas-tenant', { 'x-forwarded-host': 'openframe.ai' })).toBeNull();
+    expect(await robots('oss-tenant', { 'x-forwarded-host': 'openframe.ai' })).toBeNull();
+  });
+
+  it('believes the host the gateway appended, not one the visitor sent', async () => {
+    expect(await robots('saas-shared', { 'x-forwarded-host': 'openframe.ai, auth.openframe.ai' })).toBeNull();
   });
 });

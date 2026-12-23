@@ -1,3 +1,4 @@
+import { getPlatformCanonicalUrl } from '@flamingo-stack/openframe-frontend-core/platform-domains';
 import { type NextRequest, NextResponse } from 'next/server';
 
 type AppMode = 'oss-tenant' | 'saas-tenant' | 'saas-shared';
@@ -71,8 +72,37 @@ function shellRedirect(pathname: string): string | null {
   return pathname === '/dashboard' || pathname === '/dashboard/' ? '/mingo' : null;
 }
 
+/** The production sign-in host, `openframe.ai`. */
+const SIGN_IN_HOST = new URL(getPlatformCanonicalUrl('openframe-dashboard')).host;
+
+/**
+ * The sign-in host's robots.txt: search engines read `/`, Sign Up and Login, with the scripts and pictures those pages
+ * load, and nothing else (invites and password resets stay out).
+ */
+const SIGN_IN_ROBOTS = [
+  'User-Agent: *',
+  ...['/$', '/auth$', '/auth/$', '/auth/login$', '/auth/login/$', '/_next/', '/assets/'].map(path => `Allow: ${path}`),
+  'Disallow: /',
+  '',
+].join('\n');
+
+/**
+ * The host the visitor asked for. Behind the gateway `Host` names the pod, and the gateway appends the visitor's to
+ * `X-Forwarded-Host`, so the last value is the one it wrote.
+ */
+function visitorHost(request: NextRequest): string | undefined {
+  const forwarded = request.headers.get('x-forwarded-host')?.split(',').at(-1);
+  return (forwarded ?? request.headers.get('host') ?? undefined)?.trim().toLowerCase();
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Only the production sign-in host is open to search engines. The mode alone is not enough: dev, QA and stage run it
+  // too, and `auth.openframe.ai` reaches this same pod. Everything else gets `app/robots.ts`, which blocks all.
+  if (pathname === '/robots.txt' && getMode() === 'saas-shared' && visitorHost(request) === SIGN_IN_HOST) {
+    return new NextResponse(SIGN_IN_ROBOTS, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
 
   const shellTarget = shellRedirect(pathname);
   if (shellTarget) {
@@ -96,5 +126,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/|static/|favicon|assets/|icons/|robots\\.txt$).*)'],
+  matcher: ['/((?!_next/|static/|favicon|assets/|icons/).*)'],
 };
