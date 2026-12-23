@@ -1,6 +1,6 @@
 /**
  * Mingo's home, a new chat: the greeting, and "What to ask?" (the hub's `/what-can-you-do`) under it, which asks the
- * dock to send it in a new chat (`showWhatToAsk`), both in Mingo's colours.
+ * dock to send it in a new chat, both in Mingo's colours.
  * On a phone reached from a page, "Back" leads back to it, the chat list open over it as it was left.
  */
 
@@ -16,12 +16,16 @@ const { router, viewport } = vi.hoisted(() => ({
   router: { back: vi.fn(), push: vi.fn() },
   viewport: { mdUp: true as boolean | undefined },
 }));
-/** "What to ask?"'s label as the hub's command catalog names it; null: the hub lists no such command. */
-let whatToAskLabel: string | null = 'What can you do?';
-/** The catalog has not answered yet: whether there is an entry is not known. */
-let whatToAskPending = false;
-vi.mock('../hooks/use-what-to-ask-label', () => ({
-  useWhatToAsk: () => ({ label: whatToAskLabel, pending: whatToAskPending }),
+/** What the hub pins, by name; empty: nothing. */
+let pinned = ['What can you do?'];
+/** The hub has not answered yet: what it pins is not known. */
+let pinnedLoading = false;
+vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePinnedCommands: () => ({
+    commands: pinned.map(label => ({ id: 'what-can-you-do', label, playbook: '/what-can-you-do' })),
+    loading: pinnedLoading,
+  }),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 // The agent's mark, as the identity draws it: which agent, and where.
@@ -57,50 +61,50 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  whatToAskLabel = 'What can you do?';
-  whatToAskPending = false;
+  pinned = ['What can you do?'];
+  pinnedLoading = false;
   useDockFileDropStore.setState({ addFiles: undefined });
   act(() => root.unmount());
   container.remove();
 });
 
 describe('MingoNewChat', () => {
-  it('draws no "What to ask?" when the hub lists no such command', () => {
-    whatToAskLabel = null;
+  it('draws no "What to ask?" when the hub pins nothing', () => {
+    pinned = [];
     act(() => root.render(<MingoNewChat />));
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
     // The catalog has answered: nothing is held for an entry that is not coming.
-    expect(container.querySelector('[data-what-to-ask-place]')).toBeNull();
+    expect(container.querySelector('[data-pinned-place]')).toBeNull();
   });
 
   it("holds the button's place while the hub's catalog is read, and hands it to the button", () => {
-    whatToAskLabel = null;
-    whatToAskPending = true;
+    pinned = [];
+    pinnedLoading = true;
     act(() => root.render(<MingoNewChat />));
     // The lib's button skeleton, at the default Button's own height.
-    const place = container.querySelector('[data-what-to-ask-place]');
+    const place = container.querySelector('[data-pinned-place]');
     expect(place?.className).toContain('h-11');
     expect(place?.className).toContain('md:h-12');
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
 
-    whatToAskLabel = 'What can you do?';
-    whatToAskPending = false;
+    pinned = ['What can you do?'];
+    pinnedLoading = false;
     act(() => root.render(<MingoNewChat />));
-    expect(container.querySelector('[data-what-to-ask-place]')).toBeNull();
+    expect(container.querySelector('[data-pinned-place]')).toBeNull();
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(true);
   });
 
   it('draws "What to ask?" in its loading form as the shell\'s stand-in, so a click there queues nothing', () => {
     useMingoLauncherStore.setState({ dockRequest: null });
     act(() => root.render(<MingoNewChat live={false} />));
-    expect(container.querySelector('[data-what-to-ask-place]')).not.toBeNull();
+    expect(container.querySelector('[data-pinned-place]')).not.toBeNull();
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
     expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
 
     // No such command: nothing is held for it there either.
-    whatToAskLabel = null;
+    pinned = [];
     act(() => root.render(<MingoNewChat live={false} />));
-    expect(container.querySelector('[data-what-to-ask-place]')).toBeNull();
+    expect(container.querySelector('[data-pinned-place]')).toBeNull();
   });
 
   it('greets, and asks "What to ask?" under the label the hub names it, sent by the dock in a new chat', () => {
@@ -110,7 +114,11 @@ describe('MingoNewChat', () => {
     const button = [...container.querySelectorAll('button')].find(b => b.textContent === 'What can you do?');
     useMingoLauncherStore.setState({ dockRequest: null });
     act(() => button?.click());
-    expect(useMingoLauncherStore.getState().dockRequest).toEqual({ kind: 'whatToAsk', label: 'What can you do?' });
+    expect(useMingoLauncherStore.getState().dockRequest).toEqual({
+      kind: 'prompt',
+      prompt: 'What can you do?',
+      playbook: { ref: '/what-can-you-do', start: 'chip' },
+    });
   });
 
   it("marks the greeting and the button with Mingo's identity, as every Mingo icon", () => {

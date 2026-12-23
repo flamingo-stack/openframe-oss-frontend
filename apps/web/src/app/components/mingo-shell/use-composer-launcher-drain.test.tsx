@@ -24,7 +24,6 @@ function fakeHandle(): EmbeddableChatHandle {
   return {
     startNewChat: vi.fn(),
     prefillDraft: vi.fn(),
-    showWhatToAsk: vi.fn(),
     openContextPicker: vi.fn(),
     focusComposer: vi.fn(),
   };
@@ -55,7 +54,6 @@ function Harness({
     createIntentDialog: async () => null,
     selectDialog: () => {},
     openSheet: () => {},
-    whatToAskPage: false,
     phone,
     navigate,
     showColumnForNewChat: besidePage ? showColumnForNewChat : undefined,

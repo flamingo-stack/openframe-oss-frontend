@@ -56,8 +56,14 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => ({
     return null;
   },
 }));
-// "What to ask?"'s label, as the hub's command catalog names it.
-vi.mock('@/app/(app)/mingo/hooks/use-what-to-ask-label', () => ({ useWhatToAskLabel: () => 'What can you do?' }));
+// What the hub pins ("What to ask?").
+vi.mock('@/app/(app)/mingo/hooks/use-mingo-pinned-commands', () => ({
+  useMingoPinnedCommands: () => ({
+    commands: [{ id: 'what-can-you-do', label: 'What can you do?', playbook: '/what-can-you-do' }],
+    loading: false,
+    onStart: () => {},
+  }),
+}));
 vi.mock('@/app/(app)/mingo/providers/mingo-chat-provider', () => ({ useMingoChat: () => seen.mingo }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({
   useFeatureFlagGate: (name: string) =>

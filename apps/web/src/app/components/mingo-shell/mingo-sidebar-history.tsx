@@ -12,9 +12,8 @@ import { NavigationSidebarActionRow } from '@flamingo-stack/openframe-frontend-c
 import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { useWhatToAskLabel } from '@/app/(app)/mingo/hooks/use-what-to-ask-label';
+import { useMingoPinnedCommands } from '@/app/(app)/mingo/hooks/use-mingo-pinned-commands';
 import { useMingoChat } from '@/app/(app)/mingo/providers/mingo-chat-provider';
-import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { routes } from '@/lib/routes';
@@ -66,7 +65,7 @@ export function MingoSidebarHistory({
   const [archiveTarget, setArchiveTarget] = useState<DialogItem | null>(null);
   const onboardingV2 = useFeatureFlagGate('onboarding-v2');
   const canResetOnboarding = useCanResetOnboarding() && onboardingV2 === 'on';
-  const whatToAsk = useWhatToAskLabel();
+  const pinned = useMingoPinnedCommands();
   const [resetOnboardingOpen, setResetOnboardingOpen] = useState(false);
   // Mingo › Memory, beside the archive in the history's ⋯ (only on a definitive "on": the flag is off by default).
   const memory = useFeatureFlagGate('ai-mingo-conversation-memory-management') === 'on';
@@ -147,12 +146,7 @@ export function MingoSidebarHistory({
         onRequestCopyLink={state.dialogCapabilities?.onCopyLink}
         onRequestArchive={setArchiveTarget}
         onOpenArchive={() => open(routes.mingo.archive)}
-        // "What to ask?" in the history's ⋯: the `/what-can-you-do` command, as the full chat (only when the hub lists it).
-        whatToAsk={
-          whatToAsk
-            ? { label: whatToAsk, onOpen: () => useMingoLauncherStore.getState().showWhatToAsk(whatToAsk) }
-            : undefined
-        }
+        pinned={pinned}
         moreMenuItems={
           memory || canResetOnboarding
             ? [

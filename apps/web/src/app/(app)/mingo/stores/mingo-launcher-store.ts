@@ -13,13 +13,12 @@ export type MingoDockRequest =
   | { kind: 'draft'; draft: MingoDraft }
   | { kind: 'newChat' }
   | { kind: 'intent'; intent: DialogIntent }
-  | { kind: 'open'; dialogId: string }
-  | { kind: 'whatToAsk'; label: string };
+  | { kind: 'open'; dialogId: string };
 
 /**
  * Lets any page hand Mingo something to do, through the composer dock under every page:
  *   - `sendToMingo(prompt, playbook?)` — send a prompt in a new chat, with the playbook it starts
- *     (Meet Mingo, Help Center "Ask Mingo");
+ *     (Meet Mingo, Help Center "Ask Mingo", what the hub pins);
  *   - `draftToMingo(draft)` — a new chat with the composer prefilled (text + context chips)
  *     and nothing sent: the user decides ("Fix with Mingo" on an incident);
  *   - `startNewChat()` — land on Mingo's home with a new, empty chat; on a page beside the
@@ -28,10 +27,7 @@ export type MingoDockRequest =
  *   - `startIntentChat(intent)` — a new chat created to make one entity ("Generate with
  *     AI" on a create button): the server greets in it, nothing is sent;
  *   - `openDialog(id)` — an existing chat, over the page it was asked from (a notification,
- *     "Open Mingo Session"), as the classic shell's drawer opened it;
- *   - `showWhatToAsk(label)` — "What to ask Mingo?" (Start Work, the chat history's ⋯): the entry's
- *     words sent at once in a new chat, with the hub's `/what-can-you-do` beside them, as
- *     `sendToMingo` sends a question with its playbook.
+ *     "Open Mingo Session"), as the classic shell's drawer opened it.
  *
  * Each queues ONE `dockRequest`, replacing a pending one, and the dock drains it
  * (`useComposerLauncherDrain`). A request raised before the dock mounts waits for it.
@@ -57,7 +53,6 @@ interface MingoLauncherStore {
   startNewChat: () => void;
   startIntentChat: (intent: DialogIntent) => void;
   openDialog: (dialogId: string) => void;
-  showWhatToAsk: (label: string) => void;
 }
 
 export const useMingoLauncherStore = create<MingoLauncherStore>()(
@@ -80,7 +75,6 @@ export const useMingoLauncherStore = create<MingoLauncherStore>()(
       startNewChat: () => set({ dockRequest: { kind: 'newChat' } }, false, 'startNewChat'),
       startIntentChat: intent => set({ dockRequest: { kind: 'intent', intent } }, false, 'startIntentChat'),
       openDialog: dialogId => set({ dockRequest: { kind: 'open', dialogId } }, false, 'openDialog'),
-      showWhatToAsk: label => set({ dockRequest: { kind: 'whatToAsk', label } }, false, 'showWhatToAsk'),
     }),
     { name: 'mingo-launcher-store' },
   ),
