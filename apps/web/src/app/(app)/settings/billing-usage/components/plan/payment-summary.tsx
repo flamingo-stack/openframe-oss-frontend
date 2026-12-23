@@ -24,9 +24,11 @@ export function PaymentSummary({ form }: { form: PlanCheckout }) {
   const annual = plan.mode === 'ANNUAL';
   const fleet = form.fleetSize ?? 0;
 
-  const creditLine = form.showAi && (credit.usd > 0 || !credit.optional) && (
+  const creditLine = form.showAi && (
     <SummaryLine
-      label={credit.tokens == null ? 'AI credit' : `AI credit, ${formatCompactCount(credit.tokens)} tokens`}
+      label={
+        !credit.usd || credit.tokens == null ? 'AI credit' : `AI credit, ${formatCompactCount(credit.tokens)} tokens`
+      }
       value={loading ? null : formatShortCurrency(credit.usd)}
     />
   );
@@ -58,7 +60,12 @@ export function PaymentSummary({ form }: { form: PlanCheckout }) {
 
       <SummaryBlock title={annual ? 'Then every month' : `Renews ${firstBilled}`} amount={nextAmount}>
         {annual ? (
-          monthlyRate && <SummaryLine label="Extra devices" value={`${monthlyRate} a month`} />
+          monthlyRate && (
+            <SummaryLine
+              label="Extra devices"
+              value={`${summary?.extraDevices ? `${formatCount(summary.extraDevices)} now, ` : ''}${monthlyRate} a month`}
+            />
+          )
         ) : (
           <SummaryLine
             label="Devices"

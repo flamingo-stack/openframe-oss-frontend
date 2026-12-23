@@ -152,8 +152,11 @@ describe('the paywall amounts', () => {
     const count = fieldOf<HTMLInputElement>('input[aria-label="Number of devices"]');
     await type(count, '30');
     expect(drawn()).toContain('Pay $288 and activate');
+    expect(drawn()).toContain('From $0');
+    expect(drawn()).not.toContain(' now, $1 each a month');
     await type(count, '10');
     expect(drawn()).toContain('About $15');
+    expect(drawn()).toContain('15 now, $1 each a month');
   });
 
   it('says the trial ends only on a trial, and that it can be cancelled only by the month', async () => {

@@ -21,6 +21,7 @@ describe('checkoutSummary on pay as you go', () => {
       devicesTodayUsd: 0,
       nextBillUsd: 10,
       nextBillKind: 'from',
+      extraDevices: 0,
     });
   });
 
@@ -45,6 +46,7 @@ describe('checkoutSummary on a prepaid year', () => {
     expect(summary({ mode: 'ANNUAL', fleetSize: 25, includedDevices: 25 })).toMatchObject({
       nextBillUsd: 0,
       nextBillKind: 'from',
+      extraDevices: 0,
     });
   });
 
@@ -52,6 +54,7 @@ describe('checkoutSummary on a prepaid year', () => {
     expect(summary({ mode: 'ANNUAL', fleetSize: 25, includedDevices: 10 })).toMatchObject({
       nextBillUsd: 15,
       nextBillKind: 'about',
+      extraDevices: 15,
     });
   });
 });

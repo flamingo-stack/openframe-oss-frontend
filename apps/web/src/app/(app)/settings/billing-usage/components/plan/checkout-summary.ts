@@ -24,6 +24,8 @@ export interface CheckoutSummary {
   nextBillUsd: number;
   /** `about`: today's fleet at the rate. `from`: the least it can be, when the fleet is within what is covered. */
   nextBillKind: 'from' | 'about';
+  /** Devices a prepaid year leaves out, billed monthly; 0 on pay as you go. */
+  extraDevices: number;
 }
 
 /**
@@ -45,12 +47,14 @@ export function checkoutSummary({
   const fleet = fleetSize ?? 0;
   const covered = mode === 'ANNUAL' ? includedDevices : minDevices;
   const devicesTodayUsd = mode === 'ANNUAL' ? includedDevices * (annualRate ?? 0) * 12 : 0;
-  const nextBillDevices = mode === 'ANNUAL' ? Math.max(0, fleet - covered) : Math.max(fleet, covered);
+  const extraDevices = mode === 'ANNUAL' ? Math.max(0, fleet - covered) : 0;
+  const nextBillDevices = mode === 'ANNUAL' ? extraDevices : Math.max(fleet, covered);
 
   return {
     todayUsd: devicesTodayUsd + creditUsd,
     devicesTodayUsd,
     nextBillUsd: nextBillDevices * (monthlyRate ?? 0),
     nextBillKind: fleet > covered ? 'about' : 'from',
+    extraDevices,
   };
 }
