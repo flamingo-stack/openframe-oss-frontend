@@ -3,7 +3,7 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type { subscriptionSettingsView_query$key } from '@/__generated__/subscriptionSettingsView_query.graphql';
 import type { subscriptionSettingsViewQuery as SubscriptionSettingsViewQueryType } from '@/__generated__/subscriptionSettingsViewQuery.graphql';
@@ -16,14 +16,9 @@ import {
   type PaywallCopy,
   PLANS_UNAVAILABLE_COPY,
 } from '@/app/components/subscription-lock/subscription-lock-copy';
-import { SubscriptionStatus } from '@/app/components/subscription-lock/subscription-status';
 import { WorkspaceInactiveScreen } from '@/app/components/subscription-lock/workspace-inactive-screen';
-import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { routes } from '@/lib/routes';
-import { BillingCountryCard } from './billing-country-card';
-import { PlanCheckoutCards } from './plan-checkout-cards';
-import { PlanTotalSummary } from './plan-total-summary';
-import { SubscriptionSubmitButton } from './subscription-submit-button';
+import { usePaywallOpened } from './paywall-analytics';
+import { PaywallPayButton, type PaywallView, PlanCheckoutBody } from './plan-checkout-body';
 import { usePlanCheckout } from './use-plan-checkout';
 
 const subscriptionSettingsViewQuery = graphql`
@@ -33,8 +28,8 @@ const subscriptionSettingsViewQuery = graphql`
 `;
 
 /**
- * Billing data ONLY — the form's fragment, the cards' and the outstanding
- * invoices' (see each). Nothing here is app data a locked workspace would have
+ * Billing data ONLY — the form's fragment and the outstanding invoices'
+ * (see each). Nothing here is app data a locked workspace would have
  * refused.
  *
  * On the root type rather than in the query, so the body below is typed by
@@ -44,7 +39,6 @@ const subscriptionSettingsViewQuery = graphql`
 const paywallBodyFragment = graphql`
   fragment subscriptionSettingsView_query on Query {
     ...usePlanCheckout_query
-    ...planCheckoutCards_query
     ...outstandingInvoicesNotice_query
   }
 `;
@@ -56,8 +50,8 @@ const PAGE_CLASS_NAME = 'px-[var(--spacing-system-l)] pb-28 md:pb-[var(--spacing
  *
  * There is no skeleton component beside this one: the page renders ITSELF while
  * the catalog loads. `PaywallBody` is the single layout, and it draws the same
- * heading, notes, cards and footer whether or not the data has landed — with
- * `null` refs the cards show their own pending rows (see `DeviceManagementCard`).
+ * heading, plans and summary whether or not the data has landed — with a `null`
+ * query each figure is a bar in its own line.
  * A parallel skeleton file is what this page used to have, and it drifted from
  * the real thing every time either was touched.
  *
@@ -134,92 +128,26 @@ interface PaywallBodyProps {
   query: subscriptionSettingsView_query$key | null;
 }
 
+/**
+ * Only ever a checkout: the lock shows this screen for a trial that has ended and a cancelled subscription. Debt has
+ * its own screen, and a running plan is changed on the billing page.
+ */
 function PaywallBody({ copy, query }: PaywallBodyProps) {
   const data = useFragment(paywallBodyFragment, query) ?? null;
   const { status } = useSubscriptionLock();
-  const router = useRouter();
-  // No active paid subscription → create a new one via Stripe Checkout instead
-  // of an update (no diff/validation gating in that flow).
-  const needsCheckout =
-    status === SubscriptionStatus.TRIAL ||
-    status === SubscriptionStatus.TRIAL_EXPIRED ||
-    status === SubscriptionStatus.CANCELED;
-
   const form = usePlanCheckout(data);
-  // Which footer renders. Unanswered, it is today's, its total held as loading and its button disabled: off is
-  // what most environments answer, so the wait never swaps one layout for the other there.
-  const countryStep = useFeatureFlagGate('billing-country-step');
-  const footerLoading = form.loading || countryStep === 'loading';
-
-  // Paid from the lock screen: the mutation's response carries the subscription's
-  // new status into the Relay store, which is what unlocks the app — and Billing
-  // & Usage is where the plan just bought is worth looking at.
-  const handleUpdated = () => router.push(routes.settings.billingUsage());
-
-  const submitButton = (className?: string) => (
-    <SubscriptionSubmitButton
-      needsCheckout={needsCheckout}
-      packageUpdates={form.packageUpdates}
-      checkoutProducts={form.checkoutProducts}
-      hasInvalidCustom={form.hasInvalidCustom}
-      checkout={{
-        tokenAmountUsd: form.tokenAmountUsd,
-        autoTopUpEnabled: form.autoTopUp,
-        validateTopUp: form.topUp.validate,
-        billingCountry: form.billingCountry,
-        onCountryMissing: form.promptBillingCountry,
-      }}
-      onUpdated={handleUpdated}
-      className={className}
-    />
-  );
-
-  const totalSummary = (className?: string) => (
-    <PlanTotalSummary
-      mode={form.deviceUpdates?.mode ?? null}
-      total={form.selectionTotal}
-      topUpUsd={form.tokenAmountUsd}
-      showAiNote={form.showAiCard}
-      firstBillingDate={form.paygFirstBillingDate}
-      loading={footerLoading}
-      className={className}
-    />
-  );
+  const [view, setView] = useState<PaywallView>('pay');
+  const source = { surface: 'lock_screen', subscription_status: status } as const;
+  usePaywallOpened(source, !form.loading);
 
   return (
     <>
-      <PaywallSubtitle copy={copy} deviceCount={form.deviceCount} loading={form.loading} />
+      <PaywallSubtitle copy={copy} deviceCount={form.fleetSize} loading={form.loading} />
 
       {/* What a cancelled subscription still owes: the paywall is the one screen the tenant can reach. */}
       <OutstandingInvoicesNotice query={data} />
 
-      <PlanCheckoutCards query={data} form={form} />
-
-      {needsCheckout && countryStep === 'on' ? (
-        <>
-          {/* A new subscription goes through Stripe Checkout, which first needs the buyer's country: the button
-              moves into its card, and the total stays in the page flow above it at every width. */}
-          {totalSummary()}
-          <BillingCountryCard
-            value={form.billingCountry}
-            onChange={form.setBillingCountry}
-            prompt={form.billingCountryPrompt}
-            disabled={form.loading}
-            action={submitButton('w-[306px]')}
-          />
-        </>
-      ) : (
-        <>
-          {/* The mobile submit bar is fixed to the viewport, so the total it applies
-              to rides in the page flow above it rather than inside it. */}
-          {totalSummary('md:hidden')}
-
-          <div className="hidden flex-row items-center gap-6 md:flex">
-            {totalSummary('max-w-[500px] flex-1')}
-            <div className="flex flex-1 justify-end">{submitButton()}</div>
-          </div>
-        </>
-      )}
+      <PlanCheckoutBody form={form} source={source} note={copy.checkoutNote} view={view} onViewChange={setView} />
 
       {/* Fixed (not sticky) so the bar always pins to the bottom of the viewport,
           even when the page is shorter than the screen — sticky only engages while
@@ -229,9 +157,11 @@ function PaywallBody({ copy, query }: PaywallBodyProps) {
           gives `/settings` and `/tickets` `pb-0`), and as a lock screen this renders
           under whatever route the user was on. Its own reservation is the only one
           that holds on all of them. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-ods-border bg-ods-card p-[var(--spacing-system-l)] md:hidden">
-        <div className="flex">{submitButton('w-full')}</div>
-      </div>
+      {view !== 'question' && (
+        <div className="fixed inset-x-0 bottom-0 z-20 flex border-t border-ods-border bg-ods-card p-[var(--spacing-system-l)] md:hidden">
+          <PaywallPayButton form={form} source={source} className="w-full" />
+        </div>
+      )}
     </>
   );
 }

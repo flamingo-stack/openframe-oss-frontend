@@ -4,7 +4,7 @@ import { SearchableSelect, type SearchableSelectOption } from '@flamingo-stack/o
 import { useEffect } from 'react';
 import { countryOptions, type IsoCountryCode, isIsoCountryCode } from '@/lib/iso-countries';
 
-/** The field's name and why it is asked, as the card shows them and the modal footer reads them out. */
+/** The field's name and why it is asked, the name shown and the reason read out. */
 export const BILLING_COUNTRY_TITLE = 'Billing Country';
 export const BILLING_COUNTRY_DESCRIPTION = 'Your billing country determines tax and whether a VAT ID is required.';
 /** Under the field once the button was pressed without a country: the one thing the button is waiting for. */

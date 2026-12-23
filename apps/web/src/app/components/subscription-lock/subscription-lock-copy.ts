@@ -24,10 +24,8 @@ export interface PaywallCopy {
    */
   description: string;
   /**
-   * Said beside "Proceed to Payment" when paying changes something the user
-   * would not expect: on a running trial, checkout ends the trial there and
-   * then — the plan starts and is billed from that day, not from the date the
-   * trial would have run out.
+   * Said by the pay button when paying changes something the user would not
+   * expect: on a running trial, checkout ends the trial there and then.
    */
   checkoutNote?: string;
 }
@@ -49,7 +47,7 @@ const PAYWALL_COPY: Partial<Record<SubscriptionStatus, PaywallCopy>> = {
   [SubscriptionStatus.TRIAL]: {
     title: 'Activate your subscription',
     description: 'Pick a plan now and keep everything running when the trial ends.',
-    checkoutNote: 'Proceeding to payment ends your free trial today. Your plan and its billing start right away.',
+    checkoutNote: 'Your free trial ends when you pay.',
   },
 };
 
@@ -63,13 +61,14 @@ export function getPaywallCopy(status: SubscriptionStatus): PaywallCopy {
 }
 
 /**
- * The line under the paywall's title: the fleet the plan is for once billing
+ * The line under the paywall's title: the fleet the plan is for (online and offline) once billing
  * has counted it, and `copy.description` until then. One sentence either way,
  * not a number appearing into a gap left for it.
  */
 export function paywallDescription(copy: PaywallCopy, deviceCount: number | null): string {
-  if (deviceCount == null) return copy.description;
-  return `We've detected ${pluralize(deviceCount, 'active device')} in your OpenFrame instance that ${deviceCount === 1 ? 'requires' : 'require'} a subscription to continue management.`;
+  // A workspace with nothing enrolled is told the same as one not counted yet: "You have 0 devices" says nothing.
+  if (!deviceCount) return copy.description;
+  return `You have ${pluralize(deviceCount, 'device')}. Pick a plan to see what you'll pay.`;
 }
 
 /** Shown in place of the plans when their catalog cannot be loaded at all. */
