@@ -1,6 +1,6 @@
 'use client';
 
-import { PlusCircleIcon, Settings01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { LoadingWhen, type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { notFound } from 'next/navigation';
 import { useState } from 'react';
@@ -67,15 +67,7 @@ function focusedElement(): HTMLElement | null {
 }
 
 function pageActions(canManage: boolean, onAdd: () => void): PageActionButton[] {
-  const actions: PageActionButton[] = [
-    {
-      label: 'Delivery Settings',
-      icon: <Settings01Icon className="h-5 w-5" color="currentColor" />,
-      variant: 'outline',
-      href: routes.settings.webhooks.deliverySettings,
-    },
-    API_DOCUMENTATION_ACTION,
-  ];
+  const actions: PageActionButton[] = [API_DOCUMENTATION_ACTION];
   if (canManage) {
     actions.push({ label: 'Add Webhook', icon: <PlusCircleIcon size={20} />, variant: 'outline', onClick: onAdd });
   }

@@ -648,8 +648,6 @@ export const routes = {
     /** Outbound webhooks: the addresses that get OpenFrame events, a tab beside API Keys. */
     webhooks: {
       list: '/settings/webhooks',
-      /** The workspace's limits and retry schedule for every webhook. */
-      deliverySettings: '/settings/webhooks/delivery-settings',
     },
     sso: '/settings/sso',
     architecture: '/settings/architecture',
