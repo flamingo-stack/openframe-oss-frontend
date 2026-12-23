@@ -7,6 +7,7 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
@@ -49,32 +50,23 @@ afterEach(() => {
   window.__ENV = { NODE_ENV: 'test' };
 });
 
-const answer = (...on: string[]) =>
-  act(() =>
-    useFeatureFlagsStore
-      .getState()
-      .setFlags(
-        on.map(name => ({ name, enabled: true })) as Parameters<
-          ReturnType<typeof useFeatureFlagsStore.getState>['setFlags']
-        >[0],
-      ),
-  );
 const panel = () => container.querySelector('output');
 
 describe("Edit Customer's Customer Device Guardrails tab", () => {
-  it.each([[['remote-access-approval']], [['windows-mdm']], [['remote-access-approval', 'windows-mdm']]])(
-    'opens with %j',
-    flags => {
-      expect(panel()?.textContent).toBe('loading');
-      answer(...flags);
-      expect(panel()?.textContent).toBe('live');
-      expect(panel()?.closest('.hidden')).toBeNull();
-      expect(container.textContent).toContain('Customer Device Guardrails');
-    },
-  );
+  it.each([
+    { 'remote-access-approval': true },
+    { 'windows-mdm': true },
+    { 'remote-access-approval': true, 'windows-mdm': true },
+  ])('opens with %j', flags => {
+    expect(panel()?.textContent).toBe('loading');
+    act(() => answerFeatureFlags(flags));
+    expect(panel()?.textContent).toBe('live');
+    expect(panel()?.closest('.hidden')).toBeNull();
+    expect(container.textContent).toContain('Customer Device Guardrails');
+  });
 
   it('is gone when neither flag is on', () => {
-    answer('tenant-management');
+    act(() => answerFeatureFlags({ 'tenant-management': true }));
     expect(panel()).toBeNull();
     expect(container.textContent).not.toContain('Customer Device Guardrails');
   });

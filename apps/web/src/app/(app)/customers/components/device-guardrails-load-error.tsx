@@ -2,12 +2,6 @@
 
 import { LoadError } from '@flamingo-stack/openframe-frontend-core/components/ui';
 
-/** The names of the customer's device guardrails inside a sentence. */
-export const DEVICE_GUARDRAIL_NAME = {
-  permission: 'remote access permission',
-  lockScreenMessage: 'lock screen message',
-} as const;
-
 interface DeviceGuardrailRead {
   name: string;
   hasFailed: boolean;

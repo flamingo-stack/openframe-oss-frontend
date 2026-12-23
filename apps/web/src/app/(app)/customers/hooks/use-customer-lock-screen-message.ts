@@ -1,11 +1,12 @@
 'use client';
 
-import { graphql, useMutation } from 'react-relay';
+import { graphql } from 'react-relay';
 import type { useCustomerLockScreenMessageMutation as UseCustomerLockScreenMessageMutationType } from '@/__generated__/useCustomerLockScreenMessageMutation.graphql';
 import type { useCustomerLockScreenMessageQuery as UseCustomerLockScreenMessageQueryType } from '@/__generated__/useCustomerLockScreenMessageQuery.graphql';
 import { useWindowsMdmGate } from '@/app/(app)/devices/mdm/hooks/use-windows-mdm-gate';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
+import { commitMutationPromise } from '@/lib/relay/commit-mutation';
 
 const useCustomerLockScreenMessageQuery = graphql`
   query useCustomerLockScreenMessageQuery($organizationId: String!, $list: Boolean!) {
@@ -71,14 +72,13 @@ export function useCustomerLockScreenMessage(organizationId: string): {
 }
 
 /** Saves the customer's message; `null` returns it to the default. Admins and owners only. The caller owns the toast. */
-export function useSetCustomerLockScreenMessage() {
-  const [commit] = useMutation<UseCustomerLockScreenMessageMutationType>(useCustomerLockScreenMessageMutation);
-  return (organizationId: string, message: string | null) =>
-    new Promise<void>((resolve, reject) => {
-      commit({
-        variables: { organizationId, message },
-        onCompleted: () => resolve(),
-        onError: error => reject(new Error(getRelayErrorMessage(error, 'The message was not saved.'))),
-      });
+export async function setCustomerLockScreenMessage(organizationId: string, message: string | null): Promise<void> {
+  try {
+    await commitMutationPromise<UseCustomerLockScreenMessageMutationType>(useCustomerLockScreenMessageMutation, {
+      organizationId,
+      message,
     });
+  } catch (error) {
+    throw new Error(getRelayErrorMessage(error, 'The message was not saved.'), { cause: error });
+  }
 }

@@ -22,19 +22,18 @@ import {
 } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { useAdminGate } from '@/app/hooks/use-admin-gate';
 import { getErrorMessage } from '@/lib/handle-api-error';
-import {
-  useCustomerLockScreenMessage,
-  useSetCustomerLockScreenMessage,
-} from '../hooks/use-customer-lock-screen-message';
+import { setCustomerLockScreenMessage, useCustomerLockScreenMessage } from '../hooks/use-customer-lock-screen-message';
 import {
   CUSTOMER_PERMISSION_CHOICES,
   type CustomerDeviceGuardrailsFormValues,
   customerDeviceGuardrailsSchema,
   customerPermissionDescription,
   customerPermissionLabel,
+  DEVICE_GUARDRAIL_LABEL,
+  DEVICE_GUARDRAIL_NAME,
   TENANT_DEFAULT,
 } from '../types/customer-device-guardrails.types';
-import { DEVICE_GUARDRAIL_NAME, DeviceGuardrailsLoadError } from './device-guardrails-load-error';
+import { DeviceGuardrailsLoadError } from './device-guardrails-load-error';
 
 /** Imperative API the parent ("Save Customer") drives to persist this block. */
 export interface CustomerDeviceGuardrailsHandle {
@@ -47,9 +46,6 @@ export interface CustomerDeviceGuardrailsHandle {
 interface CustomerDeviceGuardrailsSettingsProps {
   organizationId: string;
 }
-
-const PERMISSION_LABEL = 'Remote Access Permission';
-const MESSAGE_LABEL = 'Lock Screen Message';
 
 /**
  * "Customer Device Guardrails" block on the customer edit page (Figma 6193:446): the customer's own remote access
@@ -72,7 +68,6 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
   const { mutateAsync: setOrganizationMode } = useSetOrganizationRemoteAccessMode();
 
   const { lockScreen, ...messageRead } = useCustomerLockScreenMessage(organizationId);
-  const setLockScreenMessage = useSetCustomerLockScreenMessage();
   // The backend takes the message from admins and owners only.
   const canEditMessage = useAdminGate() === 'admin';
 
@@ -105,11 +100,14 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
 
       if (savedPermission !== undefined && values.permission !== savedPermission) {
         const mode = values.permission === TENANT_DEFAULT ? null : values.permission;
-        saves.push({ label: PERMISSION_LABEL, done: setOrganizationMode({ organizationId, mode }) });
+        saves.push({ label: DEVICE_GUARDRAIL_LABEL.permission, done: setOrganizationMode({ organizationId, mode }) });
       }
       if (savedMessage !== undefined && canEditMessage && values.lockScreenMessage !== savedMessage) {
         const message = values.lockScreenMessage.trim() === '' ? null : values.lockScreenMessage;
-        saves.push({ label: MESSAGE_LABEL, done: setLockScreenMessage(organizationId, message) });
+        saves.push({
+          label: DEVICE_GUARDRAIL_LABEL.lockScreenMessage,
+          done: setCustomerLockScreenMessage(organizationId, message),
+        });
       }
 
       const results = await Promise.allSettled(saves.map(save => save.done));
@@ -129,7 +127,11 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
             control={form.control}
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger label={PERMISSION_LABEL} labelVariant="large" aria-label={PERMISSION_LABEL}>
+                <SelectTrigger
+                  label={DEVICE_GUARDRAIL_LABEL.permission}
+                  labelVariant="large"
+                  aria-label={DEVICE_GUARDRAIL_LABEL.permission}
+                >
                   {/* Children override Radix's item mirror, so the closed trigger
                       reads the label straight from the choice, not from a mounted item. */}
                   <SelectValue>{customerPermissionLabel(field.value, tenant.data?.mode)}</SelectValue>
@@ -157,9 +159,9 @@ export const CustomerDeviceGuardrailsSettings = forwardRef<
                 {/* The error is a line of its own, not the field's `error`: that one hangs over the help text below. */}
                 <Textarea
                   {...field}
-                  label={MESSAGE_LABEL}
+                  label={DEVICE_GUARDRAIL_LABEL.lockScreenMessage}
                   labelVariant="large"
-                  aria-label={MESSAGE_LABEL}
+                  aria-label={DEVICE_GUARDRAIL_LABEL.lockScreenMessage}
                   aria-describedby={fieldState.error ? `${messageErrorId} ${messageHelpId}` : messageHelpId}
                   aria-invalid={!!fieldState.error}
                   invalid={!!fieldState.error}

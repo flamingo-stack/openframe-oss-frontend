@@ -5,6 +5,18 @@ import {
   type RemoteAccessMode,
 } from '@/app/(app)/devices/types/remote-access';
 
+/** The labels of the customer's device guardrails, on the details tab and on the edit page. */
+export const DEVICE_GUARDRAIL_LABEL = {
+  permission: 'Remote Access Permission',
+  lockScreenMessage: 'Lock Screen Message',
+} as const;
+
+/** Their names inside a sentence. */
+export const DEVICE_GUARDRAIL_NAME = {
+  permission: 'remote access permission',
+  lockScreenMessage: 'lock screen message',
+} as const;
+
 /** The permission select's first choice: no mode of the customer's own, the tenant's applies. */
 export const TENANT_DEFAULT = 'TENANT_DEFAULT';
 export const CUSTOMER_PERMISSION_CHOICES = [TENANT_DEFAULT, ...REMOTE_ACCESS_MODES] as const;

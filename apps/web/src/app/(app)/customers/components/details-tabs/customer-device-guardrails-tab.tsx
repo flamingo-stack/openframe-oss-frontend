@@ -14,7 +14,8 @@ import { REMOTE_ACCESS_MODE_META } from '@/app/(app)/devices/types/remote-access
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { routes } from '@/lib/routes';
 import { useCustomerLockScreenMessage } from '../../hooks/use-customer-lock-screen-message';
-import { DEVICE_GUARDRAIL_NAME, DeviceGuardrailsLoadError } from '../device-guardrails-load-error';
+import { DEVICE_GUARDRAIL_LABEL, DEVICE_GUARDRAIL_NAME } from '../../types/customer-device-guardrails.types';
+import { DeviceGuardrailsLoadError } from '../device-guardrails-load-error';
 
 interface CustomerDeviceGuardrailsTabProps {
   organizationId: string;
@@ -67,14 +68,14 @@ export function CustomerDeviceGuardrailsTab({ organizationId, customerName }: Cu
         <div className="divide-y divide-ods-border rounded-md border border-ods-border bg-ods-card">
           {showsPermission && !permissionFailed && (
             <GuardrailRow
-              label="Remote Access Permission"
+              label={DEVICE_GUARDRAIL_LABEL.permission}
               value={permission && REMOTE_ACCESS_MODE_META[permission.effectiveMode].label}
               isDefault={permission?.mode === null}
             />
           )}
           {messageRead.isOn && !messageFailed && (
             <GuardrailRow
-              label="Lock Screen Message"
+              label={DEVICE_GUARDRAIL_LABEL.lockScreenMessage}
               value={message?.effectiveMessage}
               isDefault={message?.message === null}
             />
