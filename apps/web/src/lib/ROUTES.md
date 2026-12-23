@@ -170,9 +170,9 @@ These mirror the app-router constraints (static-export build):
   One existing exception, not to copy: `/help-center/knowledge-base/[...path]` prerenders a placeholder only, so its
   deep links are served by the web build's server.
   The Help Center content routes are the one naming variation:
-  `/help-center/onboarding-guides/detail?slug=…` and
-  `/help-center/releases/detail?slug=…` use `slug`, not `id`, because the content
-  endpoints resolve by slug only and 404 on an id.
+  `/help-center/onboarding-guides/detail?slug=…`,
+  `/help-center/releases/detail?slug=…` and `/help-center/stories/detail?slug=…` use
+  `slug`, not `id`, because the content endpoints resolve by slug only and 404 on an id.
 - **Create pages are dedicated `/new` segments** (`/customers/new`,
   `/monitoring/policy/new`, `/scripts/new`), not an `?id=new` sentinel.
 - **Multi-param routes** compose through the options object:
