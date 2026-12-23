@@ -183,10 +183,8 @@ export function InvitationsTable({
         table={table}
         pageSize={INVITATIONS_PAGE_SIZE}
         loadingCells={loading}
-        // The grid table is the page's scroll area, as the users table beside it. Card rows read neither the height
-        // nor the settings.
+        // Card rows do not read the settings.
         layout={layout}
-        maxHeight="fill"
         settings={INVITATIONS_TABLE_SETTINGS}
         itemName="result"
         totalCount={totalCount}

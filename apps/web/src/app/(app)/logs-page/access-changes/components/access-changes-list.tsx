@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { forwardRef, useDeferredValue, useImperativeHandle, useState } from 'react';
 import { OrganizationFilter } from '@/app/(app)/tickets/components/organization-filter';
@@ -66,13 +67,15 @@ export const AccessChangesList = forwardRef<AccessChangesListRef, AccessChangesL
     }));
 
     return (
-      <div className="flex flex-col gap-[var(--spacing-system-m)]">
-        <OrganizationFilter
-          value={organizationId ? [organizationId] : []}
-          onChange={next => setParam('customer', next.at(-1) ?? '')}
-          maxItems={1}
-          className="content-md:max-w-[24rem]"
-        />
+      <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-m)]">
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-m)] py-[var(--spacing-system-m)]">
+          <OrganizationFilter
+            value={organizationId ? [organizationId] : []}
+            onChange={next => setParam('customer', next.at(-1) ?? '')}
+            maxItems={1}
+            className="content-md:max-w-[24rem]"
+          />
+        </DataTable.Frame.Toolbar>
         {/* Around the table only: after a failed read the customer filter stays usable, and Refresh or Retry reads
           again. */}
         <ContentErrorBoundary
@@ -80,7 +83,7 @@ export const AccessChangesList = forwardRef<AccessChangesListRef, AccessChangesL
           resetKey={`${deferredCustomer}:${refreshKey}`}
           message={ACCESS_CHANGES_LOAD_ERROR_MESSAGE}
         >
-          <TableLayoutScope fill>
+          <TableLayoutScope>
             <AccessChangesTable
               scoped={scoped}
               organizationId={deferredCustomer}
@@ -92,7 +95,7 @@ export const AccessChangesList = forwardRef<AccessChangesListRef, AccessChangesL
             />
           </TableLayoutScope>
         </ContentErrorBoundary>
-      </div>
+      </DataTable.Frame>
     );
   },
 );

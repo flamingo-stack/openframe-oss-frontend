@@ -196,14 +196,14 @@ const rowButtons = (scope: ParentNode) => scope.querySelectorAll('[data-grid-bod
 const SUMMARY = ARTICLE.summary;
 
 describe('knowledge base tables, the grid (the flag on)', () => {
-  it('a level’s items: an article’s summary under its name, the time under the day, the menu and the open action in every row, the page’s scroll area', () => {
+  it('a level’s items: an article’s summary under its name, the time under the day, the menu and the open action in every row, as tall as its rows', () => {
     setTableGridFlag('on');
     const { container } = mount(items());
 
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['name', 'created']);
     expect(settingsGear(container)).not.toBeNull();
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     expect(handBuiltStacks(container)).toHaveLength(0);
     expect(metaRow(container)?.textContent).toContain('3');
 
@@ -266,12 +266,12 @@ describe('knowledge base tables, the grid (the flag on)', () => {
     expect(rowButtons(container)).toHaveLength(6);
   });
 
-  it('the archive: the grid as the page’s scroll area, with its own date column', () => {
+  it('the archive: the grid as tall as its rows, with its own date column', () => {
     setTableGridFlag('on');
     const { container } = mount(archive());
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['name', 'archived']);
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     expect(handBuiltStacks(container)).toHaveLength(0);
     expect(gridBodyText(container)).toContain('Old printer guide');
     expect(gridBodyText(container)).toContain('ARCHIVED');

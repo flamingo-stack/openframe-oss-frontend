@@ -178,10 +178,8 @@ export function UsersTable({
       table={table}
       pageSize={USERS_PAGE_SIZE}
       loadingCells={loading}
-      // The grid table is the page's scroll area: it fills the height under the toolbar, and the page does not scroll.
-      // Card rows read neither the height nor the settings.
+      // Card rows do not read the settings.
       layout={layout}
-      maxHeight="fill"
       settings={USERS_TABLE_SETTINGS}
       itemName="result"
       totalCount={totalCount}

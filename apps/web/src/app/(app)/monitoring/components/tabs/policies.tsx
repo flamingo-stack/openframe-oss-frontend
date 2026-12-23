@@ -205,10 +205,8 @@ export function Policies() {
               // The range counts the whole narrowed list ("21–40 of 57 results"), not the page.
               totalCount={filteredPolicies.length}
               skeletonRows={PAGE_SIZE}
-              // The grid table is the page's main content: it takes the height the page leaves and scrolls inside
-              // itself. A cards table reads neither the height nor the settings.
+              // A cards table does not read the settings.
               layout={tableLayoutFor(tableGate)}
-              tableMaxHeight="fill"
               tableSettings={POLICIES_TABLE_SETTINGS}
               // The table has its own emptiness claim, and zero rows after a failed
               // or offline load would print "No policies found." under the strip

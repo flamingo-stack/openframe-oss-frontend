@@ -48,7 +48,7 @@ export function ChecksList() {
           />
         </DataTable.Frame.Toolbar>
         <ContentErrorBoundary message="Couldn't load the checks.">
-          <TableLayoutScope fill>
+          <TableLayoutScope>
             <ChecksListIsland search={search} />
           </TableLayoutScope>
         </ContentErrorBoundary>

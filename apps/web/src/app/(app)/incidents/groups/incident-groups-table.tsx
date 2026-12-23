@@ -5,6 +5,7 @@ import { Filter02Icon } from '@flamingo-stack/openframe-frontend-core/components
 import {
   ActionsMenuDropdown,
   Button,
+  DataTable,
   FilterModal,
   PageLayout,
   useDataTable,
@@ -102,7 +103,7 @@ export function IncidentGroupsTable({ tab }: { tab: IncidentsTab }) {
       actionsVariant="icon-buttons"
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      <TableLayoutScope fill>
+      <TableLayoutScope>
         <IncidentGroupsList tab={tab} />
       </TableLayoutScope>
     </PageLayout>
@@ -142,8 +143,8 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
   const statusOptions = enumOptions(view.statuses, INCIDENT_STATUS_LABELS);
 
   return (
-    <div className="flex flex-col">
-      <div className="flex justify-end pb-[var(--spacing-system-s)] content-md:hidden">
+    <DataTable.Frame className="flex flex-col">
+      <DataTable.Frame.Toolbar className="-mt-[var(--spacing-system-s)] flex justify-end py-[var(--spacing-system-s)] content-md:hidden">
         <Button
           variant="outline"
           size="icon"
@@ -151,7 +152,7 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
           aria-label="Open filters"
           leftIcon={<Filter02Icon className="text-ods-text-primary" />}
         />
-      </div>
+      </DataTable.Frame.Toolbar>
       <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
         <GroupsTableLoading
           tab={tab}
@@ -180,7 +181,7 @@ function IncidentGroupsList({ tab }: { tab: IncidentsTab }) {
         }
         currentFilters={filters}
       />
-    </div>
+    </DataTable.Frame>
   );
 }
 

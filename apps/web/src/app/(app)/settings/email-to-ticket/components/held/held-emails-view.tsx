@@ -34,7 +34,7 @@ export function HeldEmailsView({ loading = false }: { loading?: boolean }) {
 
   return (
     <PageLayout title={TICKETS_ON_HOLD_TITLE} backButton={{ label: 'Back to Email to ticket', onClick: handleBack }}>
-      <TableLayoutScope fill>
+      <TableLayoutScope>
         <DataTable.Frame className="flex flex-col">
           <SearchToolbar placeholder="Search for Email" value={search} onChange={setSearch} disabled={loading} />
           {/* The flag's own window draws the table in a loading scope: it draws its loading rows and does not fetch. */}

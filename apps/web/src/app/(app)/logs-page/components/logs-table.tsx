@@ -237,7 +237,7 @@ interface LogsTableContentProps {
   scoped: boolean;
   /** The table the `data-table-grid` flag picks. */
   tableLayout: TableLayout;
-  /** Where the table is drawn: its saved grid layout, and whether it fills the page's height. */
+  /** Where the table is drawn: its saved grid layout. */
   place: LogsTablePlace;
   /**
    * A deferred value lags the URL: the rows on screen are the previous result (dimmed, the pager waiting), never
@@ -252,15 +252,10 @@ interface LogsTableContentProps {
   paramPrefix: string | undefined;
 }
 
-/**
- * The grid table's height and settings for where it is drawn. On the Logs page the table is the page's main content:
- * it takes the height the page leaves and scrolls inside itself. In a device's or a customer's tab it is a section of
- * a page that scrolls, so it states no height. A cards table reads neither.
- */
+/** The table's layout, and the grid table's settings for where it is drawn. A cards table does not read them. */
 function tableLayoutProps(tableLayout: TableLayout, place: LogsTablePlace) {
   return {
     layout: tableLayout,
-    tableMaxHeight: place === 'page' ? ('fill' as const) : undefined,
     tableSettings: logsTableSettings(place),
   };
 }

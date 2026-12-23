@@ -67,12 +67,6 @@ interface LiveTableShellProps<T> {
    */
   layout?: DataTableLayout;
   /**
-   * Grid layout: the table's height. A length (`360`, `'60vh'`) makes the table its own scroll area; `'fill'` takes
-   * the height the page leaves under the table's top, so the table scrolls and the page does not. Without it the page
-   * scrolls and the header pins (under the toolbar of the `DataTable.Frame` around it).
-   */
-  maxHeight?: number | string;
-  /**
    * Grid layout: puts the settings gear in the header (hide, show and reorder columns). With a `storageKey` the
    * viewer's layout is kept in the browser: one key per table.
    */
@@ -162,8 +156,9 @@ export type LiveTableProps<T> = LiveTableShellProps<T> &
  * pager, and the auto-refresh picker), the sticky column header, the body and the infinite-scroll footer. The loaded list hands it its table; its loading form hands it the same columns with no
  * table, so the loading table and the loaded one are the same markup and cannot lay out differently.
  *
- * A list moves to the grid layout by passing `layout="grid"` (with `maxHeight` and `settings` as it needs them), in
- * both forms. Everything the shell draws works there as it does on cards; the row gap and `rowHeightClassName` are
+ * A list moves to the grid layout by passing `layout="grid"` (with `settings` as it needs them), in
+ * both forms. The table is always as tall as its rows (one page of them): the page scrolls, and the header pins
+ * under the toolbar of the `DataTable.Frame` around it. Everything the shell draws works there as it does on cards; the row gap and `rowHeightClassName` are
  * card-row options the grid does not read.
  */
 export function LiveTable<T>(props: LiveTableProps<T>) {
@@ -205,7 +200,6 @@ function LiveTableShell<T>({
   refresh,
   loadingCells = false,
   layout = 'cards',
-  maxHeight,
   settings,
 }: LiveTableShellProps<T> & LiveTableRows & { table: DataTableInstance<T> }) {
   const rows = pageSize ?? skeletonRows;
@@ -223,14 +217,9 @@ function LiveTableShell<T>({
   const metaRow = paged || (showHeader && (grid || refresh) && (rowCount || refresh));
   return (
     <PendingDim isPending={isPending}>
-      {/* The height and the settings belong to the grid: a list left on cards passes neither. */}
-      <DataTable
-        table={table}
-        layout={layout}
-        maxHeight={grid ? maxHeight : undefined}
-        settings={grid ? settings : undefined}
-      >
-        {/* The row above the table (a direct child: the table keeps it out of its scroll area, so the pager never
+      {/* The settings belong to the grid: a list left on cards does not pass them. */}
+      <DataTable table={table} layout={layout} settings={grid ? settings : undefined}>
+        {/* The row above the table (a direct child: the table keeps it above its rows, so the pager never
             scrolls with the rows): the results count, or a paged list's range, then the pager and the auto-refresh
             picker. The card header carries the count in `rightSlot` when there is no such row. */}
         {metaRow && (

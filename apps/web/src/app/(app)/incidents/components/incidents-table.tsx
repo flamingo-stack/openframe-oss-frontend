@@ -531,7 +531,7 @@ interface IncidentsTableContentProps {
   scoped: boolean;
   /** The table the `data-table-grid` flag picks. */
   tableLayout: TableLayout;
-  /** Where the table is drawn: its saved grid layout, and whether it fills the page's height. */
+  /** Where the table is drawn: its saved grid layout. */
   place: IncidentsTablePlace;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
@@ -541,15 +541,10 @@ interface IncidentsTableContentProps {
   paramPrefix?: string;
 }
 
-/**
- * The grid table's height and settings for where it is drawn. On the Incidents page the table is the page's main
- * content: it takes the height the page leaves and scrolls inside itself. In a device's tab it is a section of a page
- * that scrolls, so it states no height. A cards table reads neither.
- */
+/** The table's layout, and the grid table's settings for where it is drawn. A cards table does not read them. */
 function tableLayoutProps(tableLayout: TableLayout, place: IncidentsTablePlace) {
   return {
     layout: tableLayout,
-    maxHeight: place === 'page' ? ('fill' as const) : undefined,
     settings: incidentsTableSettings(place),
   };
 }

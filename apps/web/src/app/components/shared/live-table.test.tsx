@@ -1,5 +1,5 @@
 /**
- * `LiveTable` passes the grid layout on to its `DataTable`: `layout`, `maxHeight`, `settings`. A list switches by
+ * `LiveTable` passes the grid layout on to its `DataTable`: `layout`, `settings`. A list switches by
  * passing `layout="grid"`; a list that passes nothing stays on card rows (its markup is locked in
  * `live-table-cards-markup.test.tsx`). In the grid the shell's own parts keep working: the loading rows, the dim
  * during a refetch, the infinite footer, the results count.
@@ -41,7 +41,7 @@ const gridHeader = (container: HTMLElement) => container.querySelector('[data-gr
 const gridBody = (container: HTMLElement) => container.querySelector('[data-grid-body]');
 /** The results row above a grid table. */
 const metaRow = (container: HTMLElement) => container.querySelector('[data-grid-meta]');
-/** The grid's own scroll viewport: there only when the table states a height. */
+/** The grid's own scroll viewport: no table of the app has one. */
 const fixedViewport = (container: HTMLElement) =>
   container.querySelector<HTMLElement>('[style*="--data-table-max-height"]');
 const settingsGear = (container: HTMLElement) => container.querySelector('[data-grid-settings-cell]');
@@ -62,10 +62,10 @@ describe('LiveTable, card layout (the default)', () => {
     expect(container.innerHTML).not.toContain('data-grid-');
   });
 
-  it('drops the height and the settings: the same markup as a list that passes nothing', () => {
+  it('drops the settings: the same markup as a list that passes nothing', () => {
     const plain = mount(<LoadedLiveTable />);
-    const withGridOptions = mount(<LoadedLiveTable maxHeight={360} settings={{ storageKey: 'unused' }} />);
-    const cards = mount(<LoadedLiveTable layout="cards" maxHeight="fill" settings={{}} />);
+    const withGridOptions = mount(<LoadedLiveTable settings={{ storageKey: 'unused' }} />);
+    const cards = mount(<LoadedLiveTable layout="cards" settings={{}} />);
 
     expect(withGridOptions.container.innerHTML).toBe(plain.container.innerHTML);
     expect(cards.container.innerHTML).toBe(plain.container.innerHTML);
@@ -106,7 +106,7 @@ describe('LiveTable, grid layout', () => {
     expect(gridBody(noHeader.container)).not.toBeNull();
   });
 
-  it('pins the header by default while the page scrolls (no height stated): at the top of the scroll area', () => {
+  it('pins the header by default while the page scrolls: at the top of the scroll area', () => {
     const { container } = mount(<LoadedLiveTable layout="grid" />);
     expect(gridHeader(container)?.className).toContain('sticky');
     expect(gridHeader(container)?.className).toContain('top-[var(--table-pin-top,0px)]');
@@ -130,17 +130,6 @@ describe('LiveTable, grid layout', () => {
     expect(gridHeader(container)?.className).not.toContain('sticky');
   });
 
-  it('hands the grid its height: the table is its own scroll viewport, the count stays above it', () => {
-    const { container } = mount(<LoadedLiveTable layout="grid" maxHeight={360} />);
-    const viewport = fixedViewport(container);
-
-    expect(viewport?.style.getPropertyValue('--data-table-max-height')).toBe('360px');
-    expect(viewport?.querySelector('[data-grid-header]')).not.toBeNull();
-    expect(viewport?.querySelector('[data-grid-body]')).not.toBeNull();
-    expect(viewport?.querySelector('[data-grid-meta]')).toBeNull();
-    expect(metaRow(container)).not.toBeNull();
-  });
-
   it('hands the grid its settings: the gear, and a layout the viewer saved under the storage key', () => {
     const gear = mount(<LoadedLiveTable layout="grid" settings={{}} />);
     expect(settingsGear(gear.container)).not.toBeNull();
@@ -154,14 +143,14 @@ describe('LiveTable, grid layout', () => {
   });
 
   it('draws one page of loading rows before the first page answers (the columns form)', () => {
-    const { container } = mount(<LoadingLiveTable layout="grid" maxHeight="fill" settings={{}} />);
+    const { container } = mount(<LoadingLiveTable layout="grid" settings={{}} />);
 
     expect(gridBody(container)?.querySelectorAll('[data-loading-item]')).toHaveLength(FIXTURE_PAGE_SIZE);
-    // The loading table is the loaded table's frame: the same viewport and gear, and a header that names no column
+    // The loading table is the loaded table's frame: the same gear, and a header that names no column
     // yet (one bar per column, no sort or filter control).
     expect(loadingHeaderCells(container)).toHaveLength(2);
     expect(headerColumns(container)).toEqual([null, null]);
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     expect(settingsGear(container)).not.toBeNull();
     expect(metaRow(container)).not.toBeNull();
   });
@@ -214,26 +203,7 @@ describe('LiveTable, grid layout', () => {
   });
 
   describe('the infinite footer', () => {
-    it('keeps its sentinel inside the table when the table scrolls itself, and loads the next page from it', () => {
-      const onLoadMore = vi.fn();
-      const { container } = mount(
-        <LoadedLiveTable
-          layout="grid"
-          maxHeight="fill"
-          footer={{ hasNextPage: true, isFetchingNextPage: false, onLoadMore }}
-        />,
-      );
-      const viewport = fixedViewport(container);
-      expect(viewport).not.toBeNull();
-      expect(viewport && sentinel(viewport)).not.toBeNull();
-
-      act(() => {
-        for (const observer of SentinelObserver.watching) observer.intersect();
-      });
-      expect(onLoadMore).toHaveBeenCalledTimes(1);
-    });
-
-    it('loads the next page while the page scrolls (no height stated)', () => {
+    it('loads the next page while the page scrolls', () => {
       const onLoadMore = vi.fn();
       const { container } = mount(
         <LoadedLiveTable layout="grid" footer={{ hasNextPage: true, isFetchingNextPage: false, onLoadMore }} />,

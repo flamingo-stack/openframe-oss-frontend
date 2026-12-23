@@ -180,8 +180,7 @@ export interface DevicesPanelProps {
   withoutDirectory?: boolean;
   /**
    * The table's layout. `grid` draws the lib's grid table (48px one-line rows, pinned device and action columns) at
-   * every width: the page's scroll area where the panel is the page, at its natural height when `embedded`. Default:
-   * card rows.
+   * every width, as tall as its rows. Default: card rows.
    */
   tableLayout?: TableLayout;
   /**
@@ -473,7 +472,7 @@ function DevicesPanelLoaded({
       actionsColumn={ACTIONS_COLUMN}
       hideColumns={hideColumns}
       tableLayout={tableLayout}
-      // The grid table's height and settings key, the same in the loading form (`devicesTableGridProps`).
+      // The grid table's settings key, the same in the loading form (`devicesTableGridProps`).
       {...devicesTableGridProps(panel)}
       hideFilters={hideFilters}
       statusOptions={statusOptions}

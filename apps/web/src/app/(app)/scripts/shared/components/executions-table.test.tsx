@@ -142,7 +142,6 @@ describe('the executions list and the table flag', () => {
     expect(on.loading?.layout).toBe('grid');
     expect(on.loading?.settings).toEqual(SETTINGS);
     // One section of a longer page: the page scrolls, the table takes no height of its own.
-    expect(on.loading?.maxHeight).toBeUndefined();
 
     serve(false);
     expect(render({ held: true }).loading?.layout).toBe('cards');

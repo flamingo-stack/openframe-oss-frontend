@@ -1,6 +1,6 @@
 /**
  * The API keys table follows the app's one table flag: the grid table where it is on, card rows where it is off,
- * loading rows until it is answered. The grid is the page's main content (it fills the page) and has its gear; the row
+ * loading rows until it is answered. The grid is as tall as its rows and has its gear; the row
  * menu is its action column, and the card layout's columns are what they were.
  */
 
@@ -121,7 +121,7 @@ describe('ApiKeysTab', () => {
 
     expect(gridRoot(container)).not.toBeNull();
     expect(gridHeaderColumns(container)).toEqual(['name', 'enabled', 'id', 'totalRequests', 'createdAt', 'expiresAt']);
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(gridSettingsGear(container)).not.toBeNull();
     expect(gridActions()).toEqual([['actions', 56]]);
     // The count is drawn once, above the table: the grid header does not draw the card header's right slot.

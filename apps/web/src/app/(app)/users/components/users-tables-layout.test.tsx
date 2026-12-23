@@ -444,7 +444,7 @@ describe('Users tables, card rows', () => {
 
   it.each(TABLE_NAMES)('keeps its card rows while the flag is off (%s)', name => {
     const plain = mount(TABLES[name]());
-    const scoped = mountInScope(TABLES[name](), { fill: name === 'directory users' });
+    const scoped = mountInScope(TABLES[name]());
     expect(markup(scoped.container)).toBe(markup(plain.container));
   });
 });
@@ -454,9 +454,9 @@ const bodyButtons = (scope: ParentNode, label: string) =>
   scope.querySelectorAll(`[data-grid-body] button[aria-label="${label}"]`);
 
 /** Mounts a table under its page's scope with the flag on, and checks what every grid table of the module draws. */
-function mountGrid(name: string, options?: { fill?: boolean }) {
+function mountGrid(name: string) {
   setTableGridFlag('on');
-  const { container } = mountInScope(TABLES[name](), options);
+  const { container } = mountInScope(TABLES[name]());
   for (const root of container.querySelectorAll('[data-grid-root]')) {
     expect(settingsGear(root)).not.toBeNull();
     // A second line in a row is the lib cell's, under its first: never a card cell's own stack of lines.
@@ -466,12 +466,12 @@ function mountGrid(name: string, options?: { fill?: boolean }) {
 }
 
 describe('Users tables, the grid', () => {
-  it('draws the Users list as the page’s scroll area, with its own saved settings and an open action', () => {
-    const container = mountGrid('directory users', { fill: true });
+  it('draws the Users list as tall as its rows, with its own saved settings and an open action', () => {
+    const container = mountGrid('directory users');
 
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['user', 'customer', 'devices', 'status']);
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     const body = gridBodyText(container);
     // The name and the role tag, the address under them; the customer with the others counted, the tenant under it;
     // the status tag with the last sign-in beside it, on its one line (the cell has no main text, so its detail stays
@@ -713,7 +713,7 @@ describe('Users tables, the grid', () => {
 
   it.each(TABLE_NAMES)('draws its loading form while the flag is read, then the answered layout (%s)', name => {
     setTableGridFlag('loading');
-    const { container } = mountInScope(TABLES[name](), { fill: name === 'directory users' });
+    const { container } = mountInScope(TABLES[name]());
     // Not answered: a loading scope, on the card rows every screen has. No loaded row is drawn in a guessed layout.
     expect(gridRoot(container)).toBeNull();
     for (const loaded of ['Olivia', 'Finance', 'Microsoft 365 E3', 'DESKTOP-7QK']) {

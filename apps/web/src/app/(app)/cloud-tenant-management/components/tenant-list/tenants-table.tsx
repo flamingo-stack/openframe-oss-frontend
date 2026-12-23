@@ -43,11 +43,9 @@ const TENANTS_TABLE_SETTINGS: DataTableSettings = { storageKey: 'cloud-tenants' 
 
 /**
  * What both of the table's branches (its loading form and the read rows) hand the view, so a refetch never swaps one
- * layout for the other. The grid table is the page's scroll area (`fill`); card rows read neither the height nor the
- * settings.
+ * layout for the other. Card rows do not read the settings.
  */
-const tenantsTableLayoutProps = (layout: TableLayout) =>
-  ({ layout, tableMaxHeight: 'fill', tableSettings: TENANTS_TABLE_SETTINGS }) as const;
+const tenantsTableLayoutProps = (layout: TableLayout) => ({ layout, tableSettings: TENANTS_TABLE_SETTINGS }) as const;
 
 // One page of tenants per request, its cursor in the URL (no `@connection`: a cursor from a link must read exactly its
 // page); `directoryConnections` pages forward only (`first` / `after`). The fields of a row are the core library's

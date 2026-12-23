@@ -1,6 +1,6 @@
 /**
- * The logs table draws the grid table only where the server serves `data-table-grid` as on: on the Logs page (where
- * it fills the page's height), in a device's Overview tab and in a customer's Logs tab (where the page scrolls). Where
+ * The logs table draws the grid table only where the server serves `data-table-grid` as on: on the Logs page, in
+ * a device's Overview tab and in a customer's Logs tab, as tall as its rows in each (the page scrolls). Where
  * the flag is off, or has no value, it keeps its card rows; while the flags are out it reads nothing and draws card
  * loading rows.
  *
@@ -119,11 +119,11 @@ describe('the logs table and the table flag', () => {
     container.remove();
   });
 
-  it('draws the grid table on the Logs page where the flag is on: it fills the page and keeps its column layout', () => {
+  it('draws the grid table on the Logs page where the flag is on: it is as tall as its rows and keeps its column layout', () => {
     flag(true);
     const view = render(<LogsTable />);
     expect(view.layout).toBe('grid');
-    expect(view.tableMaxHeight).toBe('fill');
+    expect(view.tableMaxHeight).toBeUndefined();
     expect(view.tableSettings).toEqual({ storageKey: 'logs' });
     expect(view.logs.map(log => log.logId)).toEqual(['evt-1']);
   });

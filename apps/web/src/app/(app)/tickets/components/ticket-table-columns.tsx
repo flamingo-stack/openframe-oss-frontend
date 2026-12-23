@@ -460,8 +460,6 @@ interface TicketTableBodyOptions {
    * action pinned right, the unread count at the end of the title. Default `cards`.
    */
   layout?: TableLayout;
-  /** Grid only: `'fill'` makes the table the page's scroll area. */
-  maxHeight?: number | string;
   /** Grid only: the settings gear, with the viewer's column layout kept under the table's own key. */
   settings?: DataTableSettings;
 }
@@ -486,7 +484,6 @@ export function TicketTableBody(props: TicketTableBodyProps) {
     sort,
     onSortChange,
     layout,
-    maxHeight,
     settings,
   } = props;
   // A paged list draws its page size, a list read whole its typical count (`LiveTableRows`).
@@ -539,7 +536,6 @@ export function TicketTableBody(props: TicketTableBodyProps) {
         itemName={itemName}
         loadingCells={!!isLoading}
         layout={layout}
-        maxHeight={maxHeight}
         settings={settings}
       />
     </LoadingWhen>

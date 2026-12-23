@@ -99,9 +99,9 @@ export function TicketsTable({
   onSortChange,
 }: TicketsTableProps) {
   const [filterModalOpen, setFilterModalOpen] = useState(false);
-  // The new grid table, behind the app's one table flag; card rows while it is off. The list is the page's main
-  // content, so in the grid it is the page's scroll area; the archive keeps a column layout of its own.
-  const tableGrid = useGridTableProps(isArchived ? 'tickets-archive' : 'tickets', { fill: true });
+  // The new grid table, behind the app's one table flag; card rows while it is off. The
+  // archive keeps a column layout of its own.
+  const tableGrid = useGridTableProps(isArchived ? 'tickets-archive' : 'tickets');
   // Around the table: a new sort or filter returns the list to its first row, wherever it scrolls.
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -317,7 +317,6 @@ export function TicketsTable({
                 isLoading={isLoading || tableGrid.loading}
                 isPending={isPending}
                 layout={tableGrid.layout}
-                maxHeight={tableGrid.maxHeight}
                 settings={tableGrid.settings}
                 emptyState={emptyTableState}
                 pageSize={TICKETS_PAGE_SIZE}

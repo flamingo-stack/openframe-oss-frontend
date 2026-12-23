@@ -26,7 +26,7 @@ export default function Organizations() {
         <CustomersTabNavigation activeTab={params.tab} onTabChange={tab => setParams({ tab, search: '' })} />
         {/* The list is the page's content, with nothing under it: in the grid layout the table is the page's scroll
             area (`fill`). `resetKey`: a tab switch is a fresh start, so it clears a failure left by the tab before. */}
-        <TableLayoutScope fill>
+        <TableLayoutScope>
           <ContentErrorBoundary title="Customers" message="Couldn't load customers." resetKey={params.tab}>
             {TabComponent ? <TabComponent /> : null}
           </ContentErrorBoundary>

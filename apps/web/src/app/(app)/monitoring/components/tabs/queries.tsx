@@ -186,9 +186,7 @@ export function Queries() {
                     : 'No queries found.'
                   : loadErrorProps(isOffline, LOAD_ERROR_MESSAGE).message,
               )}
-              // The grid table is the page's scroll area: it fills the height under the search.
               layout={tableLayoutFor(tableGate)}
-              maxHeight="fill"
               settings={QUERIES_TABLE_SETTINGS}
               refresh={refresh}
               // The page's range over the whole narrowed list, and First · Prev · Next. A failed read has no page to

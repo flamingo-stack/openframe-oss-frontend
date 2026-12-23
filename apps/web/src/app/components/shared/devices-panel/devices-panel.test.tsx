@@ -165,13 +165,13 @@ const settle = async () => {
 const funnels = () =>
   [...container.querySelectorAll('[aria-label^="Filter by"]')].map(node => node.getAttribute('aria-label'));
 const text = () => container.textContent ?? '';
-/** The lib's grid table: its root, the gear of its saved column settings, and the scroll area of a table that fills the height. */
+/** The lib's grid table: its root, the gear of its saved column settings, and a scroll area of its own, which no table has. */
 const gridTable = () => ({
   drawn: container.querySelector('[data-grid-root]') !== null,
   settings: container.querySelector('[aria-label="Table settings"]') !== null,
   ownScroll: container.querySelector('[data-grid-root] [style*="--data-table-max-height"]') !== null,
 });
-const GRID_TABLE = { drawn: true, settings: true, ownScroll: true };
+const GRID_TABLE = { drawn: true, settings: true, ownScroll: false };
 const CARD_ROWS = { drawn: false, settings: false, ownScroll: false };
 const countAsked = () => fetchFn.mock.calls.filter(call => call[0].name === 'useDirectoryGateQuery').length;
 /** What the panel asked of the directory: every request but the Agent version counts and the fleet scope's. */
@@ -787,7 +787,7 @@ describe('DevicesPanel and the directory gate', () => {
       env.listOut = new Promise<void>(() => undefined);
     };
 
-    it("is main's panel's table once its rows are in, with its column settings and its own scroll", async () => {
+    it("is main's panel's table once its rows are in, with its column settings, as tall as its rows", async () => {
       mainsFlags();
       render({ tableLayout: 'grid' });
       await settle();

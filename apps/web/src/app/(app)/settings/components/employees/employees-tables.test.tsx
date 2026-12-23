@@ -268,7 +268,7 @@ describe('UsersListTable', () => {
     expect(gridHeaderColumns(container)).toEqual(['user', 'roles', 'status']);
     expect(container.textContent).toContain('Maya Chen');
     expect(container.textContent).toContain('maya@acme.io');
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(gridSettingsGear(container)).not.toBeNull();
     // The grid's bare button: the action column is its frame.
     expect(openButton()?.className).toContain('border-0');
@@ -284,7 +284,7 @@ describe('UsersListTable', () => {
     );
 
     expect(gridRoot(container)).not.toBeNull();
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(gridSettingsGear(container)).not.toBeNull();
     expect(container.textContent).not.toContain('Maya Chen');
   });
@@ -344,7 +344,7 @@ describe('InvitationsListTable', () => {
     expect(gridRoot(container)).not.toBeNull();
     expect(gridHeaderColumns(container)).toEqual(['user', 'roles', 'status']);
     expect(container.textContent).toContain('new.hire@acme.io');
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(gridSettingsGear(container)).not.toBeNull();
     expect(gridActions()).toEqual([['actions', 56]]);
     expect(container.querySelector('button[aria-label="More actions"]')).not.toBeNull();
@@ -359,7 +359,7 @@ describe('InvitationsListTable', () => {
     );
 
     expect(gridRoot(container)).not.toBeNull();
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(container.textContent).not.toContain('new.hire@acme.io');
   });
 

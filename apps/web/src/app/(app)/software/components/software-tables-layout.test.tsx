@@ -170,17 +170,17 @@ describe('Software list', () => {
 
   it('keeps its card rows while the flag is off', () => {
     const plain = mount(softwareTable('fleet'));
-    const scoped = mountInScope(softwareTable('fleet'), { fill: true });
+    const scoped = mountInScope(softwareTable('fleet'));
     expect(scoped.container.innerHTML).toBe(plain.container.innerHTML);
   });
 
-  it('draws the grid when the flag is on: the page’s scroll area, its own saved settings, an open action', () => {
+  it('draws the grid when the flag is on: as tall as its rows, its own saved settings, an open action', () => {
     setTableGridFlag('on');
-    const { container } = mountInScope(softwareTable('fleet'), { fill: true });
+    const { container } = mountInScope(softwareTable('fleet'));
 
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['name', 'currentVersion', 'os', 'engine', 'autoUpdate']);
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     expect(settingsGear(container)).not.toBeNull();
     expect(handBuiltStacks(container)).toEqual([]);
     // A title's publisher and its older versions' count are their cells' second lines, under the name and the version.
@@ -212,7 +212,7 @@ describe('Software list', () => {
 
   it('draws its loading form while the flag is read, then the answered layout', () => {
     setTableGridFlag('loading');
-    const { container } = mountInScope(softwareTable('fleet'), { fill: true });
+    const { container } = mountInScope(softwareTable('fleet'));
     // Not answered: a loading scope, on the card rows every screen has. No loaded row is drawn in a guessed layout.
     expect(gridRoot(container)).toBeNull();
     expect(container.textContent).not.toContain('Google Chrome');
@@ -629,10 +629,10 @@ describe('Software tables, grid layout (the flag on)', () => {
     },
   );
 
-  it('a list page’s table is the page’s scroll area', () => {
+  it('a list page’s table is as tall as its rows: the page scrolls', () => {
     for (const table of [vulnerabilityTable, softwareActionsTable]) {
-      const { container } = mountInScope(table(), { fill: true });
-      expect(fixedViewport(container)).not.toBeNull();
+      const { container } = mountInScope(table());
+      expect(fixedViewport(container)).toBeNull();
     }
   });
 

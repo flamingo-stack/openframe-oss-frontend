@@ -91,7 +91,7 @@ export function MailboxesView({ loading = false }: { loading?: boolean }) {
       actionsVariant="icon-buttons"
     >
       <HeldEmailsNotice className="pb-[var(--spacing-system-l)]" />
-      <TableLayoutScope fill>
+      <TableLayoutScope>
         <DataTable.Frame className="flex flex-col">
           {!isEmpty && (
             <SearchToolbar

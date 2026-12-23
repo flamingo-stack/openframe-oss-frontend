@@ -3,7 +3,7 @@
  * is off) follows the app's one table flag: the grid table where it is on, card rows where it is off, loading rows
  * until it is answered. Over the real hosts and the lib's `TenantsTableView`, and a fake network.
  *
- * The grid fills the page and has its gear in BOTH of a host's branches (its loading form and the read rows), so a
+ * The grid is as tall as its rows and has its gear in BOTH of a host's branches (its loading form and the read rows), so a
  * refetch never swaps one layout for the other.
  */
 
@@ -191,7 +191,7 @@ describe.each([
     expect(gridRoot(container)).not.toBeNull();
     expect(gridHeaderColumns(container)).toEqual(columns);
     expect(container.textContent).toContain('Acme Directory');
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(gridSettingsGear(container)).not.toBeNull();
   });
 
@@ -200,7 +200,7 @@ describe.each([
     await render(<LoadingScope>{table}</LoadingScope>);
 
     expect(gridRoot(container)).not.toBeNull();
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(gridSettingsGear(container)).not.toBeNull();
     expect(container.textContent).not.toContain('Acme Directory');
   });

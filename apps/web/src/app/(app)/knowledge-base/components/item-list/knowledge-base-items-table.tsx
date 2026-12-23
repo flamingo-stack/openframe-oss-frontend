@@ -185,7 +185,7 @@ function KnowledgeBaseItemsTableReader(props: KnowledgeBaseItemsTableProps) {
   const scoped = useLoadingScope();
   // While the table flag is read the table draws its loading state too (and reads nothing): it never draws one layout
   // and swaps to the other.
-  const { loading: flagLoading } = useGridTableProps(ITEMS_TABLE_KEY, { fill: true });
+  const { loading: flagLoading } = useGridTableProps(ITEMS_TABLE_KEY);
   // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
   const controls = useLoadingPagedTable(undefined);
   if (scoped || flagLoading) {
@@ -255,9 +255,8 @@ function KnowledgeBaseItemsRows({
   onEmptyChange,
 }: KnowledgeBaseItemsRowsProps) {
   const loading = useLoadingScope();
-  // The new grid table, behind the app's one table flag; card rows while it is off. The list is the page's main
-  // content, so in the grid it is the page's scroll area.
-  const tableGrid = useGridTableProps(ITEMS_TABLE_KEY, { fill: true });
+  // The new grid table, behind the app's one table flag; card rows while it is off.
+  const tableGrid = useGridTableProps(ITEMS_TABLE_KEY);
   const { dialog, open: openDialog, close: closeDialog } = useRowDialog<ItemRow, ItemDialogKind>();
 
   const isSubtree = isSubtreeListing(listing);
@@ -310,7 +309,6 @@ function KnowledgeBaseItemsRows({
           refresh={refresh}
           isPending={isPending}
           layout={tableGrid.layout}
-          maxHeight={tableGrid.maxHeight}
           settings={tableGrid.settings}
         />
       )}

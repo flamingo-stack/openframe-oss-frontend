@@ -722,12 +722,11 @@ function SchedulesTableContent({
 const LOADING_COLUMNS = scheduleColumns({ options: null, renderRowActions: () => null });
 
 /**
- * The table's layout props, the same for the loaded table and its loading form. In the grid layout the table is the
- * page's scroll area (it fills the height under the toolbar) and keeps the viewer's column layout under the list's
- * key; `LiveTable` passes neither on while the table draws card rows.
+ * The table's layout props, the same for the loaded table and its loading form. The grid keeps the viewer's
+ * column layout under the list's key; `LiveTable` does not pass it on while the table draws card rows.
  */
 function gridTableProps(tableLayout: TableLayout) {
-  return { layout: tableLayout, maxHeight: 'fill', settings: SCRIPTS_TABLE_SETTINGS.schedules } as const;
+  return { layout: tableLayout, settings: SCRIPTS_TABLE_SETTINGS.schedules } as const;
 }
 
 /**
