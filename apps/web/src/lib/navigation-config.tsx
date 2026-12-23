@@ -41,16 +41,8 @@ import type { UnreadCountsByCategory } from '@/app/components/notifications/unre
 import { NotificationCategory } from '@/generated/schema-enums';
 import type { Permission } from './access';
 import { isAuthOnlyMode, isSaasTenantMode } from './app-mode';
+import { BETA_BADGE } from './beta-badge';
 import { routes } from './routes';
-
-/**
- * The stamp on a module that is shipped but still behind its flag. The core sidebar
- * draws it after the label as the warning `Tag` (the chip Settings stamps "Beta"
- * with), as the bare word under the glyph in the minimized rail, and after the
- * label on the mobile burger card; the row's accessible name becomes
- * "Software (Beta)". Cased as read — the surfaces upper-case it.
- */
-const BETA_BADGE = 'Beta';
 
 /** Onboarding chrome state used to conditionally show the "Onboarding" tab + badge. */
 export interface OnboardingNavState {
@@ -636,8 +628,8 @@ export const getGroupedNavigationItems = (
  * Service Desk (Tickets, Worktime), Monitoring (Incidents, Checks,
  * Logs), Assets (Devices, Software), Directory (Customers,
  * Users, Cloud Tenants), Automation (Scripts, Scheduled Scripts, Policies, Queries) — then
- * Knowledge Base, Help Center and Settings at the bottom. No Dashboard (Start Work replaces it)
- * and no Beta stamps (the design has none). Gates and badges as everywhere else.
+ * Knowledge Base, Help Center and Settings at the bottom. No Dashboard (Start Work replaces it);
+ * the Beta stamp only on `SECTIONED_BETA`. Gates and badges as everywhere else.
  */
 const SECTIONED_LAYOUT: { groups: readonly NavGroup[]; secondary: readonly NavModuleId[] } = {
   groups: [
@@ -701,6 +693,12 @@ export function sectionedNavigationLoadingRows() {
 /** The Figma names of the sectioned navigation, where they differ from the module's. */
 const SECTIONED_LABELS: Partial<Record<NavModuleId, string>> = { schedules: 'Scheduled Scripts' };
 
+/**
+ * The entries the sectioned navigation stamps "Beta". Its own list, not each module's `beta`: the design draws no
+ * stamp on the modules the older sidebars stamp (Incidents, Software, Users, Cloud Tenants).
+ */
+const SECTIONED_BETA: ReadonlySet<NavModuleId> = new Set(['mingo-memory', 'checks']);
+
 /** A module's name as Manhattan v2's right navigation shows it (the page column's title too). */
 export function navModuleSectionedLabel(id: NavModuleId): string {
   const entry: NavModule = NAV_MODULES[id];
@@ -721,6 +719,7 @@ function sectionedEntry(
     icon: <Icon size={20} />,
     path: entry.path,
     match: entry.match ?? entry.prefixes,
+    ...(SECTIONED_BETA.has(id) ? { badge: BETA_BADGE } : {}),
     ...(unreadCount ? { unreadCount } : {}),
     ...(section ? { section } : {}),
   };
