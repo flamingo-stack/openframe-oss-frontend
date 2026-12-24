@@ -424,6 +424,8 @@ export const routes = {
     // A directory group. `customerId`: the customer it was opened from, which scopes its members.
     group: (id: string | number, o?: { customerId?: string | number }) =>
       withQuery('/customers/group', { id, [GROUP_CUSTOMER_PARAM]: o?.customerId }),
+    // A customer's possible duplicates (client identity): `id` the customer, as on its own page.
+    duplicates: (id: string | number) => withQuery('/customers/duplicates', { id }),
   },
 
   devices: {
@@ -682,11 +684,8 @@ export const routes = {
     details: (id: string | number, o?: { tab?: UserDetailTab; account?: string }) =>
       withQuery('/users/details', { id, tab: o?.tab, account: o?.account }),
     edit: (id: string | number) => withQuery('/users/edit', { id }),
-    /**
-     * Link accounts (client identity, the join wizard): `id` the person it opens from; `with` the other profile, which
-     * opens the review of that pair (a Possible duplicates row) instead of the candidates.
-     */
-    link: (id: string | number, o?: { with?: string }) => withQuery('/users/link', { id, with: o?.with }),
+    /** Link Accounts (client identity): `id` the person whose second profile is looked for. */
+    link: (id: string | number) => withQuery('/users/link', { id }),
   },
 
   /**

@@ -6,6 +6,7 @@ import { act, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import type { Permission } from '@/lib/access';
+import PossibleDuplicatesLayout from './customers/duplicates/layout';
 import CustomerGroupLayout from './customers/group/layout';
 import RemoteSessionRecordingLayout from './devices/details/remote-session/layout';
 import RemoteSessionsLayout from './devices/remote-sessions/layout';
@@ -23,6 +24,7 @@ describe('page gates', () => {
     // A customer's people, whoever the directory is: the backend reads them under Customers.
     ['/users', 'CUSTOMERS_VIEW', UsersLayout],
     ['/customers/group', 'CLOUD_TENANTS_VIEW', CustomerGroupLayout],
+    ['/customers/duplicates', 'CLOUD_TENANTS_VIEW', PossibleDuplicatesLayout],
     ['/devices/remote-sessions', 'REMOTE_SESSIONS_VIEW', RemoteSessionsLayout],
     ['/devices/details/remote-session', 'REMOTE_SESSIONS_VIEW', RemoteSessionRecordingLayout],
     ['/logs-page/audit-event', 'AUDIT_LOG_VIEW', AuditEventLayout],

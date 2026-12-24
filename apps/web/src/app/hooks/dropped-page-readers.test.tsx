@@ -94,7 +94,10 @@ import { SoftwareAutoUpdateView } from '@/app/(app)/software/components/auto-upd
 import { AutoUpdateOffSection } from '@/app/(app)/software/components/os-updates/device/auto-update-off-section';
 import { DeviceOsUpdates } from '@/app/(app)/software/components/os-updates/device/device-os-updates';
 import SoftwareOsSettingsPage from '@/app/(app)/software/os/settings/page';
-import { JoinReviewStep } from '@/app/(app)/users/components/link-accounts/join-review-step';
+import { JoinCandidates } from '@/app/(app)/users/components/link-accounts/join-candidates-table';
+import { JoinProfilesModal } from '@/app/(app)/users/components/link-accounts/join-profiles-modal';
+import { PossibleDuplicatesBanner } from '@/app/(app)/users/components/possible-duplicates/possible-duplicates-banner';
+import { PossibleDuplicatesView } from '@/app/(app)/users/components/possible-duplicates/possible-duplicates-view';
 import UserDetailsPage from '@/app/(app)/users/details/page';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { DeviceListPicker } from '@/app/components/shared/device-selector/device-list-picker';
@@ -266,6 +269,41 @@ const READERS: ReaderCase[] = [
     render: () => <SoftwareAutoUpdateView softwareId="software-1" />,
     failure: "Couldn't load",
   },
+  // Client identity.
+  {
+    name: 'Join Profiles',
+    list: 'joinProfilesModalQuery',
+    render: () => <JoinProfilesModal firstId="person-1" secondId="person-2" onClose={noop} onJoined={noop} />,
+    failure: "Couldn't read these two profiles.",
+    keeps: 'Cancel',
+  },
+  {
+    name: 'The suggestions of Link Accounts',
+    list: 'joinCandidatesTableQuery',
+    render: () => (
+      <JoinCandidates
+        personId="person-1"
+        search={null}
+        empty="no one"
+        errorMessage="Couldn't read them."
+        onJoin={noop}
+      />
+    ),
+    failure: "Couldn't read them.",
+  },
+  {
+    name: "A customer's possible duplicates",
+    list: 'possibleDuplicatesTableQuery',
+    render: () => <PossibleDuplicatesView organizationId="org-1" />,
+    failure: "Couldn't load the possible duplicates.",
+    keeps: 'Possible Duplicates',
+  },
+  {
+    name: 'The possible duplicates of the Users tab',
+    list: 'possibleDuplicatesBannerQuery',
+    render: () => <PossibleDuplicatesBanner organizationId="org-1" />,
+    failure: "Couldn't load the possible duplicates.",
+  },
   // The setup.
   {
     name: 'The setup card',
@@ -287,6 +325,7 @@ const person = (id: string) => ({
   __typename: 'Profile',
   id,
   displayName: id === 'person-1' ? 'Ana Page' : 'Bo Other',
+  createdAt: '2026-12-01T10:00:00Z',
   editableFields: [],
 });
 
@@ -310,13 +349,9 @@ const harness = droppedPageHarness({
     groupMembersTableQuery: ({ id }) => ({ directoryGroup: { id } }),
     mailboxDetailViewQuery: { mailbox: { actions: [] } },
     articleDetailContentQuery: { knowledgeBaseItem: { type: KnowledgeBaseItemType.ARTICLE, name: 'Reset a password' } },
-    joinReviewStepQuery: ({ keepId, foldId }) => ({
-      joinPreview: {
-        keep: person(keepId),
-        fold: person(foldId),
-        suggestedKeepId: 'person-2',
-        blockedBy: null,
-      },
+    joinProfilesModalQuery: ({ firstId, secondId }) => ({
+      intoFirst: { keep: person(firstId), fold: person(secondId), suggestedKeepId: firstId, blockedBy: null },
+      intoSecond: {},
     }),
     // One line, which names the filter it was read with.
     deviceLogsListQuery: ({ filter }) => ({
@@ -571,23 +606,6 @@ describe('a reader swapped on its page', () => {
       'userDevicesTabQuery',
       pick('account-2'),
       ({ id }) => id === 'account-1',
-    );
-    expect(back).toEqual({ errors: [], newReads: 1 });
-  });
-
-  it('draws a join again when the other profile is picked to stay a second time', async () => {
-    let opened = false;
-    const back = await comesBack(
-      async () => {
-        if (opened) return press('Bo Other');
-        opened = true;
-        // The backend suggests the other one: the join is read that way round at once.
-        await harness.show(<JoinReviewStep pageId="person-1" otherId="person-2" onBack={noop} onJoined={noop} />);
-        return harness.settle(50);
-      },
-      'joinReviewStepQuery',
-      () => press('Ana Page'),
-      ({ keepId }) => keepId === 'person-2',
     );
     expect(back).toEqual({ errors: [], newReads: 1 });
   });

@@ -1,27 +1,20 @@
 import { graphql, readInlineData } from 'react-relay';
 import type { possibleDuplicatePair_pair$key } from '@/__generated__/possibleDuplicatePair_pair.graphql';
-import type {
-  possibleDuplicatePair_profile$data,
-  possibleDuplicatePair_profile$key,
-} from '@/__generated__/possibleDuplicatePair_profile.graphql';
-import { LinkedAccountState } from '@/generated/schema-enums';
-import { formatDate } from '@/lib/format-date';
-import { parseInstant } from '@/lib/graphql-scalars';
+import type { possibleDuplicatePair_profile$key } from '@/__generated__/possibleDuplicatePair_profile.graphql';
+import { DuplicateReason } from '@/generated/schema-enums';
+import { presentationFor } from '@/lib/exhaustive-map';
+import type { Instant } from '@/lib/graphql-scalars';
 import { pluralize } from '@/lib/pluralize';
-import { routes } from '@/lib/routes';
-import { duplicateReasonLabels, linkedSystemName } from '../../utils/profile-presentation';
-import { profileOriginLabel } from '../link-accounts/join-presentation';
 
 /**
  * A possible duplicate (CONTRACT.md 0.12 §1, `possibleDuplicates`): a profile from the directory and one made by hand
- * that may be the same person, and the keys they agree on.
- *
- * TODO(FE question #8, design): no frame draws the pair; these are the prototype's lines (tab 2) in working words.
+ * that may be the same person, and what they share (Figma "IAM" 2.1, 2.2, 2.7).
  */
 const pairFragment = graphql`
   fragment possibleDuplicatePair_pair on PossibleDuplicate @inline {
     id
     reasons
+    createdAt
     syncedProfile {
       ...possibleDuplicatePair_profile
     }
@@ -35,86 +28,71 @@ const profileFragment = graphql`
   fragment possibleDuplicatePair_profile on Profile @inline {
     id
     displayName
-    jobTitle
     email
-    createdBy
-    createdAt
-    linkedAccounts {
-      system
-      state
-    }
   }
 `;
 
 export interface DuplicateProfile {
   id: string;
   name: string;
-  /** "Title · address", either alone, or null. */
-  line: string | null;
-  /** Where the profile comes from: "Synced from Microsoft 365 · 2 Sep 2026", "Added by hand · Contact". */
-  origin: string;
-  href: string;
+  email: string | null;
 }
 
 export interface DuplicatePair {
   id: string;
-  /** The keys that agree, as a line: "Same email address · Same name". */
-  reasons: string;
+  /** The profile the directory made. */
   synced: DuplicateProfile;
+  /** The one made by hand. */
   handMade: DuplicateProfile;
-  /**
-   * Join: the Link accounts wizard at the review of this pair, opened from the profile the directory made with the one
-   * made by hand (`?with=`). The review asks the API which of the two stays (`suggestedKeepId`).
-   */
-  joinHref: string;
+  /** What the two share: "Address", "Name and phone". */
+  matches: string;
+  foundAt: Instant;
 }
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const REASONS = {
+  [DuplicateReason.ADDRESS_MATCH]: 'address',
+  [DuplicateReason.NAME_MATCH]: 'name',
+  [DuplicateReason.PHONE_MATCH]: 'phone',
+} satisfies Record<DuplicateReason, string>;
 
-/**
- * Where a profile comes from. A live link names its directories and the day the profile was made; a profile whose
- * every link was unlinked by hand says so; a contact (no link at all) says how it was made, in the Link accounts
- * wizard's words (`profileOriginLabel`).
- */
-export function duplicateProfileOrigin(
-  profile: Pick<possibleDuplicatePair_profile$data, 'createdBy' | 'createdAt' | 'linkedAccounts'>,
-): string {
-  const live = profile.linkedAccounts.filter(account => account.state !== LinkedAccountState.UNLINKED);
-  if (live.length > 0) {
-    const systems = [...new Set(live.map(account => linkedSystemName(account.system)))].join(' and ');
-    const since = formatDate(parseInstant(profile.createdAt));
-    return since ? `Synced from ${systems} · ${since}` : `Synced from ${systems}`;
-  }
-  if (profile.linkedAccounts.length > 0) return 'Accounts unlinked by hand';
-  return `${profileOriginLabel(profile.createdBy)} · Contact`;
+const REASON_ORDER: readonly string[] = Object.keys(REASONS);
+
+/** What a pair shares, as one line: "Address, name and phone". A key this build does not know is its code, last. */
+export function whatMatches(reasons: readonly string[]): string {
+  const known = REASON_ORDER.filter(reason => reasons.includes(reason));
+  const unknown = [...new Set(reasons)].filter(reason => !REASON_ORDER.includes(reason));
+  const labels = [...known, ...unknown].map(reason => presentationFor(REASONS, reason) ?? reason);
+  const text = labels.length < 2 ? (labels[0] ?? '') : `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function toDuplicateProfile(ref: possibleDuplicatePair_profile$key): DuplicateProfile {
-  const profile = readInlineData(profileFragment, ref);
-  const line = [profile.jobTitle, profile.email].filter(Boolean).join(' · ');
-  return {
-    id: profile.id,
-    name: profile.displayName,
-    line: line || null,
-    origin: duplicateProfileOrigin(profile),
-    href: routes.users.details(profile.id),
-  };
+  const { id, displayName, email } = readInlineData(profileFragment, ref);
+  return { id, name: displayName, email: email ?? null };
 }
 
 export function toDuplicatePair(ref: possibleDuplicatePair_pair$key): DuplicatePair {
-  const pair = readInlineData(pairFragment, ref);
-  const synced = toDuplicateProfile(pair.syncedProfile);
-  const handMade = toDuplicateProfile(pair.handMadeProfile);
+  const { id, reasons, createdAt, syncedProfile, handMadeProfile } = readInlineData(pairFragment, ref);
   return {
-    id: pair.id,
-    reasons: duplicateReasonLabels(pair.reasons).map(capitalize).join(' · '),
-    synced,
-    handMade,
-    joinHref: routes.users.link(synced.id, { with: handMade.id }),
+    id,
+    synced: toDuplicateProfile(syncedProfile),
+    handMade: toDuplicateProfile(handMadeProfile),
+    matches: whatMatches(reasons),
+    foundAt: createdAt,
   };
 }
 
-/** The block's line under its title: "2 pairs of a profile from the directory and one made by hand". */
-export function duplicatesCountLabel(count: number): string {
-  return `${pluralize(count, 'pair')} of a profile from the directory and one made by hand`;
+/** The banner's title: "2 possible duplicates at Northwind Logistics"; the customer left out while its name is read. */
+export function duplicatesCountText(count: number, customerName: string | undefined): string {
+  const title = pluralize(count, 'possible duplicate');
+  return customerName ? `${title} at ${customerName}` : title;
+}
+
+/**
+ * The directory the pairs' synced profiles are from, for "A profile from {system}": its name when it is one for all of
+ * them, "a directory" for a mix, or while part of the pairs is not read.
+ */
+export function duplicatesDirectory(systems: readonly (readonly string[])[], allRead: boolean): string {
+  const names = [...new Set(systems.flat())];
+  return allRead && names.length === 1 ? names[0] : 'a directory';
 }

@@ -17,7 +17,7 @@ import { usePermissionGate, usePermissionRequirement } from '@/app/hooks/use-per
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { useClientIdentityGate } from '../../../cloud-tenant-management/components/shared/use-tenant-management-gate';
-import { PossibleDuplicates } from '../possible-duplicates/possible-duplicates';
+import { PossibleDuplicatesBanner } from '../possible-duplicates/possible-duplicates-banner';
 import { ADD_CONTACT_TITLE } from './add-contact-form';
 import { AddContactModal } from './add-contact-modal';
 import { DirectoryUsersTable } from './directory-users-table';
@@ -151,7 +151,7 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
     >
       {/* A customer's possible duplicates (CONTRACT.md 0.12 §1): listed per customer, so only on its Users tab. */}
       {profiles && organizationId && !isEmpty && tenants === 'allowed' && (
-        <PossibleDuplicates organizationId={organizationId} />
+        <PossibleDuplicatesBanner organizationId={organizationId} />
       )}
       <DataTable.Frame className="flex flex-col">
         {!isEmpty && (
