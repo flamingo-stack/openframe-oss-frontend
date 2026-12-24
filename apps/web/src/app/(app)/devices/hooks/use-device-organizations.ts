@@ -1,6 +1,7 @@
 'use client';
 
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { extractGraphQlData, type GraphQlResponse } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 
 export interface DeviceOrganizationOption {
@@ -10,11 +11,6 @@ export interface DeviceOrganizationOption {
   isDefault: boolean;
   imageUrl?: string;
   imageHash?: string;
-}
-
-interface GraphQlResponse<T> {
-  data?: T;
-  errors?: Array<{ message: string }>;
 }
 
 interface OrganizationsResponse {
@@ -71,16 +67,7 @@ export function useDeviceOrganizations(first = 100): DeviceOrganizationOption[] 
         variables: { first },
       });
 
-      if (!response.ok) {
-        throw new Error(response.error || `Request failed with status ${response.status}`);
-      }
-
-      const body = response.data;
-      if (body?.errors?.length) {
-        throw new Error(body.errors[0]?.message || 'GraphQL error occurred');
-      }
-
-      const edges = body?.data?.organizations?.edges ?? [];
+      const edges = extractGraphQlData(response).organizations?.edges ?? [];
       return edges.map(({ node }) => ({
         id: node.id,
         organizationId: node.organizationId,

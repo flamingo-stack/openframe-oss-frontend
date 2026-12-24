@@ -1,3 +1,5 @@
+import { getRelayErrorCodes } from './handle-api-error';
+
 /**
  * Roles and permissions (RBAC, CU-17tkuw6b73x): what `/api/me` says the signed-in person may do, and the words the UI
  * uses for it. The backend decides every request; this only lets the UI hide what the person may not see and disable
@@ -215,4 +217,22 @@ export function nameRefusedPermissions(errors: unknown): void {
     }
   }
   if (refused) noteAccessRefused(named);
+}
+
+/**
+ * The backend refused the request behind this error (`FORBIDDEN`): asking again gets the same answer, so it is never
+ * retried ({@link retryUnlessRefused}, `sessionRetry`). A raw-POST read has to keep the code on the error it throws, as
+ * `extractGraphQlData` does.
+ */
+export function isAccessRefusal(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return (error as { code?: unknown }).code === 'FORBIDDEN' || getRelayErrorCodes(error).includes('FORBIDDEN');
+}
+
+/**
+ * A query's `retry`: up to `limit` more tries, none once the backend refused. The client's default (`query-client.ts`)
+ * is this one; a query with a count of its own says it through it too, or a refusal is asked `limit` more times.
+ */
+export function retryUnlessRefused(limit: number): (failureCount: number, error: Error) => boolean {
+  return (failureCount, error) => failureCount < limit && !isAccessRefusal(error);
 }

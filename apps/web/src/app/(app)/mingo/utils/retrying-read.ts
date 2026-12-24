@@ -1,3 +1,4 @@
+import { isAccessRefusal } from '@/lib/access';
 import { SessionGoneError } from '@/lib/session-health';
 import { sessionPollsAllowed } from '@/lib/session-poll';
 import { UpdateRequiredError } from '@/lib/version-check';
@@ -8,8 +9,9 @@ const READ_RETRY_BASE_MS = 1000;
 
 /**
  * A read that tries again after a failure, as the chat's queries did under react-query: one 502 while the ai-agent rolls
- * over must not leave a chat that opened empty. Never a command, never past a paused session or a bundle the gateway
- * refuses (`UpdateRequiredError`, `SessionGoneError`): those answers will not change on their own.
+ * over must not leave a chat that opened empty. Never a command, never past a paused session, a bundle the gateway
+ * refuses (`UpdateRequiredError`, `SessionGoneError`) or a chat the role may not read (`isAccessRefusal`): those
+ * answers will not change on their own.
  */
 export function retryingRead<A extends unknown[], R>(read: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
   return async (...args: A) => {
@@ -21,6 +23,7 @@ export function retryingRead<A extends unknown[], R>(read: (...args: A) => Promi
           attempt >= READ_RETRIES ||
           error instanceof UpdateRequiredError ||
           error instanceof SessionGoneError ||
+          isAccessRefusal(error) ||
           !sessionPollsAllowed();
         if (final) throw error;
         await new Promise(resolve => {
