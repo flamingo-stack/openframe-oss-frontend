@@ -2,13 +2,13 @@
 
 import { Button, Input, Label, ModalV2Title, Textarea } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type React from 'react';
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { toDateTimeLocalValue } from '@/lib/format-date';
 import type { ApiKeyChange, ApiKeyRecord } from '../hooks/use-api-keys';
 import { type ApiKeyLifetime, DEFAULT_API_KEY_LIFETIME, expiryAfter, expiryProblem } from '../utils/api-key-expiry';
+import { ApiKeyExpiryDateField } from './api-key-expiry-date-field';
 import { ApiKeyExpiryPicker } from './api-key-expiry-picker';
 
 interface CreateApiKeyModalProps {
@@ -34,36 +34,6 @@ interface CreateApiKeyModalProps {
   };
   onUpdated?: (updated: { id: string }) => Promise<void> | void;
   update?: (id: string, data: ApiKeyChange) => Promise<ApiKeyRecord>;
-}
-
-interface ExpiryDateFieldProps {
-  value: string;
-  onChange: (value: string) => void;
-  /** An expiry a key already has can be moved, never taken off. */
-  optional: boolean;
-  error: string | null;
-}
-
-/** Any moment, or none: an existing key's expiry, and a new key's while roles are off. */
-function ExpiryDateField({ value, onChange, optional, error }: ExpiryDateFieldProps) {
-  const id = useId();
-  return (
-    // An error is drawn below the field, outside its box: the scrolling body would cut it off without this room.
-    <div className={cn('space-y-2', !optional && 'pb-[var(--spacing-system-lf)]')}>
-      <Label variant="large" htmlFor={id}>
-        {optional ? 'Expiration Date (Optional)' : 'Expiration Date'}
-      </Label>
-      <Input
-        id={id}
-        type="datetime-local"
-        placeholder="Select Expiration Date"
-        value={value}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
-        error={error ?? undefined}
-        className="bg-ods-card"
-      />
-    </div>
-  );
 }
 
 function FormHeading({ isEdit }: { isEdit: boolean }) {
@@ -136,7 +106,7 @@ export function CreateApiKeyModal({
     }
     setIsSubmitting(true);
     try {
-      const details = { name: name.trim(), description: description.trim() || undefined };
+      const details = { name: name.trim(), description: description.trim() };
       const typedExpiry = expiresAt ? new Date(expiresAt).toISOString() : null;
       if (isEdit && initial && update) {
         const updated = await update(initial.id, {
@@ -219,7 +189,7 @@ export function CreateApiKeyModal({
       {picksLifetime && <ApiKeyExpiryPicker value={lifetime} onChange={setLifetime} disabled={isSubmitting} />}
 
       {!picksLifetime && !expiryLocked && (
-        <ExpiryDateField
+        <ApiKeyExpiryDateField
           value={expiresAt}
           onChange={value => {
             setExpiresAt(value);

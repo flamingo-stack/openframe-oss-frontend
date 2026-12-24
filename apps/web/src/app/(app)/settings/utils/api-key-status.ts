@@ -1,5 +1,5 @@
 import { formatDate } from '@/lib/format-date';
-import { type ApiKeyRecord, KEY_DISABLED_BY_SYSTEM } from '../hooks/use-api-keys';
+import { type ApiKeyDisabledReason, type ApiKeyRecord, KEY_DISABLED_BY_SYSTEM } from '../hooks/use-api-keys';
 
 interface ApiKeyStatus {
   label: string;
@@ -9,7 +9,7 @@ interface ApiKeyStatus {
 type StatusFields = Pick<ApiKeyRecord, 'enabled' | 'disabledReason'>;
 
 /** By `disabledReason`; a reason this build does not know reads as plain "DISABLED". */
-const DISABLED_STATUS: Partial<Record<string, ApiKeyStatus>> = {
+const DISABLED_STATUS: Partial<Record<ApiKeyDisabledReason, ApiKeyStatus>> = {
   EXPIRED: { label: 'EXPIRED', variant: 'warning' },
   OWNER_ACCESS_REDUCED: { label: 'ACCESS REDUCED', variant: 'error' },
   OWNER_REMOVED: { label: 'OWNER REMOVED', variant: 'error' },

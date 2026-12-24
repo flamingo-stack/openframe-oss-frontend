@@ -108,13 +108,15 @@ async function choose(label: string) {
 }
 
 async function type(input: Element | null | undefined, value: string) {
-  if (!(input instanceof HTMLInputElement)) throw new Error('no input');
+  if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) throw new Error('no input');
+  const { prototype } = input instanceof HTMLInputElement ? HTMLInputElement : HTMLTextAreaElement;
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
 const nameField = () => dialog()?.querySelector('input[placeholder="Enter Name Here"]');
+const descriptionField = () => dialog()?.querySelector('textarea');
 const dateField = () => dialog()?.querySelector<HTMLInputElement>('input[type="datetime-local"]') ?? null;
 /** The picker's options, the pressed one marked. */
 const lifetimes = () =>
@@ -337,6 +339,15 @@ describe('editing a key', () => {
     await type(nameField(), 'Renamed');
     await press('Save Changes');
     expect(api.put.mock.calls[0][1].expiresAt).toBeUndefined();
+  });
+
+  it('a description taken off is sent as empty: one left out would keep the old text', async () => {
+    api.put.mockResolvedValue(ok(key({ description: '' })));
+    await page(key());
+    await choose('Edit');
+    await type(descriptionField(), ' ');
+    await press('Save Changes');
+    expect(api.put.mock.calls[0][1].description).toBe('');
   });
 
   it('a date taken off is refused in the form, a new one is sent', async () => {

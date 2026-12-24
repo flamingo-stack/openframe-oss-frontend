@@ -22,10 +22,13 @@ export type ApiKeyRecord = {
   disabledReason?: ApiKeyDisabledReason | null;
 };
 
-/** What a change of a key sends; `expiresAt` is left out when it does not change. */
+/**
+ * What a change of a key sends; `expiresAt` is left out when it does not change. An empty `description` takes the old
+ * one off: the backend reads a missing one as "no change".
+ */
 export interface ApiKeyChange {
   name: string;
-  description?: string;
+  description: string;
   expiresAt?: string;
 }
 
@@ -92,7 +95,7 @@ export function useApiKeys() {
   const updateApiKey = useCallback(async (id: string, data: ApiKeyChange) => {
     const payload = {
       name: data.name,
-      description: data.description || undefined,
+      description: data.description,
       expiresAt: data.expiresAt,
     };
     const res = await apiClient.put<ApiKeyRecord>(`api/api-keys/${encodeURIComponent(id)}`, payload);
