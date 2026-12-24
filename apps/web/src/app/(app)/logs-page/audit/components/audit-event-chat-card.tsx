@@ -40,14 +40,21 @@ const CARD_CLASS =
 const LINK_CLASS =
   'block rounded-[6px] transition-colors hover:bg-ods-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-accent';
 
+/** The card's box, with the chevron at its end: the same for a loaded card and for its loading form. */
+function CardBox({ busy, children }: { busy?: boolean; children: ReactNode }) {
+  return (
+    <div className={CARD_CLASS} aria-busy={busy}>
+      {children}
+      <Chevron02RightIcon aria-hidden className="size-4 shrink-0 text-ods-text-secondary" />
+    </div>
+  );
+}
+
 /** The card's frame: a link to the event's page, through the chat's navigation (the panel closes on a same-tab open). */
 function CardLink({ eventId, label, children }: { eventId: string; label: string; children: ReactNode }) {
   return (
     <NavLinkAnchorViaRuntime href={routes.logs.auditEvent(eventId)} className={LINK_CLASS} aria-label={label}>
-      <div className={CARD_CLASS}>
-        {children}
-        <Chevron02RightIcon aria-hidden className="size-4 shrink-0 text-ods-text-secondary" />
-      </div>
+      <CardBox>{children}</CardBox>
     </NavLinkAnchorViaRuntime>
   );
 }
@@ -92,12 +99,13 @@ function AuditEventChatCardBody({ eventId, loading }: { eventId: string; loading
 function AuditEventChatCardReader({ eventId, loading }: { eventId: string; loading: boolean }) {
   if (useLoadingScope() || loading) {
     return (
-      <div className={CARD_CLASS} aria-busy="true">
+      <CardBox busy>
         <div className="flex min-w-0 flex-1 flex-col">
           <TextLineSkeleton type="h4" className="w-1/2" />
           <TextLineSkeleton type="h6" className="w-3/4" />
         </div>
-      </div>
+        <Tag label="" size="stamp" loading />
+      </CardBox>
     );
   }
   return <AuditEventChatCardContent eventId={eventId} />;

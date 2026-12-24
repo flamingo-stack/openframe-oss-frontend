@@ -197,6 +197,25 @@ describe('the audit event card in a Mingo answer', () => {
     expect(text()).toBe(AUDIT_EVENT_LOAD_ERROR);
   });
 
+  it('keeps the room of the outcome tag and the chevron while its event is read', async () => {
+    /** The box's places in order: how many lines the text holds, the tag by its height, the chevron. */
+    const places = (box: Element | null | undefined) => {
+      const [lines, tag, chevron, ...rest] = Array.from(box?.children ?? []);
+      return [lines?.children.length, tag?.classList.contains('h-[1.125rem]'), chevron?.matches('svg'), rest.length];
+    };
+    answer = new Promise<never>(() => {});
+    await render();
+    // The innermost: the boundary around the card is busy too.
+    expect(places([...container.querySelectorAll('[aria-busy="true"]')].at(-1))).toEqual([2, true, true, 0]);
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    answer = { data: { auditEvent: EVENT } };
+    await render();
+    expect(places(link()?.firstElementChild)).toEqual([2, true, true, 0]);
+    expect(container.querySelector('[aria-busy]')).toBeNull();
+  });
+
   it('draws its loading form while the event or the gate is read, and nothing while the audit log is off', async () => {
     answer = new Promise<never>(() => {});
     await render();
