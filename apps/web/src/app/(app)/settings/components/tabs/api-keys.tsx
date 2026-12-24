@@ -21,13 +21,13 @@ import {
   type PageActionButton,
   PageLayout,
   type Row,
-  Tag,
   TruncateText,
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { backendRunsRoles, useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { EmptyState, oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
@@ -43,10 +43,12 @@ import { ApiAccessTabs } from '../../components/api-access-tabs';
 import { API_DOCUMENTATION_ACTION } from '../../components/api-documentation-action';
 import { ApiKeyCreatedModal } from '../../components/api-key-created-modal';
 import { ApiKeyDetailsModal } from '../../components/api-key-details-modal';
+import { ApiKeyStatusTag } from '../../components/api-key-status-tag';
 import { CreateApiKeyModal } from '../../components/create-api-key-modal';
 import { DisableApiKeyModal } from '../../components/disable-api-key-modal';
 import { RegenerateApiKeyModal } from '../../components/regenerate-api-key-modal';
 import { type ApiKeyRecord, useApiKeys } from '../../hooks/use-api-keys';
+import { canRegenerate, isDisabledBySystem } from '../../utils/api-key-status';
 
 const MENU_ICON = 'w-6 h-6 text-ods-text-secondary';
 
@@ -88,19 +90,6 @@ function KeyGridDate({ value }: { value: ApiKeyRecord['createdAt'] | ApiKeyRecor
   return <KeyGridText text={formatDate(value)} secondary={value ? formatTime(value) : undefined} />;
 }
 
-/** The key's status tag; the tag's own skeleton on a loading row (a placeholder is neither active nor inactive). */
-function KeyStatusTag({ enabled }: { enabled: boolean }) {
-  const loading = useLoadingScope();
-  return (
-    <Tag
-      className="self-start"
-      label={enabled ? 'ACTIVE' : 'INACTIVE'}
-      variant={enabled ? 'success' : 'grey'}
-      loading={loading}
-    />
-  );
-}
-
 export function ApiKeysTab() {
   const handleBack = useSafeBack(routes.settings.root());
   // The grid table, behind the app's one table flag; card rows while it is off.
@@ -121,11 +110,22 @@ export function ApiKeysTab() {
   // Creating, editing, regenerating, disabling and enabling a key all need API keys Manage (RBAC): drawn disabled with
   // the reason without it; Details stays open to anyone on the page.
   const manage = usePermissionRequirement('API_KEYS_MANAGE');
+  // The switch the backend's own rule reads: with roles on it refuses a key without an expiry, or with one over a year
+  // ahead. The page mounts once `/me` has answered (`AreaGate`), so there is no loading state to draw.
+  const rolesOn = backendRunsRoles(useAuthSession().me);
+  // The dialogs follow the list: a key that expired while one was open changes there too. The key it was opened with
+  // stands in once the list has it no more (a regenerated key, through the closing animation).
+  const activeKey = items.find(({ id }) => id === selectedKey?.id) ?? selectedKey;
 
-  useEffect(() => {
-    // The hook rethrows; the failure is surfaced through `error` in the table's empty state.
+  /**
+   * Reads the list again without waiting. The hook rethrows, and that failure is the list's alone (`error`, in the
+   * table's empty state): it never undoes or hides what the person just did.
+   */
+  const refreshList = useCallback(() => {
     fetchApiKeys().catch(() => {});
   }, [fetchApiKeys]);
+
+  useEffect(refreshList, [refreshList]);
 
   const openDetails = useCallback((apiKey: ApiKeyRecord) => {
     setSelectedKey(apiKey);
@@ -137,17 +137,19 @@ export function ApiKeysTab() {
     async (apiKey: ApiKeyRecord) => {
       try {
         await setApiKeyEnabled(apiKey.id, true);
-        await fetchApiKeys();
         toast({ title: 'API Key Enabled', description: `${apiKey.name} is active again.`, variant: 'success' });
       } catch (err) {
         toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
       }
+      refreshList();
     },
-    [setApiKeyEnabled, fetchApiKeys, toast],
+    [setApiKeyEnabled, refreshList, toast],
   );
 
   const renderRowActions = useCallback(
     (apiKey: ApiKeyRecord) => {
+      // A key the system disabled is never enabled again, and there is nothing left to disable.
+      const canSwitch = !isDisabledBySystem(apiKey);
       const groups: ActionsMenuGroup[] = [
         {
           items: [
@@ -171,33 +173,44 @@ export function ApiKeysTab() {
                 setIsEditOpen(true);
               },
             },
-            {
-              id: 'regenerate',
-              label: 'Regenerate',
-              icon: <Refresh02VrIcon className={MENU_ICON} />,
-              onClick: () => {
-                setSelectedKey(apiKey);
-                setIsRegenOpen(true);
-              },
-            },
-            apiKey.enabled
-              ? {
-                  id: 'disable',
-                  label: 'Disable',
-                  // No color class — `danger` paints label and icon via currentColor.
-                  icon: <BannedIcon className="h-6 w-6" />,
-                  danger: true,
-                  onClick: () => {
-                    setSelectedKey(apiKey);
-                    setIsDisableOpen(true);
+            ...(canRegenerate(apiKey)
+              ? [
+                  {
+                    id: 'regenerate',
+                    label: 'Regenerate',
+                    icon: <Refresh02VrIcon className={MENU_ICON} />,
+                    onClick: () => {
+                      setSelectedKey(apiKey);
+                      setIsRegenOpen(true);
+                    },
                   },
-                }
-              : {
-                  id: 'enable',
-                  label: 'Enable',
-                  icon: <CheckCircleIcon className={MENU_ICON} />,
-                  onClick: () => enableApiKey(apiKey),
-                },
+                ]
+              : []),
+            ...(canSwitch && apiKey.enabled
+              ? [
+                  {
+                    id: 'disable',
+                    label: 'Disable',
+                    // No color class — `danger` paints label and icon via currentColor.
+                    icon: <BannedIcon className="h-6 w-6" />,
+                    danger: true,
+                    onClick: () => {
+                      setSelectedKey(apiKey);
+                      setIsDisableOpen(true);
+                    },
+                  },
+                ]
+              : []),
+            ...(canSwitch && !apiKey.enabled
+              ? [
+                  {
+                    id: 'enable',
+                    label: 'Enable',
+                    icon: <CheckCircleIcon className={MENU_ICON} />,
+                    onClick: () => enableApiKey(apiKey),
+                  },
+                ]
+              : []),
           ],
         },
       ];
@@ -233,13 +246,14 @@ export function ApiKeysTab() {
       {
         accessorKey: 'enabled',
         header: 'Status',
-        cell: ({ row }: { row: Row<ApiKeyRecord> }) => <KeyStatusTag enabled={row.original.enabled} />,
-        size: 140,
+        cell: ({ row }: { row: Row<ApiKeyRecord> }) => <ApiKeyStatusTag apiKey={row.original} />,
+        // Fits the longest tag, ACCESS REDUCED (137px), and in the grid the cell's padding.
+        size: 170,
         meta: {
-          width: 'w-auto shrink-0 content-md:w-[120px]',
+          width: 'w-auto shrink-0 content-md:w-[140px]',
           label: 'Status',
           gridCell: ({ row }: { row: Row<ApiKeyRecord> }) => (
-            <DataTable.Cell tag={<KeyStatusTag enabled={row.original.enabled} />} />
+            <DataTable.Cell tag={<ApiKeyStatusTag apiKey={row.original} />} />
           ),
         },
       },
@@ -373,12 +387,13 @@ export function ApiKeysTab() {
         <CreateApiKeyModal
           isOpen={isCreateOpen}
           onClose={() => setIsCreateOpen(false)}
+          rolesOn={rolesOn}
           create={createApiKey}
-          onCreated={async ({ fullKey }) => {
+          onCreated={({ fullKey }) => {
             setIsCreateOpen(false);
             setCreatedFullKey(fullKey);
             setIsCreatedOpen(true);
-            await fetchApiKeys();
+            refreshList();
           }}
         />
         <ApiKeyCreatedModal
@@ -396,22 +411,22 @@ export function ApiKeysTab() {
             setIsEditOpen(false);
             setSelectedKey(null);
           }}
+          rolesOn={rolesOn}
           mode="edit"
           initial={
-            selectedKey
+            activeKey
               ? {
-                  id: selectedKey.id,
-                  name: selectedKey.name,
-                  description: selectedKey.description,
-                  expiresAt: selectedKey.expiresAt,
+                  id: activeKey.id,
+                  name: activeKey.name,
+                  description: activeKey.description,
+                  expiresAt: activeKey.expiresAt,
+                  expiryLocked: isDisabledBySystem(activeKey),
                 }
               : undefined
           }
-          update={updateApiKey}
-          onUpdated={async () => {
-            setIsEditOpen(false);
-            await fetchApiKeys();
-          }}
+          // Saved or refused, the list is read again: a refusal can mean that the key expired meanwhile.
+          update={(id, change) => updateApiKey(id, change).finally(refreshList)}
+          onUpdated={() => setIsEditOpen(false)}
         />
         <ApiKeyDetailsModal
           isOpen={detailsOpen}
@@ -419,25 +434,27 @@ export function ApiKeysTab() {
             setDetailsOpen(false);
             setSelectedKey(null);
           }}
-          apiKey={selectedKey}
+          apiKey={activeKey}
         />
         <RegenerateApiKeyModal
           isOpen={isRegenOpen}
           onClose={() => {
             setIsRegenOpen(false);
           }}
-          apiKeyName={selectedKey?.name}
-          onConfirm={async () => {
-            if (!selectedKey) return;
+          apiKey={activeKey}
+          rolesOn={rolesOn}
+          onConfirm={async expiresAt => {
+            if (!activeKey) return;
             try {
-              const result = await regenerateApiKey(selectedKey.id);
-              await fetchApiKeys();
+              const result = await regenerateApiKey(activeKey.id, expiresAt);
+              // The secret first: the old key is gone already, and this is the only time the new one can be read.
               setIsRegenOpen(false);
               setCreatedFullKey(result.fullKey);
               setIsCreatedOpen(true);
             } catch (err) {
               toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
             }
+            refreshList();
           }}
         />
         <DisableApiKeyModal
@@ -445,21 +462,21 @@ export function ApiKeysTab() {
           onClose={() => {
             setIsDisableOpen(false);
           }}
-          apiKeyName={selectedKey?.name}
+          apiKeyName={activeKey?.name}
           onConfirm={async () => {
-            if (!selectedKey) return;
+            if (!activeKey) return;
             try {
-              await setApiKeyEnabled(selectedKey.id, false);
-              await fetchApiKeys();
+              await setApiKeyEnabled(activeKey.id, false);
               setIsDisableOpen(false);
               toast({
                 title: 'API Key Disabled',
-                description: `${selectedKey.name} will stop working until you re-enable it.`,
+                description: `${activeKey.name} will stop working until you re-enable it.`,
                 variant: 'success',
               });
             } catch (err) {
               toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
             }
+            refreshList();
           }}
         />
       </PageLayout>
