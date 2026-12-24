@@ -209,6 +209,15 @@ describe('ApiKeysTab', () => {
     ]);
   });
 
+  it('roles flag not answered: loading rows, and no key can be created before the form knows about roles', async () => {
+    answerTableFlag('on');
+    gates.roles = 'loading';
+    const container = await tab();
+
+    expect(container.textContent).not.toContain('Billing export');
+    expect(pageButton(container, 'Create API Key')?.disabled).toBe(true);
+  });
+
   describe('with roles drawn (RBAC)', () => {
     beforeEach(() => {
       gates.roles = 'on';

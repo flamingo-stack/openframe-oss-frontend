@@ -1,13 +1,10 @@
 'use client';
 
-import { Autocomplete, Label, RadioGroupBlock } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useId, useState } from 'react';
-import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
+import { Label, RadioGroupBlock } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useId } from 'react';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import type { CustomerOption } from '../hooks/use-grantable-access';
-
-const CUSTOMER_SEARCH_DEBOUNCE_MS = 300;
+import { GrantableCustomerPicker } from './grantable-customer-picker';
 
 interface GrantableCustomersFieldProps {
   /** null: every customer, those added later included. */
@@ -58,7 +55,7 @@ export function GrantableCustomersField({ value, onChange, own, help, error, dis
         />
       )}
       {picks && (
-        <CustomerPicker
+        <GrantableCustomerPicker
           value={value ?? []}
           onChange={onChange}
           own={own}
@@ -78,46 +75,5 @@ export function GrantableCustomersField({ value, onChange, own, help, error, dis
         </div>
       )}
     </div>
-  );
-}
-
-interface CustomerPickerProps {
-  value: CustomerOption[];
-  onChange: (customers: CustomerOption[]) => void;
-  own: readonly CustomerOption[] | null;
-  describedBy?: string;
-  invalid: boolean;
-  disabled?: boolean;
-}
-
-function CustomerPicker({ value, onChange, own, describedBy, invalid, disabled }: CustomerPickerProps) {
-  const [search, setSearch] = useState('');
-  const query = useDebounce(search, CUSTOMER_SEARCH_DEBOUNCE_MS).trim();
-  const found = useOrganizationOptions(query, own === null);
-  const matches = own?.filter(({ label }) => label.toLowerCase().includes(search.trim().toLowerCase()));
-  const options = matches ?? found.options.map(({ value: id, label }) => ({ value: id, label }));
-
-  const pick = (ids: string[]) => {
-    const known = new Map([...value, ...options].map(option => [option.value, option]));
-    onChange(ids.map(id => known.get(id) ?? { value: id, label: 'Customer' }));
-  };
-
-  return (
-    <Autocomplete
-      multiple
-      wrapTags
-      aria-label="Selected customers"
-      aria-describedby={describedBy}
-      placeholder="Select Customers"
-      options={options}
-      selectedOptions={value}
-      value={value.map(option => option.value)}
-      onChange={pick}
-      onSearchChange={setSearch}
-      loading={own === null && found.isLoading}
-      noOptionsText="No customers found"
-      invalid={invalid}
-      disabled={disabled}
-    />
   );
 }

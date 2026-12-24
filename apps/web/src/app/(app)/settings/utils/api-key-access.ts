@@ -96,6 +96,11 @@ export function keyAccessView(
   };
 }
 
+/** The key's role, saying so when it is its owner's. */
+export function keyRoleText({ role, followsOwner }: KeyAccessView): string {
+  return followsOwner ? `${role} (follows yours)` : role;
+}
+
 /** The role and customers picked for a new key. */
 export interface KeyAccessChoice {
   /** null: none of its own, the key follows its owner. */

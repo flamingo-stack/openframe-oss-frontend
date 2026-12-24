@@ -14,10 +14,10 @@ import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
 import type { ApiKeyRecord } from '../hooks/use-api-keys';
-import type { KeyAccessView } from '../utils/api-key-access';
+import { type KeyAccessView, keyRoleText } from '../utils/api-key-access';
 import { disabledExplanation } from '../utils/api-key-status';
-import { KeyCustomersList, keyRoleText } from './api-key-access-summary';
 import { ApiKeyStatusTag } from './api-key-status-tag';
+import { KeyCustomersList } from './key-customers-list';
 
 /** The height of an input for one line, and grows with the list. A disabled input's text is too faint to read. */
 const ACCESS_BOX =

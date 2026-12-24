@@ -23,13 +23,8 @@ const grantableAccessQuery = graphql`
   }
 `;
 
-/** A role the signed-in person may give. */
-export interface GrantableRole {
-  id: string;
-  name: string;
-  /** Owner and Admin: always every customer. */
-  locked: boolean;
-}
+/** A role the signed-in person may give. Owner and Admin are `locked`: always every customer. */
+export type GrantableRole = NonNullable<useGrantableAccessQuery['response']['grantableRoles']>[number];
 
 /** A customer as the pickers take it: `value` is the raw organization id. */
 export interface CustomerOption {
@@ -39,7 +34,7 @@ export interface CustomerOption {
 
 /** What the signed-in person may give to a key, an invitation or a person (RBAC): never more than they have. */
 export interface GrantableAccess {
-  roles: GrantableRole[];
+  roles: readonly GrantableRole[];
   /** They have every customer, so they may give any; `customers` is then empty. */
   everyCustomer: boolean;
   customers: CustomerOption[];
@@ -64,7 +59,7 @@ export function useGrantableAccess(enabled: boolean, fetchPolicy: 'network-only'
     () =>
       grantableRoles && grantableCustomers
         ? {
-            roles: grantableRoles.map(({ id, name, locked }) => ({ id, name, locked })),
+            roles: grantableRoles,
             everyCustomer: grantableCustomers.all,
             customers: grantableCustomers.items.map(({ id, name }) => ({
               value: rawIdOfType('Organization', id),
