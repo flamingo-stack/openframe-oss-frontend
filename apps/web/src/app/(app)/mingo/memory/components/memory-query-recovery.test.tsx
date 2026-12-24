@@ -12,7 +12,7 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({ usePermissionRequirement: ()
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
 
 const approvalError = "Couldn't load approval rules.";
-const summaryFallback = 'Rules are loaded into every chat they apply to';
+const summaryFallback = 'Rules load when they apply to the chat';
 const tokenSummary = '~50 of 2,000 tokens';
 
 let client: QueryClient;
