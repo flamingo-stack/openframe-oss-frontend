@@ -4,6 +4,7 @@
  * On a phone reached from a page, "Back" leads back to it, the chat list open over it as it was left.
  */
 
+import { LoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -75,6 +76,18 @@ describe('MingoNewChat', () => {
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
     // The catalog has answered: nothing is held for an entry that is not coming.
     expect(container.querySelector('[data-pinned-place]')).toBeNull();
+  });
+
+  it('draws the loading form while the page around it loads, even with the catalog already read', () => {
+    act(() =>
+      root.render(
+        <LoadingScope>
+          <MingoNewChat />
+        </LoadingScope>,
+      ),
+    );
+    expect(container.querySelector('[data-pinned-place]')).not.toBeNull();
+    expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
   });
 
   it("holds the button's place while the hub's catalog is read, and hands it to the button", () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { AgentMark, InteractiveSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMingoPinnedCommands } from '../hooks/use-mingo-pinned-commands';
 
 /**
@@ -11,7 +11,8 @@ import { useMingoPinnedCommands } from '../hooks/use-mingo-pinned-commands';
  * for `/setup` is through the wizard.
  */
 export function PinnedCommandButtons({ live, className }: { live: boolean; className?: string }) {
-  const { commands, loading, onStart } = useMingoPinnedCommands();
+  const { commands, loading: isLoading, onStart } = useMingoPinnedCommands();
+  const loading = useLoadingScope() || isLoading;
   if (loading || (!live && commands.length > 0))
     return <InteractiveSkeleton.Button data-pinned-place className={className} />;
   return commands.map(command => (
