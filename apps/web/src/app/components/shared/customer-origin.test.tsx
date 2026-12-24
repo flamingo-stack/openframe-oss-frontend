@@ -20,6 +20,7 @@ describe('customerBehind', () => {
     ["the customer's page", '/customers/details/?id=org-1&devicesSearch=hp'],
     ["the customer's Trash", '/devices/trash/?organizationId=org-1'],
     ["the customer's group", '/customers/group/?id=g-1&customerId=org-1'],
+    ["the customer's possible duplicates", '/customers/duplicates/?id=org-1'],
   ])('%s', (_name, page) => {
     expect(behind(DEVICE, page, '/devices/details/?id=1')).toBe('org-1');
   });
@@ -29,6 +30,7 @@ describe('customerBehind', () => {
     ["the customer's page", routes.customers.details('org-1', { tab: 'devices' })],
     ["the customer's Trash", routes.devices.trash({ organizationId: 'org-1' })],
     ["the customer's group", routes.customers.group('g-1', { customerId: 'org-1' })],
+    ["the customer's possible duplicates", routes.customers.duplicates('org-1')],
   ])('%s, as routes.ts links it', (_name, page) => {
     expect(behind(DEVICE, page, DEVICE)).toBe('org-1');
   });

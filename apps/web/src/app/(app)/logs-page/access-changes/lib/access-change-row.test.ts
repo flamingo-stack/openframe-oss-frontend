@@ -154,7 +154,7 @@ describe('accessChangeDetails', () => {
         'TECHNICIAN',
         kv({ foldedProfileId: 'p-2', foldedName: 'M. Nosan', reasons: 'SURNAME,PHONE' }),
       ),
-    ).toBe('Joined with M. Nosan (same surname, same phone number)');
+    ).toBe('Joined with M. Nosan (same surname, same phone)');
     expect(accessChangeDetails('PROFILES_JOINED', 'TECHNICIAN', kv({}))).toBe('Joined with another profile');
   });
 

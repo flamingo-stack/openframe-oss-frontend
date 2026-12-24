@@ -1,12 +1,11 @@
 /**
- * The rules of the Link accounts wizard (17tkuw6e7w1): reasons and likelihood, the search's two characters, which
- * profile stays, how the name and the title come out, the blocks and refusals, what moves, and the note of a join.
+ * The rules of joining two profiles (17tkuw6e7w1, 17tkuw6hqk3): reasons and likelihood, the search's two characters,
+ * which profile stays, how the name and the title come out, what a refusal means, and the note of a join.
  */
 
 import { describe, expect, it } from 'vitest';
 import {
   AccessChangeAction,
-  JoinBlock,
   JoinSide,
   LinkedAccountState,
   LinkedSystem,
@@ -17,20 +16,15 @@ import {
 } from '@/generated/schema-enums';
 import {
   candidateSearch,
-  firstNameOf,
-  joinBlockMessage,
-  joinRefusalMessage,
+  joinRefusal,
   type JoinSideProfile,
   joinSide,
   joinValueRule,
-  joinedSummary,
   keptProfileId,
   latestJoin,
   likelihoodTag,
   matchReasonsText,
-  moveLines,
   profileOriginLabel,
-  refusalNeedsNewPreview,
   shownProfileId,
 } from './join-presentation';
 
@@ -61,17 +55,17 @@ const synced = (id: string, displayName: string, jobTitle: string | null, system
 
 describe('candidates (F44, F135)', () => {
   it('says Likely or Possible, and nothing for a search result with no reason', () => {
-    expect(likelihoodTag(MatchLikelihood.LIKELY)?.label).toBe('Likely the same person');
-    expect(likelihoodTag(MatchLikelihood.POSSIBLE)?.label).toBe('Possibly the same person');
+    expect(likelihoodTag(MatchLikelihood.LIKELY)?.label).toBe('Likely');
+    expect(likelihoodTag(MatchLikelihood.POSSIBLE)?.label).toBe('Possible');
     expect(likelihoodTag(null)).toBeNull();
   });
 
   it('names every reason, in the order the API gives them', () => {
     expect(matchReasonsText([MatchHint.SURNAME, MatchHint.FIRST_NAME_SHORT_FORM, MatchHint.PHONE])).toBe(
-      'Same surname · Same first name or a short form of it · Same phone number',
+      'Same surname, same first name or a short form of it, same phone',
     );
     expect(matchReasonsText([MatchHint.ADDRESS_LOCAL_PART, MatchHint.ALIAS])).toBe(
-      'Same address before the @ · Same address or alias',
+      'Same address before the @, same address or alias',
     );
     expect(matchReasonsText([])).toBe('');
   });
@@ -94,7 +88,7 @@ describe('"Someone else?" (F45, F124)', () => {
 });
 
 describe('which profile stays (F46, D10)', () => {
-  const pair = { pageId: 'p-page', otherId: 'p-other' };
+  const pair = { firstId: 'p-page', secondId: 'p-other' };
 
   it('pre-selects the suggested profile', () => {
     expect(keptProfileId(pair, null, 'p-other')).toBe('p-other');
@@ -105,7 +99,7 @@ describe('which profile stays (F46, D10)', () => {
     expect(keptProfileId(pair, 'p-page', 'p-other')).toBe('p-page');
   });
 
-  it('keeps the page person when there is no usable suggestion', () => {
+  it('keeps the first one when there is no usable suggestion', () => {
     expect(keptProfileId(pair, null, null)).toBe('p-page');
     expect(keptProfileId(pair, null, 'p-elsewhere')).toBe('p-page');
     expect(keptProfileId(pair, 'p-elsewhere', null)).toBe('p-page');
@@ -184,85 +178,26 @@ describe('name and title (FE question #15, A32 to A34)', () => {
   });
 });
 
-describe('blocks and refusals (FE question #16)', () => {
-  it('says why Join is off for each block, and nothing for a clean preview', () => {
-    expect(joinBlockMessage(null)).toBeNull();
-    expect(joinBlockMessage(JoinBlock.NOT_A_PERSON)).toBe('One of them is marked Not a person.');
-    expect(joinBlockMessage(JoinBlock.NO_COMMON_CUSTOMER)).toBe('These two are at different customers.');
-    expect(joinBlockMessage(JoinBlock.SAME_DIRECTORY)).toBe(
-      'Each has an account in the same directory. Unlink one of the two accounts, then join.',
-    );
-    expect(joinBlockMessage(JoinBlock.BOTH_HAVE_SIGN_IN)).toBe('Both can sign in, so they stay separate.');
-    expect(joinBlockMessage('NEW_BLOCK')).toBe('These two cannot be joined.');
+describe('a refused join (FE question #16)', () => {
+  it('is a pair that is gone when one of the two was joined or removed meanwhile', () => {
+    for (const code of ['PROFILE_FOLDED', 'PROFILE_NOT_FOUND', 'JOIN_SAME_PROFILE']) {
+      expect(joinRefusal([{ code, message: 'Whatever the API says.' }])).toEqual({ kind: 'gone' });
+    }
   });
 
-  it("shows the backend's working message, and the contract's when it sends none", () => {
-    expect(
-      joinRefusalMessage([{ code: 'JOIN_SAME_DIRECTORY', message: 'Each has an account in the same directory.' }]),
-    ).toBe('Each has an account in the same directory.');
-    expect(joinRefusalMessage([{ code: 'JOIN_CHANGED_MEANWHILE', message: '' }])).toBe(
-      'One of them changed during the join. Try again.',
-    );
-    expect(joinRefusalMessage([{ code: 'SOMETHING_NEW', message: ' ' }])).toBe(
-      'The two profiles were not joined. Try again.',
-    );
-    expect(joinRefusalMessage([])).toBe('The two profiles were not joined. Try again.');
-  });
-
-  it('says one message once', () => {
-    const error = { code: 'PROFILE_FOLDED', message: 'This person was joined with another. Open the other profile.' };
-    expect(joinRefusalMessage([error, error])).toBe(error.message);
-  });
-
-  it('reads the preview again after a refusal that means it is out of date', () => {
-    expect(refusalNeedsNewPreview([{ code: 'JOIN_CHANGED_MEANWHILE', message: '' }])).toBe(true);
-    expect(refusalNeedsNewPreview([{ code: 'PROFILE_FOLDED', message: '' }])).toBe(true);
-    expect(refusalNeedsNewPreview([{ code: 'JOIN_SAME_PROFILE', message: '' }])).toBe(false);
-  });
-});
-
-describe('what moves (F47, A20)', () => {
-  it('counts accounts, phones and addresses, 0 shown as 0, with no devices or tickets in phase 1', () => {
-    expect(moveLines({ directoryAccounts: 1, phones: 0, aliases: 2 })).toEqual([
-      { key: 'directoryAccounts', label: 'Directory accounts', value: '1 account moves over' },
-      { key: 'phones', label: 'Phones', value: '0 numbers are added' },
-      { key: 'aliases', label: 'Addresses', value: '2 addresses become aliases' },
-    ]);
-  });
-
-  it('says it in the past once joined', () => {
-    expect(moveLines({ directoryAccounts: 2, phones: 1, aliases: 1 }, 'done').map(line => line.value)).toEqual([
-      '2 accounts moved over',
-      '1 number added',
-      '1 address became an alias',
-    ]);
-  });
-});
-
-describe('the Joined step (F125)', () => {
-  it('names both profiles as they were before the join', () => {
-    expect(
-      joinedSummary({ foldedName: 'Anastasia Brooks', keptNameBefore: 'Ana Brooks', keptName: 'Ana Brooks' }),
-    ).toEqual({
-      title: 'Anastasia Brooks and Ana Brooks are one profile now',
-      description: 'Recorded in Access changes with your name. Old links to Anastasia Brooks open Ana Brooks.',
+  it('says to try again when one of them changed during the join', () => {
+    expect(joinRefusal([{ code: 'JOIN_CHANGED_MEANWHILE', message: 'Changed.' }])).toEqual({
+      kind: 'refused',
+      message: 'One of them changed while joining. Nothing was saved. Try again.',
     });
   });
 
-  it("does not name one profile twice when the one that stays took the other's name", () => {
-    expect(
-      joinedSummary({ foldedName: 'Joanna Joincheck', keptNameBefore: 'Joan Joincheck', keptName: 'Joanna Joincheck' }),
-    ).toEqual({
-      title: 'Joanna Joincheck and Joan Joincheck are one profile now',
-      description:
-        'Recorded in Access changes with your name. Old links to the profile that moved open Joanna Joincheck.',
-    });
-  });
-
-  it('speaks of one person when both profiles had the same name', () => {
-    expect(
-      joinedSummary({ foldedName: 'Ana Brooks', keptNameBefore: 'ana brooks', keptName: 'ana brooks' }).title,
-    ).toBe('The two profiles of ana brooks are one now');
+  it("shows any other refusal in the API's words, one message once, and says nothing was saved without any", () => {
+    const error = { code: 'JOIN_SAME_DIRECTORY', message: 'Each has an account in the same directory.' };
+    expect(joinRefusal([error, error])).toEqual({ kind: 'refused', message: error.message });
+    const silent = { kind: 'refused', message: 'Nothing was saved. Try again.' };
+    expect(joinRefusal([{ code: 'SOMETHING_NEW', message: ' ' }])).toEqual(silent);
+    expect(joinRefusal([])).toEqual(silent);
   });
 });
 
@@ -293,13 +228,5 @@ describe('the note of a join (F137)', () => {
       latestJoin([{ ...row(AccessChangeAction.PROFILES_JOINED, null), actor: { email: 'kai@msp.test' } }]),
     ).toEqual({ foldedName: 'another profile', at: '2026-12-16T10:00:00Z', actorName: 'kai@msp.test' });
     expect(latestJoin([{ ...row(AccessChangeAction.PROFILES_JOINED, 'Ana'), actor: null }])?.actorName).toBeNull();
-  });
-});
-
-describe('firstNameOf', () => {
-  it('prefers the stored first name, else the first word of the shown name', () => {
-    expect(firstNameOf({ firstName: 'Ana', displayName: 'Ana Brooks' })).toBe('Ana');
-    expect(firstNameOf({ firstName: null, displayName: '  Misha  Nosan ' })).toBe('Misha');
-    expect(firstNameOf({ displayName: 'Cher' })).toBe('Cher');
   });
 });

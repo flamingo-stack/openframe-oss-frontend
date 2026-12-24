@@ -1,6 +1,6 @@
 /**
- * A possible duplicate as its card reads it (CONTRACT.md 0.12 §1): the keys that agree (address, name, phone), the
- * profile from the directory and the one made by hand, each with where it comes from.
+ * A possible duplicate as the page reads it (CONTRACT.md 0.12 §1; Figma "IAM" 2.1, 2.2): what the two profiles share,
+ * who they are, and the banner's words.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -11,93 +11,64 @@ vi.mock('react-relay', () => ({
   readInlineData: (_fragment: unknown, ref: unknown) => ref,
 }));
 
+import { DuplicateReason } from '@/generated/schema-enums';
 import { formatCount } from '@/lib/format-number';
 import { asInstant } from '@/lib/graphql-scalars';
-import { duplicateProfileOrigin, duplicatesCountLabel, toDuplicatePair } from './possible-duplicate-pair';
+import { duplicatesCountText, duplicatesDirectory, toDuplicatePair, whatMatches } from './possible-duplicate-pair';
 
-const synced = {
-  id: 'p-1',
-  displayName: 'Misha Nosan',
-  jobTitle: 'Engineer',
-  email: 'misha@contoso.example',
-  createdBy: 'SYNC',
-  createdAt: asInstant('2026-09-02T10:00:00Z'),
-  linkedAccounts: [{ system: 'MICROSOFT_365', state: 'ACTIVE' }],
-} as const;
-const contact = {
-  id: 'p-2',
-  displayName: 'Misha Nosan',
-  jobTitle: null,
-  email: 'misha.vendor@example.com',
-  createdBy: 'HAND',
-  createdAt: asInstant('2026-12-01T10:00:00Z'),
-  linkedAccounts: [],
-} as const;
+describe('whatMatches', () => {
+  it('names what the two share as one phrase, address first, whatever order the API gives', () => {
+    expect(whatMatches([DuplicateReason.ADDRESS_MATCH])).toBe('Address');
+    expect(whatMatches([DuplicateReason.PHONE_MATCH, DuplicateReason.NAME_MATCH])).toBe('Name and phone');
+    expect(whatMatches([DuplicateReason.PHONE_MATCH, DuplicateReason.NAME_MATCH, DuplicateReason.ADDRESS_MATCH])).toBe(
+      'Address, name and phone',
+    );
+  });
+
+  it('keeps a key this build does not know, and is empty for none', () => {
+    expect(whatMatches(['DEVICE_MATCH', DuplicateReason.NAME_MATCH])).toBe('Name and DEVICE_MATCH');
+    expect(whatMatches([])).toBe('');
+  });
+});
 
 describe('toDuplicatePair', () => {
-  it('reads the keys that agree, address first, and both profiles with a link to each', () => {
+  it('reads both profiles, what matches and when the pair was found', () => {
+    const foundAt = asInstant('2026-12-20T10:00:00Z');
     const pair = toDuplicatePair({
       id: 'dup-1',
-      reasons: ['PHONE_MATCH', 'NAME_MATCH'],
-      syncedProfile: synced,
-      handMadeProfile: contact,
-    } as unknown as possibleDuplicatePair_pair$key);
-    expect(pair.id).toBe('dup-1');
-    expect(pair.reasons).toBe('Same name · Same phone');
-    expect(pair.synced).toMatchObject({
-      id: 'p-1',
-      name: 'Misha Nosan',
-      line: 'Engineer · misha@contoso.example',
-      href: '/users/details?id=p-1',
-    });
-    expect(pair.synced.origin).toMatch(/^Synced from Microsoft 365 · /);
-    expect(pair.handMade).toMatchObject({ line: 'misha.vendor@example.com', origin: 'Added by hand · Contact' });
-  });
-
-  it('opens Join in the Link accounts wizard, from the synced profile with the one made by hand', () => {
-    const pair = toDuplicatePair({
-      id: 'dup-1',
-      reasons: ['NAME_MATCH'],
-      syncedProfile: synced,
-      handMadeProfile: contact,
-    } as unknown as possibleDuplicatePair_pair$key);
-    expect(pair.joinHref).toBe('/users/link?id=p-1&with=p-2');
-  });
-
-  it('names the address match', () => {
-    const pair = toDuplicatePair({
-      id: 'dup-2',
       reasons: ['ADDRESS_MATCH'],
-      syncedProfile: synced,
-      handMadeProfile: contact,
+      createdAt: foundAt,
+      syncedProfile: { id: 'p-1', displayName: 'Dana Reyes', email: 'dana@northwind.test' },
+      handMadeProfile: { id: 'p-2', displayName: 'D. Reyes', email: null },
     } as unknown as possibleDuplicatePair_pair$key);
-    expect(pair.reasons).toBe('Same email address');
+    expect(pair).toEqual({
+      id: 'dup-1',
+      synced: { id: 'p-1', name: 'Dana Reyes', email: 'dana@northwind.test' },
+      handMade: { id: 'p-2', name: 'D. Reyes', email: null },
+      matches: 'Address',
+      foundAt,
+    });
   });
 });
 
-describe('duplicateProfileOrigin', () => {
-  it('says a person whose every link was unlinked by hand is one', () => {
-    expect(
-      duplicateProfileOrigin({ ...synced, linkedAccounts: [{ system: 'MICROSOFT_365', state: 'UNLINKED' }] }),
-    ).toBe('Accounts unlinked by hand');
-  });
-
-  it('says how a contact was made, in the words of the Link accounts wizard', () => {
-    expect(duplicateProfileOrigin({ ...contact, createdBy: 'MIGRATION' })).toBe(
-      'Moved from the customer record · Contact',
+describe('duplicatesCountText', () => {
+  it('counts the pairs at the customer, and leaves the customer out while its name is read', () => {
+    expect(duplicatesCountText(1, 'Northwind Logistics')).toBe('1 possible duplicate at Northwind Logistics');
+    expect(duplicatesCountText(1200, 'Northwind Logistics')).toBe(
+      `${formatCount(1200)} possible duplicates at Northwind Logistics`,
     );
-    expect(duplicateProfileOrigin({ ...contact, createdBy: 'TECHNICIAN_DECISION' })).toBe(
-      'Made from a Left out account · Contact',
-    );
+    expect(duplicatesCountText(2, undefined)).toBe('2 possible duplicates');
   });
 });
 
-describe('duplicatesCountLabel', () => {
-  it('counts the pairs', () => {
-    expect(duplicatesCountLabel(1)).toBe('1 pair of a profile from the directory and one made by hand');
-    expect(duplicatesCountLabel(2)).toBe('2 pairs of a profile from the directory and one made by hand');
-    expect(duplicatesCountLabel(1200)).toBe(
-      `${formatCount(1200)} pairs of a profile from the directory and one made by hand`,
-    );
+describe('duplicatesDirectory', () => {
+  it('names the directory only when it is one for every pair', () => {
+    expect(duplicatesDirectory([['Microsoft 365'], ['Microsoft 365']], true)).toBe('Microsoft 365');
+    expect(duplicatesDirectory([['Microsoft 365'], ['Google Workspace']], true)).toBe('a directory');
+    expect(duplicatesDirectory([[], []], true)).toBe('a directory');
+  });
+
+  it('claims nothing about pairs it did not read', () => {
+    expect(duplicatesDirectory([['Microsoft 365']], false)).toBe('a directory');
   });
 });

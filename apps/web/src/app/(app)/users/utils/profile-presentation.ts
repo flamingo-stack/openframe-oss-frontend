@@ -65,10 +65,10 @@ export function linkedSystemName(system: string): string {
 
 // TODO(FE question #8, design): the words for the keys a possible duplicate agrees on.
 const DUPLICATE_REASONS = {
-  [DuplicateReason.ADDRESS_MATCH]: 'same email address',
-  [DuplicateReason.NAME_MATCH]: 'same name',
-  [DuplicateReason.PHONE_MATCH]: 'same phone',
-} satisfies Record<DuplicateReason, string>;
+  [DuplicateReason.ADDRESS_MATCH]: { phrase: 'same email address', word: 'address' },
+  [DuplicateReason.NAME_MATCH]: { phrase: 'same name', word: 'name' },
+  [DuplicateReason.PHONE_MATCH]: { phrase: 'same phone', word: 'phone' },
+} satisfies Record<DuplicateReason, { phrase: string; word: string }>;
 
 const DUPLICATE_REASON_ORDER: readonly string[] = [
   DuplicateReason.ADDRESS_MATCH,
@@ -77,17 +77,18 @@ const DUPLICATE_REASON_ORDER: readonly string[] = [
 ];
 
 /**
- * The keys a possible duplicate agrees on, in lower case to sit inside a sentence ("same email address, same name"):
- * address, name, phone, each once, a key this build does not know as its code, last.
+ * The keys a possible duplicate agrees on, in lower case to sit inside a sentence, as phrases ("same email address",
+ * "same name") or as words ("address", "name"): address, name, phone, each once, a key this build does not know as its
+ * code, last.
  */
-export function duplicateReasonLabels(reasons: readonly string[]): string[] {
+export function duplicateReasonLabels(reasons: readonly string[], form: 'phrase' | 'word' = 'phrase'): string[] {
   const rank = (reason: string) => {
     const index = DUPLICATE_REASON_ORDER.indexOf(reason);
     return index === -1 ? DUPLICATE_REASON_ORDER.length : index;
   };
   return [...new Set(reasons)]
     .sort((a, b) => rank(a) - rank(b))
-    .map(reason => presentationFor(DUPLICATE_REASONS, reason) ?? reason);
+    .map(reason => presentationFor(DUPLICATE_REASONS, reason)?.[form] ?? reason);
 }
 
 export const LEFT_OUT_TAG = { label: 'Left out', variant: 'grey' } as const satisfies {

@@ -1,5 +1,5 @@
 /**
- * Where the join wizard opens from on a person's page (17tkuw6e7w1, F13, FL5): Link Accounts in the title and Link on
+ * Where Link Accounts opens from on a person's page (17tkuw6e7w1, F13, FL5): its button in the title and Link on
  * a "Not linked" card, neither for a profile marked Not a person; and the Overview's note of a join (F137). Without
  * Manage on Cloud tenants (RBAC) they, Edit Profile and Unlink are drawn disabled with the reason.
  */
@@ -95,7 +95,7 @@ const titleProfile = (notAPerson: boolean) =>
   }) as never;
 
 describe('Link Accounts in the title (F13)', () => {
-  it('opens the wizard for the person', async () => {
+  it('opens Link Accounts for the person', async () => {
     await render(<ProfileTitle profile={titleProfile(false)} account={null} />);
 
     const [link] = buttons(LINK_ACCOUNTS_LABEL);
@@ -144,7 +144,7 @@ describe('Link on a "Not linked" card (FL5)', () => {
     };
   });
 
-  it('opens the wizard for the person', async () => {
+  it('opens Link Accounts for the person', async () => {
     await render(<ProfileAccountsTab profile={accountsProfile(false)} />);
 
     const [link] = buttons('Link an account of Brooks Microsoft 365');

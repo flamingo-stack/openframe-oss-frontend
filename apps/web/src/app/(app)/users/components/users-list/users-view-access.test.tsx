@@ -29,8 +29,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('../../../cloud-tenant-management/components/shared/use-tenant-management-gate', () => ({
   useClientIdentityGate: () => 'on',
 }));
-vi.mock('../possible-duplicates/possible-duplicates', () => ({
-  PossibleDuplicates: () => <output data-part="duplicates" />,
+vi.mock('../possible-duplicates/possible-duplicates-banner', () => ({
+  PossibleDuplicatesBanner: () => <output data-part="duplicates" />,
 }));
 vi.mock('./add-contact-modal', () => ({ AddContactModal: () => null }));
 vi.mock('./directory-users-table', () => ({ DirectoryUsersTable: () => null }));

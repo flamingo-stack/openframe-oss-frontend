@@ -125,6 +125,8 @@ export const PAGED_LISTS = {
   // Client identity (`client-identity`): the Users list on profiles, and its Left out rows. `first` / `after` only.
   profiles: FORWARD_ONLY,
   leftOutAccounts: FORWARD_ONLY,
+  // A customer's possible duplicates (`possibleDuplicates`), oldest first: `first` / `after` only.
+  possibleDuplicates: FORWARD_ONLY,
   // Logs › Access changes (`accessChanges`), newest first: `first` / `after` only.
   accessChanges: FORWARD_ONLY,
   directoryGroups: FORWARD_ONLY,

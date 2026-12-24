@@ -1,35 +1,60 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { InfoCircleIcon, Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  LOADING_NOOP,
+  PageLayout,
+  SearchInput,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type {
   linkAccountsViewQuery as LinkAccountsQueryType,
   linkAccountsViewQuery$data,
 } from '@/__generated__/linkAccountsViewQuery.graphql';
 import { EmptyState, useRetryKey } from '@/app/components/shared';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { InfoCell } from '@/app/components/shared/info-cell';
+import { backToPageOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
+import { formatDateTime } from '@/lib/format-date';
+import { parseInstant } from '@/lib/graphql-scalars';
+import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
-import { JoinCandidatesStep } from './join-candidates-step';
-import { firstNameOf } from './join-presentation';
-import { type JoinOutcome, JoinReviewStep } from './join-review-step';
-import { JoinedStep } from './joined-step';
+import { phoneTypeLabel } from '../../utils/profile-presentation';
+import { DETAIL_CARD_CLASSES, DetailCell, RowDivider } from '../user-detail/detail-card';
+import { JoinCandidates } from './join-candidates-table';
+import { candidateSearch } from './join-presentation';
+import { JoinProfilesModal } from './join-profiles-modal';
+import { customersText, liveSystems } from './join-texts';
 
 /**
- * `/users/link`: Link accounts, the join wizard (CONTRACT.md 0.12 §1; FL5, FL6, D15): opened from a person's page
- * (F13), and from a Possible duplicates row with the pair (`?with=`). Three steps: who else may be this person, the
- * review of the pair, and the join that landed.
+ * `/users/link`: Link Accounts (CONTRACT.md 0.12 §1; Figma "IAM" 4.1, 4.4, 4.5), opened from a person's page: the
+ * profile itself, the profiles at the same customers that may be the same person, and a search for one the hints
+ * miss. Join Profiles on a row opens the join of the two.
  */
 const linkAccountsViewQuery = graphql`
   query linkAccountsViewQuery($id: ID!) {
     profile(id: $id) {
       id
       displayName
-      firstName
       notAPerson
+      email
+      createdAt
+      phones {
+        number
+        type
+      }
+      linkedAccounts {
+        system
+        state
+      }
+      customers {
+        name
+      }
     }
   }
 `;
@@ -38,102 +63,217 @@ type Person = NonNullable<linkAccountsViewQuery$data['profile']>;
 
 export const LINK_ACCOUNTS_TITLE = 'Link Accounts';
 
-type Step = { kind: 'pick' } | { kind: 'review'; otherId: string } | { kind: 'joined'; outcome: JoinOutcome };
+const PAGE_CLASSES = 'flex flex-col gap-[var(--spacing-system-l)]';
+const SECTION_CLASSES = 'flex flex-col gap-[var(--spacing-system-s)]';
 
-export function LinkAccountsView({ id, withId }: { id: string; withId: string | null }) {
+export function LinkAccountsView({ id }: { id: string }) {
   return (
     <LoadingSuspense live label="Loading the person">
-      <PersonReader id={id} withId={withId} />
+      <PersonReader id={id} />
     </LoadingSuspense>
   );
 }
 
-function PersonReader({ id, withId }: { id: string; withId: string | null }) {
+function PersonReader({ id }: { id: string }) {
   const handleBack = useSafeBack(routes.users.details(id));
   if (useLoadingScope()) {
     return (
-      <PageLayout title={LINK_ACCOUNTS_TITLE} backButton={{ label: 'Back', onClick: handleBack }} loading>
-        <div className="min-h-[24rem]" aria-hidden />
+      <PageLayout
+        title={LINK_ACCOUNTS_TITLE}
+        subtitleRow="while-loading"
+        backButton={{ label: 'Back', onClick: handleBack }}
+        loading
+      >
+        <LinkAccountsBody id={id} person={null} onJoin={LOADING_NOOP} />
       </PageLayout>
     );
   }
-  return <PersonQuery id={id} withId={withId} />;
+  return <PersonQuery id={id} />;
 }
 
-function PersonQuery({ id, withId }: { id: string; withId: string | null }) {
+function PersonQuery({ id }: { id: string }) {
   const retryKey = useRetryKey();
+  // Someone else's join can fold the very profile the page is of: the join that found it out marks the users changed.
+  const changed = useListRefreshEpoch('directoryUsers');
   const { profile } = useLazyLoadQuery<LinkAccountsQueryType>(
     linkAccountsViewQuery,
     { id },
-    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+    { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
   );
-  return <LinkAccountsPage id={id} person={profile} withId={withId} />;
+  return !profile || profile.notAPerson ? (
+    <NoOneToJoin id={id} marked={!!profile} />
+  ) : (
+    <LinkAccountsPage id={id} person={profile} />
+  );
 }
 
-function LinkAccountsPage({
+/** The person is gone, or marked Not a person: neither is joined with anyone. */
+function NoOneToJoin({ id, marked }: { id: string; marked: boolean }) {
+  const handleBack = useSafeBack(routes.users.details(id));
+  return (
+    <PageLayout title={LINK_ACCOUNTS_TITLE} backButton={{ label: 'Back', onClick: handleBack }}>
+      <EmptyState
+        icon={<Link01Icon />}
+        title={marked ? 'This profile is marked Not a person' : 'This person no longer exists'}
+        description={marked ? 'Only a person can be joined with another profile.' : undefined}
+      />
+    </PageLayout>
+  );
+}
+
+/** The page's own profile, so the technician compares the matches with it. Null while it is read. */
+function ThisProfile({ person }: { person: Person | null }) {
+  const phone = person?.phones[0];
+  return (
+    <section className={SECTION_CLASSES}>
+      <h2 className="text-ods-text-secondary text-h5">This Profile</h2>
+      <div className={DETAIL_CARD_CLASSES}>
+        <DetailCell>
+          <InfoCell
+            label="Email"
+            value={
+              person?.email ? (
+                <a href={`mailto:${person.email}`} className="text-ods-accent hover:underline">
+                  {person.email}
+                </a>
+              ) : null
+            }
+          />
+        </DetailCell>
+        <DetailCell>
+          <InfoCell label={phone ? phoneTypeLabel(phone.type) : 'Phone'} value={phone?.number} />
+        </DetailCell>
+        <RowDivider at="narrow" />
+        <DetailCell>
+          <InfoCell label="Linked Accounts" value={person ? liveSystems(person).join(', ') : null} />
+        </DetailCell>
+        <DetailCell>
+          <InfoCell label="Created" value={person ? formatDateTime(parseInstant(person.createdAt)) : null} />
+        </DetailCell>
+      </div>
+    </section>
+  );
+}
+
+/** The API found no one like this person (4.4): the way on is the search below. */
+function NoSuggestions() {
+  return (
+    <div className="flex items-center gap-[var(--spacing-system-m)] rounded-md border border-ods-border bg-ods-card p-[var(--spacing-system-m)]">
+      <InfoCircleIcon className="size-6 shrink-0 text-ods-text-secondary" />
+      <p className="text-ods-text-primary text-h4">No suggestions. Search for a profile below.</p>
+    </div>
+  );
+}
+
+/** The page under its title. While the person is read the lists draw their loading rows, so nothing moves after. */
+function LinkAccountsBody({
   id,
   person,
-  withId,
+  onJoin,
 }: {
   id: string;
-  person: Person | null | undefined;
-  withId: string | null;
+  /** Null while it is read. */
+  person: Person | null;
+  onJoin: (profileId: string) => void;
 }) {
-  const router = useRouter();
-  // A folded id reads as the kept profile (CONTRACT.md 0.12 §1): the page acts on the id `profile` returned.
-  const personId = person?.id ?? id;
-  const handleBack = useSafeBack(routes.users.details(personId));
-  const [step, setStep] = useState<Step>(() =>
-    withId && withId !== personId ? { kind: 'review', otherId: withId } : { kind: 'pick' },
-  );
-
-  if (!person || person.notAPerson) {
-    return (
-      <PageLayout title={LINK_ACCOUNTS_TITLE} backButton={{ label: 'Back', onClick: handleBack }}>
-        <EmptyState
-          icon={<Link01Icon />}
-          title={person ? 'This profile is marked Not a person' : 'This person no longer exists'}
-          description={person ? 'Only a person can be joined with another profile.' : undefined}
+  const customer = customersText(person?.customers ?? []);
+  return (
+    <div className={PAGE_CLASSES}>
+      <ThisProfile person={person} />
+      <section className={SECTION_CLASSES}>
+        <h2 className="break-words text-ods-text-primary text-h2">
+          {customer ? `Found at ${customer}` : 'Found profiles'}
+        </h2>
+        <JoinCandidates
+          personId={id}
+          search={null}
+          empty={<NoSuggestions />}
+          errorMessage="Couldn't read who else may be this person."
+          onJoin={onJoin}
         />
-      </PageLayout>
-    );
-  }
+      </section>
+      <CandidateSearch personId={id} customer={customer} disabled={!person} onJoin={onJoin} />
+    </div>
+  );
+}
 
-  const firstName = firstNameOf(person);
-  const title = `${LINK_ACCOUNTS_TITLE} for ${firstName}`;
+function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
+  const router = useRouter();
+  const [joiningId, setJoiningId] = useState<string | null>(null);
+  // A folded id reads as the kept profile (CONTRACT.md 0.12 §1): the page acts on the id `profile` returned.
+  const { id: personId, displayName: name } = person;
+  const personHref = routes.users.details(personId);
+  const handleBack = useSafeBack(personHref);
+  useColumnParents([{ label: name, href: personHref }], { current: LINK_ACCOUNTS_TITLE });
+  const customer = customersText(person.customers);
+  const at = customer ? ` at ${customer}` : '';
+
   return (
     <PageLayout
-      title={title}
-      subtitle="Two profiles of one person become one: one the directory sync made, one made by hand."
+      title={`${LINK_ACCOUNTS_TITLE} for ${name}`}
+      subtitle={`${name} may have a second profile${at}. Pick it, and the two become one user.`}
       backButton={{ label: 'Back', onClick: handleBack }}
     >
-      {step.kind === 'pick' && (
-        <JoinCandidatesStep
-          profileId={person.id}
-          firstName={firstName}
-          onPick={otherId => setStep({ kind: 'review', otherId })}
-        />
-      )}
-      {step.kind === 'review' && (
-        <JoinReviewStep
-          key={step.otherId}
-          pageId={person.id}
-          otherId={step.otherId}
-          onBack={() => setStep({ kind: 'pick' })}
-          onJoined={outcome => setStep({ kind: 'joined', outcome })}
-        />
-      )}
-      {step.kind === 'joined' && (
-        <JoinedStep
-          outcome={step.outcome}
-          onLinkAnother={() => {
-            setStep({ kind: 'pick' });
-            // The person may have been the profile that folded: Link Another goes on from the one that stayed.
-            if (step.outcome.keptId !== id) router.replace(routes.users.link(step.outcome.keptId));
-          }}
-          onBackToPerson={() => router.push(routes.users.details(step.outcome.keptId))}
+      <LinkAccountsBody id={personId} person={person} onJoin={setJoiningId} />
+      {joiningId && (
+        <JoinProfilesModal
+          firstId={personId}
+          secondId={joiningId}
+          onClose={() => setJoiningId(null)}
+          // The page the technician came from, whichever of the two stayed: a folded id reads as the kept profile.
+          onJoined={() => backToPageOrReplace(router, routes.users.details(id))}
         />
       )}
     </PageLayout>
+  );
+}
+
+/** Someone the hints miss: a search from two characters among the people at the same customers (4.5). */
+function CandidateSearch({
+  personId,
+  customer,
+  disabled,
+  onJoin,
+}: {
+  personId: string;
+  customer: string | null;
+  /** The person is still read: what is typed now would be lost. */
+  disabled: boolean;
+  onJoin: (profileId: string) => void;
+}) {
+  const [input, setInput] = useState('');
+  const debounced = useDebounce(input, 300);
+  // A new search re-suspends the table: deferred, it keeps the last answer until the next one lands.
+  const search = useDeferredValue(candidateSearch(debounced));
+  const tooShort = input.trim().length > 0 && !candidateSearch(input);
+  return (
+    <section className={SECTION_CLASSES}>
+      <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
+        <h2 className="break-words text-ods-text-primary text-h4">
+          {customer ? `Someone else at ${customer}?` : 'Someone else?'}
+        </h2>
+        {/* The field is named by its placeholder: SearchInput forwards no aria-label. No phone in it, though the frame
+            has one: `joinCandidates` does not search by phone yet. */}
+        <SearchInput
+          value={input}
+          onChange={setInput}
+          placeholder="Name or email"
+          showDropdown={false}
+          disabled={disabled}
+        />
+      </div>
+      {tooShort && <p className="text-ods-text-secondary text-h6">Type two characters or more.</p>}
+      {search && (
+        <JoinCandidates
+          personId={personId}
+          search={search}
+          empty={
+            <p className="text-ods-text-secondary text-h6">{`No one ${customer ? `at ${customer} ` : ''}matches.`}</p>
+          }
+          errorMessage="Couldn't search for people."
+          onJoin={onJoin}
+        />
+      )}
+    </section>
   );
 }

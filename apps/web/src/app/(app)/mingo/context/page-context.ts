@@ -106,6 +106,7 @@ const NAMED_PAGES: Record<string, MessagePageRef> = {
   [routes.notifications()]: { kind: 'OTHER', title: 'Notifications' },
   [routes.devices.remoteSessions]: { kind: 'OTHER', title: 'Remote Sessions' },
   [routes.incidents.settings]: { kind: 'OTHER', title: 'Incident Settings' },
+  '/customers/duplicates': { kind: 'OTHER', title: 'Possible Duplicates' },
   // Software · OS & Updates: the ai-agent has no list module or entity kind for OS updates yet.
   [routes.software.os]: { kind: 'OTHER', title: 'OS & Updates', section: 'os-updates' },
   '/software/os/update': { kind: 'OTHER', title: 'OS Update', section: 'os-updates' },
