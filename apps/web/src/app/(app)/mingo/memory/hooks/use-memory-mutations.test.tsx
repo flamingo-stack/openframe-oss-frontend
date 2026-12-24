@@ -7,6 +7,7 @@ import { MemoryWriteError } from '../api/memory-write-error';
 import { useMemoryMutations } from './use-memory-mutations';
 
 const mocks = vi.hoisted(() => ({
+  update: vi.fn(),
   forget: vi.fn(),
   restore: vi.fn(),
   remove: vi.fn(),
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock(import('../api/memory-api'), async importOriginal => ({
   ...(await importOriginal()),
+  updateMemoryEntry: mocks.update,
   forgetMemoryEntry: mocks.forget,
   restoreMemoryEntry: mocks.restore,
   deleteMemoryEntry: mocks.remove,
@@ -32,10 +34,10 @@ const actions = [
 let client: QueryClient;
 let root: ReturnType<typeof createRoot>;
 
-async function mountActions() {
+async function mountActions(dialogId?: string) {
   let mutations: ReturnType<typeof useMemoryMutations> | undefined;
   function Probe() {
-    mutations = useMemoryMutations();
+    mutations = useMemoryMutations(dialogId);
     return null;
   }
 
@@ -94,5 +96,23 @@ describe('Memory management writes', () => {
         variant: 'destructive',
       }),
     );
+  });
+
+  it('sends the dialog only when editing or forgetting a session rule', async () => {
+    const dialogId = 'dialog-1';
+    const mutations = await mountActions(dialogId);
+    const session = { ...entry, scope: { kind: 'SESSION' as const, organizations: [] } };
+    const tenant = { ...entry, scope: { kind: 'TENANT' as const, organizations: [] } };
+    const content = { text: 'Updated rule', targets: [], scope: { kind: 'SESSION' as const } };
+
+    await act(async () => {
+      await mutations.update.mutateAsync({ entry: session, content });
+      await mutations.forget.mutateAsync(session);
+      await mutations.forget.mutateAsync(tenant);
+    });
+
+    expect(mocks.update).toHaveBeenCalledWith({ ...version, dialogId }, content);
+    expect(mocks.forget).toHaveBeenNthCalledWith(1, { ...version, dialogId });
+    expect(mocks.forget).toHaveBeenNthCalledWith(2, version);
   });
 });

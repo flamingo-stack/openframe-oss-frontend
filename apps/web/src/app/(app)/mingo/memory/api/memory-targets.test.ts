@@ -32,6 +32,11 @@ describe('Memory write targets', () => {
     expect(mocks.post.mock.lastCall?.[1].variables.input).toEqual({ ...version, content });
   });
 
+  it('sends the new kind with the same revision, wording, scope, and targets', async () => {
+    await updateMemoryEntry(version, { ...content, kind: 'NOTE' });
+    expect(mocks.post.mock.lastCall?.[1].variables.input).toEqual({ ...version, content, kind: 'NOTE' });
+  });
+
   it('allows a new Rule intended to apply to the whole customer', async () => {
     const newRule = { ...content, targets: [] };
     await createMemoryRule(newRule, 'request-id');

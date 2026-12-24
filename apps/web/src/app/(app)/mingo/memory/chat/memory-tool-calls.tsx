@@ -2,8 +2,7 @@
 
 import type { ChatHostExtensions, ChatToolCallView } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import type { ReactNode } from 'react';
-import { useProfileCustomers } from '@/app/(app)/monitoring/profiles/use-profile-customers';
-import { formatDate } from '@/lib/format-date';
+import { useUsersById } from '@/app/hooks/use-users-by-id';
 import { formatCount } from '@/lib/format-number';
 import { rawIdOfType } from '@/lib/relay-id';
 import type { MemoryKind, MemoryScopeKind } from '../api/memory-api';
@@ -14,6 +13,7 @@ import {
   SEARCH_MEMORY_TOOLS,
 } from '../api/memory-chat-api';
 import { isMemoryScopeKind, scopeLabel } from '../utils/memory-presentation';
+import { CustomerNames, type FoundFact, FoundFactRow } from './found-fact-row';
 
 /**
  * How the chat shows Mingo Memory's tool calls: in words, never as their raw arguments and JSON results (ids, hashes,
@@ -88,13 +88,6 @@ export function rememberProposalOf(args: Record<string, unknown> | null | undefi
     scope: isMemoryScopeKind(args?.visibility) ? args.visibility : 'PERSONAL',
     customerIds: customerIdsOf(args),
   };
-}
-
-/** "Northwind Logistics, Bayfront Dental": the customers by name, looked up once each. */
-function CustomerNames({ ids, fallback }: { ids: readonly string[]; fallback: string }) {
-  const { options } = useProfileCustomers(ids);
-  const names = ids.map(id => options.find(option => option.value === id)?.label).filter(Boolean);
-  return <>{names.length > 0 ? names.join(', ') : fallback}</>;
 }
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
@@ -180,15 +173,6 @@ function ForgetDetails({ call }: { call: ChatToolCallView }) {
   );
 }
 
-interface FoundFact {
-  id: string;
-  text: string;
-  kind: MemoryKind;
-  customerIds: string[];
-  updatedAt?: string;
-  expiresAt?: string;
-}
-
 function foundFactsOf(result: Record<string, unknown> | null): FoundFact[] {
   const facts = Array.isArray(result?.facts) ? result.facts : [];
   return facts.flatMap(fact => {
@@ -201,6 +185,8 @@ function foundFactsOf(result: Record<string, unknown> | null): FoundFact[] {
         text: factText,
         kind: fact.kind === 'RULE' ? 'RULE' : 'NOTE',
         customerIds: customerIdsOf(fact),
+        contributorId: rawIdOfType('User', text(fact.contributorUserId) ?? ''),
+        analyzerAuthored: fact.kind === 'NOTE' && fact.analyzerAuthored === true,
         updatedAt: text(fact.updatedAt) ?? text(fact.sourceEffectiveAt),
         expiresAt: text(fact.expiresAt),
       } satisfies FoundFact,
@@ -211,47 +197,27 @@ function foundFactsOf(result: Record<string, unknown> | null): FoundFact[] {
 /** "2 notes, 1 rule" of a recall: the backend's own summary, else counted from the facts. */
 function recallCounts(result: Record<string, unknown> | null): string | undefined {
   const summary = isRecord(result?.recallSummary) ? result.recallSummary : null;
+  if (summary) return `${plural(count(summary.noteCount), 'note')}, ${plural(count(summary.ruleCount), 'rule')}`;
   const facts = foundFactsOf(result);
-  if (!summary && facts.length === 0) return undefined;
-  const notes = summary ? count(summary.noteCount) : facts.filter(fact => fact.kind === 'NOTE').length;
-  const rules = summary ? count(summary.ruleCount) : facts.filter(fact => fact.kind === 'RULE').length;
+  if (facts.length === 0) return undefined;
+  const notes = facts.filter(fact => fact.kind === 'NOTE').length;
+  const rules = facts.filter(fact => fact.kind === 'RULE').length;
   return `${plural(notes, 'note')}, ${plural(rules, 'rule')}`;
-}
-
-function FoundFactRow({ fact }: { fact: FoundFact }) {
-  const meta = [
-    fact.kind === 'RULE' ? 'Rule' : 'Note',
-    fact.updatedAt ? `updated ${formatDate(fact.updatedAt)}` : null,
-    fact.expiresAt ? `kept until ${formatDate(fact.expiresAt)}` : null,
-  ].filter(Boolean);
-  return (
-    <li className="flex flex-col gap-[var(--spacing-system-xxs)] py-[var(--spacing-system-xxs)]">
-      <span className="whitespace-pre-wrap break-words text-ods-text-primary">{fact.text}</span>
-      <span className="text-ods-text-secondary">
-        {meta.join(' · ')}
-        {fact.customerIds.length > 0 && (
-          <>
-            {' · '}
-            <CustomerNames ids={fact.customerIds} fallback={plural(fact.customerIds.length, 'customer')} />
-          </>
-        )}
-      </span>
-    </li>
-  );
 }
 
 /** The facts Mingo read from memory: the "Found in memory" card. */
 function FoundInMemoryDetails({ call }: { call: ChatToolCallView }) {
-  if (call.success === false) return call.result ? <DetailRow label="Not read">{call.result}</DetailRow> : null;
-  const result = readMemoryTopic(call.result);
+  const result = call.success === false ? null : readMemoryTopic(call.result);
   const facts = foundFactsOf(result);
+  const { users } = useUsersById(facts.map(fact => fact.contributorId));
+  if (call.success === false) return call.result ? <DetailRow label="Not read">{call.result}</DetailRow> : null;
   if (facts.length === 0) return <DetailRow label="Found in memory">Nothing on this topic</DetailRow>;
   return (
     <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
       <span className="text-ods-text-secondary">Found in memory</span>
       <ul className="flex flex-col">
         {facts.map(fact => (
-          <FoundFactRow key={fact.id} fact={fact} />
+          <FoundFactRow key={fact.id} fact={fact} contributor={users.get(fact.contributorId)} />
         ))}
       </ul>
       {result?.hasMoreFacts === true && <span className="text-ods-text-secondary">Mingo can read more on request</span>}

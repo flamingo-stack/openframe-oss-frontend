@@ -8,6 +8,7 @@ import {
   forgetMemoryEntry,
   type MemoryContentInput,
   type MemoryEntry,
+  type MemoryKind,
   type MemoryVersion,
   memoryQueryKeys,
   promoteMemoryNote,
@@ -20,15 +21,16 @@ import { MemoryWriteError } from '../api/memory-write-error';
 const CONFLICT_MESSAGE =
   'Someone changed this fact a moment ago. The list now shows the latest version: check it and try again.';
 
-function versionOf(entry: MemoryEntry): MemoryVersion {
-  return { entryId: entry.id, expectedRevisionId: entry.currentRevision.id };
+function versionOf(entry: MemoryEntry, dialogId?: string): MemoryVersion & { dialogId?: string } {
+  const version = { entryId: entry.id, expectedRevisionId: entry.currentRevision.id };
+  return dialogId && entry.scope.kind === 'SESSION' ? { ...version, dialogId } : version;
 }
 
 /**
  * Every write of Mingo Memory, with the toast each one owes and the lists read again afterwards. A write that lost a
  * race (`MEMORY_REVISION_CONFLICT`) reads the lists again too, so the next attempt starts from what is stored.
  */
-export function useMemoryMutations() {
+export function useMemoryMutations(dialogId?: string) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -55,13 +57,21 @@ export function useMemoryMutations() {
   });
 
   const update = useMutation({
-    mutationFn: ({ entry, content }: { entry: MemoryEntry; content: MemoryContentInput }) =>
-      updateMemoryEntry(versionOf(entry), content),
-    onSuccess: () => {
+    mutationFn: ({ entry, content, kind }: { entry: MemoryEntry; content: MemoryContentInput; kind?: MemoryKind }) =>
+      updateMemoryEntry(versionOf(entry, dialogId), kind ? { ...content, kind } : content),
+    onSuccess: (saved, { entry }) => {
       void refresh();
+      const converted = saved && saved.kind !== entry.kind;
+      if (converted) {
+        toast({ title: saved.kind === 'NOTE' ? 'Made a note' : 'Made a rule', variant: 'success' });
+        return;
+      }
       toast({
         title: 'Saved',
-        description: 'Everyone who recalls it gets the new wording from the next message.',
+        description:
+          entry.scope.kind === 'SESSION'
+            ? 'Mingo uses the new wording in this chat from the next message.'
+            : 'Everyone who recalls it gets the new wording from the next message.',
         variant: 'success',
       });
     },
@@ -79,7 +89,7 @@ export function useMemoryMutations() {
   });
 
   const forget = useMutation({
-    mutationFn: (entry: MemoryEntry) => forgetMemoryEntry(versionOf(entry)),
+    mutationFn: (entry: MemoryEntry) => forgetMemoryEntry(versionOf(entry, dialogId)),
     onSuccess: () => {
       void refresh();
       toast({

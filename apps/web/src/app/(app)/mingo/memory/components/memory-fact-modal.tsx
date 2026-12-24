@@ -9,12 +9,11 @@ import {
   ModalV2Footer,
   ModalV2Header,
   ModalV2Title,
-  RadioGroupBlock,
   Textarea,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { type Control, Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
@@ -22,22 +21,18 @@ import { rawIdOfType } from '@/lib/relay-id';
 import type { MemoryEntry } from '../api/memory-api';
 import { MemoryWriteError } from '../api/memory-write-error';
 import { useMemoryMutations } from '../hooks/use-memory-mutations';
-import {
-  isShared,
-  PICKABLE_SCOPES,
-  type PickableScope,
-  SCOPE_AUDIENCE,
-  scopeLabel,
-  sharedAudience,
-} from '../utils/memory-presentation';
+import { isShared, PICKABLE_SCOPES, sharedAudience } from '../utils/memory-presentation';
 import { MAX_MEMORY_CUSTOMERS } from './memory-customers-picker';
+import { MemoryFactKindField } from './memory-fact-kind-field';
+import { MemoryFactScopeField } from './memory-fact-scope-field';
 import { MemoryHistory } from './memory-history';
 import { MemoryRefusalAlert } from './memory-refusal-alert';
 
 const factSchema = z
   .object({
+    kind: z.enum(['RULE', 'NOTE']),
     text: z.string().trim().min(1, 'Write the fact.'),
-    scope: z.enum(PICKABLE_SCOPES),
+    scope: z.enum([...PICKABLE_SCOPES, 'SESSION']),
     organizationIds: z.array(z.string()),
   })
   .refine(values => values.scope !== 'CUSTOMER' || values.organizationIds.length > 0, {
@@ -46,12 +41,6 @@ const factSchema = z
   });
 
 type FactValues = z.infer<typeof factSchema>;
-
-const SCOPE_OPTIONS = PICKABLE_SCOPES.map(scope => ({
-  value: scope,
-  label: scopeLabel(scope),
-  description: SCOPE_AUDIENCE[scope],
-}));
 
 export type MemoryFactModalMode = 'add' | 'edit' | 'promote';
 
@@ -68,6 +57,7 @@ interface MemoryFactModalProps {
   mode: MemoryFactModalMode;
   /** The fact edited or promoted; absent for Add Rule. */
   entry?: MemoryEntry;
+  dialogId?: string;
   /** Add Rule from a customer's page: the layer starts as that customer. */
   defaultOrganization?: { id: string; name: string | null };
   isOpen: boolean;
@@ -81,13 +71,22 @@ function defaultValues(
 ): FactValues {
   if (!entry) {
     return organization
-      ? { text: '', scope: 'CUSTOMER', organizationIds: [rawIdOfType('Organization', organization.id)] }
-      : { text: '', scope: 'TENANT', organizationIds: [] };
+      ? { kind: 'RULE', text: '', scope: 'CUSTOMER', organizationIds: [rawIdOfType('Organization', organization.id)] }
+      : { kind: 'RULE', text: '', scope: 'TENANT', organizationIds: [] };
   }
-  const scope: PickableScope = entry.scope.kind === 'SESSION' ? 'PERSONAL' : entry.scope.kind;
+  const scope = entry.scope.kind;
   // A note the analyzer flags as a rule comes with the wording it suggests.
   const text = mode === 'promote' && entry.candidate ? entry.candidate.suggestedText : entry.text;
-  return { text, scope, organizationIds: entry.scope.organizations.map(({ id }) => rawIdOfType('Organization', id)) };
+  return {
+    kind: entry.kind,
+    text,
+    scope,
+    organizationIds: entry.scope.organizations.map(({ id }) => rawIdOfType('Organization', id)),
+  };
+}
+
+function canChangeKind(entry: MemoryEntry): boolean {
+  return entry.scope.kind !== 'SESSION' && (entry.kind === 'RULE' || entry.allowedActions.includes('PROMOTE'));
 }
 
 function storedCustomerOptions(
@@ -159,18 +158,21 @@ function FactTextField({
 }
 
 /**
- * Add Rule, Edit and Make It a Rule (brief 5.2): the wording, who recalls it (Personal · Customers · Workspace, with the
- * customers it names), and on an existing fact its history. A person adds rules only: notes are Mingo's. Saving a shared
- * fact says whose Mingo it changes. The page is the deliberate act, so there is no approval step.
+ * Edit the wording, kind and audience of saved Memory, or review a Note before making it a Rule.
  */
 export function MemoryFactModal(props: MemoryFactModalProps) {
-  const { mode, entry, defaultOrganization, isOpen, onClose } = props;
+  const { mode, entry, dialogId, defaultOrganization, isOpen, onClose } = props;
+  const formId = useId();
   const { toast } = useToast();
-  const { create, update, promote } = useMemoryMutations();
+  const { create, update, promote } = useMemoryMutations(dialogId);
   const [requestId] = useState(() => crypto.randomUUID());
   const [customerSearch, setCustomerSearch] = useState('');
   const debouncedSearch = useDebounce(customerSearch, 300);
-  const { options: customerOptions, isLoading: customersLoading } = useOrganizationOptions(debouncedSearch, isOpen);
+  const sessionOnly = entry?.scope.kind === 'SESSION';
+  const { options: customerOptions, isLoading: customersLoading } = useOrganizationOptions(
+    debouncedSearch,
+    isOpen && !sessionOnly,
+  );
 
   // A refusal naming no field (a Rule over the token budget): shown beside the action until the text changes.
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -179,6 +181,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
     defaultValues: defaultValues(mode, entry, defaultOrganization),
   });
   const scope = form.watch('scope');
+  const kind = form.watch('kind');
   const organizationIds = form.watch('organizationIds');
 
   const selectedCustomers = selectedCustomerOptions(
@@ -207,7 +210,10 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
       };
       if (mode === 'add') create.mutate({ content, requestId }, done);
       else if (entry && mode === 'promote') promote.mutate({ entry, content }, done);
-      else if (entry) update.mutate({ entry, content }, done);
+      else if (entry) {
+        const conversion = values.kind !== entry.kind ? { kind: values.kind } : {};
+        update.mutate({ entry, content, ...conversion }, done);
+      }
     },
     errors => {
       const messages = [errors.text?.message, errors.organizationIds?.message].filter(Boolean);
@@ -227,13 +233,21 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
       </ModalV2Header>
       <ModalV2Content className="flex flex-col gap-[var(--spacing-system-l)]">
         <form
-          id="memory-fact-form"
+          id={formId}
           onSubmit={event => {
             event.preventDefault();
             void submit();
           }}
           className="flex flex-col gap-[var(--spacing-system-l)]"
         >
+          {mode === 'edit' && entry && canChangeKind(entry) && (
+            <MemoryFactKindField
+              kind={kind}
+              originalKind={entry.kind}
+              disabled={pending}
+              onChange={next => form.setValue('kind', next)}
+            />
+          )}
           <FactTextField control={form.control} mode={mode} disabled={pending} onEdit={() => setRefusal(null)} />
 
           <div className="flex flex-col gap-[var(--spacing-system-xs)]">
@@ -242,17 +256,11 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
               name="scope"
               control={form.control}
               render={({ field }) => (
-                <RadioGroupBlock
-                  name="memory-scope"
-                  value={field.value}
-                  onValueChange={value => {
-                    const next = PICKABLE_SCOPES.find(option => option === value);
-                    if (next) field.onChange(next);
-                  }}
-                  options={SCOPE_OPTIONS}
-                  variant="grouped"
+                <MemoryFactScopeField
+                  scope={field.value}
+                  sessionOnly={sessionOnly}
                   disabled={pending}
-                  aria-label="Who recalls it"
+                  onChange={field.onChange}
                 />
               )}
             />
@@ -282,10 +290,11 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
                 )}
               />
             ) : null}
-            <p className="text-ods-text-secondary text-h6">
-              {/* Why "This chat" is not offered here: a fact for one chat is said in that chat. */}
-              To keep something for one chat only, tell Mingo in that chat.
-            </p>
+            {!sessionOnly && (
+              <p className="text-ods-text-secondary text-h6">
+                To keep something for one chat only, tell Mingo in that chat.
+              </p>
+            )}
           </div>
 
           {isShared(selectedScope) ? (
@@ -303,7 +312,7 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
         <Button type="button" variant="outline" onClick={onClose} disabled={pending} className="flex-1">
           Cancel
         </Button>
-        <Button type="submit" form="memory-fact-form" variant="accent" loading={pending} className="flex-1">
+        <Button type="submit" form={formId} variant="accent" loading={pending} className="flex-1">
           {SUBMIT_LABELS[mode]}
         </Button>
       </ModalV2Footer>

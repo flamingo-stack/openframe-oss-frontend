@@ -4,10 +4,11 @@ import type {
   ApprovalInputEditorProps,
   ApprovalInputState,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { useCallback, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { APPROVAL_NEEDED_TEXT, useIsRoleRefusal } from '@/app/components/approvals/use-approval-failure-toast';
 import { useMingoApprovalRefusalStore } from '../../stores/mingo-approval-refusal-store';
-import { FORGET_MEMORY_TOOL } from '../api/memory-chat-api';
+import { FORGET_MEMORY_TOOL, MEMORY_REMEMBER_PREVIEW_STALE, memoryChatQueryKeys } from '../api/memory-chat-api';
 import { MemoryRefusalAlert } from '../components/memory-refusal-alert';
 import { memoryApprovalRefusalText } from '../utils/memory-presentation';
 import { ForgetApprovalEditor } from './forget-approval-editor';
@@ -23,6 +24,8 @@ export function MemoryApprovalInput(props: ApprovalInputEditorProps) {
   const { approvalRequestId, call, onChange } = props;
   const refusal = useMingoApprovalRefusalStore(state => state.refusals[approvalRequestId]);
   const isRoleRefusal = useIsRoleRefusal();
+  const queryClient = useQueryClient();
+  const refreshedRefusal = useRef<Error | null>(null);
   // What the editor would send now, and what it would send when the refusal came (the fields are locked while an
   // Approve is on its way, so that is what was sent).
   const [inputKey, setInputKey] = useState('null');
@@ -37,6 +40,17 @@ export function MemoryApprovalInput(props: ApprovalInputEditorProps) {
   );
 
   const forget = call.toolName === FORGET_MEMORY_TOOL;
+  const stalePreview = refusal && 'code' in refusal && refusal.code === MEMORY_REMEMBER_PREVIEW_STALE;
+  useEffect(() => {
+    const shouldRefreshPreview = !forget && stalePreview && refreshedRefusal.current !== refusal;
+    if (!shouldRefreshPreview) return;
+    refreshedRefusal.current = refusal;
+    void queryClient.invalidateQueries(
+      { queryKey: memoryChatQueryKeys.rememberPreviewForCall(approvalRequestId, call.toolExecutionRequestId) },
+      { cancelRefetch: false },
+    );
+  }, [approvalRequestId, call.toolExecutionRequestId, forget, queryClient, refusal, stalePreview]);
+
   const shown = refusal && refused?.error === refusal && refused.inputKey === inputKey ? refusal : null;
   const byRole = shown !== null && isRoleRefusal(true, shown);
   return (

@@ -20,6 +20,13 @@ export function memoryListErrorMessage(error: Error & { code?: unknown; field?: 
     : 'Check your search and filters, then try again.';
 }
 
+export function rememberDraftTextError(
+  error: (Error & { code?: unknown; field?: unknown }) | null,
+): string | undefined {
+  if (error?.code === MEMORY_INVALID_INPUT && error.field === 'draft.text') return error.message;
+  return undefined;
+}
+
 /**
  * Why an approved Remember or Forget did not go through, on its card: the server's own words when it refused the answer
  * (an error with a code: "This rule is too long, shorten it."), a plain retry for anything else (a 502, a timeout, an
@@ -131,7 +138,12 @@ const CHANGE_LABEL: Record<MemoryChange, string> = {
 };
 
 /** One history row: "Wording changed · Dana Ortiz". */
-export function revisionLine(revision: MemoryRevision): { what: string; who: string } {
+export function revisionLine(revision: MemoryRevision, previous?: MemoryRevision): { what: string; who: string } {
+  const isDirectConversion =
+    revision.kind === 'NOTE' && previous?.kind === 'RULE' && previous.validTo === revision.validFrom;
+  if (isDirectConversion) {
+    return { what: 'Made a note', who: actorName(revision.actor) };
+  }
   const what =
     revision.change === 'CREATED'
       ? `Written as a ${revision.kind === 'RULE' ? 'rule' : 'note'}`

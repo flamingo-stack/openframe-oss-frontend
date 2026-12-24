@@ -3,7 +3,8 @@ import { memoryGraphql } from './memory-api';
 const LOADED_RULES_QUERY = `
   query MingoMemoryLoadedRules($organizationId: ID) {
     mingoMemoryLoadedSummary(organizationId: $organizationId) {
-      ruleCount
+      workspaceRuleCount
+      customerRuleCount
       estimatedTokens
       maxTokens
     }
@@ -11,7 +12,8 @@ const LOADED_RULES_QUERY = `
 `;
 
 export interface LoadedRulesSummary {
-  ruleCount: number;
+  workspaceRuleCount: number;
+  customerRuleCount: number;
   estimatedTokens: number;
   maxTokens: number;
 }

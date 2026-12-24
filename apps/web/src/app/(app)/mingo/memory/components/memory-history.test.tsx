@@ -57,4 +57,63 @@ describe('MemoryHistory', () => {
     await renderHistory();
     expect(container.textContent).toContain('No changes yet.');
   });
+
+  it('shows both conversions alongside the original revision', async () => {
+    const convertedAt = '2026-12-23T12:15:00Z';
+    const details = {
+      actor: { kind: 'TECHNICIAN', user: null },
+      recordedAt: '2026-12-23T12:00:00Z',
+    };
+    api.history.mockResolvedValue({
+      revisions: [
+        { ...details, id: 'r3', kind: 'RULE', change: 'PROMOTED', text: 'Follow the new guide.' },
+        {
+          ...details,
+          id: 'r2',
+          kind: 'NOTE',
+          change: 'UPDATED',
+          text: 'There is a new guide.',
+          validFrom: convertedAt,
+        },
+        {
+          ...details,
+          id: 'r1',
+          kind: 'RULE',
+          change: 'CREATED',
+          text: 'Follow the original guide.',
+          validTo: convertedAt,
+        },
+      ],
+      pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null },
+    });
+    await renderHistory();
+    expect(container.textContent).toContain('Now · Made a rule');
+    expect(container.textContent).toContain('Made a note');
+    expect(container.textContent).toContain('Written as a rule');
+    expect(container.textContent).toContain('Follow the original guide.');
+  });
+
+  it('keeps the recorded change label if an intervening revision is absent', async () => {
+    const details = {
+      actor: { kind: 'TECHNICIAN', user: null },
+      recordedAt: '2026-12-23T12:40:00Z',
+    };
+    api.history.mockResolvedValue({
+      revisions: [
+        {
+          ...details,
+          id: 'r3',
+          kind: 'NOTE',
+          change: 'MOVED',
+          text: 'Moved to Workspace.',
+          validFrom: details.recordedAt,
+        },
+        { ...details, id: 'r1', kind: 'RULE', change: 'CREATED', text: 'Start here.', validTo: '2026-12-23T12:10:00Z' },
+      ],
+      pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null },
+    });
+    await renderHistory();
+    expect(container.textContent).toContain('Moved to another layer');
+    expect(container.textContent).not.toContain('Made a note');
+  });
 });

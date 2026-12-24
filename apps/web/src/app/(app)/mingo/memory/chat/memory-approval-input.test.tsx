@@ -1,11 +1,17 @@
 import type { ApprovalInputEditorProps } from '@flamingo-stack/openframe-frontend-core/components/chat';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/use-approval-failure-toast';
 import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import { noteApprovalOutcome, useMingoApprovalRefusalStore } from '../../stores/mingo-approval-refusal-store';
-import { FORGET_MEMORY_TOOL, REMEMBER_MEMORY_TOOL } from '../api/memory-chat-api';
+import {
+  FORGET_MEMORY_TOOL,
+  MEMORY_REMEMBER_PREVIEW_STALE,
+  memoryChatQueryKeys,
+  REMEMBER_MEMORY_TOOL,
+} from '../api/memory-chat-api';
 import { MemoryApprovalInput } from './memory-approval-input';
 
 // The editors themselves are covered in memory-approval-editors.test.tsx: here they only report what they would send,
@@ -30,12 +36,14 @@ vi.mock('./forget-approval-editor', () => ({ ForgetApprovalEditor: FakeEditor })
 
 let container: HTMLDivElement;
 let root: Root;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   Element.prototype.scrollIntoView = vi.fn();
   useMingoApprovalRefusalStore.setState({ refusals: {} });
   adminRole.gate = 'allowed';
+  queryClient = new QueryClient();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -49,7 +57,11 @@ afterEach(() => {
 function render(toolName: string) {
   const call = { toolName, toolExecutionRequestId: 'exec-1' } as ApprovalInputEditorProps['call'];
   act(() =>
-    root.render(<MemoryApprovalInput approvalRequestId="req-1" call={call} disabled={false} onChange={vi.fn()} />),
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryApprovalInput approvalRequestId="req-1" call={call} disabled={false} onChange={vi.fn()} />
+      </QueryClientProvider>,
+    ),
   );
 }
 
@@ -79,6 +91,23 @@ describe('MemoryApprovalInput', () => {
     render(FORGET_MEMORY_TOOL);
     refuse(Object.assign(new Error('Already forgotten.'), { code: 'MEMORY_INVALID_INPUT' }));
     expect(alertText()).toBe('Nothing was forgotten. Already forgotten.');
+  });
+
+  it('refreshes only the refused Remember call once when its preview expired or changed', () => {
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    render(REMEMBER_MEMORY_TOOL);
+    const error = Object.assign(new Error('This Remember preview changed or expired.'), {
+      code: MEMORY_REMEMBER_PREVIEW_STALE,
+    });
+
+    refuse(error);
+    refuse(error);
+
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith(
+      { queryKey: memoryChatQueryKeys.rememberPreviewForCall('req-1', 'exec-1') },
+      { cancelRefetch: false },
+    );
+    expect(alertText()).toBe('Not kept. This Remember preview changed or expired.');
   });
 
   it.each([

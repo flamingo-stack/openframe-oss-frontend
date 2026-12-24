@@ -3,19 +3,29 @@
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import type { ApprovalInputEditorProps } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { RadioGroupBlock, Textarea, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
+import { isAccessRefusal } from '@/lib/access';
 import { formatCount } from '@/lib/format-number';
 import { toGlobalId } from '@/lib/relay-id';
 import type { MemoryKind, MemoryScopeKind } from '../api/memory-api';
-import { fetchRememberApprovalPreview, memoryChatQueryKeys } from '../api/memory-chat-api';
+import {
+  fetchRememberApprovalPreview,
+  memoryChatQueryKeys,
+  type RememberApprovalDraft,
+  type RememberApprovalPreview,
+} from '../api/memory-chat-api';
 import { MemoryCustomersPicker } from '../components/memory-customers-picker';
-import { isMemoryScopeKind, SCOPE_AUDIENCE, scopeLabel } from '../utils/memory-presentation';
+import { isMemoryScopeKind, rememberDraftTextError, SCOPE_AUDIENCE, scopeLabel } from '../utils/memory-presentation';
 import { rememberProposalOf } from './memory-tool-calls';
+import { RememberConflictPreview, ReplacedWording } from './remember-conflict-preview';
 
 /** The backend refuses a remember longer than this (`RememberConversationMemoryRuleToolCallArguments`). */
 const MAX_TEXT_LENGTH = 4000;
+const PREVIEW_DELAY_MS = 400;
+const PREVIEW_STALE_MS = 5 * 60 * 1000;
 const SCOPES = ['SESSION', 'PERSONAL', 'CUSTOMER', 'TENANT'] as const;
 
 const KIND_OPTIONS = [
@@ -27,29 +37,57 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
 }
 
-function useRememberPreview(approvalRequestId: string, toolExecutionRequestId: string) {
+function canRetryRememberPreview(data: RememberApprovalPreview | null | undefined, error: Error | null): boolean {
+  return data !== null && !isAccessRefusal(error) && !rememberDraftTextError(error);
+}
+
+function validateRememberText(text: string): string | undefined {
+  if (!text) return 'Write what Mingo should keep';
+  if (text.length > MAX_TEXT_LENGTH) return `At most ${MAX_TEXT_LENGTH} characters`;
+  return undefined;
+}
+
+function useRememberPreview(
+  approvalRequestId: string,
+  toolExecutionRequestId: string,
+  draft: RememberApprovalDraft | undefined,
+  enabled: boolean,
+) {
   return useQuery({
-    queryKey: memoryChatQueryKeys.rememberPreview(approvalRequestId, toolExecutionRequestId),
-    queryFn: ({ signal }) => fetchRememberApprovalPreview(approvalRequestId, toolExecutionRequestId, signal),
-    staleTime: Infinity,
+    queryKey: memoryChatQueryKeys.rememberPreview(approvalRequestId, toolExecutionRequestId, draft),
+    queryFn: ({ signal }) => fetchRememberApprovalPreview(approvalRequestId, toolExecutionRequestId, draft, signal),
+    enabled,
+    staleTime: draft ? PREVIEW_STALE_MS : Infinity,
+    refetchOnWindowFocus: query => Boolean(draft) && canRetryRememberPreview(query.state.data, query.state.error),
+    retry: false,
   });
+}
+
+function displayableRulePreview(preview: RememberApprovalPreview | null | undefined) {
+  if (preview?.conflictStatus !== 'CONFLICT') return preview;
+  const unresolved =
+    preview.conflicts.length === 0 || preview.conflicts.some(rule => rule.effectiveRule === 'UNDETERMINED');
+  return unresolved ? { ...preview, conflictStatus: 'BLOCKED' as const } : preview;
+}
+
+function approvablePreviewId(preview: RememberApprovalPreview | null | undefined): string | null {
+  switch (preview?.conflictStatus) {
+    case 'CLEAR':
+    case 'CONFLICT':
+    case 'REPLACEMENT':
+      return preview.previewId;
+    default:
+      return null;
+  }
 }
 
 /**
  * The rules a chat loads once the proposed rule is kept. A note costs the rule budget nothing, so it is for a rule
  * only; the line holds its place while the preview is read, so the choices under it do not move when it lands.
  */
-function RememberBudget({
-  approvalRequestId,
-  toolExecutionRequestId,
-}: {
-  approvalRequestId: string;
-  toolExecutionRequestId: string;
-}) {
-  const preview = useRememberPreview(approvalRequestId, toolExecutionRequestId);
-  const loading = useLoadingScope() || preview.isPending;
+function RememberBudget({ data, checking }: { data?: RememberApprovalPreview | null; checking: boolean }) {
+  const loading = useLoadingScope() || checking;
   if (loading) return <TextLineSkeleton type="h6" className="w-3/4" />;
-  const data = preview.data;
   if (!data) return null;
   const overBudget = data.estimatedTokens > data.maxTokens;
   return (
@@ -58,27 +96,6 @@ function RememberBudget({
       {formatCount(data.estimatedTokens)} of {formatCount(data.maxTokens)} rule tokens
       {overBudget ? ' · over the budget, so a chat may not load every rule' : ''}
     </p>
-  );
-}
-
-/**
- * The wording the proposed rule replaces. Nothing in Mingo's proposal says whether it replaces one, so there is no
- * place to hold for it: it comes last, where its arrival moves none of the fields above it.
- */
-function ReplacedWording({
-  approvalRequestId,
-  toolExecutionRequestId,
-}: {
-  approvalRequestId: string;
-  toolExecutionRequestId: string;
-}) {
-  const previousText = useRememberPreview(approvalRequestId, toolExecutionRequestId).data?.previousText;
-  if (!previousText) return null;
-  return (
-    <div data-loading-optional className="flex flex-col gap-[var(--spacing-system-xxs)] text-h6">
-      <p className="text-ods-text-secondary">Replaces the rule&apos;s current wording</p>
-      <p className="whitespace-pre-wrap break-words text-ods-text-primary">{previousText}</p>
-    </div>
   );
 }
 
@@ -91,34 +108,54 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
   const isCustomer = scope === 'CUSTOMER';
 
   const trimmed = text.trim();
-  const tooLong = trimmed.length > MAX_TEXT_LENGTH;
+  const localTextError = validateRememberText(trimmed);
   const changedCustomers = isCustomer && !sameIds(customerIds, proposal.customerIds);
   const changed = trimmed !== proposal.text || kind !== proposal.kind || scope !== proposal.scope || changedCustomers;
   const customerMissing = isCustomer && customerIds.length === 0;
+  const validDraft = !localTextError && !customerMissing;
+  const isRule = kind === 'RULE';
   const organizationKey = isCustomer ? [...customerIds].sort().join('\n') : '';
-  useEffect(() => {
-    if (!trimmed || tooLong || customerMissing) {
-      onChange({ ready: false });
-      return;
-    }
-    if (!changed) {
-      onChange({ ready: true });
-      return;
-    }
+  const draft = useMemo((): RememberApprovalDraft => {
     const organizationIds = organizationKey
       ? organizationKey.split('\n').map(id => toGlobalId('Organization', id))
       : [];
-    onChange({
-      ready: true,
-      input: {
-        remember: {
-          text: trimmed,
-          kind,
-          scope: organizationIds.length > 0 ? { kind: scope, organizationIds } : { kind: scope },
-        },
-      },
-    });
-  }, [trimmed, tooLong, customerMissing, changed, kind, scope, organizationKey, onChange]);
+    return {
+      text: trimmed,
+      kind,
+      scope: organizationIds.length > 0 ? { kind: scope, organizationIds } : { kind: scope },
+    };
+  }, [trimmed, kind, scope, organizationKey]);
+  const settledDraft = useDebounce(draft, PREVIEW_DELAY_MS);
+  const draftSettled = settledDraft === draft;
+  const canCheck = validDraft && !disabled && (!isRule || draftSettled);
+  const preview = useRememberPreview(
+    approvalRequestId,
+    call.toolExecutionRequestId,
+    isRule ? draft : undefined,
+    canCheck,
+  );
+  const checking = isRule && validDraft && (!draftSettled || preview.isPending || preview.isFetching);
+  const draftTextError = isRule && !checking ? rememberDraftTextError(preview.error) : undefined;
+  const textError = localTextError ?? draftTextError;
+  const rulePreview = checking || preview.isError ? null : displayableRulePreview(preview.data);
+  const previewId = isRule ? approvablePreviewId(rulePreview) : null;
+  const canRetry = canCheck && canRetryRememberPreview(preview.data, preview.error);
+  const showConflictPreview = isRule && validDraft && !draftTextError;
+
+  useLayoutEffect(() => {
+    const ready = validDraft && (!isRule || Boolean(previewId));
+    if (!ready) {
+      onChange({ ready: false });
+      return;
+    }
+    const keepOriginalNote = !changed && !isRule;
+    if (keepOriginalNote) {
+      onChange({ ready: true });
+      return;
+    }
+    const remember = previewId ? { ...draft, previewId } : draft;
+    onChange({ ready: true, input: { remember } });
+  }, [validDraft, changed, isRule, draft, previewId, onChange]);
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-s)]">
@@ -129,14 +166,10 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
         value={text}
         onChange={event => setText(event.target.value)}
         disabled={disabled}
-        invalid={!trimmed || tooLong}
-        error={
-          !trimmed ? 'Write what Mingo should keep' : tooLong ? `At most ${MAX_TEXT_LENGTH} characters` : undefined
-        }
+        invalid={Boolean(textError)}
+        error={textError}
       />
-      {kind === 'RULE' && (
-        <RememberBudget approvalRequestId={approvalRequestId} toolExecutionRequestId={call.toolExecutionRequestId} />
-      )}
+      {isRule && <RememberBudget data={rulePreview} checking={checking} />}
       <RadioGroupBlock
         name={`remember-kind-${call.toolExecutionRequestId}`}
         value={kind}
@@ -171,7 +204,17 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
           error={customerMissing ? 'Pick at least one customer' : undefined}
         />
       )}
-      <ReplacedWording approvalRequestId={approvalRequestId} toolExecutionRequestId={call.toolExecutionRequestId} />
+      <div aria-live="polite" data-loading-optional>
+        {showConflictPreview && (
+          <RememberConflictPreview
+            preview={rulePreview}
+            checking={checking}
+            proposedScope={scope}
+            onRetry={canRetry ? () => void preview.refetch() : undefined}
+          />
+        )}
+        {!isRule && <ReplacedWording previousText={preview.data?.previousText} />}
+      </div>
     </div>
   );
 }
