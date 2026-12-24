@@ -11,8 +11,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
 import { lazyMarkdownEditor } from '@/app/components/shared/lazy-markdown';
 import { AssignmentsField } from '@/components/assignments';
@@ -22,45 +21,30 @@ import type { TicketPrefill } from '@/lib/routes';
 import { CREATION_SOURCE } from '../../constants';
 import { useAssigneeOptions } from '../../hooks/use-assignee-options';
 import type { useTempAttachments } from '../../hooks/use-temp-attachments';
-import {
-  type AutocompleteOption,
-  type AvatarOption,
-  useDeviceOptions,
-  useOrganizationOptions,
-} from '../../hooks/use-ticket-options';
+import type { AvatarOption } from '../../hooks/use-ticket-options';
 import { EditRequesterField } from '../../requester/edit-requester-field';
-import { RequesterField, RequesterMismatch, useRequesterPick } from '../../requester/requester-field';
+import { RequesterField, useRequesterPick } from '../../requester/requester-field';
+import { RequesterMismatch } from '../../requester/requester-mismatch';
 import { useTicketStatusesQuery } from '../../statuses/hooks/use-ticket-statuses-query';
 import type { CreateTicketFormData } from '../../types/create-ticket.types';
 import type { Ticket } from '../../types/ticket.types';
 import { resolveCurrentStatus } from '../../utils/resolve-current-status';
 import { isStatusLockedByPendingApproval, STATUS_LOCKED_BY_APPROVAL_REASON } from '../../utils/status-lock';
-import { getTicketDeviceName } from '../../utils/ticket-device-name';
 import { TICKET_STATUS_KIND } from '../../utils/ticket-statistics';
+import { withOption } from '../../utils/with-option';
 import { avatarStartAdornment, renderAvatarOption } from '../avatar-autocomplete';
 import { renderStatusOption, type StatusOption, statusStartAdornment } from '../status-autocomplete';
 import { TicketDescription } from '../ticket-description';
+import { TicketCustomerField } from './ticket-customer-field';
+import { TicketDeviceField } from './ticket-device-field';
 import { TicketTagsManager } from './ticket-tags-manager';
+import { useCustomerDeviceOptions } from './use-customer-device-options';
 
 /** The editor's height: the field the form draws and the skeleton its code-split loader draws. */
 const TICKET_DESCRIPTION_EDITOR_HEIGHT = 500;
 const MarkdownEditor = lazyMarkdownEditor(TICKET_DESCRIPTION_EDITOR_HEIGHT);
 
-const renderOrganizationOption = renderAvatarOption('square');
 const renderAssigneeOption = renderAvatarOption('round');
-
-/**
- * Pins one option into a fetched list. An Autocomplete renders the raw id for a
- * value its `options` lack, and every list here is a single page — the first 50
- * customers for an empty search, the customer's first 50 devices, the first 100
- * users — so the ticket's own customer/device/assignee, and whatever the user
- * just picked through a search that has since reset, are only in the list if
- * this puts them there.
- */
-function withOption<T extends AutocompleteOption>(options: T[], extra: T | null): T[] {
-  if (!extra || options.some(o => o.value === extra.value)) return options;
-  return [extra, ...options];
-}
 
 interface TicketFormFieldsProps {
   form: UseFormReturn<CreateTicketFormData>;
@@ -86,45 +70,17 @@ export function TicketFormFields({
   const { control, setValue } = form;
   const requester = useRequesterPick(form, prefill);
 
-  const [orgSearch, setOrgSearch] = useState('');
-  const [deviceSearch, setDeviceSearch] = useState('');
-  const debouncedOrgSearch = useDebounce(orgSearch, 300);
-  const debouncedDeviceSearch = useDebounce(deviceSearch, 300);
-
   // `useWatch`, not `form.watch`: a render-level `watch` re-renders the
   // `useForm` owner (the whole page) on every change of the field.
   const selectedOrgId = useWatch({ control, name: 'organizationId' });
   const selectedDeviceId = useWatch({ control, name: 'deviceId' });
   const selectedAssigneeId = useWatch({ control, name: 'assignedTo' });
   const lockOrgAndDevice = isEditMode && !!selectedDeviceId;
-  const organizationOptions = useOrganizationOptions(debouncedOrgSearch);
-  const deviceOptions = useDeviceOptions(selectedOrgId ?? undefined, debouncedDeviceSearch);
+  const { customers, devices } = useCustomerDeviceOptions({ organizationId: selectedOrgId, ticket, prefill });
   // The picked assignee is asked for by id, so it keeps its label when a search
   // moves it off the page.
   const assigneeOptions = useAssigneeOptions({ selfFirst: true, selectedIds: [selectedAssigneeId] });
 
-  // See `withOption`: the ticket's own selections, and the ones picked through a
-  // search, pinned into the page each list fetched.
-  const [pickedOrg, setPickedOrg] = useState<AvatarOption | null>(null);
-  const [pickedDevice, setPickedDevice] = useState<AutocompleteOption | null>(null);
-  const ticketOrg = useMemo<AvatarOption | null>(() => {
-    if (ticket?.organizationId) {
-      return {
-        value: ticket.organizationId,
-        label: ticket.organizationName || ticket.organizationId,
-        imageUrl: getFullImageUrl(ticket.organizationImage?.imageUrl, ticket.organizationImage?.hash),
-      };
-    }
-    if (prefill?.organizationId) {
-      return { value: prefill.organizationId, label: prefill.organizationName || prefill.organizationId };
-    }
-    return null;
-  }, [ticket, prefill]);
-  const ticketDevice = useMemo<AutocompleteOption | null>(() => {
-    if (ticket?.deviceId) return { value: ticket.deviceId, label: getTicketDeviceName(ticket) || ticket.deviceId };
-    if (prefill?.deviceId) return { value: prefill.deviceId, label: prefill.deviceName || prefill.deviceId };
-    return null;
-  }, [ticket, prefill]);
   const ticketAssignee = useMemo<AvatarOption | null>(() => {
     if (ticket?.assignedTo) {
       return {
@@ -138,14 +94,6 @@ export function TicketFormFields({
     }
     return null;
   }, [ticket, prefill]);
-  const organizationOptionsList = useMemo(
-    () => withOption(withOption(organizationOptions.options, pickedOrg), ticketOrg),
-    [organizationOptions.options, pickedOrg, ticketOrg],
-  );
-  const deviceOptionsList = useMemo(
-    () => withOption(withOption(deviceOptions.options, pickedDevice), ticketDevice),
-    [deviceOptions.options, pickedDevice, ticketDevice],
-  );
   // The ticket's own assignee from its snapshot: a label before the lookup answers.
   const assigneeOptionsList = useMemo(
     () => withOption(assigneeOptions.options, ticketAssignee),
@@ -242,67 +190,21 @@ export function TicketFormFields({
 
       {/* Organization, Device, Assigned, Status, Requester — 4-column grid (2 on mobile) */}
       <div className="grid grid-cols-2 gap-6 content-lg:grid-cols-4">
-        <Controller
-          name="organizationId"
-          control={control}
-          render={({ field, fieldState }) => {
-            const selectedOrg = organizationOptionsList.find(o => o.value === field.value);
-            return (
-              <Autocomplete
-                label="Customer"
-                labelVariant="large"
-                options={organizationOptionsList}
-                value={field.value ?? null}
-                onChange={val => {
-                  setPickedOrg(organizationOptionsList.find(o => o.value === val) ?? null);
-                  field.onChange(val);
-                  // Clear, not `resetField`: once the form is seeded from a
-                  // ticket, the field's default IS that ticket's device.
-                  setValue('deviceId', null);
-                  setPickedDevice(null);
-                  setDeviceSearch('');
-                  requester.afterCustomerChange(val);
-                }}
-                onInputChange={setOrgSearch}
-                placeholder="Select Customer"
-                loading={organizationOptions.isLoading}
-                disabled={isFaeForm || lockOrgAndDevice}
-                disableClientFilter
-                error={fieldState.error?.message}
-                invalid={!!fieldState.error}
-                startAdornment={avatarStartAdornment(selectedOrg, 'square')}
-                renderOption={renderOrganizationOption}
-              />
-            );
-          }}
+        <TicketCustomerField
+          form={form}
+          customers={customers}
+          disabled={isFaeForm || lockOrgAndDevice}
+          onCustomerChange={requester.afterCustomerChange}
         />
 
-        <Controller
-          name="deviceId"
-          control={control}
-          render={({ field, fieldState }) => (
-            <div className="flex min-w-0 flex-col gap-[var(--spacing-system-xsf)]">
-              <Autocomplete
-                label="Device"
-                labelVariant="large"
-                options={deviceOptionsList}
-                value={field.value ?? null}
-                onChange={val => {
-                  setPickedDevice(deviceOptionsList.find(o => o.value === val) ?? null);
-                  field.onChange(val);
-                }}
-                onInputChange={setDeviceSearch}
-                placeholder={selectedOrgId ? 'Select Device' : 'Select Customer first'}
-                loading={deviceOptions.isLoading}
-                disabled={isFaeForm || !selectedOrgId || lockOrgAndDevice}
-                disableClientFilter
-                error={fieldState.error?.message}
-                invalid={!!fieldState.error}
-              />
-              {!isEditMode && <RequesterMismatch form={form} requester={requester} />}
-            </div>
-          )}
-        />
+        <TicketDeviceField
+          form={form}
+          devices={devices}
+          hasCustomer={!!selectedOrgId}
+          disabled={isFaeForm || lockOrgAndDevice}
+        >
+          {!isEditMode && <RequesterMismatch form={form} requester={requester} />}
+        </TicketDeviceField>
 
         <Controller
           name="assignedTo"
@@ -376,11 +278,8 @@ export function TicketFormFields({
             form={form}
             organizationId={selectedOrgId ?? null}
             requester={requester}
-            onCustomerPicked={customer => {
-              setPickedOrg({ value: customer.organizationId, label: customer.name });
-              setPickedDevice(null);
-            }}
-            onDevicePicked={setPickedDevice}
+            onCustomerPicked={customer => customers.pin({ value: customer.organizationId, label: customer.name })}
+            onDevicePicked={devices.pin}
           />
         )}
       </div>

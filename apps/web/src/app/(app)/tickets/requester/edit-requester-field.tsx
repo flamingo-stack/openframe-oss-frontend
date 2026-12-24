@@ -1,74 +1,19 @@
 'use client';
 'use no memo';
 
-import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { Controller } from 'react-hook-form';
-import { graphql, useLazyLoadQuery } from 'react-relay';
-import type { editRequesterFieldQuery as EditRequesterFieldQueryType } from '@/__generated__/editRequesterFieldQuery.graphql';
-import { ContentErrorBoundary } from '@/app/components/shared';
 import { loadErrorProps, queryState } from '@/lib/query-state';
 import { useClientIdentityGate } from '../../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import type { Ticket } from '../types/ticket.types';
+import { MovedRequesterPicker } from './moved-requester-picker';
 import type { RequesterPick, TicketForm } from './requester-field';
 import { savedRequester } from './requester-form';
-import { RequesterPicker, RequesterPickerFailed, type RequesterPickerProps } from './requester-picker';
+import { RequesterPicker } from './requester-picker';
+import { RequesterPickerFailed } from './requester-picker-failed';
+import type { RequesterPickerProps } from './requester-picker-props';
 import { useTicketRequester } from './use-ticket-requester';
-
-/** The customers the saved person is at. `personId`, not `profileId`: the edge refuses the latter. */
-const editRequesterFieldQuery = graphql`
-  query editRequesterFieldQuery($personId: ID!) {
-    profile(id: $personId) {
-      id
-      customers {
-        organizationId
-      }
-    }
-  }
-`;
-
-interface MovedRequesterPickerProps extends RequesterPickerProps {
-  personId: string;
-}
-
-function MovedRequesterQuery({ personId, ...picker }: MovedRequesterPickerProps) {
-  const { profile } = useLazyLoadQuery<EditRequesterFieldQueryType>(
-    editRequesterFieldQuery,
-    { personId },
-    { fetchPolicy: 'store-or-network' },
-  );
-  const isElsewhere =
-    !!profile && !profile.customers.some(({ organizationId }) => organizationId === picker.organizationId);
-  return <RequesterPicker {...picker} value={isElsewhere ? null : picker.value} />;
-}
-
-function MovedRequesterBody({ personId, ...picker }: MovedRequesterPickerProps) {
-  if (useLoadingScope()) return <RequesterPicker {...picker} />;
-  return <MovedRequesterQuery personId={personId} {...picker} />;
-}
-
-function MovedRequesterRead(props: MovedRequesterPickerProps) {
-  return (
-    <LoadingSuspense label="Loading the requester">
-      <MovedRequesterBody {...props} />
-    </LoadingSuspense>
-  );
-}
-
-/**
- * The saved requester once the form's customer is another one. Nothing is sent about them: `updateTicket` itself clears
- * a requester it knows to be elsewhere and keeps anyone else, and the field shows that outcome before Save. A failed
- * read shows the person, as the backend keeps whom it cannot place.
- */
-function MovedRequesterPicker(props: MovedRequesterPickerProps) {
-  const { personId: _personId, ...picker } = props;
-  return (
-    <ContentErrorBoundary fallback={() => <RequesterPicker {...picker} />}>
-      <MovedRequesterRead {...props} />
-    </ContentErrorBoundary>
-  );
-}
 
 interface EditRequesterFieldProps {
   form: TicketForm;

@@ -10,8 +10,9 @@ import { type UseFormReturn, useForm } from 'react-hook-form';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TicketPrefill } from '@/lib/routes';
 import type { CreateTicketFormData } from '../types/create-ticket.types';
-import { RequesterField, RequesterMismatch, type RequesterPick, useRequesterPick } from './requester-field';
+import { RequesterField, type RequesterPick, useRequesterPick } from './requester-field';
 import type { PersonOption } from './requester-form';
+import { RequesterMismatch } from './requester-mismatch';
 
 const gate = vi.hoisted(() => ({ value: 'on' as 'on' | 'off' | 'loading' }));
 
@@ -29,6 +30,8 @@ vi.mock('./requester-suggestions', () => ({
     suggestions.onPickPerson = onPickPerson;
     return <div data-testid="suggestions" />;
   },
+}));
+vi.mock('./primary-user-mismatch', () => ({
   PrimaryUserMismatch: ({ deviceId, requester }: { deviceId: string; requester: PersonOption }) => (
     <div data-testid="mismatch">{`${deviceId}: ${requester.label}`}</div>
   ),

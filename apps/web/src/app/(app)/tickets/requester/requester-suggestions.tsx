@@ -2,25 +2,19 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
-import type { requesterSuggestionsDeviceQuery as DeviceQueryType } from '@/__generated__/requesterSuggestionsDeviceQuery.graphql';
 import type { requesterSuggestionsPersonQuery as PersonQueryType } from '@/__generated__/requesterSuggestionsPersonQuery.graphql';
 import { machineName } from '@/app/(app)/users/utils/primary-user-presentation';
 import { ContentErrorBoundary } from '@/app/components/shared';
-import { MachineUse } from '@/generated/schema-enums';
-import { knownValue } from '@/lib/exhaustive-map';
-import { toPersonOption } from './person-option';
 import {
   devicesSuggestionLine,
   devicesToSuggest,
-  mismatchWarning,
-  type PickedDeviceUse,
   personToSuggest,
   type SuggestedDevice,
 } from './primary-user-suggestion';
 import type { PersonOption } from './requester-form';
+import { RequesterHint } from './requester-hint';
+import { usePickedDeviceUse } from './use-picked-device-use';
 
 /** The devices the picked person is the primary user of. `personId`, not `profileId`: the edge refuses the latter. */
 const requesterSuggestionsPersonQuery = graphql`
@@ -41,43 +35,8 @@ const requesterSuggestionsPersonQuery = graphql`
   }
 `;
 
-/** What the picked device is to people: its primary user and whether it is shared. */
-const requesterSuggestionsDeviceQuery = graphql`
-  query requesterSuggestionsDeviceQuery($machineId: String!) {
-    device(machineId: $machineId) {
-      id
-      machineId
-      nickname
-      displayName
-      hostname
-      use
-      primaryUser {
-        person {
-          id
-          ...personOption_person
-        }
-      }
-    }
-  }
-`;
-
 /** How many devices of the person are offered as buttons; the line says how many there are. */
 const DEVICE_BUTTONS = 3;
-
-function Hint({ children, tone = 'secondary' }: { children: ReactNode; tone?: 'secondary' | 'warning' }) {
-  return (
-    <div
-      role={tone === 'warning' ? 'status' : undefined}
-      className={cn(
-        'flex flex-wrap items-center gap-[var(--spacing-system-xs)] text-h6',
-        // A suggestion takes a full row of the form's field grid; the warning stands in its field's own cell.
-        tone === 'warning' ? 'text-ods-warning' : 'col-span-full text-ods-text-secondary',
-      )}
-    >
-      {children}
-    </div>
-  );
-}
 
 export interface SuggestionsProps {
   requester: PersonOption | null;
@@ -109,7 +68,7 @@ function PersonDevicesQuery({
   const line = devicesSuggestionLine(requester.label, suggested);
   if (!line) return null;
   return (
-    <Hint>
+    <RequesterHint>
       <span>{`Suggested device: ${line}`}</span>
       {suggested.slice(0, DEVICE_BUTTONS).map(device => (
         <Button
@@ -123,22 +82,8 @@ function PersonDevicesQuery({
           {device.name}
         </Button>
       ))}
-    </Hint>
+    </RequesterHint>
   );
-}
-
-function usePickedDeviceUse(deviceId: string): PickedDeviceUse | null {
-  const { device } = useLazyLoadQuery<DeviceQueryType>(
-    requesterSuggestionsDeviceQuery,
-    { machineId: deviceId },
-    { fetchPolicy: 'store-or-network' },
-  );
-  if (!device) return null;
-  return {
-    name: machineName(device),
-    use: knownValue(MachineUse, device.use),
-    primaryUser: device.primaryUser ? toPersonOption(device.primaryUser.person) : null,
-  };
 }
 
 interface PrimaryUserSuggestionProps {
@@ -151,7 +96,7 @@ function PrimaryUserSuggestionQuery({ deviceId, onPickPerson }: PrimaryUserSugge
   const suggestion = personToSuggest(picked);
   if (!suggestion || !picked) return null;
   return (
-    <Hint>
+    <RequesterHint>
       <span>{`Suggested requester: ${suggestion.label}, the primary user of ${picked.name}.`}</span>
       <Button
         type="button"
@@ -162,7 +107,7 @@ function PrimaryUserSuggestionQuery({ deviceId, onPickPerson }: PrimaryUserSugge
       >
         Use
       </Button>
-    </Hint>
+    </RequesterHint>
   );
 }
 
@@ -190,38 +135,6 @@ function PrimaryUserSuggestion(props: PrimaryUserSuggestionProps) {
     <LoadingSuspense label="Loading the suggested requester">
       <PrimaryUserSuggestionReader {...props} />
     </LoadingSuspense>
-  );
-}
-
-interface PrimaryUserMismatchProps {
-  deviceId: string;
-  requester: PersonOption;
-}
-
-function PrimaryUserMismatchQuery({ deviceId, requester }: PrimaryUserMismatchProps) {
-  const warning = mismatchWarning(usePickedDeviceUse(deviceId), requester);
-  return warning ? <Hint tone="warning">{warning}</Hint> : null;
-}
-
-function PrimaryUserMismatchReader(props: PrimaryUserMismatchProps) {
-  if (useLoadingScope()) return null;
-  return <PrimaryUserMismatchQuery {...props} />;
-}
-
-function PrimaryUserMismatchRead(props: PrimaryUserMismatchProps) {
-  return (
-    <LoadingSuspense label="Loading the device's primary user">
-      <PrimaryUserMismatchReader {...props} />
-    </LoadingSuspense>
-  );
-}
-
-/** Under Device (Figma 8.2): its primary user is someone else than the requester. Only a warning, Save works. */
-export function PrimaryUserMismatch(props: PrimaryUserMismatchProps) {
-  return (
-    <ContentErrorBoundary fallback={() => null}>
-      <PrimaryUserMismatchRead {...props} />
-    </ContentErrorBoundary>
   );
 }
 

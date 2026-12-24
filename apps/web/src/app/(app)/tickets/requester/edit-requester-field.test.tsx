@@ -46,16 +46,16 @@ vi.mock('./requester-picker', () => {
     const state = useLoadingScope() ? 'loading' : (value?.label ?? 'nobody');
     return <div data-testid="picker">{[state, error].filter(Boolean).join(': ')}</div>;
   }
-  function RequesterPickerFailed({ message, onRetry }: { message: string; onRetry?: () => void }) {
-    return (
-      <button type="button" onClick={onRetry}>
-        {message}
-      </button>
-    );
-  }
-  return { RequesterPicker, RequesterPickerFailed };
+  return { RequesterPicker };
 });
-vi.mock('./requester-suggestions', () => ({ RequesterSuggestions: () => null, PrimaryUserMismatch: () => null }));
+vi.mock('./requester-picker-failed', () => ({
+  RequesterPickerFailed: ({ message, onRetry }: { message: string; onRetry?: () => void }) => (
+    <button type="button" onClick={onRetry}>
+      {message}
+    </button>
+  ),
+}));
+vi.mock('./requester-suggestions', () => ({ RequesterSuggestions: () => null }));
 
 const TICKET = { id: 't-1', organizationId: 'org-nw' } as Ticket;
 const PRIYA: TicketRequesterPerson = {

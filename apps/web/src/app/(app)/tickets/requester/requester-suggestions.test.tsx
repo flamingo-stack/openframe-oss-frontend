@@ -24,8 +24,9 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 
+import { PrimaryUserMismatch } from './primary-user-mismatch';
 import type { PersonOption } from './requester-form';
-import { PrimaryUserMismatch, RequesterSuggestions, type SuggestionsProps } from './requester-suggestions';
+import { RequesterSuggestions, type SuggestionsProps } from './requester-suggestions';
 
 const priya: PersonOption = { value: 'p-priya', label: 'Priya Shah', customers: [] };
 const kai: PersonOption = { value: 'p-kai', label: 'Kai Novak', customers: [] };
@@ -37,7 +38,7 @@ const priyasDevices = (...devices: ReturnType<typeof device>[]) => ({
   requesterSuggestionsPersonQuery: { profile: { id: 'p-priya', devices } },
 });
 const pickedDevice = (use: string, primaryUser: boolean) => ({
-  requesterSuggestionsDeviceQuery: {
+  usePickedDeviceUseQuery: {
     device: {
       id: 'Machine:m-1',
       machineId: 'm-1',

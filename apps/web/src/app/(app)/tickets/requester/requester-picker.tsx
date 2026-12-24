@@ -6,9 +6,12 @@ import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useDeferredValue, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { requesterPickerQuery as RequesterPickerQueryType } from '@/__generated__/requesterPickerQuery.graphql';
-import { ContentErrorBoundary, SectionLoadError, noop, useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { toPersonOption } from './person-option';
 import type { PersonOption } from './requester-form';
+import { RequesterPickedOnly } from './requester-picked-only';
+import { RequesterPickerFailed } from './requester-picker-failed';
+import { REQUESTER_LABEL, type RequesterPickerProps, requesterPlaceholder } from './requester-picker-props';
 
 /** How many people one search offers; a longer list is narrowed by typing. */
 const PERSON_OPTIONS_LIMIT = 20;
@@ -34,8 +37,6 @@ const requesterPickerQuery = graphql`
   }
 `;
 
-const LABEL = 'Requester (optional)';
-
 /** The list's way back to no requester (Figma 8.6): the first option while nothing is typed. */
 const NO_REQUESTER: PersonOption = {
   value: 'no-requester',
@@ -43,36 +44,6 @@ const NO_REQUESTER: PersonOption = {
   description: 'The ticket stays without a requester.',
   customers: [],
 };
-
-export interface RequesterPickerProps {
-  /** The ticket's customer: the picker searches its people. Null searches everyone (a ticket with no customer, A7). */
-  organizationId: string | null;
-  /** The person picked, with the label it was picked by: kept when a search moves it off the list. */
-  value: PersonOption | null;
-  onChange: (person: PersonOption | null) => void;
-  error?: string;
-}
-
-function placeholderOf(organizationId: string | null): string {
-  return organizationId ? 'Search people at this customer' : 'Search people';
-}
-
-/** The field with no list: the picked person only. Drawn while the list loads, and when it could not be read. */
-function PickedOnly({ organizationId, value, error }: RequesterPickerProps) {
-  return (
-    <Autocomplete
-      label={LABEL}
-      labelVariant="large"
-      options={value ? [value] : []}
-      value={value?.value ?? null}
-      onChange={noop}
-      placeholder={placeholderOf(organizationId)}
-      error={error}
-      invalid={!!error}
-      disabled
-    />
-  );
-}
 
 function PersonOptions({ organizationId, value, onChange, error }: RequesterPickerProps) {
   const retryKey = useRetryKey();
@@ -97,7 +68,7 @@ function PersonOptions({ organizationId, value, onChange, error }: RequesterPick
 
   return (
     <Autocomplete
-      label={LABEL}
+      label={REQUESTER_LABEL}
       labelVariant="large"
       options={input.trim() ? people : [NO_REQUESTER, ...people]}
       selectedOptions={value ? [value] : undefined}
@@ -105,7 +76,7 @@ function PersonOptions({ organizationId, value, onChange, error }: RequesterPick
       onChange={choose}
       onSearchChange={setInput}
       loading={input.trim() !== search}
-      placeholder={placeholderOf(organizationId)}
+      placeholder={requesterPlaceholder(organizationId)}
       noOptionsText={organizationId ? 'Nobody at this customer matches.' : 'Nobody matches.'}
       showClearAll={false}
       error={error}
@@ -114,23 +85,9 @@ function PersonOptions({ organizationId, value, onChange, error }: RequesterPick
   );
 }
 
-/** The field when a read it needs failed: the person known so far, locked, with what failed and Retry under it. */
-export function RequesterPickerFailed({
-  message,
-  onRetry,
-  ...picker
-}: RequesterPickerProps & { message: string; onRetry?: () => void }) {
-  return (
-    <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
-      <PickedOnly {...picker} />
-      <SectionLoadError message={message} onRetry={onRetry} />
-    </div>
-  );
-}
-
 /** In a loading scope (its boundary's fallback, or the page's) the field draws its picked-only form and reads nothing. */
 function PickerBody(props: RequesterPickerProps) {
-  if (useLoadingScope()) return <PickedOnly {...props} />;
+  if (useLoadingScope()) return <RequesterPickedOnly {...props} />;
   return <PersonOptions {...props} />;
 }
 
