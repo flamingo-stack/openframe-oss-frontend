@@ -44,16 +44,30 @@ vi.mock('react-relay', async importOriginal => ({
   graphql: () => ({}),
 }));
 
-/** The signed-in person's API keys Manage (RBAC): met unless a test takes it away. */
-const access = vi.hoisted(() => ({ manage: true, asked: [] as string[] }));
+/** Whether roles are drawn (RBAC), and whether the signed-in person has anything above View. */
+const gates = vi.hoisted(() => ({ roles: 'off', manage: true }));
 // The tab bar shared with Webhooks asks who may see both pages; the flag is off here, so there are no tabs.
 vi.mock('@/app/hooks/use-permission-gate', () => ({
-  usePermissionGate: () => 'allowed',
+  useRolesGate: () => gates.roles,
+  useCustomerScopeGate: () => gates.roles,
+  usePermissionGate: (permission: string) => (gates.manage || permission.endsWith('_VIEW') ? 'allowed' : 'denied'),
   usePermissionOrAdminGate: () => 'allowed',
-  usePermissionRequirement: (permission: string) => {
-    access.asked.push(permission);
-    return { met: access.manage, reason: 'Needs Manage on API keys' };
-  },
+  usePermissionRequirement: (permission: string) => ({
+    met: gates.manage || permission.endsWith('_VIEW'),
+    reason: `Needs ${permission}`,
+  }),
+}));
+// What the cells say of a key's access is `api-keys-access.test.tsx`; here only that the columns are there.
+const accessOf = vi.hoisted(() => () => ({
+  role: 'Technician',
+  customers: '2 customers',
+  customerNames: ['Acme', 'Globex'],
+  unnamedCustomers: 0,
+  followsOwner: true,
+  isNaming: false,
+}));
+vi.mock('../../hooks/use-key-access', () => ({
+  useKeyAccess: (_keys: unknown, drawn: boolean) => (drawn ? accessOf : null),
 }));
 
 // Roles off: the page reads the switch from the session (what roles change here: `api-keys-lifecycle.test.tsx`).
@@ -108,8 +122,8 @@ const gridActions = () =>
 beforeEach(() => {
   stubLayoutApis();
   seen.columns = [];
-  access.manage = true;
-  access.asked = [];
+  gates.roles = 'off';
+  gates.manage = true;
 });
 
 afterEach(() => {
@@ -195,28 +209,59 @@ describe('ApiKeysTab', () => {
     ]);
   });
 
-  describe('API keys Manage (RBAC)', () => {
-    it('with it: Create API Key and every row action act', async () => {
-      answerTableFlag('off');
-      const container = await tab();
-
-      expect(access.asked).toContain('API_KEYS_MANAGE');
-      expect(pageButton(container, 'Create API Key')?.disabled).toBe(false);
-      expect(rowMenu(container)).toEqual({ Details: false, Edit: false, Regenerate: false, Disable: false });
+  describe('with roles drawn (RBAC)', () => {
+    beforeEach(() => {
+      gates.roles = 'on';
     });
 
-    it('without it: Create API Key and the changes are disabled with the reason; Details stays open', async () => {
-      access.manage = false;
+    it("the key's role and customers follow its status, and the figures make room for them", async () => {
       answerTableFlag('off');
       const container = await tab();
 
-      expect(pageButton(container, 'Create API Key')?.disabled).toBe(true);
-      expect(rowMenu(container)).toEqual({
-        Details: false,
-        'EditNeeds Manage on API keys': true,
-        'RegenerateNeeds Manage on API keys': true,
-        'DisableNeeds Manage on API keys': true,
-      });
+      expect(cardMeta()).toEqual([
+        ['name', 'flex-1 min-w-0', undefined, undefined],
+        ['enabled', 'w-auto shrink-0 content-md:w-[140px]', undefined, undefined],
+        ['role', 'w-[140px] shrink-0', 'md', undefined],
+        ['customers', 'w-[160px] shrink-0', 'lg', undefined],
+        ['id', 'w-[240px] shrink-0', '2xl', undefined],
+        ['totalRequests', 'w-[100px] shrink-0', 'xl', undefined],
+        ['createdAt', 'w-[140px] shrink-0', 'xl', undefined],
+        ['expiresAt', 'w-[140px] shrink-0', 'md', undefined],
+        ['actions', 'w-12 shrink-0 flex-none', undefined, 'right'],
+      ]);
+      expect(container.textContent).toContain('TechnicianFollows yours');
+      expect(container.textContent).toContain('2 customersAcme, Globex');
+    });
+
+    it('the grid has both columns too, with the same words', async () => {
+      answerTableFlag('on');
+      const container = await tab();
+
+      expect(gridHeaderColumns(container)).toEqual([
+        'name',
+        'enabled',
+        'role',
+        'customers',
+        'id',
+        'totalRequests',
+        'createdAt',
+        'expiresAt',
+      ]);
+      expect(container.textContent).toContain('TechnicianFollows yours');
+      expect(container.textContent).toContain('2 customersAcme, Globex');
     });
   });
+
+  it.each(['off', 'on'])(
+    'API keys View is enough for the own keys: Create and every row action act (roles %s)',
+    async roles => {
+      gates.roles = roles;
+      gates.manage = false;
+      answerTableFlag('off');
+      const container = await tab();
+
+      expect(pageButton(container, 'Create API Key')?.disabled).toBe(false);
+      expect(rowMenu(container)).toEqual({ Details: false, Edit: false, Regenerate: false, Disable: false });
+    },
+  );
 });

@@ -1,13 +1,26 @@
 'use client';
+'use no memo';
 
 import { Button, Input, Label, ModalV2Title, Textarea } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import type React from 'react';
-import { useMemo, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
-import { toDateTimeLocalValue } from '@/lib/format-date';
-import type { ApiKeyChange, ApiKeyRecord } from '../hooks/use-api-keys';
-import { type ApiKeyLifetime, DEFAULT_API_KEY_LIFETIME, expiryAfter, expiryProblem } from '../utils/api-key-expiry';
+import { useCustomerScopeGate } from '@/app/hooks/use-permission-gate';
+import { getErrorMessage } from '@/lib/handle-api-error';
+import type { CreatedApiKey, NewApiKey } from '../hooks/use-api-keys';
+import { type CustomerOption, type GrantableRole, useGrantableAccess } from '../hooks/use-grantable-access';
+import {
+  accessProblems,
+  accessRequest,
+  type KeyAccessOffer,
+  keyAccessOffer,
+  withdrawnAccess,
+} from '../utils/api-key-access';
+import { type ApiKeyLifetime, DEFAULT_API_KEY_LIFETIME, expiryAfter } from '../utils/api-key-expiry';
+import { ApiKeyAccessFields } from './api-key-access-fields';
 import { ApiKeyExpiryDateField } from './api-key-expiry-date-field';
 import { ApiKeyExpiryPicker } from './api-key-expiry-picker';
 
@@ -16,188 +29,172 @@ interface CreateApiKeyModalProps {
   onClose: () => void;
   /** The backend runs roles: a new key has to say when it expires, and no key lives over a year. */
   rolesOn: boolean;
-  onCreated?: (params: { apiKeyId: string; fullKey: string }) => Promise<void> | void;
-  create?: (data: {
-    name: string;
-    description?: string;
-    expiresAt?: string | null;
-  }) => Promise<{ apiKey: ApiKeyRecord; fullKey: string }>;
-  // Edit mode
-  mode?: 'create' | 'edit';
-  initial?: {
-    id: string;
-    name: string;
-    description?: string | null;
-    expiresAt?: string | null;
-    /** The system disabled the key: its name and description still change, its expiry does not. */
-    expiryLocked?: boolean;
-  };
-  onUpdated?: (updated: { id: string }) => Promise<void> | void;
-  update?: (id: string, data: ApiKeyChange) => Promise<ApiKeyRecord>;
+  /** Roles are drawn (`useRolesGate`): the key may get a role and customers of its own. */
+  picksAccess: boolean;
+  create: (data: NewApiKey) => Promise<CreatedApiKey>;
+  /** The key exists: closes the dialog and shows the secret. */
+  onCreated: (created: CreatedApiKey) => void;
 }
 
-function FormHeading({ isEdit }: { isEdit: boolean }) {
-  return (
-    <>
-      <ModalV2Title>{isEdit ? 'Edit API Key' : 'Create API Key'}</ModalV2Title>
-      <p className="mt-1 text-ods-text-secondary text-h6">
-        {isEdit ? 'Update API key details' : 'Create a new API key for authentication'}
-      </p>
-    </>
-  );
+/** The form's check, over what may be given now: the resolver is made anew on every render. */
+function createKeySchema(offer: KeyAccessOffer | null) {
+  return z
+    .object({
+      name: z.string().trim().min(1, 'Name the key'),
+      description: z.string().trim(),
+      /** Roles off: any moment, or none. */
+      expiresAt: z.string(),
+      /** Roles on. */
+      lifetime: z.custom<ApiKeyLifetime>(),
+      role: z.custom<GrantableRole | null>(),
+      customers: z.custom<CustomerOption[] | null>(),
+    })
+    .superRefine((values, ctx) => {
+      if (!offer) return;
+      const problems = accessProblems(values, offer);
+      if (problems.role) ctx.addIssue({ code: 'custom', path: ['role'], message: problems.role });
+      if (problems.customers) ctx.addIssue({ code: 'custom', path: ['customers'], message: problems.customers });
+    });
 }
 
-export function CreateApiKeyModal({
-  isOpen,
-  onClose,
-  rolesOn,
-  onCreated,
-  create,
-  mode = 'create',
-  initial,
-  onUpdated,
-  update,
-}: CreateApiKeyModalProps) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [expiresAt, setExpiresAt] = useState<string>('');
-  // The expiry the edit opened with: the field has no seconds, so only a value the person changed is sent.
-  const [openedExpiresAt, setOpenedExpiresAt] = useState('');
-  const [expiryError, setExpiryError] = useState<string | null>(null);
-  const [lifetime, setLifetime] = useState<ApiKeyLifetime>(DEFAULT_API_KEY_LIFETIME);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const { toast } = useToast();
+export type CreateKeyValues = z.infer<ReturnType<typeof createKeySchema>>;
 
-  // Seeded/cleared on the open transition, during render rather than in an effect:
-  // an effect paints the previous values once before correcting them.
-  const [wasOpen, setWasOpen] = useState(isOpen);
-  if (isOpen !== wasOpen) {
-    setWasOpen(isOpen);
-    if (!isOpen) {
-      setName('');
-      setDescription('');
-      setExpiresAt('');
-      setOpenedExpiresAt('');
-      setExpiryError(null);
-      setLifetime(DEFAULT_API_KEY_LIFETIME);
-      setIsSubmitting(false);
-    } else if (initial && mode === 'edit') {
-      setName(initial.name || '');
-      setDescription(initial.description || '');
-      const current = toDateTimeLocalValue(initial.expiresAt);
-      setExpiresAt(current);
-      setOpenedExpiresAt(current);
-    }
+/** One form for each opening: closing keeps the old one on screen through the animation, opening starts an empty one. */
+export function CreateApiKeyModal(props: CreateApiKeyModalProps) {
+  const [opening, setOpening] = useState({ count: 0, isOpen: false });
+  if (opening.isOpen !== props.isOpen) {
+    setOpening({ count: opening.count + (props.isOpen ? 1 : 0), isOpen: props.isOpen });
   }
+  if (opening.count === 0) return null;
+  return <CreateApiKeyForm key={opening.count} {...props} />;
+}
 
-  const canSubmit = useMemo(() => name.trim().length > 0, [name]);
+function CreateApiKeyForm({ isOpen, onClose, rolesOn, picksAccess, create, onCreated }: CreateApiKeyModalProps) {
+  const id = useId();
+  const { toast } = useToast();
+  const scopeOn = useCustomerScopeGate() === 'on';
+  const grantable = useGrantableAccess(picksAccess, 'network-only');
+  const offer = picksAccess && grantable.access ? keyAccessOffer(grantable.access, scopeOn) : null;
 
-  const isEdit = mode === 'edit';
-  const picksLifetime = !isEdit && rolesOn;
-  const expiryLocked = isEdit && initial?.expiryLocked === true;
-
-  const handleSubmit = async () => {
-    if (!canSubmit) return;
-    const expiryChanged = !expiryLocked && expiresAt !== openedExpiresAt;
-    if (isEdit && expiryChanged) {
-      const problem = expiryProblem(expiresAt, { rolesOn, now: Date.now() });
-      setExpiryError(problem);
-      if (problem) return;
-    }
-    setIsSubmitting(true);
-    try {
-      const details = { name: name.trim(), description: description.trim() };
-      const typedExpiry = expiresAt ? new Date(expiresAt).toISOString() : null;
-      if (isEdit && initial && update) {
-        const updated = await update(initial.id, {
-          ...details,
-          expiresAt: expiryChanged ? (typedExpiry ?? undefined) : undefined,
-        });
-        toast({
-          title: 'API Key updated',
-          description: updated.name,
-          variant: 'success',
-        });
-        await onUpdated?.({ id: updated.id });
-        onClose();
-      } else if (create && onCreated) {
-        const result = await create({
-          ...details,
-          expiresAt: picksLifetime ? expiryAfter(lifetime, Date.now()) : typedExpiry,
-        });
-        toast({
-          title: 'API Key created',
-          description: result.apiKey.name,
-          variant: 'success',
-        });
-        await onCreated({
-          apiKeyId: result.apiKey.id,
-          fullKey: result.fullKey,
-        });
-        onClose();
-      }
-    } catch (e) {
-      toast({
-        title: isEdit ? 'Update failed' : 'Create failed',
-        description: e instanceof Error ? e.message : `Unable to ${isEdit ? 'update' : 'create'} API key`,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+  const form = useForm<CreateKeyValues>({
+    resolver: zodResolver(createKeySchema(offer)),
+    defaultValues: {
+      name: '',
+      description: '',
+      expiresAt: '',
+      lifetime: DEFAULT_API_KEY_LIFETIME,
+      role: null,
+      customers: null,
+    },
+  });
+  const { errors, isSubmitting, submitCount } = form.formState;
+  const [name, role, customers] = form.watch(['name', 'role', 'customers']);
+  const choice = { role, customers };
+  const withdrawn = offer ? withdrawnAccess(choice, offer) : {};
+  const problems = {
+    role: withdrawn.role ?? errors.role?.message,
+    customers: withdrawn.customers ?? errors.customers?.message,
   };
+
+  // The marked field may be scrolled out of the dialog: without this, a refused press on Create looks like nothing.
+  const accessFields = useRef<HTMLDivElement>(null);
+  const isMarked = Boolean(problems.role || problems.customers);
+  useEffect(() => {
+    if (isMarked) accessFields.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: 'nearest' });
+  }, [isMarked, submitCount]);
+
+  const submit = form.handleSubmit(async values => {
+    try {
+      const created = await create({
+        name: values.name,
+        description: values.description,
+        expiresAt: rolesOn
+          ? expiryAfter(values.lifetime, Date.now())
+          : values.expiresAt
+            ? new Date(values.expiresAt).toISOString()
+            : null,
+        ...accessRequest(values, offer),
+      });
+      toast({ title: 'API Key created', description: created.apiKey.name, variant: 'success' });
+      onCreated(created);
+    } catch (error) {
+      toast({ title: 'Create failed', description: getErrorMessage(error), variant: 'destructive' });
+      // The refusal may mean that the person may give less than the form offered: what they picked stays, marked.
+      if (picksAccess) void grantable.refetch();
+    }
+  });
 
   return (
     <SimpleModal
       isOpen={isOpen}
       onClose={onClose}
       className="max-w-2xl"
-      header={<FormHeading isEdit={isEdit} />}
+      header={
+        <>
+          <ModalV2Title>Create API Key</ModalV2Title>
+          <p className="mt-1 text-ods-text-secondary text-h6">Create a new API key for authentication</p>
+        </>
+      }
       contentClassName="flex flex-col gap-[var(--spacing-system-l)]"
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={!canSubmit || isSubmitting}>
-            {isSubmitting ? 'Saving...' : isEdit ? 'Save Changes' : 'Create API Key'}
+          <Button onClick={() => void submit()} disabled={!name.trim() || isSubmitting}>
+            {isSubmitting ? 'Saving...' : 'Create API Key'}
           </Button>
         </>
       }
     >
+      {/* No <form>: Enter in the name must not create a key before the role and customers are picked. */}
       <div className="space-y-2">
-        <Label variant="large">API Key Name *</Label>
-        <Input
-          placeholder="Enter Name Here"
-          value={name}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
-          className="bg-ods-card"
-        />
+        <Label variant="large" htmlFor={`${id}-name`}>
+          API Key Name *
+        </Label>
+        <Input id={`${id}-name`} placeholder="Enter Name Here" className="bg-ods-card" {...form.register('name')} />
       </div>
-
       <div className="space-y-2">
-        <Label variant="large">Description</Label>
+        <Label variant="large" htmlFor={`${id}-description`}>
+          Description
+        </Label>
         <Textarea
+          id={`${id}-description`}
           placeholder="Enter Description Here"
-          value={description}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
           rows={4}
           className="bg-ods-card"
+          {...form.register('description')}
         />
       </div>
-
-      {picksLifetime && <ApiKeyExpiryPicker value={lifetime} onChange={setLifetime} disabled={isSubmitting} />}
-
-      {!picksLifetime && !expiryLocked && (
-        <ApiKeyExpiryDateField
-          value={expiresAt}
-          onChange={value => {
-            setExpiresAt(value);
-            setExpiryError(null);
-          }}
-          optional={!openedExpiresAt}
-          error={expiryError}
+      {rolesOn ? (
+        <Controller
+          name="lifetime"
+          control={form.control}
+          render={({ field }) => (
+            <ApiKeyExpiryPicker value={field.value} onChange={field.onChange} disabled={isSubmitting} />
+          )}
         />
+      ) : (
+        <Controller
+          name="expiresAt"
+          control={form.control}
+          render={({ field }) => (
+            <ApiKeyExpiryDateField value={field.value} onChange={field.onChange} optional error={null} />
+          )}
+        />
+      )}
+      {picksAccess && (
+        <div ref={accessFields} className="flex flex-col gap-[var(--spacing-system-l)]">
+          <ApiKeyAccessFields
+            choice={choice}
+            onRoleChange={next => form.setValue('role', next, { shouldValidate: form.formState.isSubmitted })}
+            onCustomersChange={next => form.setValue('customers', next, { shouldValidate: form.formState.isSubmitted })}
+            offer={offer}
+            read={grantable}
+            errors={problems}
+            disabled={isSubmitting}
+          />
+        </div>
       )}
     </SimpleModal>
   );

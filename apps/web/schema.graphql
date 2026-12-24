@@ -7173,6 +7173,16 @@ type Query {
   omitted or empty = every organization. `first`: 1-100, default 20. An unknown version has no devices.
   """
   osVersionDevices(osVersion: String!, organizationIds: [String!], first: Int, after: String): OsVersionDeviceConnection!
+  """
+  The roles you may give to a person, an invitation or an API key: never Owner, no level above your own, and
+  only Admin while the roles flag is off. Needs Users and roles Manage or API keys View.
+  """
+  grantableRoles: [Role!]!
+  """
+  The customers you may give: all of them, or the ones you have yourself.
+  Needs Users and roles Manage or API keys View.
+  """
+  grantableCustomers: Customers!
 }
 
 """
@@ -12696,4 +12706,84 @@ type OrganizationLockScreenMessage {
   """The user updatedBy names; null once that user is gone."""
   updatedByUser: User
   updatedAt: Instant
+}
+
+"""The parts of the product a role sets a level on."""
+enum AccessArea {
+  DEVICES
+  REMOTE_SESSIONS
+  UNATTENDED_ACCESS
+  SOFTWARE
+  INCIDENTS
+  SCRIPT_LIBRARY
+  SCRIPT_RUNS
+  MONITORING
+  TICKETS
+  TIME_ENTRIES
+  KNOWLEDGE_BASE
+  CUSTOMERS
+  CLOUD_TENANTS
+  USERS_AND_ROLES
+  API_KEYS
+  SETTINGS
+  AUDIT_LOG
+  BILLING
+  MINGO
+}
+
+"""How much a role may do on an area: NONE < VIEW < MANAGE."""
+enum AccessLevel {
+  NONE
+  VIEW
+  MANAGE
+}
+
+"""A role: what its holders may do, per area."""
+type Role {
+  """OWNER, ADMIN, TECHNICIAN, READ_ONLY, or a custom role's id."""
+  id: ID!
+  name: String!
+  description: String
+  """One of the four roles every tenant has."""
+  builtIn: Boolean!
+  """Owner and Admin: every area at Manage, never edited."""
+  locked: Boolean!
+  """The built-in role a custom role was copied from."""
+  template: ID
+  """Every area with its level, NONE included, in catalogue order."""
+  levels: [AreaLevel!]!
+  """Send it back on updateRole; null for a built-in role never edited."""
+  version: Long
+  updatedAt: Instant
+  """Who holds the role; a custom role can be deleted only when nobody does."""
+  holders: RoleHolders!
+}
+
+type AreaLevel {
+  area: AccessArea!
+  level: AccessLevel!
+}
+
+type RoleHolders {
+  """Active people."""
+  users: Int!
+  """Open invitations."""
+  invitations: Int!
+  """API keys, enabled or not."""
+  apiKeys: Int!
+}
+
+"""
+Customers in someone's access: all of them (including ones added later), or the listed ones.
+"""
+type Customers {
+  all: Boolean!
+  """The named customers when all is false; empty when all is true."""
+  items: [CustomerRef!]!
+}
+
+type CustomerRef {
+  """The customer's global id (an Organization id)."""
+  id: ID!
+  name: String!
 }
