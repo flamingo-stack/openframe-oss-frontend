@@ -113,7 +113,7 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
   const selections = useMemo<UserSelections>(
     () => ({
       customer: params.customer,
-      status: appliedStatuses(params.status, { leftOut: profiles && tenants !== 'denied' }),
+      status: appliedStatuses(params.status, { profiles, leftOut: tenants !== 'denied' }),
       license: params.license,
     }),
     [params.customer, params.status, params.license, profiles, tenants],
@@ -124,7 +124,7 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
   );
   // On the profiles list Deprovisioned and Left out each stand alone in the Status funnel (`pickStatuses`).
   const onSelectionsChange = (next: UserSelections) =>
-    setParams(profiles ? { ...next, status: pickStatuses(params.status, next.status) } : next);
+    setParams(profiles ? { ...next, status: pickStatuses(selections.status, next.status) } : next);
   // The funnels, the search and the page are deferred together, so `isPending` covers all three.
   const { deferredFilters, deferredSearch, deferredPage, isPending } = useDeferredQuery(
     filter,
