@@ -33,8 +33,9 @@ export function AppliedSessionNoteActions({ dialogId, entryId }: { dialogId: str
   });
 
   const context = contextQuery.isError ? null : contextQuery.data;
-  const entry = context?.sessionEntries.find(item => item.kind === 'NOTE' && rawMemoryEntryId(item.id) === noteId);
-  if (!entry || !context) return null;
+  if (!context) return null;
+  const entry = context.sessionEntries.find(item => item.kind === 'NOTE' && rawMemoryEntryId(item.id) === noteId);
+  if (!entry) return null;
   const excluded = context.excludedSessionNoteIds.some(id => rawMemoryEntryId(id) === noteId);
 
   return (

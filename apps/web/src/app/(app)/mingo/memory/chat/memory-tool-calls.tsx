@@ -196,10 +196,11 @@ function foundFactsOf(result: Record<string, unknown> | null): FoundFact[] {
 /** "2 notes, 1 rule" of a recall: the backend's own summary, else counted from the facts. */
 function recallCounts(result: Record<string, unknown> | null): string | undefined {
   const summary = isRecord(result?.recallSummary) ? result.recallSummary : null;
+  if (summary) return `${plural(count(summary.noteCount), 'note')}, ${plural(count(summary.ruleCount), 'rule')}`;
   const facts = foundFactsOf(result);
-  if (!summary && facts.length === 0) return undefined;
-  const notes = summary ? count(summary.noteCount) : facts.filter(fact => fact.kind === 'NOTE').length;
-  const rules = summary ? count(summary.ruleCount) : facts.filter(fact => fact.kind === 'RULE').length;
+  if (facts.length === 0) return undefined;
+  const notes = facts.filter(fact => fact.kind === 'NOTE').length;
+  const rules = facts.filter(fact => fact.kind === 'RULE').length;
   return `${plural(notes, 'note')}, ${plural(rules, 'rule')}`;
 }
 

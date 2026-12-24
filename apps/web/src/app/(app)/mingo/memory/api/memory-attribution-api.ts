@@ -13,24 +13,23 @@ const APPLIED_RULES_QUERY = `
   }
 `;
 
-interface AppliedRulesMessage {
-  id: string;
+export interface MessageMemoryAttribution {
   lastChunkStreamSeq: number | null;
   appliedMingoRules: unknown[];
   appliedMingoSessionNotes: unknown[];
 }
 
-/** Reads the viewer's memory snapshots and the content sequence of the answer they belong to. */
-export async function fetchMessageAppliedRules(
+/** Reads the viewer's memory snapshots. A missing message is null, an unrelated result is undefined. */
+export async function fetchMessageMemoryAttribution(
   messageId: string,
   signal: AbortSignal,
-): Promise<AppliedRulesMessage | null> {
-  const { node } = await memoryGraphql<{ node: AppliedRulesMessage | null }>(
+): Promise<MessageMemoryAttribution | null | undefined> {
+  const { node } = await memoryGraphql<{ node: (MessageMemoryAttribution & { id: string }) | null }>(
     APPLIED_RULES_QUERY,
     { id: ensureGlobalIdForType('Message', messageId) },
     signal,
   );
-  if (!node) return null;
+  if (node == null) return node;
   const isSameMessage = rawIdOfType('Message', node.id) === rawIdOfType('Message', messageId);
-  return isSameMessage && Array.isArray(node.appliedMingoRules) ? node : null;
+  return isSameMessage && Array.isArray(node.appliedMingoRules) ? node : undefined;
 }

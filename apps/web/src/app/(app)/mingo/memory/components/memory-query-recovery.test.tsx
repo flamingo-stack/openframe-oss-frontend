@@ -66,9 +66,10 @@ it('recovers approval rules and the token summary after an outage, then stops se
     data: { errors: [{ message: "Failed to fetch from Subgraph 'ai-agent'." }] },
   });
   render();
-  await advanceTime(20_000);
+  await advanceTime(65_000);
   expect(container.textContent).toContain(approvalError);
   expect(container.textContent).toContain(summaryFallback);
+  expect(post).toHaveBeenCalledTimes(6);
 
   post.mockClear();
   post.mockImplementation(async (_path, { query }: { query: string }) => ({

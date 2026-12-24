@@ -2,12 +2,18 @@
 
 import type { UseChatLiveTail } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useEffect, useRef } from 'react';
+import { isAccessRefusal } from '@/lib/access';
 import { featureFlags, waitForFeatureFlags } from '@/lib/feature-flags';
 import { rawIdOfType } from '@/lib/relay-id';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
-import { fetchMessageAppliedRules } from '../api/memory-attribution-api';
+import { fetchMessageMemoryAttribution, type MessageMemoryAttribution } from '../api/memory-attribution-api';
 
 const APPLIED_RULES = 'APPLIED_RULES';
+
+function emptyAttribution(markerSequence: unknown): MessageMemoryAttribution | undefined {
+  if (typeof markerSequence !== 'number') return undefined;
+  return { lastChunkStreamSeq: markerSequence, appliedMingoRules: [], appliedMingoSessionNotes: [] };
+}
 
 /** Resolves each live marker through GraphQL and joins the result to the exact answer, including during replay. */
 export function withMingoAppliedRules(useLiveTail: UseChatLiveTail): UseChatLiveTail {
@@ -41,34 +47,41 @@ export function withMingoAppliedRules(useLiveTail: UseChatLiveTail): UseChatLive
         const { messageId, streamSeq } = marker;
         const read = reads.current;
         const validMessageId = typeof messageId === 'string' && messageId.length > 0;
-        if (!validMessageId || !read || read.dialogId !== dialogId) return;
-        if (useFeatureFlagsStore.getState().isLoaded && !featureFlags.mingoMemory.enabled()) return;
+        if (!validMessageId) return;
+        const readsCurrentDialog = read !== null && read.dialogId === dialogId;
+        if (!readsCurrentDialog) return;
+        const memoryDisabled = useFeatureFlagsStore.getState().isLoaded && !featureFlags.mingoMemory.enabled();
+        if (memoryDisabled) return;
 
         const { signal } = read.controller;
         const rowId = rawIdOfType('Message', messageId);
         // Bind now, before another chunk updates the turn's last sequence.
         onEvent({ type: APPLIED_RULES, messageId: rowId, streamSeq }, topic);
+        const canApplyAttribution = () => !signal.aborted && featureFlags.mingoMemory.enabled();
+        const publishAttribution = (message?: MessageMemoryAttribution) => {
+          if (!canApplyAttribution()) return;
+          if (message?.lastChunkStreamSeq == null) return;
+          onEvent(
+            {
+              type: APPLIED_RULES,
+              messageId: rowId,
+              lastChunkStreamSeq: message.lastChunkStreamSeq,
+              appliedMingoRules: message.appliedMingoRules,
+              appliedMingoSessionNotes: message.appliedMingoSessionNotes,
+            },
+            topic,
+          );
+        };
         void waitForFeatureFlags()
           .then(() => {
-            if (signal.aborted || !featureFlags.mingoMemory.enabled()) return null;
-            return fetchMessageAppliedRules(messageId, signal);
+            if (!canApplyAttribution()) return undefined;
+            return fetchMessageMemoryAttribution(messageId, signal);
           })
           .then(
-            message => {
-              if (signal.aborted || message?.lastChunkStreamSeq == null) return;
-              if (!featureFlags.mingoMemory.enabled()) return;
-              onEvent(
-                {
-                  type: APPLIED_RULES,
-                  messageId: rowId,
-                  lastChunkStreamSeq: message.lastChunkStreamSeq,
-                  appliedMingoRules: message.appliedMingoRules,
-                  appliedMingoSessionNotes: message.appliedMingoSessionNotes,
-                },
-                topic,
-              );
+            message => publishAttribution(message === null ? emptyAttribution(streamSeq) : message),
+            error => {
+              if (isAccessRefusal(error)) publishAttribution(emptyAttribution(streamSeq));
             },
-            () => {},
           );
       },
     });

@@ -42,7 +42,8 @@ export function MemoryApprovalInput(props: ApprovalInputEditorProps) {
   const forget = call.toolName === FORGET_MEMORY_TOOL;
   const stalePreview = refusal && 'code' in refusal && refusal.code === MEMORY_REMEMBER_PREVIEW_STALE;
   useEffect(() => {
-    if (forget || !stalePreview || refreshedRefusal.current === refusal) return;
+    const shouldRefreshPreview = !forget && stalePreview && refreshedRefusal.current !== refusal;
+    if (!shouldRefreshPreview) return;
     refreshedRefusal.current = refusal;
     void queryClient.invalidateQueries(
       { queryKey: memoryChatQueryKeys.rememberPreviewForCall(approvalRequestId, call.toolExecutionRequestId) },

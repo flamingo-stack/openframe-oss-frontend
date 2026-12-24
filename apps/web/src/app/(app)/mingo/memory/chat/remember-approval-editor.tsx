@@ -53,12 +53,10 @@ function useRememberPreview(
 }
 
 function displayableRulePreview(preview: RememberApprovalPreview | null | undefined) {
-  if (preview?.conflictStatus === 'CONFLICT') {
-    const unresolved =
-      preview.conflicts.length === 0 || preview.conflicts.some(rule => rule.effectiveRule === 'UNDETERMINED');
-    if (unresolved) return { ...preview, conflictStatus: 'BLOCKED' as const };
-  }
-  return preview;
+  if (preview?.conflictStatus !== 'CONFLICT') return preview;
+  const unresolved =
+    preview.conflicts.length === 0 || preview.conflicts.some(rule => rule.effectiveRule === 'UNDETERMINED');
+  return unresolved ? { ...preview, conflictStatus: 'BLOCKED' as const } : preview;
 }
 
 function approvablePreviewId(preview: RememberApprovalPreview | null | undefined): string | null {
@@ -130,12 +128,13 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
   const previewId = isRule ? approvablePreviewId(rulePreview) : null;
 
   useLayoutEffect(() => {
-    const ruleUnchecked = isRule && !previewId;
-    if (!validDraft || ruleUnchecked) {
+    const ready = validDraft && (!isRule || Boolean(previewId));
+    if (!ready) {
       onChange({ ready: false });
       return;
     }
-    if (!changed && !isRule) {
+    const keepOriginalNote = !changed && !isRule;
+    if (keepOriginalNote) {
       onChange({ ready: true });
       return;
     }
@@ -194,7 +193,12 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
       )}
       <div aria-live="polite" data-loading-optional>
         {isRule && validDraft && (
-          <RememberConflictPreview preview={rulePreview} checking={checking} proposedScope={scope} />
+          <RememberConflictPreview
+            preview={rulePreview}
+            checking={checking}
+            proposedScope={scope}
+            onRetry={canCheck ? () => void preview.refetch() : undefined}
+          />
         )}
         {!isRule && <ReplacedWording previousText={preview.data?.previousText} />}
       </div>

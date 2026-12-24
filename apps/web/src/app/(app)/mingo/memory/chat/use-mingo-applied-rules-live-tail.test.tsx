@@ -177,57 +177,63 @@ describe('Applied Rules live tail', () => {
     expect(onEvent.mock.lastCall?.[0]).toMatchObject({ appliedMingoRules: [], appliedMingoSessionNotes: [] });
   });
 
-  it('replaces raw history attribution on an encoded replay marker after access is revoked', async () => {
-    const encodedId = toGlobalId('Message', MARKER.messageId);
-    const decoder = createMingoDecoder();
-    const wire = createWireState();
-    let messages: ChatMessage[] = [
-      {
-        id: 'later-row-of-the-same-answer',
-        role: 'assistant',
-        metadata: { streamSeq: 30 },
-        parts: [
-          {
-            type: 'data-applied-rules',
-            id: MARKER.messageId,
-            data: {
-              messageId: MARKER.messageId,
-              rules: appliedRulesOf([RULE]),
-              sessionNotes: appliedSessionNotesOf([NOTE]),
+  it.each([
+    { node: { ...MESSAGE, appliedMingoRules: [], appliedMingoSessionNotes: [] }, sequence: RESULT.lastChunkStreamSeq },
+    { node: null, sequence: MARKER.streamSeq },
+  ])(
+    'replaces raw history attribution on an encoded replay marker after access is revoked ($sequence)',
+    async ({ node, sequence }) => {
+      const encodedId = toGlobalId('Message', MARKER.messageId);
+      const decoder = createMingoDecoder();
+      const wire = createWireState();
+      let messages: ChatMessage[] = [
+        {
+          id: 'later-row-of-the-same-answer',
+          role: 'assistant',
+          metadata: { streamSeq: 30 },
+          parts: [
+            {
+              type: 'data-applied-rules',
+              id: MARKER.messageId,
+              data: {
+                messageId: MARKER.messageId,
+                rules: appliedRulesOf([RULE]),
+                sessionNotes: appliedSessionNotesOf([NOTE]),
+              },
             },
-          },
-        ],
-      },
-    ];
-    onEvent.mockImplementation(event => {
-      for (const chunk of decoder.decode(event).chunks) {
-        messages = applyChunkToMessages(messages, chunk, wire);
-      }
-    });
-    mocks.graphql.mockResolvedValue({ node: { ...MESSAGE, appliedMingoRules: [], appliedMingoSessionNotes: [] } });
-    mount();
-    await emit({ ...MARKER, messageId: encodedId });
-
-    expect(mocks.graphql).toHaveBeenCalledExactlyOnceWith(
-      expect.any(String),
-      { id: encodedId },
-      expect.any(AbortSignal),
-    );
-    expect(onEvent).toHaveBeenNthCalledWith(1, MARKER, 'admin-message');
-    expect(messages).toHaveLength(1);
-    expect(messages[0]?.parts).toEqual([
-      {
-        type: 'data-applied-rules',
-        id: MARKER.messageId,
-        data: {
-          messageId: MARKER.messageId,
-          lastChunkStreamSeq: RESULT.lastChunkStreamSeq,
-          rules: [],
-          sessionNotes: [],
+          ],
         },
-      },
-    ]);
-  });
+      ];
+      onEvent.mockImplementation(event => {
+        for (const chunk of decoder.decode(event).chunks) {
+          messages = applyChunkToMessages(messages, chunk, wire);
+        }
+      });
+      mocks.graphql.mockResolvedValue({ node });
+      mount();
+      await emit({ ...MARKER, messageId: encodedId });
+
+      expect(mocks.graphql).toHaveBeenCalledExactlyOnceWith(
+        expect.any(String),
+        { id: encodedId },
+        expect.any(AbortSignal),
+      );
+      expect(onEvent).toHaveBeenNthCalledWith(1, MARKER, 'admin-message');
+      expect(messages).toHaveLength(1);
+      expect(messages[0]?.parts).toEqual([
+        {
+          type: 'data-applied-rules',
+          id: MARKER.messageId,
+          data: {
+            messageId: MARKER.messageId,
+            lastChunkStreamSeq: sequence,
+            rules: [],
+            sessionNotes: [],
+          },
+        },
+      ]);
+    },
+  );
 
   it('discards the previous dialog’s pending read when switching dialogs', async () => {
     let finishRead: (response: { node: typeof MESSAGE }) => void = () => {};
@@ -283,8 +289,8 @@ describe('Applied Rules live tail', () => {
     );
   });
 
-  it('keeps only the unresolved marker if GraphQL no longer returns the message', async () => {
-    mocks.graphql.mockResolvedValue({ node: null });
+  it('keeps the existing attribution when the GraphQL read fails temporarily', async () => {
+    mocks.graphql.mockRejectedValue(new Error('Request failed with status 502'));
     mount();
     await emit();
 

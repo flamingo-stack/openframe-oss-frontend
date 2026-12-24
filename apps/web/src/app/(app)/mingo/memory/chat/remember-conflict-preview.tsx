@@ -1,6 +1,6 @@
 'use client';
 
-import { Alert } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Alert, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { formatCount } from '@/lib/format-number';
 import type { MemoryScopeKind } from '../api/memory-api';
 import type { RememberApprovalPreview, RememberRuleConflict } from '../api/memory-chat-api';
@@ -35,23 +35,34 @@ export function RememberConflictPreview({
   preview,
   checking,
   proposedScope,
+  onRetry,
 }: {
   preview: RememberApprovalPreview | null | undefined;
   checking: boolean;
   proposedScope: MemoryScopeKind;
+  onRetry?: () => void;
 }) {
   if (checking) {
     return <p className="text-ods-text-secondary text-h6">Checking for conflicting rules…</p>;
   }
-  if (!preview?.conflictStatus || preview.conflictStatus === 'UNAVAILABLE') {
+  const unavailable = !preview?.conflictStatus || preview.conflictStatus === 'UNAVAILABLE';
+  if (unavailable) {
     return (
-      <p className="text-ods-warning text-h6">Could not check for conflicting rules. Edit the draft to try again.</p>
+      <div className="flex items-center gap-[var(--spacing-system-xs)]">
+        <p className="text-ods-warning text-h6">Could not check for conflicting rules.</p>
+        {onRetry && (
+          <Button type="button" variant="outline" size="compact" onClick={onRetry}>
+            Try Again
+          </Button>
+        )}
+      </div>
     );
   }
 
   const { conflictStatus, previousText, checkedRuleCount, conflicts } = preview;
+  const showPreviousText = conflictStatus === 'CLEAR' && previousText;
+  if (showPreviousText) return <ReplacedWording previousText={previousText} />;
   if (conflictStatus === 'CLEAR') {
-    if (previousText) return <ReplacedWording previousText={previousText} />;
     const coverage =
       checkedRuleCount == null
         ? ''

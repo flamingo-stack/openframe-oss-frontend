@@ -6,7 +6,8 @@ import { type ChatMemoryContext, fetchChatMemoryContext, memoryChatQueryKeys } f
 function latestContext(previous: unknown, next: unknown): unknown {
   const current = previous as ChatMemoryContext | undefined;
   const updated = next as ChatMemoryContext | null;
-  if (current && updated && current.version > updated.version) return current;
+  const stale = current && updated && current.version > updated.version;
+  if (stale) return current;
   return replaceEqualDeep(previous, next);
 }
 

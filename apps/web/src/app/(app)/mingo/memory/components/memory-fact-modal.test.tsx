@@ -274,25 +274,25 @@ it('keeps an edited session rule in the same chat and offers no scope selector',
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
-  try {
-    await act(async () =>
-      root.render(<MemoryFactModal mode="edit" entry={entry} dialogId="dialog-1" isOpen onClose={() => {}} />),
-    );
-    const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
-    const textarea = dialog?.querySelector<HTMLTextAreaElement>('textarea');
-    ok(dialog && textarea);
-    expect(dialog.textContent).toContain('This chat only');
-    expect(dialog.querySelector('[role="radiogroup"]')).toBeNull();
-    const text = 'Reset the test machine on Friday.';
-    typeInto(textarea, text);
-    await act(async () => dialog.querySelector<HTMLButtonElement>('button[type="submit"]')?.click());
-    expect(update).toHaveBeenCalledWith(
-      { entry, content: { text, targets: [], scope: { kind: 'SESSION', organizationIds: [] } } },
-      expect.anything(),
-    );
-  } finally {
+  onTestFinished(() => {
     act(() => root.unmount());
     container.remove();
     update.mockReset();
-  }
+  });
+
+  await act(async () =>
+    root.render(<MemoryFactModal mode="edit" entry={entry} dialogId="dialog-1" isOpen onClose={() => {}} />),
+  );
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+  const textarea = dialog?.querySelector<HTMLTextAreaElement>('textarea');
+  ok(dialog && textarea);
+  expect(dialog.textContent).toContain('This chat only');
+  expect(dialog.querySelector('[role="radiogroup"]')).toBeNull();
+  const text = 'Reset the test machine on Friday.';
+  typeInto(textarea, text);
+  await act(async () => dialog.querySelector<HTMLButtonElement>('button[type="submit"]')?.click());
+  expect(update).toHaveBeenCalledWith(
+    { entry, content: { text, targets: [], scope: { kind: 'SESSION', organizationIds: [] } } },
+    expect.anything(),
+  );
 });

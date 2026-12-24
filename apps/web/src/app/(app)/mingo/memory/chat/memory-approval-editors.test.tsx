@@ -6,7 +6,7 @@ import { LoadingScope } from '@flamingo-stack/openframe-frontend-core/components
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { toGlobalId } from '@/lib/relay-id';
 import type { RememberApprovalDraft, RememberApprovalPreview } from '../api/memory-chat-api';
 import { ForgetApprovalEditor } from './forget-approval-editor';
@@ -448,33 +448,28 @@ describe('RememberApprovalEditor preview', () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
     const previewCalls = () =>
       spies.post.mock.calls.filter(([, body]) => body?.query?.includes('rememberApprovalPreview'));
-    try {
-      await render(
-        <RememberApprovalEditor
-          approvalRequestId="req-focus"
-          call={rememberCall}
-          disabled={false}
-          onChange={vi.fn()}
-        />,
-      );
-      await flush();
-      expect(previewCalls()).toHaveLength(1);
-
-      await act(async () => focusManager.setFocused(false));
-      clock.mockReturnValue(now + 4 * 60 * 1000);
-      await act(async () => focusManager.setFocused(true));
-      await flush();
-      expect(previewCalls()).toHaveLength(1);
-
-      await act(async () => focusManager.setFocused(false));
-      clock.mockReturnValue(now + 6 * 60 * 1000);
-      await act(async () => focusManager.setFocused(true));
-      await flush();
-      expect(previewCalls()).toHaveLength(2);
-    } finally {
+    onTestFinished(async () => {
       clock.mockRestore();
       await act(async () => focusManager.setFocused(undefined));
-    }
+    });
+
+    await render(
+      <RememberApprovalEditor approvalRequestId="req-focus" call={rememberCall} disabled={false} onChange={vi.fn()} />,
+    );
+    await flush();
+    expect(previewCalls()).toHaveLength(1);
+
+    await act(async () => focusManager.setFocused(false));
+    clock.mockReturnValue(now + 4 * 60 * 1000);
+    await act(async () => focusManager.setFocused(true));
+    await flush();
+    expect(previewCalls()).toHaveLength(1);
+
+    await act(async () => focusManager.setFocused(false));
+    clock.mockReturnValue(now + 6 * 60 * 1000);
+    await act(async () => focusManager.setFocused(true));
+    await flush();
+    expect(previewCalls()).toHaveLength(2);
   });
 
   it('blocks approval while the draft changes and ignores a late preview for the outgoing wording', async () => {
@@ -548,6 +543,22 @@ describe('RememberApprovalEditor preview', () => {
     await flush();
     expect(lastState(onChange)).toEqual({ ready: false });
     expect(container.textContent).not.toContain('No conflicts found');
+  });
+
+  it('can retry an unavailable conflict check without changing the draft', async () => {
+    spies.post.mockImplementationOnce(async () => rememberResponse({ conflictStatus: 'UNAVAILABLE', previewId: null }));
+    const onChange = vi.fn();
+    await render(
+      <RememberApprovalEditor approvalRequestId="req-retry" call={rememberCall} disabled={false} onChange={onChange} />,
+    );
+    await flush();
+    expect(lastState(onChange)).toEqual({ ready: false });
+    const retry = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Try Again');
+    expect(retry).toBeDefined();
+    await act(async () => retry?.click());
+    await flush();
+
+    expect(lastState(onChange)).toMatchObject({ ready: true, input: { remember: { previewId: 'checked-draft' } } });
   });
 
   it("holds the budget line's place in a loading scope, even with the preview read", async () => {
