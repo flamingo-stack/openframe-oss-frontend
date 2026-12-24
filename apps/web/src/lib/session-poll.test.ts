@@ -29,6 +29,13 @@ describe('sessionRetry', () => {
     expect(retry(0, new Error('boom'))).toBe(true);
   });
 
+  it('never retries a request the backend refused (RBAC)', async () => {
+    const { poll } = await load();
+    const refused = Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' });
+    expect(poll.sessionRetry(5)(0, refused)).toBe(false);
+    expect(poll.sessionRetry(() => true)(0, refused)).toBe(false);
+  });
+
   it('never retries while paused or gone', async () => {
     const { health, poll } = await load();
     const retry = poll.sessionRetry(5);

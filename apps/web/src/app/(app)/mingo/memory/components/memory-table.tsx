@@ -132,7 +132,6 @@ interface MemoryTableProps {
   /** A search or a filter is set: an empty table says nothing matched instead of the tab's own empty line. */
   isFiltered: boolean;
   isPending: boolean;
-  stickyHeaderOffset: string;
   pager: CursorPagerFooterProps | null;
   refresh: AutoRefreshControlProps | null;
   /** The grid's saved layout key: the page's and a customer tab's tables keep their own. */
@@ -146,7 +145,6 @@ export function MemoryTable({
   totalCount,
   isFiltered,
   isPending,
-  stickyHeaderOffset,
   pager,
   refresh,
   storageKey,
@@ -193,7 +191,6 @@ export function MemoryTable({
         table={table}
         pageSize={MEMORY_PAGE_SIZE}
         loadingCells={loading}
-        stickyHeaderOffset={stickyHeaderOffset}
         itemName={tab === 'rules' ? 'rule' : tab === 'notes' ? 'note' : 'fact'}
         totalCount={totalCount}
         isPending={isPending}

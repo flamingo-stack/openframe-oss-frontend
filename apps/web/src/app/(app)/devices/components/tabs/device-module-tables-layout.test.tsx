@@ -103,7 +103,6 @@ function softwareTab() {
       isPending={false}
       emptyState={null}
       onEmptyChange={noop}
-      stickyHeaderOffset="top-[56px]"
     />
   );
 }
@@ -120,7 +119,6 @@ function vulnerabilitiesTab() {
       isPending={false}
       emptyState={null}
       onEmptyChange={noop}
-      stickyHeaderOffset="top-[56px]"
     />
   );
 }

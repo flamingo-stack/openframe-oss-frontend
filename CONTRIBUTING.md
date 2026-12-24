@@ -43,7 +43,7 @@ Branches with no commits for 60 days are automatically deleted by a scheduled cl
 
 ### What CI Checks
 
-For web changes (anything outside `apps/desktop/**` and `apps/mobile/**`), CI builds a multi-arch (`linux/amd64`, `linux/arm64`) Docker image from `apps/web/Dockerfile`, scans it with Trivy, and — for pull request events — pushes a `pr-<number>` tagged image to `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend`. A fixable HIGH or CRITICAL finding from the scan fails the job. When a pull request closes, its `pr-<number>` images are deleted from the registry.
+For web changes (anything outside `apps/desktop/**` and `apps/mobile/**`) on a non-draft pull request with the `build` label, and always in the merge queue, CI builds a multi-arch (`linux/amd64`, `linux/arm64`) Docker image from `apps/web/Dockerfile`, scans it with Trivy, and — for pull request events — pushes a `pr-<number>` tagged image to `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend`. A fixable HIGH or CRITICAL finding from the scan fails the job. When a pull request closes, its `pr-<number>` images are deleted from the registry.
 
 Merges into `main` also trigger a release workflow on push (building the web image and, for desktop-path changes, the Tauri shells), but publishing a GitHub Release itself only runs on an explicit manual dispatch, not automatically from a push.
 

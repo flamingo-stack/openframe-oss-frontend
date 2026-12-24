@@ -29,6 +29,7 @@ export type DevicePickerTableKey = (typeof DEVICE_PICKER_TABLE_KEY)[keyof typeof
 
 export type DevicePickerProps<T extends DeviceRow = DeviceRow> = Omit<
   DeviceSelectorProps<T>,
+  // No height: a picker's table is as tall as its rows, like every table of the app.
   'layout' | 'tableMaxHeight' | 'tableSettings'
 > & {
   /**

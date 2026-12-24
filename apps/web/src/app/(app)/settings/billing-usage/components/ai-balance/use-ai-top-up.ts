@@ -84,23 +84,18 @@ interface UseAiTopUpOptions {
    * else the floor every surface shares today.
    */
   minimumUsd?: number;
-  /** The tiles, `TOP_UP_PRESETS_USD` unless given. May change between renders — see the hook. */
+  /** The tiles, `TOP_UP_PRESETS_USD` unless given. */
   presets?: readonly number[];
-  /** Offer "Don't top up" before the presets. May change between renders, as `presets` may. */
+  /** Offer "Don't top up" before the presets. */
   allowNone?: boolean;
+  /** What a custom amount that is empty or too small is told, where the surface says it its own way. */
+  customProblem?: string;
 }
 
 function initialChoice(initial: number | typeof NO_TOP_UP | null | undefined, presets: readonly number[]): TopUpChoice {
   if (initial == null) return { selection: null, customUsd: '' };
   if (initial === NO_TOP_UP || presets.includes(initial)) return { selection: initial, customUsd: '' };
   return { selection: CUSTOM_TOP_UP, customUsd: String(initial) };
-}
-
-/** Whether the grid drawn now has a tile for `selection`. */
-function isOffered(selection: TopUpSelection, presets: readonly number[], allowNone: boolean): boolean {
-  if (selection === NO_TOP_UP) return allowNone;
-  if (typeof selection === 'number') return presets.includes(selection);
-  return true;
 }
 
 /**
@@ -110,14 +105,18 @@ function isOffered(selection: TopUpSelection, presets: readonly number[], allowN
  * number of dollars"), and the field cannot produce them in the first place —
  * so the checks left are an empty field and the floor.
  */
-function resolveChoice(choice: TopUpChoice, minimumUsd: number): { amountUsd: number | null; problem: string | null } {
+function resolveChoice(
+  choice: TopUpChoice,
+  minimumUsd: number,
+  customProblem?: string,
+): { amountUsd: number | null; problem: string | null } {
   if (choice.selection == null) return { amountUsd: null, problem: 'Choose a top-up amount.' };
   if (choice.selection === NO_TOP_UP) return { amountUsd: 0, problem: null };
 
   const usd = choice.selection === CUSTOM_TOP_UP ? Number.parseInt(choice.customUsd, 10) : choice.selection;
-  if (!Number.isFinite(usd)) return { amountUsd: null, problem: 'Enter a top-up amount.' };
+  if (!Number.isFinite(usd)) return { amountUsd: null, problem: customProblem ?? 'Enter a top-up amount.' };
   if (usd < minimumUsd) {
-    return { amountUsd: null, problem: `The minimum top-up is ${formatWholeCurrency(minimumUsd)}.` };
+    return { amountUsd: null, problem: customProblem ?? `The minimum top-up is ${formatWholeCurrency(minimumUsd)}.` };
   }
   return { amountUsd: usd, problem: null };
 }
@@ -126,15 +125,10 @@ function resolveChoice(choice: TopUpChoice, minimumUsd: number): { amountUsd: nu
  * The AI top-up as the user is choosing it.
  *
  * Two surfaces ask the same question — the billing page's Manage AI Balance
- * modal and the paywall's AI Token Balance card — and they differ only in what
+ * modal and the paywall's AI credit — and they differ only in what
  * they do with the answer: an invoice now, a refill arrangement, or a line on
  * the checkout. So the state and the dollar-to-token arithmetic live here, and
  * neither surface owns them.
- *
- * The grid may change under a choice: the paywall offers one set of tiles for a
- * prepaid year and another for pay-as-you-go. A choice the grid drawn now has no
- * tile for reads as the opening choice, without being forgotten — so switching
- * back to the plan it was made on brings it back.
  */
 export function useAiTopUp({
   tokenPrice,
@@ -142,6 +136,7 @@ export function useAiTopUp({
   minimumUsd = FALLBACK_MIN_TOP_UP_USD,
   presets = TOP_UP_PRESETS_USD,
   allowNone = false,
+  customProblem,
 }: UseAiTopUpOptions): AiTopUp {
   // `null` until the user picks: the opening choice is read from `initial` on every render until then.
   const [picked, setChoice] = useState<TopUpChoice | null>(null);
@@ -150,15 +145,8 @@ export function useAiTopUp({
   const [attempted, setAttempted] = useState(false);
 
   const opening = initialChoice(initial, presets);
-  const stored = picked ?? opening;
-  const choice: TopUpChoice = isOffered(stored.selection, presets, allowNone)
-    ? stored
-    : {
-        ...stored,
-        selection: isOffered(opening.selection, presets, allowNone) ? opening.selection : null,
-      };
-
-  const { amountUsd, problem } = resolveChoice(choice, minimumUsd);
+  const choice = picked ?? opening;
+  const { amountUsd, problem } = resolveChoice(choice, minimumUsd, customProblem);
   const forUsd = (usd: number): number | null => tokensForUsd(usd, tokenPrice);
 
   return {

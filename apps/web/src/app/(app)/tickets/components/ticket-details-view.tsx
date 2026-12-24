@@ -42,7 +42,7 @@ import { useClientView } from '@/app/(app)/settings/ai-settings/hooks/use-client
 import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config';
 import { getProviderModelLabel, useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
 import { NotesSection, useTitleSkeletonLines } from '@/app/components/shared';
-import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { usePermissionGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { AssignedItemsView, useAssignedItems } from '@/components/assignments';
@@ -58,12 +58,16 @@ import { useAuthStore } from '@/stores';
 import { useClientIdentityGate } from '../../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { useDeviceActionsMenu } from '../../devices/hooks/use-device-actions-menu';
 import { useDeviceDetails } from '../../devices/hooks/use-device-details';
+import { useLiveDeviceMdmSource } from '../../devices/mdm/hooks/use-device-mdm-menu';
+import { mdmCommandsBlockedReason } from '../../devices/mdm/utils/mdm-presentation';
 import { WATCH_LIVE_ITEM_ID } from '../../devices/utils/device-menu-items';
 import { useSentChatFiles } from '../../mingo/attachments/use-sent-chat-files';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { ASSISTANT_CONFIG, CHAT_TYPE, CREATION_SOURCE } from '../constants';
 import { sendRestoringRefusedDraft } from '../email/send-ticket-reply';
 import { useTicketEmailSide } from '../email/use-ticket-email-side';
+import { ticketExternalRefRows } from '../external-ref/ticket-external-ref-row';
+import { useTicketExternalRef } from '../external-ref/use-ticket-external-ref';
 import { useAssignTicket } from '../hooks/use-assign-ticket';
 import { useAssigneeOptions } from '../hooks/use-assignee-options';
 import { useDirectChat } from '../hooks/use-direct-chat';
@@ -173,6 +177,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     refetch: refetchTicket,
   } = useTicketDetail(ticketId);
   useTicketColumnParents(ticketId, dialog, isLoading);
+  const externalRef = useTicketExternalRef(ticketId);
   // The ticket's email side (email-to-ticket): its rows, its matched person and where a reply can go.
   const emailSide = useTicketEmailSide(ticketId, {
     closed: dialog?.statusKind === TICKET_STATUS_KIND.RESOLVED || dialog?.statusKind === TICKET_STATUS_KIND.ARCHIVED,
@@ -201,7 +206,11 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // resolves to nothing (see above) — the name the ticket itself carries. An ADMIN-owned
   // ticket has no owner.machine, so without the registry it would only ever show hostname.
   const ticketDeviceName = getDeviceName(deviceDetails) || (dialog ? getTicketDeviceName(dialog) : '');
-  const { items: deviceMenuItems } = useDeviceActionsMenu(deviceDetails, { deviceId: machineId });
+  const deviceMdm = useLiveDeviceMdmSource(deviceDetails);
+  const { items: deviceMenuItems } = useDeviceActionsMenu(deviceDetails, {
+    deviceId: machineId,
+    commandsBlockedReason: mdmCommandsBlockedReason(deviceMdm?.status),
+  });
 
   const currentUser = useAuthStore(state => state.user);
 
@@ -309,15 +318,18 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // Client identity (17tkuw6e7w3): the ticket's Requester section. Off, the page is as it was.
   const requesterGate = useClientIdentityGate();
 
+  // The assistant's model and look are settings (RBAC): without View on Settings the backend refuses them, so they are
+  // not asked for, and the chat names the assistant Fae.
+  const readsSettings = usePermissionGate('SETTINGS_VIEW') === 'allowed';
   const { config: orgAiConfig } = useOrganizationClientAiConfig(dialog?.organizationId ?? '', {
-    enabled: !!dialog?.organizationId,
+    enabled: readsSettings && !!dialog?.organizationId,
   });
   // The assistant's name and face as the end user's Fae client shows them: the customer's
   // own view, else the tenant-wide one, else Fae.
   const { view: orgClientView } = useClientView(dialog?.organizationId ?? null, {
-    enabled: !!dialog?.organizationId,
+    enabled: readsSettings && !!dialog?.organizationId,
   });
-  const { view: defaultClientView } = useClientView(null);
+  const { view: defaultClientView } = useClientView(null, { enabled: readsSettings });
   const { name: assistantName, avatar: assistantAvatar } = clientChatAssistant(orgClientView, defaultClientView);
   const orgClientModel = useMemo(
     () =>
@@ -618,6 +630,8 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       label: 'Ticket Number',
       value: { text: dialog?.ticketNumber != null ? String(dialog?.ticketNumber) : EMPTY_VALUE },
     },
+    // With the ticket itself, never before it: the reference is a read of its own and can answer first.
+    ...ticketExternalRefRows(dialog ? externalRef : null),
     {
       id: 'customer',
       label: 'Customer',
@@ -669,10 +683,11 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   // Time tracking only applies to tickets that have reached a human-handled
   // status (tech-required or a custom lifecycle status); it's hidden for
   // AI-assistance, resolved, and archived tickets. Once a timer is running the
-  // button disables — only one timer can be active at a time.
+  // button disables — only one timer can be active at a time — and so it does with
+  // no tracker at all: whether one runs is unknown then (its read failed).
   const canTrackTime =
     dialog?.statusKind === TICKET_STATUS_KIND.TECH_REQUIRED || dialog?.statusKind === TICKET_STATUS_KIND.CUSTOM;
-  const isTimerActive = (timeTracker?.status ?? 'ready') !== 'ready';
+  const canStartTimer = timeTracker?.status === 'ready';
 
   const sidebarActions: PageActionButton[] = [];
   if (!isArchived) {
@@ -698,7 +713,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       variant: 'outline',
       icon: <ClockHistoryIcon className="text-ods-text-secondary" />,
       onClick: handleStartTimeTracking,
-      disabled: isTimerActive || isStartingTimer,
+      disabled: !canStartTimer || isStartingTimer,
       iconOnlyOnDesktop: true,
       requires: manageTimeEntries,
     });

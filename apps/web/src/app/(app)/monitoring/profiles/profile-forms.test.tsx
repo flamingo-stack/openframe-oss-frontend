@@ -280,7 +280,7 @@ describe('Windows MDM profile forms', () => {
     expect(dialog?.querySelector('h2')?.textContent).toBe('Delete “Clipboard”?');
     expect(dialog?.textContent).toContain('OpenFrame asks 3 devices to delete the setting at their next check-in.');
     expect(dialog?.textContent).toContain(
-      'Windows removes the setting where it can. Some settings keep their last value after enforcement ends.',
+      'Windows removes it where it can; some settings keep their last value but are no longer enforced.',
     );
   });
 
@@ -303,7 +303,7 @@ describe('Windows MDM profile forms', () => {
     expect(dialog?.textContent).toContain('No devices are currently listed for this profile.');
     expect(dialog?.textContent).toContain('Previously assigned devices may still be waiting to remove the setting.');
     expect(dialog?.textContent).toContain(
-      'Windows removes the setting where it can. Some settings keep their last value after enforcement ends.',
+      'Windows removes it where it can; some settings keep their last value but are no longer enforced.',
     );
   });
 });

@@ -15,7 +15,7 @@ sidebar, desktop header, onboarding). `AppShell` picks by `isSaasTenantMode()`, 
 nothing waits for a flag and no page shows a loader on the way.
 
 A session lands on Mingo's home, Start Work (`/mingo`, `ManhattanStartWork`; `getLandingPath()` in `lib/app-mode.ts`: `/`, a
-login, an authenticated `/auth`): the greeting, "What to ask Mingo?" and "Needs you", over the composer and its quick
+login, an authenticated `/auth`): the greeting, the hub's pinned commands ("What can you do?") and "Needs you", over the composer and its quick
 actions. `/dashboard` redirects there.
 
 Code left from the shell before it is still in the tree and not reached on a SaaS tenant: `MingoNewChat`, `MingoDashboard`,
@@ -38,14 +38,12 @@ build on it. A comment that says a chat opens "over the page" or "in the sheet" 
   the dock shows no chat: the chat state runs in `MingoChatRunner` and reaches the dock a render
   late, and a draft written into the open chat's composer is dropped when the new chat replaces
   it (CU-17tkuw6ebka). A new chat goes home, except on a page with two columns: there it starts in the chat column
-  (Start Work), the page kept and the chat about it (`showColumnForNewChat`, CU-17tkuw6dvzc). "What to ask Mingo?" sends the
-  hub's `/what-can-you-do` command at once in a new chat, which opens when it exists. `routes.mingo.whatToAsk`
-  (`/mingo/chat?view=what-to-ask`) is only where a link or a reload lands: it sends the command on every arrival. The server answers it as a turn (a line of text and
-  the chat's quick actions by group), stored in the chat's history like any other. The command is the
-  hub's, never this app's: every entry (the new chat, Start Work, the history's ⋯) is shown only while
-  the hub's command catalog lists it (the runtime's `commandsUrl`, read by `useWhatToAsk`) and under
-  the label the hub gives it; the quick actions are edited in Product Hub (Chat config, Mingo, Groups), unless the
-  organization wrote its own (`useOwnMingoQuickActions`).
+  (Start Work), the page kept and the chat about it (`showColumnForNewChat`, CU-17tkuw6dvzc). The commands beside the chats ("What can you do?":
+  the new chat, Start Work, the history's ⋯) are the ones the hub marks `pinned` in its command catalog (the runtime's
+  `commandsUrl`), under the label it gives them: the app knows none of them. `useMingoPinnedCommands` reads them and
+  `startChip` starts one as a tap on any chip does, in a new chat. The server answers it as a turn, stored in the chat's
+  history like any other. The quick actions it offers are edited in Product Hub, unless the organization wrote its own
+  (`useOwnMingoQuickActions`).
   A screen laid out around the entry holds its place while the catalog is read.
 - **Playbooks** (the hub's one format for a clickable prompt and a `/command`) are never listed here: the chips come from
   the hub's answer for the page's path and its open record (`OpenPageRecord`, the open view as a record link). A command
@@ -106,8 +104,9 @@ build on it. A comment that says a chat opens "over the page" or "in the sheet" 
   (`pageContextHref` with `newChatPage`: its chip, what is sent).
 - **Onboarding is v2's (flag `onboarding-v2`)**: no Initial Setup card, no `/onboarding`
   entry. A session that owes its setup lands on the bare `/setup` wizard instead of
-  `/mingo` (`OnboardingV2Redirect`, `holdsDashboard` keeps the home and the dock on a
-  skeleton until the answer); "Start with Mingo" goes home, where the dock creates the
+  `/mingo` (`OnboardingV2Redirect`, `holdsDashboard` keeps the home and the dock from showing until the answer: their
+  skeleton for a user this device knows is past the setup, an empty screen for anyone else). `/` waits for the answer itself for a user this device does not know, and goes
+  straight to `/setup` or `/mingo` (`useRootTarget`). "Start with Mingo" goes home, where the dock creates the
   tour's conversation and follows it. The dock runs `useMingoTour` UNDER
   `useComposerTarget`: its Getting Started block stays above the composer on every page
   while the tour's chat is open, except on home (`followsToChatPage`: home

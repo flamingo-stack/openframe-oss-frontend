@@ -8,13 +8,16 @@ import { type AuditActorDisplay, AUDIT_OUTCOME_LABELS } from './audit-actor';
  * from the root to the open event expanded. A level with one row nests straight down; a level with two or more rows is
  * a block (five rows shown, outcome tabs with counts, "Show more" adding twenty, oldest first). The row on the path is
  * expanded inside its block, and pinned there while the loaded page does not hold it. The open event's row is marked;
- * every other row opens its own event page.
+ * every other row opens its own event page. A chain that started a remote session ends at the session's start
+ * (`auditChainInSession`).
  */
 
 /** One event as a chain row draws it (the list's `AuditEvent` and the page's `AuditEventDetails` map onto it). */
 export interface AuditChainRow {
   eventId: string;
   occurredAt: string;
+  /** The action's code, like script.run. */
+  action: string;
   actionLabel: string;
   /** The outcome's code as the wire sends it (a value this build does not know stays readable). */
   outcome: string;
@@ -28,6 +31,7 @@ export interface AuditChainRow {
   targetType: string | null;
   /** The target type's name for people (`targetTypeLabel`): what a block's rows are ("Device"). */
   targetTypeLabel: string | null;
+  targetId: string | null;
   /** The target's name, else its id. */
   target: string | null;
 }
@@ -102,6 +106,40 @@ export function auditChainIsCut(path: readonly AuditChainRow[]): boolean {
 export function auditChainPathChild(path: readonly AuditChainRow[], parentEventId: string): AuditChainRow | null {
   const index = path.findIndex(row => row.eventId === parentEventId);
   return index >= 0 ? (path[index + 1] ?? null) : null;
+}
+
+/** The action of a remote session's start, whose target is the session. */
+export const AUDIT_SESSION_START_ACTION = 'remote_session.start';
+
+/** The remote session an event started; null for any other event. */
+export function auditStartedSession(event: { action: string; targetId?: string | null }): string | null {
+  return event.action === AUDIT_SESSION_START_ACTION ? event.targetId?.trim() || null : null;
+}
+
+/**
+ * Whether the events under `row` are a remote session's: `row` started one, or the path went through its start on the
+ * way to `row`. They are in the session's own list, on the page of its start (`AuditSessionEventsSection`), so the
+ * chain ends here and each event is shown once; only the path to the open event is followed on.
+ */
+export function auditChainInSession(path: readonly AuditChainRow[], row: AuditChainRow): boolean {
+  if (auditStartedSession(row)) return true;
+  const start = path.findIndex(step => auditStartedSession(step) !== null);
+  return start >= 0 && path.findIndex(step => step.eventId === row.eventId) > start;
+}
+
+/**
+ * How many of a chain's events the chain leaves to their sessions' lists: `sessionEvents` (those of the sessions
+ * started in the chain, their `starts` among them) but for the starts, and for the path under a start, both drawn.
+ * The backend puts a session's event into its start's chain only under that start, so none of them is drawn elsewhere.
+ */
+export function auditChainLeftToSessions(
+  sessionEvents: number,
+  starts: number,
+  path: readonly AuditChainRow[],
+): number {
+  const start = path.findIndex(step => auditStartedSession(step) !== null);
+  const pathUnderStart = start >= 0 ? path.length - 1 - start : 0;
+  return Math.max(0, sessionEvents - starts - pathUnderStart);
 }
 
 /** One row a block draws: `pinned` = the path's row, drawn after the loaded page because the page does not hold it. */
@@ -187,6 +225,34 @@ export function auditChainRowsLeft(counts: AuditChainOutcomeCounts, tab: AuditCh
 /** A block's caption: "11 child events · 5 shown". */
 export function auditChainBlockCaption(childCount: number, shown: number): string {
   return `${pluralize(childCount, 'child event')} · ${formatCount(shown)} shown`;
+}
+
+/**
+ * The outcome counts of a session's other events: the session's (`auditEventFilters(filter: { remoteSessionIds })`)
+ * without its start, the open event, whose target is the session.
+ */
+export function auditSessionOutcomeCounts(
+  counts: AuditChainOutcomeCounts,
+  startOutcome: string,
+): AuditChainOutcomeCounts {
+  const without = (tab: AuditChainTab) =>
+    Math.max(0, counts[tab] - (auditSessionTabHoldsStart(tab, startOutcome) ? 1 : 0));
+  return {
+    ALL: without('ALL'),
+    [AuditOutcome.SUCCESS]: without(AuditOutcome.SUCCESS),
+    [AuditOutcome.FAILURE]: without(AuditOutcome.FAILURE),
+    [AuditOutcome.REFUSED]: without(AuditOutcome.REFUSED),
+  };
+}
+
+/** Whether a tab's answer holds the session's start: every event's, and its own outcome's. */
+export function auditSessionTabHoldsStart(tab: AuditChainTab, startOutcome: string): boolean {
+  return tab === 'ALL' || tab === startOutcome;
+}
+
+/** The session list's caption: "3 events · what belongs to this session". */
+export function auditSessionCaption(events: number): string {
+  return `${pluralize(events, 'event')} · what belongs to this session`;
 }
 
 /** The chain's caption: "15 events · open from the event that started it" (the root and every event under it). */

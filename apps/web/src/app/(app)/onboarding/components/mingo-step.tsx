@@ -13,7 +13,7 @@ import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts';
 import Link from 'next/link';
 import { useCallback, useMemo } from 'react';
-import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
+import { startChip, useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 const DEMO_VIDEO_ID = '_wHKKuw1Ai0';
@@ -75,7 +75,7 @@ export function MingoStep({
 
   // Accent resolved admin-first: per-action color → the agent identity's
   // `icon_props.color` → the `mingo` fallback. Clicking a chip opens the drawer and
-  // sends that action's prompt via the launcher's one-shot `sendToMingo`.
+  // sends that action's words, with the playbook it starts, via the launcher's one-shot `sendToMingo`.
   const chips = useMemo<QuickActionChip[]>(() => {
     const accent = accentFromIdentityIcon(config.icon) ?? getAgentAccent(MINGO_AGENT_SLUG);
     return config.quickActions.map(action => ({
@@ -87,7 +87,7 @@ export function MingoStep({
         props: action.iconProps ?? undefined,
         accent,
       },
-      onSelect: () => useMingoLauncherStore.getState().sendToMingo(action.prompt),
+      onSelect: () => startChip(action),
     }));
   }, [config.quickActions, config.icon]);
 

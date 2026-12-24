@@ -44,14 +44,13 @@ import {
   userStatusTag,
   userStatusTooltip,
 } from '@/app/(app)/users/utils/user-presentation';
-import { liveColumnMeta, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, liveColumnMeta, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import type { TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { DirectoryDeviceUserLink } from '@/generated/schema-enums';
 import { toAccountRow } from '@/graphql/directory/account-row-fields';
@@ -326,7 +325,6 @@ function DirectoryUsersRows({
   const debouncedSearch = useDebounce(search.trim(), 300);
   const [selections, setSelections] = useState<Selections>(NO_SELECTIONS);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const rows = useMemo(() => (users ?? []).map(toRow), [users]);
   const searched = useMemo(() => rows.filter(row => matchesSearch(row, debouncedSearch)), [rows, debouncedSearch]);
@@ -366,11 +364,11 @@ function DirectoryUsersRows({
   }));
 
   return (
-    <div className="flex flex-col" style={containerStyle}>
+    <div className="flex flex-col">
       <UserTabHeading title="Users" />
-      <div className="pt-[var(--spacing-system-l)]">
+      {/* The search and the table pin together: the toolbar a direct child of the frame. */}
+      <DataTable.Frame className="flex flex-col pt-[var(--spacing-system-l)]">
         <SearchToolbar
-          toolbarRef={toolbarRef}
           placeholder="Search for Users"
           value={search}
           onChange={setSearch}
@@ -387,25 +385,24 @@ function DirectoryUsersRows({
             />
           }
         />
-      </div>
-      <LiveTable
-        table={table}
-        skeletonRows={SKELETON_ROWS}
-        loadingCells={loading}
-        stickyHeaderOffset={stickyHeaderOffset}
-        itemName="result"
-        totalCount={visible.length}
-        emptyState={oneLineEmptyState(
-          debouncedSearch
-            ? `No users found matching "${debouncedSearch}". Try adjusting your search.`
-            : 'No users match the selected filters. Try adjusting your filters.',
-        )}
-        rowHref={rowHref}
-        // The grid table keeps the tab's natural height (the page scrolls); the card rows take neither option.
-        layout={tableLayout}
-        settings={DIRECTORY_USERS_TABLE_SETTINGS}
-        refresh={refresh}
-      />
+        <LiveTable
+          table={table}
+          skeletonRows={SKELETON_ROWS}
+          loadingCells={loading}
+          itemName="result"
+          totalCount={visible.length}
+          emptyState={oneLineEmptyState(
+            debouncedSearch
+              ? `No users found matching "${debouncedSearch}". Try adjusting your search.`
+              : 'No users match the selected filters. Try adjusting your filters.',
+          )}
+          rowHref={rowHref}
+          // The grid table keeps the tab's natural height (the page scrolls); the card rows take neither option.
+          layout={tableLayout}
+          settings={DIRECTORY_USERS_TABLE_SETTINGS}
+          refresh={refresh}
+        />
+      </DataTable.Frame>
       <FilterModal
         isOpen={filtersOpen}
         onClose={() => setFiltersOpen(false)}
@@ -451,6 +448,8 @@ function DirectoryUsersReader({ machineId, tableLayout }: { machineId: string | 
  *
  * `tableLayout="grid"` draws the lib's grid table (48px one-line rows, the user column pinned, the open action pinned
  * right, the gear menu), at the tab's natural height. Default `cards`.
+ *
+ * Its boundary comes and goes with the tab, and the page stays when it fails.
  */
 export function DirectoryUsersTab({
   device,
@@ -459,7 +458,14 @@ export function DirectoryUsersTab({
   device: Device | null;
   tableLayout?: TableLayout;
 }) {
-  const machineId = device?.machineId ?? null;
+  return (
+    <ContentErrorBoundary label="DirectoryUsersTab" message="Couldn't load the users.">
+      <DirectoryUsersTabBody machineId={device?.machineId ?? null} tableLayout={tableLayout} />
+    </ContentErrorBoundary>
+  );
+}
+
+function DirectoryUsersTabBody({ machineId, tableLayout }: { machineId: string | null; tableLayout: TableLayout }) {
   return (
     <LoadingSuspense live label="Loading users" gated={!machineId}>
       <DirectoryUsersReader machineId={machineId} tableLayout={tableLayout} />

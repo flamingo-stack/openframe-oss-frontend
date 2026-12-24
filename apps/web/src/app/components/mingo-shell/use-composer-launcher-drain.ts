@@ -1,6 +1,6 @@
 'use client';
 
-import { WHAT_CAN_YOU_DO_MESSAGE } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import type { PlaybookRequest } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { EmbeddableChatHandle } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { type MingoDockRequest, useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
@@ -31,15 +31,13 @@ interface ComposerLauncherDrainOptions {
   activeDialogId: string | null;
   route: ComposerRoute;
   /** The follow-wrapped always-new send (`useComposerTarget`). */
-  sendInNewDialog: (text: string) => Promise<string | null>;
+  sendInNewDialog: (text: string, sent?: { playbook?: PlaybookRequest }) => Promise<string | null>;
   /** The follow-wrapped intent chat (`useComposerTarget`). */
   createIntentDialog: (intent: DialogIntent) => Promise<string | null>;
   /** Selects a chat for the session (`UnifiedChatState.selectDialog`). */
   selectDialog: (dialogId: string) => void;
   /** Raise the chat over the page (`useMingoSheetStore.show`). */
   openSheet: () => void;
-  /** The chat page is "What to ask Mingo?" (`routes.mingo.whatToAsk`). */
-  whatToAskPage: boolean;
   /** A phone: no composer under its pages, and a chat takes the screen there (its page). */
   phone: boolean;
   navigate: (href: string) => void;
@@ -72,18 +70,12 @@ interface ComposerLauncherDrainOptions {
  *    page it starts in the chat column beside that page instead (`showColumnForNewChat`),
  *    the page kept and the chat about it: its chip in the composer, sent with every message
  *    (CU-17tkuw6dvzc). The chat is reset in place, so that one waits for the chat module;
- *  - a prompt (Meet Mingo, Help Center "Ask Mingo") is sent at once in a new chat,
+ *  - a prompt (Meet Mingo, Help Center "Ask Mingo", what the hub pins) is sent at once in a new chat,
  *    which then opens over the page, home included (`useComposerTarget`);
  *  - an intent ("Generate with AI" on a create button) creates its chat at once —
  *    Mingo greets in it, nothing is sent — and opens it as a prompt does;
  *  - an existing chat (a notification, "Open Mingo Session", the sidebar's history) opens
- *    over the page, home included; from the chat page, and on a phone, on its own page;
- *  - "What to ask Mingo?" sends the hub's `/what-can-you-do` command at once in a new chat,
- *    as a prompt is: the page it was asked on stays until that chat exists, then the chat
- *    opens with the command in it, never an empty chat first. Its own page
- *    (`routes.mingo.whatToAsk`) is only where a link or a reload lands: it sends the command
- *    in a new chat each time it is arrived at, and asked for there it asks again. The server
- *    answers it as a turn, so the chat it creates is an ordinary one.
+ *    over the page, home included; from the chat page, and on a phone, on its own page.
  */
 export function useComposerLauncherDrain({
   handle,
@@ -93,7 +85,6 @@ export function useComposerLauncherDrain({
   createIntentDialog,
   selectDialog,
   openSheet,
-  whatToAskPage,
   phone,
   navigate,
   showColumnForNewChat,
@@ -107,11 +98,6 @@ export function useComposerLauncherDrain({
 
   useEffect(() => {
     if (!dockRequest) return;
-    if (dockRequest.kind === 'whatToAsk' && !whatToAskPage) {
-      consumeDockRequest();
-      void sendInNewDialog(WHAT_CAN_YOU_DO_MESSAGE);
-      return;
-    }
     if (dockRequest.kind === 'open') {
       consumeDockRequest();
       if (route !== 'chat' && !phone) {
@@ -123,13 +109,12 @@ export function useComposerLauncherDrain({
       return;
     }
     // A prompt and an intent create their chat at once, from wherever they were raised;
-    // a draft fills the composer of the page it was raised on; the suggestions show on
-    // their page, which this is by now; a new chat beside a page starts in the chat column.
+    // a draft fills the composer of the page it was raised on; a new chat beside a page
+    // starts in the chat column.
     const besidePage = dockRequest.kind === 'newChat' && isSheetRoute(route) && showColumnForNewChat !== undefined;
     const inPlace =
       dockRequest.kind === 'prompt' ||
       dockRequest.kind === 'intent' ||
-      dockRequest.kind === 'whatToAsk' ||
       (dockRequest.kind === 'draft' && isSheetRoute(route) && !phone) ||
       besidePage;
     if (!inPlace && route !== 'home') {
@@ -153,7 +138,7 @@ export function useComposerLauncherDrain({
     }
     const request = consumeDockRequest();
     if (!request) return;
-    if (request.kind === 'prompt') void sendInNewDialog(request.prompt);
+    if (request.kind === 'prompt') void sendInNewDialog(request.prompt, { playbook: request.playbook });
     else if (request.kind === 'intent') void createIntentDialog(request.intent);
     else if (request.kind === 'draft') handle.prefillDraft(request.draft);
     else if (request.kind === 'newChat') {
@@ -163,7 +148,7 @@ export function useComposerLauncherDrain({
         // Asked from the sidebar: the keyboard goes to the composer, where the new chat is typed.
         handle.focusComposer();
       }
-    } else if (request.kind === 'whatToAsk') handle.showWhatToAsk();
+    }
   }, [
     dockRequest,
     handle,
@@ -173,23 +158,9 @@ export function useComposerLauncherDrain({
     createIntentDialog,
     selectDialog,
     openSheet,
-    whatToAskPage,
     phone,
     route,
     navigate,
     showColumnForNewChat,
   ]);
-
-  // Arriving at "What to ask Mingo?" shows its suggestions, once per visit: the way there
-  // from a launcher, a reload, a link. Its own requests there are served above.
-  const whatToAskShownRef = useRef(false);
-  useEffect(() => {
-    if (!whatToAskPage) {
-      whatToAskShownRef.current = false;
-      return;
-    }
-    if (!handle || whatToAskShownRef.current) return;
-    whatToAskShownRef.current = true;
-    handle.showWhatToAsk();
-  }, [whatToAskPage, handle]);
 }

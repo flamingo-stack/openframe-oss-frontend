@@ -8,13 +8,14 @@ import {
   MonitorIcon,
   UserCheckIcon,
   UserIcon,
+  UserSettingsIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import type { ReactNode } from 'react';
 import { AuditActorType } from '@/generated/schema-enums';
 
 const ICON_CLASS = 'size-5';
 
-/** The actor's icon, by type: Mingo's and Fae's marks, a person, a key, a device, a schedule, staff. */
+/** The actor's icon, by type: Mingo's and Fae's marks, a person, a key, a device, a schedule, staff, a tool's account. */
 export function auditActorIcon(actorType: AuditActorType | null | undefined): ReactNode {
   switch (actorType) {
     case AuditActorType.MINGO:
@@ -31,6 +32,8 @@ export function auditActorIcon(actorType: AuditActorType | null | undefined): Re
       return <ClockIcon className={ICON_CLASS} />;
     case AuditActorType.STAFF:
       return <UserCheckIcon className={ICON_CLASS} />;
+    case AuditActorType.TOOL_ACCOUNT:
+      return <UserSettingsIcon className={ICON_CLASS} />;
     case AuditActorType.USER:
       return <UserIcon className={ICON_CLASS} />;
     default:

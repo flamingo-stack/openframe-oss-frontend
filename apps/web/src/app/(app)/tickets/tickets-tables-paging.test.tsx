@@ -36,7 +36,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
-vi.mock('@/lib/api-client', () => ({ apiClient: { post: network.post } }));
+vi.mock('@/lib/api-client', () => ({ apiClient: { post: network.post }, REQUEST_TIMEOUT_MS: 30_000 }));
 // The archive is a SaaS page.
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -62,9 +62,6 @@ vi.mock('./components/tickets-filter-modal', () => ({ TicketsFilterModal: () => 
 vi.mock('./components/tickets-empty-state', () => ({ TicketsEmptyState: () => <p data-empty-state /> }));
 vi.mock('./components/table-assignee-cell', () => ({ UnassignedTicketCell: () => <span>Unassigned</span> }));
 vi.mock('@/app/hooks/use-user-status-map', () => ({ useUserStatusMap: () => ({ isUserDeleted: () => false }) }));
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 'top-[72px]' }),
-}));
 vi.mock('@/app/(app)/mingo/hooks/use-generate-with-ai-action', () => ({ useGenerateWithAiAction: () => undefined }));
 // Something under the shared ticket columns reaches a Relay-tagged query; the tag needs the Babel transform vitest
 // does not run, and nothing here executes it.
@@ -154,12 +151,18 @@ const settle = async (ms = 10) => {
   });
 };
 
+/** Waits for the page's reads and writes, their retries included. Bounded: a test may leave one unanswered. */
+const settleReads = async () => {
+  await settle();
+  await settle();
+  for (let waits = 0; waits < 50 && queryClient.isFetching() + queryClient.isMutating() > 0; waits += 1) await settle();
+};
+
 async function render(element: ReactElement) {
   // No wait between the list's own retries of a failed read.
   queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
   act(() => root.render(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>));
-  await settle();
-  await settle();
+  await settleReads();
 }
 
 /** The page's URL, as the browser shows it. */
@@ -184,8 +187,7 @@ const button = (label: string) =>
 const click = async (element: Element | null | undefined) => {
   expect(element).toBeTruthy();
   act(() => (element as HTMLElement).click());
-  await settle();
-  await settle();
+  await settleReads();
 };
 /** The TICKET column's header: a click flips the sort by ticket number. */
 const ticketHeader = () => [...container.querySelectorAll('span')].find(span => span.textContent === 'TICKET');
@@ -294,7 +296,11 @@ describe('the /tickets table', () => {
     openAt('/tickets', '?viewMode=table&cursor=c-40&page=3');
     await render(page());
 
-    expect(container.textContent).toContain('Offline');
+    // The error shows once the read's own retries are spent, however long a busy machine takes over them.
+    await vi.waitFor(async () => {
+      await settle();
+      expect(container.textContent).toContain('Offline');
+    });
     expect(urlParams().toString()).toBe('viewMode=table&cursor=c-40&page=3');
     expect(ticketReads.every(read => read.after === 'c-40')).toBe(true);
 

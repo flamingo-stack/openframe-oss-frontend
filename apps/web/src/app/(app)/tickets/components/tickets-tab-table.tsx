@@ -6,6 +6,7 @@ import {
   LoadingWhen,
   PageError,
   SearchInput,
+  DataTable,
   useDataTable,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { singleColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
@@ -15,7 +16,6 @@ import { ResponsiveActionButton } from '@/app/components/shared/responsive-actio
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { CustomerTabHeader } from '../../customers/components/details-tabs/customer-tab-header';
 import { TICKETS_PAGE_SIZE, useTicketsQuery } from '../hooks/use-tickets-query';
@@ -70,7 +70,6 @@ export function TicketsTabTable({
   const typeWaiting = typeFilter && typeGate === 'loading';
   // With the flag off a `ticketsType` left in the URL is ignored.
   const { search, setSearch, querySearch, types, setTypes, pager, prefix } = useTicketsTabParams({ typeFilter });
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   const tableGrid = useTableGrid(gridKey);
   // New Ticket creates a ticket wherever the tab is (a customer's, a person's): Manage on Tickets (RBAC).
   const manageTickets = usePermissionRequirement('TICKETS_MANAGE');
@@ -128,7 +127,7 @@ export function TicketsTabTable({
   }
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       <CustomerTabHeader
         title="Tickets"
         rightActions={
@@ -141,16 +140,12 @@ export function TicketsTabTable({
         }
       />
 
-      {/* Sticky search row — vertical `py/-my` of `spacing-l` extends bg above
+      {/* Pinned search row — vertical `py/-my` of `spacing-l` extends bg above
           and below without adding layout space. When pinned, the bar has
-          breathing room on top, and the DataTable header (sticky at top-[96px]
-          = 24 + 48 + 24) docks flush below. */}
-      <div
-        ref={toolbarRef}
-        className="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
-      >
+          breathing room on top, and the table's column header docks flush below. */}
+      <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
         <SearchInput value={search} onChange={setSearch} placeholder="Search for Tickets" showDropdown={false} />
-      </div>
+      </DataTable.Frame.Toolbar>
 
       {/* The first page is a client read: the table draws its own loading state in this scope. */}
       <LoadingWhen loading={loading}>
@@ -159,7 +154,6 @@ export function TicketsTabTable({
           table={table}
           pageSize={TICKETS_PAGE_SIZE}
           isPending={isPending}
-          stickyHeaderOffset={stickyHeaderOffset}
           itemName="ticket"
           totalCount={filteredCount}
           // A search, or a type pick, that matched nothing says so; the tab's own line is for a scope with no open ticket.
@@ -171,6 +165,6 @@ export function TicketsTabTable({
           loadingCells={loading}
         />
       </LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 }

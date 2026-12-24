@@ -62,7 +62,7 @@ describe('sectionOf', () => {
     expect(sectionOf(`${routes.mingo.archive}/`)).toEqual({ label: 'Chat Archive', href: routes.mingo.archive });
   });
 
-  it('starts Mingo\'s settings pages at Mingo ("Mingo / Settings"), on any tab', () => {
+  it('starts the pages of the Mingo section at Mingo ("Mingo / Memory"), on any tab', () => {
     const MINGO = { label: 'Mingo', href: routes.mingo.home };
     expect(sectionOf(routes.mingo.customization())).toEqual({
       label: 'Customization',
@@ -76,7 +76,9 @@ describe('sectionOf', () => {
       group: MINGO,
     });
     expect(sectionOf(routes.mingo.settings(), '', 'flat')).toMatchObject({ label: 'Settings', group: MINGO });
-    expect(sectionOf(routes.mingo.memory())).not.toHaveProperty('group');
+    expect(sectionOf(routes.mingo.memory())).toEqual({ label: 'Memory', href: routes.mingo.memory(), group: MINGO });
+    expect(sectionOf(routes.mingo.memory(), 'tab=notes')).toMatchObject({ label: 'Memory', group: MINGO });
+    expect(sectionOf(routes.mingo.archive)).not.toHaveProperty('group');
   });
 
   it('has none for no path', () => {

@@ -20,6 +20,7 @@ export const auditChainFieldsEventFragment = graphql`
   fragment auditChainFields_event on AuditEvent @inline {
     eventId
     occurredAt
+    action
     actionLabel
     outcome
     reason
@@ -46,6 +47,7 @@ export const auditChainFieldsDetailsFragment = graphql`
   fragment auditChainFields_details on AuditEventDetails @inline {
     eventId
     occurredAt
+    action
     actionLabel
     outcome
     reason
@@ -72,6 +74,7 @@ function toChainRow(event: auditChainFields_event$data | auditChainFields_detail
   return {
     eventId: event.eventId,
     occurredAt: event.occurredAt,
+    action: event.action,
     actionLabel: event.actionLabel.trim() || event.eventId,
     outcome: event.outcome,
     reason: event.reason?.trim() || null,
@@ -89,6 +92,7 @@ function toChainRow(event: auditChainFields_event$data | auditChainFields_detail
     childCount: event.childCount,
     targetType: event.targetType ?? null,
     targetTypeLabel: event.targetTypeLabel ?? null,
+    targetId: event.targetId?.trim() || null,
     target: event.targetName?.trim() || event.targetId?.trim() || null,
   };
 }

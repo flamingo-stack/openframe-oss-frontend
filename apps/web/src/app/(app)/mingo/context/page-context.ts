@@ -227,7 +227,7 @@ export function resolvePageContext(
   if (pathname === routes.mingo.memory()) {
     const tab = query.get('tab');
     const section = tab === 'notes' || tab === 'forgotten' ? tab : 'rules';
-    return { currentPage: pageRef('MEMORY', 'Memory', section) };
+    return { currentPage: pageRef('MEMORY', 'Mingo › Memory', section) };
   }
   if (pathname === '/customers/details' && query.get('tab') === 'memory') {
     return { currentPage: pageRef('MEMORY', 'Memory', 'customer') };
@@ -243,6 +243,9 @@ export function resolvePageContext(
   // So is Settings › Device Guardrails, the tab of that name (CU-17tkuw6h6ep): its chip reads the page's name.
   if (pathname === routes.settings.deviceGuardrails()) {
     return { currentPage: pageRef('SETTINGS', 'Device Guardrails', 'device-guardrails') };
+  }
+  if (pathname === routes.settings.webhooks.list) {
+    return { currentPage: pageRef('SETTINGS', 'Webhooks', 'webhooks') };
   }
 
   const named = NAMED_PAGES[pathname];

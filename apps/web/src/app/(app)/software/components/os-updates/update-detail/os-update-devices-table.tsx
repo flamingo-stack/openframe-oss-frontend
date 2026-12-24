@@ -199,7 +199,6 @@ function LoadingOsUpdateDevicesTable({ list }: Pick<OsUpdateDevicesTableProps, '
       {...tableGrid}
       columns={osUpdateDeviceColumns(NO_FACETS, list.selections, false)}
       pageSize={PAGE_SIZE}
-      stickyHeaderOffset={list.stickyHeaderOffset}
       itemName="device"
       {...controls}
     />

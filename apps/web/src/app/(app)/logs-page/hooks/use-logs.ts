@@ -3,6 +3,7 @@
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo } from 'react';
+import { extractGraphQlData, type GraphQlResponse } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 import { queryState } from '@/lib/query-state';
 import { GET_LOG_FILTERS_QUERY, GET_LOGS_QUERY } from '../queries/logs-queries';
@@ -19,11 +20,6 @@ interface LogsPage {
     startCursor?: string;
     endCursor?: string;
   };
-}
-
-interface GraphQlResponse<T> {
-  data?: T;
-  errors?: Array<{ message: string }>;
 }
 
 export const logsQueryKeys = {
@@ -82,24 +78,8 @@ export function useLogs(filters: LogFilterInput = {}, search = '') {
         },
       });
 
-      if (!response.ok) {
-        throw new Error(response.error || `Request failed with status ${response.status}`);
-      }
-
-      const graphqlResponse = response.data;
-      if (!graphqlResponse?.data) {
-        throw new Error('No data received from server');
-      }
-      if (graphqlResponse.errors && graphqlResponse.errors.length > 0) {
-        throw new Error(graphqlResponse.errors[0].message || 'GraphQL error occurred');
-      }
-
-      const logs = graphqlResponse.data.logs.edges.map(e => transformLogEntry(e.node));
-
-      return {
-        logs,
-        pageInfo: graphqlResponse.data.logs.pageInfo,
-      };
+      const { logs } = extractGraphQlData(response);
+      return { logs: logs.edges.map(e => transformLogEntry(e.node)), pageInfo: logs.pageInfo };
     },
     getNextPageParam: lastPage => (lastPage.pageInfo.hasNextPage ? lastPage.pageInfo.endCursor : undefined),
     initialPageParam: undefined as string | undefined,
@@ -146,19 +126,7 @@ export function useLogFilters(filter: LogFilterInput = {}) {
         variables: { filter: filter || {} },
       });
 
-      if (!response.ok) {
-        throw new Error(response.error || `Request failed with status ${response.status}`);
-      }
-
-      const graphqlResponse = response.data;
-      if (!graphqlResponse?.data) {
-        throw new Error('No data received from server');
-      }
-      if (graphqlResponse.errors && graphqlResponse.errors.length > 0) {
-        throw new Error(graphqlResponse.errors[0].message || 'GraphQL error occurred');
-      }
-
-      return graphqlResponse.data.logFilters;
+      return extractGraphQlData(response).logFilters;
     },
     staleTime: 60_000,
   });

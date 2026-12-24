@@ -1,6 +1,6 @@
 /**
  * The API keys table follows the app's one table flag: the grid table where it is on, card rows where it is off,
- * loading rows until it is answered. The grid is the page's main content (it fills the page) and has its gear; the row
+ * loading rows until it is answered. The grid is as tall as its rows and has its gear; the row
  * menu is its action column, and the card layout's columns are what they were.
  */
 
@@ -46,11 +46,20 @@ vi.mock('react-relay', async importOriginal => ({
 
 /** The signed-in person's API keys Manage (RBAC): met unless a test takes it away. */
 const access = vi.hoisted(() => ({ manage: true, asked: [] as string[] }));
+// The tab bar shared with Webhooks asks who may see both pages; the flag is off here, so there are no tabs.
 vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionGate: () => 'allowed',
+  usePermissionOrAdminGate: () => 'allowed',
   usePermissionRequirement: (permission: string) => {
     access.asked.push(permission);
     return { met: access.manage, reason: 'Needs Manage on API keys' };
   },
+}));
+
+// Roles off: the page reads the switch from the session (what roles change here: `api-keys-lifecycle.test.tsx`).
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', () => ({
+  backendRunsRoles: () => false,
+  useAuthSession: () => ({ me: null }),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -151,7 +160,7 @@ describe('ApiKeysTab', () => {
 
     expect(gridRoot(container)).not.toBeNull();
     expect(gridHeaderColumns(container)).toEqual(['name', 'enabled', 'id', 'totalRequests', 'createdAt', 'expiresAt']);
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(gridSettingsGear(container)).not.toBeNull();
     expect(gridActions()).toEqual([['actions', 56]]);
     // The count is drawn once, above the table: the grid header does not draw the card header's right slot.
@@ -177,7 +186,7 @@ describe('ApiKeysTab', () => {
 
     expect(cardMeta()).toEqual([
       ['name', 'flex-1 min-w-0', undefined, undefined],
-      ['enabled', 'w-auto shrink-0 content-md:w-[120px]', undefined, undefined],
+      ['enabled', 'w-auto shrink-0 content-md:w-[140px]', undefined, undefined],
       ['id', 'w-[240px] shrink-0', 'xl', undefined],
       ['totalRequests', 'w-[100px] shrink-0', 'lg', undefined],
       ['createdAt', 'w-[140px] shrink-0', 'lg', undefined],

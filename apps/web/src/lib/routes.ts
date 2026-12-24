@@ -241,17 +241,6 @@ export function withMingoDialog(url: string, dialogId: string | null): string {
   return `${path}${serialized ? `?${serialized}` : ''}${hash}`;
 }
 
-/** The chat page's `?view=` for "What to ask Mingo?" ({@link routes.mingo.whatToAsk}). */
-const MINGO_WHAT_TO_ASK_VIEW = 'what-to-ask';
-
-/**
- * Whether a chat page's query is "What to ask Mingo?" ({@link routes.mingo.whatToAsk}):
- * the view, and no `?id=` yet — the pick that creates the chat gives it one.
- */
-export function isMingoWhatToAsk(query: Pick<URLSearchParams, 'get'>): boolean {
-  return query.get('view') === MINGO_WHAT_TO_ASK_VIEW && !query.get('id');
-}
-
 // --------------------------------------------------------------------------
 // The route registry
 // --------------------------------------------------------------------------
@@ -295,11 +284,6 @@ export const routes = {
      * is {@link mingoDialogLink}, which builds this.
      */
     chat: (id: string | number) => withQuery('/mingo/chat', { id }),
-    /**
-     * "What to ask Mingo?": its suggestions in a new chat on the chat page, which becomes
-     * that chat's own page ({@link routes.mingo.chat}) once a pick creates it.
-     */
-    whatToAsk: withQuery('/mingo/chat', { view: MINGO_WHAT_TO_ASK_VIEW }),
     /** Archived chats. */
     archive: '/mingo/archive',
     /**
@@ -338,6 +322,11 @@ export const routes = {
     roadmap: '/help-center/roadmap',
     releases: '/help-center/releases',
     release: (slug: string) => withQuery('/help-center/releases/detail', { slug }),
+    // OpenSec's stories and CVE pages (flag `opensec`). `/stories` is the path the hub's page has too, so the page's
+    // topic (its path under the Help Center) is the hub's.
+    securityStories: '/help-center/stories',
+    securityStory: (slug: string) => withQuery('/help-center/stories/detail', { slug }),
+    securityCve: (cveId: string) => withQuery('/help-center/stories/cve', { id: cveId }),
     bugFixesAndEnhancements: '/help-center/bug-fixes-and-enhancements',
     tickets: '/help-center/tickets',
     faqs: '/help-center/faqs',
@@ -643,6 +632,10 @@ export const routes = {
      */
     deviceGuardrails: (o?: { edit?: boolean }) => withQuery('/settings/device-guardrails', { edit: o?.edit }),
     apiKeys: '/settings/api-keys',
+    /** Outbound webhooks: the addresses that get OpenFrame events, a tab beside API Keys. */
+    webhooks: {
+      list: '/settings/webhooks',
+    },
     sso: '/settings/sso',
     architecture: '/settings/architecture',
     downloadApps: '/settings/download-apps',

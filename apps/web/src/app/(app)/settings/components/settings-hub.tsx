@@ -18,7 +18,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, LoadingWhen, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { type ComponentType, useEffect, useState } from 'react';
+import { type ComponentType, useState } from 'react';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useAuthStore } from '@/app/(auth)/auth/stores';
 import { useLogoutConfirmStore } from '@/app/(auth)/auth/stores/logout-confirm-store';
@@ -29,6 +29,7 @@ import { useHeldPermissions } from '@/app/hooks/use-permission-gate';
 import type { Permission } from '@/lib/access';
 import { isOssTenantMode, isSaasTenantMode } from '@/lib/app-mode';
 import { authApiClient } from '@/lib/auth-api-client';
+import { BETA_BADGE } from '@/lib/beta-badge';
 import { handleApiError } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
 import { useIsBillingHidden } from '@/lib/use-billing-visibility';
@@ -47,7 +48,7 @@ interface SettingsNavItem {
   /** Stamp after the title — "Beta" while a section is behind a flag. */
   badge?: string;
   /**
-   * RBAC (CU-17tkuw6b73x): the View the card needs, with roles on; its page shows an access message without it
+   * RBAC (CU-17tkuw6b73x): what the card needs, with roles on; its page shows an access message without it
    * (`AreaGate`). The permission the backend checks on the page's own reads. Billing has its own gate.
    */
   view?: Permission;
@@ -98,7 +99,8 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: PasscodeIcon,
     title: 'SSO Configuration',
     description: 'Set up single sign-on providers and authentication',
-    view: 'SETTINGS_VIEW',
+    // The page's own read needs Manage: a provider's configuration comes with its client secret.
+    view: 'SETTINGS_MANAGE',
   },
   {
     href: routes.settings.downloadApps,
@@ -111,7 +113,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: ColorPaletteIcon,
     title: 'Branding',
     description: 'Your name and icons on the desktop app your customers use',
-    badge: 'Beta',
+    badge: BETA_BADGE,
     view: 'SETTINGS_VIEW',
   },
   {
@@ -120,7 +122,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: ClipboardListIcon,
     title: 'Troubleshooting',
     description: 'Device logs across every device in your workspace',
-    badge: 'Beta',
+    badge: BETA_BADGE,
     view: 'DEVICES_VIEW',
   },
   // The other two cells whose presence waits on an answer close the grid: drawn while the gates load, they are the cells
@@ -137,7 +139,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: MailboxIcon,
     title: 'Email to ticket',
     description: 'Turn emails to your support mailboxes into tickets',
-    badge: 'Beta',
+    badge: BETA_BADGE,
     view: 'TICKETS_VIEW',
   },
 ];
@@ -222,7 +224,6 @@ export function SettingsHub() {
   });
   const openLogoutConfirm = useLogoutConfirmStore(state => state.open);
   const user = useAuthStore(state => state.user);
-  const fetchFullProfile = useAuthStore(state => state.fetchFullProfile);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isSendingVerification, setIsSendingVerification] = useState(false);
@@ -249,10 +250,6 @@ export function SettingsHub() {
       setIsSendingVerification(false);
     }
   };
-
-  useEffect(() => {
-    fetchFullProfile();
-  }, [fetchFullProfile]);
 
   return (
     <PageLayout

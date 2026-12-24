@@ -134,7 +134,6 @@ interface UsersTableProps {
   onSelectionsChange: (next: EmployeeSelections) => void;
   /** A refetch is in flight: dims the stale rows. */
   isPending: boolean;
-  stickyHeaderOffset: string;
   /** The First · Prev · Next footer (`usePagedTable`); `null` while the page is read. */
   pager: CursorPagerFooterProps | null;
   /** The auto-refresh picker above the table (`usePagedTable`). */
@@ -153,7 +152,6 @@ export function UsersTable({
   selections,
   onSelectionsChange,
   isPending,
-  stickyHeaderOffset,
   pager,
   refresh,
   layout,
@@ -180,11 +178,8 @@ export function UsersTable({
       table={table}
       pageSize={USERS_PAGE_SIZE}
       loadingCells={loading}
-      stickyHeaderOffset={stickyHeaderOffset}
-      // The grid table is the page's scroll area: it fills the height under the toolbar, and the page does not scroll.
-      // Card rows read neither the height nor the settings.
+      // Card rows do not read the settings.
       layout={layout}
-      maxHeight="fill"
       settings={USERS_TABLE_SETTINGS}
       itemName="result"
       totalCount={totalCount}

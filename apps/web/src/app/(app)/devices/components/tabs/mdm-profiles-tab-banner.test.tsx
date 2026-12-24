@@ -1,14 +1,24 @@
 /**
  * The MDM tab's banner while Windows MDM is on: a lock or wipe sent, in force or refused, read in an operation of its
  * own, with the button that leads on (How to Unlock, Try Again, Delete Device); a failed enrollment as an empty state
- * with Windows' reason. With the flag off nothing of it is asked and the tab draws as before.
+ * with Windows' reason. A locked or wiped PC has no profiles section. With the flag off nothing of it is asked and the
+ * tab draws as before. The page's own read of the MDM state (`useDeviceMdmMenuQuery`) moves the same record under it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
-import { Environment, Network, RecordSource, type RequestParameters, Store, type Variables } from 'relay-runtime';
+import {
+  createOperationDescriptor,
+  Environment,
+  Network,
+  RecordSource,
+  type RequestParameters,
+  Store,
+  type Variables,
+} from 'relay-runtime';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import useDeviceMdmMenuQuery from '@/__generated__/useDeviceMdmMenuQuery.graphql';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { formatDateTime } from '@/lib/format-date';
@@ -129,7 +139,7 @@ let root: Root;
 /**
  * The tab over a fake network: the tab's own MDM (`tab`), the banner's (`banner`), and a wipe's answer (`wiped`).
  * `bannerGate` is awaited before each of the banner's answers; one that rejects fails the request. Returns `reopen`:
- * the tab closed and opened again.
+ * the tab closed and opened again, and `pageReads`: the device page's own read of the MDM state landing in the store.
  */
 async function renderTab({
   tab,
@@ -137,7 +147,7 @@ async function renderTab({
   wiped,
   bannerGate,
 }: {
-  tab: Record<string, unknown>;
+  tab: Record<string, unknown> | null;
   banner?: Record<string, unknown>;
   wiped?: Record<string, unknown>;
   bannerGate?: () => Promise<void>;
@@ -149,6 +159,8 @@ async function renderTab({
       status: 'ENROLLED',
       notSupportedReason: null,
       enrollmentError: null,
+      // The server fills it from the same device record as the tab's own.
+      lastCheckInAt: tab?.lastCheckInAt ?? null,
       actions: actions('LOCK', 'WIPE'),
       lock: null,
       wipe: null,
@@ -167,9 +179,8 @@ async function renderTab({
         return { data: { wipeWindowsDevice: machine(wiped) } as never };
       }
       const mdm = { state: 'MANAGED', status: 'ENROLLED', notSupportedReason: null, otherMdmName: null, profiles: [] };
-      return {
-        data: { device: { id: 'device-1', mdm: { ...mdm, enrolledAt: null, lastCheckInAt: null, ...tab } } } as never,
-      };
+      const answer = tab && { ...mdm, enrolledAt: null, lastCheckInAt: null, ...tab };
+      return { data: { device: { id: 'device-1', mdm: answer } } as never };
     }),
     store: new Store(new RecordSource()),
   });
@@ -186,6 +197,13 @@ async function renderTab({
   open();
   await settle();
   return {
+    pageReads: (mdm: Record<string, unknown> | null) =>
+      act(async () => {
+        const read = machine(mdm ?? undefined);
+        environment.commitPayload(createOperationDescriptor(useDeviceMdmMenuQuery, { machineId: 'm-1', list: true }), {
+          device: { ...read, mdm: read.mdm ? { otherMdmName: null, ...read.mdm } : null },
+        });
+      }),
     reopen: () => {
       act(() => root.unmount());
       root = createRoot(container);
@@ -240,10 +258,90 @@ it('draws a lock in force with who sent it, and How to Unlock opens its dialog',
   const banner = container.querySelector('[role="status"]');
   expect(banner?.textContent).toContain(`Locked · ${formatDateTime(lockedAt)} by Kai Novak`);
   expect(banner?.textContent).toContain(`Commands can't reach ${NAME} until someone types its BitLocker recovery key.`);
-  expect(container.textContent).toContain('Profiles on this device');
 
   act(() => button('How to Unlock').click());
   expect(document.querySelector(`[role="dialog"][aria-label="How to unlock ${NAME}"]`)).not.toBeNull();
+});
+
+// Figma 6158:251110 and 6158:251194: the banner and the enrollment card are the whole tab.
+it.each([
+  ['Locked', { status: 'LOCKED' }, { status: 'LOCKED', lock: lockOf({ state: 'LOCKED', lockedAt }) }],
+  [
+    'Wiped',
+    { state: 'WIPED', status: 'WIPED' },
+    { status: 'WIPED', wipe: wipeOf({ state: 'WIPED', wipedAt: lockedAt }) },
+  ],
+])(
+  'draws a %s PC without its profiles and dates its last check-in, on a switch back too',
+  async (label, tab, banner) => {
+    const { reopen } = await renderTab({ tab: { ...tab, lastCheckInAt: lockedAt }, banner });
+    const expectClosed = () => {
+      expect(container.querySelector('[role="status"]')?.textContent).toContain(`${label} · `);
+      expect(container.textContent).toContain(`${formatDateTime(lockedAt)}Last MDM check-in`);
+      expect(container.textContent).not.toContain('Profiles on this device');
+      expect(container.textContent).not.toContain('Manage Profiles');
+    };
+    expectClosed();
+
+    reopen();
+    expectClosed();
+  },
+);
+
+it.each([
+  ['enrolled', {}],
+  ['about to be locked', { status: 'LOCK_PENDING', lock: lockOf({}) }],
+  ['about to be wiped', { status: 'WIPE_PENDING', wipe: wipeOf({}) }],
+])('keeps the profiles and how long ago the check-in was on a PC that is %s', async (_name, banner) => {
+  const lastCheckInAt = new Date(Date.now() - 2 * 60_000).toISOString();
+  await renderTab({ tab: { lastCheckInAt }, banner });
+
+  expect(container.textContent).toContain('2m agoLast MDM check-in');
+  expect(container.textContent).toContain('Profiles on this device');
+});
+
+it('dates the check-in that locked the PC when the page reads the lock first', async () => {
+  const { pageReads } = await renderTab({
+    tab: { status: 'LOCK_PENDING', lastCheckInAt: sentAt },
+    banner: { status: 'LOCK_PENDING', lock: lockOf({}) },
+  });
+
+  await pageReads({ status: 'LOCKED', lastCheckInAt: lockedAt, lock: lockOf({ state: 'LOCKED', lockedAt }) });
+
+  expect(container.querySelector('[role="status"]')?.textContent).toContain(`Locked · ${formatDateTime(lockedAt)}`);
+  expect(container.textContent).toContain(`${formatDateTime(lockedAt)}Last MDM check-in`);
+  expect(container.textContent).not.toContain('Profiles on this device');
+});
+
+it('stays as it is through a read that came back without the MDM state', async () => {
+  const { pageReads } = await renderTab({
+    tab: { status: 'LOCKED', lastCheckInAt: lockedAt },
+    banner: { status: 'LOCKED', lock: lockOf({ state: 'LOCKED', lockedAt }) },
+  });
+  const drawn = container.textContent;
+
+  await pageReads(null);
+
+  expect(container.textContent).toBe(drawn);
+});
+
+// The page's read has no profiles: the tab that got no answer of its own must not draw from it.
+it('says the enrollment is unavailable, and does not fail, when only the page has read the MDM state', async () => {
+  const { pageReads } = await renderTab({ tab: null, banner: undefined });
+  expect(container.textContent).toContain('Windows MDM enrollment status is unavailable.');
+
+  await pageReads({ status: 'ENROLLED' });
+
+  expect(container.textContent).toContain('Windows MDM enrollment status is unavailable.');
+  expect(container.textContent).not.toContain("Couldn't load Windows MDM.");
+});
+
+it('keeps the profiles of a locked PC with Windows MDM off', async () => {
+  gate.current = 'off';
+  await renderTab({ tab: { status: 'LOCKED', lastCheckInAt: new Date(Date.now() - 2 * 60_000).toISOString() } });
+
+  expect(container.textContent).toContain('2m agoLast MDM check-in');
+  expect(container.textContent).toContain('Profiles on this device');
 });
 
 it('waits for the banner before it draws the tab, so the banner never pushes it down', async () => {

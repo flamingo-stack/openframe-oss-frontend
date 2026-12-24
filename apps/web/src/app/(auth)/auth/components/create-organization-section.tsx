@@ -162,7 +162,7 @@ export function CreateOrganizationSection({
     return (
       <LoginForm
         title="Create Organization"
-        subtitle="Start your journey with OpenFrame."
+        subtitle="Set up OpenFrame for your MSP or IT team."
         email={email}
         onEmailChange={setEmail}
         loading={isLoading}

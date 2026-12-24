@@ -15,7 +15,7 @@ const HINT = `New devices of these customers and this type join this policy by t
 interface OsPolicyScopeFieldsProps {
   control: Control<OsPolicyFormValues>;
   disabled: boolean;
-  /** The backend's word on another policy that covers the same, from the last save. */
+  /** The backend's word on another policy that covers the same or names a picked device, from the last save. */
   conflict: string | null;
 }
 
@@ -26,7 +26,7 @@ export function OsPolicyScopeFields({ control, disabled, conflict }: OsPolicySco
       {conflict && (
         <OsNotice
           tone="warning"
-          title="Another policy already covers this"
+          title="This conflicts with another policy"
           description={conflict}
           actions={[{ label: 'Open Settings', href: routes.software.osSettings }]}
         />

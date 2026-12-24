@@ -28,6 +28,7 @@ import { ViewGate } from '@/app/components/access/view-gate';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
@@ -153,11 +154,14 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // the modal is derived state and happens during render — an effect draws the
   // page once without it, so arriving from the table shows a flash of the plain
   // detail view. Clearing the param stays in the effect: it is a navigation.
-  const runScriptRequested = searchParams.get('action') === 'runScript' && !isLoading;
+  // Running a script needs Manage on Script runs (RBAC, CU-17tkuw6b73x), as the menu's Run Script does: a bookmarked or
+  // shared link waits for that answer, then opens the modal only if it is yes; either way the param is cleared.
+  const runScripts = usePermissionGate('SCRIPT_RUNS_MANAGE');
+  const runScriptRequested = searchParams.get('action') === 'runScript' && !isLoading && runScripts !== 'loading';
   const [handledRunScript, setHandledRunScript] = useState(false);
   if (runScriptRequested && !handledRunScript) {
     setHandledRunScript(true);
-    setIsScriptsModalOpen(true);
+    if (runScripts === 'allowed') setIsScriptsModalOpen(true);
   }
 
   useEffect(() => {
@@ -263,7 +267,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   const updated = lastUpdated ? `Updated ${formatRelativeTime(lastUpdated)}` : undefined;
   // A refresh that failed leaves the loaded device on screen; the subtitle says it is not current until one works.
   const freshness = refreshError ? [updated, "Couldn't refresh"].filter(Boolean).join(' · ') : updated;
-  const headerStatus = deviceHeaderStatus(normalizedDevice?.status, statusDisplay, freshness);
+  const headerStatus = deviceHeaderStatus(normalizedDevice?.status, statusDisplay, freshness, mdmMenu.source?.status);
   const subtitle = normalizedDevice ? headerStatus.subtitle : '';
 
   return (
@@ -325,7 +329,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
                 <TabContent
                   activeTab={tabId}
                   TabComponent={getTabComponent(deviceTabs, tabId) ?? null}
-                  componentProps={{ device: normalizedDevice }}
+                  componentProps={{ device: normalizedDevice, mdm: mdmMenu.source }}
                 />
               </ViewGate>
             )}

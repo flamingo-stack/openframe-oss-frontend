@@ -23,9 +23,6 @@ vi.mock('../../../tickets/requester/use-ticket-requester', () => ({
   useTicketRowRequesters: () => ({ requesters: new Map(), isLoading: false }),
 }));
 vi.mock('@/app/hooks/use-user-status-map', () => ({ useUserStatusMap: () => ({ isUserDeleted: () => false }) }));
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 0 }),
-}));
 // Something under the shared ticket columns reaches a Relay-tagged devices query; the tag needs
 // the Babel transform vitest does not run, and nothing here executes it.
 vi.mock('react-relay', () => ({ graphql: () => ({}), fetchQuery: vi.fn(), commitMutation: vi.fn() }));

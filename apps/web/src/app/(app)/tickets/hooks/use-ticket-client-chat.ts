@@ -32,6 +32,7 @@ import {
   type SupportedModelsByProvider,
   getModelLabelByName,
 } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
+import { useApprovalFailureToast } from '@/app/components/approvals/use-approval-failure-toast';
 import type { AiModel } from '@/app/hooks/use-ai-model';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
 import { isSendMessageRefusal, SEND_UNKNOWN_OUTCOME_TOAST, sendMessageRefusalToast } from '@/lib/chat-message-limit';
@@ -138,6 +139,7 @@ export function useTicketClientChat({
   readOnly = false,
 }: UseTicketClientChatOptions): UnifiedChatState {
   const { toast } = useToast();
+  const approvalFailureToast = useApprovalFailureToast();
   const { getWsUrl, onBeforeReconnect } = useNatsAppConfig();
   const publisher = useEmailReplyPublisher();
   // Read at send time, so the transport (and the live tail under it) is not rebuilt when the composer's channel moves.
@@ -237,9 +239,12 @@ export function useTicketClientChat({
       modelLabel: baselineModel?.displayName ?? null,
       onActionError: (action, error) =>
         toast({
-          title: action === 'approve' ? 'Approval Failed' : 'Rejection Failed',
-          description: error instanceof Error ? error.message : 'Unable to resolve request',
-          variant: 'destructive',
+          ...approvalFailureToast({
+            approve: action === 'approve',
+            error,
+            title: action === 'approve' ? 'Approval Failed' : 'Rejection Failed',
+            fallback: 'Unable to resolve request',
+          }),
           duration: 5000,
         }),
       debug: () => featureFlags.debugNatsChunks.enabled(),

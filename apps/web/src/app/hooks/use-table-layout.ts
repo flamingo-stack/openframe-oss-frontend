@@ -50,8 +50,6 @@ export interface GridTableProps {
    */
   loading: boolean;
   layout: TableLayout;
-  /** Grid only: `'fill'` where the table is its page's main content. */
-  maxHeight: 'fill' | undefined;
   /** Grid only: the settings gear, with the viewer's column layout kept in the browser under the table's own key. */
   settings: DataTableSettings | undefined;
 }
@@ -59,10 +57,8 @@ export interface GridTableProps {
 /**
  * The layout props of one table, from the app's table flag (`useTableGridGate`). `storageKey` names the viewer's saved
  * column layout: one key per table, and per column set where a table draws different columns for different hosts.
- * `fill`: the table is its page's main content, so in the grid it is the page's scroll area; leave it off where the
- * table is one section of a longer page (a details tab, a panel).
  */
-export function useGridTableProps(storageKey: string, { fill = false }: { fill?: boolean } = {}): GridTableProps {
+export function useGridTableProps(storageKey: string): GridTableProps {
   const gate = useTableGridGate();
   // A stable object: the table keys the saved layout on it.
   const settings = useMemo(() => ({ storageKey }), [storageKey]);
@@ -70,7 +66,6 @@ export function useGridTableProps(storageKey: string, { fill = false }: { fill?:
   return {
     loading: gate === 'loading',
     layout: tableLayoutFor(gate),
-    maxHeight: grid && fill ? 'fill' : undefined,
     settings: grid ? settings : undefined,
   };
 }

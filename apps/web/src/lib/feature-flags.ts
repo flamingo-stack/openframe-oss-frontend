@@ -96,7 +96,9 @@ export const FEATURE_FLAG_NAMES = [
   // TEMPORARY - remove once Send to Client is back everywhere. "Send to Client" on that panel, on top of
   // `installer-file`: a link to the installer, emailed or copied. Off = Download Installer and Revoke All Files only, and
   // no Installer File in the mobile app, which cannot download one. The public `/install` page ignores it: links already
-  // sent keep working. Absent everywhere today, which reads as off.
+  // sent keep working. The email leaves from the MSP's own Email to Ticket mailbox through the ai-agent's
+  // `sendInstallerLink` (openframe-saas-tenant #5305): on only where that backend runs, an older one refuses every Send.
+  // Absent everywhere today, which reads as off.
   'installer-file-send-to-client',
   'insight-check-settings',
   'windows-mdm-profiles',
@@ -265,6 +267,12 @@ export const FEATURE_FLAG_NAMES = [
   // `/settings/branding` 404s; a brand already saved stays on the devices, so clear it before turning this off. Absent
   // on stage / prod until Fae's clean-up of old Windows notifications is released there.
   'branding-settings',
+  // OpenSec in the app (CU-17tkuw6grp2): the security stories and the CVE pages in the Help Center
+  // (`/help-center/stories*`), read from the content hub like the releases. Off = no Help Center card, those routes are
+  // not found, a story cited in a chat opens on its own site, and a vulnerability's "More Details" opens NVD. On for
+  // dev / qa, absent elsewhere until OpenSec is announced, which reads as off.
+  'opensec',
+  'webhooks-settings',
 ] as const;
 
 export type FeatureFlagName = (typeof FEATURE_FLAG_NAMES)[number];

@@ -2,7 +2,6 @@
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import {
-  DocumentIcon,
   PlusCircleIcon,
   BannedIcon,
   CheckCircleIcon,
@@ -22,13 +21,13 @@ import {
   type PageActionButton,
   PageLayout,
   type Row,
-  Tag,
   TruncateText,
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { backendRunsRoles, useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { EmptyState, oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
@@ -40,13 +39,16 @@ import { formatDate, formatTime } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
 import { getErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
-import { runtimeEnv } from '@/lib/runtime-config';
+import { ApiAccessTabs } from '../../components/api-access-tabs';
+import { API_DOCUMENTATION_ACTION } from '../../components/api-documentation-action';
 import { ApiKeyCreatedModal } from '../../components/api-key-created-modal';
 import { ApiKeyDetailsModal } from '../../components/api-key-details-modal';
+import { ApiKeyStatusTag } from '../../components/api-key-status-tag';
 import { CreateApiKeyModal } from '../../components/create-api-key-modal';
 import { DisableApiKeyModal } from '../../components/disable-api-key-modal';
 import { RegenerateApiKeyModal } from '../../components/regenerate-api-key-modal';
 import { type ApiKeyRecord, useApiKeys } from '../../hooks/use-api-keys';
+import { canRegenerate, isDisabledBySystem } from '../../utils/api-key-status';
 
 const MENU_ICON = 'w-6 h-6 text-ods-text-secondary';
 
@@ -88,19 +90,6 @@ function KeyGridDate({ value }: { value: ApiKeyRecord['createdAt'] | ApiKeyRecor
   return <KeyGridText text={formatDate(value)} secondary={value ? formatTime(value) : undefined} />;
 }
 
-/** The key's status tag; the tag's own skeleton on a loading row (a placeholder is neither active nor inactive). */
-function KeyStatusTag({ enabled }: { enabled: boolean }) {
-  const loading = useLoadingScope();
-  return (
-    <Tag
-      className="self-start"
-      label={enabled ? 'ACTIVE' : 'INACTIVE'}
-      variant={enabled ? 'success' : 'grey'}
-      loading={loading}
-    />
-  );
-}
-
 export function ApiKeysTab() {
   const handleBack = useSafeBack(routes.settings.root());
   // The grid table, behind the app's one table flag; card rows while it is off.
@@ -121,11 +110,22 @@ export function ApiKeysTab() {
   // Creating, editing, regenerating, disabling and enabling a key all need API keys Manage (RBAC): drawn disabled with
   // the reason without it; Details stays open to anyone on the page.
   const manage = usePermissionRequirement('API_KEYS_MANAGE');
+  // The switch the backend's own rule reads: with roles on it refuses a key without an expiry, or with one over a year
+  // ahead. The page mounts once `/me` has answered (`AreaGate`), so there is no loading state to draw.
+  const rolesOn = backendRunsRoles(useAuthSession().me);
+  // The dialogs follow the list: a key that expired while one was open changes there too. The key it was opened with
+  // stands in once the list has it no more (a regenerated key, through the closing animation).
+  const activeKey = items.find(({ id }) => id === selectedKey?.id) ?? selectedKey;
 
-  useEffect(() => {
-    // The hook rethrows; the failure is surfaced through `error` in the table's empty state.
+  /**
+   * Reads the list again without waiting. The hook rethrows, and that failure is the list's alone (`error`, in the
+   * table's empty state): it never undoes or hides what the person just did.
+   */
+  const refreshList = useCallback(() => {
     fetchApiKeys().catch(() => {});
   }, [fetchApiKeys]);
+
+  useEffect(refreshList, [refreshList]);
 
   const openDetails = useCallback((apiKey: ApiKeyRecord) => {
     setSelectedKey(apiKey);
@@ -137,17 +137,19 @@ export function ApiKeysTab() {
     async (apiKey: ApiKeyRecord) => {
       try {
         await setApiKeyEnabled(apiKey.id, true);
-        await fetchApiKeys();
         toast({ title: 'API Key Enabled', description: `${apiKey.name} is active again.`, variant: 'success' });
       } catch (err) {
         toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
       }
+      refreshList();
     },
-    [setApiKeyEnabled, fetchApiKeys, toast],
+    [setApiKeyEnabled, refreshList, toast],
   );
 
   const renderRowActions = useCallback(
     (apiKey: ApiKeyRecord) => {
+      // A key the system disabled is never enabled again, and there is nothing left to disable.
+      const canSwitch = !isDisabledBySystem(apiKey);
       const groups: ActionsMenuGroup[] = [
         {
           items: [
@@ -171,33 +173,44 @@ export function ApiKeysTab() {
                 setIsEditOpen(true);
               },
             },
-            {
-              id: 'regenerate',
-              label: 'Regenerate',
-              icon: <Refresh02VrIcon className={MENU_ICON} />,
-              onClick: () => {
-                setSelectedKey(apiKey);
-                setIsRegenOpen(true);
-              },
-            },
-            apiKey.enabled
-              ? {
-                  id: 'disable',
-                  label: 'Disable',
-                  // No color class — `danger` paints label and icon via currentColor.
-                  icon: <BannedIcon className="h-6 w-6" />,
-                  danger: true,
-                  onClick: () => {
-                    setSelectedKey(apiKey);
-                    setIsDisableOpen(true);
+            ...(canRegenerate(apiKey)
+              ? [
+                  {
+                    id: 'regenerate',
+                    label: 'Regenerate',
+                    icon: <Refresh02VrIcon className={MENU_ICON} />,
+                    onClick: () => {
+                      setSelectedKey(apiKey);
+                      setIsRegenOpen(true);
+                    },
                   },
-                }
-              : {
-                  id: 'enable',
-                  label: 'Enable',
-                  icon: <CheckCircleIcon className={MENU_ICON} />,
-                  onClick: () => enableApiKey(apiKey),
-                },
+                ]
+              : []),
+            ...(canSwitch && apiKey.enabled
+              ? [
+                  {
+                    id: 'disable',
+                    label: 'Disable',
+                    // No color class — `danger` paints label and icon via currentColor.
+                    icon: <BannedIcon className="h-6 w-6" />,
+                    danger: true,
+                    onClick: () => {
+                      setSelectedKey(apiKey);
+                      setIsDisableOpen(true);
+                    },
+                  },
+                ]
+              : []),
+            ...(canSwitch && !apiKey.enabled
+              ? [
+                  {
+                    id: 'enable',
+                    label: 'Enable',
+                    icon: <CheckCircleIcon className={MENU_ICON} />,
+                    onClick: () => enableApiKey(apiKey),
+                  },
+                ]
+              : []),
           ],
         },
       ];
@@ -233,13 +246,14 @@ export function ApiKeysTab() {
       {
         accessorKey: 'enabled',
         header: 'Status',
-        cell: ({ row }: { row: Row<ApiKeyRecord> }) => <KeyStatusTag enabled={row.original.enabled} />,
-        size: 140,
+        cell: ({ row }: { row: Row<ApiKeyRecord> }) => <ApiKeyStatusTag apiKey={row.original} />,
+        // Fits the longest tag, ACCESS REDUCED (137px), and in the grid the cell's padding.
+        size: 170,
         meta: {
-          width: 'w-auto shrink-0 content-md:w-[120px]',
+          width: 'w-auto shrink-0 content-md:w-[140px]',
           label: 'Status',
           gridCell: ({ row }: { row: Row<ApiKeyRecord> }) => (
-            <DataTable.Cell tag={<KeyStatusTag enabled={row.original.enabled} />} />
+            <DataTable.Cell tag={<ApiKeyStatusTag apiKey={row.original} />} />
           ),
         },
       },
@@ -328,21 +342,7 @@ export function ApiKeysTab() {
   const showEmptyState = !isLoading && !error && items.length === 0;
 
   const actions: PageActionButton[] = [
-    {
-      label: 'API Documentation',
-      // `currentColor`: the icon's own default is the primary text colour, which would override the button's icon tone.
-      icon: <DocumentIcon className="h-5 w-5" color="currentColor" />,
-      variant: 'outline',
-      // Swagger UI is served by the tenant gateway, not the app bundle. Relative, it resolves against the desktop
-      // shell's own origin (`tauri://localhost`), which the shell opens as an in-app window that falls back to the
-      // dashboard; on the gateway origin it is off-app, so the shell hands it to the system browser.
-      onClick: () =>
-        window.open(
-          `${runtimeEnv.tenantHostUrl().replace(/\/+$/, '')}/swagger-ui/index.html#/`,
-          '_blank',
-          'noopener,noreferrer',
-        ),
-    },
+    API_DOCUMENTATION_ACTION,
     {
       label: 'Create API Key',
       icon: <PlusCircleIcon size={20} />,
@@ -353,128 +353,133 @@ export function ApiKeysTab() {
   ];
 
   return (
-    <PageLayout
-      title="API Keys"
-      actions={actions}
-      className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={{ label: 'Back', onClick: handleBack }}
-    >
-      {showEmptyState ? (
-        <EmptyState
-          icon={<KeyIcon />}
-          title="No API keys yet"
-          description="Keys that let your scripts and integrations call the OpenFrame API will be listed here."
-        />
-      ) : (
-        // The grid table is the page's main content: it fills the height under the title, and the page does not
-        // scroll. Card rows read neither the height nor the settings.
-        <DataTable table={table} layout={layout} maxHeight="fill" settings={API_KEYS_TABLE_SETTINGS}>
-          {/* The row above the table, in both layouts: the count and the auto-refresh picker. */}
-          <DataTable.Meta actions={<AutoRefreshControl {...refresh} />}>
-            <DataTable.RowCount itemName="API key" loading={loadingRows} />
-          </DataTable.Meta>
-          <DataTable.Header loading={loadingRows} />
-          <DataTable.Body
-            loading={isLoading || gateLoading}
-            loadingCells={loadingRows}
-            skeletonRows={API_KEYS_SKELETON_ROWS}
-            emptyState={oneLineEmptyState(error || 'No API keys found.')}
-            onRowClick={openDetails}
+    <>
+      <ApiAccessTabs activeTab="api-keys" />
+      <PageLayout
+        title="API Keys"
+        actions={actions}
+        className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+        backButton={{ label: 'Back', onClick: handleBack }}
+      >
+        {showEmptyState ? (
+          <EmptyState
+            icon={<KeyIcon />}
+            title="No API keys yet"
+            description="Keys that let your scripts and integrations call the OpenFrame API will be listed here."
           />
-        </DataTable>
-      )}
-      <CreateApiKeyModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        create={createApiKey}
-        onCreated={async ({ fullKey }) => {
-          setIsCreateOpen(false);
-          setCreatedFullKey(fullKey);
-          setIsCreatedOpen(true);
-          await fetchApiKeys();
-        }}
-      />
-      <ApiKeyCreatedModal
-        isOpen={isCreatedOpen}
-        fullKey={createdFullKey}
-        onClose={() => {
-          setIsCreatedOpen(false);
-          setCreatedFullKey(null);
-        }}
-      />
-      {/* Edit API Key reuse create modal */}
-      <CreateApiKeyModal
-        isOpen={isEditOpen}
-        onClose={() => {
-          setIsEditOpen(false);
-          setSelectedKey(null);
-        }}
-        mode="edit"
-        initial={
-          selectedKey
-            ? {
-                id: selectedKey.id,
-                name: selectedKey.name,
-                description: selectedKey.description,
-                expiresAt: selectedKey.expiresAt,
-              }
-            : undefined
-        }
-        update={updateApiKey}
-        onUpdated={async () => {
-          setIsEditOpen(false);
-          await fetchApiKeys();
-        }}
-      />
-      <ApiKeyDetailsModal
-        isOpen={detailsOpen}
-        onClose={() => {
-          setDetailsOpen(false);
-          setSelectedKey(null);
-        }}
-        apiKey={selectedKey}
-      />
-      <RegenerateApiKeyModal
-        isOpen={isRegenOpen}
-        onClose={() => {
-          setIsRegenOpen(false);
-        }}
-        apiKeyName={selectedKey?.name}
-        onConfirm={async () => {
-          if (!selectedKey) return;
-          try {
-            const result = await regenerateApiKey(selectedKey.id);
-            await fetchApiKeys();
-            setIsRegenOpen(false);
-            setCreatedFullKey(result.fullKey);
+        ) : (
+          // Card rows do not read the settings.
+          <DataTable table={table} layout={layout} settings={API_KEYS_TABLE_SETTINGS}>
+            {/* The row above the table, in both layouts: the count and the auto-refresh picker. */}
+            <DataTable.Meta actions={<AutoRefreshControl {...refresh} />}>
+              <DataTable.RowCount itemName="API key" loading={loadingRows} />
+            </DataTable.Meta>
+            <DataTable.Header loading={loadingRows} />
+            <DataTable.Body
+              loading={isLoading || gateLoading}
+              loadingCells={loadingRows}
+              skeletonRows={API_KEYS_SKELETON_ROWS}
+              emptyState={oneLineEmptyState(error || 'No API keys found.')}
+              onRowClick={openDetails}
+            />
+          </DataTable>
+        )}
+        <CreateApiKeyModal
+          isOpen={isCreateOpen}
+          onClose={() => setIsCreateOpen(false)}
+          rolesOn={rolesOn}
+          create={createApiKey}
+          onCreated={({ fullKey }) => {
+            setIsCreateOpen(false);
+            setCreatedFullKey(fullKey);
             setIsCreatedOpen(true);
-          } catch (err) {
-            toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
+            refreshList();
+          }}
+        />
+        <ApiKeyCreatedModal
+          isOpen={isCreatedOpen}
+          fullKey={createdFullKey}
+          onClose={() => {
+            setIsCreatedOpen(false);
+            setCreatedFullKey(null);
+          }}
+        />
+        {/* Edit API Key reuse create modal */}
+        <CreateApiKeyModal
+          isOpen={isEditOpen}
+          onClose={() => {
+            setIsEditOpen(false);
+            setSelectedKey(null);
+          }}
+          rolesOn={rolesOn}
+          mode="edit"
+          initial={
+            activeKey
+              ? {
+                  id: activeKey.id,
+                  name: activeKey.name,
+                  description: activeKey.description,
+                  expiresAt: activeKey.expiresAt,
+                  expiryLocked: isDisabledBySystem(activeKey),
+                }
+              : undefined
           }
-        }}
-      />
-      <DisableApiKeyModal
-        isOpen={isDisableOpen}
-        onClose={() => {
-          setIsDisableOpen(false);
-        }}
-        apiKeyName={selectedKey?.name}
-        onConfirm={async () => {
-          if (!selectedKey) return;
-          try {
-            await setApiKeyEnabled(selectedKey.id, false);
-            await fetchApiKeys();
+          // Saved or refused, the list is read again: a refusal can mean that the key expired meanwhile.
+          update={(id, change) => updateApiKey(id, change).finally(refreshList)}
+          onUpdated={() => setIsEditOpen(false)}
+        />
+        <ApiKeyDetailsModal
+          isOpen={detailsOpen}
+          onClose={() => {
+            setDetailsOpen(false);
+            setSelectedKey(null);
+          }}
+          apiKey={activeKey}
+        />
+        <RegenerateApiKeyModal
+          isOpen={isRegenOpen}
+          onClose={() => {
+            setIsRegenOpen(false);
+          }}
+          apiKey={activeKey}
+          rolesOn={rolesOn}
+          onConfirm={async expiresAt => {
+            if (!activeKey) return;
+            try {
+              const result = await regenerateApiKey(activeKey.id, expiresAt);
+              // The secret first: the old key is gone already, and this is the only time the new one can be read.
+              setIsRegenOpen(false);
+              setCreatedFullKey(result.fullKey);
+              setIsCreatedOpen(true);
+            } catch (err) {
+              toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
+            }
+            refreshList();
+          }}
+        />
+        <DisableApiKeyModal
+          isOpen={isDisableOpen}
+          onClose={() => {
             setIsDisableOpen(false);
-            toast({
-              title: 'API Key Disabled',
-              description: `${selectedKey.name} will stop working until you re-enable it.`,
-              variant: 'success',
-            });
-          } catch (err) {
-            toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
-          }
-        }}
-      />
-    </PageLayout>
+          }}
+          apiKeyName={activeKey?.name}
+          onConfirm={async () => {
+            if (!activeKey) return;
+            try {
+              await setApiKeyEnabled(activeKey.id, false);
+              setIsDisableOpen(false);
+              toast({
+                title: 'API Key Disabled',
+                description: `${activeKey.name} will stop working until you re-enable it.`,
+                variant: 'success',
+              });
+            } catch (err) {
+              toast({ title: 'Error', description: getErrorMessage(err), variant: 'destructive' });
+            }
+            refreshList();
+          }}
+        />
+      </PageLayout>
+    </>
   );
 }

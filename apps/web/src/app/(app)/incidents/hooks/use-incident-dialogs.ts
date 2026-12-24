@@ -2,8 +2,9 @@
 
 import type { MingoDialogNode } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { keepPreviousData, type QueryClient, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { retryUnlessRefused } from '@/lib/access';
 import { apiClient } from '@/lib/api-client';
-import type { GraphQlResponse } from '../../tickets/utils/graphql';
+import { extractGraphQlData, type GraphQlResponse } from '../../tickets/utils/graphql';
 
 /** One freshness policy for one answer, whichever query asks. */
 const DIALOG_LOOKUP_STALE_MS = 30 * 1000;
@@ -26,11 +27,10 @@ export function latestIncidentDialogQuery(insightId: string) {
         '/chat/graphql',
         { query: ACTIVE_INCIDENT_DIALOG_QUERY, variables: { incidentId: insightId } },
       );
-      const envelope = response.data;
-      if (!response.ok || envelope?.errors?.length || envelope?.data?.activeIncidentDialog === undefined) {
-        throw new Error('Could not check for an existing Mingo session');
-      }
-      return envelope.data.activeIncidentDialog;
+      const { activeIncidentDialog } = extractGraphQlData(response);
+      // Only `null` says "no chat yet": an answer without the field is a failed check.
+      if (activeIncidentDialog === undefined) throw new Error('Could not check for an existing Mingo session');
+      return activeIncidentDialog;
     },
     staleTime: DIALOG_LOOKUP_STALE_MS,
   });
@@ -45,7 +45,7 @@ export function refreshIncidentDialog(
 
 export function useLatestIncidentDialog(insightId: string) {
   // One retry: the default three hold the action on its skeleton for ~7s before it can offer Retry.
-  return useQuery({ ...latestIncidentDialogQuery(insightId), retry: 1 });
+  return useQuery({ ...latestIncidentDialogQuery(insightId), retry: retryUnlessRefused(1) });
 }
 
 /** Per incident: the chat, null for none, undefined while the lookup is pending. */

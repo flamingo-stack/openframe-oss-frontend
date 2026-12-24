@@ -4,12 +4,14 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { Filter02Icon, SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   Button,
+  DataTable,
   FilterModal,
   Input,
   PageLayout,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { InsightGroupFilter, InsightGroupSortInput } from '@/__generated__/incidentGroupsPagesQuery.graphql';
@@ -71,7 +73,7 @@ export function IncidentGroupsTable({ tab, unanswered }: IncidentGroupsTableProp
       actionsVariant="icon-buttons"
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      <TableLayoutScope fill>
+      <TableLayoutScope>
         <IncidentGroupsList tab={tab} unanswered={unanswered} />
       </TableLayoutScope>
     </PageLayout>
@@ -171,9 +173,14 @@ function IncidentGroupsList({ tab, unanswered }: IncidentGroupsTableProps) {
   );
 
   return (
-    <div className="flex flex-col">
-      {affected ? (
-        <div className="flex gap-[var(--spacing-system-xs)] pb-[var(--spacing-system-s)]">
+    <DataTable.Frame className="flex flex-col">
+      <DataTable.Frame.Toolbar
+        className={cn(
+          '-mt-[var(--spacing-system-s)] flex justify-end gap-[var(--spacing-system-xs)] py-[var(--spacing-system-s)]',
+          !affected && 'content-md:hidden',
+        )}
+      >
+        {affected && (
           <Input
             userValue
             placeholder="Search for Incidents"
@@ -182,11 +189,9 @@ function IncidentGroupsList({ tab, unanswered }: IncidentGroupsTableProps) {
             onChange={e => setSearchInput(e.target.value)}
             startAdornment={<SearchIcon className="size-4 content-md:size-6" />}
           />
-          {mobileFilterButton}
-        </div>
-      ) : (
-        <div className="flex justify-end pb-[var(--spacing-system-s)] content-md:hidden">{mobileFilterButton}</div>
-      )}
+        )}
+        {mobileFilterButton}
+      </DataTable.Frame.Toolbar>
       <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
         <GroupsTableLoading
           tab={tab}
@@ -208,7 +213,7 @@ function IncidentGroupsList({ tab, unanswered }: IncidentGroupsTableProps) {
         onFilterChange={next => setParams(fromFilterGroups(next))}
         currentFilters={filters}
       />
-    </div>
+    </DataTable.Frame>
   );
 }
 

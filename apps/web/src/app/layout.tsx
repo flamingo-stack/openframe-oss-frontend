@@ -3,6 +3,7 @@ import { workAreaShareSeedScript } from '@flamingo-stack/openframe-frontend-core
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { PublicEnvScript } from 'next-runtime-env';
+import { setupUnknownSeedScript } from '@/app/(app)/setup/lib/setup-done';
 import { DevTicketObserver } from '@/app/(auth)/auth/components/dev-ticket-observer';
 import { announcementSeedScript } from '@/lib/announcement-cache';
 import { NatsAppProvider } from '@/lib/nats/nats-app-provider';
@@ -16,6 +17,7 @@ import { Toaster } from '@/lib/openframe-core-ui';
 import { DesktopAnalytics } from '@/lib/posthog/desktop-analytics';
 import { PostHogAnalyticsBridge } from '@/lib/posthog/posthog-analytics-bridge';
 import { runtimeEnv } from '@/lib/runtime-config';
+import { SIGN_IN_DESCRIPTION, SIGN_IN_TITLE } from '@/lib/sign-in-metadata';
 import { signupEmailSeedScript } from '@/lib/signup-email-seed';
 import { signupStartedInSeedScript } from '@/lib/signup-started-in';
 import { superUserSeedScript } from '@/lib/super-user-seed';
@@ -26,6 +28,7 @@ import { isAuthEnabled, isSaasTenantMode } from '../lib/app-mode';
 import { QueryClientProvider } from '../lib/query-client-provider';
 import { RelayProvider } from '../lib/relay';
 import { AppAgentIdentityProvider } from './components/agent-identity-root';
+import { landingPaths } from './components/app-shell-chrome';
 import { AppUpdateGate, HiddenWhileUpdateRequired } from './components/app-update-gate';
 import { BiometricLockBoundary } from './components/biometric-lock-boundary';
 import { DeploymentInitializer } from './components/deployment-initializer';
@@ -43,37 +46,35 @@ export const metadata: Metadata = {
   metadataBase: new URL(getAppUrl()),
 
   title: {
-    default: 'OpenFrame - AI-Driven Open-Source OS for MSPs',
+    default: SIGN_IN_TITLE,
     template: '%s | OpenFrame',
   },
 
-  description:
-    'Swap bloated vendor tools for open ones. Automate the boring crap. Take your margin back. AI-driven open-source OS for MSPs.',
+  description: SIGN_IN_DESCRIPTION,
 
-  keywords: ['OpenFrame', 'MSP', 'managed service provider', 'open source', 'AI', 'automation', 'vendor tools', 'RMM'],
+  keywords: ['OpenFrame', 'MSP', 'managed service provider', 'AI', 'automation', 'vendor tools', 'RMM'],
 
   openGraph: {
     type: 'website',
     locale: 'en_US',
     url: getAppUrl(),
     siteName: 'OpenFrame',
-    title: 'OpenFrame - AI-Driven Open-Source OS for MSPs',
-    description:
-      'Swap bloated vendor tools for open ones. Automate the boring crap. Take your margin back. AI-driven open-source OS for MSPs.',
+    title: SIGN_IN_TITLE,
+    description: SIGN_IN_DESCRIPTION,
     images: [
       {
         url: '/assets/openframe/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'OpenFrame - AI-Driven Open-Source OS for MSPs',
+        alt: SIGN_IN_TITLE,
       },
     ],
   },
 
   twitter: {
     card: 'summary_large_image',
-    title: 'OpenFrame - AI-Driven Open-Source OS for MSPs',
-    description: 'Swap bloated vendor tools for open ones. Automate the boring crap. Take your margin back.',
+    title: SIGN_IN_TITLE,
+    description: SIGN_IN_DESCRIPTION,
     images: ['/assets/openframe/twitter-image.png'],
   },
 
@@ -140,7 +141,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             // shell; it marks nothing unless the stored session was a super user's. The hub announcement's room
             // (`announcement-cache.ts`), for a stored one that would draw a bar here (CU-17tkuw69v1p). `/auth?email=`
             // leaves the address here, before GTM and the attribution read it (`signup-email-seed.ts`), and so does
-            // the desktop hand-off's `started_in`, kept for the sign-up in this tab (`signup-started-in.ts`).
+            // the desktop hand-off's `started_in`, kept for the sign-up in this tab (`signup-started-in.ts`). A landing
+            // page's skeleton stays off the screen for a user who may owe the setup (`setup-done.ts`, CU-17tkuw6gbbk).
             __html:
               sidebarWidthFoucScript(isSaasTenantMode()) +
               (isSaasTenantMode()
@@ -148,6 +150,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   manhattanChatClosedSeedScript() +
                   mingoChatRestoringSeedScript()
                 : '') +
+              setupUnknownSeedScript(landingPaths()) +
               superUserSeedScript() +
               announcementSeedScript(runtimeEnv.libPlatform()) +
               signupEmailSeedScript() +

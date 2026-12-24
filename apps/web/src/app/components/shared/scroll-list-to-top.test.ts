@@ -1,6 +1,6 @@
 /**
- * After a sort or a filter change a list returns to its first row. A grid table that is its page's scroll area
- * scrolls inside itself, so the page's own scroll is the wrong one to reset there.
+ * After a sort or a filter change a list returns to its first row. The page scrolls, unless
+ * something between it and the list does.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe('scrollListToTop', () => {
-  it('scrolls the grid table’s own area when the table is the page’s scroll area', () => {
+  it('scrolls the nearest area that scrolls, not the page around it', () => {
     const viewport = box('div', { overflowY: 'auto', scrolls: true });
     const { main, list } = page({ viewport });
     scrollListToTop(list);

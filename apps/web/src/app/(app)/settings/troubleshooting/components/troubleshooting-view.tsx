@@ -5,13 +5,21 @@ import {
   MonitorOffIcon,
   Refresh01RightIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { LoadingWhen, type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  DataTable,
+  LoadingWhen,
+  type PageActionButton,
+  PageLayout,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useMemo, useState } from 'react';
 import { DeviceLogDrawer } from '@/app/(app)/devices/components/tabs/device-logs/device-log-drawer';
-import type { DeviceLogEntry } from '@/app/(app)/devices/components/tabs/device-logs/device-log-row';
+import type { DeviceLogEntry } from '@/app/(app)/devices/components/tabs/device-logs/device-log-entry';
+import { DeviceLogMetaRow } from '@/app/(app)/devices/components/tabs/device-logs/device-log-meta-row';
+import type { DeviceLogsModalPicks } from '@/app/(app)/devices/components/tabs/device-logs/device-logs-filter-modal';
 import { DeviceLogsList } from '@/app/(app)/devices/components/tabs/device-logs/device-logs-list';
+import { DeviceLogsToolbar } from '@/app/(app)/devices/components/tabs/device-logs/device-logs-toolbar';
 import { useDeferredLogList } from '@/app/(app)/devices/hooks/use-deferred-log-list';
 import {
   deviceLogParamReset,
@@ -19,19 +27,22 @@ import {
   useDeviceLogFilters,
 } from '@/app/(app)/devices/hooks/use-device-log-filters';
 import type { DeviceLogPreset } from '@/app/(app)/devices/utils/device-log-time';
+import { useProfileCustomers } from '@/app/(app)/monitoring/profiles/use-profile-customers';
 import { ContentErrorBoundary, EmptyState } from '@/app/components/shared';
+import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { getRelayGraphqlErrors } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
+import { usePickedDevices } from '../hooks/use-picked-devices';
 import {
   pickedIdsFromParams,
+  pickedOptions,
   picksWithoutUnknown,
   type UnknownPickParam,
   unknownPickFromErrors,
 } from '../utils/troubleshooting-params';
-import { TroubleshootingToolbar } from './troubleshooting-toolbar';
 
 /**
  * A tenant-wide list opens on the last hour: a day of every device's lines is a
@@ -45,6 +56,8 @@ const PARAM_SCHEMA = defineParamSchema({
   customer: { type: 'array', default: [] },
   device: { type: 'array', default: [] },
 });
+
+const NO_IDS: readonly string[] = [];
 
 /** Under a customer filter the API skips lines whose agent does not report its customer yet. */
 const CUSTOMER_EMPTY_DESCRIPTION =
@@ -102,12 +115,26 @@ export function TroubleshootingView() {
   const listHeld =
     customerFilter === 'loading' || (customerFilter === 'off' && deferredList.organizationIds !== undefined);
 
-  // The list's auto-refresh, as on every table: the picker beside the range, its interval in the URL (`logRefresh`).
+  // The list's auto-refresh, as on every table: the picker right above it, its interval in the URL (`logRefresh`).
   const { control: refresh, intervalMs } = useAutoRefresh({ prefix: 'log' });
-  // Kept here, above the list: the list remounts per filter, and an open drawer should not close with it.
+  // Kept here, above the list: an open drawer does not close with a line that leaves it.
   const [selected, setSelected] = useState<{ key: string; entry: DeviceLogEntry } | null>(null);
 
   const hasFilters = filters.hasFilters || machineIds !== undefined || organizationIds !== undefined;
+  // Each kind's names in one request, for the chips and the modal's fields: a link carries ids only.
+  const customerNames = useProfileCustomers(customerFilter === 'on' && organizationIds ? organizationIds : NO_IDS);
+  const deviceNames = usePickedDevices(machineIds ?? NO_IDS);
+  const customers = customerFilter === 'on' ? (organizationIds ?? []) : [];
+
+  const applyPicks = ({ customers: customer, devices: device, ...picks }: DeviceLogsModalPicks) =>
+    // One write with the log params. A customer filter that is off, or not answered, leaves its param as it is.
+    filters.applyPicks(picks, params => setParams({ ...params, device, ...(customerFilter === 'on' && { customer }) }));
+  // One value out of a param; the raw values are matched trimmed, as they are read.
+  const removePick = (param: UnknownPickParam, id: string) =>
+    setParam(
+      param,
+      pendingParams[param].filter(value => value.trim() !== id),
+    );
   const resetFilters = () => {
     filters.setSearch('');
     // One write for every param: a second `setParams` would re-base on a URL the first has not reached.
@@ -150,6 +177,7 @@ export function TroubleshootingView() {
       organizationIds={deferredList.organizationIds}
       filter={deferredList.filter}
       isPending={isPending}
+      levelFilter={{ levels: filters.levels, onChange: filters.changeLevels }}
       refreshMs={filters.rangeClosed ? null : intervalMs}
       hasFilters={hasFilters}
       onResetFilters={resetFilters}
@@ -166,24 +194,36 @@ export function TroubleshootingView() {
       backButton={{ label: 'Back', onClick: handleBack }}
       className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      <TroubleshootingToolbar
-        customerFilter={customerFilter}
-        customers={pendingParams.customer}
-        onCustomersChange={customers => setParam('customer', customers)}
-        devices={pendingParams.device}
-        onDevicesChange={devices => setParam('device', devices)}
-        filters={filters}
-        refresh={refresh}
-      />
-      {/* The deferred key: the live one would remount a failed list and re-send it. */}
-      <ContentErrorBoundary
-        label="Troubleshooting"
-        message="Couldn't load device logs."
-        resetKey={deferredList.key}
-        fallback={unknownPickFallback}
-      >
-        <LoadingWhen loading={listHeld}>{logsList}</LoadingWhen>
-      </ContentErrorBoundary>
+      {/* The toolbar pins, and the table's column header pins flush under it (`DataTable.Frame`). */}
+      <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
+        <DeviceLogsToolbar
+          filters={filters}
+          scope={{
+            customerFilter,
+            customers: pickedOptions(customers, customerNames.options, customerNames.isLoading ? 'Customer' : null),
+            devices: pickedOptions(machineIds ?? NO_IDS, deviceNames.options, deviceNames.isLoading ? 'Device' : null),
+            onRemoveCustomer: id => removePick('customer', id),
+            onRemoveDevice: id => removePick('device', id),
+          }}
+          onApply={applyPicks}
+          onResetFilters={resetFilters}
+        />
+        <div>
+          <DeviceLogMetaRow text={filters.timeWindow.text} refresh={refresh} />
+          {/* The list's layout follows the app's table flag. The page scrolls, not the table: the toolbar and the header
+            pin over the rows. The deferred key: the live one would remount a failed list and re-send it. */}
+          <TableLayoutScope>
+            <ContentErrorBoundary
+              label="Troubleshooting"
+              message="Couldn't load device logs."
+              resetKey={deferredList.key}
+              fallback={unknownPickFallback}
+            >
+              <LoadingWhen loading={listHeld}>{logsList}</LoadingWhen>
+            </ContentErrorBoundary>
+          </TableLayoutScope>
+        </div>
+      </DataTable.Frame>
       <DeviceLogDrawer entry={selected?.entry ?? null} onClose={() => setSelected(null)} />
     </PageLayout>
   );

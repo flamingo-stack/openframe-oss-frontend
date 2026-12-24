@@ -51,6 +51,7 @@ const EVENT = {
   id: 'audit-event-1',
   eventId: 'evt-1',
   occurredAt: '2026-12-01T09:30:00Z',
+  action: 'script.run',
   actionLabel: 'Script run',
   outcome: 'SUCCESS',
   reason: null,
