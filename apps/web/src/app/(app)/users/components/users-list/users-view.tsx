@@ -21,7 +21,13 @@ import { PossibleDuplicates } from '../possible-duplicates/possible-duplicates';
 import { ADD_CONTACT_TITLE } from './add-contact-form';
 import { AddContactModal } from './add-contact-modal';
 import { DirectoryUsersTable } from './directory-users-table';
-import { LEFT_OUT_STATUS, pickStatuses, type ProfileListQuery, toProfileQuery } from './profiles-filter';
+import {
+  appliedStatuses,
+  LEFT_OUT_STATUS,
+  pickStatuses,
+  type ProfileListQuery,
+  toProfileQuery,
+} from './profiles-filter';
 import { ProfilesTable } from './user-profiles-table';
 import { USERS_PAGE_SIZE } from './users-columns';
 import { toFilter, type UserSelections } from './users-filter';
@@ -107,10 +113,10 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
   const selections = useMemo<UserSelections>(
     () => ({
       customer: params.customer,
-      status: tenants === 'denied' ? params.status.filter(status => status !== LEFT_OUT_STATUS) : params.status,
+      status: appliedStatuses(params.status, { leftOut: profiles && tenants !== 'denied' }),
       license: params.license,
     }),
-    [params.customer, params.status, params.license, tenants],
+    [params.customer, params.status, params.license, profiles, tenants],
   );
   const filter = useMemo<UsersListFilter>(
     () => (profiles ? { profiles, query: toProfileQuery(selections) } : { profiles, filter: toFilter(selections) }),

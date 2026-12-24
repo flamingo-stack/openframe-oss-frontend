@@ -27,6 +27,11 @@ export interface CustomerDetails {
   status: string;
 }
 
+/** An archived customer: its page opens and offers Restore, but the directory reads (users, groups) refuse it. */
+export function isArchivedCustomer(customer: Pick<CustomerDetails, 'status'> | null): boolean {
+  return customer?.status === 'ARCHIVED';
+}
+
 /**
  * The organization node as the legacy `/api/graphql` route returns it. Declared
  * here rather than generated because this query is one of the raw-POST holdouts

@@ -37,6 +37,7 @@ import { useCustomerArchive } from '../hooks/use-customer-archive';
 import { customerDetailsQueryKeys, useCustomerDetails } from '../hooks/use-customer-details';
 import { useCustomerDeviceGuardrailsGate } from '../hooks/use-customer-device-guardrails-gate';
 import { customersQueryKeys } from '../hooks/use-customers';
+import { isArchivedCustomer } from '../utils/map-organization';
 import { ArchiveCustomerModal } from './archive-customer-modal';
 import {
   CUSTOM_AI_ASSISTANT_TAB_ID,
@@ -157,7 +158,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
   const [isChecking, setIsChecking] = useState(false);
   const [isPending, setIsPending] = useState(false);
 
-  const isArchived = organization?.status === 'ARCHIVED';
+  const isArchived = isArchivedCustomer(organization);
 
   const customersList = isArchived ? routes.customers.list({ tab: 'archived' }) : routes.customers.list();
   const handleBack = useSafeBack(customersList);

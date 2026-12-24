@@ -1,6 +1,6 @@
 import type { LeftOutAccountFilterInput, ProfileFilterInput } from '@/__generated__/useProfileFiltersQuery.graphql';
 import { OrgUserStatus } from '@/generated/schema-enums';
-import { knownValues } from '@/lib/exhaustive-map';
+import { knownValue, knownValues } from '@/lib/exhaustive-map';
 import { customerAndLicenseFilter, type UserSelections } from './users-filter';
 
 /**
@@ -12,6 +12,15 @@ export const DEPROVISIONED_STATUS = OrgUserStatus.DEPROVISIONED;
 export const LEFT_OUT_STATUS = 'LEFT_OUT';
 
 const FIXED_STATUSES: readonly string[] = [DEPROVISIONED_STATUS, LEFT_OUT_STATUS];
+
+/**
+ * The statuses of a link the list applies, in their order: a directory status always, Left out only where the list
+ * offers it (`leftOut`). The rest are dropped before the Status funnel reads its ticks, so it never draws a pick that
+ * narrows nothing (CU-17tkuw6h6c3); the next pick writes the URL without them.
+ */
+export function appliedStatuses(selected: readonly string[], { leftOut }: { leftOut: boolean }): string[] {
+  return selected.filter(value => (value === LEFT_OUT_STATUS ? leftOut : knownValue(OrgUserStatus, value) !== null));
+}
 
 /**
  * Which list the funnels read, and its narrowing. Left out reads `leftOutAccounts`, one row per directory account;
