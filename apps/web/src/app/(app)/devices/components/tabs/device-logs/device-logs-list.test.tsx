@@ -97,6 +97,7 @@ function logEdge(cursor: string, hostname = 'host-1', count = 1) {
 let container: HTMLDivElement;
 let root: Root;
 const onSelect = vi.fn<(key: string, entry: DeviceLogEntry) => void>();
+const levelFilter = { levels: [], onChange: vi.fn<(levels: string[]) => void>() };
 
 interface ListOptions {
   deviceHostname?: string;
@@ -113,6 +114,7 @@ function List({ deviceHostname, selectedKey = null, refreshMs = null }: ListOpti
           filter={{}}
           deviceHostname={deviceHostname}
           isPending={false}
+          levelFilter={levelFilter}
           refreshMs={refreshMs}
           hasFilters={false}
           onResetFilters={vi.fn()}

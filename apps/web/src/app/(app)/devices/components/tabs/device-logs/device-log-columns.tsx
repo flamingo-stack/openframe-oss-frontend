@@ -13,7 +13,7 @@ import {
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDate, formatLogTime } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
-import { deviceLogLevelVariant } from '../../../utils/device-log-level';
+import { DEVICE_LOG_LEVEL_OPTIONS, deviceLogLevelVariant } from '../../../utils/device-log-level';
 import type { DeviceLogEntry } from './device-log-entry';
 
 /** How many lines one read of the list takes, and how many loading rows stand in for them. */
@@ -30,6 +30,8 @@ export interface DeviceLogColumnsOptions {
    * its Message cell. Omitted on a list spanning several devices, which draws a Device column instead.
    */
   deviceHostname?: string;
+  /** The Level funnel is drawn, inert: the list's loading form. */
+  levelFilterPending: boolean;
   /** Opens the line's Log Details drawer: the row's own button, the way to it from the keyboard. */
   onOpen: (row: DeviceLogRow) => void;
 }
@@ -45,12 +47,51 @@ function foreignHost(row: DeviceLogRow, deviceHostname: string | undefined): str
   return row.hostname;
 }
 
+/** Level, with its filter: the same levels as the filter modal's field. `pending` draws the funnel inert. */
+function levelColumn(pending: boolean): ColumnDef<DeviceLogRow> {
+  return {
+    id: 'level',
+    header: 'Level',
+    enableSorting: false,
+    size: 120,
+    cell: ({ row }) => (
+      <Tag
+        as="span"
+        label={<span>{row.original.level}</span>}
+        variant={deviceLogLevelVariant(row.original.level)}
+        className="max-w-full"
+      />
+    ),
+    meta: {
+      label: 'Level',
+      width: 'w-20 shrink-0 flex-none',
+      filter: pending ? { options: [], pending: true } : { options: DEVICE_LOG_LEVEL_OPTIONS },
+      gridCell: ({ row }) => (
+        <DataTable.Cell
+          tag={
+            <Tag
+              as="span"
+              size="stamp"
+              label={<span>{row.original.level}</span>}
+              variant={deviceLogLevelVariant(row.original.level)}
+            />
+          }
+        />
+      ),
+    },
+  };
+}
+
 /**
  * The Device Logs columns: Time (the date under it, in place of the old day headings), Level, Device (a list spanning
  * several devices only), Count and Message, then the open button. Message is the last data column, so in the grid it
  * takes the free width. Every cell has a card form (`cell`) and a one-line grid form (`meta.gridCell`).
  */
-export function deviceLogColumns({ deviceHostname, onOpen }: DeviceLogColumnsOptions): ColumnDef<DeviceLogRow>[] {
+export function deviceLogColumns({
+  deviceHostname,
+  levelFilterPending,
+  onOpen,
+}: DeviceLogColumnsOptions): ColumnDef<DeviceLogRow>[] {
   const multiDevice = deviceHostname === undefined;
   const columns: (ColumnDef<DeviceLogRow> | null)[] = [
     {
@@ -76,36 +117,7 @@ export function deviceLogColumns({ deviceHostname, onOpen }: DeviceLogColumnsOpt
         ),
       },
     },
-    {
-      id: 'level',
-      header: 'Level',
-      enableSorting: false,
-      size: 120,
-      cell: ({ row }) => (
-        <Tag
-          as="span"
-          label={<span>{row.original.level}</span>}
-          variant={deviceLogLevelVariant(row.original.level)}
-          className="max-w-full"
-        />
-      ),
-      meta: {
-        label: 'Level',
-        width: 'w-20 shrink-0 flex-none',
-        gridCell: ({ row }) => (
-          <DataTable.Cell
-            tag={
-              <Tag
-                as="span"
-                size="stamp"
-                label={<span>{row.original.level}</span>}
-                variant={deviceLogLevelVariant(row.original.level)}
-              />
-            }
-          />
-        ),
-      },
-    },
+    levelColumn(levelFilterPending),
     multiDevice
       ? {
           id: 'device',
