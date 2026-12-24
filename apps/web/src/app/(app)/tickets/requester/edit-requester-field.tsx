@@ -3,6 +3,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useState } from 'react';
 import { Controller } from 'react-hook-form';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { editRequesterFieldQuery as EditRequesterFieldQueryType } from '@/__generated__/editRequesterFieldQuery.graphql';
@@ -88,18 +89,20 @@ function EditRequesterPicker({
   error,
 }: Omit<EditRequesterFieldProps, 'form'> & { error: string | undefined }) {
   const query = useTicketRequester(ticket?.id ?? '', { enabled: !!ticket, staleTime: 0 });
-  const { hasData, isLoading: isFirstRead, isOffline } = queryState(query, ticket ? 'open' : 'closed');
-  // What an earlier page left in the cache is not shown as the ticket's requester: somebody may have changed it since.
-  const isLoading = isFirstRead || (query.isFetching && !query.isFetchedAfterMount);
-  const saved = savedRequester(query.data?.requesterPerson);
+  const { isLoading: isFirstRead } = queryState(query, ticket ? 'open' : 'closed');
+  // Only an answer of this visit counts: somebody may have changed the requester since an earlier page cached it.
+  const [openedAt] = useState(() => Date.now());
+  const isFresh = query.dataUpdatedAt >= openedAt;
+  const isLoading = isFirstRead || (!isFresh && query.isFetching);
+  const saved = savedRequester(isFresh ? query.data?.requesterPerson : null);
   const picker: RequesterPickerProps = {
     organizationId,
     value: requester.choice === undefined ? saved : requester.choice,
     onChange: requester.pick,
     error,
   };
-  if (ticket && !hasData && !isLoading) {
-    const failure = loadErrorProps(isOffline, "Couldn't load the requester.", () => void query.refetch());
+  if (ticket && !isFresh && !isLoading) {
+    const failure = loadErrorProps(query.isPaused, "Couldn't load the requester.", () => void query.refetch());
     return <RequesterPickerFailed {...picker} {...failure} />;
   }
   const personId = query.data?.requesterPerson?.profileId;

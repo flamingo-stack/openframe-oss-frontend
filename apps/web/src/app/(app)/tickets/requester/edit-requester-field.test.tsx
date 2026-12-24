@@ -180,9 +180,11 @@ describe('EditRequesterField', () => {
   });
 
   it('waits for its own read rather than show the person an earlier page left in the cache', async () => {
-    client.setQueryData(ticketsQueryKeys.requester('t-1'), {
-      requesterPerson: { ...PRIYA, displayName: 'Old Person' },
-    });
+    client.setQueryData(
+      ticketsQueryKeys.requester('t-1'),
+      { requesterPerson: { ...PRIYA, displayName: 'Old Person' } },
+      { updatedAt: Date.now() - 5_000 },
+    );
     let answer: () => void = () => {};
     const fresh = env.post.getMockImplementation();
     env.post.mockImplementation(async (...args) => {
@@ -196,6 +198,31 @@ describe('EditRequesterField', () => {
 
     await act(async () => answer());
     await render();
+    expect(field()).toBe('Priya Raman');
+  });
+
+  it('says a failed read of its own, not the person an earlier page left in the cache', async () => {
+    client.setQueryData(
+      ticketsQueryKeys.requester('t-1'),
+      { requesterPerson: { ...PRIYA, displayName: 'Old Person' } },
+      { updatedAt: Date.now() - 5_000 },
+    );
+    env.post.mockResolvedValue({ ok: true, data: { errors: [{ message: 'down' }] } });
+    await render();
+    expect(container.textContent).toBe("Couldn't load the requester.");
+
+    serve(PRIYA);
+    await act(async () => container.querySelector('button')?.click());
+    await render();
+    expect(field()).toBe('Priya Raman');
+  });
+
+  it('keeps the person it read when a later read fails', async () => {
+    await render();
+    env.post.mockResolvedValue({ ok: true, data: { errors: [{ message: 'down' }] } });
+    await act(async () => client.refetchQueries({ queryKey: ticketsQueryKeys.requester('t-1') }));
+    await render();
+
     expect(field()).toBe('Priya Raman');
   });
 
