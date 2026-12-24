@@ -17,6 +17,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { avatarStartAdornment, renderAvatarOption } from '@/app/(app)/tickets/components/avatar-autocomplete';
 import { type AvatarOption, useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
+import { withOption } from '@/app/(app)/tickets/utils/with-option';
 import {
   type HeldEmailRow,
   heldEmailSender,
@@ -37,12 +38,6 @@ const releaseSchema = (requesterNeeded: boolean) =>
   });
 
 type ReleaseFormData = z.infer<ReturnType<typeof releaseSchema>>;
-
-/** The picked option kept in the list: a search page holds one page of options, the pick keeps its label. */
-function withOption<T extends { value: string }>(options: T[], pinned: T | null): T[] {
-  if (!pinned || options.some(option => option.value === pinned.value)) return options;
-  return [pinned, ...options];
-}
 
 export interface ReleaseHeldEmailFormProps {
   email: HeldEmailRow;
