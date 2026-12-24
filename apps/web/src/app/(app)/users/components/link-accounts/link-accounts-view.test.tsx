@@ -177,6 +177,8 @@ describe('the suggested profiles (4.1)', () => {
     answerPerson = false;
     await open();
 
+    // The line under the title keeps its row too.
+    expect(container.querySelector('p > span[aria-hidden]')).toBeTruthy();
     expect(text()).toContain('This Profile');
     expect(text()).toContain('Found profiles');
     expect(container.querySelector('[data-grid-root]')).toBeTruthy();

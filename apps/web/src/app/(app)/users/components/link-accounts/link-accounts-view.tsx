@@ -78,7 +78,12 @@ function PersonReader({ id }: { id: string }) {
   const handleBack = useSafeBack(routes.users.details(id));
   if (useLoadingScope()) {
     return (
-      <PageLayout title={LINK_ACCOUNTS_TITLE} backButton={{ label: 'Back', onClick: handleBack }} loading>
+      <PageLayout
+        title={LINK_ACCOUNTS_TITLE}
+        subtitleRow="while-loading"
+        backButton={{ label: 'Back', onClick: handleBack }}
+        loading
+      >
         <LinkAccountsBody id={id} person={null} onJoin={LOADING_NOOP} />
       </PageLayout>
     );
