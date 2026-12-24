@@ -55,6 +55,8 @@ function DevicesTab({ organizationId }: CustomerTabProps) {
   return <CustomerDevicesTab organizationId={organizationId} />;
 }
 
+// Users and Groups: while the customer loads the page holds its tabs in a loading scope, where they read nothing, so a
+// `null` customer needs no state of its own here.
 function UsersTab({ organizationId, organization }: CustomerTabProps) {
   return <CustomerUsersTab organizationId={organizationId} archived={isArchivedCustomer(organization)} />;
 }

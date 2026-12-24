@@ -11,22 +11,26 @@ import { customerAndLicenseFilter, type UserSelections } from './users-filter';
 export const DEPROVISIONED_STATUS = OrgUserStatus.DEPROVISIONED;
 export const LEFT_OUT_STATUS = 'LEFT_OUT';
 
-const FIXED_STATUSES: readonly string[] = [DEPROVISIONED_STATUS, LEFT_OUT_STATUS];
+/** The statuses that stand alone on the profiles list, the one that wins first. */
+const FIXED_STATUSES: readonly string[] = [LEFT_OUT_STATUS, DEPROVISIONED_STATUS];
+
+/** What the profiles list applies of the picked statuses: Left out or Deprovisioned alone, else the directory ones. */
+function profileStatuses(selected: readonly string[]): string[] {
+  const alone = FIXED_STATUSES.find(status => selected.includes(status));
+  return alone ? [alone] : knownValues(OrgUserStatus, selected);
+}
 
 /**
  * The statuses of a link the list applies, in their order: the directory statuses, and Left out only on the profiles
- * list and for a person who may read it (`leftOut`). There Left out, then Deprovisioned, stands alone, as
- * `toProfileQuery` sends it. The rest are dropped before the Status funnel reads its ticks, so it never draws a pick
- * that narrows nothing (CU-17tkuw6h6c3); the next pick writes the URL without them.
+ * list and for a person who may read it (`leftOut`). The rest are dropped before the Status funnel reads its ticks, so
+ * it never draws a pick that narrows nothing (CU-17tkuw6h6c3); the next pick writes the URL without them.
  */
 export function appliedStatuses(
   selected: readonly string[],
   { profiles, leftOut }: { profiles: boolean; leftOut: boolean },
 ): string[] {
   if (!profiles) return knownValues(OrgUserStatus, selected);
-  if (leftOut && selected.includes(LEFT_OUT_STATUS)) return [LEFT_OUT_STATUS];
-  if (selected.includes(DEPROVISIONED_STATUS)) return [DEPROVISIONED_STATUS];
-  return knownValues(OrgUserStatus, selected);
+  return profileStatuses(leftOut ? selected : selected.filter(status => status !== LEFT_OUT_STATUS));
 }
 
 /**
@@ -58,12 +62,12 @@ export function pickStatuses(previous: readonly string[], next: readonly string[
  */
 export function toProfileQuery(selections: UserSelections): ProfileListQuery | null {
   const shared = customerAndLicenseFilter(selections);
-  if (selections.status.includes(LEFT_OUT_STATUS)) return { list: 'leftOut', filter: shared };
-  const deprovisioned = selections.status.includes(DEPROVISIONED_STATUS);
-  const statuses = knownValues(OrgUserStatus, selections.status).filter(status => status !== DEPROVISIONED_STATUS);
+  const applied = profileStatuses(selections.status);
+  if (applied.includes(LEFT_OUT_STATUS)) return { list: 'leftOut', filter: shared };
+  const statuses = knownValues(OrgUserStatus, applied);
   const filter: ProfileFilterInput = {
     ...shared,
-    ...(deprovisioned ? { deprovisioned: true } : statuses.length > 0 && { statuses }),
+    ...(applied.includes(DEPROVISIONED_STATUS) ? { deprovisioned: true } : statuses.length > 0 && { statuses }),
   };
   return Object.keys(filter).length > 0 ? { list: 'profiles', filter } : null;
 }
