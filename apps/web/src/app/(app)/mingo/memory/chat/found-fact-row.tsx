@@ -10,6 +10,7 @@ export interface FoundFact {
   kind: MemoryKind;
   customerIds: string[];
   contributorId: string;
+  analyzerAuthored: boolean;
   updatedAt?: string;
   expiresAt?: string;
 }
@@ -34,7 +35,7 @@ export function FoundFactRow({ fact, contributor }: { fact: FoundFact; contribut
       <span className="whitespace-pre-wrap break-words text-ods-text-primary">{fact.text}</span>
       {showContributor && (
         <span className="self-start rounded-sm bg-ods-warning-tint px-1.5 py-0.5 text-ods-warning-tint-text">
-          Contributor · {name}
+          {fact.analyzerAuthored ? `Written by Mingo after ${name}'s chat` : `Contributor · ${name}`}
         </span>
       )}
       <span className="text-ods-text-secondary">

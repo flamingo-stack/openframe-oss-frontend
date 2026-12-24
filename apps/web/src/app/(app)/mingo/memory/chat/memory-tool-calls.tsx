@@ -186,6 +186,7 @@ function foundFactsOf(result: Record<string, unknown> | null): FoundFact[] {
         kind: fact.kind === 'RULE' ? 'RULE' : 'NOTE',
         customerIds: customerIdsOf(fact),
         contributorId: rawIdOfType('User', text(fact.contributorUserId) ?? ''),
+        analyzerAuthored: fact.kind === 'NOTE' && fact.analyzerAuthored === true,
         updatedAt: text(fact.updatedAt) ?? text(fact.sourceEffectiveAt),
         expiresAt: text(fact.expiresAt),
       } satisfies FoundFact,

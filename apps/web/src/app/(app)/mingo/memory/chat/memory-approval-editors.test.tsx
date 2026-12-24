@@ -545,6 +545,73 @@ describe('RememberApprovalEditor preview', () => {
     expect(container.textContent).not.toContain('No conflicts found');
   });
 
+  it('explains an oversized rule without retrying and enables approval after shortening', async () => {
+    const oversized = '界'.repeat(2100);
+    const reason = 'This rule is too long, shorten it.';
+    spies.post.mockImplementation(async (_url, body) => {
+      if (!body?.query?.includes('rememberApprovalPreview')) return customerResponse;
+      if (body.variables?.draft?.text === oversized) {
+        return {
+          ok: true,
+          data: {
+            data: { rememberApprovalPreview: null },
+            errors: [{ message: reason, extensions: { code: 'MEMORY_INVALID_INPUT', field: 'draft.text' } }],
+          },
+        };
+      }
+      return rememberResponse();
+    });
+    const onChange = vi.fn();
+    await render(
+      <RememberApprovalEditor
+        approvalRequestId="req-length"
+        call={rememberCall}
+        disabled={false}
+        onChange={onChange}
+      />,
+    );
+    await flush();
+    expect(lastState(onChange)).toMatchObject({ ready: true });
+
+    await act(async () => setTextarea(oversized));
+    await settleDraft();
+
+    expect(container.textContent).toContain(reason);
+    expect(container.textContent).not.toContain('Could not check for conflicting rules.');
+    expect(container.textContent).not.toContain('Try Again');
+    expect(lastState(onChange)).toEqual({ ready: false });
+
+    await act(async () => setTextarea('Use the approved maintenance window.'));
+    expect(container.textContent).not.toContain(reason);
+    await settleDraft();
+
+    expect(lastState(onChange)).toMatchObject({
+      ready: true,
+      input: { remember: { text: 'Use the approved maintenance window.', previewId: 'checked-draft' } },
+    });
+  });
+
+  it.each([
+    { ok: true, data: { data: { rememberApprovalPreview: null } } },
+    { ok: true, data: { errors: [{ message: 'Access denied', extensions: { code: 'FORBIDDEN' } }] } },
+  ])('does not expose approval or offer a retry when the preview cannot be read (%j)', async response => {
+    spies.post.mockResolvedValue(response);
+    const onChange = vi.fn();
+    await render(
+      <RememberApprovalEditor
+        approvalRequestId="req-denied"
+        call={rememberCall}
+        disabled={false}
+        onChange={onChange}
+      />,
+    );
+    await flush();
+
+    expect(container.textContent).toContain('Could not check for conflicting rules.');
+    expect(container.textContent).not.toContain('Try Again');
+    expect(lastState(onChange)).toEqual({ ready: false });
+  });
+
   it('can retry an unavailable conflict check without changing the draft', async () => {
     spies.post.mockImplementationOnce(async () => rememberResponse({ conflictStatus: 'UNAVAILABLE', previewId: null }));
     const onChange = vi.fn();

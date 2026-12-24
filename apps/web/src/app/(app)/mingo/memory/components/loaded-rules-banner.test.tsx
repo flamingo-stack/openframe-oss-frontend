@@ -14,7 +14,7 @@ vi.mock(import('@flamingo-stack/openframe-frontend-core/components/ui'), async i
   ),
 }));
 
-it('shows loaded Workspace and Customer counts while keeping the same budget bar', async () => {
+it('shows Workspace and Customer counts within budget while keeping the same budget bar', async () => {
   vi.mocked(fetchLoadedRulesSummary).mockResolvedValue({
     workspaceRuleCount: 3,
     customerRuleCount: 2,
@@ -39,7 +39,7 @@ it('shows loaded Workspace and Customer counts while keeping the same budget bar
     );
   });
   await vi.waitFor(() => {
-    expect(container.textContent).toContain('3 workspace rules + 2 Northwind rules');
+    expect(container.textContent).toContain('3 workspace rules + 2 Northwind rules within budget');
     expect(container.textContent).toContain('~180 of 2,000 tokens');
   });
   expect(container.querySelector('[data-progress="9"][data-height="6"][data-mobile-height="6"]')).not.toBeNull();

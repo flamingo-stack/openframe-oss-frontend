@@ -13,18 +13,13 @@ type SummaryOrganization = { id: string; name: string | null };
 
 function loadedRulesLabel(summary: LoadedRulesSummary, organization?: SummaryOrganization): string {
   const workspaceRules = pluralize(summary.workspaceRuleCount, 'workspace rule');
-  if (!organization) return `${workspaceRules} loaded into every chat`;
+  if (!organization) return `${workspaceRules} within budget`;
 
   const customerName = organization.name?.trim() || 'customer';
   const customerRules = pluralize(summary.customerRuleCount, `${customerName} rule`);
-  return `${workspaceRules} + ${customerRules} loaded into every chat about this customer`;
+  return `${workspaceRules} + ${customerRules} within budget`;
 }
 
-/**
- * What Mingo loads into every chat (brief 5.1): the workspace's rules, and on a customer's page that customer's, with
- * their token estimate against the cap. Personal rules and notes are said in words: the first load for their owner only,
- * the second are searched when a chat needs them.
- */
 export function LoadedRulesBanner({
   organization,
   enabled = true,
@@ -50,7 +45,7 @@ export function LoadedRulesBanner({
       <div className="flex items-baseline justify-between gap-[var(--spacing-system-s)]">
         {ready ? (
           <p className="text-ods-text-primary text-h6">
-            {data ? loadedRulesLabel(data, organization) : 'Rules are loaded into every chat they apply to'}
+            {data ? loadedRulesLabel(data, organization) : 'Rules load when they apply to the chat'}
           </p>
         ) : (
           <TextLineSkeleton type="h6" as="span" className="w-56 max-w-full" />

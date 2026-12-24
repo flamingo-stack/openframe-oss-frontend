@@ -184,7 +184,7 @@ it('renders facts nested inside the read tool response, including pagination', (
   expect(body).not.toContain('Nothing on this topic');
 });
 
-it('batches contributors across facts and omits the label when no display name is resolved', () => {
+it('batches contributors and identifies analyzer-written notes only with verified authorship and a display name', () => {
   const alexId = toGlobalId('User', 'alex');
   const missingId = toGlobalId('User', 'missing');
   const unnamedId = toGlobalId('User', 'unnamed');
@@ -206,11 +206,32 @@ it('batches contributors across facts and omits the label when no display name i
       success: true,
       result: JSON.stringify({
         facts: [
-          { factId: 'f-1', text: 'First note', contributorUserId: 'alex' },
+          {
+            factId: 'f-1',
+            kind: 'NOTE',
+            text: 'Analyzer note',
+            contributorUserId: 'alex',
+            analyzerAuthored: true,
+            updatedAt: '2026-12-24T11:00:00Z',
+            expiresAt: '2027-03-24T11:00:00Z',
+          },
           { factId: 'f-2', text: 'Second note', contributorUserId: alexId },
-          { factId: 'f-3', text: 'Missing contributor', contributorUserId: missingId },
-          { factId: 'f-4', text: 'Unnamed contributor', contributorUserId: unnamedId },
+          {
+            factId: 'f-3',
+            kind: 'NOTE',
+            text: 'Missing contributor',
+            contributorUserId: missingId,
+            analyzerAuthored: true,
+          },
+          {
+            factId: 'f-4',
+            kind: 'NOTE',
+            text: 'Unnamed contributor',
+            contributorUserId: unnamedId,
+            analyzerAuthored: true,
+          },
           { factId: 'f-5', text: 'No contributor' },
+          { factId: 'f-6', kind: 'RULE', text: 'Rule', contributorUserId: alexId, analyzerAuthored: true },
         ],
       }),
     }),
@@ -223,6 +244,9 @@ it('batches contributors across facts and omits the label when no display name i
   );
   expect(body.match(/Contributor · Alex Morgan/g)).toHaveLength(2);
   expect(body.match(/Contributor · /g)).toHaveLength(2);
+  expect(body.match(/Written by Mingo after Alex Morgan's chat/g)).toHaveLength(1);
+  expect(body).toContain('updated');
+  expect(body).toContain('kept until');
   expect(body).toContain('No contributor');
   expect(body).not.toContain('unnamed@example.test');
 });

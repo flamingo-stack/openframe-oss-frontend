@@ -7,6 +7,7 @@ import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useQuery } from '@tanstack/react-query';
 import { useLayoutEffect, useMemo, useState } from 'react';
+import { isAccessRefusal } from '@/lib/access';
 import { formatCount } from '@/lib/format-number';
 import { toGlobalId } from '@/lib/relay-id';
 import type { MemoryKind, MemoryScopeKind } from '../api/memory-api';
@@ -17,7 +18,7 @@ import {
   type RememberApprovalPreview,
 } from '../api/memory-chat-api';
 import { MemoryCustomersPicker } from '../components/memory-customers-picker';
-import { isMemoryScopeKind, SCOPE_AUDIENCE, scopeLabel } from '../utils/memory-presentation';
+import { isMemoryScopeKind, rememberDraftTextError, SCOPE_AUDIENCE, scopeLabel } from '../utils/memory-presentation';
 import { rememberProposalOf } from './memory-tool-calls';
 import { RememberConflictPreview, ReplacedWording } from './remember-conflict-preview';
 
@@ -36,6 +37,16 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
 }
 
+function canRetryRememberPreview(data: RememberApprovalPreview | null | undefined, error: Error | null): boolean {
+  return data !== null && !isAccessRefusal(error) && !rememberDraftTextError(error);
+}
+
+function validateRememberText(text: string): string | undefined {
+  if (!text) return 'Write what Mingo should keep';
+  if (text.length > MAX_TEXT_LENGTH) return `At most ${MAX_TEXT_LENGTH} characters`;
+  return undefined;
+}
+
 function useRememberPreview(
   approvalRequestId: string,
   toolExecutionRequestId: string,
@@ -47,7 +58,7 @@ function useRememberPreview(
     queryFn: ({ signal }) => fetchRememberApprovalPreview(approvalRequestId, toolExecutionRequestId, draft, signal),
     enabled,
     staleTime: draft ? PREVIEW_STALE_MS : Infinity,
-    refetchOnWindowFocus: Boolean(draft),
+    refetchOnWindowFocus: query => Boolean(draft) && canRetryRememberPreview(query.state.data, query.state.error),
     retry: false,
   });
 }
@@ -97,11 +108,11 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
   const isCustomer = scope === 'CUSTOMER';
 
   const trimmed = text.trim();
-  const tooLong = trimmed.length > MAX_TEXT_LENGTH;
+  const localTextError = validateRememberText(trimmed);
   const changedCustomers = isCustomer && !sameIds(customerIds, proposal.customerIds);
   const changed = trimmed !== proposal.text || kind !== proposal.kind || scope !== proposal.scope || changedCustomers;
   const customerMissing = isCustomer && customerIds.length === 0;
-  const validDraft = Boolean(trimmed) && !tooLong && !customerMissing;
+  const validDraft = !localTextError && !customerMissing;
   const isRule = kind === 'RULE';
   const organizationKey = isCustomer ? [...customerIds].sort().join('\n') : '';
   const draft = useMemo((): RememberApprovalDraft => {
@@ -124,8 +135,12 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
     canCheck,
   );
   const checking = isRule && validDraft && (!draftSettled || preview.isPending || preview.isFetching);
+  const draftTextError = isRule && !checking ? rememberDraftTextError(preview.error) : undefined;
+  const textError = localTextError ?? draftTextError;
   const rulePreview = checking || preview.isError ? null : displayableRulePreview(preview.data);
   const previewId = isRule ? approvablePreviewId(rulePreview) : null;
+  const canRetry = canCheck && canRetryRememberPreview(preview.data, preview.error);
+  const showConflictPreview = isRule && validDraft && !draftTextError;
 
   useLayoutEffect(() => {
     const ready = validDraft && (!isRule || Boolean(previewId));
@@ -151,10 +166,8 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
         value={text}
         onChange={event => setText(event.target.value)}
         disabled={disabled}
-        invalid={!trimmed || tooLong}
-        error={
-          !trimmed ? 'Write what Mingo should keep' : tooLong ? `At most ${MAX_TEXT_LENGTH} characters` : undefined
-        }
+        invalid={Boolean(textError)}
+        error={textError}
       />
       {isRule && <RememberBudget data={rulePreview} checking={checking} />}
       <RadioGroupBlock
@@ -192,12 +205,12 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
         />
       )}
       <div aria-live="polite" data-loading-optional>
-        {isRule && validDraft && (
+        {showConflictPreview && (
           <RememberConflictPreview
             preview={rulePreview}
             checking={checking}
             proposedScope={scope}
-            onRetry={canCheck ? () => void preview.refetch() : undefined}
+            onRetry={canRetry ? () => void preview.refetch() : undefined}
           />
         )}
         {!isRule && <ReplacedWording previousText={preview.data?.previousText} />}
