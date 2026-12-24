@@ -7,6 +7,7 @@ import { formatCount } from '@/lib/format-number';
 import { pluralize } from '@/lib/pluralize';
 import { memoryQueryKeys } from '../api/memory-api';
 import { fetchLoadedRulesSummary, type LoadedRulesSummary } from '../api/memory-loaded-rules-api';
+import { useMemoryQueryRecovery } from '../hooks/use-memory-query-recovery';
 
 type SummaryOrganization = { id: string; name: string | null };
 
@@ -27,16 +28,20 @@ function loadedRulesLabel(summary: LoadedRulesSummary, organization?: SummaryOrg
 export function LoadedRulesBanner({
   organization,
   enabled = true,
+  prefix,
 }: {
   organization?: SummaryOrganization;
   enabled?: boolean;
+  prefix?: string;
 }) {
   const scopeLoading = useLoadingScope();
   const organizationId = organization?.id ?? null;
+  const recovery = useMemoryQueryRecovery(prefix);
   const { data, isLoading } = useQuery({
     queryKey: memoryQueryKeys.loadedRules(organizationId),
     queryFn: ({ signal }) => fetchLoadedRulesSummary(organizationId, signal),
     enabled,
+    ...recovery,
   });
 
   const ready = !(scopeLoading || isLoading || !enabled);

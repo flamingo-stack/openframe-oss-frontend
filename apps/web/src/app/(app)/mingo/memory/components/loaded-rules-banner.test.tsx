@@ -5,6 +5,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { fetchLoadedRulesSummary } from '../api/memory-loaded-rules-api';
 import { LoadedRulesBanner } from './loaded-rules-banner';
 
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('../api/memory-loaded-rules-api', () => ({ fetchLoadedRulesSummary: vi.fn() }));
 vi.mock(import('@flamingo-stack/openframe-frontend-core/components/ui'), async importOriginal => ({
   ...(await importOriginal()),

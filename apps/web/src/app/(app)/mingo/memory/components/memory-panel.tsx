@@ -154,7 +154,7 @@ export function MemoryPanel({ organization, prefix, storageKey, loading = false,
   const content = (
     <LoadingWhen loading={loading}>
       <div className="flex flex-col gap-[var(--spacing-system-l)]">
-        <LoadedRulesBanner organization={organization} enabled={!loading} />
+        <LoadedRulesBanner organization={organization} enabled={!loading} prefix={prefix} />
 
         {/* Narrow content: a row of its own, that scrolls away; else it stands before the search (`leading`). */}
         {listSwitch('content-md:hidden')}
