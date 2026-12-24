@@ -1,10 +1,10 @@
 import { graphql, readInlineData } from 'react-relay';
 import type { possibleDuplicatePair_pair$key } from '@/__generated__/possibleDuplicatePair_pair.graphql';
 import type { possibleDuplicatePair_profile$key } from '@/__generated__/possibleDuplicatePair_profile.graphql';
-import { DuplicateReason } from '@/generated/schema-enums';
-import { presentationFor } from '@/lib/exhaustive-map';
 import type { Instant } from '@/lib/graphql-scalars';
 import { pluralize } from '@/lib/pluralize';
+import { duplicateReasonLabels } from '../../utils/profile-presentation';
+import { listText } from '../link-accounts/join-texts';
 
 /**
  * A possible duplicate (CONTRACT.md 0.12 §1, `possibleDuplicates`): a profile from the directory and one made by hand
@@ -49,20 +49,9 @@ export interface DuplicatePair {
   foundAt: Instant;
 }
 
-const REASONS = {
-  [DuplicateReason.ADDRESS_MATCH]: 'address',
-  [DuplicateReason.NAME_MATCH]: 'name',
-  [DuplicateReason.PHONE_MATCH]: 'phone',
-} satisfies Record<DuplicateReason, string>;
-
-const REASON_ORDER: readonly string[] = Object.keys(REASONS);
-
 /** What a pair shares, as one line: "Address, name and phone". A key this build does not know is its code, last. */
 export function whatMatches(reasons: readonly string[]): string {
-  const known = REASON_ORDER.filter(reason => reasons.includes(reason));
-  const unknown = [...new Set(reasons)].filter(reason => !REASON_ORDER.includes(reason));
-  const labels = [...known, ...unknown].map(reason => presentationFor(REASONS, reason) ?? reason);
-  const text = labels.length < 2 ? (labels[0] ?? '') : `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`;
+  const text = listText(duplicateReasonLabels(reasons, 'word'));
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

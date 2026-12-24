@@ -56,7 +56,7 @@ const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 const sameName = (a: JoinSideProfile, b: JoinSideProfile) => sameText(a.displayName, b.displayName);
 
 /** "A", "A and B", "A, B and C". */
-function listText(items: readonly string[]): string {
+export function listText(items: readonly string[]): string {
   if (items.length < 2) return items[0] ?? '';
   return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }

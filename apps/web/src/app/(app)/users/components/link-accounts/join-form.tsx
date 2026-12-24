@@ -1,21 +1,14 @@
 'use client';
 
-import {
-  Button,
-  ModalV2Content,
-  ModalV2Footer,
-  RadioGroupBlock,
-  type RadioGroupBlockOption,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useId } from 'react';
+import { ModalV2Content, RadioGroupBlock } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { JoinProfilesInput } from '@/__generated__/useJoinProfilesMutation.graphql';
 import { ProfileField } from '@/generated/schema-enums';
+import { Choice, NOTE_CLASSES, wrapLabels } from './join-choice';
+import { JoinFooter } from './join-footer';
 import { joinSide, joinValueRule, keptProfileId, shownProfileId } from './join-presentation';
 import {
   blockedOption,
   fixedValuesText,
-  JOIN_PROFILES_TITLE,
   type JoinMoves,
   type JoinProfile,
   joinBlockText,
@@ -51,72 +44,6 @@ export interface JoinPicks {
 export type JoinSides = Pick<JoinProfilesInput, 'displayNameFrom' | 'jobTitleFrom'>;
 
 export const JOIN_FORM_CLASSES = 'flex flex-col gap-[var(--spacing-system-l)]';
-const NOTE_CLASSES = 'text-ods-text-secondary text-h6';
-
-/** The options with labels that wrap: the block cuts a long one, and what tells the two profiles apart is at its end. */
-const wrapLabels = (options: RadioGroupBlockOption[]): RadioGroupBlockOption[] =>
-  options.map(option => ({
-    ...option,
-    label: option.label === null ? null : <span className="block whitespace-normal break-words">{option.label}</span>,
-  }));
-
-/** One choice of the modal: its label over the options, side by side from `md`, where a name still fits. */
-export function Choice({
-  label,
-  options,
-  value,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  options: RadioGroupBlockOption[];
-  value: string | undefined;
-  onChange?: (value: string) => void;
-  disabled?: boolean;
-}) {
-  const labelId = useId();
-  const groupName = useId();
-  const sideBySide = useMdUp();
-  return (
-    <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
-      <span id={labelId} className={NOTE_CLASSES}>
-        {label}
-      </span>
-      <RadioGroupBlock
-        name={groupName}
-        aria-labelledby={labelId}
-        orientation={sideBySide ? 'horizontal' : 'vertical'}
-        options={wrapLabels(options)}
-        value={value}
-        onValueChange={onChange}
-        disabled={disabled}
-      />
-    </div>
-  );
-}
-
-export function JoinFooter({
-  onCancel,
-  onJoin,
-  isJoining = false,
-}: {
-  onCancel: () => void;
-  /** Left out: the pair is still read, or cannot be joined. */
-  onJoin?: () => void;
-  isJoining?: boolean;
-}) {
-  return (
-    <ModalV2Footer>
-      <Button variant="outline" onClick={onCancel} disabled={isJoining} className="flex-1">
-        Cancel
-      </Button>
-      <Button variant="accent" onClick={onJoin} disabled={!onJoin} loading={isJoining} className="flex-1">
-        {JOIN_PROFILES_TITLE}
-      </Button>
-    </ModalV2Footer>
-  );
-}
-
 interface JoinFormProps {
   pair: JoinPair;
   picks: JoinPicks;

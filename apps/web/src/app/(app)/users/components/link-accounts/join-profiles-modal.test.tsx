@@ -13,10 +13,13 @@ import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
 const toast = vi.hoisted(() => vi.fn());
 const markListChanged = vi.hoisted(() => vi.fn());
+/** `useMdUp()`: `undefined` until the media query answers, false on a phone. */
+const breakpoint = vi.hoisted(() => ({ mdUp: true as boolean | undefined }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast }),
+  useMdUp: () => breakpoint.mdUp,
 }));
 vi.mock('@/lib/list-refresh', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -86,6 +89,7 @@ const SUGGESTED = 'Join into (the Microsoft 365 profile is suggested)';
 beforeEach(() => {
   stubLayoutApis();
   vi.clearAllMocks();
+  breakpoint.mdUp = true;
   server = new JoinServer();
   requests = [];
   container = document.createElement('div');
@@ -115,6 +119,15 @@ describe('a directory profile and one added by hand (2.3)', () => {
     expect(text()).toContain('Name and job title stay as in Microsoft 365: Dana Reyes, Accountant.');
     expect(text()).toContain('From the Dana Reyes profile added by hand: 1 phone and 2 tickets.');
     expect(text()).toContain("You can't fully undo this.");
+  });
+
+  it.each([
+    ['side by side before the width is known, so a desktop does not reflow', undefined, 'horizontal'],
+    ['one under the other on a phone', false, 'vertical'],
+  ])('draws the two options %s', async (_, mdUp, orientation) => {
+    breakpoint.mdUp = mdUp;
+    await open('p-s', 'p-h');
+    expect(choice(SUGGESTED)?.getAttribute('aria-orientation')).toBe(orientation);
   });
 
   // On a short screen the choices scroll: a warning among them would be out of view while Join is not.

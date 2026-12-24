@@ -16,7 +16,9 @@ import type {
 import { ContentErrorBoundary, SectionLoadError, useRetryKey } from '@/app/components/shared';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { getRelayErrorCodes } from '@/lib/handle-api-error';
-import { Choice, JOIN_FORM_CLASSES, JoinFooter, JoinForm, type JoinPair, type JoinPicks } from './join-form';
+import { Choice } from './join-choice';
+import { JoinFooter } from './join-footer';
+import { JOIN_FORM_CLASSES, JoinForm, type JoinPair, type JoinPicks } from './join-form';
 import { JOIN_PROFILES_TITLE, type JoinProfile } from './join-texts';
 import { useJoinProfiles, usePairGone } from './use-join-profiles';
 
