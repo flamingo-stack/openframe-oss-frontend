@@ -28,7 +28,8 @@ import {
   useDeviceOptions,
   useOrganizationOptions,
 } from '../../hooks/use-ticket-options';
-import { RequesterField, useRequesterPick } from '../../requester/requester-field';
+import { EditRequesterField } from '../../requester/edit-requester-field';
+import { RequesterField, RequesterMismatch, useRequesterPick } from '../../requester/requester-field';
 import { useTicketStatusesQuery } from '../../statuses/hooks/use-ticket-statuses-query';
 import type { CreateTicketFormData } from '../../types/create-ticket.types';
 import type { Ticket } from '../../types/ticket.types';
@@ -66,6 +67,8 @@ interface TicketFormFieldsProps {
   tempAttachments: ReturnType<typeof useTempAttachments>;
   isFaeForm?: boolean;
   isEditMode?: boolean;
+  /** Edit mode: the form was seeded from the ticket. */
+  ticketLoaded?: boolean;
   ticket?: Ticket;
   /** Create-mode starting values — their customer/device get pinned into the pickers like the ticket's own. */
   prefill?: TicketPrefill;
@@ -76,6 +79,7 @@ export function TicketFormFields({
   tempAttachments,
   isFaeForm = false,
   isEditMode = false,
+  ticketLoaded = false,
   ticket,
   prefill,
 }: TicketFormFieldsProps) {
@@ -236,7 +240,7 @@ export function TicketFormFields({
         )}
       />
 
-      {/* Organization, Device, Assigned, Status — 4-column grid (2 on mobile) */}
+      {/* Organization, Device, Assigned, Status, Requester — 4-column grid (2 on mobile) */}
       <div className="grid grid-cols-2 gap-6 content-lg:grid-cols-4">
         <Controller
           name="organizationId"
@@ -277,23 +281,26 @@ export function TicketFormFields({
           name="deviceId"
           control={control}
           render={({ field, fieldState }) => (
-            <Autocomplete
-              label="Device"
-              labelVariant="large"
-              options={deviceOptionsList}
-              value={field.value ?? null}
-              onChange={val => {
-                setPickedDevice(deviceOptionsList.find(o => o.value === val) ?? null);
-                field.onChange(val);
-              }}
-              onInputChange={setDeviceSearch}
-              placeholder={selectedOrgId ? 'Select Device' : 'Select Customer first'}
-              loading={deviceOptions.isLoading}
-              disabled={isFaeForm || !selectedOrgId || lockOrgAndDevice}
-              disableClientFilter
-              error={fieldState.error?.message}
-              invalid={!!fieldState.error}
-            />
+            <div className="flex min-w-0 flex-col gap-[var(--spacing-system-xsf)]">
+              <Autocomplete
+                label="Device"
+                labelVariant="large"
+                options={deviceOptionsList}
+                value={field.value ?? null}
+                onChange={val => {
+                  setPickedDevice(deviceOptionsList.find(o => o.value === val) ?? null);
+                  field.onChange(val);
+                }}
+                onInputChange={setDeviceSearch}
+                placeholder={selectedOrgId ? 'Select Device' : 'Select Customer first'}
+                loading={deviceOptions.isLoading}
+                disabled={isFaeForm || !selectedOrgId || lockOrgAndDevice}
+                disableClientFilter
+                error={fieldState.error?.message}
+                invalid={!!fieldState.error}
+              />
+              {!isEditMode && <RequesterMismatch form={form} requester={requester} />}
+            </div>
           )}
         />
 
@@ -355,20 +362,28 @@ export function TicketFormFields({
             );
           }}
         />
-      </div>
 
-      {!isEditMode && (
-        <RequesterField
-          form={form}
-          organizationId={selectedOrgId ?? null}
-          requester={requester}
-          onCustomerPicked={customer => {
-            setPickedOrg({ value: customer.organizationId, label: customer.name });
-            setPickedDevice(null);
-          }}
-          onDevicePicked={setPickedDevice}
-        />
-      )}
+        {isEditMode ? (
+          <EditRequesterField
+            form={form}
+            organizationId={selectedOrgId ?? null}
+            requester={requester}
+            ticket={ticket}
+            ready={ticketLoaded}
+          />
+        ) : (
+          <RequesterField
+            form={form}
+            organizationId={selectedOrgId ?? null}
+            requester={requester}
+            onCustomerPicked={customer => {
+              setPickedOrg({ value: customer.organizationId, label: customer.name });
+              setPickedDevice(null);
+            }}
+            onDevicePicked={setPickedDevice}
+          />
+        )}
+      </div>
 
       {/* Tags */}
       <Controller

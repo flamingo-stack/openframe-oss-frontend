@@ -128,6 +128,7 @@ const IDENTITY_OPERATIONS = [
   'accessChangesTableQuery',
   'changeDeviceModalQuery',
   'devicePrimaryUserSectionQuery',
+  'editRequesterFieldQuery',
   'joinCandidatesTableQuery',
   'joinProfilesModalQuery',
   'linkAccountsViewQuery',

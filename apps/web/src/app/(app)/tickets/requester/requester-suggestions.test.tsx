@@ -1,7 +1,7 @@
 /**
  * New ticket's suggestions from the primary user of a device (17tkuw6e7w4; prototype tab 9): the picked person's devices
- * at the ticket's customer, the picked device's primary user, a warning when the two disagree, and nothing for a shared
- * device. Suggestions are buttons; nothing fills itself.
+ * at the ticket's customer, the picked device's primary user, a warning under Device when the two disagree, and nothing
+ * for a shared device. Suggestions are buttons; nothing fills itself.
  */
 
 import { act } from 'react';
@@ -19,11 +19,13 @@ vi.mock('react-relay', async importOriginal => {
       name: /(?:fragment|query|mutation)\s+(\w+)/.exec(strings.join(''))?.[1] ?? '',
     }),
     useLazyLoadQuery: (query: { name: string }) => answers.current[query.name],
+    // The fragment's fields are read off the person as the case states them.
+    readInlineData: (_fragment: unknown, person: unknown) => person,
   };
 });
 
 import type { PersonOption } from './requester-form';
-import { RequesterSuggestions, type SuggestionsProps } from './requester-suggestions';
+import { PrimaryUserMismatch, RequesterSuggestions, type SuggestionsProps } from './requester-suggestions';
 
 const priya: PersonOption = { value: 'p-priya', label: 'Priya Shah', customers: [] };
 const kai: PersonOption = { value: 'p-kai', label: 'Kai Novak', customers: [] };
@@ -48,8 +50,8 @@ const pickedDevice = (use: string, primaryUser: boolean) => ({
             person: {
               id: 'p-priya',
               displayName: 'Priya Shah',
-              jobTitle: 'Accountant',
-              email: null,
+              email: 'priya@northwind.test',
+              directoryAccounts: [{ id: 'a-1' }],
               customers: [{ organizationId: 'org-nw', name: 'Northwind Logistics' }],
             },
           }
@@ -122,20 +124,9 @@ describe('RequesterSuggestions', () => {
     expect(onPickPerson).toHaveBeenCalledWith({
       value: 'p-priya',
       label: 'Priya Shah',
-      description: 'Accountant',
+      description: 'priya@northwind.test',
       customers: [{ organizationId: 'org-nw', name: 'Northwind Logistics' }],
     });
-  });
-
-  it('warns, and only warns, when the requester is not the primary user', async () => {
-    answers.current = { ...priyasDevices(), ...pickedDevice('PRIMARY_USER', true) };
-    await render({ requester: kai, deviceId: 'm-1' });
-
-    const warning = container.querySelector('[role="status"]');
-    expect(warning?.textContent).toBe(
-      "NW-LT-0455's primary user is Priya Shah, not Kai Novak. You can still create the ticket.",
-    );
-    expect(container.querySelector('button')).toBeNull();
   });
 
   it('suggests nobody for a shared device', async () => {
@@ -145,10 +136,43 @@ describe('RequesterSuggestions', () => {
     expect(container.textContent).toBe('');
   });
 
+  it('suggests no person once a requester is picked', async () => {
+    answers.current = { ...priyasDevices(), ...pickedDevice('PRIMARY_USER', true) };
+    await render({ requester: kai, deviceId: 'm-1' });
+
+    expect(container.textContent).toBe('');
+  });
+
   it('is quiet once the primary user is the requester', async () => {
     answers.current = { ...priyasDevices(device('m-1', 'NW-LT-0455')), ...pickedDevice('PRIMARY_USER', true) };
     await render({ requester: priya, deviceId: 'm-1' });
 
+    expect(container.textContent).toBe('');
+  });
+});
+
+describe('PrimaryUserMismatch', () => {
+  async function renderMismatch(requester: PersonOption) {
+    await act(async () => root.render(<PrimaryUserMismatch deviceId="m-1" requester={requester} />));
+  }
+
+  it('warns, and only warns, when the requester is not the primary user', async () => {
+    answers.current = pickedDevice('PRIMARY_USER', true);
+    await renderMismatch(kai);
+
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(
+      'Priya Shah is the primary user of NW-LT-0455. You can still save.',
+    );
+    expect(container.querySelector('button')).toBeNull();
+  });
+
+  it('is quiet for the primary user and for a shared device', async () => {
+    answers.current = pickedDevice('PRIMARY_USER', true);
+    await renderMismatch(priya);
+    expect(container.textContent).toBe('');
+
+    answers.current = pickedDevice('SHARED', true);
+    await renderMismatch(kai);
     expect(container.textContent).toBe('');
   });
 });

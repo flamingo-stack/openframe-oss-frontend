@@ -1,7 +1,7 @@
 /**
  * A ticket's page for a role without Manage on Tickets (RBAC, CU-17tkuw6b73x): the page stays readable, and each change
  * on it is drawn disabled with the reason: Edit, Archive and Unarchive in the header, the status, the assignee picker,
- * the notes, the composer, the requester, attachments and tags, the direct-chat offer, and the client chat's ask and
+ * the notes, the composer, attachments and tags, the direct-chat offer, and the client chat's ask and
  * suggestion cards. Track Time needs Manage on Time entries instead. Over the real page view, with the reads mocked.
  */
 
@@ -29,7 +29,6 @@ const seen = vi.hoisted(() => ({
   composer: undefined as Requirement | undefined,
   attachments: undefined as Requirement | undefined,
   tags: undefined as Requirement | undefined,
-  requester: undefined as Requirement | undefined,
   chatReadOnly: undefined as boolean | undefined,
   // Whether each read of the assistant's settings was let out.
   assistantReads: [] as boolean[],
@@ -113,10 +112,7 @@ vi.mock('../hooks/use-ticket-client-chat', () => ({
   },
 }));
 vi.mock('../requester/ticket-requester-section', () => ({
-  TicketRequesterSection: ({ requires }: { requires?: Requirement }) => {
-    seen.requester = requires;
-    return null;
-  },
+  TicketRequesterSection: () => null,
 }));
 vi.mock('./ticket-composer', () => ({
   TicketComposer: ({ requires }: { requires?: Requirement }) => {
@@ -183,7 +179,7 @@ beforeEach(() => {
     },
   );
   access.missing = new Set();
-  Object.assign(seen, { composer: undefined, attachments: undefined, tags: undefined, requester: undefined });
+  Object.assign(seen, { composer: undefined, attachments: undefined, tags: undefined });
   seen.chatReadOnly = undefined;
   seen.assistantReads = [];
   record.current = { ...record.current, ticket: TICKET, isLoading: false };
@@ -278,7 +274,6 @@ describe('a ticket for a role without Manage on Tickets (RBAC)', () => {
     expect(seen.composer).toEqual(unmet);
     expect(seen.attachments).toEqual(unmet);
     expect(seen.tags).toEqual(unmet);
-    expect(seen.requester).toEqual(unmet);
     expect(seen.chatReadOnly).toBe(true);
     expect(container.querySelector('fieldset[disabled]')).not.toBeNull();
     expect(directChatButtons().length).toBeGreaterThan(0);
@@ -291,7 +286,6 @@ describe('a ticket for a role without Manage on Tickets (RBAC)', () => {
     expect(seen.composer?.met).toBe(true);
     expect(seen.attachments?.met).toBe(true);
     expect(seen.tags?.met).toBe(true);
-    expect(seen.requester?.met).toBe(true);
     expect(seen.chatReadOnly).toBe(false);
     expect(container.querySelector('fieldset[disabled]')).toBeNull();
     expect(directChatButtons().length).toBeGreaterThan(0);

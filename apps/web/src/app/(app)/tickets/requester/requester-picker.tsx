@@ -7,6 +7,7 @@ import { useDeferredValue, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { requesterPickerQuery as RequesterPickerQueryType } from '@/__generated__/requesterPickerQuery.graphql';
 import { ContentErrorBoundary, SectionLoadError, noop, useRetryKey } from '@/app/components/shared';
+import { toPersonOption } from './person-option';
 import type { PersonOption } from './requester-form';
 
 /** How many people one search offers; a longer list is narrowed by typing. */
@@ -26,29 +27,30 @@ const requesterPickerQuery = graphql`
       edges {
         node {
           id
-          displayName
-          jobTitle
-          email
-          customers {
-            organizationId
-            name
-          }
+          ...personOption_person
         }
       }
     }
   }
 `;
 
-const LABEL = 'Requester';
+const LABEL = 'Requester (optional)';
 
-interface RequesterPickerProps {
+/** The list's way back to no requester (Figma 8.6): the first option while nothing is typed. */
+const NO_REQUESTER: PersonOption = {
+  value: 'no-requester',
+  label: 'No requester',
+  description: 'The ticket stays without a requester.',
+  customers: [],
+};
+
+export interface RequesterPickerProps {
   /** The ticket's customer: the picker searches its people. Null searches everyone (a ticket with no customer, A7). */
   organizationId: string | null;
   /** The person picked, with the label it was picked by: kept when a search moves it off the list. */
   value: PersonOption | null;
   onChange: (person: PersonOption | null) => void;
   error?: string;
-  disabled?: boolean;
 }
 
 function placeholderOf(organizationId: string | null): string {
@@ -72,7 +74,7 @@ function PickedOnly({ organizationId, value, error }: RequesterPickerProps) {
   );
 }
 
-function PersonOptions({ organizationId, value, onChange, error, disabled }: RequesterPickerProps) {
+function PersonOptions({ organizationId, value, onChange, error }: RequesterPickerProps) {
   const retryKey = useRetryKey();
   const [input, setInput] = useState('');
   const debounced = useDebounce(input.trim(), 300);
@@ -83,30 +85,46 @@ function PersonOptions({ organizationId, value, onChange, error, disabled }: Req
     { organizationId, search: search || null, first: PERSON_OPTIONS_LIMIT },
     { fetchPolicy: 'store-or-network', fetchKey: retryKey },
   );
-  const options: PersonOption[] = profiles.edges.map(({ node }) => ({
-    value: node.id,
-    label: node.displayName,
-    description: [node.jobTitle, node.email].filter(Boolean).join(' · ') || undefined,
-    customers: node.customers.map(customer => ({ organizationId: customer.organizationId, name: customer.name })),
-  }));
+  const people = profiles.edges.map(({ node }) => toPersonOption(node));
+  const choose = (next: string | null) => {
+    if (!next || next === NO_REQUESTER.value) {
+      onChange(null);
+      return;
+    }
+    const person = people.find(({ value: id }) => id === next);
+    if (person) onChange(person);
+  };
 
   return (
     <Autocomplete
       label={LABEL}
       labelVariant="large"
-      options={options}
+      options={input.trim() ? people : [NO_REQUESTER, ...people]}
       selectedOptions={value ? [value] : undefined}
       value={value?.value ?? null}
-      onChange={next => onChange(options.find(option => option.value === next) ?? (next ? value : null))}
+      onChange={choose}
       onSearchChange={setInput}
       loading={input.trim() !== search}
       placeholder={placeholderOf(organizationId)}
       noOptionsText={organizationId ? 'Nobody at this customer matches.' : 'Nobody matches.'}
-      disabled={disabled}
-      showClearAll
+      showClearAll={false}
       error={error}
       invalid={!!error}
     />
+  );
+}
+
+/** The field when a read it needs failed: the person known so far, locked, with what failed and Retry under it. */
+export function RequesterPickerFailed({
+  message,
+  onRetry,
+  ...picker
+}: RequesterPickerProps & { message: string; onRetry?: () => void }) {
+  return (
+    <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
+      <PickedOnly {...picker} />
+      <SectionLoadError message={message} onRetry={onRetry} />
+    </div>
   );
 }
 
@@ -125,17 +143,14 @@ function PickerList(props: RequesterPickerProps) {
 }
 
 /**
- * One of the people of the ticket's customer, searched by name, address or alias (prototype tab 9, Requester). The list
- * is read under its own boundary, so a failed read costs this field, not the form.
+ * One of the people of the ticket's customer, searched by name, address or alias, or "No requester" (Figma 8.6). The
+ * list is read under its own boundary, so a failed read costs this field, not the form.
  */
 export function RequesterPicker(props: RequesterPickerProps) {
   return (
     <ContentErrorBoundary
       fallback={retry => (
-        <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
-          <PickedOnly {...props} />
-          <SectionLoadError message="Couldn't read the people of this customer." onRetry={retry} />
-        </div>
+        <RequesterPickerFailed {...props} message="Couldn't read the people of this customer." onRetry={retry} />
       )}
     >
       <PickerList {...props} />

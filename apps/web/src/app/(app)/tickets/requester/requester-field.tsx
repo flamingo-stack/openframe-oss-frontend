@@ -14,32 +14,42 @@ import {
   requesterOfPrefill,
 } from './requester-form';
 import { RequesterPicker } from './requester-picker';
-import { RequesterSuggestions } from './requester-suggestions';
+import { PrimaryUserMismatch, RequesterSuggestions } from './requester-suggestions';
 
-type TicketForm = UseFormReturn<CreateTicketFormData>;
+export type TicketForm = UseFormReturn<CreateTicketFormData>;
 
-/** The person picked on New ticket, with the label they were picked by (17tkuw6e7w3). */
+/** What was chosen in the form's Requester field (17tkuw6e7w3, 17tkuw6hrej). */
 export interface RequesterPick {
-  picked: PersonOption | null;
+  /**
+   * A person, null for "No requester", undefined while nothing was chosen: a new ticket then has none, an edited one
+   * keeps the requester it has.
+   */
+  choice: PersonOption | null | undefined;
   pick: (person: PersonOption | null) => void;
-  /** The customer changed: the requester stays only while they are at the new customer (A8). */
+  /** The customer changed: the person chosen here stays only while they are at the new customer (A8). */
   afterCustomerChange: (organizationId: string | null) => void;
 }
 
-/** The requester the form holds, seeded by a prefill (New Ticket for this person). */
+/**
+ * The requester the form holds, seeded by a prefill (New Ticket for this person). The form's value alone says what was
+ * chosen, so a form reset takes the choice back on screen too; the state here only remembers the person behind the id.
+ */
 export function useRequesterPick(form: TicketForm, prefill: TicketPrefill | undefined): RequesterPick {
-  const [picked, setPicked] = useState<PersonOption | null>(() => requesterOfPrefill(prefill));
-  const pick = (person: PersonOption | null) => {
-    setPicked(person);
-    form.setValue('requesterId', person?.value ?? null);
-    form.clearErrors('requesterId');
-  };
+  const [person, setPerson] = useState<PersonOption | null>(() => requesterOfPrefill(prefill));
+  const requesterId = useWatch({ control: form.control, name: 'requesterId' });
+  const none = requesterId === undefined ? undefined : null;
+  const choice = requesterId ? person : none;
   return {
-    picked,
-    pick,
+    choice,
+    pick: next => {
+      setPerson(next);
+      form.setValue('requesterId', next?.value ?? null);
+      form.clearErrors('requesterId');
+    },
     afterCustomerChange: organizationId => {
-      const kept = requesterAfterCustomerChange(picked, organizationId);
-      if (kept !== picked) pick(kept);
+      if (!choice || requesterAfterCustomerChange(choice, organizationId)) return;
+      form.setValue('requesterId', undefined);
+      form.clearErrors('requesterId');
     },
   };
 }
@@ -55,12 +65,11 @@ interface RequesterFieldProps {
 }
 
 /**
- * New ticket's Requester (17tkuw6e7w3, prototype tab 9): anyone in the Users list of the ticket's customer. Drawn while
- * the client identity gate is on. The flag differs between environments, so an unanswered gate draws nothing (a field
- * that may then go would move the form), except for a person the page was opened for: their link came from a screen the
- * gate had shown, and the field keeps its place in its loading form. Editing changes the requester on the ticket page
- * instead. Under it, the suggestions from the primary user of a device (17tkuw6e7w4): the person's devices, the
- * device's primary user, or a mismatch warning.
+ * New ticket's Requester (17tkuw6e7w3, Figma 8.1): anyone in the Users list of the ticket's customer, a cell of the
+ * form's field grid. Drawn while the client identity gate is on. The flag differs between environments, so an
+ * unanswered gate draws nothing (a field that may then go would move the form), except for a person the page was opened
+ * for: their link came from a screen the gate had shown, and the field keeps its place in its loading form. Under it, a
+ * full row of the grid: the suggestions from the primary user of a device (17tkuw6e7w4).
  */
 export function RequesterField({
   form,
@@ -71,8 +80,9 @@ export function RequesterField({
 }: RequesterFieldProps) {
   const gate = useClientIdentityGate();
   const deviceId = useWatch({ control: form.control, name: 'deviceId' });
+  const picked = requester.choice ?? null;
   // loading-standard-ok(NOTHING_WHILE_LOADING): optional by a flag that differs between environments, no place to keep
-  if (gate === 'off' || (gate === 'loading' && !requester.picked)) return null;
+  if (gate === 'off' || (gate === 'loading' && !picked)) return null;
   // `keepDevice`: the person came from the picked device (its primary user), so the device stays even when the person
   // brings the ticket its customer (a prefill with a device and no customer).
   const choosePerson = (person: PersonOption | null, { keepDevice = false } = {}) => {
@@ -84,41 +94,41 @@ export function RequesterField({
     onCustomerPicked(customer);
   };
   return (
-    <LoadingWhen
-      loading={gate === 'loading'}
-      label="Loading the requester"
-      className="grid grid-cols-1 gap-[var(--spacing-system-lf)] content-lg:grid-cols-2"
-    >
-      <Controller
-        name="requesterId"
-        control={form.control}
-        render={({ fieldState }) => (
-          <div className="flex flex-col gap-[var(--spacing-system-xsf)]">
+    <>
+      <LoadingWhen loading={gate === 'loading'} label="Loading the requester" className="min-w-0">
+        <Controller
+          name="requesterId"
+          control={form.control}
+          render={({ fieldState }) => (
             <RequesterPicker
               organizationId={organizationId}
-              value={requester.picked}
+              value={picked}
               onChange={person => choosePerson(person)}
               error={fieldState.error?.message}
             />
-            {/* The picker draws its error in the hint's place: both at once overlap (seen live, 18 Dec). */}
-            {!fieldState.error && (
-              <p className="text-ods-text-secondary text-h6">Anyone in the Users list of the ticket&apos;s customer.</p>
-            )}
-            {gate === 'on' && (
-              <RequesterSuggestions
-                requester={requester.picked}
-                organizationId={organizationId}
-                deviceId={deviceId ?? null}
-                onPickDevice={device => {
-                  form.setValue('deviceId', device.value);
-                  onDevicePicked(device);
-                }}
-                onPickPerson={person => choosePerson(person, { keepDevice: true })}
-              />
-            )}
-          </div>
-        )}
-      />
-    </LoadingWhen>
+          )}
+        />
+      </LoadingWhen>
+      {gate === 'on' && (
+        <RequesterSuggestions
+          requester={picked}
+          organizationId={organizationId}
+          deviceId={deviceId ?? null}
+          onPickDevice={device => {
+            form.setValue('deviceId', device.value);
+            onDevicePicked(device);
+          }}
+          onPickPerson={person => choosePerson(person, { keepDevice: true })}
+        />
+      )}
+    </>
   );
+}
+
+/** New ticket, under Device (Figma 8.2): the picked requester is not the picked device's primary user. */
+export function RequesterMismatch({ form, requester }: Pick<RequesterFieldProps, 'form' | 'requester'>) {
+  const gate = useClientIdentityGate();
+  const deviceId = useWatch({ control: form.control, name: 'deviceId' });
+  if (gate !== 'on' || !deviceId || !requester.choice) return null;
+  return <PrimaryUserMismatch deviceId={deviceId} requester={requester.choice} />;
 }

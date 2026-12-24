@@ -113,22 +113,6 @@ export interface RequesterUserError {
   message: string;
 }
 
-/** Sets or changes the requester (A5): the person goes in with `TECHNICIAN_PICK`. */
-export const SET_TICKET_REQUESTER_MUTATION = `
-  mutation SetTicketRequester($input: UpdateTicketInput!) {
-    updateTicket(input: $input) {
-      ticket {
-        id
-      }
-      userErrors {
-        code
-        field
-        message
-      }
-    }
-  }
-`;
-
 /** Clears the requester (A11); nothing happens on a ticket with none. */
 export const UNLINK_TICKET_REQUESTER_MUTATION = `
   mutation UnlinkTicketRequester($input: TicketIdInput!) {

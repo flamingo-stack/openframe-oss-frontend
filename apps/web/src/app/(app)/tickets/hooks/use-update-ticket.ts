@@ -11,6 +11,8 @@ import {
   UNLINK_ORGANIZATION_FROM_TICKET_MUTATION,
   UPDATE_TICKET_MUTATION,
 } from '../queries/ticket-queries';
+import { UNLINK_TICKET_REQUESTER_MUTATION } from '../requester/ticket-requester-query';
+import { ticketWriteError } from '../requester/use-ticket-requester';
 import type { Ticket, TicketPayload, UpdateTicketInput } from '../types/ticket.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
@@ -30,14 +32,19 @@ async function runTicketMutation<K extends string>(
   const payload = data[key];
 
   if (payload.userErrors?.length) {
-    throw new Error(payload.userErrors[0].message);
+    throw ticketWriteError(payload.userErrors[0]);
   }
 
   return payload.ticket;
 }
 
+/**
+ * One Save of the edit form, several writes in a row: a later one that is refused leaves the earlier ones saved. A new
+ * requester goes in the same write as a new customer (the backend moves the ticket first, then checks the person is
+ * there); a cleared one goes last, so a refused update does not cost the ticket its requester.
+ */
 async function updateTicketApi(input: UpdateTicketInput): Promise<Ticket | null> {
-  const { id, deviceId, organizationId, assigneeId, ...rest } = input;
+  const { id, deviceId, organizationId, assigneeId, requesterId, ...rest } = input;
   let latest: Ticket | null = null;
 
   if (organizationId === null) {
@@ -61,6 +68,7 @@ async function updateTicketApi(input: UpdateTicketInput): Promise<Ticket | null>
   const updateInput: UpdateTicketInput = { id, ...rest };
   if (typeof deviceId === 'string') updateInput.deviceId = deviceId;
   if (typeof organizationId === 'string') updateInput.organizationId = organizationId;
+  if (typeof requesterId === 'string') updateInput.requesterId = requesterId;
 
   const hasFieldsToUpdate = Object.keys(updateInput).some(
     k => k !== 'id' && updateInput[k as keyof UpdateTicketInput] !== undefined,
@@ -68,6 +76,10 @@ async function updateTicketApi(input: UpdateTicketInput): Promise<Ticket | null>
 
   if (hasFieldsToUpdate) {
     latest = await runTicketMutation(UPDATE_TICKET_MUTATION, { input: updateInput }, 'updateTicket');
+  }
+
+  if (requesterId === null) {
+    await runTicketMutation(UNLINK_TICKET_REQUESTER_MUTATION, { input: { id } }, 'unlinkRequesterFromTicket');
   }
 
   return latest;
@@ -83,9 +95,12 @@ export function useUpdateTicket() {
 
   return useMutation({
     mutationFn: updateTicketApi,
-    onSuccess: () => {
+    // After a refusal too: the writes before the refused one are saved.
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ticketsQueryKeys.all });
       queryClient.invalidateQueries({ queryKey: dialogsQueryKeys.all });
+    },
+    onSuccess: () => {
       toast({ title: 'Success', description: 'Ticket updated successfully', variant: 'success' });
     },
     onError: err => {

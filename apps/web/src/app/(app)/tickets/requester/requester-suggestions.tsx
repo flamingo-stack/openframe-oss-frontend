@@ -11,6 +11,7 @@ import { machineName } from '@/app/(app)/users/utils/primary-user-presentation';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { MachineUse } from '@/generated/schema-enums';
 import { knownValue } from '@/lib/exhaustive-map';
+import { toPersonOption } from './person-option';
 import {
   devicesSuggestionLine,
   devicesToSuggest,
@@ -53,13 +54,7 @@ const requesterSuggestionsDeviceQuery = graphql`
       primaryUser {
         person {
           id
-          displayName
-          jobTitle
-          email
-          customers {
-            organizationId
-            name
-          }
+          ...personOption_person
         }
       }
     }
@@ -75,7 +70,8 @@ function Hint({ children, tone = 'secondary' }: { children: ReactNode; tone?: 's
       role={tone === 'warning' ? 'status' : undefined}
       className={cn(
         'flex flex-wrap items-center gap-[var(--spacing-system-xs)] text-h6',
-        tone === 'warning' ? 'text-ods-warning' : 'text-ods-text-secondary',
+        // A suggestion takes a full row of the form's field grid; the warning stands in its field's own cell.
+        tone === 'warning' ? 'text-ods-warning' : 'col-span-full text-ods-text-secondary',
       )}
     >
       {children}
@@ -131,30 +127,28 @@ function PersonDevicesQuery({
   );
 }
 
-function DevicePrimaryUserQuery({ requester, deviceId, onPickPerson }: SuggestionsProps & { deviceId: string }) {
+function usePickedDeviceUse(deviceId: string): PickedDeviceUse | null {
   const { device } = useLazyLoadQuery<DeviceQueryType>(
     requesterSuggestionsDeviceQuery,
     { machineId: deviceId },
     { fetchPolicy: 'store-or-network' },
   );
-  const person = device?.primaryUser?.person;
-  const picked: PickedDeviceUse | null = device
-    ? {
-        name: machineName(device),
-        use: knownValue(MachineUse, device.use),
-        primaryUser: person
-          ? {
-              value: person.id,
-              label: person.displayName,
-              description: [person.jobTitle, person.email].filter(Boolean).join(' · ') || undefined,
-              customers: person.customers.map(({ organizationId, name }) => ({ organizationId, name })),
-            }
-          : null,
-      }
-    : null;
-  const suggestion = personToSuggest(picked, requester?.value);
-  const warning = mismatchWarning(picked, requester);
-  if (warning) return <Hint tone="warning">{warning}</Hint>;
+  if (!device) return null;
+  return {
+    name: machineName(device),
+    use: knownValue(MachineUse, device.use),
+    primaryUser: device.primaryUser ? toPersonOption(device.primaryUser.person) : null,
+  };
+}
+
+interface PrimaryUserSuggestionProps {
+  deviceId: string;
+  onPickPerson: (person: PersonOption) => void;
+}
+
+function PrimaryUserSuggestionQuery({ deviceId, onPickPerson }: PrimaryUserSuggestionProps) {
+  const picked = usePickedDeviceUse(deviceId);
+  const suggestion = personToSuggest(picked);
   if (!suggestion || !picked) return null;
   return (
     <Hint>
@@ -186,29 +180,61 @@ function PersonDevices(props: SuggestionsProps & { requester: PersonOption }) {
   );
 }
 
-function DevicePrimaryUserReader(props: SuggestionsProps & { deviceId: string }) {
+function PrimaryUserSuggestionReader(props: PrimaryUserSuggestionProps) {
   if (useLoadingScope()) return null;
-  return <DevicePrimaryUserQuery {...props} />;
+  return <PrimaryUserSuggestionQuery {...props} />;
 }
 
-function DevicePrimaryUser(props: SuggestionsProps & { deviceId: string }) {
+function PrimaryUserSuggestion(props: PrimaryUserSuggestionProps) {
   return (
     <LoadingSuspense label="Loading the suggested requester">
-      <DevicePrimaryUserReader {...props} />
+      <PrimaryUserSuggestionReader {...props} />
     </LoadingSuspense>
   );
 }
 
+interface PrimaryUserMismatchProps {
+  deviceId: string;
+  requester: PersonOption;
+}
+
+function PrimaryUserMismatchQuery({ deviceId, requester }: PrimaryUserMismatchProps) {
+  const warning = mismatchWarning(usePickedDeviceUse(deviceId), requester);
+  return warning ? <Hint tone="warning">{warning}</Hint> : null;
+}
+
+function PrimaryUserMismatchReader(props: PrimaryUserMismatchProps) {
+  if (useLoadingScope()) return null;
+  return <PrimaryUserMismatchQuery {...props} />;
+}
+
+function PrimaryUserMismatchRead(props: PrimaryUserMismatchProps) {
+  return (
+    <LoadingSuspense label="Loading the device's primary user">
+      <PrimaryUserMismatchReader {...props} />
+    </LoadingSuspense>
+  );
+}
+
+/** Under Device (Figma 8.2): its primary user is someone else than the requester. Only a warning, Save works. */
+export function PrimaryUserMismatch(props: PrimaryUserMismatchProps) {
+  return (
+    <ContentErrorBoundary fallback={() => null}>
+      <PrimaryUserMismatchRead {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
 /**
- * Under the Requester field (prototype tab 9): the picked person's devices to use as the ticket's device, the picked
- * device's primary user to use as the requester, or a warning when the two disagree. Never blocks: the form sends
- * whatever is picked. Suggestions are buttons, not a silent fill, so nothing the technician picked changes by itself.
+ * Under the Requester field (prototype tab 9): the picked person's devices to use as the ticket's device, or, while no
+ * requester is picked, the picked device's primary user to use as one. Never blocks: the form sends whatever is picked.
+ * Suggestions are buttons, not a silent fill, so nothing the technician picked changes by itself.
  *
- * TODO(FE question #6 and design): the prototype fills the Device field itself ("Suggested because NW-LT-0455 is
- * Priya's only device."); this offers it as a button until design says which.
+ * TODO(17tkuw6hrej, design): Figma 8.1 fills the other field itself, with a line under Device ("Suggested: Priya Raman
+ * is its primary user."); this offers it as a button until design says which.
  */
 export function RequesterSuggestions(props: SuggestionsProps) {
-  const { requester, deviceId } = props;
+  const { requester, deviceId, onPickPerson } = props;
   // Each hint fails on its own, and quietly: a failed read only leaves its hint out.
   return (
     <>
@@ -217,9 +243,9 @@ export function RequesterSuggestions(props: SuggestionsProps) {
           <PersonDevices {...props} requester={requester} />
         </ContentErrorBoundary>
       )}
-      {deviceId && (
+      {deviceId && !requester && (
         <ContentErrorBoundary fallback={() => null}>
-          <DevicePrimaryUser {...props} deviceId={deviceId} />
+          <PrimaryUserSuggestion deviceId={deviceId} onPickPerson={onPickPerson} />
         </ContentErrorBoundary>
       )}
     </>
