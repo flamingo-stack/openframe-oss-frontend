@@ -43,7 +43,7 @@ beforeEach(() => {
   root = createRoot(container);
   seen.mockReset();
   viewport.mdUp = true;
-  useManhattanCentreStore.setState({ chatView: 'hidden', whatToAskInColumn: true, compact: false });
+  useManhattanCentreStore.setState({ chatView: 'hidden', compact: false });
 });
 
 afterEach(() => {
@@ -52,19 +52,17 @@ afterEach(() => {
 });
 
 describe('useShowColumnForNewChat', () => {
-  it('with two columns, puts the chat column beside the page and lets "What to ask Mingo?" go', () => {
+  it('with two columns, puts the chat column beside the page', () => {
     const showColumn = render(true);
     expect(showColumn).toBeTypeOf('function');
 
     act(() => showColumn?.());
     expect(useManhattanCentreStore.getState().chatView).toBe('split');
-    expect(useManhattanCentreStore.getState().whatToAskInColumn).toBe(false);
   });
 
   it('changes nothing until it is called', () => {
     render(true);
     expect(useManhattanCentreStore.getState().chatView).toBe('hidden');
-    expect(useManhattanCentreStore.getState().whatToAskInColumn).toBe(true);
   });
 
   it('is undefined in the Mingo-first shell: no column, the new chat goes home', () => {
