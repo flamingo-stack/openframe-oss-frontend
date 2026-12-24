@@ -46,6 +46,8 @@ let server: JoinServer;
 let hints: FakeCandidate[];
 let found: FakeCandidate[];
 let hintsFail: boolean;
+/** False: the person's read never answers. */
+let answerPerson: boolean;
 let requests: { name: string; variables: Record<string, unknown> }[];
 let container: HTMLDivElement;
 let root: Root;
@@ -86,6 +88,7 @@ async function open(id = DANA.id) {
   const environment = new Environment({
     network: Network.create(async (request, variables) => {
       requests.push({ name: request.name, variables });
+      if (request.name === 'linkAccountsViewQuery' && !answerPerson) return new Promise<never>(() => undefined);
       return answer(request.name, variables) as never;
     }),
     store: new Store(new RecordSource()),
@@ -139,6 +142,7 @@ beforeEach(() => {
   hints = [{ person: SECOND, likelihood: 'LIKELY', reasons: ['PHONE', 'SURNAME'] }];
   found = [];
   hintsFail = false;
+  answerPerson = true;
   requests = [];
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -166,6 +170,18 @@ describe('the suggested profiles (4.1)', () => {
     expect(text()).toContain('Likely');
     expect(text()).toContain('Same phone, same surname');
     expect(sent('joinCandidatesTableQuery')).toEqual([{ personId: DANA.id, search: null }]);
+  });
+
+  // The list takes most of the page: left out of the loading form, it would push the page down when the person lands.
+  it('draws the whole page while the person is read, and asks for the person alone', async () => {
+    answerPerson = false;
+    await open();
+
+    expect(text()).toContain('This Profile');
+    expect(text()).toContain('Found profiles');
+    expect(container.querySelector('[data-grid-root]')).toBeTruthy();
+    expect(container.querySelector<HTMLInputElement>('input[placeholder="Name or email"]')?.disabled).toBe(true);
+    expect(requests.map(({ name }) => name)).toEqual(['linkAccountsViewQuery']);
   });
 
   it('offers the same in the card rows', async () => {

@@ -3,7 +3,12 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { InfoCircleIcon, Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
-import { PageLayout, SearchInput, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  LOADING_NOOP,
+  PageLayout,
+  SearchInput,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useDeferredValue, useState } from 'react';
@@ -74,9 +79,7 @@ function PersonReader({ id }: { id: string }) {
   if (useLoadingScope()) {
     return (
       <PageLayout title={LINK_ACCOUNTS_TITLE} backButton={{ label: 'Back', onClick: handleBack }} loading>
-        <div className={PAGE_CLASSES}>
-          <ThisProfile person={null} />
-        </div>
+        <LinkAccountsBody id={id} person={null} onJoin={LOADING_NOOP} />
       </PageLayout>
     );
   }
@@ -157,6 +160,38 @@ function NoSuggestions() {
   );
 }
 
+/** The page under its title. While the person is read the lists draw their loading rows, so nothing moves after. */
+function LinkAccountsBody({
+  id,
+  person,
+  onJoin,
+}: {
+  id: string;
+  /** Null while it is read. */
+  person: Person | null;
+  onJoin: (profileId: string) => void;
+}) {
+  const customer = customersText(person?.customers ?? []);
+  return (
+    <div className={PAGE_CLASSES}>
+      <ThisProfile person={person} />
+      <section className={SECTION_CLASSES}>
+        <h2 className="break-words text-ods-text-primary text-h2">
+          {customer ? `Found at ${customer}` : 'Found profiles'}
+        </h2>
+        <JoinCandidates
+          personId={id}
+          search={null}
+          empty={<NoSuggestions />}
+          errorMessage="Couldn't read who else may be this person."
+          onJoin={onJoin}
+        />
+      </section>
+      <CandidateSearch personId={id} customer={customer} disabled={!person} onJoin={onJoin} />
+    </div>
+  );
+}
+
 function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
   const router = useRouter();
   const [joiningId, setJoiningId] = useState<string | null>(null);
@@ -174,22 +209,7 @@ function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
       subtitle={`${name} may have a second profile${at}. Pick it, and the two become one user.`}
       backButton={{ label: 'Back', onClick: handleBack }}
     >
-      <div className={PAGE_CLASSES}>
-        <ThisProfile person={person} />
-        <section className={SECTION_CLASSES}>
-          <h2 className="break-words text-ods-text-primary text-h2">
-            {customer ? `Found at ${customer}` : 'Found profiles'}
-          </h2>
-          <JoinCandidates
-            personId={personId}
-            search={null}
-            empty={<NoSuggestions />}
-            errorMessage="Couldn't read who else may be this person."
-            onJoin={setJoiningId}
-          />
-        </section>
-        <CandidateSearch personId={personId} customer={customer} onJoin={setJoiningId} />
-      </div>
+      <LinkAccountsBody id={personId} person={person} onJoin={setJoiningId} />
       {joiningId && (
         <JoinProfilesModal
           firstId={personId}
@@ -207,10 +227,13 @@ function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
 function CandidateSearch({
   personId,
   customer,
+  disabled,
   onJoin,
 }: {
   personId: string;
   customer: string | null;
+  /** The person is still read: what is typed now would be lost. */
+  disabled: boolean;
   onJoin: (profileId: string) => void;
 }) {
   const [input, setInput] = useState('');
@@ -226,7 +249,13 @@ function CandidateSearch({
         </h2>
         {/* The field is named by its placeholder: SearchInput forwards no aria-label. No phone in it, though the frame
             has one: `joinCandidates` does not search by phone yet. */}
-        <SearchInput value={input} onChange={setInput} placeholder="Name or email" showDropdown={false} />
+        <SearchInput
+          value={input}
+          onChange={setInput}
+          placeholder="Name or email"
+          showDropdown={false}
+          disabled={disabled}
+        />
       </div>
       {tooShort && <p className="text-ods-text-secondary text-h6">Type two characters or more.</p>}
       {search && (
