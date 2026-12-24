@@ -11,6 +11,7 @@ import {
 import type { UseCursorPagerReturn } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { HeldEmailsNotice } from '@/app/(app)/settings/email-to-ticket/components/held/held-emails-notice';
+import { FilterButton } from '@/app/components/shared/filter-button';
 import { scrollListToTop } from '@/app/components/shared/scroll-list-to-top';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { ASSIGNEE_FILTER_PAGE_SIZE, useAssigneeOptions } from '../hooks/use-assignee-options';
@@ -19,13 +20,13 @@ import { TICKETS_PAGE_SIZE, useTicketsQuery } from '../hooks/use-tickets-query';
 import type { TicketListSort } from '../services/ticket-service.types';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
 import type { Dialog } from '../types/dialog.types';
+import { countModalFilters } from '../utils/count-modal-filters';
 import { toggleTicketListSort } from '../utils/ticket-list-sort';
 import type { StatusOption } from './status-autocomplete';
 import { type StatusFilterOption, TicketTableBody } from './ticket-table-columns';
 import { NO_TICKETS_MATCH, TICKET_COLUMNS } from './ticket-table-layout';
 import { TicketTagFilter } from './ticket-tag-filter';
 import { TicketsEmptyState } from './tickets-empty-state';
-import { countModalFilters, TicketsFilterButton } from './tickets-filter-button';
 import { TicketsFilterModal } from './tickets-filter-modal';
 
 // Per-row unread count comes from the ticket entity itself (`Ticket.unreadMessageCount`): the
@@ -278,7 +279,7 @@ export function TicketsTable({
                       // Shown on every breakpoint, unlike the board's: the column
                       // headers carry status/assignee on md+ but have no room for the
                       // "New Messages Only" checkbox, so the modal is its desktop surface too.
-                      <TicketsFilterButton
+                      <FilterButton
                         activeCount={countModalFilters({
                           organizationIds,
                           assigneeIds,

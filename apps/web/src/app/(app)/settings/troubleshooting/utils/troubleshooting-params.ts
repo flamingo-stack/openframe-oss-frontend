@@ -1,3 +1,5 @@
+import type { AutocompleteOption } from '@flamingo-stack/openframe-frontend-core/components/ui';
+
 /** `deviceLogs` reads at most this many devices, and this many customers, in one query. */
 export const TROUBLESHOOTING_PICK_LIMIT = 50;
 
@@ -10,6 +12,19 @@ export const TROUBLESHOOTING_PICK_LIMIT = 50;
 export function pickedIdsFromParams(values: readonly string[]): string[] | undefined {
   const ids = [...new Set(values.map(value => value.trim()).filter(value => value !== ''))];
   return ids.length > 0 ? ids.slice(0, TROUBLESHOOTING_PICK_LIMIT) : undefined;
+}
+
+/**
+ * Picked ids as options, for their chips and for a picker whose list has not shown them. `pending` stands in for a name
+ * still being read; an id with no such record keeps the id, so it can be recognised and taken out.
+ */
+export function pickedOptions(
+  ids: readonly string[],
+  named: readonly AutocompleteOption[],
+  pending: string | null,
+): AutocompleteOption[] {
+  const byId = new Map(named.map(option => [option.value, option]));
+  return ids.map(id => byId.get(id) ?? { value: id, label: pending ?? id });
 }
 
 /** The picker param whose id the API did not find in this tenant. */
