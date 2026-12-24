@@ -1,10 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import {
   pickedIdsFromParams,
+  pickedOptions,
   picksWithoutUnknown,
   TROUBLESHOOTING_PICK_LIMIT,
   unknownPickFromErrors,
 } from './troubleshooting-params';
+
+describe('pickedOptions', () => {
+  const named = [{ value: 'm-1', label: "Ann's laptop" }];
+
+  it('names the ids that were read, in the order picked', () => {
+    expect(pickedOptions(['m-2', 'm-1'], named, 'Device').map(({ label }) => label)).toEqual([
+      'Device',
+      "Ann's laptop",
+    ]);
+  });
+
+  it('keeps the id of a record that does not exist', () => {
+    expect(pickedOptions(['m-gone'], named, null)).toEqual([{ value: 'm-gone', label: 'm-gone' }]);
+  });
+});
 
 describe('pickedIdsFromParams', () => {
   it('reads nothing picked as the whole tenant, never as an empty list', () => {

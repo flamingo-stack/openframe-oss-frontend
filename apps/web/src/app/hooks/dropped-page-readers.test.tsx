@@ -681,6 +681,7 @@ describe("a device's logs", () => {
           filter={FILTERS[level]}
           deviceHostname="DESKTOP-1"
           isPending={false}
+          levelFilter={{ levels: FILTERS[level].levels, onChange: levels => pick(levels.at(-1) as Level) }}
           refreshMs={null}
           hasFilters
           onResetFilters={noop}
@@ -766,6 +767,33 @@ describe("a device's logs", () => {
     expect(messages(harness.state.errors)).toEqual([]);
     expect(drawn()).toContain('a line of ERROR');
     expect(readsOf('ERROR')).toHaveLength(before + 1);
+  });
+
+  it('keep the Level filter in place, and the focus on it, while and after its lines are read', async () => {
+    await harness.show(<Logs />);
+    await harness.settleUntil(() => drawn().includes('a line of ERROR'));
+    const funnel = [...document.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]')].find(
+      button => button.textContent?.trim() === 'Level',
+    );
+    const inDropdown = (text: string) =>
+      [...document.querySelectorAll<HTMLElement>('[data-portaled-layer] button')].find(
+        button => button.textContent?.trim() === text,
+      );
+    harness.state.holding.add('deviceLogsListQuery');
+    await act(async () => funnel?.click());
+    await act(async () => inDropdown('WARN')?.click());
+    await act(async () => inDropdown('Apply')?.click());
+    await harness.settleUntil(() => harness.state.held.length > 0);
+    expect(funnel?.isConnected).toBe(true);
+    expect(document.activeElement).toBe(funnel);
+
+    harness.state.holding.clear();
+    await harness.answerHeldReads();
+    await harness.settleUntil(() => drawn().includes('a line of WARN'));
+    expect(drawn()).toContain('a line of WARN');
+    expect(drawn()).not.toContain('a line of ERROR');
+    expect(funnel?.isConnected).toBe(true);
+    expect(document.activeElement).toBe(funnel);
   });
 
   it('say so under the tab when a filter fails, and read it again on Retry', async () => {
