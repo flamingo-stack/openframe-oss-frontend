@@ -8,23 +8,14 @@ import {
 import { CheckIcon, Copy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
-import type React from 'react';
 import { CustomerInfoCell } from '@/app/components/shared/customer-info-cell';
 import { InfoCell } from '@/app/components/shared/info-cell';
-import { formatDate, formatTimeWithSeconds, toValidDate } from '@/lib/format-date';
 import { getFullImageUrl } from '@/lib/image-url';
+import type { DevicePrimaryUserCard } from '../hooks/use-device-primary-user-menu';
 import type { Device } from '../types/device.types';
 import { DeviceAddedByCell } from './device-added-by-cell';
-
-function formatDateWithTime(iso?: string): React.ReactNode {
-  const d = toValidDate(iso);
-  if (!d) return null;
-  return (
-    <>
-      {formatDate(d)} <span className="text-ods-text-secondary">{formatTimeWithSeconds(d)}</span>
-    </>
-  );
-}
+import { formatDateWithTime } from './device-date-value';
+import { devicePrimaryUserCells } from './device-primary-user-cells';
 
 /** What every row shares: its cells centred, the card's side padding. */
 const ROW_BASE_CLASS = 'items-center px-[var(--spacing-system-m)]';
@@ -44,9 +35,11 @@ const OS_ICON_SIZE = 'w-5 h-5 content-md:w-7 content-md:h-7';
 
 interface DeviceInfoSectionProps {
   device: Device | null;
+  /** The device's primary user; null while client identity is not on, and the card has no cells of it. */
+  primaryUser: DevicePrimaryUserCard | null;
 }
 
-export function DeviceInfoSection({ device }: DeviceInfoSectionProps) {
+export function DeviceInfoSection({ device, primaryUser }: DeviceInfoSectionProps) {
   const { copy: copyUuid, copied: uuidCopied } = useCopyToClipboard({
     successDescription: 'UUID copied to clipboard',
   });
@@ -122,6 +115,9 @@ export function DeviceInfoSection({ device }: DeviceInfoSectionProps) {
   // around it keep their column.
   const emptyCell = <div className="flex-1" aria-hidden="true" />;
 
+  // Its answer can land before the device's: the card then still draws all its cells loading.
+  const primaryUserCells = primaryUser && devicePrimaryUserCells(loading ? 'loading' : primaryUser);
+
   const canCopyUuid = Boolean(uuid);
   const uuidCell = (
     <InfoCell
@@ -165,6 +161,17 @@ export function DeviceInfoSection({ device }: DeviceInfoSectionProps) {
           {addedByCell}
         </div>
 
+        {/* The primary user, then who added them and when; Use, the one cell without a primary user, stands beside. */}
+        {primaryUserCells && (
+          <div className={ROW_CLASS}>
+            {primaryUserCells.person}
+            {primaryUserCells.beside.length === 1 && primaryUserCells.beside}
+          </div>
+        )}
+        {primaryUserCells && primaryUserCells.beside.length > 1 && (
+          <div className={ROW_CLASS}>{primaryUserCells.beside}</div>
+        )}
+
         <div className={ROW_CLASS}>
           {registeredCell}
           {updatedCell}
@@ -181,19 +188,20 @@ export function DeviceInfoSection({ device }: DeviceInfoSectionProps) {
           {typeCell}
           {serialCell}
         </div>
-        {/* Row 2: Customer ID (Site) · — · — · Added by */}
+        {/* Row 2: Customer ID (Site) · — · — · Added by, or with the primary user:
+            Customer ID (Site) · Primary User · Primary User Added By (or Use) · Primary User Added On */}
         <div className={ROW_CLASS}>
           {customerCell}
-          {emptyCell}
-          {emptyCell}
-          {addedByCell}
+          {primaryUserCells?.person ?? emptyCell}
+          {primaryUserCells?.beside[0] ?? emptyCell}
+          {primaryUserCells ? (primaryUserCells.beside[1] ?? emptyCell) : addedByCell}
         </div>
-        {/* Row 3: Registered · Updated · — · — */}
+        {/* Row 3: Registered · Updated · — · —, where Added by moves when the primary user takes its row */}
         <div className={ROW_CLASS}>
           {registeredCell}
           {updatedCell}
           {emptyCell}
-          {emptyCell}
+          {primaryUserCells ? addedByCell : emptyCell}
         </div>
         {/* Row 4: UUID */}
         <div className={CLOSING_ROW_CLASS}>{uuidCell}</div>

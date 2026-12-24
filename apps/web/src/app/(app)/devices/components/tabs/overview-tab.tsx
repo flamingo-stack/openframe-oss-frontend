@@ -3,22 +3,24 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { LogsTable, type LogsTableRef } from '@/app/(app)/logs-page/components/logs-table';
+import type { DevicePrimaryUserCard } from '../../hooks/use-device-primary-user-menu';
 import type { Device } from '../../types/device.types';
 import { DeviceInfoSection } from '../device-info-section';
-import { DevicePrimaryUserSection } from '../device-primary-user-section';
 import { DeviceTagsSection } from '../device-tags-section';
 
 interface OverviewTabProps {
   /** Null while the device is read: the tab is drawn in the page's loading scope. */
   device: Device | null;
+  /** The primary user the page read, beside the device; null while client identity is not on. */
+  primaryUser: DevicePrimaryUserCard | null;
 }
 
 /**
- * Device Overview tab — the device summary grid, its primary user (client identity), its tags, and the device-scoped
+ * Device Overview tab — the device summary grid (with its primary user, client identity), its tags, and the device-scoped
  * logs table. The logs table renders without its own header (`showHeader={false}`)
  * since this tab already provides the page context.
  */
-export function OverviewTab({ device }: OverviewTabProps) {
+export function OverviewTab({ device, primaryUser }: OverviewTabProps) {
   const searchParams = useSearchParams();
   const refreshParam = searchParams?.get('refresh');
   const logsTableRef = useRef<LogsTableRef>(null);
@@ -39,9 +41,7 @@ export function OverviewTab({ device }: OverviewTabProps) {
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)]">
-      <DeviceInfoSection device={device} />
-
-      <DevicePrimaryUserSection machineId={device?.machineId ?? null} />
+      <DeviceInfoSection device={device} primaryUser={primaryUser} />
 
       <DeviceTagsSection device={device} />
 

@@ -2,8 +2,8 @@
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { graphql, useMutation } from 'react-relay';
-import type { usePrimaryUserDeviceClearMutation as ClearMutationType } from '@/__generated__/usePrimaryUserDeviceClearMutation.graphql';
 import type { usePrimaryUserDeviceMutation as SetMutationType } from '@/__generated__/usePrimaryUserDeviceMutation.graphql';
+import { useClearPrimaryUser } from '@/app/(app)/devices/hooks/use-clear-primary-user';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
 import { primaryUserErrorsDescription } from '../../utils/primary-user-presentation';
@@ -19,31 +19,13 @@ const setPrimaryUserMutation = graphql`
     setMachinePrimaryUser(input: $input) {
       machine {
         id
-        use
         spareSince
+        ...devicePrimaryUserFields_machine
       }
       released {
         id
-        use
         spareSince
-      }
-      userErrors {
-        code
-        message
-        field
-      }
-    }
-  }
-`;
-
-/** `clearMachinePrimaryUser`: the device becomes a spare; the directory's user does not come back (O4). */
-const clearPrimaryUserMutation = graphql`
-  mutation usePrimaryUserDeviceClearMutation($input: MachineIdInput!) {
-    clearMachinePrimaryUser(input: $input) {
-      machine {
-        id
-        use
-        spareSince
+        ...devicePrimaryUserFields_machine
       }
       userErrors {
         code
@@ -74,36 +56,23 @@ export function usePrimaryUserDevice(
   const { toast } = useToast();
   const refreshProfile = useRefreshProfile();
   const [commitSet, isSetting] = useMutation<SetMutationType>(setPrimaryUserMutation);
-  const [commitClear, isClearing] = useMutation<ClearMutationType>(clearPrimaryUserMutation);
+  const { clear, clearing } = useClearPrimaryUser();
 
-  const finish = (errors: readonly { code: string; message: string }[], success: { title: string; text: string }) => {
-    refreshProfile(person.id);
-    markListChanged('directoryUsers');
-    if (errors.length > 0) {
-      toast({ title: FAILED, description: primaryUserErrorsDescription(errors), variant: 'destructive' });
-      return;
-    }
+  const succeed = (title: string, description: string) => {
     onDone();
-    toast({ title: success.title, description: success.text, variant: 'success' });
+    toast({ title, description, variant: 'success' });
   };
-  const onError = (error: Error) => {
-    toast({
-      title: FAILED,
-      description: getRelayErrorMessage(error, 'Try again in a moment.'),
-      variant: 'destructive',
-    });
+  const fail = (reason: string) => {
+    toast({ title: FAILED, description: reason, variant: 'destructive' });
   };
 
   const change = (next: DeviceChange) => {
     if (next.kind === 'clear') {
-      commitClear({
-        variables: { input: { machineId: next.machineId } },
-        onCompleted: ({ clearMachinePrimaryUser: { userErrors } }) =>
-          finish(userErrors, {
-            title: 'Device cleared',
-            text: `${next.deviceName} is a spare now.`,
-          }),
-        onError,
+      clear({
+        machineId: next.machineId,
+        personId: person.id,
+        onCleared: () => succeed('Device cleared', `${next.deviceName} is a spare now.`),
+        onFailed: fail,
       });
       return;
     }
@@ -111,16 +80,23 @@ export function usePrimaryUserDevice(
       variables: {
         input: { machineId: next.machineId, personId: person.id, releaseMachineId: next.releaseMachineId },
       },
-      onCompleted: ({ setMachinePrimaryUser: { userErrors } }) =>
-        finish(userErrors, {
-          title: 'Device changed',
-          text: next.releaseMachineId
+      onCompleted: ({ setMachinePrimaryUser: { userErrors } }) => {
+        refreshProfile(person.id);
+        markListChanged('directoryUsers');
+        if (userErrors.length > 0) {
+          fail(primaryUserErrorsDescription(userErrors));
+          return;
+        }
+        succeed(
+          'Device changed',
+          next.releaseMachineId
             ? `${person.name} is the primary user of ${next.deviceName} now. The old device is a spare.`
             : `${person.name} is the primary user of ${next.deviceName} now.`,
-        }),
-      onError,
+        );
+      },
+      onError: error => fail(getRelayErrorMessage(error, 'Try again in a moment.')),
     });
   };
 
-  return { change, changing: isSetting || isClearing };
+  return { change, changing: isSetting || clearing };
 }

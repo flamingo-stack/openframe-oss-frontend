@@ -46,6 +46,9 @@ vi.mock('../hooks/use-device-actions-menu', () => ({
 vi.mock('../mdm/hooks/use-device-mdm-menu', () => ({
   useDeviceMdmMenu: () => ({ items: [], commandsBlockedReason: null, dialogs: null }),
 }));
+vi.mock('../hooks/use-device-primary-user-menu', () => ({
+  useDevicePrimaryUserMenu: () => ({ items: [], card: null }),
+}));
 vi.mock('./tabs/device-tabs', async () => {
   const { createContext } = await import('react');
   return {
