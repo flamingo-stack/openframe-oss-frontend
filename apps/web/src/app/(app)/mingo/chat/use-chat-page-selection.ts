@@ -38,13 +38,10 @@ export interface ChatPageSelection {
  *   before this page.
  * - **Not found** is latched while rendering: the session toasts it and drops the
  *   selection right after, so the error is visible for a single state.
- * - **No id** (`null`, "What to ask Mingo?"): a chat not created yet. Nothing is written
- *   (the dock opens the new chat); it has landed once nothing is selected, and the chat
- *   a pick creates then becomes the page's `?id`.
  * - **Retry** drops the selection and takes it back once that has landed, which reads
  *   the dialog afresh; the drop in between is not a selection moving on.
  */
-export function useChatPageSelection(dialogId: string | null, chat: MingoUnifiedChat | null): ChatPageSelection {
+export function useChatPageSelection(dialogId: string, chat: MingoUnifiedChat | null): ChatPageSelection {
   const router = useRouter();
   const selectDialog = chat?.state.selectDialog;
   // `undefined`: no running state to read a selection from.
@@ -53,14 +50,14 @@ export function useChatPageSelection(dialogId: string | null, chat: MingoUnified
   const dialogNotFound = chat?.dialogNotFound ?? false;
 
   const [notFoundId, setNotFoundId] = useState<string | null>(null);
-  if (dialogId !== null && dialogNotFound && activeDialogId === dialogId && notFoundId !== dialogId) {
+  if (dialogNotFound && activeDialogId === dialogId && notFoundId !== dialogId) {
     setNotFoundId(dialogId);
   }
-  const notFound = dialogId !== null && notFoundId === dialogId;
+  const notFound = notFoundId === dialogId;
 
   const appliedIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (dialogId === null || !selectDialog || appliedIdRef.current === dialogId) return;
+    if (!selectDialog || appliedIdRef.current === dialogId) return;
     appliedIdRef.current = dialogId;
     selectDialog(dialogId);
   }, [dialogId, selectDialog]);
@@ -68,13 +65,12 @@ export function useChatPageSelection(dialogId: string | null, chat: MingoUnified
   // The dialog a retry dropped, until it is selected again; and whether it was asked for again yet.
   const retryRef = useRef<{ dialogId: string; reselected: boolean } | null>(null);
   const retry = () => {
-    if (dialogId === null || !selectDialog) return;
+    if (!selectDialog) return;
     retryRef.current = { dialogId, reselected: false };
     selectDialog(null);
   };
 
-  // `undefined`: nothing has landed yet (`null` is the new chat's landing).
-  const landedIdRef = useRef<string | null | undefined>(undefined);
+  const landedIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (activeDialogId === undefined) return;
     const retrying = retryRef.current?.dialogId === dialogId ? retryRef.current : null;
@@ -98,5 +94,5 @@ export function useChatPageSelection(dialogId: string | null, chat: MingoUnified
 
   if (notFound) return { status: 'not-found', retry };
   if (activeDialogId !== dialogId) return { status: 'starting', retry };
-  return { status: dialogError && dialogId !== null ? 'failed' : 'ready', retry };
+  return { status: dialogError ? 'failed' : 'ready', retry };
 }

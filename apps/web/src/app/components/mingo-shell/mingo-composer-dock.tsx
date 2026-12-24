@@ -58,8 +58,8 @@ import {
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { type ReactNode, useEffect, useLayoutEffect, useState } from 'react';
 import { useMingoContextMemory } from '@/app/(app)/mingo/context/use-context-memory';
 import type { MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
 import { ChatMemoryStrip } from '@/app/(app)/mingo/memory/chat/chat-memory-strip';
@@ -78,7 +78,7 @@ import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { aiSettingsHref } from '@/lib/ai-settings-href';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
-import { isMingoWhatToAsk, routes } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import { ResetInitialSetupDialog, useDevOnboardingMenuItems } from '../dev-onboarding-shortcuts';
 import { effectiveModeOf, useManhattanCentreStore, workAreaModeOf } from '../manhattan-shell/manhattan-centre-store';
 import { manhattanHeaderActions } from '../manhattan-shell/manhattan-chat-header-actions';
@@ -331,19 +331,16 @@ function DockChat({ route, chat }: DockChatProps) {
   // The composer's side inset, the rule the quick actions row above it reads too.
   const composerInset = useDockComposerInset();
   const shownMode = useManhattanCentreStore(s => s.shownMode);
-  const whatToAskInColumn = useManhattanCentreStore(s => s.whatToAskInColumn);
-  const setWhatToAskInColumn = useManhattanCentreStore(s => s.setWhatToAskInColumn);
   // New Chat on a page, with two columns: the new chat starts beside the page (CU-17tkuw6dvzc).
   const showColumnForNewChat = useShowColumnForNewChat();
-  // As the centre decides it (`ManhattanCentre`): the open chat, the one a reload brings back, its
-  // first send on the way, or the "What to ask Mingo?" answer; none, and the column is Start Work.
+  // As the centre decides it (`ManhattanCentre`): the open chat, the one a reload brings back, or its
+  // first send on the way; none, and the column is Start Work.
   const restoring = useManhattanCentreStore(s => s.restoringDialogId !== null);
   // The chat a reload brought back, until its record says it still exists: a message sent into it then went with it
   // when it turned out to be gone (CU-17tkuw6ft7b), so the composer waits, locked as in its loading form. A page only,
   // as the restore itself: Mingo's home, entered before it settles, is a new chat (CU-17tkuw6ft7c).
   const restorePending = useManhattanCentreStore(s => s.restorePendingId !== null) && isSheetRoute(route);
-  const hasConversation =
-    (chat.state.activeDialogId ?? null) !== null || restoring || whatToAskInColumn || chat.state.messages.length > 0;
+  const hasConversation = (chat.state.activeDialogId ?? null) !== null || restoring || chat.state.messages.length > 0;
   const chatPageThread = useChatPageNodeStore(s => s.threadReady);
   const columnMode = effectiveModeOf(
     workAreaModeOf(route, hasConversation, chatView, { compact, phone: mdDown, chatPageThread }),
@@ -374,9 +371,6 @@ function DockChat({ route, chat }: DockChatProps) {
   const openFull = useMingoSheetStore(s => s.openFull);
   const lastPage = useMingoSheetStore(s => s.lastPage);
   const outsidePage = useMingoSheetStore(s => s.outsidePage);
-  // The chat page holding "What to ask Mingo?": a chat not created yet, on its page.
-  const query = useSearchParams();
-  const whatToAskPage = route === 'chat' && isMingoWhatToAsk(query);
   // A phone has no composer under its pages, and a chat there takes the screen: its page.
   // So does Start Work in v2: a chat with messages takes the centre, on its page (plan D8).
   const phone = mdDown || (manhattan && route === 'home');
@@ -467,24 +461,10 @@ function DockChat({ route, chat }: DockChatProps) {
     createIntentDialog: target.createIntentDialog,
     selectDialog: chat.state.selectDialog,
     openSheet: showSheet,
-    whatToAskPage,
     phone,
     navigate,
     showColumnForNewChat,
   });
-
-  // Start Work's "What to ask Mingo?" in the column: the answer opens in a new chat there, once
-  // per request (`whatToAskInColumn` stays up until a pick sends or the column lets it go).
-  const whatToAskShownRef = useRef(false);
-  useEffect(() => {
-    if (!whatToAskInColumn) {
-      whatToAskShownRef.current = false;
-      return;
-    }
-    if (!manhattan || !handle || whatToAskShownRef.current) return;
-    whatToAskShownRef.current = true;
-    handle.showWhatToAsk();
-  }, [whatToAskInColumn, manhattan, handle]);
 
   const profileActions = useProfileQuickActions({
     shown: composerQuickActions,
@@ -517,9 +497,8 @@ function DockChat({ route, chat }: DockChatProps) {
   const onSheetRoute = isSheetRoute(route);
   // Every chat on its page collapses back to the last page this tab was on, raised
   // over it again, or closes there, leaving it behind the page ("Continue …"); to
-  // Mingo's home when there is none. "What to ask Mingo?" as well, before its chat exists.
-  const collapseTo =
-    route === 'chat' && (openDialogId !== null || whatToAskPage) ? (lastPage ?? routes.mingo.home) : null;
+  // Mingo's home when there is none.
+  const collapseTo = route === 'chat' && openDialogId !== null ? (lastPage ?? routes.mingo.home) : null;
   let threadHeaderActions;
   // A phone: none. The top bar's Mingo button is the chat's × there, and a chat has no
   // smaller form to go to.
@@ -547,12 +526,11 @@ function DockChat({ route, chat }: DockChatProps) {
           return;
         }
         handle?.startNewChat();
-        setWhatToAskInColumn(false);
         if (!compact) setChatView('hidden');
       },
     });
   } else if (sheetOpen) {
-    // A chat not created yet (the suggestions of "What to ask Mingo?") has no page of its own.
+    // A chat not created yet has no page of its own.
     threadHeaderActions = [
       ...(openDialogId
         ? [
