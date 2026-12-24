@@ -52,23 +52,26 @@ export function ProfileTicketsTab({ profile: profileKey }: { profile: profileTic
   const canBeRequester = !profile.notAPerson && !profile.deprovisionedSince;
 
   return (
-    <TicketsTabTable
-      scope={{ requesterIds: [rawIdOfType('Profile', profile.id)] }}
-      gridKey="profile-tickets"
-      subtitle={`Tickets where ${profile.displayName} is the requester.`}
-      empty={{
-        icon: <TagIcon />,
-        title: 'No tickets',
-        description: `${profile.displayName} has no open tickets.`,
-      }}
-      newTicket={
-        canBeRequester
-          ? {
-              label: `New Ticket for ${profile.displayName}`,
-              onClick: () => router.push(routes.tickets.new(newTicketPrefill(profile))),
-            }
-          : undefined
-      }
-    />
+    // The gap under the tab bar the page's other tabs have (UserTabHeading).
+    <div className="pt-[var(--spacing-system-xl)] content-md:pt-[var(--spacing-system-l)]">
+      <TicketsTabTable
+        scope={{ requesterIds: [rawIdOfType('Profile', profile.id)] }}
+        gridKey="profile-tickets"
+        subtitle={`Tickets where ${profile.displayName} is the requester.`}
+        empty={{
+          icon: <TagIcon />,
+          title: 'No tickets',
+          description: `${profile.displayName} has no open tickets.`,
+        }}
+        newTicket={
+          canBeRequester
+            ? {
+                label: `New Ticket for ${profile.displayName}`,
+                onClick: () => router.push(routes.tickets.new(newTicketPrefill(profile))),
+              }
+            : undefined
+        }
+      />
+    </div>
   );
 }

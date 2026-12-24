@@ -20,12 +20,18 @@ import {
   type TicketRowRequester,
 } from './ticket-requester-query';
 
-/** A ticket's requester, for its page and its edit form. `enabled` only while the client identity gate is on. */
-export function useTicketRequester(ticketId: string, { enabled }: { enabled: boolean }) {
+/**
+ * A ticket's requester, for its page and its edit form. `enabled` only while the client identity gate is on; `staleTime`
+ * is 0 on the edit form, which reads the ticket itself again each time it opens.
+ */
+export function useTicketRequester(
+  ticketId: string,
+  { enabled, staleTime = 30_000 }: { enabled: boolean; staleTime?: number },
+) {
   return useQuery<TicketRequesterTicket | null>({
     queryKey: ticketsQueryKeys.requester(ticketId),
     enabled: enabled && !!ticketId,
-    staleTime: 30_000,
+    staleTime,
     queryFn: async () => {
       const response = await apiClient.post<GraphQlResponse<{ ticket: TicketRequesterTicket | null }>>(
         API_ENDPOINTS.GRAPHQL,

@@ -87,8 +87,10 @@ function EditRequesterPicker({
   ready,
   error,
 }: Omit<EditRequesterFieldProps, 'form'> & { error: string | undefined }) {
-  const query = useTicketRequester(ticket?.id ?? '', { enabled: !!ticket });
-  const { hasData, isLoading, isOffline } = queryState(query, ticket ? 'open' : 'closed');
+  const query = useTicketRequester(ticket?.id ?? '', { enabled: !!ticket, staleTime: 0 });
+  const { hasData, isLoading: isFirstRead, isOffline } = queryState(query, ticket ? 'open' : 'closed');
+  // What an earlier page left in the cache is not shown as the ticket's requester: somebody may have changed it since.
+  const isLoading = isFirstRead || (query.isFetching && !query.isFetchedAfterMount);
   const saved = savedRequester(query.data?.requesterPerson);
   const picker: RequesterPickerProps = {
     organizationId,

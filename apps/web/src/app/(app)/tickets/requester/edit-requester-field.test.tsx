@@ -12,6 +12,7 @@ import { type UseFormReturn, useForm } from 'react-hook-form';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreateTicketFormData } from '../types/create-ticket.types';
 import type { Ticket } from '../types/ticket.types';
+import { ticketsQueryKeys } from '../utils/query-keys';
 import { EditRequesterField } from './edit-requester-field';
 import { type RequesterPick, useRequesterPick } from './requester-field';
 import type { PersonOption } from './requester-form';
@@ -175,6 +176,26 @@ describe('EditRequesterField', () => {
     expect(field()).toBe('loading');
 
     await render({ ready: true });
+    expect(field()).toBe('Priya Raman');
+  });
+
+  it('waits for its own read rather than show the person an earlier page left in the cache', async () => {
+    client.setQueryData(ticketsQueryKeys.requester('t-1'), {
+      requesterPerson: { ...PRIYA, displayName: 'Old Person' },
+    });
+    let answer: () => void = () => {};
+    const fresh = env.post.getMockImplementation();
+    env.post.mockImplementation(async (...args) => {
+      await new Promise<void>(resolve => {
+        answer = resolve;
+      });
+      return fresh?.(...args);
+    });
+    await render();
+    expect(field()).toBe('loading');
+
+    await act(async () => answer());
+    await render();
     expect(field()).toBe('Priya Raman');
   });
 
