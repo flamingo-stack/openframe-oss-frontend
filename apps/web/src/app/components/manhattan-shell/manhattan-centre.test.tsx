@@ -41,11 +41,7 @@ vi.mock('next/navigation', () => ({
 }));
 // Start Work's blocks read Relay; the column only needs to draw it.
 vi.mock('@/app/(app)/mingo/home/manhattan-start-work', () => ({
-  ManhattanStartWork: ({ onWhatToAsk }: { onWhatToAsk?: () => void }) => (
-    <button type="button" onClick={onWhatToAsk}>
-      What to ask Mingo?
-    </button>
-  ),
+  ManhattanStartWork: () => <p>Start Work's blocks</p>,
 }));
 vi.mock('@/app/(app)/mingo/providers/mingo-chat-provider', () => ({
   useMingoChat: () => ({ chat: { state: chatState } }),
@@ -87,7 +83,6 @@ beforeEach(() => {
   useManhattanCentreStore.setState({
     chatView: 'split',
     shownMode: null,
-    whatToAskInColumn: false,
     compact: false,
     restoredDialogId: null,
     restoringDialogId: null,
@@ -146,7 +141,7 @@ describe('workAreaModeOf', () => {
   it("a chat's own page: the chat column alone once the page lets the thread in (CU-17tkuw66n0m)", () => {
     const threadIn = { chatPageThread: true };
     expect(workAreaModeOf('chat', true, 'split', threadIn)).toBe('chat');
-    // Whatever the view the pages left behind, and for a chat not created yet ("What to ask Mingo?").
+    // Whatever the view the pages left behind, and once its chat is dropped, until the page leaves.
     expect(workAreaModeOf('chat', true, 'hidden', threadIn)).toBe('chat');
     expect(workAreaModeOf('chat', false, 'split', threadIn)).toBe('chat');
     expect(workAreaModeOf('chat', true, 'split', { ...threadIn, compact: true })).toBe('chat');
@@ -1090,9 +1085,9 @@ describe('ManhattanCentre', () => {
       expect(startWork()).not.toBeNull();
     });
 
-    it("is the thread on a chat's own page, a chat not created yet included", () => {
+    it("is the thread on a chat's own page, also once that chat is dropped, until the page leaves", () => {
       nav.pathname = '/mingo/chat/';
-      nav.search = 'view=what-to-ask';
+      nav.search = 'id=d-1';
       useChatPageNodeStore.setState({ threadReady: true });
       renderColumn();
       expect(startWork()).toBeNull();
@@ -1145,16 +1140,6 @@ describe('ManhattanCentre', () => {
       renderColumn();
       click('Close Start Work');
       expect(useManhattanCentreStore.getState().chatView).toBe('hidden');
-    });
-
-    it('"What to ask Mingo?" answers in the column until a pick opens a chat', () => {
-      renderColumn();
-      click('What to ask Mingo?');
-      expect(useManhattanCentreStore.getState().whatToAskInColumn).toBe(true);
-      expect(startWork()?.classList.contains('hidden')).toBe(true);
-      chatState.activeDialogId = 'd-new';
-      renderColumn();
-      expect(useManhattanCentreStore.getState().whatToAskInColumn).toBe(false);
     });
   });
 });

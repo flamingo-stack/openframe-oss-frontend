@@ -56,6 +56,12 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
   },
 }));
 
+// Roles off: the page reads the switch from the session (what roles change here: `api-keys-lifecycle.test.tsx`).
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', () => ({
+  backendRunsRoles: () => false,
+  useAuthSession: () => ({ me: null }),
+}));
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => undefined, replace: () => undefined, back: () => undefined }),
   usePathname: () => '/settings',
@@ -180,7 +186,7 @@ describe('ApiKeysTab', () => {
 
     expect(cardMeta()).toEqual([
       ['name', 'flex-1 min-w-0', undefined, undefined],
-      ['enabled', 'w-auto shrink-0 content-md:w-[120px]', undefined, undefined],
+      ['enabled', 'w-auto shrink-0 content-md:w-[140px]', undefined, undefined],
       ['id', 'w-[240px] shrink-0', 'xl', undefined],
       ['totalRequests', 'w-[100px] shrink-0', 'lg', undefined],
       ['createdAt', 'w-[140px] shrink-0', 'lg', undefined],

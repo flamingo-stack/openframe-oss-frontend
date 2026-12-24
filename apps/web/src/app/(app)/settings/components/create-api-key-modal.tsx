@@ -6,11 +6,16 @@ import type React from 'react';
 import { useMemo, useState } from 'react';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { toDateTimeLocalValue } from '@/lib/format-date';
-import type { ApiKeyRecord } from '../hooks/use-api-keys';
+import type { ApiKeyChange, ApiKeyRecord } from '../hooks/use-api-keys';
+import { type ApiKeyLifetime, DEFAULT_API_KEY_LIFETIME, expiryAfter, expiryProblem } from '../utils/api-key-expiry';
+import { ApiKeyExpiryDateField } from './api-key-expiry-date-field';
+import { ApiKeyExpiryPicker } from './api-key-expiry-picker';
 
 interface CreateApiKeyModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** The backend runs roles: a new key has to say when it expires, and no key lives over a year. */
+  rolesOn: boolean;
   onCreated?: (params: { apiKeyId: string; fullKey: string }) => Promise<void> | void;
   create?: (data: {
     name: string;
@@ -24,17 +29,28 @@ interface CreateApiKeyModalProps {
     name: string;
     description?: string | null;
     expiresAt?: string | null;
+    /** The system disabled the key: its name and description still change, its expiry does not. */
+    expiryLocked?: boolean;
   };
   onUpdated?: (updated: { id: string }) => Promise<void> | void;
-  update?: (
-    id: string,
-    data: { name: string; description?: string; expiresAt?: string | null },
-  ) => Promise<ApiKeyRecord>;
+  update?: (id: string, data: ApiKeyChange) => Promise<ApiKeyRecord>;
+}
+
+function FormHeading({ isEdit }: { isEdit: boolean }) {
+  return (
+    <>
+      <ModalV2Title>{isEdit ? 'Edit API Key' : 'Create API Key'}</ModalV2Title>
+      <p className="mt-1 text-ods-text-secondary text-h6">
+        {isEdit ? 'Update API key details' : 'Create a new API key for authentication'}
+      </p>
+    </>
+  );
 }
 
 export function CreateApiKeyModal({
   isOpen,
   onClose,
+  rolesOn,
   onCreated,
   create,
   mode = 'create',
@@ -45,6 +61,10 @@ export function CreateApiKeyModal({
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [expiresAt, setExpiresAt] = useState<string>('');
+  // The expiry the edit opened with: the field has no seconds, so only a value the person changed is sent.
+  const [openedExpiresAt, setOpenedExpiresAt] = useState('');
+  const [expiryError, setExpiryError] = useState<string | null>(null);
+  const [lifetime, setLifetime] = useState<ApiKeyLifetime>(DEFAULT_API_KEY_LIFETIME);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
@@ -57,27 +77,42 @@ export function CreateApiKeyModal({
       setName('');
       setDescription('');
       setExpiresAt('');
+      setOpenedExpiresAt('');
+      setExpiryError(null);
+      setLifetime(DEFAULT_API_KEY_LIFETIME);
       setIsSubmitting(false);
     } else if (initial && mode === 'edit') {
       setName(initial.name || '');
       setDescription(initial.description || '');
-      setExpiresAt(toDateTimeLocalValue(initial.expiresAt));
+      const current = toDateTimeLocalValue(initial.expiresAt);
+      setExpiresAt(current);
+      setOpenedExpiresAt(current);
     }
   }
 
   const canSubmit = useMemo(() => name.trim().length > 0, [name]);
 
+  const isEdit = mode === 'edit';
+  const picksLifetime = !isEdit && rolesOn;
+  const expiryLocked = isEdit && initial?.expiryLocked === true;
+
   const handleSubmit = async () => {
     if (!canSubmit) return;
+    const expiryChanged = !expiryLocked && expiresAt !== openedExpiresAt;
+    if (isEdit && expiryChanged) {
+      const problem = expiryProblem(expiresAt, { rolesOn, now: Date.now() });
+      setExpiryError(problem);
+      if (problem) return;
+    }
     setIsSubmitting(true);
     try {
-      const payload = {
-        name: name.trim(),
-        description: description.trim() || undefined,
-        expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
-      };
-      if (mode === 'edit' && initial && update) {
-        const updated = await update(initial.id, payload);
+      const details = { name: name.trim(), description: description.trim() };
+      const typedExpiry = expiresAt ? new Date(expiresAt).toISOString() : null;
+      if (isEdit && initial && update) {
+        const updated = await update(initial.id, {
+          ...details,
+          expiresAt: expiryChanged ? (typedExpiry ?? undefined) : undefined,
+        });
         toast({
           title: 'API Key updated',
           description: updated.name,
@@ -86,7 +121,10 @@ export function CreateApiKeyModal({
         await onUpdated?.({ id: updated.id });
         onClose();
       } else if (create && onCreated) {
-        const result = await create(payload);
+        const result = await create({
+          ...details,
+          expiresAt: picksLifetime ? expiryAfter(lifetime, Date.now()) : typedExpiry,
+        });
         toast({
           title: 'API Key created',
           description: result.apiKey.name,
@@ -100,8 +138,8 @@ export function CreateApiKeyModal({
       }
     } catch (e) {
       toast({
-        title: 'Create failed',
-        description: e instanceof Error ? e.message : 'Unable to create API key',
+        title: isEdit ? 'Update failed' : 'Create failed',
+        description: e instanceof Error ? e.message : `Unable to ${isEdit ? 'update' : 'create'} API key`,
         variant: 'destructive',
       });
     } finally {
@@ -114,14 +152,7 @@ export function CreateApiKeyModal({
       isOpen={isOpen}
       onClose={onClose}
       className="max-w-2xl"
-      header={
-        <>
-          <ModalV2Title>{mode === 'edit' ? 'Edit API Key' : 'Create API Key'}</ModalV2Title>
-          <p className="mt-1 text-ods-text-secondary text-h6">
-            {mode === 'edit' ? 'Update API key details' : 'Create a new API key for authentication'}
-          </p>
-        </>
-      }
+      header={<FormHeading isEdit={isEdit} />}
       contentClassName="flex flex-col gap-[var(--spacing-system-l)]"
       footer={
         <>
@@ -129,7 +160,7 @@ export function CreateApiKeyModal({
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={!canSubmit || isSubmitting}>
-            {isSubmitting ? 'Saving...' : mode === 'edit' ? 'Save Changes' : 'Create API Key'}
+            {isSubmitting ? 'Saving...' : isEdit ? 'Save Changes' : 'Create API Key'}
           </Button>
         </>
       }
@@ -155,16 +186,19 @@ export function CreateApiKeyModal({
         />
       </div>
 
-      <div className="space-y-2">
-        <Label variant="large">Expiration Date (Optional)</Label>
-        <Input
-          type="datetime-local"
-          placeholder="Select Expiration Date"
+      {picksLifetime && <ApiKeyExpiryPicker value={lifetime} onChange={setLifetime} disabled={isSubmitting} />}
+
+      {!picksLifetime && !expiryLocked && (
+        <ApiKeyExpiryDateField
           value={expiresAt}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setExpiresAt(e.target.value)}
-          className="bg-ods-card"
+          onChange={value => {
+            setExpiresAt(value);
+            setExpiryError(null);
+          }}
+          optional={!openedExpiresAt}
+          error={expiryError}
         />
-      </div>
+      )}
     </SimpleModal>
   );
 }
