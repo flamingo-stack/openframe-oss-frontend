@@ -2,27 +2,48 @@
  * The API key lifecycle on its page (CU-17tkuw6ebpa), over the real hook and dialogs with only the requests answered
  * here: a new key says when it expires once the backend runs roles; a key the system disabled shows why and offers only
  * what still works; an expired one is regenerated with a new expiry; and the secret is shown once, whatever happens to
- * the list around it.
+ * the list around it. All of it holds while roles are not drawn and once they are (CU-17tkuw6b740); what a key's own
+ * role and customers add is `api-keys-access.test.tsx`.
  */
 
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
+import { toDateTimeLocalValue } from '@/lib/format-date';
 import type { ApiKeyRecord } from '../../hooks/use-api-keys';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
-const session = vi.hoisted(() => ({ roles: false }));
+/** `me`: the backend runs roles; `drawn`: the UI draws them, which takes the feature flag too. */
+const session = vi.hoisted(() => ({
+  me: { features: { roles: false } },
+  drawn: false,
+}));
 const toast = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/api-client', () => ({ apiClient: api }));
+vi.mock('@/lib/api-client', () => ({ apiClient: api, REQUEST_TIMEOUT_MS: 30_000 }));
 vi.mock('@/app/(auth)/auth/hooks/use-auth-session', () => ({
   backendRunsRoles: (me: { features: { roles: boolean } }) => me.features.roles,
-  useAuthSession: () => ({ me: { features: { roles: session.roles } } }),
+  useAuthSession: () => ({ me: session.me }),
 }));
-vi.mock('@/app/hooks/use-permission-gate', async () =>
-  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
-);
+vi.mock('@/app/hooks/use-permission-gate', async () => ({
+  ...(await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+  useRolesGate: () => (session.drawn ? 'on' : 'off'),
+  useCustomerScopeGate: () => (session.drawn ? 'on' : 'off'),
+}));
+const readers = vi.hoisted(() => ({
+  grantable: {
+    access: { roles: [], everyCustomer: true, customers: [] },
+    isLoading: false,
+    isRefetching: false,
+    refetch: async () => undefined,
+  },
+  customers: { options: [], isLoading: false },
+}));
+vi.mock('../../hooks/use-grantable-access', () => ({ useGrantableAccess: () => readers.grantable }));
+vi.mock('@/app/(app)/monitoring/profiles/use-profile-customers', () => ({
+  useProfileCustomers: () => readers.customers,
+}));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast }),
@@ -39,6 +60,11 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { ApiKeysTab } from './api-keys';
+
+/** `/me` is one object until it is read again, as the session query keeps it. */
+const signIn = (features: { roles: boolean }) => {
+  session.me = { features };
+};
 
 const DAY = 24 * 60 * 60 * 1000;
 const SECRET = 'ak_new.sk_only_once';
@@ -129,7 +155,8 @@ const tableText = () => document.querySelector('[data-table-meta]')?.parentEleme
 beforeEach(() => {
   stubLayoutApis();
   answerTableFlag('off');
-  session.roles = false;
+  signIn({ roles: false });
+  session.drawn = false;
   vi.clearAllMocks();
 });
 
@@ -141,8 +168,12 @@ afterEach(() => {
 });
 
 describe('creating a key', () => {
-  it('roles on: one of four lifetimes, a year unless another is picked, and never none', async () => {
-    session.roles = true;
+  it.each([
+    ['not drawn', false],
+    ['drawn', true],
+  ])('roles on, %s: one of four lifetimes, a year unless another is picked, and never none', async (_state, drawn) => {
+    signIn({ roles: true });
+    session.drawn = drawn;
     api.post.mockResolvedValue(ok({ apiKey: key({ id: 'ak_new' }), fullKey: SECRET }));
     await page(key());
     await press('Create API Key', document);
@@ -175,207 +206,221 @@ describe('creating a key', () => {
   });
 });
 
-describe('a key the system disabled', () => {
-  it.each([
-    ['EXPIRED', 'EXPIRED', ['Details', 'Edit', 'Regenerate']],
-    ['OWNER_ACCESS_REDUCED', 'ACCESS REDUCED', ['Details', 'Edit']],
-    ['OWNER_REMOVED', 'OWNER REMOVED', ['Details', 'Edit']],
-  ] as const)('%s: the tag names the reason, the menu has no switch', async (disabledReason, tag, items) => {
-    // `enabled` can still be true: the backend works the expiry out when the key is read.
-    await page(key({ disabledReason, enabled: true }));
-    expect(tableText()).toContain(tag);
-    expect(tableText()).not.toContain('ACTIVE');
-    await openMenu();
-    expect(menuItems().map(i => i.textContent)).toEqual(items);
+describe.each([
+  ['not drawn', false],
+  ['drawn', true],
+])('roles %s', (_state, drawn) => {
+  beforeEach(() => {
+    signIn({ roles: drawn });
+    session.drawn = drawn;
   });
 
-  it('a key its owner disabled is switched on again as before', async () => {
-    api.put.mockResolvedValue(ok(key()));
-    await page(key({ enabled: false }));
-    await choose('Enable');
-    expect(api.put).toHaveBeenCalledWith('api/api-keys/ak_1', { enabled: true });
-  });
-
-  it('Details says why and what to do', async () => {
-    await page(key({ disabledReason: 'OWNER_ACCESS_REDUCED', enabled: false }));
-    await choose('Details');
-    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain(DISABLED_BY_SYSTEM);
-  });
-
-  it('Details of a working key has no such note', async () => {
-    await page(key());
-    await choose('Details');
-    expect(dialog()?.querySelector('[role="alert"]')).toBeNull();
-  });
-
-  it('Edit changes the name and leaves the expiry out of it', async () => {
-    api.put.mockResolvedValue(ok(key({ name: 'Renamed', disabledReason: 'EXPIRED' })));
-    await page(key({ disabledReason: 'EXPIRED' }));
-    await choose('Edit');
-    expect(dateField()).toBeNull();
-    await type(nameField(), 'Renamed');
-    await press('Save Changes');
-    expect(api.put.mock.calls[0][1]).toEqual({ name: 'Renamed', description: 'Nightly export', expiresAt: undefined });
-  });
-
-  it('one that expired while the page was open: Enable says so, and the row changes', async () => {
-    await page(key({ enabled: false }));
-    expect(tableText()).toContain('INACTIVE');
-    api.put.mockResolvedValue(illegalState);
-    api.get.mockResolvedValue(ok([key({ enabled: false, disabledReason: 'EXPIRED' })]));
-    await choose('Enable');
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: DISABLED_BY_SYSTEM }));
-    expect(tableText()).toContain('EXPIRED');
-  });
-});
-
-describe('regenerating a key', () => {
-  const regenerated = ok({ apiKey: key({ id: 'ak_new' }), fullKey: SECRET });
-
-  it('an active key keeps its expiry: nothing to pick, nothing sent, and the dialog says so', async () => {
-    api.post.mockResolvedValue(regenerated);
-    await page(key());
-    await choose('Regenerate');
-    expect(lifetimes()).toEqual([]);
-    expect(dialog()?.textContent).toContain('The new key keeps the expiry date');
-    await press('Regenerate API Key');
-    expect(api.post).toHaveBeenCalledWith('api/api-keys/ak_1/regenerate', undefined);
-  });
-
-  it('an expired key gets a new expiry, with roles off too', async () => {
-    api.post.mockResolvedValue(regenerated);
-    await page(key({ disabledReason: 'EXPIRED', expiresAt: inDays(-2) }));
-    await choose('Regenerate');
-    expect(lifetimes()).toEqual(['30 days', '90 days', '180 days', '1 year *']);
-    expect(dialog()?.textContent).not.toContain('will stop working immediately');
-    await press('30 days');
-    await press('Regenerate API Key');
-    const [path, body] = api.post.mock.calls[0];
-    expect(path).toBe('api/api-keys/ak_1/regenerate');
-    expect(daysAhead(body.expiresAt)).toBeCloseTo(30, 2);
-  });
-
-  it.each([
-    ['with no expiry', null],
-    ['over a year ahead', inDays(800)],
-  ])('roles on, a key %s: the new one needs an expiry', async (_name, expiresAt) => {
-    session.roles = true;
-    await page(key({ expiresAt }));
-    await choose('Regenerate');
-    expect(lifetimes()).toHaveLength(4);
-  });
-
-  it('a key that expired while the dialog was open: the refusal brings the picker', async () => {
-    await page(key());
-    await choose('Regenerate');
-    expect(lifetimes()).toEqual([]);
-    api.post.mockResolvedValue({
-      ok: false,
-      status: 400,
-      error: 'This key has expired: give the new key an expiry',
+  describe('a key the system disabled', () => {
+    it.each([
+      ['EXPIRED', 'EXPIRED', ['Details', 'Edit', 'Regenerate']],
+      ['OWNER_ACCESS_REDUCED', 'ACCESS REDUCED', ['Details', 'Edit']],
+      ['OWNER_REMOVED', 'OWNER REMOVED', ['Details', 'Edit']],
+    ] as const)('%s: the tag names the reason, the menu has no switch', async (disabledReason, tag, items) => {
+      // `enabled` can still be true: the backend works the expiry out when the key is read.
+      await page(key({ disabledReason, enabled: true }));
+      expect(tableText()).toContain(tag);
+      expect(tableText()).not.toContain('ACTIVE');
+      await openMenu();
+      expect(menuItems().map(i => i.textContent)).toEqual(items);
     });
-    api.get.mockResolvedValue(ok([key({ disabledReason: 'EXPIRED' })]));
-    await press('Regenerate API Key');
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
-    expect(lifetimes()).toHaveLength(4);
-  });
-});
 
-describe('the secret', () => {
-  it('only "I have saved it" closes its dialog, and nothing shows it after that', async () => {
-    api.post.mockResolvedValue(ok({ apiKey: key({ id: 'ak_new' }), fullKey: SECRET }));
-    await page(key());
-    await choose('Regenerate');
-    await press('Regenerate API Key');
-
-    const shown = dialog();
-    expect(shown?.textContent).toContain(SECRET);
-    expect(shown?.querySelector('button[aria-label="Close"]')).toBeNull();
-    await act(async () => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      shown?.parentElement?.querySelector<HTMLElement>('[aria-hidden="true"]')?.click();
+    it('a key its owner disabled is switched on again as before', async () => {
+      api.put.mockResolvedValue(ok(key()));
+      await page(key({ enabled: false }));
+      await choose('Enable');
+      expect(api.put).toHaveBeenCalledWith('api/api-keys/ak_1', { enabled: true });
     });
-    await settle();
-    expect(dialog()?.textContent).toContain(SECRET);
 
-    await press('I have saved it');
-    expect(document.body.textContent).not.toContain(SECRET);
-    await choose('Details');
-    expect(document.body.innerHTML).not.toContain(SECRET);
+    it('Details says why and what to do', async () => {
+      await page(key({ disabledReason: 'OWNER_ACCESS_REDUCED', enabled: false }));
+      await choose('Details');
+      expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain(DISABLED_BY_SYSTEM);
+    });
+
+    it('Details of a working key has no such note', async () => {
+      await page(key());
+      await choose('Details');
+      expect(dialog()?.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('Edit changes the name and leaves the expiry out of it', async () => {
+      api.put.mockResolvedValue(ok(key({ name: 'Renamed', disabledReason: 'EXPIRED' })));
+      await page(key({ disabledReason: 'EXPIRED' }));
+      await choose('Edit');
+      expect(dateField()).toBeNull();
+      await type(nameField(), 'Renamed');
+      await press('Save Changes');
+      expect(api.put.mock.calls[0][1]).toEqual({
+        name: 'Renamed',
+        description: 'Nightly export',
+        expiresAt: undefined,
+      });
+    });
+
+    it('one that expired while the page was open: Enable says so, and the row changes', async () => {
+      await page(key({ enabled: false }));
+      expect(tableText()).toContain('INACTIVE');
+      api.put.mockResolvedValue(illegalState);
+      api.get.mockResolvedValue(ok([key({ enabled: false, disabledReason: 'EXPIRED' })]));
+      await choose('Enable');
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: DISABLED_BY_SYSTEM }));
+      expect(tableText()).toContain('EXPIRED');
+    });
   });
 
-  it('regenerate: shown even when the list cannot be read again, and the list holds the new key', async () => {
-    api.post.mockResolvedValue(ok({ apiKey: key({ id: 'ak_new', name: 'Rotated' }), fullKey: SECRET }));
-    await page(key());
-    await choose('Regenerate');
-    api.get.mockResolvedValue(refused);
-    await press('Regenerate API Key');
-    expect(dialog()?.textContent).toContain(SECRET);
-    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
-    expect(tableText()).toContain('Rotated');
-    expect(tableText()).not.toContain('Billing export');
+  describe('regenerating a key', () => {
+    const regenerated = ok({ apiKey: key({ id: 'ak_new' }), fullKey: SECRET });
+
+    it('an active key keeps its expiry: nothing to pick, nothing sent, and the dialog says so', async () => {
+      api.post.mockResolvedValue(regenerated);
+      await page(key());
+      await choose('Regenerate');
+      expect(lifetimes()).toEqual([]);
+      expect(dialog()?.textContent).toContain('The new key keeps the expiry date');
+      await press('Regenerate API Key');
+      expect(api.post).toHaveBeenCalledWith('api/api-keys/ak_1/regenerate', undefined);
+    });
+
+    it('an expired key gets a new expiry, with roles off too', async () => {
+      api.post.mockResolvedValue(regenerated);
+      await page(key({ disabledReason: 'EXPIRED', expiresAt: inDays(-2) }));
+      await choose('Regenerate');
+      expect(lifetimes()).toEqual(['30 days', '90 days', '180 days', '1 year *']);
+      expect(dialog()?.textContent).not.toContain('will stop working immediately');
+      await press('30 days');
+      await press('Regenerate API Key');
+      const [path, body] = api.post.mock.calls[0];
+      expect(path).toBe('api/api-keys/ak_1/regenerate');
+      expect(daysAhead(body.expiresAt)).toBeCloseTo(30, 2);
+    });
+
+    it.each([
+      ['with no expiry', null],
+      ['over a year ahead', inDays(800)],
+    ])('roles on, a key %s: the new one needs an expiry', async (_name, expiresAt) => {
+      signIn({ roles: true });
+      await page(key({ expiresAt }));
+      await choose('Regenerate');
+      expect(lifetimes()).toHaveLength(4);
+    });
+
+    it('a key that expired while the dialog was open: the refusal brings the picker', async () => {
+      await page(key());
+      await choose('Regenerate');
+      expect(lifetimes()).toEqual([]);
+      api.post.mockResolvedValue({
+        ok: false,
+        status: 400,
+        error: 'This key has expired: give the new key an expiry',
+      });
+      api.get.mockResolvedValue(ok([key({ disabledReason: 'EXPIRED' })]));
+      await press('Regenerate API Key');
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
+      expect(lifetimes()).toHaveLength(4);
+    });
   });
 
-  it('create: the same, with no "Create failed" for a key that exists', async () => {
-    api.post.mockResolvedValue(ok({ apiKey: key({ id: 'ak_new', name: 'Patch runner' }), fullKey: SECRET }));
-    await page(key());
-    await press('Create API Key', document);
-    await type(nameField(), 'Patch runner');
-    api.get.mockResolvedValue(refused);
-    await press('Create API Key');
-    expect(dialog()?.textContent).toContain(SECRET);
-    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
-    expect(tableText()).toContain('Billing export');
-    expect(tableText()).toContain('Patch runner');
+  describe('the secret', () => {
+    it('only "I have saved it" closes its dialog, and nothing shows it after that', async () => {
+      api.post.mockResolvedValue(ok({ apiKey: key({ id: 'ak_new' }), fullKey: SECRET }));
+      await page(key());
+      await choose('Regenerate');
+      await press('Regenerate API Key');
+
+      const shown = dialog();
+      expect(shown?.textContent).toContain(SECRET);
+      expect(shown?.querySelector('button[aria-label="Close"]')).toBeNull();
+      await act(async () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        shown?.parentElement?.querySelector<HTMLElement>('[aria-hidden="true"]')?.click();
+      });
+      await settle();
+      expect(dialog()?.textContent).toContain(SECRET);
+
+      await press('I have saved it');
+      expect(document.body.textContent).not.toContain(SECRET);
+      await choose('Details');
+      expect(document.body.innerHTML).not.toContain(SECRET);
+    });
+
+    it('regenerate: shown even when the list cannot be read again, and the list holds the new key', async () => {
+      api.post.mockResolvedValue(ok({ apiKey: key({ id: 'ak_new', name: 'Rotated' }), fullKey: SECRET }));
+      await page(key());
+      await choose('Regenerate');
+      api.get.mockResolvedValue(refused);
+      await press('Regenerate API Key');
+      expect(dialog()?.textContent).toContain(SECRET);
+      expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
+      expect(tableText()).toContain('Rotated');
+      expect(tableText()).not.toContain('Billing export');
+    });
+
+    it('create: the same, with no "Create failed" for a key that exists', async () => {
+      api.post.mockResolvedValue(ok({ apiKey: key({ id: 'ak_new', name: 'Patch runner' }), fullKey: SECRET }));
+      await page(key());
+      await press('Create API Key', document);
+      await type(nameField(), 'Patch runner');
+      api.get.mockResolvedValue(refused);
+      await press('Create API Key');
+      expect(dialog()?.textContent).toContain(SECRET);
+      expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
+      expect(tableText()).toContain('Billing export');
+      expect(tableText()).toContain('Patch runner');
+    });
   });
-});
 
-describe('editing a key', () => {
-  it('saving the name alone sends no expiry: the field cut its seconds', async () => {
-    api.put.mockResolvedValue(ok(key({ name: 'Renamed' })));
-    await page(key());
-    await choose('Edit');
-    expect(dateField()?.value).not.toBe('');
-    await type(nameField(), 'Renamed');
-    await press('Save Changes');
-    expect(api.put.mock.calls[0][1].expiresAt).toBeUndefined();
-  });
+  describe('editing a key', () => {
+    it('saving the name alone sends no expiry: the field cut its seconds', async () => {
+      api.put.mockResolvedValue(ok(key({ name: 'Renamed' })));
+      await page(key());
+      await choose('Edit');
+      expect(dateField()?.value).not.toBe('');
+      await type(nameField(), 'Renamed');
+      await press('Save Changes');
+      expect(api.put.mock.calls[0][1].expiresAt).toBeUndefined();
+    });
 
-  it('a description taken off is sent as empty: one left out would keep the old text', async () => {
-    api.put.mockResolvedValue(ok(key({ description: '' })));
-    await page(key());
-    await choose('Edit');
-    await type(descriptionField(), ' ');
-    await press('Save Changes');
-    expect(api.put.mock.calls[0][1].description).toBe('');
-  });
+    it('a description taken off is sent as empty: one left out would keep the old text', async () => {
+      api.put.mockResolvedValue(ok(key({ description: '' })));
+      await page(key());
+      await choose('Edit');
+      await type(descriptionField(), ' ');
+      await press('Save Changes');
+      expect(api.put.mock.calls[0][1].description).toBe('');
+    });
 
-  it('a date taken off is refused in the form, a new one is sent', async () => {
-    api.put.mockResolvedValue(ok(key()));
-    await page(key());
-    await choose('Edit');
-    await type(dateField(), '');
-    await press('Save Changes');
-    expect(api.put).not.toHaveBeenCalled();
-    expect(dialog()?.textContent).toContain('Pick a date: an expiry cannot be removed');
+    it('a date taken off is refused in the form, a new one is sent', async () => {
+      api.put.mockResolvedValue(ok(key()));
+      await page(key());
+      await choose('Edit');
+      await type(dateField(), '');
+      await press('Save Changes');
+      expect(api.put).not.toHaveBeenCalled();
+      expect(dialog()?.textContent).toContain('Pick a date: an expiry cannot be removed');
 
-    const next = `${new Date().getFullYear() + 1}-02-03T04:05`;
-    await type(dateField(), next);
-    expect(dialog()?.textContent).not.toContain('Pick a date');
-    await press('Save Changes');
-    expect(api.put.mock.calls[0][1].expiresAt).toBe(new Date(next).toISOString());
-  });
+      const next = toDateTimeLocalValue(inDays(100));
+      await type(dateField(), next);
+      expect(dialog()?.textContent).not.toContain('Pick a date');
+      await press('Save Changes');
+      expect(api.put.mock.calls[0][1].expiresAt).toBe(new Date(next).toISOString());
+    });
 
-  it('a refused save says "Update failed", and an expiry the key may no longer change leaves the form', async () => {
-    await page(key());
-    await choose('Edit');
-    api.put.mockResolvedValue(illegalState);
-    api.get.mockResolvedValue(ok([key({ disabledReason: 'EXPIRED' })]));
-    await type(dateField(), `${new Date().getFullYear() + 1}-02-03T04:05`);
-    await press('Save Changes');
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Update failed', description: DISABLED_BY_SYSTEM }),
-    );
-    expect(dateField()).toBeNull();
+    it('a refused save says "Update failed", and an expiry the key may no longer change leaves the form', async () => {
+      await page(key());
+      await choose('Edit');
+      api.put.mockResolvedValue(illegalState);
+      api.get.mockResolvedValue(ok([key({ disabledReason: 'EXPIRED' })]));
+      await type(dateField(), toDateTimeLocalValue(inDays(100)));
+      await press('Save Changes');
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Update failed', description: DISABLED_BY_SYSTEM }),
+      );
+      expect(dateField()).toBeNull();
+    });
   });
 });

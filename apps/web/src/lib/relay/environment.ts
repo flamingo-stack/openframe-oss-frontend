@@ -490,6 +490,9 @@ const fetchRelay: FetchFunction = async (request, variables, cacheConfig, upload
  * - `DirectoryLicense` — the `id` is the provider's SKU id, which every customer
  *   tenant on that provider shares. Merged, one tenant's seat counts would show
  *   on another's licence row.
+ * - `CustomerRef` — a customer named in someone's access, and its `id` IS that
+ *   customer's `Organization.id`. Merged, it would turn the `Organization`
+ *   record the rest of the app reads into a `CustomerRef`.
  *
  * Returning `undefined` stores each list entry under a parent-scoped client id
  * (by field + index) instead, so colliding backend ids no longer merge. Safe
@@ -506,6 +509,7 @@ const UNNORMALIZED_TYPES = new Set([
   'DirectoryRuleValue',
   'DirectoryGroupRef',
   'DirectoryLicense',
+  'CustomerRef',
 ]);
 
 function resolveDataId(value: { readonly id?: unknown }, typeName: string): string | undefined {
