@@ -24,7 +24,11 @@ let pinnedLoading = false;
 vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importOriginal => ({
   ...(await importOriginal<object>()),
   usePinnedCommands: () => ({
-    commands: pinned.map(label => ({ id: 'what-can-you-do', label, playbook: '/what-can-you-do' })),
+    commands: pinned.map((label, index) => ({
+      id: index === 0 ? 'what-can-you-do' : `pinned-${index}`,
+      label,
+      playbook: '/what-can-you-do',
+    })),
     loading: pinnedLoading,
   }),
 }));
@@ -88,6 +92,18 @@ describe('MingoNewChat', () => {
     );
     expect(container.querySelector('[data-pinned-place]')).not.toBeNull();
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
+  });
+
+  it('draws a loading form for each pinned command it knows', () => {
+    pinned = ['What can you do?', 'What changed?'];
+    act(() =>
+      root.render(
+        <LoadingScope>
+          <MingoNewChat />
+        </LoadingScope>,
+      ),
+    );
+    expect(container.querySelectorAll('[data-pinned-place]')).toHaveLength(2);
   });
 
   it("holds the button's place while the hub's catalog is read, and hands it to the button", () => {
