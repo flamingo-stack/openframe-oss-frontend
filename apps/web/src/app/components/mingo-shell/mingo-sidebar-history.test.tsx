@@ -20,7 +20,7 @@ import { useHistorySearchStore } from './history-search-store';
 import { MingoHistorySearch, MingoSidebarHistory, MingoSidebarHistorySlot } from './mingo-sidebar-history';
 import { useMobileMenuStore } from './mobile-menu-store';
 
-const { push, seen, onboarding } = vi.hoisted(() => ({
+const { push, seen, onboarding, pinned } = vi.hoisted(() => ({
   push: vi.fn<(href: string) => void>(),
   seen: {
     rail: null as MingoChatRailProps | null,
@@ -34,6 +34,11 @@ const { push, seen, onboarding } = vi.hoisted(() => ({
     canReset: true,
     v2: 'on' as 'loading' | 'on' | 'off',
     memory: 'off' as 'loading' | 'on' | 'off',
+  },
+  pinned: {
+    commands: [{ id: 'what-can-you-do', label: 'What can you do?', playbook: '/what-can-you-do' }],
+    loading: false,
+    onStart: () => {},
   },
 }));
 
@@ -57,13 +62,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => ({
   },
 }));
 // What the hub pins ("What to ask?").
-vi.mock('@/app/(app)/mingo/hooks/use-mingo-pinned-commands', () => ({
-  useMingoPinnedCommands: () => ({
-    commands: [{ id: 'what-can-you-do', label: 'What can you do?', playbook: '/what-can-you-do' }],
-    loading: false,
-    onStart: () => {},
-  }),
-}));
+vi.mock('@/app/(app)/mingo/hooks/use-mingo-pinned-commands', () => ({ useMingoPinnedCommands: () => pinned }));
 vi.mock('@/app/(app)/mingo/providers/mingo-chat-provider', () => ({ useMingoChat: () => seen.mingo }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({
   useFeatureFlagGate: (name: string) =>
@@ -183,6 +182,11 @@ describe('MingoSidebarHistory', () => {
 
     act(() => rail().onOpenArchive?.());
     expect(push).toHaveBeenLastCalledWith(routes.mingo.archive);
+  });
+
+  it('offers what the hub pins in the history ⋯', () => {
+    render(session());
+    expect(rail().pinned).toBe(pinned);
   });
 
   it('offers Reset Onboarding in the history ⋯, confirmed, then takes the user to the wizard', () => {

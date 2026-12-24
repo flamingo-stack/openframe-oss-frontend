@@ -289,7 +289,7 @@ export function ManhattanCentre({
             shown={shown !== 'page'}
             viewportKnown={mdUp !== undefined}
             onScreen={shown !== 'page' && openDialogId !== null}
-            // A chat's own page is the chat, a new one included.
+            // A chat's own page is the chat, also once that chat is dropped, until the page leaves.
             startWork={!hasConversation && route !== 'chat'}
             startWorkLive={startWorkLive}
             onCloseStartWork={() => setChatView('hidden')}

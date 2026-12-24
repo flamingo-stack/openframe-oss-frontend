@@ -109,8 +109,8 @@ export function useComposerLauncherDrain({
       return;
     }
     // A prompt and an intent create their chat at once, from wherever they were raised;
-    // a draft fills the composer of the page it was raised on; the suggestions show on
-    // their page, which this is by now; a new chat beside a page starts in the chat column.
+    // a draft fills the composer of the page it was raised on; a new chat beside a page
+    // starts in the chat column.
     const besidePage = dockRequest.kind === 'newChat' && isSheetRoute(route) && showColumnForNewChat !== undefined;
     const inPlace =
       dockRequest.kind === 'prompt' ||

@@ -141,7 +141,7 @@ describe('workAreaModeOf', () => {
   it("a chat's own page: the chat column alone once the page lets the thread in (CU-17tkuw66n0m)", () => {
     const threadIn = { chatPageThread: true };
     expect(workAreaModeOf('chat', true, 'split', threadIn)).toBe('chat');
-    // Whatever the view the pages left behind, and for a chat not created yet.
+    // Whatever the view the pages left behind, and once its chat is dropped, until the page leaves.
     expect(workAreaModeOf('chat', true, 'hidden', threadIn)).toBe('chat');
     expect(workAreaModeOf('chat', false, 'split', threadIn)).toBe('chat');
     expect(workAreaModeOf('chat', true, 'split', { ...threadIn, compact: true })).toBe('chat');
@@ -1085,8 +1085,9 @@ describe('ManhattanCentre', () => {
       expect(startWork()).not.toBeNull();
     });
 
-    it("is the thread on a chat's own page, a chat not created yet included", () => {
+    it("is the thread on a chat's own page, also once that chat is dropped, until the page leaves", () => {
       nav.pathname = '/mingo/chat/';
+      nav.search = 'id=d-1';
       useChatPageNodeStore.setState({ threadReady: true });
       renderColumn();
       expect(startWork()).toBeNull();
