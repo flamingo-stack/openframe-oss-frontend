@@ -247,12 +247,11 @@ describe('what the card draws', () => {
     expect(menu).toEqual({ items: [], card: null });
   });
 
-  // An unanswered flag is not "off": a card drawn without the cells would move its others once the flag says on.
-  it('that it is loading, and asks nothing, until the gate answers', async () => {
+  it('that the flag has not said, and asks nothing, until it does', async () => {
     gate.current = 'loading';
     await render();
     expect(requests).toEqual([]);
-    expect(menu).toEqual({ items: [], card: 'loading' });
+    expect(menu).toEqual({ items: [], card: 'unanswered' });
 
     gate.current = 'on';
     await render();

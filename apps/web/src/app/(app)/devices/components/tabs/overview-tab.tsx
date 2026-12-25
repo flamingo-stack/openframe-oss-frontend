@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { LogsTable, type LogsTableRef } from '@/app/(app)/logs-page/components/logs-table';
-import type { DevicePrimaryUserCard } from '../../hooks/use-device-primary-user-menu';
+import type { DevicePrimaryUserMenu } from '../../hooks/use-device-primary-user-menu';
 import type { Device } from '../../types/device.types';
 import { DeviceInfoSection } from '../device-info-section';
 import { DeviceTagsSection } from '../device-tags-section';
@@ -11,8 +11,8 @@ import { DeviceTagsSection } from '../device-tags-section';
 interface OverviewTabProps {
   /** Null while the device is read: the tab is drawn in the page's loading scope. */
   device: Device | null;
-  /** The primary user the page read, beside the device; null while client identity is not on. */
-  primaryUser: DevicePrimaryUserCard | null;
+  /** The primary user the page read, beside the device; null while client identity is off. */
+  primaryUser: DevicePrimaryUserMenu['card'];
 }
 
 /**

@@ -39,8 +39,11 @@ export type DevicePrimaryUserCard = DevicePrimaryUser | 'loading' | 'unread';
 export interface DevicePrimaryUserMenu {
   /** Remove Primary User, or the marks the device can take; empty until the answer lands. */
   items: ActionsMenuItem[];
-  /** Null while client identity is off: the card is drawn without a primary user. */
-  card: DevicePrimaryUserCard | null;
+  /**
+   * Null while client identity is off: the card is drawn without a primary user. `unanswered` until its flag says:
+   * the card may still be either, and draws only what both have.
+   */
+  card: DevicePrimaryUserCard | 'unanswered' | null;
 }
 
 const MARK_ITEMS = {
@@ -66,11 +69,11 @@ const MARKS_OFFERED = {
 
 /**
  * The device's primary user, read apart from the device while the client identity gate is on, by the id in the page's
- * address, so both are asked for together. `null` while the gate is off, loading (and nothing asked) until it answers.
- * A failed read is asked again every `PRIMARY_USER_RETRY_MS`, in a visible tab, a healthy session and an open
- * subscription, and only while the page has the device (`deviceKnown`): one that does not exist answers empty for good.
+ * address, so both are asked for together. `null` while the gate is off, `unanswered` until it answers. A failed read
+ * is asked again every `PRIMARY_USER_RETRY_MS`, in a visible tab, a healthy session and an open subscription, and only
+ * while the page has the device (`deviceKnown`): one that does not exist answers empty for good.
  */
-function useDevicePrimaryUserCard(machineId: string, deviceKnown: boolean): DevicePrimaryUserCard | null {
+function useDevicePrimaryUserCard(machineId: string, deviceKnown: boolean): DevicePrimaryUserMenu['card'] {
   const gate = useClientIdentityGate();
   const enabled = gate === 'on' && machineId !== '';
   const { data, isLoading, refetch } = useNonSuspendingQuery<UseDevicePrimaryUserMenuQueryType>(
@@ -98,7 +101,7 @@ function useDevicePrimaryUserCard(machineId: string, deviceKnown: boolean): Devi
     return () => clearInterval(timer);
   }, [retries]);
 
-  if (gate === 'loading') return 'loading';
+  if (gate === 'loading') return 'unanswered';
   if (!enabled) return null;
   if (known) return readDevicePrimaryUser(known);
   return isLoading ? 'loading' : 'unread';

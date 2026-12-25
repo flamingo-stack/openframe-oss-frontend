@@ -11,7 +11,7 @@ import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hook
 import { CustomerInfoCell } from '@/app/components/shared/customer-info-cell';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { getFullImageUrl } from '@/lib/image-url';
-import type { DevicePrimaryUserCard } from '../hooks/use-device-primary-user-menu';
+import type { DevicePrimaryUserMenu } from '../hooks/use-device-primary-user-menu';
 import type { Device } from '../types/device.types';
 import { DeviceAddedByCell } from './device-added-by-cell';
 import { formatDateWithTime } from './device-date-value';
@@ -36,7 +36,7 @@ const OS_ICON_SIZE = 'w-5 h-5 content-md:w-7 content-md:h-7';
 interface DeviceInfoSectionProps {
   device: Device | null;
   /** The device's primary user; null while client identity is off, and the card has no cells of it. */
-  primaryUser: DevicePrimaryUserCard | null;
+  primaryUser: DevicePrimaryUserMenu['card'];
 }
 
 export function DeviceInfoSection({ device, primaryUser }: DeviceInfoSectionProps) {
@@ -115,8 +115,13 @@ export function DeviceInfoSection({ device, primaryUser }: DeviceInfoSectionProp
   // around it keep their column.
   const emptyCell = <div className="flex-1" aria-hidden="true" />;
 
+  const unanswered = primaryUser === 'unanswered';
   // Its answer can land before the device's: the card then still draws all its cells loading.
-  const primaryUserCells = primaryUser && devicePrimaryUserCells(loading ? 'loading' : primaryUser);
+  const primaryUserCells =
+    primaryUser && !unanswered ? devicePrimaryUserCells(loading ? 'loading' : primaryUser) : null;
+  // Added by has a place of its own in each of the two desktop cards: in neither until the flag says which this is, so
+  // nothing is drawn that then moves or goes.
+  const ownRowAddedBy = unanswered ? emptyCell : addedByCell;
 
   const canCopyUuid = Boolean(uuid);
   const uuidCell = (
@@ -194,7 +199,7 @@ export function DeviceInfoSection({ device, primaryUser }: DeviceInfoSectionProp
           {customerCell}
           {primaryUserCells?.person ?? emptyCell}
           {primaryUserCells?.beside[0] ?? emptyCell}
-          {primaryUserCells ? (primaryUserCells.beside[1] ?? emptyCell) : addedByCell}
+          {primaryUserCells ? (primaryUserCells.beside[1] ?? emptyCell) : ownRowAddedBy}
         </div>
         {/* Row 3: Registered · Updated · — · —, where Added by moves when the primary user takes its row */}
         <div className={ROW_CLASS}>

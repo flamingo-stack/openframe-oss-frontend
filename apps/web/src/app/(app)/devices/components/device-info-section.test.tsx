@@ -1,6 +1,6 @@
 /**
  * The device card's primary user (17tkuw6hr64; Figma IAM 6.3, 6.4, 6.5, 6.7): its cells in each state, where they stand
- * in the desktop grid, and the card as it was while client identity is not on. The card draws two layouts at once (the
+ * in the desktop grid, and the card as it was while client identity is off. The card draws two layouts at once (the
  * narrow and the desktop one), and CSS shows one: each is read on its own.
  */
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDate, formatTimeWithSeconds } from '@/lib/format-date';
 import { asInstant } from '@/lib/graphql-scalars';
-import type { DevicePrimaryUserCard } from '../hooks/use-device-primary-user-menu';
+import type { DevicePrimaryUserCard, DevicePrimaryUserMenu } from '../hooks/use-device-primary-user-menu';
 import type { Device } from '../types/device.types';
 
 // Reads the user who enrolled the device.
@@ -42,7 +42,7 @@ const NEW_LABELS = ['Primary User', 'Primary User Added By', 'Primary User Added
 let container: HTMLDivElement;
 let root: Root;
 
-function render(primaryUser: DevicePrimaryUserCard | null, { loading = false } = {}) {
+function render(primaryUser: DevicePrimaryUserMenu['card'], { loading = false } = {}) {
   act(() =>
     root.render(
       <LoadingWhen loading={loading}>
@@ -161,7 +161,7 @@ it('draws no answer that landed before the device', () => {
   expect(newLabels('desktop')).toEqual(['Primary User', 'Primary User Added By', 'Primary User Added On']);
 });
 
-it('is the card it was while client identity is not on', () => {
+it('is the card it was while client identity is off', () => {
   render(null);
 
   expect(newLabels('desktop')).toEqual([]);
@@ -170,4 +170,24 @@ it('is the card it was while client identity is not on', () => {
     ['Customer ID (Site)', '', '', 'Added by'],
     ['Registered', 'Updated', '', ''],
   ]);
+});
+
+// The flag is not on in every environment, so a guess would flash the other card somewhere.
+it.each([false, true])('draws only what both cards have until the flag answers (device loading: %s)', loading => {
+  /** Each drawn cell with its place; the narrow card's rows may move apart, so there only the cells count. */
+  const cells = () => [
+    ...rows('narrow').flat(),
+    ...rows('desktop').flatMap((row, y) => row.map((label, x) => label && `${label} at ${y}:${x}`)),
+  ];
+  render('unanswered', { loading });
+  const before = cells();
+  expect(rows('desktop').slice(1, 3)).toEqual([
+    ['Customer ID (Site)', '', '', ''],
+    ['Registered', 'Updated', '', ''],
+  ]);
+
+  render(null, { loading });
+  expect(cells()).toEqual(expect.arrayContaining(before));
+  render('loading', { loading });
+  expect(cells()).toEqual(expect.arrayContaining(before));
 });
