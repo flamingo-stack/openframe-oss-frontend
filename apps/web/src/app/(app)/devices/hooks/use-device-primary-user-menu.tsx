@@ -39,7 +39,7 @@ export type DevicePrimaryUserCard = DevicePrimaryUser | 'loading' | 'unread';
 export interface DevicePrimaryUserMenu {
   /** Remove Primary User, or the marks the device can take; empty until the answer lands. */
   items: ActionsMenuItem[];
-  /** Null while the client identity gate is not on: the card is drawn without a primary user. */
+  /** Null while client identity is off: the card is drawn without a primary user. */
   card: DevicePrimaryUserCard | null;
 }
 
@@ -66,11 +66,13 @@ const MARKS_OFFERED = {
 
 /**
  * The device's primary user, read apart from the device while the client identity gate is on, by the id in the page's
- * address, so both are asked for together. `null` while the gate is not on. A failed read is asked again every
- * `PRIMARY_USER_RETRY_MS`, in a visible tab, a healthy session and an open subscription.
+ * address, so both are asked for together. `null` while the gate is off, loading (and nothing asked) until it answers.
+ * A failed read is asked again every `PRIMARY_USER_RETRY_MS`, in a visible tab, a healthy session and an open
+ * subscription, and only while the page has the device (`deviceKnown`): one that does not exist answers empty for good.
  */
-function useDevicePrimaryUserCard(machineId: string): DevicePrimaryUserCard | null {
-  const enabled = useClientIdentityGate() === 'on' && machineId !== '';
+function useDevicePrimaryUserCard(machineId: string, deviceKnown: boolean): DevicePrimaryUserCard | null {
+  const gate = useClientIdentityGate();
+  const enabled = gate === 'on' && machineId !== '';
   const { data, isLoading, refetch } = useNonSuspendingQuery<UseDevicePrimaryUserMenuQueryType>(
     useDevicePrimaryUserMenuQuery,
     { machineId, list: true },
@@ -85,7 +87,7 @@ function useDevicePrimaryUserCard(machineId: string): DevicePrimaryUserCard | nu
   const known = useLastKnown(machineId, answer);
 
   const subscriptionOpen = useSubscriptionOpen();
-  const retries = enabled && !isLoading && !answer && subscriptionOpen;
+  const retries = enabled && deviceKnown && !isLoading && !answer && subscriptionOpen;
   const readAgain = useEffectEvent(() => {
     if (document.visibilityState !== 'visible' || !sessionPollsAllowed()) return;
     refetch().catch(() => undefined);
@@ -96,6 +98,7 @@ function useDevicePrimaryUserCard(machineId: string): DevicePrimaryUserCard | nu
     return () => clearInterval(timer);
   }, [retries]);
 
+  if (gate === 'loading') return 'loading';
   if (!enabled) return null;
   if (known) return readDevicePrimaryUser(known);
   return isLoading ? 'loading' : 'unread';
@@ -111,7 +114,7 @@ export function useDevicePrimaryUserMenu(
   device: Device | null | undefined,
   { iconSize }: { iconSize: string },
 ): DevicePrimaryUserMenu {
-  const card = useDevicePrimaryUserCard(machineId);
+  const card = useDevicePrimaryUserCard(machineId, !!device);
   const { toast } = useToast();
   const requires = usePermissionRequirement('DEVICES_MANAGE');
   const name = (device && getDeviceName(device)) || machineId;

@@ -37,7 +37,7 @@ export function devicePrimaryUserCells(card: DevicePrimaryUserCard): { person: R
   const { use, person, addedBy, addedOn } = card;
   if (use === MachineUse.PRIMARY_USER) {
     const link = person && (
-      <Link href={routes.users.details(person.id)} className="text-ods-accent underline hover:opacity-80">
+      <Link href={routes.users.details(person.id)} className="text-ods-accent underline hover:text-ods-accent-hover">
         {person.name}
       </Link>
     );

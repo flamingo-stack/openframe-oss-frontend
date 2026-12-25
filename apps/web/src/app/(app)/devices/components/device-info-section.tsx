@@ -35,7 +35,7 @@ const OS_ICON_SIZE = 'w-5 h-5 content-md:w-7 content-md:h-7';
 
 interface DeviceInfoSectionProps {
   device: Device | null;
-  /** The device's primary user; null while client identity is not on, and the card has no cells of it. */
+  /** The device's primary user; null while client identity is off, and the card has no cells of it. */
   primaryUser: DevicePrimaryUserCard | null;
 }
 

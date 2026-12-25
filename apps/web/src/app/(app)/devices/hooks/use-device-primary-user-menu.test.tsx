@@ -239,12 +239,25 @@ describe('what the card draws', () => {
     expect(menu).toEqual({ items: [], card: 'loading' });
   });
 
-  it.each<FeatureFlagGate>(['off', 'loading'])('nothing, and asks nothing, while the gate is %s', async value => {
-    gate.current = value;
+  it('nothing, and asks nothing, while the gate is off', async () => {
+    gate.current = 'off';
     await render();
 
     expect(requests).toEqual([]);
     expect(menu).toEqual({ items: [], card: null });
+  });
+
+  // An unanswered flag is not "off": a card drawn without the cells would move its others once the flag says on.
+  it('that it is loading, and asks nothing, until the gate answers', async () => {
+    gate.current = 'loading';
+    await render();
+    expect(requests).toEqual([]);
+    expect(menu).toEqual({ items: [], card: 'loading' });
+
+    gate.current = 'on';
+    await render();
+    expect(requests).toHaveLength(1);
+    expect(menu.card).toMatchObject({ person: { name: 'Priya Raman' } });
   });
 
   it('never the previous device’s person or items on the next device', async () => {
@@ -391,6 +404,14 @@ describe('a read that failed', () => {
     await render();
 
     expect(menu).toEqual({ items: [], card: 'unread' });
+  });
+
+  it('is not asked again on a page that has no device: there is none to answer', async () => {
+    server.useDevicePrimaryUserMenuQuery = { data: { device: null } };
+    await render(null);
+    await tick();
+
+    expect(requests).toHaveLength(1);
   });
 
   it.each([
