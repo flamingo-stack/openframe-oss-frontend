@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { noteAccessRefused } from '@/lib/access';
+import { isGrantRefusal, noteAccessRefused } from '@/lib/access';
 import { apiClient } from '@/lib/api-client';
 
 /** Why the backend disabled a key by itself; a key its owner disabled carries none. */
@@ -63,14 +63,6 @@ export interface CreatedApiKey {
 
 export const KEY_DISABLED_BY_SYSTEM = 'This key was disabled by the system, create a new one';
 
-/** The role or customers may not be given: what the person may give is not what the page read. */
-const GRANT_REFUSALS: ReadonlySet<unknown> = new Set([
-  'GRANT_NOT_ALLOWED',
-  'ROLE_NOT_FOUND',
-  'ROLES_NOT_ENABLED',
-  'CUSTOMER_SCOPE_NOT_ENABLED',
-]);
-
 /**
  * The error of a refused request. Enabling, extending or regenerating a key the system disabled answers 409
  * `ILLEGAL_STATE` with the raw reason in its text, so the app's own sentence replaces it. A refused role or customers
@@ -78,7 +70,7 @@ const GRANT_REFUSALS: ReadonlySet<unknown> = new Set([
  */
 function requestError(res: { status: number; error?: string; data?: unknown }, action: string): Error {
   const code = (res.data as { code?: unknown } | null | undefined)?.code;
-  if (GRANT_REFUSALS.has(code)) noteAccessRefused(null);
+  if (isGrantRefusal(code)) noteAccessRefused(null);
   if (res.status === 409 && code === 'ILLEGAL_STATE') return new Error(KEY_DISABLED_BY_SYSTEM);
   return new Error(res.error || `Failed to ${action} (${res.status})`);
 }

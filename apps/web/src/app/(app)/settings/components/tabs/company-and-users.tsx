@@ -8,16 +8,18 @@ import { useMemo, useState } from 'react';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { usePermissionRequirement, useRolesGate } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { type EmployeesTab, routes, TAB_IDS } from '@/lib/routes';
 import { AddUsersModal } from '../add-users-modal';
+import { DefaultAccessCard } from '../employees/default-access-card';
 import { type EmployeeSelections, NO_EMPLOYEE_SELECTIONS } from '../employees/employee-filters';
 import { INVITATIONS_PAGE_SIZE, USERS_PAGE_SIZE } from '../employees/employees-columns';
 import { EMPLOYEES_TITLE } from '../employees/employees-title';
 import { InvitationsListTable } from '../employees/invitations-list-table';
+import { InviteUsersModal } from '../employees/invite-users-modal';
 import { UsersListTable } from '../employees/users-list-table';
 
 const EMPLOYEES_TAB_VIEWS = {
@@ -52,6 +54,8 @@ export function CompanyAndUsersTab() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   // Inviting needs Users and roles Manage (RBAC): without it, Add Users is drawn disabled with the reason.
   const manage = usePermissionRequirement('USERS_AND_ROLES_MANAGE');
+  // Invitations carry a role and customers, and new people have a default, only where roles are drawn.
+  const rolesGate = useRolesGate();
 
   const { params, setParam, setParams } = useApiParams(
     {
@@ -107,6 +111,13 @@ export function CompanyAndUsersTab() {
     },
   ];
 
+  const inviteDialog = {
+    isOpen: isAddOpen,
+    onClose: () => setIsAddOpen(false),
+    // The new invitations land on their tab, unfiltered, so none hides behind a funnel.
+    onInvited: () => setParams({ tab: 'invitations', ...NO_EMPLOYEE_SELECTIONS }),
+  };
+
   return (
     <PageLayout
       title={EMPLOYEES_TITLE}
@@ -121,6 +132,7 @@ export function CompanyAndUsersTab() {
         tabs={EMPLOYEES_TABS}
         onTabChange={next => setParams({ tab: next, ...NO_EMPLOYEE_SELECTIONS })}
       />
+      {rolesGate === 'on' && <DefaultAccessCard />}
       <DataTable.Frame>
         <SearchToolbar placeholder={EMPLOYEES_TAB_VIEWS[tab].search} value={searchInput} onChange={setSearchInput} />
         {/* Keyed by the tab: Users and Invitations are two lists, so going back to one is a new visit, read under a
@@ -154,12 +166,8 @@ export function CompanyAndUsersTab() {
           )}
         </ContentErrorBoundary>
       </DataTable.Frame>
-      <AddUsersModal
-        isOpen={isAddOpen}
-        onClose={() => setIsAddOpen(false)}
-        // The new invitations land on their tab, unfiltered, so none hides behind a funnel.
-        onInvited={() => setParams({ tab: 'invitations', ...NO_EMPLOYEE_SELECTIONS })}
-      />
+      {rolesGate === 'on' && <InviteUsersModal {...inviteDialog} />}
+      {rolesGate === 'off' && <AddUsersModal {...inviteDialog} />}
     </PageLayout>
   );
 }

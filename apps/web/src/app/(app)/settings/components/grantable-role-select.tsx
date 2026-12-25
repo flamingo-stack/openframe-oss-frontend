@@ -12,16 +12,23 @@ import {
 import { useId } from 'react';
 import type { GrantableRole } from '../hooks/use-grantable-access';
 
-/** The option for no role of its own: Radix forbids an empty value. No role has this id. */
+/** The option for no role: Radix forbids an empty value. No role has this id. */
 const NO_ROLE = '__none__';
 
+/** The option that names no role, first in the list. */
+export interface NoRoleOption {
+  label: string;
+  /** It cannot be picked: a role has to be. */
+  disabled?: boolean;
+}
+
 interface GrantableRoleSelectProps {
-  /** null: the first option, `noRoleLabel`. */
+  /** null: `noRole`, or nothing picked yet where it cannot be. */
   value: GrantableRole | null;
   onChange: (role: GrantableRole | null) => void;
   roles: readonly GrantableRole[];
-  /** The option that gives no role, first in the list. */
-  noRoleLabel: string;
+  /** Left out where a role always has to be named. */
+  noRole?: NoRoleOption;
   /** What the picked option means. */
   help?: string;
   error?: string;
@@ -33,14 +40,14 @@ export function GrantableRoleSelect({
   value,
   onChange,
   roles,
-  noRoleLabel,
+  noRole,
   help,
   error,
   disabled,
 }: GrantableRoleSelectProps) {
   const id = useId();
   const textId = `${id}-text`;
-  // A picked role that is no longer offered stays named: a Select whose value matches no item draws an empty box.
+  // A picked role that is not offered (any more) stays named: a Select whose value matches no item draws an empty box.
   const withdrawn = value && !roles.some(role => role.id === value.id) ? value : null;
   const text = error ?? help;
   const isLoading = useLoadingScope();
@@ -48,7 +55,7 @@ export function GrantableRoleSelect({
   return (
     <div className="flex flex-col gap-[var(--spacing-system-xs)]">
       <Select
-        value={value?.id ?? NO_ROLE}
+        value={value?.id ?? (noRole && !noRole.disabled ? NO_ROLE : '')}
         onValueChange={roleId => onChange(roles.find(role => role.id === roleId) ?? null)}
         disabled={disabled}
       >
@@ -59,10 +66,14 @@ export function GrantableRoleSelect({
           aria-describedby={text ? textId : undefined}
           invalid={Boolean(error)}
         >
-          <SelectValue />
+          <SelectValue placeholder="Select Role" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NO_ROLE}>{noRoleLabel}</SelectItem>
+          {noRole && (
+            <SelectItem value={NO_ROLE} disabled={noRole.disabled}>
+              {noRole.label}
+            </SelectItem>
+          )}
           {roles.map(role => (
             <SelectItem key={role.id} value={role.id}>
               {role.name}

@@ -20,6 +20,7 @@ import { liveColumnMeta } from '@/app/components/shared';
 import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
+import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { openInNewTab } from '@/lib/open-in-new-tab';
 import { rawIdOf } from '@/lib/relay-id';
@@ -27,7 +28,10 @@ import type { EmployeeFilterOptions, EmployeeSelections } from './employee-filte
 import { EmployeeRolesCell } from './employee-roles-cell';
 import { EmployeeStatusCell, EmployeeStatusGridCell } from './employee-status-cell';
 import { EmployeeUserCell, EmployeeUserGridCell } from './employee-user-cell';
-import { EMPLOYEES_COLUMNS, USERS_PAGE_SIZE } from './employees-columns';
+import { EMPLOYEES_ACCESS_COLUMNS, EMPLOYEES_COLUMNS, USERS_PAGE_SIZE } from './employees-columns';
+import { UserAccessCell, UserAccessGridCell } from './user-access-cell';
+import { type UserAction, UserActionsCell } from './user-actions-cell';
+import { UserDialog } from './user-dialog';
 
 /**
  * The users table — one row per `User`. Plural: the listing hands over one page of
@@ -39,6 +43,9 @@ const usersTableFragment = graphql`
     ...employeeUserCell_user
     ...employeeRolesCell_user
     ...employeeStatusCell_user
+    ...userAccessCell_user
+    ...userActionsCell_user
+    ...userDialog_user
   }
 `;
 
@@ -53,12 +60,30 @@ const detailHref = (row: UserRow) => employeeDetailHref(rawIdOf(row.id));
  */
 const USERS_TABLE_SETTINGS: DataTableSettings = { storageKey: 'employees-users' };
 
+const CUSTOMERS_COLUMN: ColumnDef<UserRow> = {
+  id: EMPLOYEES_ACCESS_COLUMNS.customers.id,
+  header: EMPLOYEES_ACCESS_COLUMNS.customers.header,
+  cell: ({ row }: { row: Row<UserRow> }) => <UserAccessCell user={row.original} column="customers" />,
+  size: 240,
+  meta: liveColumnMeta(EMPLOYEES_ACCESS_COLUMNS.customers, {
+    label: 'Customers',
+    gridCell: ({ row }: { row: Row<UserRow> }) => <UserAccessGridCell user={row.original} column="customers" />,
+  }),
+};
+
 /**
  * The columns. Each data column states what the grid layout reads beside the card layout's `meta.width`: a `size`
  * (its designed width), a `minSize` where the cell holds more than text, a one-line `gridCell` and a `label` for the
  * settings menu. `cell` is the card row's cell, and what a grid column without a `gridCell` draws.
+ *
+ * `onAction` is given while roles are drawn: the role goes by its name, with the customers after it, when the person
+ * joined and the row's menu.
  */
-function buildColumns(filterOptions: EmployeeFilterOptions): ColumnDef<UserRow>[] {
+function buildColumns(
+  filterOptions: EmployeeFilterOptions,
+  onAction: ((row: UserRow, action: UserAction) => void) | null,
+): ColumnDef<UserRow>[] {
+  const layout = onAction ? EMPLOYEES_ACCESS_COLUMNS : EMPLOYEES_COLUMNS;
   return [
     {
       id: EMPLOYEES_COLUMNS.user.id,
@@ -66,7 +91,7 @@ function buildColumns(filterOptions: EmployeeFilterOptions): ColumnDef<UserRow>[
       cell: ({ row }: { row: Row<UserRow> }) => <EmployeeUserCell user={row.original} />,
       size: 360,
       minSize: GRID_MIN_WIDTH.media,
-      meta: liveColumnMeta(EMPLOYEES_COLUMNS.user, {
+      meta: liveColumnMeta(layout.user, {
         label: 'User',
         gridCell: ({ row }: { row: Row<UserRow> }) => <EmployeeUserGridCell user={row.original} />,
       }),
@@ -74,22 +99,35 @@ function buildColumns(filterOptions: EmployeeFilterOptions): ColumnDef<UserRow>[
     {
       id: EMPLOYEES_COLUMNS.roles.id,
       header: EMPLOYEES_COLUMNS.roles.header,
-      // One line of the cell's type already: the grid draws the same cell.
-      cell: ({ row }: { row: Row<UserRow> }) => <EmployeeRolesCell user={row.original} />,
+      cell: ({ row }: { row: Row<UserRow> }) =>
+        onAction ? <UserAccessCell user={row.original} column="role" /> : <EmployeeRolesCell user={row.original} />,
       size: 240,
-      meta: liveColumnMeta(EMPLOYEES_COLUMNS.roles, { label: 'Role', filter: { options: filterOptions.roles } }),
+      meta: liveColumnMeta(layout.roles, {
+        label: 'Role',
+        filter: { options: filterOptions.roles },
+        gridCell: ({ row }: { row: Row<UserRow> }) =>
+          onAction ? (
+            <UserAccessGridCell user={row.original} column="role" />
+          ) : (
+            <EmployeeRolesCell user={row.original} />
+          ),
+      }),
     },
+    ...(onAction ? [CUSTOMERS_COLUMN] : []),
     {
       id: EMPLOYEES_COLUMNS.status.id,
       header: EMPLOYEES_COLUMNS.status.header,
-      cell: ({ row }: { row: Row<UserRow> }) => <EmployeeStatusCell user={row.original} />,
-      size: 200,
-      meta: liveColumnMeta(EMPLOYEES_COLUMNS.status, {
+      cell: ({ row }: { row: Row<UserRow> }) => <EmployeeStatusCell user={row.original} joined={onAction !== null} />,
+      size: onAction ? 280 : 200,
+      meta: liveColumnMeta(layout.status, {
         label: 'Status',
         filter: { options: filterOptions.status },
-        gridCell: ({ row }: { row: Row<UserRow> }) => <EmployeeStatusGridCell user={row.original} />,
+        gridCell: ({ row }: { row: Row<UserRow> }) => (
+          <EmployeeStatusGridCell user={row.original} joined={onAction !== null} />
+        ),
       }),
     },
+    ...(onAction ? [actionsColumn(onAction)] : []),
     {
       // The card row's open button, hidden below md as before; the grid's action column beside it, kept by hand
       // because `actionColumn()` would replace the card layout's `meta` (its `hideAt`).
@@ -109,6 +147,20 @@ function buildColumns(filterOptions: EmployeeFilterOptions): ColumnDef<UserRow>[
       }),
     },
   ];
+}
+
+/** The row's menu, kept by hand as the open column below is. */
+function actionsColumn(onAction: (row: UserRow, action: UserAction) => void): ColumnDef<UserRow> {
+  return {
+    id: EMPLOYEES_COLUMNS.actions.id,
+    cell: ({ row }: { row: Row<UserRow> }) => (
+      <UserActionsCell user={row.original} onAction={action => onAction(row.original, action)} />
+    ),
+    enableSorting: false,
+    enableHiding: false,
+    size: GRID_ACTION_COLUMN_SIZE,
+    meta: liveColumnMeta(EMPLOYEES_COLUMNS.actions, { gridKind: 'action' }),
+  };
 }
 
 const getRowId = (row: UserRow) => row.id;
@@ -140,6 +192,8 @@ interface UsersTableProps {
   refresh?: AutoRefreshControlProps;
   /** Card rows, or the grid table where the app's table flag is on. */
   layout: TableLayout;
+  /** Roles are drawn (`useRolesGate`): the access columns and the row's menu. */
+  rolesDrawn: boolean;
 }
 
 /** The table itself, from the rows it is handed: no query, so it also draws in a loading scope. */
@@ -155,9 +209,11 @@ export function UsersTable({
   pager,
   refresh,
   layout,
+  rolesDrawn,
 }: UsersTableProps) {
   const loading = useLoadingScope();
   const rows = useFragment(usersTableFragment, rowRefs);
+  const { dialog, open: openDialog, close: closeDialog } = useRowDialog<UserRow, UserAction>();
   // The funnels filter on the server: the table only keeps their state.
   const { columnFilters, onColumnFiltersChange } = multiColumnFilter(selections, onSelectionsChange);
   // While the page is read the table holds one page of placeholder rows, drawn with their real cells.
@@ -166,7 +222,7 @@ export function UsersTable({
   const table = useDataTable<UserRow>({
     // The fragment reads back a readonly page; the table only ever reads it too.
     data: placeholderRows ?? (rows as UserRow[]),
-    columns: buildColumns(filterOptions),
+    columns: buildColumns(filterOptions, rolesDrawn ? openDialog : null),
     getRowId,
     enableSorting: false,
     state: { columnFilters },
@@ -174,20 +230,24 @@ export function UsersTable({
   });
 
   return (
-    <LiveTable
-      table={table}
-      pageSize={USERS_PAGE_SIZE}
-      loadingCells={loading}
-      // Card rows do not read the settings.
-      layout={layout}
-      settings={USERS_TABLE_SETTINGS}
-      itemName="result"
-      totalCount={totalCount}
-      isPending={isPending}
-      emptyState={emptyState(search, isFiltered)}
-      rowHref={detailHref}
-      pager={pager}
-      refresh={refresh}
-    />
+    <>
+      <LiveTable
+        table={table}
+        pageSize={USERS_PAGE_SIZE}
+        loadingCells={loading}
+        // Card rows do not read the settings.
+        layout={layout}
+        settings={USERS_TABLE_SETTINGS}
+        itemName="result"
+        totalCount={totalCount}
+        isPending={isPending}
+        emptyState={emptyState(search, isFiltered)}
+        rowHref={detailHref}
+        pager={pager}
+        refresh={refresh}
+      />
+      {/* Outside the table: a row that leaves the page still animates its dialog out. */}
+      {dialog && <UserDialog user={dialog.row} kind={dialog.kind} isOpen={dialog.isOpen} onClose={closeDialog} />}
+    </>
   );
 }

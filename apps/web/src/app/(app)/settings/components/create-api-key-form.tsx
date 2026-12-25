@@ -12,13 +12,8 @@ import { useCustomerScopeGate } from '@/app/hooks/use-permission-gate';
 import { getErrorMessage } from '@/lib/handle-api-error';
 import type { CreatedApiKey, NewApiKey } from '../hooks/use-api-keys';
 import { type CustomerOption, type GrantableRole, useGrantableAccess } from '../hooks/use-grantable-access';
-import {
-  accessProblems,
-  accessRequest,
-  type KeyAccessOffer,
-  keyAccessOffer,
-  withdrawnAccess,
-} from '../utils/api-key-access';
+import { type AccessOffer, accessOffer, withdrawnAccess } from '../utils/access-offer';
+import { accessProblems, accessRequest } from '../utils/api-key-access';
 import { type ApiKeyLifetime, DEFAULT_API_KEY_LIFETIME, expiryAfter } from '../utils/api-key-expiry';
 import { ApiKeyAccessFields } from './api-key-access-fields';
 import { ApiKeyExpiryDateField } from './api-key-expiry-date-field';
@@ -37,7 +32,7 @@ export interface CreateApiKeyFormProps {
 }
 
 /** The form's check, over what may be given now: the resolver is made anew on every render. */
-function createKeySchema(offer: KeyAccessOffer | null) {
+function createKeySchema(offer: AccessOffer | null) {
   return z
     .object({
       name: z.string().trim().min(1, 'Name the key'),
@@ -65,7 +60,7 @@ export function CreateApiKeyForm({ isOpen, onClose, rolesOn, picksAccess, create
   const { toast } = useToast();
   const scopeOn = useCustomerScopeGate() === 'on';
   const grantable = useGrantableAccess(picksAccess, 'network-only');
-  const offer = picksAccess && grantable.access ? keyAccessOffer(grantable.access, scopeOn) : null;
+  const offer = picksAccess && grantable.access ? accessOffer(grantable.access, scopeOn) : null;
 
   const form = useForm<CreateKeyValues>({
     resolver: zodResolver(createKeySchema(offer)),
@@ -178,8 +173,11 @@ export function CreateApiKeyForm({ isOpen, onClose, rolesOn, picksAccess, create
         <div ref={accessFields} className="flex flex-col gap-[var(--spacing-system-l)]">
           <ApiKeyAccessFields
             choice={choice}
-            onRoleChange={next => form.setValue('role', next, { shouldValidate: form.formState.isSubmitted })}
-            onCustomersChange={next => form.setValue('customers', next, { shouldValidate: form.formState.isSubmitted })}
+            onChange={change => {
+              const options = { shouldValidate: form.formState.isSubmitted };
+              if (change.role !== undefined) form.setValue('role', change.role, options);
+              if (change.customers !== undefined) form.setValue('customers', change.customers, options);
+            }}
             offer={offer}
             read={grantable}
             errors={problems}

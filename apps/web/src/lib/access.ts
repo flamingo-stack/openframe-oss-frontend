@@ -1,3 +1,5 @@
+import type { AccessRefusal } from '@/generated/schema-enums';
+import { presentationFor } from './exhaustive-map';
 import { getRelayErrorCodes } from './handle-api-error';
 
 /**
@@ -191,10 +193,43 @@ export function onAccessRefused(listener: AccessRefusedListener): () => void {
   };
 }
 
+/**
+ * Why one person may not change, remove or give another's access, in the UI's words: on a menu row, and in the message
+ * of a refused change ({@link nameRefusedPermissions}).
+ */
+const ACCESS_REFUSAL_REASONS = {
+  NO_ACCESS: 'You have no role that can change access',
+  NO_PERMISSION: needsPermissionReason('USERS_AND_ROLES_MANAGE'),
+  SELF: 'You cannot change your own access',
+  OWNER: 'The Owner cannot be changed or deleted',
+  NOT_ACTIVE: 'This person is no longer active',
+  ABOVE_YOUR_ACCESS: 'This person has more access than you',
+  ROLE_ABOVE_YOURS: 'This role allows more than your own',
+  CUSTOMERS_OUTSIDE_YOURS: 'You can give only the customers you have yourself',
+  ROLES_NOT_ENABLED: 'Only the Admin role can be given here',
+} satisfies Record<AccessRefusal, string>;
+
+/** Those words; undefined for a refusal this build does not know. */
+export function accessRefusalReason(refusal: string | null | undefined): string | undefined {
+  return presentationFor(ACCESS_REFUSAL_REASONS, refusal);
+}
+
+/** The role or customers may not be given: what the person may give is not what the page read. */
+const GRANT_REFUSALS: ReadonlySet<unknown> = new Set([
+  'GRANT_NOT_ALLOWED',
+  'ROLE_NOT_FOUND',
+  'ROLES_NOT_ENABLED',
+  'CUSTOMER_SCOPE_NOT_ENABLED',
+]);
+
+export function isGrantRefusal(code: unknown): boolean {
+  return GRANT_REFUSALS.has(code);
+}
+
 /** A GraphQL error as the backend sends it: the parts the refusal handling reads. */
 interface GraphqlErrorEntry {
   message?: unknown;
-  extensions?: { code?: unknown; permission?: unknown } | null;
+  extensions?: { code?: unknown; permission?: unknown; reason?: unknown } | null;
 }
 
 /**
@@ -202,14 +237,21 @@ interface GraphqlErrorEntry {
  * catalogue permission applies. Its message is replaced with one naming it, here, so every toast and error state that
  * already shows the backend's message names the permission without a change of its own; and the session asks `/me`
  * again, since the person's access may have changed under the page. A refusal that names none keeps its message.
+ *
+ * A refused grant ({@link isGrantRefusal}) is read the same way: the reason it names (`extensions.reason`) in the UI's
+ * words, and `/me` again.
  */
 export function nameRefusedPermissions(errors: unknown): void {
   if (!Array.isArray(errors)) return;
   let refused = false;
   let named: string | null = null;
   for (const entry of errors as Array<GraphqlErrorEntry | null>) {
-    if (entry?.extensions?.code !== 'FORBIDDEN') continue;
+    const code = entry?.extensions?.code;
+    if (!entry?.extensions || (code !== 'FORBIDDEN' && !isGrantRefusal(code))) continue;
     refused = true;
+    const { reason } = entry.extensions;
+    const inWords = typeof reason === 'string' ? accessRefusalReason(reason) : undefined;
+    if (inWords) entry.message = inWords;
     const permission = entry.extensions.permission;
     if (typeof permission === 'string' && permission) {
       entry.message = permissionDeniedMessage(permission);

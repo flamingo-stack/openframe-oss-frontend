@@ -2,18 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { MeAccess } from '@/lib/access';
 import { toGlobalId } from '@/lib/relay-id';
 import type { GrantableAccess, GrantableRole } from '../hooks/use-grantable-access';
-import {
-  accessProblems,
-  accessRequest,
-  chosenCustomers,
-  keyAccessOffer,
-  keyAccessView,
-  ownKeyRoleName,
-  withdrawnAccess,
-} from './api-key-access';
+import { accessOffer } from './access-offer';
+import { accessProblems, accessRequest, keyAccessView, ownKeyRoleName } from './api-key-access';
 
-const TECHNICIAN: GrantableRole = { id: 'TECHNICIAN', name: 'Technician', locked: false };
-const ADMIN: GrantableRole = { id: 'ADMIN', name: 'Admin', locked: true };
+const TECHNICIAN: GrantableRole = { id: 'TECHNICIAN', name: 'Technician', description: null, locked: false };
+const ADMIN: GrantableRole = { id: 'ADMIN', name: 'Admin', description: null, locked: true };
 const ACME = { value: 'org-acme', label: 'Acme' };
 const GLOBEX = { value: 'org-globex', label: 'Globex' };
 
@@ -97,23 +90,8 @@ describe("a key's access in words", () => {
   });
 });
 
-describe('what a new key may be given', () => {
-  it('a person limited to some customers gets no role to give where customers cannot be named with it', () => {
-    expect(keyAccessOffer(scoped, true).roles).toEqual([TECHNICIAN]);
-    expect(keyAccessOffer(scoped, false).roles).toEqual([]);
-    expect(keyAccessOffer({ ...scoped, customers: [] }, true).roles).toEqual([]);
-    expect(keyAccessOffer(every, false).roles).toEqual([ADMIN, TECHNICIAN]);
-  });
-
-  it('nothing picked is every customer, or all of their own for a person limited to some', () => {
-    const choice = { role: TECHNICIAN, customers: null };
-    expect(chosenCustomers(choice, keyAccessOffer(every, true))).toBeNull();
-    expect(chosenCustomers(choice, keyAccessOffer(scoped, true))).toEqual([ACME, GLOBEX]);
-  });
-});
-
 describe('what is sent', () => {
-  const offer = keyAccessOffer(every, true);
+  const offer = accessOffer(every, true);
 
   it.each([
     ['a key that follows its owner', { role: null, customers: [ACME] }, offer, {}],
@@ -128,13 +106,13 @@ describe('what is sent', () => {
     [
       'the customer scope off',
       { role: TECHNICIAN, customers: [ACME] },
-      keyAccessOffer(every, false),
+      accessOffer(every, false),
       { roleId: 'TECHNICIAN' },
     ],
     [
       'a person limited to some customers, nothing changed',
       { role: TECHNICIAN, customers: null },
-      keyAccessOffer(scoped, true),
+      accessOffer(scoped, true),
       { roleId: 'TECHNICIAN', customers: { all: false, organizationIds: ['org-acme', 'org-globex'] } },
     ],
     ['nothing read yet', { role: null, customers: null }, null, {}],
@@ -144,7 +122,7 @@ describe('what is sent', () => {
 });
 
 describe('what stops it', () => {
-  const offer = keyAccessOffer(every, true);
+  const offer = accessOffer(every, true);
 
   it('selected customers with none picked', () => {
     expect(accessProblems({ role: TECHNICIAN, customers: [] }, offer)).toEqual({
@@ -157,14 +135,13 @@ describe('what stops it', () => {
   });
 
   it('a role or a customer the person may no longer give', () => {
-    const nightShift = { id: 'role-7', name: 'Night shift', locked: false };
-    expect(withdrawnAccess({ role: nightShift, customers: null }, offer).role).toContain('Night shift');
+    const nightShift = { ...TECHNICIAN, id: 'role-7', name: 'Night shift' };
     expect(accessProblems({ role: nightShift, customers: null }, offer).role).toContain('Night shift');
 
     const initech = { value: 'org-initech', label: 'Initech' };
-    const now = keyAccessOffer(scoped, true);
+    const now = accessOffer(scoped, true);
     expect(accessProblems({ role: TECHNICIAN, customers: [ACME, initech] }, now)).toEqual({
-      customers: 'No longer among your customers: Initech',
+      customers: 'Not among your customers: Initech',
     });
     expect(accessProblems({ role: TECHNICIAN, customers: [ACME] }, now)).toEqual({});
   });

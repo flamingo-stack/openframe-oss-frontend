@@ -1,3 +1,6 @@
+/** A first pass so an obvious typo never leaves the form; the server's check is the one that counts. */
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /** A refusal as `inviteUsers` reports it: `field` is `["emails", "<index>"]`. */
 interface InviteRefusal {
   readonly field: readonly string[] | null | undefined;
@@ -20,4 +23,15 @@ export function describeInviteRefusals(emails: readonly string[], refusals: read
     return email ? `${email}: ${message}` : message;
   });
   return `Not sent: ${lines.join('; ')}`;
+}
+
+/** The refused emails, in the order they were submitted, each with its reason. */
+export function refusedEmails(
+  emails: readonly string[],
+  refusals: readonly InviteRefusal[],
+): { email: string; message: string }[] {
+  return emails.flatMap((email, index) => {
+    const refusal = refusals.find(({ field }) => Number(field?.[1]) === index);
+    return refusal ? [{ email, message: refusal.message }] : [];
+  });
 }

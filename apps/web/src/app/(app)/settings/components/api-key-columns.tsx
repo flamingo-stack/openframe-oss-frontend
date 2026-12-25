@@ -11,8 +11,9 @@ import { formatDate, formatTime } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
 import type { ApiKeyRecord } from '../hooks/use-api-keys';
 import type { KeyAccessView } from '../utils/api-key-access';
-import { KeyAccessCell, KeyAccessGridCell, KeyGridDate, KeyGridText, KeyText } from './api-key-cells';
+import { KeyAccessCell, KeyAccessGridCell, KeyGridDate } from './api-key-cells';
 import { ApiKeyStatusTag } from './api-key-status-tag';
+import { CellText, GridCellText } from './cell-text';
 
 /**
  * A row: the key and, while roles are drawn, its role and customers in words. They are in the row, not looked up by the
@@ -68,7 +69,7 @@ export function apiKeyColumns(
       cell: ({ row }: { row: Row<KeyRow> }) => (
         <div className="flex min-w-0 flex-col">
           <TruncateText>{row.original.name}</TruncateText>
-          <KeyText variant="h6" tone="secondary" text={row.original.description || EMPTY_VALUE} />
+          <CellText variant="h6" tone="secondary" text={row.original.description || EMPTY_VALUE} />
         </div>
       ),
       size: 320,
@@ -76,7 +77,7 @@ export function apiKeyColumns(
         width: 'flex-1 min-w-0',
         label: 'Name',
         gridCell: ({ row }: { row: Row<KeyRow> }) => (
-          <KeyGridText text={row.original.name} secondary={row.original.description || undefined} />
+          <GridCellText text={row.original.name} secondary={row.original.description || undefined} />
         ),
       },
     },
@@ -96,7 +97,7 @@ export function apiKeyColumns(
     {
       accessorKey: 'id',
       header: 'Key ID',
-      cell: ({ row }: { row: Row<KeyRow> }) => <KeyText mono text={row.original.id} />,
+      cell: ({ row }: { row: Row<KeyRow> }) => <CellText mono text={row.original.id} />,
       // One line of monospace already: the grid draws the same cell.
       size: 300,
       meta: { width: 'w-[240px] shrink-0', hideAt: rolesDrawn ? '2xl' : 'xl', label: 'Key ID' },
@@ -104,7 +105,7 @@ export function apiKeyColumns(
     {
       accessorKey: 'totalRequests',
       header: 'Usage',
-      cell: ({ row }: { row: Row<KeyRow> }) => <KeyText text={formatCount(row.original.totalRequests)} />,
+      cell: ({ row }: { row: Row<KeyRow> }) => <CellText text={formatCount(row.original.totalRequests)} />,
       size: 120,
       meta: { width: 'w-[100px] shrink-0', hideAt: rolesDrawn ? 'xl' : 'lg', label: 'Usage' },
     },
@@ -113,8 +114,8 @@ export function apiKeyColumns(
       header: 'Created',
       cell: ({ row }: { row: Row<KeyRow> }) => (
         <div className="flex min-w-0 flex-col">
-          <KeyText text={formatDate(row.original.createdAt)} />
-          <KeyText variant="h6" tone="secondary" text={formatTime(row.original.createdAt)} />
+          <CellText text={formatDate(row.original.createdAt)} />
+          <CellText variant="h6" tone="secondary" text={formatTime(row.original.createdAt)} />
         </div>
       ),
       size: 200,
@@ -130,8 +131,8 @@ export function apiKeyColumns(
       header: 'Expires',
       cell: ({ row }: { row: Row<KeyRow> }) => (
         <div className="flex min-w-0 flex-col">
-          <KeyText text={formatDate(row.original.expiresAt)} />
-          <KeyText variant="h6" tone="secondary" text={formatTime(row.original.expiresAt)} />
+          <CellText text={formatDate(row.original.expiresAt)} />
+          <CellText variant="h6" tone="secondary" text={formatTime(row.original.expiresAt)} />
         </div>
       ),
       size: 200,

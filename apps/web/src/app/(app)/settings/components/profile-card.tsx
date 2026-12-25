@@ -3,6 +3,7 @@
 import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   BellIcon,
+  CrownIcon,
   PenEditIcon,
   Refresh01LeftIcon,
   UserXmarkIcon,
@@ -16,6 +17,7 @@ import { isSaasTenantMode } from '@/lib/app-mode';
 import { DeleteAccountModal } from './delete-account-modal';
 import { UserIdentityRow } from './identity-row';
 import { NotificationSettingsModal } from './notification-settings-modal';
+import { TransferOwnershipModal, useCanTransferOwnership } from './transfer-ownership-modal';
 
 interface ProfileCardProps {
   onEditProfile: () => void;
@@ -39,6 +41,8 @@ export function ProfileCard({ onEditProfile }: ProfileCardProps) {
   const canResetOnboarding = useCanResetOnboarding() && !isSaasTenantMode();
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
 
+  const canTransferOwnership = useCanTransferOwnership();
+  const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
   const [isNotificationSettingsOpen, setIsNotificationSettingsOpen] = useState(false);
 
@@ -93,6 +97,16 @@ export function ProfileCard({ onEditProfile }: ProfileCardProps) {
                         },
                       ]
                     : []),
+                  ...(canTransferOwnership
+                    ? [
+                        {
+                          id: 'transfer-ownership',
+                          label: 'Transfer Ownership',
+                          icon: <CrownIcon className="h-5 w-5 text-ods-text-secondary" />,
+                          onClick: () => setIsTransferOpen(true),
+                        },
+                      ]
+                    : []),
                 ],
               },
               {
@@ -120,6 +134,10 @@ export function ProfileCard({ onEditProfile }: ProfileCardProps) {
         <ErrorBoundary fallback={null}>
           <NotificationSettingsModal onClose={() => setIsNotificationSettingsOpen(false)} />
         </ErrorBoundary>
+      )}
+
+      {canTransferOwnership && (
+        <TransferOwnershipModal isOpen={isTransferOpen} onClose={() => setIsTransferOpen(false)} />
       )}
 
       <DeleteAccountModal open={isDeleteAccountOpen} onOpenChange={setIsDeleteAccountOpen} />

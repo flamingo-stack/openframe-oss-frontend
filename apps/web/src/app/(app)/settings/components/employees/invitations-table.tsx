@@ -23,7 +23,8 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import type { EmployeeFilterOptions, EmployeeSelections } from './employee-filters';
-import { EMPLOYEES_COLUMNS, INVITATIONS_PAGE_SIZE } from './employees-columns';
+import { EMPLOYEES_ACCESS_COLUMNS, EMPLOYEES_COLUMNS, INVITATIONS_PAGE_SIZE } from './employees-columns';
+import { InvitationAccessCell, InvitationAccessGridCell } from './invitation-access-cell';
 import { type InvitationAction, InvitationActionsCell } from './invitation-actions-cell';
 import { InvitationDialog } from './invitation-dialog';
 import { InvitationEmailCell, InvitationEmailGridCell } from './invitation-email-cell';
@@ -40,6 +41,7 @@ const invitationsTableFragment = graphql`
     id
     ...invitationEmailCell_invitation
     ...invitationRolesCell_invitation
+    ...invitationAccessCell_invitation
     ...invitationStatusCell_invitation
     ...invitationActionsCell_invitation
     ...invitationDialog_invitation
@@ -56,15 +58,31 @@ const getRowId = (row: InvitationRow) => row.id;
  */
 const INVITATIONS_TABLE_SETTINGS: DataTableSettings = { storageKey: 'employees-invitations' };
 
+const CUSTOMERS_COLUMN: ColumnDef<InvitationRow> = {
+  id: EMPLOYEES_ACCESS_COLUMNS.customers.id,
+  header: EMPLOYEES_ACCESS_COLUMNS.customers.header,
+  cell: ({ row }: { row: Row<InvitationRow> }) => <InvitationAccessCell invitation={row.original} column="customers" />,
+  size: 240,
+  meta: liveColumnMeta(EMPLOYEES_ACCESS_COLUMNS.customers, {
+    label: 'Customers',
+    gridCell: ({ row }: { row: Row<InvitationRow> }) => (
+      <InvitationAccessGridCell invitation={row.original} column="customers" />
+    ),
+  }),
+};
+
 /**
  * The columns. Each data column states what the grid layout reads beside the card layout's `meta.width`: a `size`
  * (the users table's, so the two views of the page line up), a `minSize` where the cell holds more than text, a
- * one-line `gridCell` and a `label` for the settings menu. `cell` is the card row's cell.
+ * one-line `gridCell` and a `label` for the settings menu. `cell` is the card row's cell. While roles are drawn the role
+ * goes by its name, with the customers after it.
  */
 function buildColumns(
   filterOptions: EmployeeFilterOptions,
+  rolesDrawn: boolean,
   onAction: (row: InvitationRow, action: InvitationAction) => void,
 ): ColumnDef<InvitationRow>[] {
+  const layout = rolesDrawn ? EMPLOYEES_ACCESS_COLUMNS : EMPLOYEES_COLUMNS;
   return [
     {
       id: EMPLOYEES_COLUMNS.user.id,
@@ -72,7 +90,7 @@ function buildColumns(
       cell: ({ row }: { row: Row<InvitationRow> }) => <InvitationEmailCell invitation={row.original} />,
       size: 360,
       minSize: GRID_MIN_WIDTH.media,
-      meta: liveColumnMeta(EMPLOYEES_COLUMNS.user, {
+      meta: liveColumnMeta(layout.user, {
         label: 'User',
         gridCell: ({ row }: { row: Row<InvitationRow> }) => <InvitationEmailGridCell invitation={row.original} />,
       }),
@@ -80,17 +98,31 @@ function buildColumns(
     {
       id: EMPLOYEES_COLUMNS.roles.id,
       header: EMPLOYEES_COLUMNS.roles.header,
-      // One line of the cell's type already: the grid draws the same cell.
-      cell: ({ row }: { row: Row<InvitationRow> }) => <InvitationRolesCell invitation={row.original} />,
+      cell: ({ row }: { row: Row<InvitationRow> }) =>
+        rolesDrawn ? (
+          <InvitationAccessCell invitation={row.original} column="role" />
+        ) : (
+          <InvitationRolesCell invitation={row.original} />
+        ),
       size: 240,
-      meta: liveColumnMeta(EMPLOYEES_COLUMNS.roles, { label: 'Role', filter: { options: filterOptions.roles } }),
+      meta: liveColumnMeta(layout.roles, {
+        label: 'Role',
+        filter: { options: filterOptions.roles },
+        gridCell: ({ row }: { row: Row<InvitationRow> }) =>
+          rolesDrawn ? (
+            <InvitationAccessGridCell invitation={row.original} column="role" />
+          ) : (
+            <InvitationRolesCell invitation={row.original} />
+          ),
+      }),
     },
+    ...(rolesDrawn ? [CUSTOMERS_COLUMN] : []),
     {
       id: EMPLOYEES_COLUMNS.status.id,
       header: EMPLOYEES_COLUMNS.status.header,
       cell: ({ row }: { row: Row<InvitationRow> }) => <InvitationStatusCell invitation={row.original} />,
       size: 200,
-      meta: liveColumnMeta(EMPLOYEES_COLUMNS.status, {
+      meta: liveColumnMeta(layout.status, {
         label: 'Status',
         filter: { options: filterOptions.status },
         gridCell: ({ row }: { row: Row<InvitationRow> }) => <InvitationStatusGridCell invitation={row.original} />,
@@ -136,6 +168,8 @@ interface InvitationsTableProps {
   isPending: boolean;
   /** Card rows, or the grid table where the app's table flag is on. */
   layout: TableLayout;
+  /** Roles are drawn (`useRolesGate`): the access columns. */
+  rolesDrawn: boolean;
   /** The First · Prev · Next pager (`usePagedTable`); `null` while the page is read. */
   pager: CursorPagerFooterProps | null;
   /** The auto-refresh picker above the table (`usePagedTable`). */
@@ -153,6 +187,7 @@ export function InvitationsTable({
   onSelectionsChange,
   isPending,
   layout,
+  rolesDrawn,
   pager,
   refresh,
 }: InvitationsTableProps) {
@@ -170,7 +205,7 @@ export function InvitationsTable({
   const table = useDataTable<InvitationRow>({
     // The fragment reads back a readonly page; the table only ever reads it too.
     data: placeholderRows ?? (rows as InvitationRow[]),
-    columns: buildColumns(filterOptions, openDialog),
+    columns: buildColumns(filterOptions, rolesDrawn, openDialog),
     getRowId,
     enableSorting: false,
     state: { columnFilters },

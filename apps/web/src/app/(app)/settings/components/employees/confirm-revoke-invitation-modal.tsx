@@ -5,6 +5,7 @@ import { graphql, useFragment, useMutation } from 'react-relay';
 import type { confirmRevokeInvitationModal_invitation$key } from '@/__generated__/confirmRevokeInvitationModal_invitation.graphql';
 import type { confirmRevokeInvitationModalMutation } from '@/__generated__/confirmRevokeInvitationModalMutation.graphql';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { useRolesGate } from '@/app/hooks/use-permission-gate';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
 
@@ -54,6 +55,7 @@ export function ConfirmRevokeInvitationModal({ invitation, kind, isOpen, onClose
     confirmRevokeInvitationModalMutationNode,
   );
   const wording = WORDING[kind];
+  const rolesOn = useRolesGate() === 'on';
 
   const handleConfirm = () => {
     commit({
@@ -83,6 +85,7 @@ export function ConfirmRevokeInvitationModal({ invitation, kind, isOpen, onClose
         <>
           {wording.before} <span className="text-ods-error">{email}</span>
           {wording.after}
+          {rolesOn && kind === 'revoke' && ' To give them another role or other customers, invite them again.'}
         </>
       }
       confirmLabel={wording.title}

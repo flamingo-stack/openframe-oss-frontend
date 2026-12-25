@@ -1,14 +1,13 @@
 'use client';
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useRouter } from 'next/navigation';
 import { graphql, useFragment, useMutation } from 'react-relay';
 import type { confirmDeleteUserModal_user$key } from '@/__generated__/confirmDeleteUserModal_user.graphql';
 import type { confirmDeleteUserModalMutation } from '@/__generated__/confirmDeleteUserModalMutation.graphql';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
-import { routes } from '@/lib/routes';
+import { markListChanged } from '@/lib/list-refresh';
 
 const confirmDeleteUserModalFragment = graphql`
   fragment confirmDeleteUserModal_user on User {
@@ -33,12 +32,13 @@ interface ConfirmDeleteUserModalProps {
   user: confirmDeleteUserModal_user$key;
   isOpen: boolean;
   onClose: () => void;
+  /** What follows on the page the dialog is on; the users list reads its page again wherever it is. */
+  onDeleted?: () => void;
 }
 
-/** Deletes another user (soft delete: DELETED) and returns to the list. */
-export function ConfirmDeleteUserModal({ user, isOpen, onClose }: ConfirmDeleteUserModalProps) {
+/** Deletes another user (soft delete: DELETED). */
+export function ConfirmDeleteUserModal({ user, isOpen, onClose, onDeleted }: ConfirmDeleteUserModalProps) {
   const { toast } = useToast();
-  const router = useRouter();
   const data = useFragment(confirmDeleteUserModalFragment, user);
   const { name } = toUserSummary(data);
   const [commit, isInFlight] = useMutation<confirmDeleteUserModalMutation>(confirmDeleteUserModalMutationNode);
@@ -48,8 +48,9 @@ export function ConfirmDeleteUserModal({ user, isOpen, onClose }: ConfirmDeleteU
       variables: { id: data.id },
       onCompleted: () => {
         toast({ title: 'Employee deleted', description: `${name} was deleted`, variant: 'success' });
+        markListChanged('users');
         onClose();
-        router.push(routes.settings.employees);
+        onDeleted?.();
       },
       onError: error => {
         toast({
