@@ -1,6 +1,8 @@
 import type { TicketPrefill } from '@/lib/routes';
+import { requesterName } from './requester-presentation';
+import type { TicketRequesterPerson } from './ticket-requester-query';
 
-/** A person the requester picker offers: the name, title or address under it, and the customers they are at. */
+/** A person the requester picker offers: the name, the line under it, and the customers they are at. */
 export interface PersonOption {
   value: string;
   label: string;
@@ -47,4 +49,13 @@ export function requesterOfPrefill(prefill: TicketPrefill | undefined): PersonOp
       ? [{ organizationId: prefill.organizationId, name: prefill.organizationName ?? '' }]
       : [],
   };
+}
+
+/**
+ * The requester a ticket has, as the field shows them. A removed contact (A20) has no profile any more, only the stored
+ * name: the value stands for them on screen and is never sent, as the list cannot offer them.
+ */
+export function savedRequester(person: TicketRequesterPerson | null | undefined): PersonOption | null {
+  if (!person) return null;
+  return { value: person.profileId ?? 'removed-contact', label: requesterName(person), customers: [] };
 }

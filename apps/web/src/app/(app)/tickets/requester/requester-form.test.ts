@@ -1,10 +1,16 @@
 /**
- * New ticket's Requester field and its Customer (17tkuw6e7w3; 17tkuw64b10 A7, A8): a requester stays only while they
- * are at the ticket's customer, a person at one customer brings it to a ticket with none, and New Ticket for this person
- * starts with the person.
+ * The Requester field and the ticket's Customer (17tkuw6e7w3; 17tkuw64b10 A7, A8): a requester stays only while they
+ * are at the ticket's customer, a person at one customer brings it to a ticket with none, New Ticket for this person
+ * starts with the person, and Edit Ticket with the ticket's own requester.
  */
 import { describe, expect, it } from 'vitest';
-import { customerOfPickedPerson, isPersonAt, requesterAfterCustomerChange, requesterOfPrefill } from './requester-form';
+import {
+  customerOfPickedPerson,
+  isPersonAt,
+  requesterAfterCustomerChange,
+  requesterOfPrefill,
+  savedRequester,
+} from './requester-form';
 import type { PersonOption } from './requester-form';
 
 const NORTHWIND = { organizationId: 'org-nw', name: 'Northwind Logistics' };
@@ -61,5 +67,18 @@ describe('requesterOfPrefill', () => {
   it('starts with nobody when no person was given', () => {
     expect(requesterOfPrefill({ organizationId: 'org-nw' })).toBeNull();
     expect(requesterOfPrefill(undefined)).toBeNull();
+  });
+});
+
+describe('savedRequester', () => {
+  const person = { profileId: 'person-1', displayName: 'Priya Raman', jobTitle: null, email: null, phones: [] };
+
+  it('is the person the ticket has, by the id a new choice is compared with', () => {
+    expect(savedRequester(person)).toEqual({ value: 'person-1', label: 'Priya Raman', customers: [] });
+  });
+
+  it('keeps a removed contact’s stored name, and is nobody for a ticket with none', () => {
+    expect(savedRequester({ ...person, profileId: null })?.label).toBe('Priya Raman');
+    expect(savedRequester(null)).toBeNull();
   });
 });
