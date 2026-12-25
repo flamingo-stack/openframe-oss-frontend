@@ -51,6 +51,7 @@ import { useApprovalFailureToast } from '@/app/components/approvals/use-approval
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
 import { useAiModelStatus } from '@/app/hooks/use-ai-model';
+import { auditLogEnabled } from '@/app/hooks/use-audit-log-gate';
 import { useCopyAppLink } from '@/app/hooks/use-copy-app-link';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { isMobileViewportNow } from '@/app/hooks/use-is-mobile-viewport';
@@ -69,7 +70,12 @@ import { CHAT_TYPE, type DialogIntent, NATS_TOPICS } from '../../tickets/constan
 import { ticketService } from '../../tickets/services';
 import type { MessageListRef, MessagePageRef, SendMessageContext } from '../../tickets/services/ticket-service.types';
 import type { GraphQlResponse } from '../../tickets/utils/graphql';
-import { CONTEXT_ITEMS_MAX, isContextKindAvailable, RECENT_VIEWS_MAX } from '../context/context-types';
+import {
+  CONTEXT_ITEMS_MAX,
+  type ContextKindFlags,
+  isContextKindAvailable,
+  RECENT_VIEWS_MAX,
+} from '../context/context-types';
 import { messagePageContext } from '../context/page-context';
 import { noteMingoMemoryChanged } from '../memory/api/memory-live';
 import { withMingoAppliedRules } from '../memory/chat/use-mingo-applied-rules-live-tail';
@@ -245,8 +251,8 @@ export function snapshotSendContext(
 ): MingoSendContext {
   const { openView, recentViews } = useMingoContextStore.getState();
   const { lastPage, newChatPage, openerDialogId } = useMingoSheetStore.getState();
-  const windowsMdmProfiles = windowsMdmProfilesEnabled();
-  const isContextAvailable = ({ type }: { type: string }) => isContextKindAvailable(type, windowsMdmProfiles);
+  const flags: ContextKindFlags = { windowsMdmProfiles: windowsMdmProfilesEnabled(), auditLog: auditLogEnabled() };
+  const isContextAvailable = ({ type }: { type: string }) => isContextKindAvailable(type, flags);
   const { view, currentPage, currentList } = messagePageContext({
     location: window.location,
     lastPage,
@@ -256,7 +262,7 @@ export function snapshotSendContext(
     recentViews,
     dialogId,
     openerDialogId,
-    windowsMdmProfiles,
+    ...flags,
   });
   const isView = (ref: { type: string; id: string }) => view !== null && ref.type === view.type && ref.id === view.id;
   return {

@@ -29,12 +29,16 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { useMemo } from 'react';
 import { KB_ITEM_ICON } from '@/app/(app)/knowledge-base/components/shared/knowledge-base-item-icon';
+import { AUDIT_EVENT_RECORD_TYPE } from '@/app/(app)/logs-page/audit/lib/audit-mingo';
 import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
+import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { useAdminRoleGate } from '@/app/hooks/use-permission-gate';
 import { KnowledgeBaseItemType } from '@/generated/schema-enums';
 import type { FeatureFlagName } from '@/lib/feature-flags';
+import { navModuleIcon } from '@/lib/navigation-config';
 import {
+  AUDIT_EVENT_CONTEXT_KIND,
   FLEET_RECORD_KINDS,
   isContextKindAvailable,
   MDM_PROFILE_CONTEXT_KIND,
@@ -43,6 +47,7 @@ import {
 
 const KbArticleIcon = KB_ITEM_ICON[KnowledgeBaseItemType.ARTICLE];
 const KbFolderIcon = KB_ITEM_ICON[KnowledgeBaseItemType.FOLDER];
+const LogsIcon = navModuleIcon('logs');
 
 /**
  * Entity types in picker display order. `marker` is the backend's record type
@@ -141,6 +146,20 @@ export const MINGO_CONTEXT_ENTITY_TYPES: ChatContextEntityType[] = [
   },
 ];
 
+/** An audit event is found in the log, not picked from a list: only its page puts it in Mingo's context. */
+const AUDIT_EVENT_ENTITY_TYPE: ChatContextEntityType = {
+  type: AUDIT_EVENT_CONTEXT_KIND,
+  label: 'Audit event',
+  marker: AUDIT_EVENT_RECORD_TYPE,
+  icon: <LogsIcon size={24} />,
+};
+
+/** The kinds a page's record can be: the picker's, and the ones only a page gives. */
+export const MINGO_VIEW_ENTITY_TYPES: readonly ChatContextEntityType[] = [
+  ...MINGO_CONTEXT_ENTITY_TYPES,
+  AUDIT_EVENT_ENTITY_TYPE,
+];
+
 /**
  * The flag that turns on the module a kind belongs to. A kind listed here is
  * offered only while its flag holds; the rest are always on. The type is the
@@ -169,10 +188,17 @@ export function useMingoContextEntityTypes(): ChatContextEntityType[] {
   return useMemo(() => {
     const enabled: Record<ModuleFlag, boolean> = { insights, 'software-management': softwareManagement };
     return MINGO_CONTEXT_ENTITY_TYPES.filter(({ type }) => {
-      if (!isContextKindAvailable(type, windowsMdmProfiles)) return false;
+      if (!isContextKindAvailable(type, { windowsMdmProfiles })) return false;
       if (!fleet && FLEET_RECORD_KINDS.some(kind => kind === type)) return false;
       const flag = KIND_FLAG[type as OpenFrameRecordKind];
       return flag === undefined || enabled[flag];
     });
   }, [insights, softwareManagement, windowsMdmProfiles, fleet]);
+}
+
+/** The kinds a page's record is named by here, shaped by the flags: the picker's list, and an audit event. */
+export function useMingoViewEntityTypes(): readonly ChatContextEntityType[] {
+  const pickable = useMingoContextEntityTypes();
+  const auditLog = useAuditLogGate() === 'on';
+  return auditLog ? [...pickable, AUDIT_EVENT_ENTITY_TYPE] : pickable;
 }

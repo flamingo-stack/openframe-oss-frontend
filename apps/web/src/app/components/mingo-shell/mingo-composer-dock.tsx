@@ -60,6 +60,8 @@ import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useLayoutEffect, useState } from 'react';
+import { AUDIT_EVENT_RECORD_CARD } from '@/app/(app)/logs-page/audit/components/audit-event-record-card';
+import { useAuditQuickActions } from '@/app/(app)/logs-page/audit/lib/use-audit-mingo';
 import { useMingoContextMemory } from '@/app/(app)/mingo/context/use-context-memory';
 import type { MingoUnifiedChat } from '@/app/(app)/mingo/hooks/use-mingo-unified-chat-state';
 import { ChatMemoryStrip } from '@/app/(app)/mingo/memory/chat/chat-memory-strip';
@@ -318,6 +320,8 @@ function DockChat({ route, chat }: DockChatProps) {
   const mobileShell = useIsMobileShell();
   // Mingo Memory's approval editors and followed rules, while its flag is on.
   const memoryExtensions = useMemoryChatExtensions(navigate);
+  // What the app adds to the chat: Mingo Memory's editors and rules, and the card of an audit event an answer shows.
+  const hostExtensions = { ...memoryExtensions, recordCard: AUDIT_EVENT_RECORD_CARD };
   const view = dockViewOf(route);
   // Manhattan v2: the open chat sits in the chat column beside the page (or over it, or
   // behind it: `chatView`), not in the sheet. What the sheet did maps onto the column below.
@@ -471,10 +475,13 @@ function DockChat({ route, chat }: DockChatProps) {
     sendInNewDialog: target.sendInNewDialog,
     createIntentDialog: target.createIntentDialog,
   });
+  const auditActions = useAuditQuickActions(composerQuickActions);
   const chatProps = useOpenframeChatProps({
     dialogStatusOf: chat.dialogStatusOf,
     profileQuickActionPage: profileActions.page,
     profileQuickActionsLoading: profileActions.loading,
+    auditQuickActions: auditActions.actions,
+    auditQuickActionsLoading: auditActions.loading,
   });
   const attachments = useMingoAttachments(chat.state);
   // The pages without a thread take drops into the tray (`dock-file-drop`), only once the chat is up, as the thread does.
@@ -649,7 +656,7 @@ function DockChat({ route, chat }: DockChatProps) {
       {!handle && <DockComposerLoading route={route} quickActions={composerQuickActions} />}
       {/* The session's one engine, as the tour decorated it: the panel draws it and runs none of its own. */}
       <ChatEngineProvider engine={tour.state}>
-        <ChatHostExtensionsProvider value={memoryExtensions}>
+        <ChatHostExtensionsProvider value={hostExtensions}>
           <EmbeddableChat
             ref={setHandle}
             shell="inline"

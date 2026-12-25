@@ -1,13 +1,13 @@
 'use client';
 
-import { backendRunsRoles, useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
+import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { isAdminOrOwnerRole, needsPermissionReason, type Permission } from '@/lib/access';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { type PermissionGate, permissionGateOf, rolesGateOf } from './permission-rule';
 import { useAdminGate } from './use-admin-gate';
 import { useFeatureFlagGate } from './use-feature-flag';
 
-/** Three states, like the flag gates: "not answered yet" is not "no". */
-export type PermissionGate = 'loading' | 'allowed' | 'denied';
+export type { PermissionGate };
 
 /**
  * Whether the UI draws roles (RBAC): the `roles` feature flag AND the backend running them (`/me` `features.roles`).
@@ -17,9 +17,8 @@ export type PermissionGate = 'loading' | 'allowed' | 'denied';
 export function useRolesGate(): FeatureFlagGate {
   const { isReady, isAuthenticated, me } = useAuthSession();
   const flag = useFeatureFlagGate('roles');
-  if (!isReady || !isAuthenticated || !me) return 'loading';
-  if (!backendRunsRoles(me)) return 'off';
-  return flag;
+  if (!isReady || !isAuthenticated) return 'loading';
+  return rolesGateOf(me, flag);
 }
 
 /**
@@ -52,11 +51,7 @@ export function usePermissionGate(permission: Permission): PermissionGate {
 export function usePermissionLookup(): (permission: Permission) => PermissionGate {
   const { me } = useAuthSession();
   const roles = useRolesGate();
-  return permission => {
-    if (!me) return 'loading';
-    if (roles === 'off' || me.permissions?.includes(permission)) return 'allowed';
-    return roles === 'loading' ? 'loading' : 'denied';
-  };
+  return permission => permissionGateOf(me, roles, permission);
 }
 
 /**

@@ -8,12 +8,13 @@ import {
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { usePathname, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { useMingoContextEntityTypes } from '@/app/(app)/mingo/context/context-sources';
+import { useMingoViewEntityTypes } from '@/app/(app)/mingo/context/context-sources';
 import type { ContextRefWithLabel } from '@/app/(app)/mingo/context/context-types';
 import { isMingoHomeHref, messagePageContext, resolvePageContext } from '@/app/(app)/mingo/context/page-context';
 import { useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
 import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { isSaasOnboardingRoute } from '@/app/components/app-shell-chrome';
+import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
 import { useIsMobileViewport } from '@/app/hooks/use-is-mobile-viewport';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { navModuleIcon, navModuleOf } from '@/lib/navigation-config';
@@ -67,8 +68,9 @@ export function usePageChip(route: ComposerRoute, onAsk: (prompt: string) => voi
   const openView = useMingoContextStore(s => s.openView);
   const recentViews = useMingoContextStore(s => s.recentViews);
   const removeView = useMingoContextStore(s => s.removeView);
-  const entityTypes = useMingoContextEntityTypes();
+  const entityTypes = useMingoViewEntityTypes();
   const profilesGate = useWindowsMdmProfilesGate();
+  const auditGate = useAuditLogGate();
   const lastPage = useMingoSheetStore(s => s.lastPage);
   const newChatPage = useMingoSheetStore(s => s.newChatPage);
   const openerDialogId = useMingoSheetStore(s => s.openerDialogId);
@@ -122,9 +124,14 @@ export function usePageChip(route: ComposerRoute, onAsk: (prompt: string) => voi
       dialogId: route === 'chat' ? new URLSearchParams(search).get('id') : null,
       openerDialogId,
       windowsMdmProfiles: profilesGate === 'on',
+      auditLog: auditGate === 'on',
     });
     if (isMingoHomeHref(href)) return null;
-    return entityChip(view) ?? <PageChip href={href} view={view} onAsk={ask} profilesGate={profilesGate} />;
+    return (
+      entityChip(view) ?? (
+        <PageChip href={href} view={view} onAsk={ask} profilesGate={profilesGate} auditGate={auditGate} />
+      )
+    );
   }
 
   return (
@@ -134,6 +141,7 @@ export function usePageChip(route: ComposerRoute, onAsk: (prompt: string) => voi
         view={openView}
         onAsk={ask}
         profilesGate={profilesGate}
+        auditGate={auditGate}
       />
     )
   );
@@ -145,16 +153,22 @@ function PageChip({
   view,
   onAsk,
   profilesGate,
+  auditGate,
 }: {
   href: string;
   view: ContextRefWithLabel | null;
   onAsk: () => void;
   profilesGate: FeatureFlagGate;
+  auditGate: FeatureFlagGate;
 }) {
-  const { currentPage } = resolvePageContext(href, view, profilesGate !== 'off');
-  // Keep the chip in its loading state while the flag determines the profile page's name.
+  const { currentPage } = resolvePageContext(href, view, {
+    windowsMdmProfiles: profilesGate !== 'off',
+    auditLog: auditGate !== 'off',
+  });
+  // Keep the chip in its loading state while a flag determines the page's name (a profile page, the audit log's).
   const loading =
-    profilesGate === 'loading' && currentPage.title !== resolvePageContext(href, view, false).currentPage.title;
+    (profilesGate === 'loading' || auditGate === 'loading') &&
+    currentPage.title !== resolvePageContext(href, view).currentPage.title;
   return (
     <Button
       variant="outline"

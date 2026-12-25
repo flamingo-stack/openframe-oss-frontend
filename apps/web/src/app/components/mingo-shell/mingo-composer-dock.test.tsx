@@ -89,6 +89,9 @@ const {
   RENDER_CONTEXT_ITEM: () => null,
 }));
 
+/** The host extensions the dock provided around the chat. */
+const hostExtensions = vi.hoisted(() => ({ value: null as unknown }));
+
 vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => {
   function FakeThread() {
     useEffect(() => {
@@ -125,7 +128,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => {
       panel.engine = engine;
       return children;
     },
-    ChatHostExtensionsProvider: ({ children }: { children: ReactNode }) => children,
+    ChatHostExtensionsProvider: ({ children, value }: { children: ReactNode; value: unknown }) => {
+      hostExtensions.value = value;
+      return children;
+    },
     ChatIdentityProvider: ({ children, enabled }: { children: ReactNode; enabled: boolean }) => {
       identity.enabled = enabled;
       return children;
@@ -179,6 +185,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(nav.search),
   useRouter: () => ({ push: nav.push }),
 }));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/lib/platform', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   isMobileShell: () => shell.mobile,
@@ -210,6 +219,11 @@ vi.mock('../dev-onboarding-shortcuts', () => ({
 // The chip has tests of its own (its sources import Relay queries); none here.
 const pageChip = vi.hoisted(() => ({ node: null as ReactNode }));
 vi.mock('./use-page-chip', () => ({ usePageChip: () => pageChip.node }));
+// The audit event card has tests of its own (it reads its event through Relay); here: that the dock hands it to the chat.
+const AUDIT_CARD = vi.hoisted(() => ({ handles: (type: string) => type === 'auditEvent', render: () => null }));
+vi.mock('@/app/(app)/logs-page/audit/components/audit-event-record-card', () => ({
+  AUDIT_EVENT_RECORD_CARD: AUDIT_CARD,
+}));
 // Mingo Memory's chat seams have their own tests; the dock only hands them to the chat.
 vi.mock('@/app/(app)/mingo/memory/chat/use-memory-chat-extensions', () => ({ useMemoryChatExtensions: () => ({}) }));
 vi.mock('@/app/(app)/mingo/memory/chat/chat-memory-strip', () => ({ ChatMemoryStrip: () => null }));
@@ -858,6 +872,34 @@ describe('MingoComposerDock', () => {
 
     render('/devices/');
     expect(builder.lastOptions).toMatchObject({ profileQuickActionPage: undefined, profileQuickActionsLoading: false });
+  });
+
+  it("offers the Audit log tab's prompts once the audit log is on, and loading until its flags answer", () => {
+    useFeatureFlagsStore.getState().reset();
+    render('/logs-page/?tab=audit');
+    expect(builder.lastOptions).toMatchObject({ auditQuickActions: undefined, auditQuickActionsLoading: true });
+
+    act(() =>
+      useFeatureFlagsStore.getState().setFlags([
+        { name: 'audit-log', enabled: true },
+        { name: 'data-table-grid', enabled: true },
+      ]),
+    );
+    const auditActions = builder.lastOptions?.auditQuickActions as { label: string }[] | undefined;
+    expect(auditActions?.map(action => action.label)).toEqual([
+      'Who changed this?',
+      'What failed today?',
+      'What did Mingo do?',
+    ]);
+    expect(builder.lastOptions).toMatchObject({ auditQuickActionsLoading: false });
+
+    render('/logs-page/?tab=logs');
+    expect(builder.lastOptions).toMatchObject({ auditQuickActions: undefined, auditQuickActionsLoading: false });
+  });
+
+  it("hands the chat the audit event card beside Memory's seams", () => {
+    render('/devices/');
+    expect(hostExtensions.value).toMatchObject({ recordCard: AUDIT_CARD });
   });
 
   it("draws the session's engine as it is, and is told of the panel's sends", () => {

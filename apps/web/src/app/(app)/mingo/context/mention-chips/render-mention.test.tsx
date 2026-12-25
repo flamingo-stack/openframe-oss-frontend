@@ -5,6 +5,9 @@
 import { RecordChip } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { isValidElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { routes } from '@/lib/routes';
+import { AuditEventRecordChip } from './audit-event-record-chip';
 import { ChatReferenceChip } from './chat-reference-chip';
 import { GraphqlMentionChip } from './relay-mention-chips';
 import { renderMingoRecordChip } from './render-mention';
@@ -14,7 +17,10 @@ import { renderMingoRecordChip } from './render-mention';
 vi.mock('react-relay', () => ({ graphql: () => ({}), useLazyLoadQuery: vi.fn() }));
 vi.mock('./relay-mention-chips', () => ({ GraphqlMentionChip: vi.fn() }));
 vi.mock('./rest-mention-chips', () => ({ RestMentionChip: vi.fn() }));
-vi.mock('../context-sources', () => ({ MINGO_CONTEXT_ENTITY_TYPES: [] }));
+vi.mock('../context-sources', () => ({ MINGO_VIEW_ENTITY_TYPES: [] }));
+
+const auditGate = vi.hoisted(() => ({ value: 'on' as FeatureFlagGate }));
+vi.mock('@/app/hooks/use-audit-log-gate', () => ({ useAuditLogGate: () => auditGate.value }));
 
 describe('renderMingoRecordChip', () => {
   it('renders a chat record as the chat-reference chip, with no icon', () => {
@@ -58,5 +64,39 @@ describe('renderMingoRecordChip', () => {
     for (const id of ['507f1f77bcf86cd799439011', '42']) {
       expect(propsOf(renderMingoRecordChip({ type: 'script', id }))?.type).toBe(GraphqlMentionChip);
     }
+  });
+
+  it('draws an audit event as its own chip, by the name the answer gives it', () => {
+    const chip = renderMingoRecordChip({ type: 'auditEvent', id: 'evt-1', label: 'Script run' });
+    expect(isValidElement(chip)).toBe(true);
+    if (!isValidElement<{ id: string; label?: string }>(chip)) return;
+    expect(chip.type).toBe(AuditEventRecordChip);
+    expect(chip.props).toEqual({ id: 'evt-1', label: 'Script run' });
+  });
+});
+
+describe('AuditEventRecordChip', () => {
+  /** The lib chip it draws, with the props it hands it (its only hook is the gate, mocked here). */
+  const drawn = (label?: string) => {
+    const element = AuditEventRecordChip({ id: 'evt-1', label });
+    return isValidElement<{ label?: string; href?: string | null; loading?: boolean }>(element) ? element : null;
+  };
+
+  it('links the event\'s page while the audit log is on, named "Audit event" when the answer gave no name', () => {
+    auditGate.value = 'on';
+    expect(drawn('Script run')?.type).toBe(RecordChip);
+    expect(drawn('Script run')?.props).toMatchObject({
+      label: 'Script run',
+      href: routes.logs.auditEvent('evt-1'),
+      loading: false,
+    });
+    expect(drawn()?.props.label).toBe('Audit event');
+  });
+
+  it('waits for the gate, and has no page while the audit log is off', () => {
+    auditGate.value = 'loading';
+    expect(drawn('Script run')?.props.loading).toBe(true);
+    auditGate.value = 'off';
+    expect(drawn('Script run')?.props).toMatchObject({ href: null, loading: false });
   });
 });

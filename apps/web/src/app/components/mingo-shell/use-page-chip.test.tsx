@@ -9,13 +9,17 @@ import type { ComposerRoute } from './mingo-dock-route';
 import { useMingoSheetStore } from './mingo-sheet-store';
 import { PAGE_OVERVIEW_PROMPT, usePageChip } from './use-page-chip';
 
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
+
 // The picker's kinds, as far as the chip reads them; INSIGHT stands for a kind whose module is off.
 vi.mock('@/app/(app)/mingo/context/context-sources', () => ({
-  MINGO_CONTEXT_ENTITY_TYPES: [
+  MINGO_VIEW_ENTITY_TYPES: [
     { type: 'ORGANIZATION', label: 'Customer' },
     { type: 'DEVICE', label: 'Device' },
   ],
-  useMingoContextEntityTypes: () => [
+  useMingoViewEntityTypes: () => [
     { type: 'ORGANIZATION', label: 'Customer', icon: null },
     { type: 'DEVICE', label: 'Device', icon: null },
   ],

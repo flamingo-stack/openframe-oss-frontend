@@ -14,6 +14,12 @@ import {
 } from './page-context';
 
 const MACBOOK = { type: 'DEVICE' as const, id: 'm-1', label: 'MacBook' };
+const SCRIPT_RUN = {
+  type: 'AUDIT_EVENT' as const,
+  id: 'ev-1',
+  label: 'Script run',
+  page: { path: '/logs-page/audit-event', id: 'ev-1' },
+};
 
 describe('resolvePageContext', () => {
   it("names Mingo's own pages", () => {
@@ -130,14 +136,51 @@ describe('resolvePageContext', () => {
 
   it('names the Configuration Profiles tab and pages only while profiles are on here', () => {
     const profilesPage = { currentPage: { kind: 'OTHER', title: 'Configuration Profiles' } };
-    expect(resolvePageContext('/monitoring/?tab=profiles', null, true)).toEqual(profilesPage);
-    expect(resolvePageContext('/monitoring/profiles/new/', null, true)).toMatchObject(profilesPage);
-    expect(resolvePageContext('/monitoring/profiles/disk-encryption/', null, true)).toMatchObject(profilesPage);
+    const flags = { windowsMdmProfiles: true };
+    expect(resolvePageContext('/monitoring/?tab=profiles', null, flags)).toEqual(profilesPage);
+    expect(resolvePageContext('/monitoring/profiles/new/', null, flags)).toMatchObject(profilesPage);
+    expect(resolvePageContext('/monitoring/profiles/disk-encryption/', null, flags)).toMatchObject(profilesPage);
 
     const policies = { currentPage: { kind: 'LIST', title: 'Policies' }, currentList: { module: 'POLICIES' } };
     expect(resolvePageContext('/monitoring/?tab=profiles', null)).toMatchObject(policies);
     expect(resolvePageContext('/monitoring/profiles/details/?id=p-1', null)).toMatchObject(policies);
     expect(resolvePageContext('/monitoring/profiles/disk-encryption/', null)).toMatchObject(policies);
+  });
+
+  it('names the Audit log tab and an audit event page only while the audit log is on here', () => {
+    const flags = { auditLog: true };
+    expect(resolvePageContext('/logs-page/?tab=audit&auditTarget=SCRIPT&auditSearch=old', null, flags)).toEqual({
+      currentPage: { kind: 'OTHER', title: 'Audit log' },
+    });
+    expect(resolvePageContext('/logs-page/audit-event/?id=ev-1', null, flags)).toEqual({
+      currentPage: { kind: 'OTHER', title: 'Audit event' },
+    });
+    // The Logs tab stays the Logs list.
+    expect(resolvePageContext('/logs-page/?toolTypes=FLEET', null, flags)).toMatchObject({
+      currentPage: { kind: 'LIST', title: 'Logs' },
+      currentList: { module: 'LOGS', filters: [{ field: 'toolTypes', values: ['FLEET'] }] },
+    });
+
+    // Off: the tab is Logs, and the event page is not found, under the Logs module.
+    expect(resolvePageContext('/logs-page/?tab=audit', null)).toMatchObject({
+      currentPage: { kind: 'LIST', title: 'Logs' },
+      currentList: { module: 'LOGS' },
+    });
+    expect(resolvePageContext('/logs-page/audit-event/?id=ev-1', null).currentPage).toMatchObject({
+      kind: 'OTHER',
+      title: 'Logs',
+    });
+  });
+
+  it("names an audit event's page after the event it read, only while the audit log is on here", () => {
+    expect(resolvePageContext('/logs-page/audit-event/?id=ev-1', SCRIPT_RUN, { auditLog: true })).toEqual({
+      currentPage: { kind: 'ENTITY', title: 'Audit event: Script run' },
+    });
+    // Another page's record still open while the event is read is not this page's.
+    expect(resolvePageContext('/logs-page/audit-event/?id=ev-1', MACBOOK, { auditLog: true })).toEqual({
+      currentPage: { kind: 'OTHER', title: 'Audit event' },
+    });
+    expect(resolvePageContext('/logs-page/audit-event/?id=ev-1', SCRIPT_RUN).currentPage.kind).toBe('OTHER');
   });
 
   it("names a list's archive as its section", () => {

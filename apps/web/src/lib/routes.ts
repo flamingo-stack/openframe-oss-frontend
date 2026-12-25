@@ -255,6 +255,7 @@ const TICKETS_LIST_PATH = '/tickets';
 const INCIDENTS_LIST_PATH = '/incidents';
 const PROFILE_DETAILS_PATH = '/monitoring/profiles/details';
 const PROFILE_EDIT_PATH = '/monitoring/profiles/edit';
+const AUDIT_EVENT_PATH = '/logs-page/audit-event';
 
 /*
  * The params that name the customer whose page this is, on pages that are not the customer's own
@@ -581,8 +582,10 @@ export const routes = {
     page: '/logs-page',
     /** The Logs page on a tab; no tab = the log lines. */
     root: (o?: { tab?: LogsTab }) => withQuery('/logs-page', { tab: o?.tab }),
+    /** The audit event page's path, to tell it by its pathname. */
+    auditEventPath: AUDIT_EVENT_PATH,
     /** One audit event, by its stored id (`AuditEvent.eventId`, not the Relay id: the list's and the page's differ). */
-    auditEvent: (eventId: string) => withQuery('/logs-page/audit-event', { id: eventId }),
+    auditEvent: (eventId: string) => withQuery(AUDIT_EVENT_PATH, { id: eventId }),
     /** The page needs all five params — a missing one redirects to `logs.page`. */
     details: (
       id: string | number,
