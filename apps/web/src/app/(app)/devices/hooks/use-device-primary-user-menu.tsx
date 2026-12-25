@@ -21,8 +21,8 @@ import { type DevicePrimaryUser, readDevicePrimaryUser } from '../utils/device-p
 import { useClearPrimaryUser } from './use-clear-primary-user';
 import { SET_DEVICE_FAILED, useSetMachineUse } from './use-set-machine-use';
 
-/** How often an open page asks again while it has no answer: as often as it reads the device (`useDeviceDetails`). */
-export const PRIMARY_USER_RETRY_MS = 10_000;
+/** How often an open page reads the primary user again: as often as it reads the device (`useDeviceDetails`). */
+export const PRIMARY_USER_POLL_MS = 10_000;
 
 const useDevicePrimaryUserMenuQuery = graphql`
   query useDevicePrimaryUserMenuQuery($machineId: String!, $list: Boolean!) {
@@ -69,11 +69,12 @@ const MARKS_OFFERED = {
 
 /**
  * The device's primary user, read apart from the device while the client identity gate is on, by the id in the page's
- * address, so both are asked for together. `null` while the gate is off, `unanswered` until it answers. A failed read
- * is asked again every `PRIMARY_USER_RETRY_MS`, in a visible tab, a healthy session and an open subscription, and only
- * while the page has the device (`deviceKnown`): one that does not exist answers empty for good.
+ * address, so both are asked for together. `null` while the gate is off, `unanswered` until it answers.
+ * Anyone can change it while the page is open, and Remove clears whoever it is by then, so it is read again every
+ * `PRIMARY_USER_POLL_MS` while `mayPoll`, in a visible tab, a healthy session and an open subscription. A failed read
+ * keeps the last answer.
  */
-function useDevicePrimaryUserCard(machineId: string, deviceKnown: boolean): DevicePrimaryUserMenu['card'] {
+function useDevicePrimaryUserCard(machineId: string, mayPoll: boolean): DevicePrimaryUserMenu['card'] {
   const gate = useClientIdentityGate();
   const enabled = gate === 'on' && machineId !== '';
   const { data, isLoading, refetch } = useNonSuspendingQuery<UseDevicePrimaryUserMenuQueryType>(
@@ -90,16 +91,16 @@ function useDevicePrimaryUserCard(machineId: string, deviceKnown: boolean): Devi
   const known = useLastKnown(machineId, answer);
 
   const subscriptionOpen = useSubscriptionOpen();
-  const retries = enabled && deviceKnown && !isLoading && !answer && subscriptionOpen;
+  const polls = enabled && mayPoll && !isLoading && subscriptionOpen;
   const readAgain = useEffectEvent(() => {
     if (document.visibilityState !== 'visible' || !sessionPollsAllowed()) return;
     refetch().catch(() => undefined);
   });
   useEffect(() => {
-    if (!retries) return undefined;
-    const timer = setInterval(() => readAgain(), PRIMARY_USER_RETRY_MS);
+    if (!polls) return undefined;
+    const timer = setInterval(() => readAgain(), PRIMARY_USER_POLL_MS);
     return () => clearInterval(timer);
-  }, [retries]);
+  }, [polls]);
 
   if (gate === 'loading') return 'unanswered';
   if (!enabled) return null;
@@ -117,12 +118,15 @@ export function useDevicePrimaryUserMenu(
   device: Device | null | undefined,
   { iconSize }: { iconSize: string },
 ): DevicePrimaryUserMenu {
-  const card = useDevicePrimaryUserCard(machineId, !!device);
   const { toast } = useToast();
   const requires = usePermissionRequirement('DEVICES_MANAGE');
   const name = (device && getDeviceName(device)) || machineId;
   const { setUse, setting } = useSetMachineUse({ machineId, name });
   const { clear, clearing } = useClearPrimaryUser();
+  const changing = setting || clearing;
+  // Not on a page without the device: one that does not exist answers empty for good. Not beside a change either: a
+  // read answered before it and landing after it would put the old state back.
+  const card = useDevicePrimaryUserCard(machineId, !!device && !changing);
 
   if (!device || isArchiveLifecycle(device) || card === null || typeof card === 'string') return { items: [], card };
 
@@ -142,7 +146,6 @@ export function useDevicePrimaryUserMenu(
       onFailed: reason => toast({ title: SET_DEVICE_FAILED, description: reason, variant: 'destructive' }),
     });
 
-  const changing = setting || clearing;
   const item = (own: Pick<ActionsMenuItem, 'id' | 'label' | 'description' | 'onClick'>): ActionsMenuItem => ({
     ...own,
     icon: <UserXmarkIcon className={cn(iconSize, !changing && requires.met && 'text-ods-text-secondary')} />,

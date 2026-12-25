@@ -1,8 +1,8 @@
 /**
  * The primary user on the device's page (17tkuw6hr64): the header menu's group and what the card draws, from one read
  * behind `client-identity`. Remove Primary User on a device that has one, Mark as Spare / Shared on one that has none;
- * every change redraws both from its own answer, without asking again. Items need Manage on Devices (RBAC), and a
- * device the backend calls gone has none. A failed read is asked again on a timer.
+ * every change redraws both from its own answer, without asking for it. Items need Manage on Devices (RBAC), and a
+ * device the backend calls gone has none. An open page reads it again on a timer.
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -58,7 +58,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   useToast: () => ({ toast }),
 }));
 
-import { PRIMARY_USER_RETRY_MS, useDevicePrimaryUserMenu } from './use-device-primary-user-menu';
+import { PRIMARY_USER_POLL_MS, useDevicePrimaryUserMenu } from './use-device-primary-user-menu';
 
 const PRIYA = {
   source: 'TECHNICIAN',
@@ -150,6 +150,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('what the menu offers', () => {
@@ -372,15 +373,86 @@ describe('the marks', () => {
   });
 });
 
-describe('a read that failed', () => {
-  const tick = () => act(async () => vi.advanceTimersByTimeAsync(PRIMARY_USER_RETRY_MS));
+const tick = () => act(async () => vi.advanceTimersByTimeAsync(PRIMARY_USER_POLL_MS));
 
+describe('a page that stays open', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it('follows a change somebody else makes', async () => {
+    await render();
+    machines = { 'm-1': machine('PRIMARY_USER', { ...PRIYA, person: { id: 'p-max', displayName: 'Max Ode' } }) };
+    await tick();
+    expect(menu.card).toMatchObject({ person: { id: 'p-max', name: 'Max Ode' } });
+
+    machines = { 'm-1': machine('SHARED') };
+    await tick();
+    expect(menu.card).toMatchObject({ use: 'SHARED', person: null });
+    expect(labels()).toEqual(['Mark as Spare']);
+  });
+
+  it('keeps the last answer while a later read fails', async () => {
+    await render();
+    server.useDevicePrimaryUserMenuQuery = new Error('unreachable');
+    await tick();
+
+    expect(requests).toHaveLength(2);
+    expect(menu.card).toMatchObject({ person: { name: 'Priya Raman' } });
+    expect(labels()).toEqual(['Remove Primary User']);
+  });
+
+  it('corrects itself after a refusal, which says nothing of the device', async () => {
+    machines = { 'm-1': machine('SPARE') };
+    server.useSetMachineUseMutation = {
+      data: {
+        setMachineUse: {
+          machine: null,
+          userErrors: [{ code: 'MACHINE_HAS_PRIMARY_USER', message: '', field: null }],
+        },
+      },
+    };
+    await render();
+    await run('Mark as Shared');
+    machines = { 'm-1': WITH_PRIYA };
+    await tick();
+
+    expect(menu.card).toMatchObject({ person: { name: 'Priya Raman' } });
+    expect(labels()).toEqual(['Remove Primary User']);
+  });
+
+  // Read before the change and landing after it, the answer would put the old state back.
+  it('does not read beside a change that has not answered', async () => {
+    await render();
+    await run('Remove Primary User');
+    await tick();
+
+    expect(requests.map(request => request.name)).toEqual([
+      'useDevicePrimaryUserMenuQuery',
+      'useClearPrimaryUserMutation',
+    ]);
+  });
+
+  it.each([
+    ['the subscription is locked', () => Object.assign(polls, { subscriptionOpen: false })],
+    ['the session is not healthy', () => Object.assign(polls, { sessionHealthy: false })],
+    ['the tab is hidden', () => vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')],
+  ])('is not read again while %s', async (_name, arrange) => {
+    arrange();
+    await render();
+    await tick();
+
+    expect(requests).toHaveLength(1);
+  });
+});
+
+describe('a read that failed', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     server.useDevicePrimaryUserMenuQuery = new Error('unreachable');
   });
 
-  it('is told, and asked again until it answers, then no more', async () => {
+  it('is told, and asked again until it answers', async () => {
     await render();
     expect(menu).toEqual({ items: [], card: 'unread' });
 
@@ -392,9 +464,6 @@ describe('a read that failed', () => {
     await tick();
     expect(menu.card).toMatchObject({ person: { name: 'Priya Raman' } });
     expect(labels()).toEqual(['Remove Primary User']);
-
-    await tick();
-    expect(requests).toHaveLength(3);
     expect(toast).not.toHaveBeenCalled();
   });
 
@@ -408,17 +477,6 @@ describe('a read that failed', () => {
   it('is not asked again on a page that has no device: there is none to answer', async () => {
     server.useDevicePrimaryUserMenuQuery = { data: { device: null } };
     await render(null);
-    await tick();
-
-    expect(requests).toHaveLength(1);
-  });
-
-  it.each([
-    ['the subscription is locked', () => Object.assign(polls, { subscriptionOpen: false })],
-    ['the session is not healthy', () => Object.assign(polls, { sessionHealthy: false })],
-  ])('is not asked again while %s', async (_name, arrange) => {
-    arrange();
-    await render();
     await tick();
 
     expect(requests).toHaveLength(1);
