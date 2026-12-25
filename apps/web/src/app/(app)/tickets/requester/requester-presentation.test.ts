@@ -1,6 +1,6 @@
 /**
- * What the ticket's Requester section says (17tkuw6e7w3; backend spec 17tkuw64b10 A8, A19, A20): the person and how we
- * know, "Requester unknown" when there is none, a removed contact's stored name and phone with no user page, the
+ * What the ticket's Requester section says (17tkuw6e7w3; backend spec 17tkuw64b10 A8, A19, A20): the person and who
+ * linked them, "Requester unknown" when there is none, a removed contact's stored name and phone with no user page, the
  * person's other open tickets, and the words for each refusal.
  */
 import { describe, expect, it } from 'vitest';
@@ -37,7 +37,7 @@ function read(requester: TicketRequester, alsoOpen: Parameters<typeof requesterR
 }
 
 describe('howWeKnowLabel', () => {
-  it('says how the requester is known, and nothing when there is none', () => {
+  it('says, under a name in a list, how the requester is known, and nothing when there is none', () => {
     expect(howWeKnowLabel('TECHNICIAN_PICK')).toBe('Picked by a technician');
     expect(howWeKnowLabel('EMAIL_SENDER')).toBe('Matched from the email sender');
     expect(howWeKnowLabel(null)).toBeNull();
@@ -45,14 +45,14 @@ describe('howWeKnowLabel', () => {
 });
 
 describe('requesterRows', () => {
-  it('shows the name (a link to the person), title, email, each phone by its type and how we know', () => {
+  it('shows the name (a link to the person), job title, email, each phone by its type and who linked them', () => {
     expect(read(PRIYA)).toEqual([
       'Name: Priya Raman (/users/details?id=person-1)',
-      'Title: Operations Manager',
+      'Job Title: Operations Manager',
       'Email: p.raman@northwind.co (mailto:p.raman@northwind.co)',
       'Mobile: +44 7700 900412 (tel:+447700900412)',
       'Work: +44 20 7946 0321 (tel:+442079460321)',
-      'How we know: Picked by a technician',
+      'Linked By: Technician',
     ]);
   });
 
@@ -75,23 +75,25 @@ describe('requesterRows', () => {
     expect(read(removed)).toEqual([
       'Name: Tom Hale',
       'Phone: +44 7700 900111 (tel:+447700900111)',
-      'How we know: Matched from the email sender',
+      'Linked By: Email',
       'Profile: Contact removed',
     ]);
   });
 
-  it('lists the other open tickets, then how many more on the person’s Tickets tab', () => {
+  it('lists the other open tickets by number (a title only where there is none), then how many more on the person’s Tickets tab', () => {
     const rows = read(PRIYA, {
       tickets: [
         { ticketId: 't-42', ticketNumber: 1042, title: 'New starter needs a laptop' },
         { ticketId: 't-43', ticketNumber: 1043, title: null },
+        { ticketId: 't-44', ticketNumber: null, title: 'Docking station keeps dropping' },
       ],
       more: 3,
-    }).slice(-3);
+    }).slice(-4);
 
     expect(rows).toEqual([
-      'Also open: 1042: New starter needs a laptop (/tickets/dialog?id=t-42)',
+      'Also Open: 1042 (/tickets/dialog?id=t-42)',
       ': 1043 (/tickets/dialog?id=t-43)',
+      ': Docking station keeps dropping (/tickets/dialog?id=t-44)',
       ': 3 more (/users/details?id=person-1&tab=tickets)',
     ]);
   });

@@ -1,6 +1,7 @@
 /**
  * What Save does with a form that breaks its limits: create keeps the API's 5,000 characters for a description, edit
- * has none (an email ticket's description can be longer), and a form that cannot be saved says why.
+ * has none (an email ticket's description can be longer), and a form that cannot be saved says why. An edit sends the
+ * assignee and the requester only when they were changed, and clears the requester only after the update is in.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -101,23 +102,42 @@ async function save() {
   await settle();
 }
 
+type TicketWrite = 'createTicket' | 'updateTicket' | 'assignTicket' | 'unassignTicket' | 'unlinkRequesterFromTicket';
+
+/** The ticket writes, in the order they were sent. */
+const writes = () =>
+  post.mock.calls
+    .map(([, body]) => /^\s*mutation \w+\([^)]*\) \{\s*(\w+)\(/.exec((body as GraphQlBody).query ?? '')?.[1])
+    .filter(Boolean);
+
 /** The inputs posted to one ticket mutation. */
-const inputsOf = (mutation: 'createTicket' | 'updateTicket') =>
+const inputsOf = (mutation: TicketWrite) =>
   post.mock.calls
     .map(([, body]) => body as GraphQlBody)
     .filter(body => body.query?.includes(`${mutation}(`))
     .map(body => body.variables?.input);
 
+const ticketReads = () =>
+  post.mock.calls.filter(([, body]) => (body as GraphQlBody).query?.includes('query GetTicket')).length;
+
+/** The ticket the edit form reads, and what `updateTicket` refuses with. */
+let ticketAnswer: typeof TICKET & { assignedTo?: string } = TICKET;
+let refusal: { code: string; field: string[] | null; message: string } | null = null;
+
 beforeEach(() => {
+  ticketAnswer = TICKET;
+  refusal = null;
   seen.hook = null;
   toast.mockReset();
   post.mockReset();
   post.mockImplementation(async (_url: string, body: GraphQlBody) => {
-    if (body.query?.includes('query GetTicket')) return { ok: true, data: { data: { ticket: TICKET } } };
+    if (body.query?.includes('query GetTicket')) return { ok: true, data: { data: { ticket: ticketAnswer } } };
     if (body.query?.includes('ticketStatuses')) return { ok: true, data: { data: { ticketStatuses: [] } } };
     const payload = { ticket: TICKET, userErrors: [] };
-    const answers = { updateTicket: payload, unlinkOrganizationFromTicket: payload, unlinkDeviceFromTicket: payload };
-    return { ok: true, data: { data: { ...answers, unassignTicket: payload } } };
+    const updated = refusal ? { ticket: null, userErrors: [refusal] } : payload;
+    const answers = { updateTicket: updated, unlinkOrganizationFromTicket: payload, unlinkDeviceFromTicket: payload };
+    const others = { assignTicket: payload, unassignTicket: payload, unlinkRequesterFromTicket: payload };
+    return { ok: true, data: { data: { ...answers, ...others } } };
   });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement('div');
@@ -167,5 +187,92 @@ describe('useCreateTicketForm save', () => {
       description: 'Description must be at most 5000 characters',
       variant: 'destructive',
     });
+  });
+});
+
+describe('useCreateTicketForm save of the assignee', () => {
+  it('sends no assignee it did not change: each assign notifies them again', async () => {
+    ticketAnswer = { ...TICKET, assignedTo: 'u-7' };
+    await open('t1');
+    act(() => current().form.setValue('title', 'New title'));
+    await save();
+
+    expect(inputsOf('updateTicket')).toHaveLength(1);
+    expect(writes()).not.toContain('assignTicket');
+    expect(writes()).not.toContain('unassignTicket');
+  });
+
+  it('sends a changed one, and unassigns when it was cleared', async () => {
+    ticketAnswer = { ...TICKET, assignedTo: 'u-7' };
+    await open('t1');
+    act(() => current().form.setValue('assignedTo', 'u-8'));
+    await save();
+    expect(inputsOf('assignTicket')).toEqual([expect.objectContaining({ assigneeId: 'u-8' })]);
+
+    act(() => current().form.setValue('assignedTo', null));
+    await save();
+    expect(inputsOf('unassignTicket')).toHaveLength(1);
+  });
+});
+
+describe('useCreateTicketForm save of the requester', () => {
+  it('sends nothing about a requester nobody touched', async () => {
+    await open('t1');
+    await save();
+
+    expect(inputsOf('updateTicket')[0]).not.toHaveProperty('requesterId');
+    expect(writes()).not.toContain('unlinkRequesterFromTicket');
+  });
+
+  it('sends a new requester in the same write as a new customer', async () => {
+    await open('t1');
+    act(() => {
+      current().form.setValue('organizationId', 'org-2');
+      current().form.setValue('requesterId', 'p-1');
+    });
+    await save();
+
+    expect(inputsOf('updateTicket')).toEqual([
+      expect.objectContaining({ organizationId: 'org-2', requesterId: 'p-1' }),
+    ]);
+    expect(writes()).not.toContain('unlinkRequesterFromTicket');
+  });
+
+  it('clears the requester with a write of its own, after the update', async () => {
+    await open('t1');
+    act(() => current().form.setValue('requesterId', null));
+    await save();
+
+    expect(inputsOf('updateTicket')[0]).not.toHaveProperty('requesterId');
+    expect(writes().slice(-2)).toEqual(['updateTicket', 'unlinkRequesterFromTicket']);
+    expect(inputsOf('unlinkRequesterFromTicket')).toEqual([{ id: 't1' }]);
+  });
+
+  it('leaves the requester when the update is refused', async () => {
+    refusal = { code: 'TICKET_INVALID', field: null, message: 'Ticket is locked' };
+    await open('t1');
+    act(() => current().form.setValue('requesterId', null));
+    await save();
+
+    expect(writes()).toContain('updateTicket');
+    expect(writes()).not.toContain('unlinkRequesterFromTicket');
+    expect(current().form.getFieldState('requesterId').error).toBeUndefined();
+  });
+
+  it('says a requester refusal at the field, keeping what was typed, and reads the ticket again', async () => {
+    refusal = { code: 'TICKET_REQUESTER_NOT_ELIGIBLE', field: ['requesterId'], message: 'No.' };
+    await open('t1');
+    act(() => {
+      current().form.setValue('title', 'New title');
+      current().form.setValue('requesterId', 'p-1');
+    });
+    const reads = ticketReads();
+    await save();
+
+    expect(current().form.getFieldState('requesterId').error?.message).toBe(
+      'This person cannot be a requester: they are deprovisioned or marked Not a person.',
+    );
+    expect(current().form.getValues('title')).toBe('New title');
+    expect(ticketReads()).toBeGreaterThan(reads);
   });
 });

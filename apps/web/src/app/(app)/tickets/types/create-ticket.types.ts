@@ -9,7 +9,8 @@ export const createTicketSchema = z.object({
   organizationId: z.string().nullable().optional(),
   deviceId: z.string().nullable().optional(),
   assignedTo: z.string().nullable().optional(),
-  // The person who raised the ticket (client identity, 17tkuw6e7w3): a profile id, New ticket only.
+  // The person who raised the ticket (client identity, 17tkuw6e7w3): a profile id. Editing (17tkuw6hrej), only what was
+  // chosen here: undefined leaves the requester as it is, null clears it.
   requesterId: z.string().nullable().optional(),
   tagIds: z.array(z.string()).max(20, 'Maximum 20 tags allowed'),
   // TODO: userId (reporter) — not yet supported by backend, will be added with Authentik integration
