@@ -63,6 +63,27 @@ describe('nameRefusedPermissions', () => {
     expect(listener).toHaveBeenCalledExactlyOnceWith(null);
   });
 
+  it('a refused grant: its reason in our words, reported for `/me` to be asked again', () => {
+    const listener = listen();
+    const errors = [
+      { message: 'Grant refused', extensions: { code: 'GRANT_NOT_ALLOWED', reason: 'CUSTOMERS_OUTSIDE_YOURS' } },
+    ];
+    nameRefusedPermissions(errors);
+    expect(errors[0].message).toBe('You can give only the customers you have yourself');
+    expect(listener).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it('keeps what the backend said of a grant refused for a reason this build does not know, or for none', () => {
+    const listener = listen();
+    const errors = [
+      { message: 'Not on a Sunday', extensions: { code: 'GRANT_NOT_ALLOWED', reason: 'SUNDAY' } },
+      { message: 'This role no longer exists', extensions: { code: 'ROLE_NOT_FOUND' } },
+    ];
+    nameRefusedPermissions(errors);
+    expect(errors.map(({ message }) => message)).toEqual(['Not on a Sunday', 'This role no longer exists']);
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
   it('reports nothing for errors that are no refusal', () => {
     const listener = listen();
     nameRefusedPermissions([{ message: 'Boom', extensions: { code: 'INTERNAL_ERROR' } }, null]);

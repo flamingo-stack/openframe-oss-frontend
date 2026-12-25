@@ -8,8 +8,10 @@ import type { usersListTableQuery } from '@/__generated__/usersListTableQuery.gr
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { useRolesGate } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
+import { useListRefreshEpoch } from '@/lib/list-refresh';
 import {
   type EmployeeSelections,
   NO_EMPLOYEE_FILTER_OPTIONS,
@@ -95,20 +97,22 @@ function UsersListTableLoading(props: UsersListTableProps) {
 }
 
 /**
- * Reads the app's table flag under the boundary, so the boundary's fallback and the read rows draw the same layout.
- * Until the flag is answered the reader below is in a loading scope: it draws its loading form and does not fetch.
+ * Reads the app's table flag and whether roles are drawn under the boundary, so the boundary's fallback and the read
+ * rows draw the same table. Until both are answered the reader below is in a loading scope: it draws its loading form and
+ * does not fetch.
  */
 function UsersListGate(props: UsersListTableProps) {
   const tableGate = useTableGridGate();
+  const rolesGate = useRolesGate();
   return (
-    <LoadingWhen loading={tableGate === 'loading'}>
-      <UsersListReader {...props} layout={tableLayoutFor(tableGate)} />
+    <LoadingWhen loading={tableGate === 'loading' || rolesGate === 'loading'}>
+      <UsersListReader {...props} layout={tableLayoutFor(tableGate)} rolesDrawn={rolesGate === 'on'} />
     </LoadingWhen>
   );
 }
 
-/** What the reader and the query take: the listing's props and the layout both of their tables draw. */
-type UsersListReaderProps = UsersListTableProps & { layout: TableLayout };
+/** What the reader and the query take: the listing's props, the layout and the columns both of their tables draw. */
+type UsersListReaderProps = UsersListTableProps & { layout: TableLayout; rolesDrawn: boolean };
 
 function UsersListReader(props: UsersListReaderProps) {
   // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
@@ -126,13 +130,17 @@ function UsersListReader(props: UsersListReaderProps) {
         isPending={false}
         {...controls}
         layout={props.layout}
+        rolesDrawn={props.rolesDrawn}
       />
     );
   }
   return <UsersListQuery {...props} />;
 }
 
-/** The page the URL names, its footer and the auto-refresh. */
+/**
+ * The page the URL names, its footer and the auto-refresh. A changed access or a removed person is the server's to
+ * answer (the row, what may be done to it, the funnels' numbers): the page is read again, its rows staying on screen.
+ */
 function UsersListQuery({
   search,
   backendSelections,
@@ -140,15 +148,17 @@ function UsersListQuery({
   onSelectionsChange,
   isPending,
   layout,
+  rolesDrawn,
   pager,
   pageVariables,
 }: UsersListReaderProps) {
   const retryKey = useRetryKey();
+  const changed = useListRefreshEpoch('users');
   const filter = toUserFilter(backendSelections);
   const variables = { filter, search: search || null, ...pageVariables };
   const queryData = useLazyLoadQuery<usersListTableQuery>(usersListTableQueryNode, variables, {
     fetchPolicy: 'store-and-network',
-    fetchKey: retryKey,
+    fetchKey: `${retryKey}:${changed}`,
   });
   const refetch = useRefetchPage<usersListTableQuery>(usersListTableQueryNode, variables);
   const { edges, pageInfo, filteredCount } = queryData.users;
@@ -166,6 +176,7 @@ function UsersListQuery({
       onSelectionsChange={onSelectionsChange}
       isPending={isPending}
       layout={layout}
+      rolesDrawn={rolesDrawn}
       pager={paged.pager}
       refresh={paged.refresh}
     />

@@ -5204,6 +5204,21 @@ type Mutation {
   """
   transferOwnership(input: TransferOwnershipInput!): TransferOwnershipPayload!
 
+  """
+  Gives a person a role and customers; Owner and Admin always get every customer. Needs Users and roles Manage,
+  and the grant rules: never yourself, never the Owner, an active person not above you, a role and customers
+  within yours. The person's sessions end and their API keys now wider than them are disabled.
+  Errors: GRANT_NOT_ALLOWED (extensions.reason), ROLES_NOT_ENABLED, CUSTOMER_SCOPE_NOT_ENABLED, ROLE_NOT_FOUND,
+  USER_NOT_FOUND, OPERATION_NOT_ALLOWED.
+  """
+  setUserAccess(input: SetUserAccessInput!): SetUserAccessPayload!
+
+  """
+  Sets the access new people get. Needs Users and roles Manage, and a preset within your own access.
+  Errors: ROLES_NOT_ENABLED, CUSTOMER_SCOPE_NOT_ENABLED, GRANT_NOT_ALLOWED.
+  """
+  setDefaultAccess(input: SetDefaultAccessInput!): DefaultAccess!
+
   # openframe-saas-tenant#4284 (W2)
   "W2. Edit one account: provider fields (only those in editableFields) and local fields."
   updateDirectoryUser(input: UpdateDirectoryUserInput!): DirectoryUserPayload!
@@ -7183,6 +7198,11 @@ type Query {
   Needs Users and roles Manage or API keys View.
   """
   grantableCustomers: Customers!
+  """
+  The access new people get when nobody chose one: invitations sent without a role, SSO first sign-in and SSO
+  join. Needs Users and roles View.
+  """
+  defaultAccess: DefaultAccess!
 }
 
 """
@@ -10422,6 +10442,32 @@ type User implements Node {
   """Effective roles: an OWNER is an ADMIN too."""
   roles: [UserRole!]!
   image: UserImage
+
+  """When the person joined."""
+  createdAt: Instant
+
+  """
+  The person's role; null for a role that no longer exists, or when you may not see people's access (Users and roles View, or yourself).
+  """
+  role: Role
+
+  """
+  The person's customers; null when you may not see people's access (Users and roles View, or yourself).
+  """
+  customers: Customers
+
+  """Whether you may change this person's role and customers."""
+  canEdit: Boolean!
+
+  """
+  Whether you may remove this person: your own account unless you are the Owner, anyone else as canEdit.
+  """
+  canRemove: Boolean!
+
+  """
+  Why you may not change this person's role and customers; null when canEdit.
+  """
+  reason: AccessRefusal
 }
 
 enum UserStatus {
@@ -10498,6 +10544,12 @@ type Invitation implements Node {
   status: InvitationStatus!
   createdAt: Instant
   expiresAt: Instant!
+
+  """The role the invitee gets; null for a role that no longer exists."""
+  role: Role
+
+  """The customers the invitee gets."""
+  customers: Customers!
 }
 
 enum InvitationStatus {
@@ -10542,6 +10594,11 @@ type InvitationEdge {
 input InviteUsersInput {
   """1-100 addresses."""
   emails: [String!]!
+
+  """
+  The role and customers every invitee gets; omit for the tenant's default (Admin while roles are off).
+  """
+  access: AccessAssignmentInput
 }
 
 type InviteUsersPayload {
@@ -12786,4 +12843,81 @@ type CustomerRef {
   """The customer's global id (an Organization id)."""
   id: ID!
   name: String!
+}
+
+"""Why the grant rules refuse a change."""
+enum AccessRefusal {
+  """You have no role that can grant access."""
+  NO_ACCESS
+  """You do not have Users and roles Manage."""
+  NO_PERMISSION
+  """Nobody changes their own access."""
+  SELF
+  """The Owner is never changed or given."""
+  OWNER
+  """Only an active person's access can be changed."""
+  NOT_ACTIVE
+  """The person has access beyond yours."""
+  ABOVE_YOUR_ACCESS
+  """The role allows more than your own role."""
+  ROLE_ABOVE_YOURS
+  """A customer you do not have yourself."""
+  CUSTOMERS_OUTSIDE_YOURS
+  """Roles below Admin are not enabled."""
+  ROLES_NOT_ENABLED
+}
+
+"""The four choices for new people's access."""
+enum AccessPreset {
+  """Admin, every customer: today's behaviour."""
+  ADMIN_ALL_CUSTOMERS
+  """Technician, every customer including ones added later. The default."""
+  TECHNICIAN_ALL_CUSTOMERS
+  """Technician with no customers until an Admin adds some."""
+  TECHNICIAN_NO_CUSTOMERS
+  """Read-only, every customer."""
+  READ_ONLY_ALL_CUSTOMERS
+}
+
+type DefaultAccess {
+  preset: AccessPreset!
+  """
+  Whether new people get it now; false while roles are off, when they get Admin.
+  """
+  applies: Boolean!
+  role: Role!
+  customers: Customers!
+}
+
+input SetDefaultAccessInput {
+  preset: AccessPreset!
+}
+
+input CustomersInput {
+  """Every customer, including ones added later."""
+  all: Boolean!
+  """
+  The customers' global ids when all is false; empty is no customers yet.
+  """
+  ids: [ID!]
+}
+
+input AccessAssignmentInput {
+  """
+  OWNER is never given; ADMIN, TECHNICIAN, READ_ONLY or a custom role's id.
+  """
+  roleId: ID!
+  """Omit for every customer."""
+  customers: CustomersInput
+}
+
+input SetUserAccessInput {
+  userId: ID!
+  roleId: ID!
+  """Omit for every customer."""
+  customers: CustomersInput
+}
+
+type SetUserAccessPayload {
+  user: User!
 }

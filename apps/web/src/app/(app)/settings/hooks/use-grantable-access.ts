@@ -11,6 +11,7 @@ const grantableAccessQuery = graphql`
     grantableRoles @include(if: $list) {
       id
       name
+      description
       locked
     }
     grantableCustomers @include(if: $list) {
@@ -30,6 +31,11 @@ export type GrantableRole = NonNullable<useGrantableAccessQuery['response']['gra
 export interface CustomerOption {
   value: string;
   label: string;
+}
+
+/** A customer of someone's access (`CustomerRef`, by global id) as the pickers take it. */
+export function toCustomerOption({ id, name }: { readonly id: string; readonly name: string }): CustomerOption {
+  return { value: rawIdOfType('Organization', id), label: name };
 }
 
 /** What the signed-in person may give to a key, an invitation or a person (RBAC): never more than they have. */
@@ -61,10 +67,7 @@ export function useGrantableAccess(enabled: boolean, fetchPolicy: 'network-only'
         ? {
             roles: grantableRoles,
             everyCustomer: grantableCustomers.all,
-            customers: grantableCustomers.items.map(({ id, name }) => ({
-              value: rawIdOfType('Organization', id),
-              label: name,
-            })),
+            customers: grantableCustomers.items.map(toCustomerOption),
           }
         : null,
     [grantableRoles, grantableCustomers],

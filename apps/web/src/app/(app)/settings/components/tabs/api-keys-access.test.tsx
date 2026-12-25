@@ -23,7 +23,10 @@ const server = vi.hoisted(() => ({
   keys: [] as unknown[],
   created: { ok: false, status: 500 } as { ok: boolean; status: number; data?: unknown; error?: string },
   /** What the person may give; null refuses the read. */
-  grantable: null as { roles: { id: string; name: string; locked: boolean }[]; customers: string[] | 'all' } | null,
+  grantable: null as {
+    roles: { id: string; name: string; description: string | null; locked: boolean }[];
+    customers: string[] | 'all';
+  } | null,
   grantableReads: 0,
   /** The read is on its way until this resolves. */
   answering: null as Promise<void> | null,
@@ -73,9 +76,9 @@ vi.mock('@/lib/api-client', () => ({
 
 import { ApiKeysTab } from './api-keys';
 
-const TECHNICIAN = { id: 'TECHNICIAN', name: 'Technician', locked: false };
-const ADMIN = { id: 'ADMIN', name: 'Admin', locked: true };
-const NIGHT_SHIFT = { id: '6900aa11bb22cc33dd44ee55', name: 'Night shift', locked: false };
+const TECHNICIAN = { id: 'TECHNICIAN', name: 'Technician', description: null, locked: false };
+const ADMIN = { id: 'ADMIN', name: 'Admin', description: null, locked: true };
+const NIGHT_SHIFT = { id: '6900aa11bb22cc33dd44ee55', name: 'Night shift', description: null, locked: false };
 const SECRET = 'ak_new.sk_only_once';
 
 const customerRef = (id: string) => ({ id: toGlobalId('Organization', id), name: CUSTOMERS[id] });
@@ -425,7 +428,7 @@ describe('when what may be given is not there', () => {
     expect(accessRefused).toHaveBeenCalledOnce();
     expect(nameField()).toBe('Patch runner');
     expect(roleSelect()?.textContent).toBe('Night shift');
-    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain('You can no longer give the role');
+    expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain('You cannot give the role');
 
     // Marked, so it is not sent again; another one is.
     await press('Create API Key');
