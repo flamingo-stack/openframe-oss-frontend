@@ -87,8 +87,8 @@ const SHELL_OPERATIONS = [
   'GetTickets',
 ];
 const SHELL_CONTENT = [
-  'docs/commands',
-  'docs/empty-state',
+  'chat/commands',
+  'chat/empty-state',
   'announcements/active',
   'auth/identity',
   'walkthrough-video',

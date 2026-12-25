@@ -54,7 +54,7 @@ export function HelpCenterRuntimeProvider({ children }: { children: ReactNode })
       //
       // This seam ALSO drives the RAG search dropdown mounted by the onboarding
       // catalog + knowledge base (the lib threads `composeContentUrl` into
-      // `useDocSearch`), so picking a guide there soft-navs to
+      // `useRecordSearch`), so picking a guide there soft-navs to
       // `/help-center/onboarding-guides/<slug>` instead of the hub URL the RAG
       // returns. Hub-only rows keep their absolute hub href → new tab.
       composeContentUrl,

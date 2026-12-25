@@ -196,7 +196,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
       endpoints: {
         // Upstream paths verified live against the deployed instance
         // (2026-05-29 endpoint table).
-        chatStreamUrl: content('/api/docs/chat'),
+        chatStreamUrl: content('/api/chat'),
         // Help Center ticket agent endpoints — proxied under `/content` like
         // every other endpoint, so they route through the existing `/content/*`
         // rewrite (dev) + platform reverse-proxy (prod). No bare `/api/chat/agent/*`
@@ -212,14 +212,14 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
         // frames on the stream and in ticket-read responses.
         ticketStreamUrl: content('/api/tickets/stream'),
         ticketReadUrl: content('/api/tickets/read'),
-        commandsUrl: content('/api/docs/commands'),
+        commandsUrl: content('/api/chat/commands'),
         // Per-platform empty-state config (greeting + try-asking quick-action
         // chips + RAG-source filter), admin-edited in MPH's `/admin/chat-config`.
         // Same-origin relative `/content/*` path (see `commandsUrl`), proxied to
         // MPH. The lib fetches it at runtime because, as a cross-origin embedder,
         // we have no SSR hop to inject these as props the way MPH's in-app chat
         // does. Drives `emptyStateGreeting` + the Guide/Mingo quick-action chips.
-        emptyStateUrl: content('/api/docs/empty-state'),
+        emptyStateUrl: content('/api/chat/empty-state'),
         // Per-AGENT public config (`/api/ai-agents/<slug>`, source-keyed on
         // `agent-<slug>`), the flat superset of the empty-state whose
         // `quickActions` are that agent's own admin-curated chips — NOT the
@@ -236,7 +236,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
         // bare `/api/docs/*` against OUR origin — a route this app doesn't
         // serve. An explicit `searchEndpoint` prop (knowledge-base page)
         // still wins over these.
-        docsSearchUrl: content('/api/docs/search'),
+        searchUrl: content('/api/search'),
         docsResolveLinkUrl: content('/api/docs/resolve-link'),
         // Fetch-mode entity cards (blog, roadmap, case study, release,
         // podcast/webinar/event, …) expand their `record://<type>/<id>`
