@@ -89,15 +89,16 @@ describe('Employees page Add Users (Users and roles Manage)', () => {
     expect(container.textContent).not.toContain('the invite modal');
   });
 
-  it('roles not answered: neither the card nor a modal, until it is known which', () => {
+  it('roles not answered: no card, and Add Users waits until it is known which dialog it opens', () => {
     access.roles = 'loading';
     act(() => root.render(<CompanyAndUsersTab />));
-    act(() => addUsers()?.click());
     expect(container.textContent).not.toContain('the default for new people');
-    expect(container.textContent).not.toContain('the invite');
+    expect(addUsers()?.disabled).toBe(true);
+    act(() => addUsers()?.click());
 
     access.roles = 'on';
     act(() => root.render(<CompanyAndUsersTab />));
-    expect(container.textContent).toContain('the invite with a role');
+    expect(addUsers()?.disabled).toBe(false);
+    expect(container.textContent).not.toContain('the invite');
   });
 });

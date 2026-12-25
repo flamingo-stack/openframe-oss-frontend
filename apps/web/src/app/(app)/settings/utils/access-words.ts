@@ -2,6 +2,9 @@ import { pluralize } from '@/lib/pluralize';
 
 export const EVERY_CUSTOMER = 'Every customer';
 
+/** The built-in roles that are given to people and keys, by id. The Owner's is not: it is only handed over. */
+export const BUILT_IN_ROLE_NAMES = { ADMIN: 'Admin', TECHNICIAN: 'Technician', READ_ONLY: 'Read-only' } as const;
+
 /** The customers of someone's access, in words. */
 export interface CustomersInWords {
   /** "Every customer", the one customer's name, or how many there are. */

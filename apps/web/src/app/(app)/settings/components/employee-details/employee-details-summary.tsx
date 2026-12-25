@@ -9,8 +9,8 @@ import { useRolesGate } from '@/app/hooks/use-permission-gate';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { EmployeeStatusTag } from '../employees/employee-status-tag';
+import { HiddenAccess } from '../employees/hidden-access';
 import { userAccess } from '../employees/person-access';
-import { HiddenAccess } from '../employees/person-access-cell';
 import { EmployeeAccessRow } from './employee-access-row';
 import { CARD_BOX, CARD_CONTAINER, CARD_MAIN, CARD_ROW } from './employee-details-card';
 

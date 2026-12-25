@@ -4,7 +4,8 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { graphql, useFragment } from 'react-relay';
 import type { userAccessCell_user$key } from '@/__generated__/userAccessCell_user.graphql';
 import { userAccess } from './person-access';
-import { PersonAccessCell, PersonAccessGridCell } from './person-access-cell';
+import { PersonAccessCell } from './person-access-cell';
+import { PersonAccessGridCell } from './person-access-grid-cell';
 
 const userAccessCellFragment = graphql`
   fragment userAccessCell_user on User {

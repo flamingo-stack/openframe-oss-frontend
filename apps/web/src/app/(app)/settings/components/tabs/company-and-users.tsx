@@ -107,6 +107,8 @@ export function CompanyAndUsersTab() {
       icon: <PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />,
       onClick: () => setIsAddOpen(true),
       variant: 'outline' as const,
+      // Which dialog it opens is not known until the roles gate answers.
+      disabled: rolesGate === 'loading',
       requires: manage,
     },
   ];

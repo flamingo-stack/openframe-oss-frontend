@@ -13,7 +13,8 @@ import type { ApiKeyRecord } from '../hooks/use-api-keys';
 import type { KeyAccessView } from '../utils/api-key-access';
 import { KeyAccessCell, KeyAccessGridCell, KeyGridDate } from './api-key-cells';
 import { ApiKeyStatusTag } from './api-key-status-tag';
-import { CellText, GridCellText } from './cell-text';
+import { CellText } from './cell-text';
+import { GridCellText } from './grid-cell-text';
 
 /**
  * A row: the key and, while roles are drawn, its role and customers in words. They are in the row, not looked up by the

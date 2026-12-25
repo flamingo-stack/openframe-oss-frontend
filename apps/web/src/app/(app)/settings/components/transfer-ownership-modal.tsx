@@ -10,8 +10,7 @@ import { authSessionQueryKey } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { useAuthStore } from '@/app/(auth)/auth/stores';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { useOpeningKey } from '@/app/components/shared/use-opening-key';
-import { useOwnerGate } from '@/app/hooks/use-owner-gate';
-import { useRolesGate } from '@/app/hooks/use-permission-gate';
+import { usePermissionGate, useRolesGate } from '@/app/hooks/use-permission-gate';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
@@ -38,10 +37,11 @@ const transferOwnershipModalMutationNode = graphql`
   }
 `;
 
-/** Whether the menus offer it: roles are drawn, and the signed-in person is the Owner. */
+/** Whether the menus offer it: roles are drawn, and the signed-in person holds the permission, which is the Owner's. */
 export function useCanTransferOwnership(): boolean {
-  const isOwner = useOwnerGate() === 'owner';
-  return useRolesGate() === 'on' && isOwner;
+  // Asked beside the permission: with roles off every permission is allowed, and the menus are the ones of before.
+  const rolesOn = useRolesGate() === 'on';
+  return usePermissionGate('OWNERSHIP_TRANSFER') === 'allowed' && rolesOn;
 }
 
 interface TransferOwnershipModalProps {

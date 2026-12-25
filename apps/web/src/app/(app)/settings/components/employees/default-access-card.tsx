@@ -14,7 +14,10 @@ import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useState } from 'react';
 import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
 import type { defaultAccessCardMutation } from '@/__generated__/defaultAccessCardMutation.graphql';
-import type { defaultAccessCardQuery } from '@/__generated__/defaultAccessCardQuery.graphql';
+import type {
+  defaultAccessCardQuery,
+  defaultAccessCardQuery$data,
+} from '@/__generated__/defaultAccessCardQuery.graphql';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { useCustomerScopeGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
@@ -75,7 +78,7 @@ function DefaultAccessQuery() {
   return <DefaultAccessForm key={defaultAccess.preset} saved={defaultAccess} />;
 }
 
-function DefaultAccessForm({ saved }: { saved: { preset: string; applies: boolean } | null }) {
+function DefaultAccessForm({ saved }: { saved: defaultAccessCardQuery$data['defaultAccess'] | null }) {
   const { toast } = useToast();
   const manage = usePermissionRequirement('USERS_AND_ROLES_MANAGE');
   const scopeOn = useCustomerScopeGate() === 'on';

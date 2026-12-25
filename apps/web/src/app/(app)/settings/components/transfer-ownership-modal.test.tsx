@@ -10,23 +10,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtures';
 import { unmountAll } from '@/app/components/shared/live-table.fixtures';
-import type { TestPerson } from '@/app/hooks/permission-gate.fixtures';
+import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import { toGlobalId } from '@/lib/relay-id';
 
 const toast = vi.hoisted(() => vi.fn());
-const person = vi.hoisted((): TestPerson & { roles: string[] } => ({ me: null, roles: [] }));
+const person = vi.hoisted((): TestPerson => ({ me: null }));
 vi.mock('react-relay', async importOriginal => {
   const { withArtifacts } = await import('@/app/hooks/relay-artifacts.fixtures');
   return withArtifacts(await importOriginal<object>());
 });
 vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () => {
-  const session = (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person);
-  return {
-    ...session,
-    authSessionQueryKey: ['me'],
-    useAuthSession: () => ({ ...session.useAuthSession(), user: { roles: person.roles } }),
-  };
+  const { sessionOf } = await import('@/app/hooks/permission-gate.fixtures');
+  return { ...sessionOf(person), authSessionQueryKey: ['me'] };
 });
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => undefined, replace: () => undefined, back: () => undefined }),
@@ -82,13 +78,18 @@ const pickOwner = async (name: string) => {
   await act(async () => option?.click());
   await settle();
 };
+/** The Owner holds one permission more than an Admin. */
+const signInAs = (who: 'Owner' | 'Admin') => {
+  const { permissions } = everythingBut();
+  person.me = { permissions: who === 'Owner' ? [...permissions, 'OWNERSHIP_TRANSFER'] : permissions };
+};
 const invalidated = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
 
 beforeEach(() => {
   stubLayoutApis();
   vi.clearAllMocks();
   resetServer(person);
-  person.roles = ['OWNER'];
+  signInAs('Owner');
   useAuthStore.setState({ user: { id: 'me', email: 'me@acme.test', organizationName: 'Acme IT' } as never });
   server.people = [userNode('me', 'Olive', { role: OWNER }), userNode('u-1', 'Maya'), userNode('u-2', 'Jerome')];
 });
@@ -100,11 +101,13 @@ afterEach(() => {
 
 describe('who is offered it', () => {
   it.each([
-    ['the Owner, with roles on', ['OWNER'], true, true],
-    ['an Admin', ['ADMIN'], true, false],
-    ['the Owner, with roles off', ['OWNER'], false, false],
-  ])('%s', async (_name, roles, rolesOn, isOffered) => {
-    person.roles = roles;
+    ['Owner', true, true],
+    ['Admin', true, false],
+    ['Owner', false, false],
+    // With roles off every permission is allowed: that alone must not offer it.
+    ['Admin', false, false],
+  ] as const)('%s, roles on: %s', async (who, rolesOn, isOffered) => {
+    signInAs(who);
     answerFeatureFlags({ roles: rolesOn, 'roles-customer-scope': rolesOn });
     await openPage(<Menu />);
     expect(document.querySelector('button') !== null).toBe(isOffered);

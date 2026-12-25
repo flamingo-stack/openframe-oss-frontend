@@ -2,8 +2,8 @@ import { graphql, useFragment } from 'react-relay';
 import type { employeeAccessRow_user$key } from '@/__generated__/employeeAccessRow_user.graphql';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { formatDate } from '@/lib/format-date';
+import { HiddenAccess } from '../employees/hidden-access';
 import type { PersonAccess } from '../employees/person-access';
-import { HiddenAccess } from '../employees/person-access-cell';
 
 const employeeAccessRowFragment = graphql`
   fragment employeeAccessRow_user on User {

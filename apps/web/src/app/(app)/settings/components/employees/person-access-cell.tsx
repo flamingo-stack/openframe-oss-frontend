@@ -1,22 +1,12 @@
 'use client';
 
-import { InfoHint, TruncateText, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { needsPermissionReason } from '@/lib/access';
+import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { namesUnder } from '../../utils/access-words';
-import { CellText, GridCellText } from '../cell-text';
+import { CellText } from '../cell-text';
+import { HiddenAccess } from './hidden-access';
 import type { PersonAccess } from './person-access';
 
-/** Access the signed-in person may not see, with the reason: never the empty mark, which reads as "none". */
-export function HiddenAccess() {
-  return (
-    <span className="pointer-events-auto flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
-      <TruncateText tone="secondary">Hidden</TruncateText>
-      <InfoHint label="hidden access">{needsPermissionReason('USERS_AND_ROLES_VIEW')}</InfoHint>
-    </span>
-  );
-}
-
-interface PersonAccessCellProps {
+export interface PersonAccessCellProps {
   /** null: hidden from the signed-in person, or not read yet (a loading scope). */
   access: PersonAccess | null;
   column: 'role' | 'customers';
@@ -43,12 +33,4 @@ export function PersonAccessCell({ access, column }: PersonAccessCellProps) {
       </div>
     </div>
   );
-}
-
-/** The same in the grid, which keeps the CUSTOMERS column at every width. */
-export function PersonAccessGridCell({ access, column }: PersonAccessCellProps) {
-  const loading = useLoadingScope();
-  if (!access && !loading) return <HiddenAccess />;
-  if (column === 'role') return <GridCellText text={access?.role ?? ''} />;
-  return <GridCellText text={access?.customers ?? ''} secondary={access ? namesUnder(access) : undefined} />;
 }

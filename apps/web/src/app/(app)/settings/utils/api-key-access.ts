@@ -3,24 +3,22 @@ import { EMPTY_VALUE } from '@/lib/empty-value';
 import { rawIdOfType } from '@/lib/relay-id';
 import type { ApiKeyRecord, NewApiKey } from '../hooks/use-api-keys';
 import { type AccessChoice, type AccessOffer, chosenCustomers, withdrawnAccess } from './access-offer';
-import { ALL_CUSTOMERS, type CustomersInWords, customersInWords } from './access-words';
+import { ALL_CUSTOMERS, BUILT_IN_ROLE_NAMES, type CustomersInWords, customersInWords } from './access-words';
 
 /** The built-in roles as a key acts with them: an Owner's key acts as Admin, never as the Owner. */
-const BUILT_IN_ROLE_NAMES: ReadonlyMap<string, string> = new Map([
-  ['OWNER', 'Admin'],
-  ['ADMIN', 'Admin'],
-  ['TECHNICIAN', 'Technician'],
-  ['READ_ONLY', 'Read-only'],
+const KEY_ROLE_NAMES: ReadonlyMap<string, string> = new Map([
+  ['OWNER', BUILT_IN_ROLE_NAMES.ADMIN],
+  ...Object.entries(BUILT_IN_ROLE_NAMES),
 ]);
 
 export function isBuiltInRole(roleId: string): boolean {
-  return BUILT_IN_ROLE_NAMES.has(roleId);
+  return KEY_ROLE_NAMES.has(roleId);
 }
 
 /** The role the signed-in person's keys act with when they follow it, or null without a role. */
 export function ownKeyRoleName(me: MeAccess | null): string | null {
   if (!me?.role) return null;
-  return BUILT_IN_ROLE_NAMES.get(me.role.id) ?? me.role.name;
+  return KEY_ROLE_NAMES.get(me.role.id) ?? me.role.name;
 }
 
 /** The names the person may read, by the ids a key carries: custom role ids and raw organization ids. */
@@ -72,7 +70,7 @@ export function keyAccessView(
       isNaming: false,
     };
   }
-  const role = BUILT_IN_ROLE_NAMES.get(roleId) ?? names.roles.get(roleId);
+  const role = KEY_ROLE_NAMES.get(roleId) ?? names.roles.get(roleId);
   const every = !customers || customers.all;
   const scope = every ? ALL_CUSTOMERS : namedCustomers(customers.organizationIds ?? [], names.customers);
   return {

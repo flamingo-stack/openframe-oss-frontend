@@ -6,7 +6,8 @@ import { formatDate, formatTime } from '@/lib/format-date';
 import type { ApiKeyRecord } from '../hooks/use-api-keys';
 import { namesUnder } from '../utils/access-words';
 import type { KeyAccessView } from '../utils/api-key-access';
-import { CellText, GridCellText } from './cell-text';
+import { CellText } from './cell-text';
+import { GridCellText } from './grid-cell-text';
 
 /** A date and its time on the grid's one line; a missing date is the empty mark alone. */
 export function KeyGridDate({ value }: { value: ApiKeyRecord['createdAt'] | ApiKeyRecord['expiresAt'] }) {
