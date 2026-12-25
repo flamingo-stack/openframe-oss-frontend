@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { formatDate } from '@/lib/format-date';
 import { asInstant, parseInstant } from '@/lib/graphql-scalars';
 import {
-  canSetMachineUse,
   howItBecameTheirs,
   machineName,
   machineUseTag,
@@ -23,15 +22,6 @@ describe('machineUseTag', () => {
     expect(machineUseTag('SHARED')).toEqual({ label: 'Shared', variant: 'grey' });
     expect(machineUseTag('UNASSIGNED')).toEqual({ label: 'Nobody decided', variant: 'grey' });
     expect(machineUseTag('LOANED')).toEqual({ label: 'LOANED', variant: 'grey' });
-  });
-});
-
-describe('canSetMachineUse', () => {
-  it('offers Spare and Shared only on a device with no primary user', () => {
-    expect(canSetMachineUse('PRIMARY_USER')).toBe(false);
-    expect(canSetMachineUse('SPARE')).toBe(true);
-    expect(canSetMachineUse('SHARED')).toBe(true);
-    expect(canSetMachineUse('UNASSIGNED')).toBe(true);
   });
 });
 

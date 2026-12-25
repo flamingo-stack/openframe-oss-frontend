@@ -45,6 +45,9 @@ vi.mock('../hooks/use-device-actions-menu', () => ({
 vi.mock('../mdm/hooks/use-device-mdm-menu', () => ({
   useDeviceMdmMenu: () => ({ items: [], commandsBlockedReason: null, dialogs: null }),
 }));
+vi.mock('../hooks/use-device-primary-user-menu', () => ({
+  useDevicePrimaryUserMenu: () => ({ items: [], card: null }),
+}));
 // Two tabs, one of them over Tickets: which tabs there are by permission is `device-tabs.test.tsx`'s.
 vi.mock('./tabs/device-tabs', async () => {
   const { createContext } = await import('react');
