@@ -11,7 +11,7 @@ import {
 import type { PersonOption } from './requester-form';
 
 const priya: PersonOption = { value: 'p-priya', label: 'Priya Shah', customers: [] };
-const kai = { value: 'p-kai', label: 'Kai Novak' };
+const kai = { value: 'p-kai' };
 
 const laptop: SuggestedDevice = { machineId: 'm-1', name: 'NW-LT-0455', organizationId: 'org-nw' };
 const desktop: SuggestedDevice = { machineId: 'm-2', name: 'NW-WS-040', organizationId: 'org-nw' };
@@ -32,27 +32,26 @@ describe('devicesToSuggest', () => {
 });
 
 describe('personToSuggest', () => {
-  it("suggests the device's primary user while no requester is picked", () => {
-    expect(personToSuggest(priyasLaptop, null)).toBe(priya);
+  it("suggests the device's primary user", () => {
+    expect(personToSuggest(priyasLaptop)).toBe(priya);
   });
 
-  it('suggests nobody for a shared device, a device with no primary user, or once a requester is picked', () => {
-    expect(personToSuggest({ ...kiosk, primaryUser: priya }, null)).toBeNull();
-    expect(personToSuggest({ name: 'NW-LT-9', use: 'SPARE', primaryUser: null }, null)).toBeNull();
-    expect(personToSuggest(priyasLaptop, 'p-kai')).toBeNull();
-    expect(personToSuggest(null, null)).toBeNull();
+  it('suggests nobody for a shared device or a device with no primary user', () => {
+    expect(personToSuggest({ ...kiosk, primaryUser: priya })).toBeNull();
+    expect(personToSuggest({ name: 'NW-LT-9', use: 'SPARE', primaryUser: null })).toBeNull();
+    expect(personToSuggest(null)).toBeNull();
   });
 });
 
 describe('mismatchWarning', () => {
   it("warns, without blocking, when the requester is not the device's primary user", () => {
     expect(mismatchWarning(priyasLaptop, kai)).toBe(
-      "NW-LT-0455's primary user is Priya Shah, not Kai Novak. You can still create the ticket.",
+      'Priya Shah is the primary user of NW-LT-0455. You can still save.',
     );
   });
 
   it('is quiet for the primary user, a shared device, and a device nobody owns', () => {
-    expect(mismatchWarning(priyasLaptop, { value: 'p-priya', label: 'Priya Shah' })).toBeNull();
+    expect(mismatchWarning(priyasLaptop, { value: 'p-priya' })).toBeNull();
     expect(mismatchWarning({ ...kiosk, primaryUser: priya }, kai)).toBeNull();
     expect(mismatchWarning({ name: 'NW-LT-9', use: 'SPARE', primaryUser: null }, kai)).toBeNull();
     expect(mismatchWarning(priyasLaptop, null)).toBeNull();
