@@ -251,7 +251,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
         attachmentViewUrlPrefix: content('/api/storage/view/chat-attachments/'),
         // Identity endpoint = the MPH source route `app/api/auth/identity/route.ts`
         // (served at `/api/auth/identity`, proxied here under `/content`). The
-        // previously-used `/api/chat/identity` returns the content app's
+        // previously used address returns the content app's
         // `/_not-found` (200 HTML) on this tenant host — verified 2026-06-15 via
         // `/help-center/tickets`: the authed GET reached MPH but matched no route,
         // so `useChatIdentity` fell back to `anon` and the signed-in ticket form
