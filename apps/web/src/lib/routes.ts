@@ -622,6 +622,8 @@ export const routes = {
     root: (o?: { tab?: SettingsTab }) => withQuery('/settings', { tab: o?.tab }),
     employees: '/settings/employees',
     employeeDetails: (id: string | number) => withQuery('/settings/employees/details', { id }),
+    /** Settings → Roles (`/settings/roles`): what each role allows. `role` is the open one, by its id. */
+    roles: (o?: { role?: string }) => withQuery('/settings/roles', { role: o?.role }),
     aiSettings: (o?: { tab?: AiSettingsTab; edit?: boolean }) =>
       withQuery('/settings/ai-settings', { tab: o?.tab, edit: o?.edit }),
     /**
