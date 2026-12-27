@@ -108,7 +108,9 @@ describe('linked accounts', () => {
 describe('the Overview', () => {
   it('names a phone by its type', () => {
     expect(phoneCellLabel('WORK')).toBe('Work Phone');
-    expect(phoneCellLabel('FAX')).toBe('Phone');
+    expect(phoneCellLabel('MOBILE')).toBe('Mobile');
+    // A type this build does not know is its code, as everywhere.
+    expect(phoneCellLabel('FAX')).toBe('FAX Phone');
   });
 
   it('has a status only for someone who is not a plain user', () => {

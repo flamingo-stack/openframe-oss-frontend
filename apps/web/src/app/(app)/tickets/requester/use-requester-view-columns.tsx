@@ -70,16 +70,18 @@ function HowWeKnowCell({ label, grid = false }: { label: string | null; grid?: b
 
 /**
  * The columns of the tickets a person raised, on their page (Figma IAM, 3.3): who they are is the page, so the list
- * says how we know they raised each instead of naming a requester, a device or an assignee. `enabled` false: another
- * tab's columns are drawn, and nothing is read.
+ * says how we know they raised each instead of naming a requester, a device or an assignee.
  */
-export function useRequesterViewColumns(tickets: Dialog[], { enabled }: { enabled: boolean }): ColumnDef<Dialog>[] {
+export function useRequesterViewColumns(tickets: Dialog[]): ColumnDef<Dialog>[] {
   const { requesters, isLoading } = useTicketRowRequesters(
     tickets.map(ticket => ticket.id),
-    { enabled },
+    { enabled: true },
   );
+  // A ticket not read yet (a placeholder row) has no answer either.
   const howWeKnow = (ticket: Dialog) =>
-    isLoading ? null : (howWeKnowShortLabel(requesters.get(ticket.id)?.requesterSource) ?? EMPTY_VALUE);
+    isLoading || !ticket.createdAt
+      ? null
+      : (howWeKnowShortLabel(requesters.get(ticket.id)?.requesterSource) ?? EMPTY_VALUE);
   return [
     {
       id: REQUESTER_VIEW_COLUMNS.ticket.id,

@@ -126,13 +126,13 @@ const IDENTITY_FIELDS = [
 /** Operations only a client-identity screen sends: each sits behind `useClientIdentityGate` being 'on'. */
 const IDENTITY_OPERATIONS = [
   'accessChangesTableQuery',
-  'addDeviceModalQuery',
+  'addDeviceFieldQuery',
+  'adminRoleCellQuery',
   'joinCandidatesTableQuery',
   'joinProfilesModalQuery',
   'linkAccountsViewQuery',
   'linkedAccountsSectionConnectionsQuery',
   'movedRequesterPickerQuery',
-  'overviewDirectoryCardRolesQuery',
   'possibleDuplicatesBannerQuery',
   'possibleDuplicatesTableQuery',
   'profileDetailViewQuery',

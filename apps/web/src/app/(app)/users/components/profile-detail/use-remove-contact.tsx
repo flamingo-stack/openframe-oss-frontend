@@ -8,10 +8,10 @@ import { type ReactNode, useState } from 'react';
 import { graphql, useMutation } from 'react-relay';
 import type { useRemoveContactMutation as RemoveContactMutationType } from '@/__generated__/useRemoveContactMutation.graphql';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
-import { presentationFor } from '@/lib/exhaustive-map';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
+import { decisionErrorsDescription } from '../../utils/identity-decisions';
 import { useRefreshProfile } from './use-refresh-profile';
 
 const removeContactMutation = graphql`
@@ -30,17 +30,6 @@ const removeContactMutation = graphql`
 export const REMOVE_CONTACT_LABEL = 'Remove Contact';
 
 const REMOVE_FAILED = 'Could not remove the contact';
-
-/** Design's messages (Figma IAM, 10.1) for the refusals `removeContact` can give. */
-const REMOVE_ERROR_MESSAGES = {
-  PROFILE_NOT_FOUND: 'This person no longer exists. Refresh the page.',
-  NOT_A_CONTACT: "You can't do this for this person. Refresh the page.",
-  PROFILE_FOLDED: 'This person was joined with another profile. Open that profile to continue.',
-} as const;
-
-function removeErrorMessage(error: { readonly code: string; readonly message: string }): string {
-  return presentationFor(REMOVE_ERROR_MESSAGES, error.code) ?? (error.message || 'Try again in a moment.');
-}
 
 /**
  * Remove Contact (CONTRACT.md 0.12 §1, `removeContact`; Figma IAM, 7.3 and 7.4): in the title's "…" menu of a contact,
@@ -76,7 +65,7 @@ export function useRemoveContact(
         refreshProfile(profile.id);
         toast({
           title: REMOVE_FAILED,
-          description: [...new Set(userErrors.map(removeErrorMessage))].join(' '),
+          description: decisionErrorsDescription(userErrors),
           variant: 'destructive',
         });
       },

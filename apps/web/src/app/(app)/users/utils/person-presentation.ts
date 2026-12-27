@@ -10,7 +10,7 @@ import {
 import { presentationFor } from '@/lib/exhaustive-map';
 import { formatDate } from '@/lib/format-date';
 import { type Instant, parseInstant } from '@/lib/graphql-scalars';
-import { linkedSystemName } from './profile-presentation';
+import { CONTACT_TAG, deprovisionedTag, linkedSystemName, phoneTypeLabel } from './profile-presentation';
 import { firstAndCount, topAdminRole, userStatusTag } from './user-presentation';
 
 /**
@@ -18,16 +18,10 @@ import { firstAndCount, topAdminRole, userStatusTag } from './user-presentation'
  * contact page.
  */
 
-const PHONE_CELLS = {
-  [PhoneType.MOBILE]: 'Mobile',
-  [PhoneType.WORK]: 'Work Phone',
-  [PhoneType.HOME]: 'Home Phone',
-  [PhoneType.OTHER]: 'Other Phone',
-} satisfies Record<PhoneType, string>;
-
-/** The label of a phone's own cell: "Work Phone". */
+/** The label of a phone's own cell, "Work Phone"; "Mobile" says it is a phone by itself. */
 export function phoneCellLabel(type: string): string {
-  return presentationFor(PHONE_CELLS, type) ?? 'Phone';
+  const label = phoneTypeLabel(type);
+  return type === PhoneType.MOBILE ? label : `${label} Phone`;
 }
 
 /** "Priya R. +1": the first of several, counted; null when there are none. */
@@ -128,8 +122,8 @@ export function personStatus(person: {
   readonly linkedAccounts: readonly unknown[];
 }): string | null {
   if (person.notAPerson) return 'Not a person';
-  if (person.deprovisionedSince) return 'Deprovisioned';
-  return isContact(person.linkedAccounts) ? 'Contact' : null;
+  if (person.deprovisionedSince) return deprovisionedTag().label;
+  return isContact(person.linkedAccounts) ? CONTACT_TAG.label : null;
 }
 
 /**

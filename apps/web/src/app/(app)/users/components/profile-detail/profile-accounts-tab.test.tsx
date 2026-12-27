@@ -45,13 +45,20 @@ vi.mock('react-relay', async importOriginal => {
     useMutation: (mutation: { name: string }) => [(config: object) => commit(mutation.name, config), false],
   };
 });
-vi.mock('@/app/hooks/use-non-suspending-query', () => ({
-  useNonSuspendingQuery: (query: { name: string }, _variables: unknown, enabled = true) => ({
-    data: enabled ? answers.current[query.name] : {},
-    isLoading: false,
-    refetch: () => Promise.resolve(),
-  }),
-}));
+// As the hook does, it keeps the last answer on screen until the next one lands, and for good when that one fails.
+vi.mock('@/app/hooks/use-non-suspending-query', async () => {
+  const { useState } = await import('react');
+  return {
+    useNonSuspendingQuery: (query: { name: string }, variables: unknown, enabled = true) => {
+      const [held, setHeld] = useState<object>({});
+      const given = answers.current[query.name];
+      const answer = typeof given === 'function' ? (given as (variables: unknown) => unknown)(variables) : given;
+      const landed = enabled && typeof answer === 'object' && answer !== null ? answer : null;
+      if (landed && landed !== held) setHeld(landed);
+      return { data: landed ?? held, isLoading: enabled && answer === 'loading' };
+    },
+  };
+});
 vi.mock('@/lib/list-refresh', () => ({ markListChanged }));
 vi.mock('./use-refresh-profile', () => ({ useRefreshProfile: () => refreshProfile }));
 vi.mock('./use-device-owner', () => ({ useDeviceOwner: () => owner.read }));
@@ -114,7 +121,7 @@ const person = (overrides: Record<string, unknown> = {}) =>
   }) as never;
 
 const SPARES = {
-  addDeviceModalQuery: {
+  addDeviceFieldQuery: {
     spareMachines: {
       edges: [
         {
@@ -396,5 +403,46 @@ describe('Add Device', () => {
     await pick(0, 'Acme');
     expect(dialog()?.textContent).toContain('Pick any device at Acme that has no primary user.');
     expect(dialog()?.querySelectorAll('input')[1]?.disabled).toBe(false);
+  });
+
+  /** Northwind's devices are read; Acme's read is on its way, or failed. */
+  const answerByCustomer = (acme: 'loading' | 'failed') => {
+    answers.current.addDeviceFieldQuery = ({ organizationId }: { organizationId: string }) =>
+      organizationId === 'org-nw' ? SPARES.addDeviceFieldQuery : acme;
+  };
+  async function openDevices() {
+    const field = dialog()?.querySelectorAll('input')[1];
+    act(() => {
+      field?.focus();
+      field?.click();
+    });
+    await settle();
+  }
+
+  it('offers no device of the customer picked before while the new one’s are read', async () => {
+    answerByCustomer('loading');
+    await open({ customers: [NORTHWIND, ACME] });
+    await pick(0, 'Northwind Logistics');
+    await openDevices();
+    expect(document.body.textContent).toContain('NW-LT-0512');
+
+    await pick(0, 'Acme');
+    await openDevices();
+    expect(document.body.textContent).not.toContain('NW-LT-0512');
+  });
+
+  it('says so when the devices cannot be read, and Retry reads them again', async () => {
+    answerByCustomer('failed');
+    await open({ customers: [NORTHWIND, ACME] });
+    await pick(0, 'Northwind Logistics');
+    await pick(0, 'Acme');
+    expect(dialog()?.textContent).toContain("Couldn't load the devices.");
+    expect(dialog()?.querySelectorAll('input')[1]?.disabled).toBe(true);
+
+    answers.current.addDeviceFieldQuery = SPARES.addDeviceFieldQuery;
+    await click(buttons("Retry: Couldn't load the devices.")[0]);
+    expect(dialog()?.textContent).not.toContain("Couldn't load the devices.");
+    await pick(1, 'NW-LT-0512');
+    expect(submit()?.disabled).toBe(false);
   });
 });

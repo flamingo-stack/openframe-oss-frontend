@@ -6,12 +6,9 @@ import type {
   overviewDirectoryCard_account$data,
   overviewDirectoryCard_account$key,
 } from '@/__generated__/overviewDirectoryCard_account.graphql';
-import type { overviewDirectoryCardRolesQuery as RolesQueryType } from '@/__generated__/overviewDirectoryCardRolesQuery.graphql';
 import { InfoCell } from '@/app/components/shared/info-cell';
-import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { formatDate } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
-import { adminRoleValue } from '../../utils/person-presentation';
 import { linkedSystemName } from '../../utils/profile-presentation';
 import {
   accountAddress,
@@ -20,6 +17,7 @@ import {
   userStatusTag,
   userStatusTooltip,
 } from '../../utils/user-presentation';
+import { AdminRoleCell } from './admin-role-cell';
 import { OverviewCard, presentCells } from './overview-card';
 
 /** What OpenFrame stores of the account: it is read with the person. */
@@ -40,36 +38,7 @@ const overviewDirectoryCardFragment = graphql`
   }
 `;
 
-/**
- * The admin roles below the top one are a live read at the provider (a few calls): asked apart, so that a slow or a
- * failed one costs this cell and nothing else.
- */
-const overviewDirectoryCardRolesQuery = graphql`
-  query overviewDirectoryCardRolesQuery($id: ID!, $list: Boolean!) {
-    directoryAccount(id: $id) @include(if: $list) {
-      id
-      details {
-        otherAdminRoles
-      }
-    }
-  }
-`;
-
 type Account = overviewDirectoryCard_account$data;
-
-function AdminRoleCell({ account }: { account: Account }) {
-  const { data, isLoading } = useNonSuspendingQuery<RolesQueryType>(overviewDirectoryCardRolesQuery, {
-    id: account.id,
-    list: true,
-  });
-  return (
-    <InfoCell
-      label="Admin Role"
-      loading={isLoading}
-      value={adminRoleValue(account.topAdmin, account.source, data.directoryAccount?.details)}
-    />
-  );
-}
 
 function StatusValue({ account }: { account: Account }) {
   const tooltip = userStatusTooltip(account.statusReason, account.statusDetail);
@@ -106,7 +75,10 @@ export function OverviewDirectoryCard({ account, shared }: { account: Account; s
           ),
         },
         { key: 'secondFactor', node: <InfoCell label="2FA" value={secondFactorValue(account.secondFactor)} /> },
-        { key: 'adminRole', node: <AdminRoleCell account={account} /> },
+        {
+          key: 'adminRole',
+          node: <AdminRoleCell accountId={account.id} source={account.source} topAdmin={account.topAdmin} />,
+        },
         created && { key: 'created', node: <InfoCell label="Created" value={formatDate(created)} /> },
       ])}
     />

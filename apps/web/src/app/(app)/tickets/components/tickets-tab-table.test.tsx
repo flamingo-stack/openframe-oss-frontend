@@ -1,58 +1,21 @@
 /**
- * A detail page's Tickets tab with nothing to list (17tkuw6hrej, Figma 11.5): a person's tab gives its place to a whole
- * empty state, without the search, only when nothing is searched and the first page is empty; a customer's tab keeps its
- * search and one line. New Ticket is the caller's to leave out.
+ * The frame of a detail page's Tickets tab with nothing to list (17tkuw6hrej, Figma 11.5): a whole empty state takes the
+ * place of the toolbar and the table only when nothing narrows the list and the first page is empty; a tab with one line
+ * keeps both. New Ticket and the toolbar are the caller's to leave out.
  */
 import type { DataTableInstance } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EmptyStateProps } from '@/app/components/shared/empty-state';
+import type { Dialog } from '../types/dialog.types';
 import { TicketsTabTable, type TicketsTabTableProps } from './tickets-tab-table';
 
-const env = vi.hoisted(() => ({
-  querySearch: '',
-  isFirstPage: true,
-  query: { dialogs: [] as Array<{ id: string }>, isLoading: false, isPending: false },
-  /** What the list was asked with. */
-  asked: null as { search?: string } | null,
-  requesterRead: false,
-}));
-
-vi.mock('../hooks/use-tickets-tab-params', () => ({
-  useTicketsTabParams: () => ({
-    search: env.querySearch,
-    setSearch: vi.fn(),
-    querySearch: env.querySearch,
-    types: [],
-    setTypes: vi.fn(),
-    pager: { isFirstPage: env.isFirstPage },
-    prefix: 'tickets',
-  }),
-}));
-vi.mock('../hooks/use-tickets-query', () => ({
-  TICKETS_PAGE_SIZE: 20,
-  useTicketsQuery: (options: { search?: string }) => {
-    env.asked = options;
-    return { ...env.query, filteredCount: 0, error: null, refetch: vi.fn(), pager: null };
-  },
-}));
-vi.mock('../requester/use-requester-column', () => ({
-  useRequesterColumn: () => null,
-  withRequesterColumn: (columns: unknown) => columns,
-}));
-vi.mock('../requester/use-requester-view-columns', () => ({
-  useRequesterViewColumns: (_tickets: unknown, { enabled }: { enabled: boolean }) => {
-    env.requesterRead = enabled;
-    return [{ id: 'ticket' }, { id: 'howWeKnow' }];
-  },
-}));
+vi.mock('../hooks/use-tickets-query', () => ({ TICKETS_PAGE_SIZE: 20 }));
 vi.mock('./ticket-table-columns', () => ({
   getTicketOpenColumn: () => ({ id: 'open' }),
-  getTicketTableColumns: () => [{ id: 'title' }],
   ticketRowHref: () => '/tickets',
 }));
-vi.mock('./ticket-type-column', () => ({ getTicketTypeColumn: () => ({ id: 'type' }) }));
 vi.mock('@/app/components/shared/live-table', () => ({
   LiveTable: ({ emptyState, table }: { emptyState: EmptyStateProps; table: DataTableInstance<object> }) => (
     <div data-testid="table" data-columns={table.getAllColumns().map(column => column.id)}>
@@ -62,9 +25,7 @@ vi.mock('@/app/components/shared/live-table', () => ({
   loadingPlaceholderRows: () => [],
 }));
 vi.mock('@/app/components/shared/table-layout-scope', () => ({ useTableGrid: () => ({}) }));
-vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlagGate: () => 'off' }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({ usePermissionRequirement: () => ({ met: true, reason: '' }) }));
-vi.mock('@/app/hooks/use-user-status-map', () => ({ useUserStatusMap: () => ({ isUserDeleted: () => false }) }));
 
 globalThis.ResizeObserver ??= class {
   observe(): void {}
@@ -73,13 +34,35 @@ globalThis.ResizeObserver ??= class {
 } as unknown as typeof ResizeObserver;
 
 const NOBODY = { icon: <svg />, title: 'No tickets', description: 'Priya Raman has no open tickets.' };
+const SEARCH = <input aria-label="Search" />;
+const NO_TICKET: TicketsTabTableProps['list'] = {
+  dialogs: [],
+  filteredCount: 0,
+  isLoading: false,
+  isPending: false,
+  error: null,
+  refetch: vi.fn(),
+  pager: null,
+  refresh: { value: 'off', onChange: vi.fn(), options: [] },
+};
 
 let container: HTMLDivElement;
 let root: Root;
 
 async function render(props: Partial<TicketsTabTableProps> = {}) {
   await act(async () => {
-    root.render(<TicketsTabTable scope={{ requesterIds: ['p-1'] }} gridKey="test" empty={NOBODY} {...props} />);
+    root.render(
+      <TicketsTabTable
+        list={NO_TICKET}
+        columns={[{ id: 'title' }]}
+        gridKey="test"
+        loading={false}
+        isFirstPage
+        empty={NOBODY}
+        filter={{ toolbar: SEARCH, active: false }}
+        {...props}
+      />,
+    );
   });
 }
 
@@ -87,9 +70,6 @@ const table = () => container.querySelector('[data-testid="table"]');
 const searchBox = () => container.querySelector('input');
 
 beforeEach(() => {
-  env.querySearch = '';
-  env.isFirstPage = true;
-  env.query = { dialogs: [], isLoading: false, isPending: false };
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -101,7 +81,7 @@ afterEach(() => {
 });
 
 describe('TicketsTabTable with nothing to list', () => {
-  it('gives the tab to the whole empty state, with no search and no table', async () => {
+  it('gives the tab to the whole empty state, with no toolbar and no table', async () => {
     await render({ subtitle: 'Tickets where Priya Raman is the requester.' });
 
     expect(container.textContent).toContain('Tickets where Priya Raman is the requester.');
@@ -111,23 +91,21 @@ describe('TicketsTabTable with nothing to list', () => {
     expect(table()).toBeNull();
   });
 
-  it('keeps the search and the table for a search with no match', async () => {
-    env.querySearch = 'printer';
-    await render();
+  it('keeps the toolbar and the table for a search with no match', async () => {
+    await render({ filter: { toolbar: SEARCH, active: true } });
 
     expect(searchBox()).not.toBeNull();
     expect(table()).not.toBeNull();
     expect(container.textContent).not.toContain('Priya Raman has no open tickets.');
   });
 
-  it.each([
-    ['the first page is read', () => (env.query = { ...env.query, isLoading: true })],
-    ['another page is read', () => (env.query = { ...env.query, isPending: true })],
-    ['a later page is empty', () => (env.isFirstPage = false)],
-    ['there are tickets', () => (env.query = { ...env.query, dialogs: [{ id: 't-1' }] })],
-  ])('keeps them while %s', async (_case, arrange) => {
-    arrange();
-    await render();
+  it.each<[string, Partial<TicketsTabTableProps>]>([
+    ['the first page is read', { loading: true }],
+    ['another page is read', { list: { ...NO_TICKET, isPending: true } }],
+    ['a later page is empty', { isFirstPage: false }],
+    ['there are tickets', { list: { ...NO_TICKET, dialogs: [{ id: 't-1' } as Dialog] } }],
+  ])('keeps them while %s', async (_case, props) => {
+    await render(props);
 
     expect(searchBox()).not.toBeNull();
     expect(table()).not.toBeNull();
@@ -141,31 +119,21 @@ describe('TicketsTabTable with nothing to list', () => {
   });
 
   it('draws New Ticket only when the caller gives one', async () => {
-    await render({ newTicket: { label: 'New Ticket for Priya Raman', onClick: vi.fn() } });
-    expect(container.textContent).toContain('New Ticket for Priya Raman');
+    await render({ newTicket: { label: 'New Ticket', onClick: vi.fn() } });
+    expect(container.textContent).toContain('New Ticket');
 
     await render();
     expect(container.textContent).not.toContain('New Ticket');
   });
-});
 
-describe('the tab of the person who raised the tickets (Figma IAM, 3.3)', () => {
-  it('has its own columns and no search, and asks for no search left in the URL', async () => {
-    env.querySearch = 'printer';
-    env.query = { ...env.query, dialogs: [{ id: 't-1' }] };
-    await render({ requesterView: true });
-
+  it('has no toolbar where nothing narrows the list', async () => {
+    await render({ filter: undefined, list: { ...NO_TICKET, dialogs: [{ id: 't-1' } as Dialog] } });
     expect(searchBox()).toBeNull();
-    expect(table()?.getAttribute('data-columns')).toBe('ticket,howWeKnow,open');
-    expect(env.asked?.search).toBe('');
-    expect(env.requesterRead).toBe(true);
+    expect(table()).not.toBeNull();
   });
 
-  it("leaves the customer's tab as it is", async () => {
-    env.query = { ...env.query, dialogs: [{ id: 't-1' }] };
-    await render();
-
+  it('draws the caller’s columns, then the open action', async () => {
+    await render({ empty: 'None.' });
     expect(table()?.getAttribute('data-columns')).toBe('title,open');
-    expect(env.requesterRead).toBe(false);
   });
 });

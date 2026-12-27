@@ -17,7 +17,8 @@ import { useRequesterOpenTickets } from '../../../tickets/requester/use-ticket-r
 import { firstPlusMore, isKeptLink, personStatus } from '../../utils/person-presentation';
 import { machineName } from '../../utils/primary-user-presentation';
 import { linkedSystemName } from '../../utils/profile-presentation';
-import { LinkValue, OverviewCard, type OverviewCell, presentCells } from './overview-card';
+import { LinkValue } from './link-value';
+import { OverviewCard, type OverviewCell, presentCells } from './overview-card';
 import { useProfileJoin } from './use-profile-join';
 
 /**

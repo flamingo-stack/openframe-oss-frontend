@@ -1,39 +1,10 @@
 'use client';
 
 import { Autocomplete, type AutocompleteOption, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useState } from 'react';
-import { graphql } from 'react-relay';
-import type { addDeviceModalQuery as AddDeviceModalQueryType } from '@/__generated__/addDeviceModalQuery.graphql';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
-import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
-import { deviceModel, machineName } from '../../utils/primary-user-presentation';
+import { AddDeviceField } from './add-device-field';
 import { ADD_DEVICE_LABEL, useAddDevice } from './use-add-device';
-
-/** The first page; a customer with more devices nobody has is narrowed by typing. */
-const DEVICES_LIMIT = 50;
-
-/**
- * The devices a person can be given (CONTRACT.md 0.15 t6, `spareMachines`): the customer's devices with no primary
- * user. One that already has a primary user is never offered (F132), nor a shared one.
- */
-const addDeviceModalQuery = graphql`
-  query addDeviceModalQuery($organizationId: ID!, $search: String, $first: Int!, $list: Boolean!) {
-    spareMachines(organizationId: $organizationId, search: $search, first: $first) @include(if: $list) {
-      edges {
-        node {
-          id
-          machineId
-          nickname
-          displayName
-          hostname
-          manufacturer
-          model
-        }
-      }
-    }
-  }
-`;
 
 export interface DeviceCustomer {
   organizationId: string;
@@ -54,25 +25,13 @@ interface AddDeviceModalProps {
 export function AddDeviceModal({ person, customers, onClose }: AddDeviceModalProps) {
   const [customer, setCustomer] = useState<DeviceCustomer | null>(customers.length === 1 ? customers[0] : null);
   const [picked, setPicked] = useState<AutocompleteOption | null>(null);
-  const [input, setInput] = useState('');
-  const search = useDebounce(input.trim(), 300);
-  const { data, isLoading, refetch } = useNonSuspendingQuery<AddDeviceModalQueryType>(
-    addDeviceModalQuery,
-    { organizationId: customer?.organizationId ?? '', search: search || null, first: DEVICES_LIMIT, list: true },
-    customer !== null,
-    'network-only',
-  );
-  const options = customer
-    ? (data.spareMachines?.edges ?? []).map(({ node }) => ({
-        value: node.machineId,
-        label: machineName(node),
-        description: deviceModel(node),
-      }))
-    : [];
+  /** The Device field's read, counted: a new one starts from an empty, loading list. */
+  const [read, setRead] = useState(0);
+  const readAgain = () => setRead(count => count + 1);
   const { add, adding } = useAddDevice(person, {
     onAdded: onClose,
-    // The list is behind: the device it offered is taken or gone. A failed read keeps it.
-    onRefused: () => void refetch().catch(() => {}),
+    // The list is behind: the device it offered is taken or gone.
+    onRefused: readAgain,
   });
 
   return (
@@ -119,18 +78,13 @@ export function AddDeviceModal({ person, customers, onClose }: AddDeviceModalPro
           disabled={adding}
         />
       )}
-      <Autocomplete
-        label="Device"
-        labelVariant="large"
-        options={options}
-        selectedOptions={picked ? [picked] : undefined}
-        value={picked?.value ?? null}
-        onChange={value => setPicked(options.find(option => option.value === value) ?? null)}
-        onSearchChange={setInput}
-        placeholder={customer ? 'Select Device' : 'Select Customer first'}
-        loading={isLoading}
-        noOptionsText={search ? 'No device matches.' : 'No device without a primary user.'}
-        disabled={!customer || adding}
+      <AddDeviceField
+        key={`${customer?.organizationId}:${read}`}
+        organizationId={customer?.organizationId ?? null}
+        picked={picked}
+        onPick={setPicked}
+        onReload={readAgain}
+        disabled={adding}
       />
     </SimpleModal>
   );

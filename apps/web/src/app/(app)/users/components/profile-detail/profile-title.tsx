@@ -1,13 +1,7 @@
 'use client';
 
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
-import { PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import {
-  FloatingTooltip,
-  type PageActionButton,
-  Tag,
-  useLoadingScope,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { FloatingTooltip, Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { graphql, useFragment } from 'react-relay';
 import type { profileTitle_profile$key } from '@/__generated__/profileTitle_profile.graphql';
@@ -17,9 +11,9 @@ import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { isContact, personSubtitle } from '../../utils/person-presentation';
-import { deprovisionedSinceLabel } from '../../utils/profile-presentation';
+import { deprovisionedSinceLabel, deprovisionedTag } from '../../utils/profile-presentation';
 import { accountAddress } from '../../utils/user-presentation';
-import { toActionAccount, USER_DETAIL_TITLE } from '../user-detail/user-detail-header';
+import { EDIT_USER_ACTION, toActionAccount, USER_DETAIL_TITLE } from '../user-detail/user-detail-header';
 import { useAccountMenuItems } from './use-account-menu-items';
 import { canMarkNotAPerson, useMarkNotAPerson } from './use-mark-not-a-person';
 import { useRemoveContact } from './use-remove-contact';
@@ -58,12 +52,9 @@ const profileTitleFragment = graphql`
 /** A person's name runs past a phone's title line more often than not. */
 const TITLE_SKELETON_LINES = { phone: 2, md: 1, lg: 1 } as const;
 
-const EDIT_ICON = <PenEditIcon className="h-5 w-5" />;
-
-export const EDIT_USER_LABEL = 'Edit User';
 export const EDIT_CONTACT_LABEL = 'Edit Contact';
 
-const LOADING_ACTIONS: PageActionButton[] = [{ label: EDIT_USER_LABEL, variant: 'outline', icon: EDIT_ICON }];
+const LOADING_ACTIONS = [EDIT_USER_ACTION];
 
 /** The title while the person is read: the menu and the button are there, inert, as nearly every person has both. */
 function PendingTitle() {
@@ -127,16 +118,15 @@ function PersonTitle({ profile: profileKey }: { profile: profileTitle_profile$ke
         titleAdornment={
           profile.deprovisionedSince ? (
             <FloatingTooltip content={deprovisionedSinceLabel(profile.deprovisionedSince)} as="span">
-              <Tag label="Deprovisioned" variant="grey" />
+              <Tag label={deprovisionedTag().label} variant="grey" />
             </FloatingTooltip>
           ) : undefined
         }
         actionsVariant="menu-primary"
         actions={[
           {
-            label: contact ? EDIT_CONTACT_LABEL : EDIT_USER_LABEL,
-            variant: 'outline',
-            icon: EDIT_ICON,
+            ...EDIT_USER_ACTION,
+            ...(contact && { label: EDIT_CONTACT_LABEL }),
             // A client-side push, not `href`: the save returns with `router.back()` onto the store it has just updated.
             onClick: () => router.push(routes.users.edit(profile.id)),
             requires: manage,

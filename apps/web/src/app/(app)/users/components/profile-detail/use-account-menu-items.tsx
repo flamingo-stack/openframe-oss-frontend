@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { OrgUserStatus } from '@/generated/schema-enums';
+import { OrgUserSource, OrgUserStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { linkedSystemName } from '../../utils/profile-presentation';
 import { useSuspendUser } from '../user-detail/use-suspend-user';
@@ -57,7 +57,9 @@ export function useAccountMenuItems(
     );
   };
 
-  const suspend = accounts.map((account): ActionsMenuItem => {
+  // An OpenFrame account has no provider to block it at (contract W2-D12), as on Tenant Management's user page.
+  const suspendable = accounts.filter(account => account.source !== OrgUserSource.OPENFRAME);
+  const suspend = suspendable.map((account): ActionsMenuItem => {
     const suspended = account.status === OrgUserStatus.SUSPENDED;
     const refusal = suspendRefusal(account);
     const Icon = suspended ? LockOpenIcon : LockIcon;

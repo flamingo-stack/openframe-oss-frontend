@@ -1,18 +1,20 @@
-import { Link01Icon, XmarkIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  type ActionRequirement,
   type ColumnDef,
   DataTable,
   GRID_ACTION_COLUMN_SIZE,
   type Row,
-  Tag,
   TruncateText,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared';
 import { ValueGridCell } from '@/app/components/shared/value-grid-cell';
-import { ProfileActionButton } from '../profile-action-button';
-import { LINK_ACCOUNTS_LABEL, type LinkedAccountRow } from './linked-accounts-rows';
-import { UNLINK_LABEL, type UnlinkTarget } from './use-unlink-account';
+import {
+  ActionCell,
+  DirectoryCell,
+  type LinkedAccountActions,
+  NotLinkedTag,
+  StatusCell,
+} from './linked-accounts-cells';
+import type { LinkedAccountRow } from './linked-accounts-rows';
 
 const LINKED_ACCOUNT_COLUMNS = {
   directory: { id: 'directory', header: 'Directory', width: 'flex-[1.5] min-w-0' },
@@ -24,66 +26,6 @@ const LINKED_ACCOUNT_COLUMNS = {
 } satisfies Record<string, TableSkeletonColumn>;
 
 type LinkedAccountCell = { row: Row<LinkedAccountRow> };
-
-/** The directory; a phone, with no column for it, has the sign-in name under it. */
-function DirectoryCell({ row }: { row: LinkedAccountRow }) {
-  return (
-    <div className="flex min-w-0 flex-col justify-center">
-      <TruncateText>{row.directory ?? ''}</TruncateText>
-      <div data-loading-optional className="min-w-0 content-md:hidden">
-        <TruncateText variant="h6" tone="secondary">
-          {row.signsInAs ?? ''}
-        </TruncateText>
-      </div>
-    </div>
-  );
-}
-
-const NotLinkedTag = () => <Tag label="Not linked" variant="grey" className="w-fit" />;
-
-function StatusCell({ row }: { row: LinkedAccountRow }) {
-  if (row.status === null) return <NotLinkedTag />;
-  return <TruncateText tone="secondary">{row.status ?? ''}</TruncateText>;
-}
-
-export interface LinkedAccountActions {
-  onUnlink: (target: UnlinkTarget) => void;
-  /** An unlink is on its way. */
-  unlinking: boolean;
-  onLink: () => void;
-  /** What both need (Manage on Cloud tenants, RBAC): unmet, the icon is disabled and its tooltip says why. */
-  requires: ActionRequirement;
-}
-
-function ActionCell({ row, actions, grid }: { row: LinkedAccountRow; actions: LinkedAccountActions; grid?: boolean }) {
-  const { action } = row;
-  if (action === null) return null;
-  if (action?.kind === 'link') {
-    return (
-      <ProfileActionButton
-        grid={grid}
-        label={LINK_ACCOUNTS_LABEL}
-        name={row.directory}
-        icon={<Link01Icon className="h-5 w-5" />}
-        onClick={actions.onLink}
-        requires={actions.requires}
-      />
-    );
-  }
-  return (
-    <ProfileActionButton
-      grid={grid}
-      label={UNLINK_LABEL}
-      name={action?.target.signInName ?? row.directory}
-      icon={<XmarkIcon className="h-5 w-5" />}
-      onClick={() => {
-        if (action) actions.onUnlink(action.target);
-      }}
-      requires={actions.requires}
-      loading={actions.unlinking}
-    />
-  );
-}
 
 /** The Linked Accounts table's columns (Figma IAM, 3.2, 3.9, 7.2). */
 export function linkedAccountColumns(actions: LinkedAccountActions): ColumnDef<LinkedAccountRow>[] {

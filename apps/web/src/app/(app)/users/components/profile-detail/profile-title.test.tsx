@@ -139,6 +139,11 @@ describe('the "…" menu', () => {
     expect(menu(title)[0]?.description).toBe('Blocks the Microsoft 365 account.');
   });
 
+  it('offers no Suspend on an OpenFrame account, which has no provider to block it at', () => {
+    const title = render({ directoryAccounts: [{ ...M365, source: 'OPENFRAME' }] });
+    expect(labels(title).filter(label => /suspend/i.test(String(label)))).toEqual([]);
+  });
+
   it('tells two accounts of one directory apart by their address', () => {
     const second = { ...M365, id: 'a-2', email: 'priya@acme.example', signInName: 'priya@acme.example' };
     const [first, other] = menu(render({ directoryAccounts: [M365, second] }));

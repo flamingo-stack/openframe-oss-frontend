@@ -2,7 +2,9 @@ import { graphql, readInlineData } from 'react-relay';
 import type { overviewContactCard_profile$key } from '@/__generated__/overviewContactCard_profile.graphql';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { phoneCellLabel } from '../../utils/person-presentation';
-import { FirstPlusMore, LinkValue, OverviewCard, type OverviewCell, presentCells } from './overview-card';
+import { FirstPlusMore } from './first-plus-more';
+import { LinkValue } from './link-value';
+import { OverviewCard, type OverviewCell, presentCells } from './overview-card';
 
 const overviewContactCardFragment = graphql`
   fragment overviewContactCard_profile on Profile @inline {

@@ -1,6 +1,8 @@
+import type { linkedAccountsSection_profile$data } from '@/__generated__/linkedAccountsSection_profile.graphql';
+import type { linkedAccountsSectionConnectionsQuery$data } from '@/__generated__/linkedAccountsSectionConnectionsQuery.graphql';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
-import { type Instant, parseInstant } from '@/lib/graphql-scalars';
+import { parseInstant } from '@/lib/graphql-scalars';
 import { howLinkedLabel, isKeptLink, isLiveAccount, linkedAccountStatus } from '../../utils/person-presentation';
 import { isLiveLink, linkedSystemName } from '../../utils/profile-presentation';
 import { canUnlink, type UnlinkTarget } from './use-unlink-account';
@@ -20,30 +22,12 @@ export interface LinkedAccountRow {
   action?: { kind: 'unlink'; target: UnlinkTarget } | { kind: 'link' } | null;
 }
 
-interface LinkedAccount {
-  readonly id: string;
-  readonly system: string;
-  readonly connection: { readonly id: string; readonly name: string } | null | undefined;
-  readonly externalKey: string;
-  readonly signInName: string | null | undefined;
-  readonly matchedBy: string;
-  readonly linkedAt: Instant;
-  readonly state: string;
-}
+type Profile = linkedAccountsSection_profile$data;
+type Connection = linkedAccountsSectionConnectionsQuery$data['directoryConnections']['edges'][number]['node'];
 
-interface Connection {
-  readonly id: string;
-  readonly name: string;
-  readonly provider: string;
-}
-
-interface RowsInput {
-  notAPerson: boolean;
-  linkedAccounts: readonly LinkedAccount[];
-  /** The person's accounts as their directories know them: a link's account is the one of its key. */
-  directoryAccounts: readonly { readonly sourceId: string | null | undefined; readonly status: string }[];
-  /** The directories connected at the person's customers. */
-  connections: readonly Connection[];
+/** What the section reads: the person's links, their accounts as the directories know them, and their customers' directories. */
+export interface LinkedAccountRowsInput extends Pick<Profile, 'notAPerson' | 'linkedAccounts' | 'directoryAccounts'> {
+  connections: readonly Pick<Connection, 'id' | 'name' | 'provider'>[];
 }
 
 /**
@@ -56,7 +40,7 @@ export function linkedAccountRows({
   linkedAccounts,
   directoryAccounts,
   connections,
-}: RowsInput): LinkedAccountRow[] {
+}: LinkedAccountRowsInput): LinkedAccountRow[] {
   const links = linkedAccounts.filter(link => isKeptLink(link.state));
   const missing = connections.filter(
     connection =>
@@ -72,6 +56,7 @@ export function linkedAccountRows({
 
   return [
     ...links.map((link): LinkedAccountRow => {
+      // A link's account is the one of its key.
       const account = directoryAccounts.find(({ sourceId }) => sourceId === link.externalKey);
       return {
         id: link.id,

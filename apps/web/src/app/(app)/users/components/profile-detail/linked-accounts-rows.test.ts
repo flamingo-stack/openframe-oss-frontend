@@ -8,12 +8,15 @@ vi.mock('react-relay', async importOriginal => ({
   graphql: () => ({}),
 }));
 
-import { linkedAccountRows, nothingToLink } from './linked-accounts-rows';
+import { linkedAccountRows, type LinkedAccountRowsInput, nothingToLink } from './linked-accounts-rows';
 
-const M365 = { id: 'c-1', name: 'Northwind Entra', provider: 'MICROSOFT_365' };
-const GOOGLE = { id: 'c-2', name: 'Northwind Google', provider: 'GOOGLE_WORKSPACE' };
+type Link = LinkedAccountRowsInput['linkedAccounts'][number];
+type Connection = LinkedAccountRowsInput['connections'][number];
 
-const link = (overrides: Record<string, unknown> = {}) => ({
+const M365: Connection = { id: 'c-1', name: 'Northwind Entra', provider: 'MICROSOFT_365' };
+const GOOGLE: Connection = { id: 'c-2', name: 'Northwind Google', provider: 'GOOGLE_WORKSPACE' };
+
+const link = (overrides: Partial<Link> = {}): Link => ({
   id: 'l-1',
   system: 'MICROSOFT_365',
   connection: { id: 'c-1', name: 'Northwind Entra' },
@@ -25,7 +28,7 @@ const link = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const rows = (overrides: Partial<Parameters<typeof linkedAccountRows>[0]> = {}) =>
+const rows = (overrides: Partial<LinkedAccountRowsInput> = {}) =>
   linkedAccountRows({
     notAPerson: false,
     linkedAccounts: [link()],
@@ -76,7 +79,7 @@ describe('linkedAccountRows', () => {
   });
 
   it("tells two directories of one provider by their connection's name", () => {
-    const second = { id: 'c-3', name: 'Acme Entra', provider: 'MICROSOFT_365' };
+    const second: Connection = { id: 'c-3', name: 'Acme Entra', provider: 'MICROSOFT_365' };
     expect(rows({ connections: [M365, second] }).map(row => row.directory)).toEqual([
       'Microsoft 365 · Northwind Entra',
       'Microsoft 365 · Acme Entra',

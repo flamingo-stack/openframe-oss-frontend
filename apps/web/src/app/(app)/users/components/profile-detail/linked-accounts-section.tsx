@@ -2,7 +2,12 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, useDataTable, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  Button,
+  useDataTable,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
@@ -80,15 +85,21 @@ const TITLE = 'Linked Accounts';
 const SKELETON_ROWS = 1;
 const getRowId = (row: LinkedAccountRow) => row.id;
 
-function LinkAccountsButton({ onLink, disabled = false }: { onLink: () => void; disabled?: boolean }) {
-  // Link Accounts writes the person (Manage on Cloud tenants, RBAC).
-  const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
+function LinkAccountsButton({
+  onLink,
+  disabled,
+  requires,
+}: {
+  onLink: () => void;
+  disabled: boolean;
+  requires: ActionRequirement;
+}) {
   return (
-    <RequirementTooltip requires={manage}>
+    <RequirementTooltip requires={requires}>
       <Button
         variant="outline"
         leftIcon={<Link01Icon className="text-ods-text-secondary" />}
-        disabled={disabled || isUnmet(manage)}
+        disabled={disabled || isUnmet(requires)}
         onClick={onLink}
       >
         {LINK_ACCOUNTS_LABEL}
@@ -108,6 +119,7 @@ function LinkedAccountsTable({
   const loading = useLoadingScope();
   const tableGrid = useTableGrid('profile-linked-accounts');
   const router = useRouter();
+  // Link and Unlink write the person (Manage on Cloud tenants, RBAC).
   const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
   const onLink = () => {
     if (profile) router.push(routes.users.link(profile.id));
@@ -131,7 +143,9 @@ function LinkedAccountsTable({
       <CustomerTabHeader
         title={TITLE}
         // A person marked not a person is never joined.
-        rightActions={!profile?.notAPerson && <LinkAccountsButton onLink={onLink} disabled={loading} />}
+        rightActions={
+          !profile?.notAPerson && <LinkAccountsButton onLink={onLink} disabled={loading} requires={manage} />
+        }
       />
       <LiveTable {...tableGrid} table={table} skeletonRows={SKELETON_ROWS} loadingCells={loading} itemName="result" />
       {confirmation}

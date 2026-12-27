@@ -68,7 +68,7 @@ const EDIT_USER_LABEL = 'Edit User';
 // Untinted: the button tones its icon slot itself, and dims it when the button is off.
 const EDIT_USER_ICON = <PenEditIcon className="h-5 w-5" />;
 
-const EDIT_USER_ACTION: PageActionButton = { label: EDIT_USER_LABEL, variant: 'outline', icon: EDIT_USER_ICON };
+export const EDIT_USER_ACTION: PageActionButton = { label: EDIT_USER_LABEL, variant: 'outline', icon: EDIT_USER_ICON };
 
 const SUSPEND_LABEL = 'Suspend';
 const UNSUSPEND_LABEL = 'Unsuspend';

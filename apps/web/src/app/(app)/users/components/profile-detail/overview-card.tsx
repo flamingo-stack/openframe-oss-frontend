@@ -1,5 +1,3 @@
-import { FloatingTooltip, TruncateText } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 /** A cell of an Overview card; `wide` takes the row whole. */
@@ -48,41 +46,5 @@ export function OverviewCard({ title, cells }: { title: string; cells: readonly 
         ))}
       </div>
     </section>
-  );
-}
-
-const LINK_TEXT_CLASSES = 'text-ods-accent group-hover:underline';
-
-/** A cell's value that leads somewhere: a page of the app, or a mail address. */
-export function LinkValue({ href, children }: { href: string; children: string }) {
-  const text = (
-    <TruncateText as="span" className={LINK_TEXT_CLASSES}>
-      {children}
-    </TruncateText>
-  );
-  if (href.startsWith('mailto:')) {
-    return (
-      <a href={href} className="group">
-        {text}
-      </a>
-    );
-  }
-  return (
-    <Link href={href} className="group">
-      {text}
-    </Link>
-  );
-}
-
-/** "priya.r@gmail.com +1": a long value is cut, never the count; every value is in the tooltip where there are more. */
-export function FirstPlusMore({ values }: { values: readonly string[] }) {
-  const [first, ...others] = values;
-  return (
-    <FloatingTooltip content={values.join(', ')} disabled={values.length < 2} as="span" triggerClassName="min-w-0">
-      <span className="flex min-w-0">
-        <span className="truncate">{first}</span>
-        {others.length > 0 && <span className="shrink-0 whitespace-pre">{` +${others.length}`}</span>}
-      </span>
-    </FloatingTooltip>
   );
 }

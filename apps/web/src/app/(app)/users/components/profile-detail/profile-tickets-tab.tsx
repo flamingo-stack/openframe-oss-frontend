@@ -1,8 +1,13 @@
+'use client';
+
 import { TicketIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { graphql, useFragment } from 'react-relay';
 import type { profileTicketsTab_profile$key } from '@/__generated__/profileTicketsTab_profile.graphql';
 import { rawIdOfType } from '@/lib/relay-id';
 import { TicketsTabTable } from '../../../tickets/components/tickets-tab-table';
+import { useTicketsQuery } from '../../../tickets/hooks/use-tickets-query';
+import { useTicketsTabParams } from '../../../tickets/hooks/use-tickets-tab-params';
+import { useRequesterViewColumns } from '../../../tickets/requester/use-requester-view-columns';
 
 const profileTicketsTabFragment = graphql`
   fragment profileTicketsTab_profile on Profile {
@@ -13,7 +18,8 @@ const profileTicketsTabFragment = graphql`
 
 /**
  * The tickets the person raised (Figma IAM, 3.3, 7.3, 11.5; F32), by `TicketFilterInput.requesterIds` (a folded id's
- * tickets too, A23). Archived tickets stay on the archive, as on a customer's Tickets tab. Null while the person is
+ * tickets too, A23): the ticket, how we know, its status and when it was created. Archived tickets stay on the archive,
+ * as on a customer's Tickets tab. No search: a `ticketsSearch` left in the URL is ignored. Null while the person is
  * read.
  */
 export function ProfileTicketsTab({
@@ -23,19 +29,31 @@ export function ProfileTicketsTab({
 }) {
   const profile = useFragment(profileTicketsTabFragment, profileKey);
   const name = profile?.displayName ?? 'the person';
+  const { pager, prefix } = useTicketsTabParams();
+  const list = useTicketsQuery({
+    archived: false,
+    search: '',
+    requesterIds: profile ? [rawIdOfType('Profile', profile.id)] : [],
+    enabled: !!profile,
+    pager,
+    prefix,
+  });
+  const columns = useRequesterViewColumns(list.dialogs);
   return (
     <div className="pt-[var(--spacing-system-m)]">
       <TicketsTabTable
-        scope={{ requesterIds: profile ? [rawIdOfType('Profile', profile.id)] : [] }}
+        list={list}
+        columns={columns}
         gridKey="profile-raised-tickets"
+        loading={!profile || list.isLoading}
+        isFirstPage={pager.isFirstPage}
         subtitle={`Tickets where ${name} is the requester.`}
         empty={{
           icon: <TicketIcon />,
           title: 'No open tickets',
           description: `Open tickets raised by ${name} show here.`,
         }}
-        waiting={!profile}
-        requesterView
+        itemName="result"
       />
     </div>
   );

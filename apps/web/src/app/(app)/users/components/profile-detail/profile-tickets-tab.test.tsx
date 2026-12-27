@@ -6,9 +6,26 @@ import type { profileTicketsTab_profile$key } from '@/__generated__/profileTicke
 import type { TicketsTabTableProps } from '../../../tickets/components/tickets-tab-table';
 import { ProfileTicketsTab } from './profile-tickets-tab';
 
-const seen = vi.hoisted(() => ({ table: null as TicketsTabTableProps | null }));
+const seen = vi.hoisted(() => ({
+  table: null as TicketsTabTableProps | null,
+  /** What the list was asked with. */
+  asked: null as Record<string, unknown> | null,
+}));
 
 vi.mock('react-relay', () => ({ graphql: () => ({}), useFragment: (_fragment: unknown, ref: unknown) => ref }));
+vi.mock('../../../tickets/hooks/use-tickets-tab-params', () => ({
+  // A search left in the URL by another page's tab.
+  useTicketsTabParams: () => ({ querySearch: 'printer', pager: { isFirstPage: true }, prefix: 'tickets' }),
+}));
+vi.mock('../../../tickets/hooks/use-tickets-query', () => ({
+  useTicketsQuery: (options: Record<string, unknown>) => {
+    seen.asked = options;
+    return { dialogs: [], isLoading: false };
+  },
+}));
+vi.mock('../../../tickets/requester/use-requester-view-columns', () => ({
+  useRequesterViewColumns: () => [{ id: 'ticket' }, { id: 'howWeKnow' }],
+}));
 vi.mock('../../../tickets/components/tickets-tab-table', () => ({
   TicketsTabTable: (props: TicketsTabTableProps) => {
     seen.table = props;
@@ -27,17 +44,22 @@ describe('ProfileTicketsTab', () => {
   it('says whose tickets they are, and what will show there while none are open', () => {
     const table = tableFor({ id: 'p-1', displayName: 'Priya Raman' });
     expect(table).toMatchObject({
-      scope: { requesterIds: ['p-1'] },
       subtitle: 'Tickets where Priya Raman is the requester.',
       empty: { title: 'No open tickets', description: 'Open tickets raised by Priya Raman show here.' },
-      requesterView: true,
-      waiting: false,
+      loading: false,
     });
+    expect(table?.columns.map(column => column.id)).toEqual(['ticket', 'howWeKnow']);
     // Not drawn: a new ticket starts on the Tickets page.
     expect(table?.newTicket).toBeUndefined();
   });
 
+  it('reads the person’s open tickets with no search, one left in the URL included', () => {
+    expect(tableFor({ id: 'p-1', displayName: 'Priya Raman' })?.filter).toBeUndefined();
+    expect(seen.asked).toMatchObject({ requesterIds: ['p-1'], archived: false, search: '', enabled: true });
+  });
+
   it('asks for nothing while the person is read', () => {
-    expect(tableFor(null)).toMatchObject({ waiting: true, scope: { requesterIds: [] } });
+    expect(tableFor(null)).toMatchObject({ loading: true });
+    expect(seen.asked).toMatchObject({ requesterIds: [], enabled: false });
   });
 });
