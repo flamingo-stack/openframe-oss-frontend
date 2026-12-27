@@ -347,7 +347,8 @@ function presentedSeverity(
 export function stripNotificationMarkup(text: string): string {
   return (
     text
-      .replace(/<[^>]+>/g, '') // HTML tags
+      // HTML tags. One opens with a name, "/name", "!" or "?" right after "<", so "cpu < 10 and ram > 90" stays text.
+      .replace(/<(?:\/?[a-zA-Z]|[!?])[^>]*>/g, '')
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1') // images -> alt text
       .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1') // links -> label
       // Bold / italic / strikethrough; an underscore counts at a word's edges only, so an address keeps its own.
