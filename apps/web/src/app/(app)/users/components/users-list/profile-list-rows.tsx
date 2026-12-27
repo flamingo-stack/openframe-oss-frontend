@@ -11,7 +11,8 @@ import { profileColumns } from './profile-list-columns';
 import { DEPROVISIONED_STATUS, LEFT_OUT_STATUS, type ProfileListQuery } from './profiles-filter';
 import { useMarkAccountAsPerson } from './use-mark-account-as-person';
 import type { UserFilterOptions } from './use-user-filters';
-import { UsersFilterModal, type UsersRowsPage, UsersTable, type UsersTableFrameProps } from './users-table-frame';
+import { UsersFilterModal } from './users-filter-modal';
+import { type UsersRowsPage, UsersTable, type UsersTableFrameProps } from './users-table-frame';
 
 const NO_USERS: EmptyStateProps = {
   icon: <UsersGroupIcon />,

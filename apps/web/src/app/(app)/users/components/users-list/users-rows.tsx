@@ -6,8 +6,9 @@ import { useEffect } from 'react';
 import { EmptyState, oneLineEmptyState } from '@/app/components/shared';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import type { UserRow } from './user-row-cells';
+import { UsersFilterModal } from './users-filter-modal';
 import { buildColumns } from './users-table-columns';
-import { UsersFilterModal, type UsersRowsPage, UsersTable, type UsersTableFrameProps } from './users-table-frame';
+import { type UsersRowsPage, UsersTable, type UsersTableFrameProps } from './users-table-frame';
 
 export interface UsersRowsProps extends Omit<UsersTableFrameProps, 'position'> {
   /** A funnel narrows the list (its filter is sent): a miss keeps the table instead of the page's empty state. */

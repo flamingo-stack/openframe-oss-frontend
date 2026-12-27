@@ -5,13 +5,11 @@ import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/componen
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { Control } from 'react-hook-form';
 import type { ContactFormData } from '../user-edit/contact-form';
-import {
-  PhoneNumberInput,
-  PhonesError,
-  PhoneTypeSelect,
-  RemovePhoneButton,
-  usePhoneRows,
-} from '../user-edit/phones-field';
+import { PhoneNumberInput } from '../user-edit/phone-row/phone-number-input';
+import { PhoneTypeSelect } from '../user-edit/phone-row/phone-type-select';
+import { PhonesError } from '../user-edit/phone-row/phones-error';
+import { RemovePhoneButton } from '../user-edit/phone-row/remove-phone-button';
+import { usePhoneRows } from '../user-edit/phone-row/use-phone-rows';
 import { NEW_PHONE_ROW } from './add-contact-form';
 
 /**

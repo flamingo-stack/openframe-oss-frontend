@@ -3,7 +3,6 @@
 import {
   type AutoRefreshControlProps,
   type ColumnDef,
-  FilterModal,
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -17,7 +16,6 @@ import { multiColumnFilter } from '../../../software/components/shared/column-fi
 import type { UserFilterOptions } from './use-user-filters';
 import { USERS_PAGE_SIZE } from './users-columns';
 import type { UserSelections } from './users-filter';
-import { filterGroups } from './users-table-columns';
 
 /** What the Users view hands a users table, whichever list it reads (Tenant Management's or the profiles list). */
 export interface UsersTableFrameProps {
@@ -111,38 +109,6 @@ export function UsersTable<Row extends UsersTableRow>({
       rowHref={rowHref}
       pager={pager}
       refresh={refresh}
-    />
-  );
-}
-
-interface UsersFilterModalProps extends Pick<
-  UsersTableFrameProps,
-  'organizationId' | 'selections' | 'onSelectionsChange' | 'filtersWindow'
-> {
-  filterOptions: UserFilterOptions;
-}
-
-/** The phone's filter window, over the table or over what stands in its place. */
-export function UsersFilterModal({
-  organizationId,
-  filterOptions,
-  selections,
-  onSelectionsChange,
-  filtersWindow,
-}: UsersFilterModalProps) {
-  return (
-    <FilterModal
-      isOpen={filtersWindow.open}
-      onClose={filtersWindow.onClose}
-      filterGroups={filterGroups(filterOptions, !!organizationId)}
-      currentFilters={{ ...selections }}
-      onFilterChange={filters =>
-        onSelectionsChange({
-          customer: filters.customer ?? [],
-          status: filters.status ?? [],
-          license: filters.license ?? [],
-        })
-      }
     />
   );
 }

@@ -99,12 +99,20 @@ export function UserGridCell({ row }: { row: UserRow }) {
  * "Microsoft 365 E3 +3" (Figma 733:98943): the first name, the rest counted. A row's customers, devices, licences or
  * groups.
  */
-export function FirstPlusCountCell({ names }: { names: readonly string[] | undefined }) {
+export function FirstPlusCountCell({
+  names,
+  tone,
+}: {
+  names: readonly string[] | undefined;
+  tone?: 'primary' | 'secondary';
+}) {
   const loading = useLoadingScope();
   const { first, more } = firstAndCount(names ?? []);
   return (
     <div className="flex w-full min-w-0 items-center gap-[var(--spacing-system-xxs)]">
-      <TruncateText loading={loading}>{first}</TruncateText>
+      <TruncateText loading={loading} tone={tone}>
+        {first}
+      </TruncateText>
       {more > 0 && <span className="shrink-0 text-ods-text-secondary text-h4">+{more}</span>}
     </div>
   );

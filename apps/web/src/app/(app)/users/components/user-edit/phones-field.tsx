@@ -1,143 +1,18 @@
 'use client';
 'use no memo';
 
-import { PlusCircleIcon, TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import {
-  Button,
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Tag,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { type Control, Controller, useFieldArray, useFormState } from 'react-hook-form';
-import { isAddedByHand, phoneTypeLabel } from '../../utils/profile-presentation';
-import {
-  CONTACT_LIMITS,
-  type ContactFormData,
-  EMPTY_PHONE_ROW,
-  FROM_DIRECTORY_HINT,
-  isDirectoryPhone,
-  phoneTypeChoices,
-} from './contact-form';
+import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { Button, Label, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { Control } from 'react-hook-form';
+import { isAddedByHand } from '../../utils/profile-presentation';
+import { type ContactFormData, EMPTY_PHONE_ROW, FROM_DIRECTORY_HINT, isDirectoryPhone } from './contact-form';
+import { PhoneNumberInput } from './phone-row/phone-number-input';
+import { PhoneTypeSelect } from './phone-row/phone-type-select';
+import { PhonesError } from './phone-row/phones-error';
+import { RemovePhoneButton } from './phone-row/remove-phone-button';
+import { usePhoneRows } from './phone-row/use-phone-rows';
 
 const PHONES_LABEL_ID = 'contact-phones-label';
-
-interface PhoneControlProps {
-  control: Control<ContactFormData>;
-  /** The row's place in the form's `phones`. */
-  index: number;
-  disabled: boolean;
-  /** A visible label over the control; absent, the row is named to a screen reader alone. */
-  label?: string;
-}
-
-/** One phone's kind: Mobile, Work, Home. */
-export function PhoneTypeSelect({ control, index, disabled, label }: PhoneControlProps) {
-  return (
-    <Controller
-      name={`phones.${index}.type`}
-      control={control}
-      render={({ field }) => (
-        <Select value={field.value} onValueChange={field.onChange} disabled={disabled}>
-          <SelectTrigger label={label} labelVariant="large" aria-label={`Phone ${index + 1} type`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {phoneTypeChoices(field.value).map(type => (
-              <SelectItem key={type} value={type}>
-                {phoneTypeLabel(type)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
-    />
-  );
-}
-
-/** One phone's number; `hint` is what a read-only one says under it. */
-export function PhoneNumberInput({
-  control,
-  index,
-  disabled,
-  label,
-  placeholder,
-  hint,
-}: PhoneControlProps & { placeholder: string; hint?: string }) {
-  return (
-    <Controller
-      name={`phones.${index}.number`}
-      control={control}
-      render={({ field, fieldState: { error } }) => (
-        <Input
-          type="tel"
-          label={label}
-          labelVariant="large"
-          aria-label={label ?? `Phone ${index + 1}`}
-          placeholder={placeholder}
-          value={field.value}
-          onChange={field.onChange}
-          onBlur={field.onBlur}
-          disabled={disabled}
-          maxLength={CONTACT_LIMITS.phone}
-          invalid={!!error}
-          error={error?.message ?? hint}
-          errorVariant={error ? 'error' : 'muted'}
-        />
-      )}
-    />
-  );
-}
-
-export function RemovePhoneButton({
-  index,
-  disabled,
-  onClick,
-}: {
-  index: number;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="icon"
-      aria-label={`Remove phone ${index + 1}`}
-      leftIcon={<TrashIcon />}
-      className="shrink-0 [&_svg]:!text-ods-error"
-      onClick={onClick}
-      disabled={disabled}
-    />
-  );
-}
-
-/** The form's phone rows, whether one more fits, and the list's own refusal (too many phones). */
-export function usePhoneRows(control: Control<ContactFormData>) {
-  const { fields, append, remove } = useFieldArray({ control, name: 'phones' });
-  const { errors } = useFormState({ control, name: 'phones' });
-  return {
-    fields,
-    append,
-    remove,
-    full: fields.length >= CONTACT_LIMITS.phones,
-    // Raised by the schema or by the server.
-    listError: errors.phones?.root?.message ?? errors.phones?.message,
-  };
-}
-
-export function PhonesError({ message }: { message: string | undefined }) {
-  if (!message) return null;
-  return (
-    <p role="alert" className="text-ods-error text-h6">
-      {message}
-    </p>
-  );
-}
 
 interface PhonesFieldProps {
   control: Control<ContactFormData>;

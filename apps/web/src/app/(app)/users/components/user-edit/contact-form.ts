@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { FieldSource, PhoneType } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
+import { formatCount } from '@/lib/format-number';
 
 /**
  * What Add Contact and Edit Profile share (CONTRACT.md 0.12 §1 and §4): the fields of a person that OpenFrame keeps, the
@@ -83,7 +84,7 @@ export const PICK_CUSTOMER_MESSAGE = 'Pick a customer.';
 /** What a locked field says under it: the contract's message for `FIELD_NOT_EDITABLE`. */
 export const FROM_DIRECTORY_HINT = 'This comes from the directory. Change it there.';
 
-const tooLong = (max: number) => `Use up to ${max.toLocaleString('en-US')} characters.`;
+const tooLong = (max: number) => `Use up to ${formatCount(max)} characters.`;
 
 const text = (max: number) => z.string().trim().max(max, tooLong(max));
 

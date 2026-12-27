@@ -120,6 +120,8 @@ const openMenu = (trigger: HTMLButtonElement | undefined) =>
   act(async () => {
     trigger?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }));
   });
+/** A closed menu gives the focus back on a timer, and a menu opened before that loses it and closes. */
+const settle = () => act(async () => void (await new Promise(resolve => setTimeout(resolve, 10))));
 const menuItem = () => document.querySelector<HTMLElement>('[role="menuitem"]');
 
 beforeEach(() => {
@@ -192,11 +194,13 @@ describe('Mark as a Person', () => {
     expect(commit).toHaveBeenCalledTimes(1);
     expect(commit.mock.calls[0]?.[0].variables).toEqual({ input: { directoryAccountId: 'acc-9' } });
 
+    await settle();
     await openMenu(menus(container)[0]);
     expect(menuItem()?.getAttribute('aria-disabled')).toBe('true');
     await act(async () => {
       document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
+    await settle();
     await openMenu(menus(container)[1]);
     expect(menuItem()?.textContent).toBe('Mark as a Person');
     expect(menuItem()?.getAttribute('aria-disabled')).not.toBe('true');

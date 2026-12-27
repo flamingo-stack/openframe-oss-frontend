@@ -11,7 +11,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ClaimingCustomer } from '@/graphql/directory/customer-claim-fields';
 import { EMPTY_VALUE } from '@/lib/empty-value';
-import { firstAndCount } from '../../utils/user-presentation';
+import { FirstPlusCountCell } from './user-row-cells';
 
 type TextTone = 'primary' | 'secondary';
 
@@ -82,8 +82,6 @@ function FirstOfManyCell({
   details?: readonly string[];
   tone?: TextTone;
 }) {
-  const loading = useLoadingScope();
-  const { first, more } = firstAndCount(names ?? []);
   return (
     <FloatingTooltip
       disabled={!details?.length}
@@ -93,12 +91,7 @@ function FirstOfManyCell({
         <p key={`${index}-${line}`}>{line}</p>
       ))}
     >
-      <div className="flex w-full min-w-0 items-center gap-[var(--spacing-system-xxs)]">
-        <TruncateText loading={loading} tone={names?.length ? tone : 'secondary'}>
-          {first}
-        </TruncateText>
-        {more > 0 && <span className="shrink-0 text-ods-text-secondary text-h4">+{more}</span>}
-      </div>
+      <FirstPlusCountCell names={names} tone={names?.length ? tone : 'secondary'} />
     </FloatingTooltip>
   );
 }
