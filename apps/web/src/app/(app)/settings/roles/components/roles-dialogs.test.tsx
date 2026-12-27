@@ -44,6 +44,7 @@ import {
   roleCard,
   sent,
   server,
+  signIn,
   type,
   unsaved,
 } from './roles-page.fixtures';
@@ -73,6 +74,13 @@ const pickSource = async (id: string) => {
   await press(radio);
 };
 const CREATE = 'Create and edit levels';
+
+/** 50 custom roles: no room for another. */
+const fillWithRoles = () => {
+  server.roles = [...server.roles, ...Array.from({ length: 49 }, (_, i) => customRole(`r-${i}`, `Role ${i}`))];
+};
+/** What the page says about the limit; undefined when it says nothing. */
+const limitNotice = () => document.querySelector('[role="status"]:has(p)')?.textContent ?? undefined;
 
 describe('a new role', () => {
   it('starts from Technician, among the roles the person may give', async () => {
@@ -151,9 +159,25 @@ describe('a new role', () => {
   });
 
   it('is closed at 50 custom roles, and so is a copy', async () => {
-    server.roles = [...server.roles, ...Array.from({ length: 49 }, (_, i) => customRole(`r-${i}`, `Role ${i}`))];
+    fillWithRoles();
     await openPage();
     expect([button('New role').disabled, button('Duplicate').disabled]).toEqual([true, true]);
+    expect(limitNotice()).toBe(
+      '50 of 50 custom roles' + 'A tenant can have up to 50 custom roles. Delete one that nobody holds to add another.',
+    );
+
+    await press(roleCard('Role 0'));
+    await press('Delete');
+    await press('Delete role');
+    expect(limitNotice()).toBeUndefined();
+    expect(button('New role').disabled).toBe(false);
+  });
+
+  it('at the limit says so only to who could make a role', async () => {
+    signIn(person, 'READ_ONLY', 'USERS_AND_ROLES_MANAGE');
+    fillWithRoles();
+    await openPage();
+    expect(limitNotice()).toBeUndefined();
   });
 });
 

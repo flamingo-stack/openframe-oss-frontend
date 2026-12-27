@@ -6,7 +6,7 @@ const NOTES = [
   },
   {
     title: 'Levels depend on each other',
-    text: 'Script runs, software and live queries need Devices at View, a session needs a device, unattended access needs sessions, a cloud tenant needs its customer. Raising one raises what it needs; lowering one lowers what needed it. Nothing is saved until you press Save.',
+    text: 'Manage on Script runs, Software and Monitoring needs Devices at View, a session needs a device, unattended access needs sessions, a cloud tenant needs its customer. Raising one raises what it needs; lowering one lowers what needed it, to the highest level still allowed: with Devices at None, Script runs goes from Manage to View. Nothing is saved until you press Save.',
   },
   {
     title: 'Nobody hands out more than they hold',

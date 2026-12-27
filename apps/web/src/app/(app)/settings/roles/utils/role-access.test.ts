@@ -83,7 +83,7 @@ describe('the actions', () => {
     expect(createProblem([night], editor({ canManage: false }))).toContain('Manage on Users and roles');
     expect(createProblem([technician, ...customRoles(CUSTOM_ROLES_MAX - 1)], editor())).toBeUndefined();
     expect(createProblem([technician, ...customRoles(CUSTOM_ROLES_MAX)], editor())).toBe(
-      'There can be 50 custom roles. Delete one that nobody holds first.',
+      'A tenant can have up to 50 custom roles. Delete one that nobody holds to add another.',
     );
   });
 

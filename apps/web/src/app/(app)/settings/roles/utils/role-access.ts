@@ -61,13 +61,19 @@ function grantProblem(role: RoleRecord, editor: Editor): string | undefined {
   return editor.grantable?.has(role.id) ? undefined : aboveOwnReason(role, editor);
 }
 
+/** The tenant has no room for another custom role: how many there are, and what to do. Null while there is. */
+export function limitReached(roles: readonly RoleRecord[]): { title: string; description: string } | null {
+  const custom = roles.filter(role => !role.builtIn).length;
+  if (custom < CUSTOM_ROLES_MAX) return null;
+  return {
+    title: `${custom} of ${CUSTOM_ROLES_MAX} custom roles`,
+    description: `A tenant can have up to ${CUSTOM_ROLES_MAX} custom roles. Delete one that nobody holds to add another.`,
+  };
+}
+
 /** Why a role cannot be made; undefined when it can. */
 export function createProblem(roles: readonly RoleRecord[], editor: Editor): string | undefined {
-  if (!editor.canManage) return NEEDS_MANAGE;
-  const custom = roles.filter(role => !role.builtIn).length;
-  return custom >= CUSTOM_ROLES_MAX
-    ? `There can be ${CUSTOM_ROLES_MAX} custom roles. Delete one that nobody holds first.`
-    : undefined;
+  return editor.canManage ? limitReached(roles)?.description : NEEDS_MANAGE;
 }
 
 /** Why the role cannot be edited; undefined when it can. */

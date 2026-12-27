@@ -5,6 +5,7 @@ import { Button, LoadError, LoadingWhen, PageLayout } from '@flamingo-stack/open
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { notFound } from 'next/navigation';
+import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import { useHeldPermissions, useOwnRoleId, usePermissionGate, useRolesGate } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
@@ -13,7 +14,7 @@ import { useDiscardQuestion } from '../hooks/use-discard-question';
 import { useRoleDraft } from '../hooks/use-role-draft';
 import { useRoles } from '../hooks/use-roles';
 import { LOADING_DATA } from '../utils/loading-form';
-import { createProblem, editorOf } from '../utils/role-access';
+import { createProblem, editorOf, limitReached } from '../utils/role-access';
 import type { RoleRecord } from '../utils/role-record';
 import { DeleteRoleDialog } from './delete-role-dialog';
 import { DiscardChangesDialog } from './discard-changes-dialog';
@@ -52,6 +53,8 @@ export function RolesView() {
   // Which of the two views a narrow page is on. Until the roles are read, whatever `?role=` names.
   const showsRole = opened !== undefined || (loading && params.role !== '');
   const cannotCreate = data ? createProblem(roles, editor) : undefined;
+  // Said only to those who could make a role.
+  const limit = canManage ? limitReached(roles) : null;
 
   const show = (id: string) => setParam('role', id, { history: params.role ? 'replace' : 'push' });
   const select = (id: string) => {
@@ -77,6 +80,7 @@ export function RolesView() {
         ]}
         className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       >
+        {limit && <AttentionAlert variant="warning" title={limit.title} description={limit.description} />}
         {data === null && !loading ? (
           <LoadError message="Couldn't load the roles." onRetry={() => void refetch()} />
         ) : (

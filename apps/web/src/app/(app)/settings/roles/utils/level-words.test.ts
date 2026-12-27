@@ -16,14 +16,15 @@ describe('what a level allows', () => {
         .map(level => `${area} ${level}`),
     );
     expect(silent).toEqual([]);
-    // The loading form draws what this build knows: every area but the Audit log, in every section.
-    expect([...areas, 'AUDIT_LOG'].sort()).toEqual(Object.values(AccessArea).sort());
+    // The loading form draws what this build knows: every area, in every section.
+    expect([...areas].sort()).toEqual(Object.values(AccessArea).sort());
     expect(sections.map(({ group }) => group).sort()).toEqual(Object.values(AccessAreaGroup).sort());
   });
 
   it('is "No access" at None; nothing is made up for an area or a level of a newer backend', () => {
     expect(whatLevelAllows('DEVICES', 'NONE')).toBe('No access');
     expect(whatLevelAllows('UNATTENDED_ACCESS', 'VIEW')).toBeUndefined();
+    expect(whatLevelAllows('AUDIT_LOG', 'MANAGE')).toBeUndefined();
     expect(whatLevelAllows('SPACESHIPS', 'MANAGE')).toBeUndefined();
     expect(groupLabel('SERVICE_DESK')).toBe('Service desk');
     expect(groupLabel('OUTER_SPACE')).toBe('Outer space');

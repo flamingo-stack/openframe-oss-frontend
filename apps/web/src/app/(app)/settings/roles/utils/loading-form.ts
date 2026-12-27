@@ -1,3 +1,4 @@
+import type { AccessLevel } from '@/generated/schema-enums';
 import type { EditorSection, RolesData } from '../hooks/use-roles';
 import type { RoleRecord } from './role-record';
 
@@ -8,9 +9,18 @@ const LOADING_SECTIONS: EditorSection[] = [
   },
   { group: 'AUTOMATION', areas: ['SCRIPT_LIBRARY', 'SCRIPT_RUNS', 'MONITORING'] },
   { group: 'SERVICE_DESK', areas: ['TICKETS', 'TIME_ENTRIES', 'KNOWLEDGE_BASE'] },
-  { group: 'COMPANY', areas: ['CUSTOMERS', 'CLOUD_TENANTS', 'USERS_AND_ROLES', 'API_KEYS', 'SETTINGS', 'BILLING'] },
+  {
+    group: 'COMPANY',
+    areas: ['CUSTOMERS', 'CLOUD_TENANTS', 'USERS_AND_ROLES', 'API_KEYS', 'SETTINGS', 'AUDIT_LOG', 'BILLING'],
+  },
   { group: 'MINGO', areas: ['MINGO'] },
 ];
+
+/** The areas without all three levels. */
+const LOADING_LEVELS: Partial<Record<string, readonly AccessLevel[]>> = {
+  UNATTENDED_ACCESS: ['NONE', 'MANAGE'],
+  AUDIT_LOG: ['NONE', 'VIEW'],
+};
 
 /** A role of the loading form: every read part is drawn as a bar. */
 const loadingRole = (id: string): RoleRecord => ({
@@ -35,7 +45,7 @@ export const LOADING_DATA: RolesData = {
   hiddenAreas: [],
   rules: {
     dependencies: [],
-    levelsOf: area => (area === 'UNATTENDED_ACCESS' ? ['NONE', 'MANAGE'] : ['NONE', 'VIEW', 'MANAGE']),
+    levelsOf: area => LOADING_LEVELS[area] ?? ['NONE', 'VIEW', 'MANAGE'],
   },
   grantable: null,
 };

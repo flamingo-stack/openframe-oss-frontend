@@ -40,6 +40,7 @@ import {
   lastSave,
   levelOn,
   openedRole,
+  openLevels,
   openPage,
   pickLevel,
   press,
@@ -101,6 +102,15 @@ describe('the list and the role beside it', () => {
     expect(areas).toEqual(['Devices', 'Remote sessions', 'Unattended access', 'Monitoring', 'Billing']);
     expect(levelOn('Monitoring')).toBe('View');
     expect(text()).toContain('See policy results and saved queries');
+  });
+
+  it('draws the Audit log once the catalogue shows it, with the levels it has there', async () => {
+    server.showsAuditLog = true;
+    await openPage('r-night');
+    expect([levelOn('Audit log'), openLevels('Audit log')]).toEqual(['View', ['None', 'View']]);
+    expect(text()).toContain('Read the audit log, access events included, for customers in scope');
+    await pickLevel('Audit log', 'None');
+    expect(unsaved()).toEqual(['Audit log: View → None']);
   });
 
   it('marks where a custom role is not its template’s now', async () => {

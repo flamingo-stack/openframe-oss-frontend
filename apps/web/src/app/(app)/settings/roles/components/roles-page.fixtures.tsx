@@ -25,19 +25,24 @@ const AREAS = {
   COMPANY: ['AUDIT_LOG', 'BILLING'],
 };
 const ALL_AREAS = Object.values(AREAS).flat();
+const LEVELS: Partial<Record<string, AccessLevel[]>> = {
+  UNATTENDED_ACCESS: ['NONE', 'MANAGE'],
+  AUDIT_LOG: ['NONE', 'VIEW'],
+};
 const needs = (area: string, level: AccessLevel, requiredArea: string, requiredLevel: AccessLevel) => ({
   area,
   level,
   requiredArea,
   requiredLevel,
 });
-const CATALOGUE = {
+/** `showsAuditLog`: the backend no longer keeps the Audit log out of the editor; it has no Manage there. */
+const catalogue = (showsAuditLog: boolean) => ({
   groups: Object.entries(AREAS).map(([group, areas]) => ({
     group,
     areas: areas.map(area => ({
       area,
-      levels: area === 'UNATTENDED_ACCESS' ? ['NONE', 'MANAGE'] : ['NONE', 'VIEW', 'MANAGE'],
-      hiddenInEditor: area === 'AUDIT_LOG',
+      levels: LEVELS[area] ?? ['NONE', 'VIEW', 'MANAGE'],
+      hiddenInEditor: area === 'AUDIT_LOG' && !showsAuditLog,
     })),
   })),
   dependencies: [
@@ -45,7 +50,7 @@ const CATALOGUE = {
     needs('REMOTE_SESSIONS', 'VIEW', 'DEVICES', 'VIEW'),
     needs('UNATTENDED_ACCESS', 'MANAGE', 'REMOTE_SESSIONS', 'MANAGE'),
   ],
-};
+});
 
 type LevelsByArea = Partial<Record<string, AccessLevel>>;
 const everyArea = (levels: LevelsByArea) => ALL_AREAS.map(area => ({ area, level: levels[area] ?? 'NONE' }));
@@ -93,6 +98,7 @@ const newServer = () => ({
     }),
     customRole('r-night', 'Night shift', { description: 'On call at night' }),
   ] as ServerRole[],
+  showsAuditLog: false,
   /** What the person may give, by id; null: every role but Owner. */
   grantable: null as string[] | null,
   /** The next read, or every one until it is turned off, fails. */
@@ -131,7 +137,13 @@ const answers: Record<string, (variables: Variables) => GraphQLResponse> = {
   useRolesQuery: ({ manage }) => {
     if (server.readFails) return refusal('INTERNAL_ERROR');
     const given = server.roles.filter(r => (server.grantable ? server.grantable.includes(r.id) : r.id !== 'OWNER'));
-    return { data: { accessCatalogue: CATALOGUE, roles: server.roles, ...(manage && { grantableRoles: given }) } };
+    return {
+      data: {
+        accessCatalogue: catalogue(server.showsAuditLog),
+        roles: server.roles,
+        ...(manage && { grantableRoles: given }),
+      },
+    };
   },
   useSaveRoleMutation: ({ input }) => {
     const saved = server.roles.find(r => r.id === input.id);

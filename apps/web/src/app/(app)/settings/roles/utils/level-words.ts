@@ -10,7 +10,7 @@ import type { LevelDependency, MovedLevel } from './level-rules';
 
 const NO_ACCESS = 'No access';
 
-/** What a level allows on an area. None is "No access" everywhere; Unattended access has no View. */
+/** What a level allows on an area. None is "No access" everywhere; Unattended access has no View, the Audit log no Manage. */
 const LEVEL_WORDS = {
   DEVICES: {
     VIEW: 'See devices, health and installed software',
@@ -18,9 +18,10 @@ const LEVEL_WORDS = {
   },
   REMOTE_SESSIONS: {
     VIEW: 'See the session list and recordings',
-    MANAGE: 'Start attended sessions; keep, release and delete recordings',
+    MANAGE:
+      'Start attended sessions; keep, release and delete recordings. For now only Owner and Admin can start sessions',
   },
-  UNATTENDED_ACCESS: { MANAGE: 'Start a session with nobody at the device' },
+  UNATTENDED_ACCESS: { MANAGE: 'Start a session with nobody at the device. For now only Owner and Admin can' },
   SOFTWARE: {
     VIEW: 'See inventory, versions and vulnerabilities on devices in scope',
     MANAGE: 'Install, update and adopt software; bundles and software schedules; patching',
@@ -36,9 +37,13 @@ const LEVEL_WORDS = {
   },
   MONITORING: {
     VIEW: 'See policy results and saved queries',
-    MANAGE: 'Create and edit policies and queries; run live queries on devices in scope',
+    MANAGE:
+      'Create and edit policies and queries; run live queries on devices in scope. For now only Owner and Admin can',
   },
-  TICKETS: { VIEW: 'See tickets and comments', MANAGE: 'Reply, assign, change status, delete' },
+  TICKETS: {
+    VIEW: 'See tickets and comments',
+    MANAGE: 'Reply, assign, change status, delete; set up mailboxes and the block list',
+  },
   TIME_ENTRIES: {
     VIEW: 'See time in scope',
     MANAGE: 'Add and edit your own entries; other people’s stay with Owner and Admin',
@@ -50,7 +55,8 @@ const LEVEL_WORDS = {
   },
   CLOUD_TENANTS: {
     VIEW: 'See a customer’s Google Workspace or Microsoft 365 connection and what only it has: licences, groups, org units, audit logs',
-    MANAGE: 'Connect, reconnect, edit and disconnect a customer’s cloud tenant',
+    MANAGE:
+      'Connect, reconnect, edit and disconnect a customer’s cloud tenant; edit and suspend directory users, link devices',
   },
   USERS_AND_ROLES: {
     VIEW: 'See the team and the roles',
@@ -58,17 +64,14 @@ const LEVEL_WORDS = {
   },
   API_KEYS: {
     VIEW: 'Create and manage your own keys, within your role and customers',
-    MANAGE: 'See, edit, disable and delete every key in the tenant',
+    MANAGE: 'Create and manage your own keys only, as with View. Owner and Admin can also disable and delete every key',
   },
   SETTINGS: {
     VIEW: 'See SSO, guardrails, AI configuration, remote-access modes and integrated tools',
     MANAGE:
       'Change SSO, guardrails, AI configuration per tenant and per customer, remote-access modes and integrated tools',
   },
-  AUDIT_LOG: {
-    VIEW: 'Read the audit log, access events included, for customers in scope',
-    MANAGE: 'Export it and change its retention',
-  },
+  AUDIT_LOG: { VIEW: 'Read the audit log, access events included, for customers in scope' },
   BILLING: { VIEW: 'See usage and invoices', MANAGE: 'Change plan and payment' },
   MINGO: {
     VIEW: 'Ask Mingo; it answers and reads within this role, never acts',
