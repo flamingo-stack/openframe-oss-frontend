@@ -35,6 +35,7 @@ import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { useDeviceActionsMenu } from '../hooks/use-device-actions-menu';
 import { UNKNOWN_DEVICE_TITLE, useDeviceCustomerParents } from '../hooks/use-device-column-parents';
 import { useDeviceDetails } from '../hooks/use-device-details';
+import { useDevicePrimaryUserMenu } from '../hooks/use-device-primary-user-menu';
 import { useDirectoryGate } from '../hooks/use-directory-gate';
 import { useDeviceMdmMenu } from '../mdm/hooks/use-device-mdm-menu';
 import type { Device } from '../types/device.types';
@@ -194,6 +195,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
 
   const mdmMenu = useDeviceMdmMenu(normalizedDevice, { iconSize: DETAIL_ICON_SIZE });
   const commandsBlocked = mdmMenu.commandsBlockedReason !== null;
+  const primaryUserMenu = useDevicePrimaryUserMenu(deviceId, normalizedDevice, { iconSize: DETAIL_ICON_SIZE });
 
   const {
     items: deviceMenuItems,
@@ -218,9 +220,11 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
     if (deviceMenuItems.reboot) primaryItems.push(deviceMenuItems.reboot);
     if (deviceMenuItems.delete) destructiveItems.push(deviceMenuItems.delete);
 
-    const sections = [primaryItems, mdmMenu.items, destructiveItems].filter(items => items.length > 0);
+    const sections = [primaryItems, primaryUserMenu.items, mdmMenu.items, destructiveItems].filter(
+      items => items.length > 0,
+    );
     return sections.map((items, index) => ({ items, separator: index < sections.length - 1 }));
-  }, [actionAvailability, commandsBlocked, deviceMenuItems, mdmMenu.items]);
+  }, [actionAvailability, commandsBlocked, deviceMenuItems, primaryUserMenu.items, mdmMenu.items]);
 
   const handleDeviceLogs = () => {
     const params = new URLSearchParams(window.location.search);
@@ -329,7 +333,11 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
                 <TabContent
                   activeTab={tabId}
                   TabComponent={getTabComponent(deviceTabs, tabId) ?? null}
-                  componentProps={{ device: normalizedDevice, mdm: mdmMenu.source }}
+                  componentProps={{
+                    device: normalizedDevice,
+                    mdm: mdmMenu.source,
+                    primaryUser: primaryUserMenu.card,
+                  }}
                 />
               </ViewGate>
             )}
