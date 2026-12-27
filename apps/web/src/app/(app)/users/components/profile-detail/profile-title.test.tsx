@@ -106,8 +106,12 @@ describe('ProfileTitle', () => {
   });
 
   it('marks a deprovisioned person, and only them', () => {
-    render({ deprovisionedSince: '2026-12-01T10:00:00Z' });
+    const { titleAdornment } = render({ deprovisionedSince: '2026-12-01T10:00:00Z' });
     expect(container.textContent).toBe('Deprovisioned');
+    // Grey by the design of the title, not the red of the status columns.
+    expect((titleAdornment as ReactElement<{ children: ReactElement }>).props.children.props).toMatchObject({
+      variant: 'grey',
+    });
     render({ notAPerson: true });
     expect(container.textContent).toBe('');
   });

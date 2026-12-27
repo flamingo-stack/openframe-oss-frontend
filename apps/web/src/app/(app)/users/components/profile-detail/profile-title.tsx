@@ -118,6 +118,7 @@ function PersonTitle({ profile: profileKey }: { profile: profileTitle_profile$ke
         titleAdornment={
           profile.deprovisionedSince ? (
             <FloatingTooltip content={deprovisionedSinceLabel(profile.deprovisionedSince)} as="span">
+              {/* Grey in the page title by design; the owner's red is the status column's. */}
               <Tag label={deprovisionedTag().label} variant="grey" />
             </FloatingTooltip>
           ) : undefined
