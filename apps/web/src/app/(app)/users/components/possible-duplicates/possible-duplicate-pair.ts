@@ -2,9 +2,9 @@ import { graphql, readInlineData } from 'react-relay';
 import type { possibleDuplicatePair_pair$key } from '@/__generated__/possibleDuplicatePair_pair.graphql';
 import type { possibleDuplicatePair_profile$key } from '@/__generated__/possibleDuplicatePair_profile.graphql';
 import type { Instant } from '@/lib/graphql-scalars';
+import { listText } from '@/lib/list-text';
 import { pluralize } from '@/lib/pluralize';
 import { duplicateReasonLabels } from '../../utils/profile-presentation';
-import { listText } from '../link-accounts/join-texts';
 
 /**
  * A possible duplicate (CONTRACT.md 0.12 §1, `possibleDuplicates`): a profile from the directory and one made by hand

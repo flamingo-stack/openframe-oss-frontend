@@ -1,9 +1,10 @@
 import type { HeldPermissions } from '@/app/hooks/use-permission-gate';
 import type { AccessLevel } from '@/generated/schema-enums';
 import { areaLabel, needsPermissionReason } from '@/lib/access';
+import { listText } from '@/lib/list-text';
 import { type Levels, levelOf, reaches } from './level-rules';
 import type { RoleRecord } from './role-record';
-import { heldReason, inAList } from './role-words';
+import { heldReason } from './role-words';
 
 /** The backend's limit (`RoleService`). */
 export const CUSTOM_ROLES_MAX = 50;
@@ -50,7 +51,7 @@ function aboveOwnReason(role: RoleRecord, editor: Editor): string {
     area => !reaches(levelOf(editor.ownLevels, area), levelOf(role.levels, area)),
   );
   return above.length > 0
-    ? `This role allows more than your own on ${inAList(above.map(areaLabel))}`
+    ? `This role allows more than your own on ${listText(above.map(areaLabel))}`
     : 'This role allows more than your own';
 }
 

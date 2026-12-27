@@ -145,7 +145,7 @@ const answers: Record<string, (variables: Variables) => GraphQLResponse> = {
     });
     return { data: { updateRole: { role: server.roles.find(r => r.id === input.id) } } };
   },
-  newRoleModalMutation: ({ input }) => {
+  newRoleFormMutation: ({ input }) => {
     const levels = everyArea(
       Object.fromEntries(input.levels.map(({ area, level }: { area: string; level: AccessLevel }) => [area, level])),
     );

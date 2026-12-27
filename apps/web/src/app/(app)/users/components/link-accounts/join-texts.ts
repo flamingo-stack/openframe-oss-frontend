@@ -1,5 +1,6 @@
 import { JoinBlock, LinkedSystem, ProfileOrigin } from '@/generated/schema-enums';
 import { type Instant, parseInstant } from '@/lib/graphql-scalars';
+import { listText } from '@/lib/list-text';
 import { pluralize } from '@/lib/pluralize';
 import { isLiveLink, linkedSystemName } from '../../utils/profile-presentation';
 import type { JoinSideProfile, JoinValueRule } from './join-presentation';
@@ -54,12 +55,6 @@ const hasLiveAccount = (profile: JoinSideProfile) => liveAccountCount(profile) >
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 const sameName = (a: JoinSideProfile, b: JoinSideProfile) => sameText(a.displayName, b.displayName);
-
-/** "A", "A and B", "A, B and C". */
-export function listText(items: readonly string[]): string {
-  if (items.length < 2) return items[0] ?? '';
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
-}
 
 /** Whether the profile was typed in by a person: a contact, or one moved from the customer record. */
 const madeByHand = (profile: JoinProfile) =>

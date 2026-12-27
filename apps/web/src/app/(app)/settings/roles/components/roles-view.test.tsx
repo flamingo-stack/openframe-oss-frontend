@@ -290,6 +290,19 @@ describe('leaving unsaved changes', () => {
     expect(levelOn('Billing')).toBe('None');
   });
 
+  it('for the list of a narrow page asks nothing: they are kept, and the list marks the role', async () => {
+    await startEditing();
+    await press('All roles');
+    expect(text()).not.toContain('Discard changes');
+    expect(window.location.search).toBe('');
+    expect(roleCard('Night shift').textContent).toContain('Unsaved');
+    await press(roleCard('Night shift'));
+    expect([window.location.search, unsaved()]).toEqual(['?role=r-night', ['Billing: None → View']]);
+    await press('All roles');
+    await press(roleCard('Technician'));
+    expect(text()).toContain('Discard changes to Night shift?');
+  });
+
   it('for a new role asks too; without changes nothing is asked', async () => {
     await startEditing();
     await press('New role');

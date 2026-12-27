@@ -60,7 +60,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const created = () => sent('newRoleModalMutation')[0]?.input;
+const created = () => sent('newRoleFormMutation')[0]?.input;
 /** The role a new one starts from, as the dialog offers them; the picked one marked. */
 const sources = () =>
   Array.from(dialog()?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? [], radio => [
