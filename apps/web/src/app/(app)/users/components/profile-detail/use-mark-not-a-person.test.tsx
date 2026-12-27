@@ -4,7 +4,7 @@
  * under Left out.
  */
 
-import { act, useEffect } from 'react';
+import { act, type ReactNode, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -31,17 +31,20 @@ vi.mock('@/app/components/shared/confirm-dialog', () => ({
     open,
     title,
     description,
+    extraContent,
     onConfirm,
   }: {
     open: boolean;
     title: string;
     description: string;
+    extraContent: ReactNode;
     onConfirm: () => void;
   }) =>
     open ? (
       <div>
         <h2>{title}</h2>
         <p>{description}</p>
+        {extraContent}
         <button type="button" onClick={onConfirm}>
           confirm
         </button>
@@ -49,14 +52,22 @@ vi.mock('@/app/components/shared/confirm-dialog', () => ({
     ) : null,
 }));
 
-import { canMarkNotAPerson, useMarkNotAPerson } from './use-mark-not-a-person';
+import { THIS_IS_A_PERSON_LABEL } from '../users-list/use-mark-account-as-person';
+import { canMarkNotAPerson, notAPersonDescription, notAPersonNote, useMarkNotAPerson } from './use-mark-not-a-person';
 
 let container: HTMLDivElement;
 let root: Root;
 let hook: ReturnType<typeof useMarkNotAPerson> | null;
 
+const SCANNER = {
+  id: 'p-1',
+  name: 'Scanner Room',
+  linkedAccounts: [{ system: 'MICROSOFT_365', state: 'ACTIVE' }],
+  devices: [{ machine: { machineId: 'm-1', nickname: null, displayName: 'NW-LT-0455' } }],
+};
+
 function Harness({ markable }: { markable: boolean }) {
-  const mark = useMarkNotAPerson({ id: 'p-1', name: 'Scanner Room' }, markable);
+  const mark = useMarkNotAPerson(SCANNER, markable);
   useEffect(() => {
     hook = mark;
   });
@@ -64,7 +75,7 @@ function Harness({ markable }: { markable: boolean }) {
 }
 
 function confirm() {
-  act(() => hook?.menuActions[0]?.items[0]?.onClick?.());
+  act(() => hook?.menuItems[0]?.onClick?.());
   act(() => container.querySelector('button')?.click());
 }
 
@@ -102,21 +113,33 @@ describe('useMarkNotAPerson', () => {
 
   it('offers nothing where it may not be offered', () => {
     act(() => root.render(<Harness markable={false} />));
-    expect(hook?.menuActions).toEqual([]);
+    expect(hook?.menuItems).toEqual([]);
     expect(hook?.confirmation).toBeNull();
   });
 
-  it('asks first, saying where the accounts go and where it is recorded', () => {
+  it('asks first, saying where the account goes, what the device loses and how to undo it (3.11)', () => {
     act(() => root.render(<Harness markable />));
-    expect(hook?.menuActions[0]?.items[0]).toMatchObject({ label: 'Not a Person' });
+    expect(hook?.menuItems[0]).toMatchObject({ label: 'Mark as Not a Person' });
     expect(container.textContent).toBe('');
 
-    act(() => hook?.menuActions[0]?.items[0]?.onClick?.());
-    expect(container.textContent).toContain('Mark Scanner Room as not a person?');
-    expect(container.textContent).toContain('leaves the Users list');
-    expect(container.textContent).toContain('under Left out as marked not a person');
-    expect(container.textContent).toContain('Recorded in Access changes with your name.');
+    act(() => hook?.menuItems[0]?.onClick?.());
+    expect(container.querySelector('h2')?.textContent).toBe('Mark as Not a Person');
+    expect(container.textContent).toContain(
+      'Scanner Room leaves Users, and its Microsoft 365 account moves to Left out.',
+    );
+    expect(container.textContent).toContain('NW-LT-0455 will have no primary user.');
+    expect(container.textContent).toContain(`To undo, open Left out and use “${THIS_IS_A_PERSON_LABEL}” on its row.`);
     expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('says only what is true for a person with two directories, many devices, or no account left', () => {
+    expect(notAPersonDescription('Scanner Room', ['MICROSOFT_365', 'GOOGLE_WORKSPACE'])).toBe(
+      'Scanner Room leaves Users, and its Microsoft 365 and Google Workspace accounts move to Left out.',
+    );
+    expect(notAPersonDescription('Scanner Room', [])).toBe('Scanner Room leaves Users.');
+    expect(notAPersonNote(['A', 'B', 'C'], false)).toBe('A and 2 more devices will have no primary user.');
+    expect(notAPersonNote(['A', 'B'], false)).toBe('A and B will have no primary user.');
+    expect(notAPersonNote([], false)).toBe('');
   });
 
   it('marks the profile, and the Users list reads again without it', () => {
@@ -130,7 +153,9 @@ describe('useMarkNotAPerson', () => {
       }),
     );
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Marked not a person', variant: 'success' }));
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Marked as not a person', variant: 'success' }),
+    );
     expect(refreshProfile).not.toHaveBeenCalled();
   });
 
@@ -143,7 +168,10 @@ describe('useMarkNotAPerson', () => {
       }),
     );
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'This cannot be done for this person.', variant: 'destructive' }),
+      expect.objectContaining({
+        description: "You can't do this for this person. Refresh the page.",
+        variant: 'destructive',
+      }),
     );
     expect(refreshProfile).toHaveBeenCalledWith('p-1');
   });

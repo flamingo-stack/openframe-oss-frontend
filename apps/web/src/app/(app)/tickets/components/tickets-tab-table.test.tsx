@@ -3,6 +3,7 @@
  * empty state, without the search, only when nothing is searched and the first page is empty; a customer's tab keeps its
  * search and one line. New Ticket is the caller's to leave out.
  */
+import type { DataTableInstance } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +14,9 @@ const env = vi.hoisted(() => ({
   querySearch: '',
   isFirstPage: true,
   query: { dialogs: [] as Array<{ id: string }>, isLoading: false, isPending: false },
+  /** What the list was asked with. */
+  asked: null as { search?: string } | null,
+  requesterRead: false,
 }));
 
 vi.mock('../hooks/use-tickets-tab-params', () => ({
@@ -28,11 +32,20 @@ vi.mock('../hooks/use-tickets-tab-params', () => ({
 }));
 vi.mock('../hooks/use-tickets-query', () => ({
   TICKETS_PAGE_SIZE: 20,
-  useTicketsQuery: () => ({ ...env.query, filteredCount: 0, error: null, refetch: vi.fn(), pager: null }),
+  useTicketsQuery: (options: { search?: string }) => {
+    env.asked = options;
+    return { ...env.query, filteredCount: 0, error: null, refetch: vi.fn(), pager: null };
+  },
 }));
 vi.mock('../requester/use-requester-column', () => ({
   useRequesterColumn: () => null,
   withRequesterColumn: (columns: unknown) => columns,
+}));
+vi.mock('../requester/use-requester-view-columns', () => ({
+  useRequesterViewColumns: (_tickets: unknown, { enabled }: { enabled: boolean }) => {
+    env.requesterRead = enabled;
+    return [{ id: 'ticket' }, { id: 'howWeKnow' }];
+  },
 }));
 vi.mock('./ticket-table-columns', () => ({
   getTicketOpenColumn: () => ({ id: 'open' }),
@@ -41,7 +54,11 @@ vi.mock('./ticket-table-columns', () => ({
 }));
 vi.mock('./ticket-type-column', () => ({ getTicketTypeColumn: () => ({ id: 'type' }) }));
 vi.mock('@/app/components/shared/live-table', () => ({
-  LiveTable: ({ emptyState }: { emptyState: EmptyStateProps }) => <div data-testid="table">{emptyState.title}</div>,
+  LiveTable: ({ emptyState, table }: { emptyState: EmptyStateProps; table: DataTableInstance<object> }) => (
+    <div data-testid="table" data-columns={table.getAllColumns().map(column => column.id)}>
+      {emptyState.title}
+    </div>
+  ),
   loadingPlaceholderRows: () => [],
 }));
 vi.mock('@/app/components/shared/table-layout-scope', () => ({ useTableGrid: () => ({}) }));
@@ -129,5 +146,26 @@ describe('TicketsTabTable with nothing to list', () => {
 
     await render();
     expect(container.textContent).not.toContain('New Ticket');
+  });
+});
+
+describe('the tab of the person who raised the tickets (Figma IAM, 3.3)', () => {
+  it('has its own columns and no search, and asks for no search left in the URL', async () => {
+    env.querySearch = 'printer';
+    env.query = { ...env.query, dialogs: [{ id: 't-1' }] };
+    await render({ requesterView: true });
+
+    expect(searchBox()).toBeNull();
+    expect(table()?.getAttribute('data-columns')).toBe('ticket,howWeKnow,open');
+    expect(env.asked?.search).toBe('');
+    expect(env.requesterRead).toBe(true);
+  });
+
+  it("leaves the customer's tab as it is", async () => {
+    env.query = { ...env.query, dialogs: [{ id: 't-1' }] };
+    await render();
+
+    expect(table()?.getAttribute('data-columns')).toBe('title,open');
+    expect(env.requesterRead).toBe(false);
   });
 });

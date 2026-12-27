@@ -1,12 +1,10 @@
 'use client';
 
 import {
-  FileCheckIcon,
-  FileContentIcon,
+  IdCardIcon,
   Link01Icon,
-  MonitorIcon,
-  TagIcon,
-  UserIcon,
+  TextAlignLeftIcon,
+  TicketIcon,
   UsersGroupIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { type TabItem, TabNavigation } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -19,11 +17,10 @@ import { ContentErrorBoundary } from '@/app/components/shared';
 import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import type { Permission } from '@/lib/access';
 import type { UserDetailTab } from '@/lib/routes';
-import { toActionAccount } from '../user-detail/user-detail-header';
-import { DetailsTabBody } from '../user-detail/user-detail-view';
-import { UserDevicesTab } from '../user-detail/user-devices-tab';
+import { isLiveAccount } from '../../utils/person-presentation';
 import { UserGroupsTab } from '../user-detail/user-groups-tab';
 import { UserLicencesTab } from '../user-detail/user-licences-tab';
+import { DeprovisionedNotice } from './deprovisioned-notice';
 import { AccountPicker } from './profile-account-picker';
 import { ProfileAccountsTab } from './profile-accounts-tab';
 import { ProfileOverviewTab } from './profile-overview-tab';
@@ -33,11 +30,13 @@ import { ProfileTitle } from './profile-title';
 const profilePageFragment = graphql`
   fragment profilePage_profile on Profile {
     id
+    deprovisionedSince
     directoryAccounts {
       id
-      ...userDetailHeader_actionAccount
+      status
       ...profileAccountPicker_account
     }
+    ...deprovisionedNotice_profile
     ...profileTitle_profile
     ...profileOverviewTab_profile
     ...profileAccountsTab_profile
@@ -45,52 +44,67 @@ const profilePageFragment = graphql`
   }
 `;
 
-/**
- * The tabs (CONTRACT.md 0.12 §7, "Frontend, on"): Overview and the linked accounts, then the tabs Tenant Management
- * shows today, for one of the person's directory accounts at a time. A person with no directory account (a contact)
- * has the first two only.
- *
- * TODO(FE questions #3 and #10, PM and design): the phase-1 tabs of the user page and what moves, merges or goes.
- * This keeps every tab Tenant Management shows today (Details included, so its account fields are not lost) until PM
- * decides.
- */
-const PROFILE_TABS: TabItem[] = [
-  { id: 'overview' satisfies UserDetailTab, label: 'Overview', icon: UserIcon },
-  { id: 'accounts' satisfies UserDetailTab, label: 'Accounts and devices', icon: Link01Icon },
+/** The person's own tabs (Figma IAM, 3.1). */
+const PERSON_TABS: TabItem[] = [
+  { id: 'overview' satisfies UserDetailTab, label: 'Overview', icon: TextAlignLeftIcon },
+  { id: 'accounts' satisfies UserDetailTab, label: 'Accounts and Devices', icon: Link01Icon },
 ];
 
-/** The tickets this person raised (17tkuw6e7w3, prototype tab 2): last, after the account's tabs. */
-const TICKETS_TAB: TabItem = { id: 'tickets' satisfies UserDetailTab, label: 'Tickets', icon: TagIcon };
-const TICKETS_TAB_VIEW: Permission = 'TICKETS_VIEW';
-
+/** What a directory account holds, for one account of the person at a time; a contact has none (7.1). */
 const ACCOUNT_TABS: TabItem[] = [
-  { id: 'details' satisfies UserDetailTab, label: 'Details', icon: FileContentIcon, component: DetailsTabBody },
-  { id: 'devices' satisfies UserDetailTab, label: 'Devices', icon: MonitorIcon, component: UserDevicesTab },
   { id: 'user-groups' satisfies UserDetailTab, label: 'Groups', icon: UsersGroupIcon, component: UserGroupsTab },
-  { id: 'licences' satisfies UserDetailTab, label: 'Licences', icon: FileCheckIcon, component: UserLicencesTab },
+  { id: 'licences' satisfies UserDetailTab, label: 'Licences', icon: IdCardIcon, component: UserLicencesTab },
 ];
+
+/**
+ * The account's tab as Tenant Management's page has it, its heading drawn up to 16px under the tab bar, where every
+ * heading of a person's page is (Figma IAM, 5.5, 5.6).
+ */
+function AccountTabBody({ tab, ...body }: { tab: TabItem; id: string; loading?: boolean }) {
+  const TabBody = tab.component as ComponentType<{ id: string; loading?: boolean }>;
+  return (
+    <div className="-mt-[var(--spacing-system-mf)]">
+      <TabBody {...body} />
+    </div>
+  );
+}
+
+const TICKETS_TAB: TabItem = { id: 'tickets' satisfies UserDetailTab, label: 'Tickets', icon: TicketIcon };
+const TICKETS_TAB_VIEW: Permission = 'TICKETS_VIEW';
 
 const TAB_ERRORS: Partial<Record<UserDetailTab, string>> = {
   overview: "Couldn't load this user's overview.",
-  accounts: "Couldn't load this user's accounts.",
+  accounts: "Couldn't load this user's accounts and devices.",
   tickets: "Couldn't load this user's tickets.",
-  details: "Couldn't load this account's details.",
-  devices: "Couldn't load this account's devices.",
-  'user-groups': "Couldn't load this account's groups.",
-  licences: "Couldn't load this account's licences.",
+  'user-groups': "Couldn't load this user's groups.",
+  licences: "Couldn't load this user's licences.",
 };
 
 const tabError = (tabId: string) => TAB_ERRORS[tabId as UserDetailTab] ?? TAB_ERRORS.overview;
 
-/** A person's page: the title for the directory account it is on (`?account=`, else the first), then the tabs. */
-export function ProfilePage({ profile: profileKey }: { profile: profilePage_profile$key }) {
-  const profile = useFragment(profilePageFragment, profileKey);
-  const { params, setParam } = useApiParams({ account: { type: 'string', default: '' } });
-  const accounts = profile.directoryAccounts;
+/** `?account=`: the directory account Groups and Licences are for. */
+const PAGE_PARAMS = { account: { type: 'string', default: '' }, tab: { type: 'string', default: '' } } as const;
+
+/**
+ * The tab a link to one that is not drawn opens: the devices of an account are among the person's (`?tab=devices`, a
+ * link from before they were); anything else, Details included, is the Overview.
+ */
+const fallbackTab = (tab: string): UserDetailTab => (tab === 'devices' ? 'accounts' : 'overview');
+
+/**
+ * A person's page (Figma IAM, 3.1 to 3.12; a contact's, 7.1 to 7.5): the title, the notice of someone deleted from
+ * their directory, then the tabs. Groups and Licences are for one directory account at a time (`?account=`, else the
+ * first): a contact and a deprovisioned person have neither. Null while the person is read: every tab is drawn, as most
+ * people have them all, and the title and the open tab draw their own loading form.
+ */
+export function ProfilePage({ profile: profileKey }: { profile: profilePage_profile$key | null }) {
+  const profile = useFragment(profilePageFragment, profileKey) ?? null;
+  const { params, setParam } = useApiParams(PAGE_PARAMS);
+  const accounts = !profile || profile.deprovisionedSince ? [] : profile.directoryAccounts.filter(isLiveAccount);
   const selected = accounts.find(account => account.id === params.account) ?? accounts[0] ?? null;
   // RBAC (CU-17tkuw6b73x): the tickets need View on Tickets; the rest needs no more than the page.
   const ticketsHidden = usePermissionGate(TICKETS_TAB_VIEW) === 'denied';
-  const tabs = [...PROFILE_TABS, ...(selected ? ACCOUNT_TABS : []), ...(ticketsHidden ? [] : [TICKETS_TAB])];
+  const tabs = [...PERSON_TABS, ...(selected || !profile ? ACCOUNT_TABS : []), ...(ticketsHidden ? [] : [TICKETS_TAB])];
 
   const body = (tabId: string): ReactNode => {
     if (tabId === 'accounts') return <ProfileAccountsTab profile={profile} />;
@@ -101,16 +115,16 @@ export function ProfilePage({ profile: profileKey }: { profile: profilePage_prof
         </ViewGate>
       );
     }
-    const accountTab = selected && ACCOUNT_TABS.find(tab => tab.id === tabId);
+    const accountTab = ACCOUNT_TABS.find(tab => tab.id === tabId);
+    if (accountTab && !profile) return <AccountTabBody tab={accountTab} id="" loading />;
     if (!accountTab || !selected) return <ProfileOverviewTab profile={profile} />;
-    const TabBody = accountTab.component as ComponentType<{ id: string }>;
     return (
       <>
         <AccountPicker accounts={accounts} selectedId={selected.id} onSelect={id => setParam('account', id)} />
         {/* Keyed by account: each tab reads and pages by the account it was given. The boundary carries the key, so an
             account picked again is read under a new retry key, and one that fails leaves the picker in place. */}
         <ContentErrorBoundary key={selected.id} label="UserAccountTab" message={tabError(tabId)}>
-          <TabBody id={selected.id} />
+          <AccountTabBody tab={accountTab} id={selected.id} />
         </ContentErrorBoundary>
       </>
     );
@@ -118,11 +132,12 @@ export function ProfilePage({ profile: profileKey }: { profile: profilePage_prof
 
   return (
     <div className="flex w-full flex-col">
-      <ProfileTitle profile={profile} account={selected ? toActionAccount(selected) : null} />
+      <ProfileTitle profile={profile} />
+      {profile && <DeprovisionedNotice profile={profile} />}
       <div className="flex flex-1 flex-col">
-        <TabNavigation tabs={tabs} urlSync defaultTab={PROFILE_TABS[0].id}>
+        <TabNavigation tabs={tabs} staticLabels urlSync defaultTab={fallbackTab(params.tab)}>
           {activeTab => (
-            <ContentErrorBoundary key={activeTab} label="UserTab" resetKey={profile.id} message={tabError(activeTab)}>
+            <ContentErrorBoundary key={activeTab} label="UserTab" resetKey={profile?.id} message={tabError(activeTab)}>
               {body(activeTab)}
             </ContentErrorBoundary>
           )}

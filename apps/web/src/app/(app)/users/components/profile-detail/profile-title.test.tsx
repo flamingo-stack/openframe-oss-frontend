@@ -1,45 +1,94 @@
 /**
- * The person's title marks: Deprovisioned and Not a person can show together, and React keys each one, so the page
- * logs no "unique key" error (seen live on a person marked Not a person).
+ * The person's title (Figma "IAM 20261225", 3.1, 3.4, 3.6, 7.1, 7.3): the line under the name, the one mark it has, one
+ * edit button, and the "…" menu by who the person is.
  */
-
-import type { ReactNode } from 'react';
-import { act } from 'react';
+import type { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
+import { act, type ComponentProps, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+type TitleProps = ComponentProps<typeof TitleBlock>;
+
+const seen = vi.hoisted(() => ({ title: null as unknown, push: vi.fn(), suspend: vi.fn() }));
+/** The permissions the role lacks (RBAC): none unless a test takes one away. */
+const denied = vi.hoisted(() => new Set<string>());
+
+vi.mock('@flamingo-stack/openframe-frontend-core', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  TitleBlock: (props: { titleAdornment?: ReactElement }) => {
+    seen.title = props;
+    return <div>{props.titleAdornment}</div>;
+  },
+}));
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   graphql: () => ({}),
   useFragment: (_fragment: unknown, key: unknown) => key,
+  readInlineData: (_fragment: unknown, key: unknown) => key,
+  useMutation: () => [vi.fn(), false],
+  useRelayEnvironment: () => ({}),
 }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: seen.push, replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => '/users/details',
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useToast: () => ({ toast: vi.fn() }),
+}));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
-  usePermissionRequirement: () => ({ met: true, reason: 'Needs Manage on Cloud tenants' }),
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
 }));
-vi.mock('./use-remove-contact', () => ({ useRemoveContact: () => ({ menuActions: [], confirmation: null }) }));
-vi.mock('./use-mark-not-a-person', () => ({
-  canMarkNotAPerson: () => false,
-  useMarkNotAPerson: () => ({ menuActions: [], confirmation: null }),
+vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
+vi.mock('@/app/components/shared/confirm-dialog', () => ({
+  ConfirmDialog: ({ open, title, onConfirm }: { open: boolean; title: string; onConfirm: () => void }) =>
+    open ? <button onClick={onConfirm}>{title}</button> : null,
 }));
-vi.mock('../user-detail/user-detail-header', () => ({
-  readOnlyAdornment: () => null,
-  UserTitle: ({ adornment }: { adornment?: ReactNode }) => <div>{adornment}</div>,
+vi.mock('../user-detail/use-suspend-user', () => ({
+  useSuspendUser: () => ({ setSuspended: seen.suspend, isSaving: false }),
 }));
 
 import { ProfileTitle } from './profile-title';
 
 let container: HTMLDivElement;
 let root: Root;
-let consoleError: MockInstance<typeof console.error>;
 
-/** React warns about a missing key once per component, so every render is watched, not only the last test's. */
-function keyWarnings() {
-  return consoleError.mock.calls.filter(call => String(call[0]).includes('unique "key"'));
+const M365 = {
+  id: 'a-1',
+  source: 'MICROSOFT_365',
+  status: 'ACTIVE',
+  statusReason: null,
+  readOnlyReasons: [],
+  customers: [{ organization: { organizationId: 'org-1' } }],
+  email: 'p.raman@northwind.example',
+  signInName: 'p.raman@northwind.example',
+};
+
+const PRIYA = {
+  id: 'p-1',
+  displayName: 'Priya Raman',
+  jobTitle: 'Operations Manager',
+  deprovisionedSince: null,
+  notAPerson: false,
+  customers: [{ name: 'Northwind Logistics' }],
+  devices: [],
+  directoryAccounts: [M365],
+  linkedAccounts: [{ id: 'l-1', system: 'MICROSOFT_365', state: 'ACTIVE' }],
+};
+
+function render(overrides: Partial<Record<keyof typeof PRIYA, unknown>> = {}): TitleProps {
+  act(() => root.render(<ProfileTitle profile={{ ...PRIYA, ...overrides } as never} />));
+  return seen.title as TitleProps;
 }
 
+const menu = (title: TitleProps) => title.menuActions?.flatMap(group => group.items) ?? [];
+const labels = (title: TitleProps) => menu(title).map(item => item.label);
+
 beforeEach(() => {
-  consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  seen.push.mockReset();
+  seen.suspend.mockReset();
+  denied.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -48,36 +97,93 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
-  vi.restoreAllMocks();
 });
 
-function render(profile: { deprovisionedSince: string | null; notAPerson: boolean }) {
-  const key = {
-    id: 'p-1',
-    displayName: 'Jane Doe',
-    jobTitle: null,
-    linkedAccounts: [{ id: 'l-1', state: 'ACTIVE' }],
-    ...profile,
-  };
-  act(() => root.render(<ProfileTitle profile={key as never} account={null} />));
-}
-
-describe('ProfileTitle marks', () => {
-  it('shows the Not a person mark on a profile marked not a person', () => {
-    render({ deprovisionedSince: null, notAPerson: true });
-    expect(container.textContent).toContain('Not a person');
-    expect(keyWarnings()).toEqual([]);
-  });
-
-  it('keys each mark when Deprovisioned and Not a person show together', () => {
-    render({ deprovisionedSince: '2026-12-01T10:00:00Z', notAPerson: true });
-    expect(container.textContent).toContain('Not a person');
-    expect(container.textContent).toContain('Deprovisioned');
-    expect(keyWarnings()).toEqual([]);
-  });
-
-  it('shows no mark on a person who is neither', () => {
-    render({ deprovisionedSince: null, notAPerson: false });
+describe('ProfileTitle', () => {
+  it('says who the person is and where, with no mark', () => {
+    expect(render()).toMatchObject({ title: 'Priya Raman', subtitle: 'Operations Manager at Northwind Logistics' });
     expect(container.textContent).toBe('');
+  });
+
+  it('marks a deprovisioned person, and only them', () => {
+    render({ deprovisionedSince: '2026-12-01T10:00:00Z' });
+    expect(container.textContent).toBe('Deprovisioned');
+    render({ notAPerson: true });
+    expect(container.textContent).toBe('');
+  });
+
+  it('has one button: Edit User, or Edit Contact for a person with no directory link', () => {
+    const user = render();
+    expect(user.actions).toHaveLength(1);
+    expect(user.actions?.[0]?.label).toBe('Edit User');
+    act(() => user.actions?.[0]?.onClick?.());
+    expect(seen.push).toHaveBeenCalledWith('/users/edit?id=p-1');
+
+    expect(render({ linkedAccounts: [], directoryAccounts: [] }).actions?.map(action => action.label)).toEqual([
+      'Edit Contact',
+    ]);
+  });
+});
+
+describe('the "…" menu', () => {
+  it('acts on each directory account by its name, then on the person', () => {
+    const google = { ...M365, id: 'a-2', source: 'GOOGLE_WORKSPACE', status: 'SUSPENDED' };
+    const title = render({ directoryAccounts: [M365, google] });
+    expect(labels(title)).toEqual([
+      'Suspend in Microsoft 365',
+      'Unsuspend in Google Workspace',
+      'Edit in Microsoft 365',
+      'Edit in Google Workspace',
+      'Mark as Not a Person',
+    ]);
+    expect(menu(title)[0]?.description).toBe('Blocks the Microsoft 365 account.');
+  });
+
+  it('tells two accounts of one directory apart by their address', () => {
+    const second = { ...M365, id: 'a-2', email: 'priya@acme.example', signInName: 'priya@acme.example' };
+    const [first, other] = menu(render({ directoryAccounts: [M365, second] }));
+    expect(first?.description).toBe('Blocks the Microsoft 365 account p.raman@northwind.example.');
+    expect(other?.description).toBe('Blocks the Microsoft 365 account priya@acme.example.');
+  });
+
+  it('asks before Suspend, and gives access back at once', () => {
+    const account = { accountId: 'a-1', organizationId: 'org-1', name: 'Priya Raman' };
+    const [suspend] = menu(render());
+    act(() => suspend?.onClick?.());
+    expect(seen.suspend).not.toHaveBeenCalled();
+    act(() => container.querySelector('button')?.click());
+    expect(seen.suspend.mock.calls[0]?.slice(0, 2)).toEqual([account, true]);
+
+    const [unsuspend] = menu(render({ directoryAccounts: [{ ...M365, status: 'SUSPENDED' }] }));
+    act(() => unsuspend?.onClick?.());
+    expect(seen.suspend.mock.calls[1]?.slice(0, 2)).toEqual([account, false]);
+  });
+
+  it('gives the reason in place of the hint for an account that takes no change', () => {
+    const [suspend, edit] = menu(render({ directoryAccounts: [{ ...M365, customers: [] }] }));
+    expect(suspend).toMatchObject({ disabled: true, requires: undefined });
+    expect(edit).toMatchObject({ disabled: true, requires: undefined });
+    expect(suspend?.description).not.toContain('Blocks');
+    expect(edit?.description).not.toContain('Opens');
+  });
+
+  it('has only Remove Contact for a contact', () => {
+    expect(labels(render({ linkedAccounts: [], directoryAccounts: [] }))).toEqual(['Remove Contact']);
+  });
+
+  it('has nothing for a person whose links were all unlinked', () => {
+    const title = render({
+      directoryAccounts: [],
+      linkedAccounts: [{ id: 'l-1', system: 'MICROSOFT_365', state: 'UNLINKED' }],
+    });
+    expect(title.menuActions).toBeUndefined();
+  });
+
+  it('is off with the reason without Manage on Cloud tenants, the button too', () => {
+    denied.add('CLOUD_TENANTS_MANAGE');
+    const title = render();
+    const unmet = { met: false, reason: 'Needs CLOUD_TENANTS_MANAGE' };
+    expect(title.actions?.[0]).toMatchObject({ requires: unmet });
+    expect(menu(title).map(item => item.requires)).toEqual([unmet, unmet, unmet]);
   });
 });

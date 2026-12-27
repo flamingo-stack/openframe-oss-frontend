@@ -8,7 +8,6 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { profileDetailViewQuery as ProfileDetailViewQueryType } from '@/__generated__/profileDetailViewQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
 import { routes } from '@/lib/routes';
-import { USER_DETAIL_TITLE, UserTitle } from '../user-detail/user-detail-header';
 import { UserDetailView } from '../user-detail/user-detail-view';
 import { ProfilePage } from './profile-page';
 
@@ -35,7 +34,7 @@ export function ProfileDetailView({ id }: { id: string }) {
 }
 
 function ProfileReader({ id }: { id: string }) {
-  if (useLoadingScope()) return <UserTitle title={USER_DETAIL_TITLE} loading />;
+  if (useLoadingScope()) return <ProfilePage profile={null} />;
   return <ProfileQuery id={id} />;
 }
 

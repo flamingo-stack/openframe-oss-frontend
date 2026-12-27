@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   howWeKnowLabel,
+  howWeKnowShortLabel,
   isRequesterRefusal,
   otherOpenTickets,
   REQUESTER_UNKNOWN,
@@ -41,6 +42,12 @@ describe('howWeKnowLabel', () => {
     expect(howWeKnowLabel('TECHNICIAN_PICK')).toBe('Picked by a technician');
     expect(howWeKnowLabel('EMAIL_SENDER')).toBe('Matched from the email sender');
     expect(howWeKnowLabel(null)).toBeNull();
+  });
+
+  it('is shorter in its own column', () => {
+    expect(howWeKnowShortLabel('TECHNICIAN_PICK')).toBe('Picked by technician');
+    expect(howWeKnowShortLabel('EMAIL_SENDER')).toBe('Email sender');
+    expect(howWeKnowShortLabel(null)).toBeNull();
   });
 });
 

@@ -21,6 +21,7 @@ import { CustomerTabHeader } from '../../customers/components/details-tabs/custo
 import { TICKETS_PAGE_SIZE, useTicketsQuery } from '../hooks/use-tickets-query';
 import { useTicketsTabParams } from '../hooks/use-tickets-tab-params';
 import { useRequesterColumn, withRequesterColumn } from '../requester/use-requester-column';
+import { useRequesterViewColumns } from '../requester/use-requester-view-columns';
 import type { Dialog } from '../types/dialog.types';
 import { getTicketOpenColumn, getTicketTableColumns, ticketRowHref } from './ticket-table-columns';
 import { NO_TICKETS_MATCH, TICKET_COLUMNS } from './ticket-table-layout';
@@ -52,6 +53,11 @@ export interface TicketsTabTableProps {
    * sent as `TicketFilterInput.types`.
    */
   typeFilter?: boolean;
+  /**
+   * The tab of the person who raised the tickets (Figma IAM, 3.3): the ticket, how we know, its status and when it was
+   * created, with no search; a `ticketsSearch` left in the URL is ignored.
+   */
+  requesterView?: boolean;
 }
 
 /**
@@ -68,6 +74,7 @@ export function TicketsTabTable({
   newTicket,
   waiting = false,
   typeFilter = false,
+  requesterView = false,
 }: TicketsTabTableProps) {
   // The TYPE column and its funnel (`Ticket.type`, `TicketFilterInput.types`): a backend without them refuses the whole
   // query, so while the flag is read the list waits, and with it off neither is sent.
@@ -75,7 +82,16 @@ export function TicketsTabTable({
   const withType = typeFilter && typeGate === 'on';
   const typeWaiting = typeFilter && typeGate === 'loading';
   // With the flag off a `ticketsType` left in the URL is ignored.
-  const { search, setSearch, querySearch, types, setTypes, pager, prefix } = useTicketsTabParams({ typeFilter });
+  const {
+    search,
+    setSearch,
+    querySearch: urlSearch,
+    types,
+    setTypes,
+    pager,
+    prefix,
+  } = useTicketsTabParams({ typeFilter });
+  const querySearch = requesterView ? '' : urlSearch;
   const tableGrid = useTableGrid(gridKey);
   // New Ticket creates a ticket wherever the tab is (a customer's, a person's): Manage on Tickets (RBAC).
   const manageTickets = usePermissionRequirement('TICKETS_MANAGE');
@@ -106,8 +122,11 @@ export function TicketsTabTable({
   // after TICKET (none while its gate is off).
   const requesterColumn = useRequesterColumn(tickets);
   const [title, ...rest] = getTicketTableColumns({ isArchived: false, isUserDeleted });
+  const requesterViewColumns = useRequesterViewColumns(tickets, { enabled: requesterView });
   const columns: ColumnDef<Dialog>[] = [
-    ...withRequesterColumn(withType ? [title, getTicketTypeColumn(), ...rest] : [title, ...rest], requesterColumn),
+    ...(requesterView
+      ? requesterViewColumns
+      : withRequesterColumn(withType ? [title, getTicketTypeColumn(), ...rest] : [title, ...rest], requesterColumn)),
     getTicketOpenColumn(),
   ];
   // The funnel's ticks are the URL's: a pick writes `ticketsType` and drops the cursor in the same write.
@@ -160,9 +179,11 @@ export function TicketsTabTable({
           {/* Pinned search row — vertical `py/-my` of `spacing-l` extends bg above
               and below without adding layout space. When pinned, the bar has
               breathing room on top, and the table's column header docks flush below. */}
-          <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search for Tickets" showDropdown={false} />
-          </DataTable.Frame.Toolbar>
+          {!requesterView && (
+            <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
+              <SearchInput value={search} onChange={setSearch} placeholder="Search for Tickets" showDropdown={false} />
+            </DataTable.Frame.Toolbar>
+          )}
 
           {/* The first page is a client read: the table draws its own loading state in this scope. */}
           <LoadingWhen loading={loading}>
@@ -171,7 +192,7 @@ export function TicketsTabTable({
               table={table}
               pageSize={TICKETS_PAGE_SIZE}
               isPending={isPending}
-              itemName="ticket"
+              itemName={requesterView ? 'result' : 'ticket'}
               totalCount={filteredCount}
               // A search, or a type pick, that matched nothing says so; the tab's own line is for a scope with no open ticket.
               emptyState={filtered ? NO_MATCH : typeof empty === 'string' ? oneLineEmptyState(empty) : empty}
