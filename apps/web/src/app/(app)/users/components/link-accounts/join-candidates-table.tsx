@@ -11,8 +11,8 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
-import { type CandidateRow, candidateColumns } from './join-candidates-columns';
-import { likelihoodTag, matchReasonsText, profileOriginLabel } from './join-presentation';
+import { type CandidateRow, searchColumns, suggestionColumns } from './join-candidates-columns';
+import { likelihoodTag, matchReasonsText } from './join-presentation';
 
 /**
  * The people at this person's customers who may be the same person (CONTRACT.md 0.12 §1 `joinCandidates`): the API's
@@ -37,7 +37,9 @@ const candidateFragment = graphql`
       displayName
       jobTitle
       email
-      createdBy
+      phones {
+        number
+      }
     }
   }
 `;
@@ -47,9 +49,12 @@ function toCandidateRow(ref: joinCandidatesTable_candidate$key): CandidateRow {
   return {
     id: profile.id,
     name: profile.displayName,
-    detail: [profile.jobTitle, profile.email, profileOriginLabel(profile.createdBy)].filter(Boolean).join(' · '),
     tag: likelihoodTag(likelihood),
     why: matchReasonsText(reasons) || EMPTY_VALUE,
+    email: profile.email || EMPTY_VALUE,
+    // The first one is the Users list's Phone column too.
+    phone: profile.phones[0]?.number || EMPTY_VALUE,
+    jobTitle: profile.jobTitle || EMPTY_VALUE,
   };
 }
 
@@ -63,22 +68,25 @@ const CANDIDATE_SKELETON_ROWS = 2;
 
 function CandidatesTable({
   rows,
+  searched,
   onJoin,
 }: {
   /** Null while they are read. */
   rows: readonly CandidateRow[] | null;
+  /** The people a search found, not the API's suggestions: other columns (4.5). */
+  searched: boolean;
   onJoin: (profileId: string) => void;
 }) {
   const loading = useLoadingScope();
-  // One saved layout for the hints and the search under them: the same table, asked two ways.
-  const tableGrid = useTableGrid('join-candidates');
+  const tableGrid = useTableGrid(searched ? 'join-candidates-search' : 'join-candidates');
+  const columns = searched ? searchColumns : suggestionColumns;
   const placeholderRows = useMemo(
     () => (loading ? loadingPlaceholderRows<CandidateRow>(CANDIDATE_SKELETON_ROWS) : null),
     [loading],
   );
   const table = useDataTable<CandidateRow>({
     data: placeholderRows ?? ((rows ?? []) as CandidateRow[]),
-    columns: candidateColumns(onJoin, tableGrid.layout === 'grid'),
+    columns: columns(onJoin, tableGrid.layout === 'grid'),
     getRowId,
     enableSorting: false,
   });
@@ -114,12 +122,12 @@ function CandidatesQuery({ personId, search, empty, onJoin }: JoinCandidatesProp
     { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
   );
   const rows = useMemo(() => joinCandidates.map(toCandidateRow), [joinCandidates]);
-  return rows.length === 0 ? empty : <CandidatesTable rows={rows} onJoin={onJoin} />;
+  return rows.length === 0 ? empty : <CandidatesTable rows={rows} searched={search !== null} onJoin={onJoin} />;
 }
 
 /** In a loading scope the table draws its loading rows; out of it, the read. */
 function CandidatesReader(props: JoinCandidatesProps) {
-  if (useLoadingScope()) return <CandidatesTable rows={null} onJoin={props.onJoin} />;
+  if (useLoadingScope()) return <CandidatesTable rows={null} searched={props.search !== null} onJoin={props.onJoin} />;
   return <CandidatesQuery {...props} />;
 }
 

@@ -1,7 +1,7 @@
 /**
- * The Join Profiles modal (17tkuw6hqk3; Figma "IAM" 2.3, 2.5, 4.2, 4.6, 10.5) over the real Relay store and a server
- * that answers as the contract says: the suggested profile ticked, the other choice's own texts with nothing read
- * again, the picks as `joinProfiles` takes them, a pair that cannot be joined, and how a refused join ends.
+ * The Join Profiles modal (17tkuw6hqk3; Figma "IAM 20261225" 2.3, 2.5, 4.2, 4.6, 10.5) over the real Relay store and a
+ * server that answers as the contract says: a pair with a directory account asks nothing and joins into the suggested
+ * profile, two contacts are picked from, a pair that cannot be joined says why, and how a refused join ends.
  */
 
 import { act } from 'react';
@@ -84,8 +84,6 @@ async function press(element: HTMLElement | null | undefined) {
 }
 const sent = (name: string) => requests.filter(request => request.name === name).map(({ variables }) => variables);
 
-const SUGGESTED = 'Join into (the Microsoft 365 profile is suggested)';
-
 beforeEach(() => {
   stubLayoutApis();
   vi.clearAllMocks();
@@ -106,53 +104,31 @@ describe('a directory profile and one added by hand (2.3)', () => {
   beforeEach(() => {
     server.add(synced('p-s', 'Dana Reyes', { jobTitle: 'Accountant' }), contact('p-h', 'Dana Reyes'));
     server.suggestedKeepId = 'p-s';
-    server.moves = { 'p-h': { phones: 1, tickets: 2 }, 'p-s': { directoryAccounts: 1, devices: 1 } };
   });
 
-  it('ticks the suggested profile and says what stays, what comes over and what cannot be undone', async () => {
+  it('says what the two become and where the name comes from, and asks nothing', async () => {
     await open('p-s', 'p-h');
 
-    expect(text()).toContain('The two Dana Reyes profiles become one at Northwind Logistics.');
-    expect(ticked(SUGGESTED)).toBe(0);
-    expect(choice('Name')).toBeUndefined();
-    expect(choice('Job title')).toBeUndefined();
-    expect(text()).toContain('Name and job title stay as in Microsoft 365: Dana Reyes, Accountant.');
-    expect(text()).toContain('From the Dana Reyes profile added by hand: 1 phone and 2 tickets.');
-    expect(text()).toContain("You can't fully undo this.");
-  });
-
-  it.each([
-    ['side by side before the width is known, so a desktop does not reflow', undefined, 'horizontal'],
-    ['one under the other on a phone', false, 'vertical'],
-  ])('draws the two options %s', async (_, mdUp, orientation) => {
-    breakpoint.mdUp = mdUp;
-    await open('p-s', 'p-h');
-    expect(choice(SUGGESTED)?.getAttribute('aria-orientation')).toBe(orientation);
-  });
-
-  // On a short screen the choices scroll: a warning among them would be out of view while Join is not.
-  it('keeps the warning out of the part that scrolls', async () => {
-    await open('p-s', 'p-h');
-    const warning = [...document.body.querySelectorAll('p')].find(line =>
-      /can't fully undo/.test(line.textContent ?? ''),
+    expect(text()).toContain(
+      'The two Dana Reyes profiles become one at Northwind Logistics. ' +
+        'It keeps the accounts, phones, emails, devices and tickets of both.',
     );
-    expect(choice(SUGGESTED)?.closest('.overflow-y-auto')).toBeTruthy();
-    expect(warning?.closest('.overflow-y-auto')).toBeNull();
-    expect(warning).toBeTruthy();
+    expect(text()).toContain('Name and job title come from Microsoft 365: Dana Reyes, Accountant.');
+    expect(text()).toContain("You can't undo this.");
+    expect(document.body.querySelectorAll('[role="radiogroup"]')).toHaveLength(0);
+    expect(sent('joinProfilesModalQuery')).toEqual([{ firstId: 'p-s', secondId: 'p-h' }]);
   });
 
-  it('counts the other way round when the other profile is picked, and reads nothing for it', async () => {
-    await open('p-s', 'p-h');
-    await press(radios(SUGGESTED)[1]);
-
-    expect(ticked(SUGGESTED)).toBe(1);
-    expect(text()).toContain('From the Dana Reyes profile in Microsoft 365: 1 account and 1 device.');
-    expect(sent('joinProfilesModalQuery')).toEqual([{ firstId: 'p-s', secondId: 'p-h' }]);
-
+  // Opened from the contact's own page, the contact is the first of the two.
+  it.each([
+    ['p-s', 'p-h'],
+    ['p-h', 'p-s'],
+  ])('joins into the suggested profile, whichever is first (%s, %s)', async (firstId, secondId) => {
+    await open(firstId, secondId);
     await press(button('Join Profiles'));
     expect(sent('useJoinProfilesMutation')).toEqual([
       {
-        input: { keepId: 'p-h', foldId: 'p-s', displayNameFrom: 'KEPT_PROFILE', jobTitleFrom: 'KEPT_PROFILE' },
+        input: { keepId: 'p-s', foldId: 'p-h', displayNameFrom: 'KEPT_PROFILE', jobTitleFrom: 'KEPT_PROFILE' },
       },
     ]);
   });
@@ -221,24 +197,23 @@ describe('a directory profile and one added by hand (2.3)', () => {
 
     server.previewError = null;
     await press(button('Retry'));
-    expect(ticked(SUGGESTED)).toBe(0);
+    expect(text()).toContain('Name and job title come from Microsoft 365');
+    expect(button('Join Profiles')?.disabled).toBe(false);
   });
 });
 
-describe('two contacts (4.2, 10.5)', () => {
+describe('two contacts (4.6)', () => {
   beforeEach(() => {
     server.add(
       contact('p-1', 'Olivia Grant', { jobTitle: 'Office Manager', createdAt: '2026-09-01T10:00:00Z' }),
       contact('p-2', 'Liv Grant', { createdAt: '2026-10-01T10:00:00Z' }),
     );
     server.suggestedKeepId = 'p-1';
-    server.moves = { 'p-2': { aliases: 1 } };
   });
 
   it('asks for the name and the title too, and sends what was picked', async () => {
     await open('p-1', 'p-2');
 
-    expect(text()).toContain('Links to the other profile will open this one.');
     expect(radios('Join into').map(radio => radio.closest('label')?.textContent)).toEqual([
       'Olivia Grant (added first)',
       'Liv Grant',
@@ -259,6 +234,24 @@ describe('two contacts (4.2, 10.5)', () => {
     ]);
   });
 
+  it.each([
+    ['side by side before the width is known, so a desktop does not reflow', undefined, 'horizontal'],
+    ['one under the other on a phone', false, 'vertical'],
+  ])('draws the two options %s', async (_, mdUp, orientation) => {
+    breakpoint.mdUp = mdUp;
+    await open('p-1', 'p-2');
+    expect(choice('Join into')?.getAttribute('aria-orientation')).toBe(orientation);
+  });
+
+  // On a short screen the choices scroll: a warning among them would be out of view while Join is not.
+  it('keeps the warning out of the part that scrolls', async () => {
+    await open('p-1', 'p-2');
+    const warning = [...document.body.querySelectorAll('p')].find(line => line.textContent === "You can't undo this.");
+    expect(choice('Join into')?.closest('.overflow-y-auto')).toBeTruthy();
+    expect(warning).toBeTruthy();
+    expect(warning?.closest('.overflow-y-auto')).toBeNull();
+  });
+
   it('keeps a picked name on the person it is of when the profile that stays changes', async () => {
     await open('p-1', 'p-2');
     await press(radios('Name')[1]);
@@ -275,7 +268,7 @@ describe('two contacts (4.2, 10.5)', () => {
 });
 
 describe('a pair that cannot be joined (2.5)', () => {
-  it('says why, shows both with their accounts, and joins nothing', async () => {
+  it('says why, and joins nothing', async () => {
     server.add(synced('p-1', 'Dana Reyes'), synced('p-2', 'Dana Reyes'));
     server.suggestedKeepId = 'p-1';
     server.blockedBy = 'SAME_DIRECTORY';
@@ -285,8 +278,8 @@ describe('a pair that cannot be joined (2.5)', () => {
       "Dana Reyes (p-1@northwind.test) and Dana Reyes (p-2@northwind.test) can't be joined: each has their own " +
         'Microsoft 365 account. To join them, unlink one of the accounts on its user page first.',
     );
-    expect(text()).toContain('p-2@northwind.test, Microsoft 365 account at Northwind Logistics.');
-    expect(radios('Join into').every(radio => radio.hasAttribute('disabled'))).toBe(true);
+    expect(document.body.querySelectorAll('[role="radiogroup"]')).toHaveLength(0);
+    expect(text()).not.toContain("You can't undo this.");
     expect(button('Join Profiles')?.disabled).toBe(true);
 
     await press(button('Cancel'));

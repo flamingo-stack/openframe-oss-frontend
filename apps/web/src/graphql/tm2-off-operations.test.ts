@@ -137,6 +137,7 @@ const IDENTITY_OPERATIONS = [
   'profileDetailViewQuery',
   'profileEditRecordLoaderQuery',
   'profileJoinNoteQuery',
+  'readDuplicateDecisionQuery',
   'requesterPickerQuery',
   'requesterSuggestionsPersonQuery',
   'useAddContactFormMutation',

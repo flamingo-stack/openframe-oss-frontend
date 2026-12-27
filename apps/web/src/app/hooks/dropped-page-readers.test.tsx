@@ -350,8 +350,7 @@ const harness = droppedPageHarness({
     mailboxDetailViewQuery: { mailbox: { actions: [] } },
     articleDetailContentQuery: { knowledgeBaseItem: { type: KnowledgeBaseItemType.ARTICLE, name: 'Reset a password' } },
     joinProfilesModalQuery: ({ firstId, secondId }) => ({
-      intoFirst: { keep: person(firstId), fold: person(secondId), suggestedKeepId: firstId, blockedBy: null },
-      intoSecond: {},
+      joinPreview: { keep: person(firstId), fold: person(secondId), suggestedKeepId: firstId, blockedBy: null },
     }),
     // One line, which names the filter it was read with.
     deviceLogsListQuery: ({ filter }) => ({

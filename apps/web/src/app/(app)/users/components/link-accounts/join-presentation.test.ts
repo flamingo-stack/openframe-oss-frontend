@@ -1,6 +1,6 @@
 /**
  * The rules of joining two profiles (17tkuw6e7w1, 17tkuw6hqk3): reasons and likelihood, the search's two characters,
- * which profile stays, how the name and the title come out, what a refusal means, and the note of a join.
+ * which profile stays, how the name and the title come out, and the note of a join.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -12,11 +12,9 @@ import {
   MatchHint,
   MatchLikelihood,
   ProfileField,
-  ProfileOrigin,
 } from '@/generated/schema-enums';
 import {
   candidateSearch,
-  joinRefusal,
   type JoinSideProfile,
   joinSide,
   joinValueRule,
@@ -24,7 +22,6 @@ import {
   latestJoin,
   likelihoodTag,
   matchReasonsText,
-  profileOriginLabel,
   shownProfileId,
 } from './join-presentation';
 
@@ -68,13 +65,6 @@ describe('candidates (F44, F135)', () => {
       'Same address before the @, same address or alias',
     );
     expect(matchReasonsText([])).toBe('');
-  });
-
-  it('says where each profile came from', () => {
-    expect(profileOriginLabel(ProfileOrigin.SYNC)).toBe('Synced from the directory');
-    expect(profileOriginLabel(ProfileOrigin.HAND)).toBe('Added by hand');
-    expect(profileOriginLabel(ProfileOrigin.MIGRATION)).toBe('Moved from the customer record');
-    expect(profileOriginLabel(ProfileOrigin.TECHNICIAN_DECISION)).toBe('Made from a Left out account');
   });
 });
 
@@ -175,29 +165,6 @@ describe('name and title (FE question #15, A32 to A34)', () => {
       synced('f', 'Anastasia', null, LinkedSystem.MICROSOFT_365),
     );
     expect(shownProfileId(fixed, 'k', 'k')).toBe('f');
-  });
-});
-
-describe('a refused join (FE question #16)', () => {
-  it('is a pair that is gone when one of the two was joined or removed meanwhile', () => {
-    for (const code of ['PROFILE_FOLDED', 'PROFILE_NOT_FOUND', 'JOIN_SAME_PROFILE']) {
-      expect(joinRefusal([{ code, message: 'Whatever the API says.' }])).toEqual({ kind: 'gone' });
-    }
-  });
-
-  it('says to try again when one of them changed during the join', () => {
-    expect(joinRefusal([{ code: 'JOIN_CHANGED_MEANWHILE', message: 'Changed.' }])).toEqual({
-      kind: 'refused',
-      message: 'One of them changed while joining. Nothing was saved. Try again.',
-    });
-  });
-
-  it("shows any other refusal in the API's words, one message once, and says nothing was saved without any", () => {
-    const error = { code: 'JOIN_SAME_DIRECTORY', message: 'Each has an account in the same directory.' };
-    expect(joinRefusal([error, error])).toEqual({ kind: 'refused', message: error.message });
-    const silent = { kind: 'refused', message: 'Nothing was saved. Try again.' };
-    expect(joinRefusal([{ code: 'SOMETHING_NEW', message: ' ' }])).toEqual(silent);
-    expect(joinRefusal([])).toEqual(silent);
   });
 });
 
