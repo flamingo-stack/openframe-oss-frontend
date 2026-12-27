@@ -76,7 +76,8 @@ export function ConfirmDialog({
   return (
     <ModalV2 isOpen={open} onClose={handleClose} className="text-left md:max-w-[600px]">
       <ModalV2Header>
-        <ModalV2Title>{title}</ModalV2Title>
+        {/* A title that names a record wraps inside the dialog, however long the name's one word is. */}
+        <ModalV2Title className="break-words">{title}</ModalV2Title>
       </ModalV2Header>
 
       <p className="text-ods-text-primary text-h4">{description}</p>
