@@ -12,6 +12,7 @@ import { presentationFor } from '@/lib/exhaustive-map';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
+import { useRefreshProfile } from './use-refresh-profile';
 
 const removeContactMutation = graphql`
   mutation useRemoveContactMutation($input: ProfileIdInput!) {
@@ -44,7 +45,8 @@ function removeErrorMessage(error: { readonly code: string; readonly message: st
 /**
  * Remove Contact (CONTRACT.md 0.12 §1, `removeContact`; Figma IAM, 7.3 and 7.4): in the title's "…" menu of a contact,
  * asked before it is done. Only a person with no directory link in any state is a contact; the backend refuses anyone
- * else (NOT_A_CONTACT), so the action is not offered to them.
+ * else (NOT_A_CONTACT), so the action is not offered to them. After a refusal the person is read again: the page shows
+ * who they are now, or opens the profile they were joined with.
  */
 export function useRemoveContact(
   profile: { id: string; name: string },
@@ -52,6 +54,7 @@ export function useRemoveContact(
 ): { menuItems: ActionsMenuItem[]; confirmation: ReactNode } {
   const router = useRouter();
   const { toast } = useToast();
+  const refreshProfile = useRefreshProfile();
   const [commit, isRemoving] = useMutation<RemoveContactMutationType>(removeContactMutation);
   const [confirming, setConfirming] = useState(false);
 
@@ -70,6 +73,7 @@ export function useRemoveContact(
           return;
         }
         setConfirming(false);
+        refreshProfile(profile.id);
         toast({
           title: REMOVE_FAILED,
           description: [...new Set(userErrors.map(removeErrorMessage))].join(' '),

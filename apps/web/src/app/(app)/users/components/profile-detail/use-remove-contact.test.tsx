@@ -7,11 +7,12 @@ import { act, type ReactNode, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { commit, toast, markListChanged, replace } = vi.hoisted(() => ({
+const { commit, toast, markListChanged, replace, refreshProfile } = vi.hoisted(() => ({
   commit: vi.fn(),
   toast: vi.fn(),
   markListChanged: vi.fn(),
   replace: vi.fn(),
+  refreshProfile: vi.fn(),
 }));
 
 vi.mock('react-relay', async importOriginal => ({
@@ -25,6 +26,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   useToast: () => ({ toast }),
 }));
 vi.mock('@/lib/list-refresh', () => ({ markListChanged }));
+vi.mock('./use-refresh-profile', () => ({ useRefreshProfile: () => refreshProfile }));
 vi.mock('@/app/components/shared/confirm-dialog', () => ({
   ConfirmDialog: ({
     open,
@@ -75,6 +77,7 @@ describe('useRemoveContact', () => {
     toast.mockReset();
     markListChanged.mockReset();
     replace.mockReset();
+    refreshProfile.mockReset();
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -106,9 +109,10 @@ describe('useRemoveContact', () => {
     act(() => commit.mock.calls[0]?.[0].onCompleted({ removeContact: { removedId: 'profile-1', userErrors: [] } }));
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
     expect(replace).toHaveBeenCalledWith('/users');
+    expect(refreshProfile).not.toHaveBeenCalled();
   });
 
-  it('stays on the page and says why when the backend refuses', () => {
+  it('says why and reads the person again when the backend refuses', () => {
     act(() => root.render(<Harness removable />));
     confirm();
     act(() =>
@@ -122,6 +126,7 @@ describe('useRemoveContact', () => {
         variant: 'destructive',
       }),
     );
+    expect(refreshProfile).toHaveBeenCalledWith('profile-1');
     expect(replace).not.toHaveBeenCalled();
     expect(markListChanged).not.toHaveBeenCalled();
   });
