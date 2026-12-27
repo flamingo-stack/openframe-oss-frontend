@@ -27,8 +27,8 @@ export function dismissQuestion({ synced, directory, handMade }: DuplicatePair):
 type OpenAction = { kind: 'join' | 'dismiss'; pair: DuplicatePair };
 
 /**
- * `/customers/duplicates`: a customer's possible duplicates (CONTRACT.md 0.12 §1; Figma "IAM 20261225" 2.2, 2.7, 2.8), opened by
- * Review on its Users tab. Each pair is joined into one profile, or kept as two for good.
+ * `/customers/duplicates`: a customer's possible duplicates (CONTRACT.md 0.12 §1; Figma "IAM 20261225" 2.2, 2.7,
+ * 2.8), opened by Review on its Users tab. Each pair is joined into one profile, or kept as two for good.
  */
 export function PossibleDuplicatesView({
   organizationId,

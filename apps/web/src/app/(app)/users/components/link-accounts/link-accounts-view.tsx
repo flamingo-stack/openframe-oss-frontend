@@ -11,7 +11,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
-import { useDeferredValue, useEffect, useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type {
   linkAccountsViewQuery as LinkAccountsQueryType,
@@ -26,7 +26,8 @@ import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
 import { phoneTypeLabel } from '../../utils/profile-presentation';
 import { DETAIL_CARD_CLASSES, DetailCell, RowDivider } from '../user-detail/detail-card';
-import { JoinCandidates } from './join-candidates-table';
+import { SEARCH_LAYOUT, SUGGESTIONS_LAYOUT } from './join-candidates-columns';
+import { JoinCandidates, useSuggestions } from './join-candidates-table';
 import { candidateSearch } from './join-presentation';
 import { JoinProfilesModal } from './join-profiles-modal';
 import { customersText, liveSystems } from './join-texts';
@@ -84,7 +85,7 @@ function PersonReader({ id }: { id: string }) {
         backButton={{ label: 'Back', onClick: handleBack }}
         loading
       >
-        <LinkAccountsBody id={id} person={null} onJoin={LOADING_NOOP} onNoSuggestions={LOADING_NOOP} />
+        <LinkAccountsBody id={id} person={null} onJoin={LOADING_NOOP} onRetry={LOADING_NOOP} />
       </PageLayout>
     );
   }
@@ -155,12 +156,8 @@ function ThisProfile({ person }: { person: Person | null }) {
   );
 }
 
-/** The API found no one like this person (4.4): the way on is the search below, and the page's own line says so too. */
-function NoSuggestions({ onShown }: { onShown: (shown: boolean) => void }) {
-  useEffect(() => {
-    onShown(true);
-    return () => onShown(false);
-  }, [onShown]);
+/** The API found no one like this person (4.4): the way on is the search below. */
+function NoSuggestions() {
   return (
     <div className="flex items-center gap-[var(--spacing-system-m)] rounded-md border border-ods-border bg-ods-card p-[var(--spacing-system-m)]">
       <InfoCircleIcon className="size-6 shrink-0 text-ods-text-secondary" />
@@ -174,14 +171,14 @@ function LinkAccountsBody({
   id,
   person,
   onJoin,
-  onNoSuggestions,
+  onRetry,
 }: {
   id: string;
   /** Null while it is read. */
   person: Person | null;
   onJoin: (profileId: string) => void;
-  /** Whether the API has no one to suggest, once it answers. */
-  onNoSuggestions: (none: boolean) => void;
+  /** Ran with the suggestions' Retry. */
+  onRetry: () => void;
 }) {
   const customer = customersText(person?.customers ?? []);
   return (
@@ -194,9 +191,11 @@ function LinkAccountsBody({
         <JoinCandidates
           personId={id}
           search={null}
-          empty={<NoSuggestions onShown={onNoSuggestions} />}
+          layout={SUGGESTIONS_LAYOUT}
+          empty={<NoSuggestions />}
           errorMessage="Couldn't read who else may be this person."
           onJoin={onJoin}
+          onRetry={onRetry}
         />
       </section>
       <CandidateSearch personId={id} customer={customer} disabled={!person} onJoin={onJoin} />
@@ -207,9 +206,9 @@ function LinkAccountsBody({
 function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
   const router = useRouter();
   const [joiningId, setJoiningId] = useState<string | null>(null);
-  const [noSuggestions, setNoSuggestions] = useState(false);
   // A folded id reads as the kept profile (CONTRACT.md 0.12 §1): the page acts on the id `profile` returned.
   const { id: personId, displayName: name } = person;
+  const suggestions = useSuggestions(personId);
   const personHref = routes.users.details(personId);
   const handleBack = useSafeBack(personHref);
   useColumnParents([{ label: name, href: personHref }], { current: LINK_ACCOUNTS_TITLE });
@@ -220,13 +219,13 @@ function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
     <PageLayout
       title={`${LINK_ACCOUNTS_TITLE} for ${name}`}
       subtitle={
-        noSuggestions
+        suggestions.none
           ? `If ${name} has a second profile${at}, pick it, and the two become one user.`
           : `${name} may have a second profile${at}. Pick it, and the two become one user.`
       }
       backButton={{ label: 'Back', onClick: handleBack }}
     >
-      <LinkAccountsBody id={personId} person={person} onJoin={setJoiningId} onNoSuggestions={setNoSuggestions} />
+      <LinkAccountsBody id={personId} person={person} onJoin={setJoiningId} onRetry={suggestions.retry} />
       {joiningId && (
         <JoinProfilesModal
           firstId={personId}
@@ -279,6 +278,7 @@ function CandidateSearch({
         <JoinCandidates
           personId={personId}
           search={search}
+          layout={SEARCH_LAYOUT}
           empty={
             <p className="text-ods-text-secondary text-h6">{`No one ${customer ? `at ${customer} ` : ''}matches.`}</p>
           }

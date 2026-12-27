@@ -150,7 +150,7 @@ function textColumn(key: 'why' | 'email' | 'phone' | 'jobTitle', size: number): 
 }
 
 /** The API's suggestions (4.1): how likely each is the same person, and why. */
-export function suggestionColumns(onJoin: (profileId: string) => void, grid: boolean): ColumnDef<CandidateRow>[] {
+function suggestionColumns(onJoin: (profileId: string) => void, grid: boolean): ColumnDef<CandidateRow>[] {
   return [
     profileColumn('why', 280),
     {
@@ -167,7 +167,7 @@ export function suggestionColumns(onJoin: (profileId: string) => void, grid: boo
 }
 
 /** The people a search finds (4.5): there may be nothing they share, so the columns say who each one is. */
-export function searchColumns(onJoin: (profileId: string) => void, grid: boolean): ColumnDef<CandidateRow>[] {
+function searchColumns(onJoin: (profileId: string) => void, grid: boolean): ColumnDef<CandidateRow>[] {
   return [
     profileColumn('email', 220),
     // Two profiles can differ only after the @, so there is room for an `…onmicrosoft.com` address.
@@ -177,3 +177,12 @@ export function searchColumns(onJoin: (profileId: string) => void, grid: boolean
     ...actionColumns(onJoin, grid),
   ];
 }
+
+/** A candidates table: its columns, and the key its layout is saved under. */
+export interface CandidatesLayout {
+  storageKey: string;
+  columns: (onJoin: (profileId: string) => void, grid: boolean) => ColumnDef<CandidateRow>[];
+}
+
+export const SUGGESTIONS_LAYOUT: CandidatesLayout = { storageKey: 'join-candidates', columns: suggestionColumns };
+export const SEARCH_LAYOUT: CandidatesLayout = { storageKey: 'join-candidates-search', columns: searchColumns };
