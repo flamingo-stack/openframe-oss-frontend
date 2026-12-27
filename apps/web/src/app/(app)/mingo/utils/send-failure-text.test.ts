@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MESSAGE_TOO_LONG_TEXT } from '@/lib/chat-message-limit';
-import { MESSAGE_REFUSED_TEXT, mingoSendFailureText } from './send-failure-text';
+import { MESSAGE_REFUSED_TEXT, MINGO_UNAVAILABLE_TEXT, mingoSendFailureText } from './send-failure-text';
 
 describe('mingoSendFailureText', () => {
   it('words the over-limit refusal as the ai-agent sends it', () => {
@@ -28,8 +28,13 @@ describe('mingoSendFailureText', () => {
     expect(mingoSendFailureText(new Error(text))).toBe(text);
   });
 
-  it('keeps a non-Error failure readable', () => {
-    expect(mingoSendFailureText('Request failed with status 502')).toBe('Request failed with status 502');
+  it.each([502, 503])('says that Mingo is restarting when nobody took the message in (%i)', status => {
+    expect(mingoSendFailureText(new Error(`Request failed with status ${status}`))).toBe(MINGO_UNAVAILABLE_TEXT);
+  });
+
+  it('keeps a failure that may have taken the message in, Error or not', () => {
+    expect(mingoSendFailureText('Request failed with status 504')).toBe('Request failed with status 504');
+    expect(mingoSendFailureText(new Error('Request failed with status 500'))).toBe('Request failed with status 500');
   });
 
   it('does not take a sentence with a colon for a validation path', () => {
