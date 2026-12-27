@@ -26,11 +26,6 @@ export function machineUseTag(use: string): { label: string; variant: TagVariant
   return presentationFor(MACHINE_USES, use) ?? { label: use, variant: 'grey' };
 }
 
-/** Spare and Shared are offered only on a device with no primary user (`MACHINE_HAS_PRIMARY_USER` otherwise). */
-export function canSetMachineUse(use: string): boolean {
-  return use !== MachineUse.PRIMARY_USER;
-}
-
 /** A technician as the dialogs name them: the full name, else the address. */
 export interface Technician {
   firstName?: string | null;
@@ -66,7 +61,7 @@ export function howItBecameTheirs(
   return presentationFor(HOW_IT_BECAME_THEIRS, source)?.(byAndWhen(setBy, setAt)) ?? source;
 }
 
-/** The short form, for a row's second line: "Set by a technician", "From the directory", "From a join". */
+/** The short form, for the device card's Added By: "Set by a technician", "From the directory", "From a join". */
 const SOURCE_LABELS = {
   [PrimaryUserSource.TECHNICIAN]: 'Set by a technician',
   [PrimaryUserSource.DIRECTORY]: 'From the directory',
