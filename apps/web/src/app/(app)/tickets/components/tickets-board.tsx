@@ -20,6 +20,7 @@ import { useApprovalFailureToast } from '@/app/components/approvals/use-approval
 import { NO_ITEMS } from '@/app/components/shared';
 import { FilterButton } from '@/app/components/shared/filter-button';
 import { useNow } from '@/app/hooks/use-now';
+import { usePeopleAccess } from '@/app/hooks/use-people-access';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { getFullImageUrl } from '@/lib/image-url';
@@ -320,7 +321,7 @@ export function TicketsBoard({
         queryClient.invalidateQueries({ queryKey: ticketsQueryKeys.detail(ticketId) });
       } catch (error) {
         const fallback = 'Failed to update approval request';
-        toast(approvalFailureToast({ approve, error, title: 'Error', fallback }));
+        approvalFailureToast({ approve, error, title: 'Error', fallback });
       }
     },
     [handleApproveRequest, handleRejectRequest, approvalFailureToast, toast, queryClient],
@@ -627,6 +628,7 @@ export function TicketsBoard({
     return () => clearTimeout(timer);
   }, [heldMove, takeOverTarget, reopenTarget, setHeldMove]);
 
+  const people = usePeopleAccess();
   // AI-owned cards (AI Handling lane, AI/user-closed Resolved) render no
   // assign control at all - assignment stays on the dialog page. Everything
   // else gets the plain picker: outside AI Handling the AI is already stopped
@@ -635,9 +637,9 @@ export function TicketsBoard({
     (ticket: BoardTicket) => {
       // The board hands back the card object it was given, so the flag is there.
       if ('hideAssign' in ticket && ticket.hideAssign === true) return null;
-      return <BoardAssigneePicker ticket={ticket} requires={manageTickets} />;
+      return <BoardAssigneePicker ticket={ticket} requires={manageTickets} people={people} />;
     },
-    [manageTickets],
+    [manageTickets, people],
   );
 
   const handleChange = useCallback(

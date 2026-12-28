@@ -16,7 +16,7 @@ export function RequirementFieldset({
   className,
   children,
 }: {
-  requires: ActionRequirement;
+  requires?: ActionRequirement;
   className?: string;
   children: ReactNode;
 }) {

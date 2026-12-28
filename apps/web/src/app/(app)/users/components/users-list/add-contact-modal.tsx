@@ -8,23 +8,19 @@ import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { ContactNotesField, ContactTextField } from '../user-edit/contact-fields';
 import { ADD_CONTACT_TITLE } from './add-contact-form';
 import { AddContactPhones } from './add-contact-phones';
-import { useAddContactForm } from './use-add-contact-form';
-
-interface AddContactModalProps {
-  /** A customer's Users tab: the contact is that customer's. Absent on `/users`, where the form asks. */
-  organizationId?: string;
-  onClose: () => void;
-}
+import { type AddContactOptions, useAddContactForm } from './use-add-contact-form';
 
 const keepOpen = () => {};
 
 /**
  * Add Contact (Figma "IAM" 1.2): a person with no account, such as a vendor or a shared front-desk phone. Mounted only
- * while open, so every opening starts from an empty form. It stays open while the contact is saved: closed then, it
- * would open the contact's page over whatever came next.
+ * while open, so every opening starts from a new form. It stays open while the contact is saved: closed then, it would
+ * open the contact's page over whatever came next. A customer's Users tab and a ticket give the customer; on `/users`
+ * the form asks for it.
  */
-export function AddContactModal({ organizationId, onClose }: AddContactModalProps) {
-  const { form, isSubmitting, handleAdd } = useAddContactForm(organizationId, onClose);
+export function AddContactModal(options: AddContactOptions) {
+  const { organizationId, onClose } = options;
+  const { form, isSubmitting, handleAdd } = useAddContactForm(options);
   const { control } = form;
 
   return (

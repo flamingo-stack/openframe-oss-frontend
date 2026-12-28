@@ -39,13 +39,9 @@ vi.mock('@/lib/app-mode', async importOriginal => ({
   isSaasTenantMode: () => true,
 }));
 // Roles off, as every environment is today, unless a test denies a permission.
-vi.mock('@/app/hooks/use-permission-gate', async () => ({
-  ...(await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
-  usePermissionRequirement: (permission: string) => ({
-    met: !mocks.denied.has(permission),
-    reason: `Needs ${permission}`,
-  }),
-}));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(mocks.denied),
+);
 // The chat API: which incidents have a chat already.
 vi.mock('@/lib/api-client', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -413,6 +409,17 @@ describe("a row's buttons", () => {
 
     expect(button('Fix with Mingo')).toHaveLength(2);
     expect(button('Open in new tab')).toHaveLength(2);
+  });
+
+  it('have none of Mingo for a person without it, loading or loaded, and no chat is looked up', async () => {
+    mocks.denied.add('MINGO_VIEW');
+    answerFlags(...SOURCE_ON);
+    await render({ unanswered: true });
+    expect(button('Mingo')).toEqual([]);
+    await render();
+    expect(button('Open in new tab')).toHaveLength(2);
+    expect([...button('Fix with Mingo'), ...button('Open Mingo Session')]).toEqual([]);
+    expect(mocks.post).not.toHaveBeenCalled();
   });
 
   it('open leads where the row leads: the incident, or the finding no incident took in', async () => {

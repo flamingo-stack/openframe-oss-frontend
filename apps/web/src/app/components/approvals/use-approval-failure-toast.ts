@@ -1,11 +1,13 @@
 'use client';
 
 import { MingoUserError } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
-import type { ToastOptions } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { showToast } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useAdminRoleGate } from '@/app/hooks/use-permission-gate';
+import { APPROVAL_NEEDED_TEXT, approvalNeededText } from './approval-approvers';
 
-/** The frontend spec's words for an Approve the person's own role does not cover. */
-export const APPROVAL_NEEDED_TEXT = 'Approval needed from someone whose role allows all actions in this request';
+/** Long enough to read the names and write one down. */
+const NAMES_DURATION_MS = 10_000;
 
 interface ApprovalFailure {
   approve: boolean;
@@ -13,6 +15,7 @@ interface ApprovalFailure {
   /** What this surface calls a failure, and says of one that brings no words of its own. */
   title: string;
   fallback: string;
+  duration?: number;
 }
 
 /**
@@ -38,14 +41,25 @@ export function useIsRoleRefusal(): (approve: boolean, error: unknown) => boolea
   return (approve, error) => approve && adminRole === 'denied' && isUnexplainedRefusal(error);
 }
 
-/** The toast of an Approve or a Reject that did not go through, on every surface that decides a request. */
-export function useApprovalFailureToast(): (failure: ApprovalFailure) => ToastOptions {
+/**
+ * Toasts an Approve or a Reject that did not go through, on every surface that decides a request. A refusal of the
+ * person's role is said at once, and the same toast then names who can approve: `showToast`, since `useToast` takes no id.
+ */
+export function useApprovalFailureToast(): (failure: ApprovalFailure) => void {
+  const { toast } = useToast();
   const isRoleRefusal = useIsRoleRefusal();
-  return ({ approve, error, title, fallback }) => {
-    if (isRoleRefusal(approve, error)) {
-      // The title of the lib's approval tile, so the refusal reads the same wherever it is said.
-      return { title: 'Could not approve', description: APPROVAL_NEEDED_TEXT, variant: 'warning' };
+  return ({ approve, error, title, fallback, duration }) => {
+    if (!isRoleRefusal(approve, error)) {
+      const description = error instanceof Error ? error.message : fallback;
+      toast({ title, description, variant: 'destructive', duration });
+      return;
     }
-    return { title, description: error instanceof Error ? error.message : fallback, variant: 'destructive' };
+    // The title of the lib's approval tile, so the refusal reads the same wherever it is said.
+    const refusal = { title: 'Could not approve', variant: 'warning' } as const;
+    const id = showToast({ ...refusal, description: APPROVAL_NEEDED_TEXT, duration });
+    void approvalNeededText(error).then(description => {
+      if (description === APPROVAL_NEEDED_TEXT) return;
+      showToast({ ...refusal, id, description, duration: NAMES_DURATION_MS });
+    });
   };
 }

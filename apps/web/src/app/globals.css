@@ -351,6 +351,31 @@ html[data-shell='mobile'] .fixed.bottom-0.left-0.right-0.z-50 {
     display: none;
   }
 }
+/* A person whose role has no Mingo (RBAC, CU-17tkuw6b73x). The server's markup has the chat for everyone; the `<head>`
+   seed marks `<html>` (`no-mingo-seed.ts`) and none of it reaches the first paint: the left sidebar is its rail, in the
+   compact band too, the page column fills the row, and what is Mingo's (`MINGO_PART_CLASS`) is not drawn. The shell
+   keeps the mark in step with what it draws. */
+html[data-no-mingo] {
+  --of-navigation-sidebar-width: 56px !important;
+}
+html[data-no-mingo] .mingo-part,
+html[data-no-mingo] [data-composer-dock],
+html[data-no-mingo] [data-work-area='split'] > [data-work-area-column='chat'],
+html[data-no-mingo] [data-work-area='split'] > [data-work-area-column='chat'] + div {
+  display: none;
+}
+html[data-no-mingo] [data-work-area='split'] > [data-work-area-column='page'] {
+  border-left-width: 0;
+}
+/* No composer lies over Start Work's end, so it keeps no room for one. */
+html[data-no-mingo] [data-start-work] {
+  --start-work-dock-reserve: 0px;
+}
+@media (min-width: 800px) and (max-width: 911px) {
+  html[data-no-mingo] .manhattan-start-sidebar {
+    display: flex;
+  }
+}
 /* A landing page opened by a user who may owe the setup: no skeleton of it before the wizard (`setup-done.ts`). */
 html[data-setup-unknown] .app-shell-root {
   visibility: hidden;

@@ -42,18 +42,28 @@ function addedDescription({ displayName, customers }: { displayName: string; cus
   return customer ? `${displayName} is now a contact at ${customer.name}.` : `${displayName} is now a contact.`;
 }
 
+export interface AddContactOptions {
+  /** The customer the contact is added at. Absent, the form asks. */
+  organizationId?: string;
+  /** The address the form opens with. */
+  email?: string;
+  onClose: () => void;
+  /** What a page that adds a contact for its own record does with the new profile's id. Absent, the contact's page opens. */
+  onAdded?: (profileId: string) => void;
+}
+
 /**
- * The Add Contact form. On success `onAdded` closes the window and the contact's page opens; the Users list behind it is
- * read again (`markListChanged`: the new person lands on a page the server sorts).
+ * The Add Contact form. On success the window closes and the contact's page opens (or `onAdded` runs in its place); the
+ * Users list is read again (`markListChanged`: the new person lands on a page the server sorts).
  */
-export function useAddContactForm(organizationId: string | undefined, onAdded: () => void) {
+export function useAddContactForm({ organizationId, email = '', onClose, onAdded }: AddContactOptions) {
   const { toast } = useToast();
   const router = useRouter();
   const [commit, isSaving] = useMutation<AddContactMutationType>(addContactMutation);
   const submit = useGuardedSubmit();
   const form = useForm<ContactFormData>({
     resolver: zodResolver(addContactSchema(organizationId)),
-    defaultValues: ADD_CONTACT_DEFAULT_VALUES,
+    defaultValues: { ...ADD_CONTACT_DEFAULT_VALUES, email },
     mode: 'onChange',
   });
 
@@ -65,8 +75,9 @@ export function useAddContactForm(organizationId: string | undefined, onAdded: (
         if (userErrors.length === 0 && profile) {
           markListChanged('directoryUsers');
           toast({ title: 'Contact added', description: addedDescription(profile), variant: 'success' });
-          onAdded();
-          router.push(routes.users.details(profile.id));
+          onClose();
+          if (onAdded) onAdded(profile.id);
+          else router.push(routes.users.details(profile.id));
           return;
         }
         // Nothing was written (`profile` is null exactly when `userErrors` is not empty): each refusal at its field.
