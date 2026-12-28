@@ -1,7 +1,12 @@
 'use client';
 
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { LoadingWhen, type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  LoadingWhen,
+  type PageActionButton,
+  PageLayout,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { notFound } from 'next/navigation';
 import { useState } from 'react';
 import { ContentErrorBoundary } from '@/app/components/shared';
@@ -39,7 +44,7 @@ export function WebhooksView() {
       <ApiAccessTabs activeTab="webhooks" />
       <PageLayout
         title="Webhooks"
-        actions={ready ? pageActions(access.manage, () => open({ kind: 'add' })) : undefined}
+        actions={ready ? pageActions(access.manage ? access.requires : null, () => open({ kind: 'add' })) : undefined}
         className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
         backButton={{ label: 'Back', onClick: handleBack }}
       >
@@ -51,7 +56,11 @@ export function WebhooksView() {
             <LoadingWhen loading={!ready}>
               <ContentErrorBoundary message="Couldn't load the webhooks.">
                 {/* Until the access is known the loading list is drawn as for most people: with the menus. */}
-                <WebhooksTable canManage={access.view === 'loading' || access.manage} onOpen={open} />
+                <WebhooksTable
+                  canManage={access.view === 'loading' || access.manage}
+                  requires={access.requires}
+                  onOpen={open}
+                />
               </ContentErrorBoundary>
             </LoadingWhen>
           </TableLayoutScope>
@@ -66,10 +75,17 @@ function focusedElement(): HTMLElement | null {
   return document.activeElement instanceof HTMLElement ? document.activeElement : null;
 }
 
-function pageActions(canManage: boolean, onAdd: () => void): PageActionButton[] {
+/** `requires`: what Add Webhook needs; null for a person who may only look, who is not offered it. */
+function pageActions(requires: ActionRequirement | null, onAdd: () => void): PageActionButton[] {
   const actions: PageActionButton[] = [API_DOCUMENTATION_ACTION];
-  if (canManage) {
-    actions.push({ label: 'Add Webhook', icon: <PlusCircleIcon size={20} />, variant: 'outline', onClick: onAdd });
+  if (requires) {
+    actions.push({
+      label: 'Add Webhook',
+      icon: <PlusCircleIcon size={20} />,
+      variant: 'outline',
+      onClick: onAdd,
+      requires,
+    });
   }
   return actions;
 }

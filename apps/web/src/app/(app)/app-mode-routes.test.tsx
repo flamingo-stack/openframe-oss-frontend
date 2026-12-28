@@ -30,6 +30,7 @@ const { replace, mode } = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace }),
   useSearchParams: () => new URLSearchParams(window.location.search),
+  usePathname: () => window.location.pathname,
 }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -38,6 +39,9 @@ vi.mock('@/lib/app-mode', async importOriginal => ({
 // Who may open them is not what this file is about: roles off, as every environment is today.
 vi.mock('@/app/hooks/use-permission-gate', async () =>
   (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
 );
 vi.mock('@/app/(app)/dashboard/components/dashboard-content', () => ({ default: () => <p>dashboard</p> }));
 vi.mock('@/app/(app)/onboarding/components/onboarding-content', () => ({ OnboardingContent: () => <p>tour</p> }));

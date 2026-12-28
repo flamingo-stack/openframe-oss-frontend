@@ -223,6 +223,15 @@ describe('BrandingView Save Settings, off because nothing changed', () => {
     expect(reasons()).toEqual(['Needs SETTINGS_MANAGE', 'Needs SETTINGS_MANAGE']);
   });
 
+  it('a person whose customers became some of them while editing cannot save, and reads why', () => {
+    render(brandingOf(), null);
+    click('Edit Settings');
+    customers.limit = 'limited';
+    act(() => root.render(<BrandingView />));
+    expect(buttons('Save Settings').every(isOff)).toBe(true);
+    expect(reasons()).toEqual(['Needs access to every customer', 'Needs access to every customer']);
+  });
+
   it('gives no reason while a picked icon is being checked', async () => {
     render(brandingOf(), null);
     click('Edit Settings');
@@ -249,18 +258,19 @@ describe('BrandingView view mode', () => {
     expect(text()).not.toContain('Using OpenFrame branding');
   });
 
-  it('a person limited to some customers changes the name, not the color: it is the default look of every customer', () => {
+  it('a person limited to some customers reads the page and cannot edit it: it is the look every customer gets', () => {
     customers.limit = 'limited';
-    render(null, clientViewOf('#1B2A4A'));
+    render(brandingOf({}, 'Acme Assist'), clientViewOf('#1B2A4A'));
+    expect(text()).toContain('Acme Assist');
+    expect(buttons('Edit Settings').length).toBeGreaterThan(0);
+    expect(buttons('Edit Settings').every(isOff)).toBe(true);
     click('Edit Settings');
-    const color = [...group('Brand Color').querySelectorAll('input, button')];
-    expect(color.length).toBeGreaterThan(0);
-    expect(color.every(control => control.matches(':disabled'))).toBe(true);
-    expect(typeName('Acme').matches(':disabled')).toBe(false);
+    expect(buttons('Save Settings')).toEqual([]);
+    expect(container.querySelector('[role="group"][aria-label="Brand Color"] input')).toBeNull();
 
     customers.limit = 'every';
-    render(null, clientViewOf('#1B2A4A'));
-    expect([...group('Brand Color').querySelectorAll('input, button')].some(c => !c.matches(':disabled'))).toBe(true);
+    render(brandingOf({}, 'Acme Assist'), clientViewOf('#1B2A4A'));
+    expect(buttons('Edit Settings').some(isOff)).toBe(false);
   });
 
   it('counts a color of its own as branding', () => {
