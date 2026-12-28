@@ -157,6 +157,31 @@ export const ADMIN_ROLE_RESTRICTED_TITLE = 'Owner and Admins only';
 export const ADMIN_ROLE_RESTRICTED_MESSAGE =
   'Only the Owner and Admins can open this page, whatever the role allows. Ask your administrator if you need it.';
 
+/**
+ * The reason on an action the backend opens only to a person with every customer, whatever the role: it changes what
+ * every customer shares (a tenant-wide default, a mailbox for all of them).
+ */
+export const EVERY_CUSTOMER_REASON = 'Needs access to every customer';
+
+/**
+ * Whether the area is closed to a person limited to some customers, whatever their role: Monitoring, whose policies and
+ * queries run across the whole tenant (design doc #55, decision 2). `/me` leaves its permissions out for them.
+ */
+export function needsEveryCustomer(permission: Permission): boolean {
+  return parsePermission(permission)?.area === 'MONITORING';
+}
+
+/** The access message where it is the person's customers that close something, not their role. */
+export function everyCustomerMessage(subject: string): string {
+  return `${subject} covers every customer, and you have access to some of them. Ask your administrator for access.`;
+}
+
+/** That message on a page of such an area. */
+export function everyCustomerPageMessage(permission: Permission): string {
+  const area = parsePermission(permission)?.area;
+  return everyCustomerMessage(area ? AREA_LABELS[area] : 'This page');
+}
+
 /** The backend's `/me` role: a built-in one (`OWNER`, `ADMIN`, `TECHNICIAN`, `READ_ONLY`) or a custom one's id. */
 export interface MeRole {
   id: string;
@@ -210,6 +235,12 @@ export function onAccessRefused(listener: AccessRefusedListener): () => void {
 }
 
 /**
+ * Nobody edits the role they hold. The Roles page closes it with these words; the backend's refusal reads the same when
+ * the person was given the role after the page was read.
+ */
+export const OWN_ROLE_REASON = 'This is your own role: someone above you edits it';
+
+/**
  * Why one person may not change, remove or give another's access, in the UI's words: on a menu row, and in the message
  * of a refused change ({@link nameRefusedPermissions}).
  */
@@ -217,6 +248,7 @@ const ACCESS_REFUSAL_REASONS = {
   NO_ACCESS: 'You have no role that can change access',
   NO_PERMISSION: needsPermissionReason('USERS_AND_ROLES_MANAGE'),
   SELF: 'You cannot change your own access',
+  OWN_ROLE: OWN_ROLE_REASON,
   OWNER: 'The Owner cannot be changed or deleted',
   NOT_ACTIVE: 'This person is no longer active',
   ABOVE_YOUR_ACCESS: 'This person has more access than you',

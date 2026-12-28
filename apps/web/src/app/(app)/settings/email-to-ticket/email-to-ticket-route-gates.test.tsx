@@ -6,7 +6,13 @@
 import { act, type ComponentType, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 const access = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied', asked: [] as string[] }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   useAccessAnswered: () => true,
@@ -25,6 +31,7 @@ let root: Root;
 
 beforeEach(() => {
   access.asked = [];
+  customers.limit = 'every';
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -61,4 +68,12 @@ describe.each([
   it(`with ${permission}: the page`, () => {
     expect(render(Layout, 'allowed')).toBe('the page');
   });
+});
+
+it('Connect mailbox for a person limited to some customers: a new mailbox is for every customer', () => {
+  customers.limit = 'limited';
+  const text = render(NewMailboxLayout, 'allowed');
+  expect(text).toContain('Needs access to every customer');
+  expect(text).not.toContain('the page');
+  expect(render(EditMailboxLayout, 'allowed')).toBe('the page');
 });

@@ -16,6 +16,9 @@ const passThrough = vi.hoisted(
       children,
 );
 
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<object>()),
   usePathname: () => '/help-center/tickets',

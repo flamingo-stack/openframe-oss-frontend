@@ -3,6 +3,7 @@
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useFragment } from 'react-relay';
 import type { invitationAccessCell_invitation$key } from '@/__generated__/invitationAccessCell_invitation.graphql';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { invitationAccess } from './person-access';
 import { PersonAccessCell } from './person-access-cell';
 import { PersonAccessGridCell } from './person-access-grid-cell';
@@ -21,7 +22,8 @@ interface InvitationAccessCellProps {
 /** A row still being read (a loading scope) has no fragment to read: null, and the cell draws its loading form. */
 function useInvitationAccess(invitation: invitationAccessCell_invitation$key) {
   const data = useFragment(invitationAccessCellFragment, useLoadingScope() ? null : invitation);
-  return data ? invitationAccess(data) : null;
+  const viewer = useCustomerLimit();
+  return data ? invitationAccess(data, viewer) : null;
 }
 
 /** ROLE and CUSTOMERS of the invitations table while roles are drawn: what the invitee will get. */

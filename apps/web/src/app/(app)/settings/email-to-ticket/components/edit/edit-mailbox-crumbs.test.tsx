@@ -34,6 +34,9 @@ function PageLayoutMock({
   return <div>{children}</div>;
 }
 
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
 // Vitest runs no Relay Babel transform, so the tags resolve to their compiled artifacts, as the transform makes them.
 vi.mock('react-relay', async importOriginal => {
   const names = ['editMailboxViewQuery', 'editMailboxForm_mailbox', 'editMailboxForm_query', 'mailboxDefaults_mailbox'];

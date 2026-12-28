@@ -16,6 +16,10 @@ interface OrganizationFilterProps {
   maxItems?: number;
   /** Locks the picker, for a form that is loading or saving. */
   disabled?: boolean;
+  /** What no customer means here. */
+  placeholder?: string;
+  /** Why the picked customers cannot be saved, for a form. */
+  error?: string;
   className?: string;
 }
 
@@ -27,6 +31,8 @@ export function OrganizationFilter({
   selectedOptions,
   maxItems,
   disabled,
+  placeholder = 'Show All Customers',
+  error,
   className,
 }: OrganizationFilterProps) {
   const [search, setSearch] = useState('');
@@ -42,10 +48,12 @@ export function OrganizationFilter({
       onChange={onChange}
       // Server search: a pick keeps its name after the search moves on.
       onSearchChange={setSearch}
-      placeholder="Show All Customers"
+      placeholder={placeholder}
       loading={isLoading}
       maxItems={maxItems}
       disabled={disabled}
+      error={error}
+      invalid={!!error}
       startAdornment={<Filter02Icon className="size-6 text-ods-text-secondary" />}
       renderOption={renderOption}
       className={className}

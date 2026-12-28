@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import { useCreateTicketForm } from './use-create-ticket-form';
 
 const { post, toast, TICKET } = vi.hoisted(() => ({
@@ -31,6 +32,11 @@ const { post, toast, TICKET } = vi.hoisted(() => ({
   },
 }));
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
@@ -125,6 +131,7 @@ let ticketAnswer: typeof TICKET & { assignedTo?: string } = TICKET;
 let refusal: { code: string; field: string[] | null; message: string } | null = null;
 
 beforeEach(() => {
+  customers.limit = 'every';
   ticketAnswer = TICKET;
   refusal = null;
   seen.hook = null;
@@ -187,6 +194,28 @@ describe('useCreateTicketForm save', () => {
       description: 'Description must be at most 5000 characters',
       variant: 'destructive',
     });
+  });
+});
+
+describe('useCreateTicketForm of a person limited to some customers', () => {
+  it('says Save must wait until it is known whether they are', async () => {
+    customers.limit = 'loading';
+    await open(null);
+    expect(current().isLoadingAccess).toBe(true);
+    customers.limit = 'limited';
+    await open(null);
+    expect(current().isLoadingAccess).toBe(false);
+  });
+
+  it('asks for a customer also before their own user id is known', async () => {
+    customers.limit = 'limited';
+    await open(null);
+    act(() => current().form.setValue('title', 'New ticket'));
+    await save();
+    expect(inputsOf('createTicket')).toEqual([]);
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ description: 'Select a customer, or assign the ticket to yourself' }),
+    );
   });
 });
 

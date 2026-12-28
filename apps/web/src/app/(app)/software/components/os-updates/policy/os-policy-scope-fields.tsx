@@ -3,6 +3,7 @@
 
 import { type Control, Controller } from 'react-hook-form';
 import { OrganizationFilter } from '@/app/(app)/tickets/components/organization-filter';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { routes } from '@/lib/routes';
 import { OsNotice } from '../shared/os-notice';
 import { PRODUCT_TYPE_OPTIONS } from './os-policy-options';
@@ -21,6 +22,7 @@ interface OsPolicyScopeFieldsProps {
 
 /** Customers and Device Type (design P2b): whose new devices of which type join the policy by themselves. */
 export function OsPolicyScopeFields({ control, disabled, conflict }: OsPolicyScopeFieldsProps) {
+  const limited = useCustomerLimit() === 'limited';
   return (
     <OsPolicySection title="Customers and Device Type" hint={HINT}>
       {conflict && (
@@ -37,8 +39,14 @@ export function OsPolicyScopeFields({ control, disabled, conflict }: OsPolicySco
           <Controller
             name="organizationIds"
             control={control}
-            render={({ field }) => (
-              <OrganizationFilter value={field.value} onChange={field.onChange} disabled={disabled} />
+            render={({ field, fieldState }) => (
+              <OrganizationFilter
+                value={field.value}
+                onChange={field.onChange}
+                disabled={disabled}
+                placeholder={limited ? 'Select Customers' : undefined}
+                error={fieldState.error?.message}
+              />
             )}
           />
         </div>

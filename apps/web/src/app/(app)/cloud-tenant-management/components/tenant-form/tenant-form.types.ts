@@ -26,6 +26,16 @@ export const tenantFormSchema = z.object({
   provider: z.enum(DirectoryProvider, { error: 'Select a provider' }),
   domain: domainSchema,
   name: nameSchema,
+  /** New, for a person limited to some customers only: every other form binds customers with the attribution form. */
+  organizationId: z.string().optional(),
+});
+
+/**
+ * New, for a person limited to some customers: a connection with no customer is every customer's, so theirs names one
+ * from the start, or the page after it could not open what they made.
+ */
+export const limitedTenantFormSchema = tenantFormSchema.extend({
+  organizationId: z.string({ error: 'Select a customer' }).min(1, 'Select a customer'),
 });
 
 export type TenantFormData = z.infer<typeof tenantFormSchema>;

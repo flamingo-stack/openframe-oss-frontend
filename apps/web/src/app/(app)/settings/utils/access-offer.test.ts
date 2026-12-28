@@ -90,3 +90,8 @@ it.each([
   expect(words).toMatchObject({ customers, unnamedCustomers });
   expect(namesUnder(words)).toBe(under);
 });
+
+it('none, in the words of a viewer who may not know of the others', () => {
+  expect(customersInWords(0, [], 'None of your customers').customers).toBe('None of your customers');
+  expect(customersInWords(2, [], 'None of your customers').customers).toBe('2 customers');
+});
