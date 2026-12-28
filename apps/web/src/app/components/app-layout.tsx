@@ -48,10 +48,7 @@ import {
 } from '../../lib/navigation-config';
 import {
   GROUPED_SIDEBAR_EXPANDED_WIDTH,
-  MANHATTAN_CHATS_DRAWER_WIDTH,
-  MANHATTAN_CHATS_EXPANDED_WIDTH,
   MANHATTAN_END_SIDEBAR_CLASS,
-  MANHATTAN_START_SIDEBAR_CLASS,
   SIDEBAR_RESIZE,
 } from '../../lib/navigation-sidebar-state';
 import { CustomerAccessWatcher } from './access/customer-access-watcher';
@@ -84,13 +81,7 @@ import {
   MANHATTAN_WORK_AREA_STORAGE_KEY,
   ManhattanCentre,
 } from './manhattan-shell/manhattan-centre';
-import { useManhattanCentreStore } from './manhattan-shell/manhattan-centre-store';
-import {
-  ManhattanChatsFooter,
-  ManhattanChatsSection,
-  ManhattanHomeRow,
-  ManhattanStartWorkRow,
-} from './manhattan-shell/manhattan-chats-sidebar';
+import { ManhattanHomeRow } from './manhattan-shell/manhattan-chats-sidebar';
 import { ManhattanCompactBar } from './manhattan-shell/manhattan-compact-bar';
 import {
   MANHATTAN_NAVIGATION_EXPANDED_WIDTH,
@@ -98,6 +89,7 @@ import {
   useManhattanNavCollapsed,
 } from './manhattan-shell/use-manhattan-shell';
 import { COMPACT_BAND_HIDDEN, useManhattanSqueeze } from './manhattan-shell/use-manhattan-squeeze';
+import { useManhattanStartSidebar } from './manhattan-shell/use-manhattan-start-sidebar';
 import { useHistorySearchStore } from './mingo-shell/history-search-store';
 import { MingoAccountPopover } from './mingo-shell/mingo-account-popover';
 import { MingoComposerDock } from './mingo-shell/mingo-composer-dock';
@@ -433,9 +425,6 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // Until the window is read (the server's markup, the first paint) the compact band is the
   // stylesheet's: both sidebars hide there, then become the closed drawers below.
   const sidebarClassName = squeeze.measured ? 'h-full' : `h-full ${COMPACT_BAND_HIDDEN}`;
-  // Without Mingo the left sidebar holds no chats: it is its 56px rail at every width from md, beside the page in the
-  // compact band too, where the chats' drawer would open on nothing.
-  const chatsAsDrawer = squeeze.compact && !noMingo;
   const modelToastRailVisible = manhattan && !bareChrome && isMdUp === true && !squeeze.compact;
   useEffect(() => {
     if (!modelToastRailVisible) return undefined;
@@ -452,11 +441,9 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
       rootStyle.removeProperty(widthProperty);
     };
   }, [modelToastRailVisible]);
-  // Below two rails + 800px the v2 top bar opens the sidebars as drawers: its buttons' reveals,
-  // and the chats drawer closes once a chat opens from it (`ManhattanCentre`).
+  // Below two rails + 800px the v2 top bar opens the sidebars as drawers: its buttons' reveals.
   const [chatsReveal, setChatsReveal] = useState(0);
   const [navReveal, setNavReveal] = useState(0);
-  const chatsDismiss = useManhattanCentreStore(s => s.chatsDismiss);
   // ⌘K's reveal command (`NavigationSidebarConfig.revealSignal`): every bump shows the
   // expanded sidebar at the current width — the tablet overlay too, which a change of
   // `collapsed` cannot open while the desktop preference is already "expanded".
@@ -564,94 +551,25 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
     ],
   );
 
-  // Manhattan v2: the left sidebar holds the chats (Start Work, the history, the user row);
-  // the navigation moves to the right (`endSidebarConfig`). The phone burger keeps the
-  // Mingo-first config above (navigation and chats) until the narrow layout lands.
-  const manhattanSidebarConfig = useMemo<NavigationSidebarConfig | undefined>(
-    () =>
-      manhattan
-        ? {
-            variant: 'grouped',
-            items: [],
-            surface: 'panel',
-            toggle: 'none',
-            footerInset: false,
-            sectionDivider: false,
-            // The chats take the sidebar's spare height: an empty list centres in it (Figma 1409:305752).
-            sectionFill: true,
-            currentPath,
-            expandedWidth: MANHATTAN_CHATS_EXPANDED_WIDTH,
-            drawerWidth: MANHATTAN_CHATS_DRAWER_WIDTH,
-            resizable: SIDEBAR_RESIZE,
-            onNavigate: handleNavigate,
-            topSlot: ({ minimized }) => (
-              <>
-                <SidebarUpdateButton minimized={minimized} />
-                {noMingo ? (
-                  <ManhattanHomeRow
-                    minimized={minimized}
-                    active={composerRouteOf(pathname) === 'home'}
-                    disabled={showLockContent}
-                  />
-                ) : (
-                  <ManhattanStartWorkRow
-                    minimized={minimized}
-                    active={composerRouteOf(pathname) === 'home'}
-                    disabled={!chatEnabled}
-                  />
-                )}
-              </>
-            ),
-            // The sidebar's own toggle: the preference on a desktop, the overlay on a tablet.
-            sectionSlot: chatEnabled
-              ? ({ minimized, toggle }) => (
-                  <ManhattanChatsSection
-                    minimized={minimized}
-                    onExpand={toggle ?? (() => setSidebarCollapsed(false))}
-                  />
-                )
-              : undefined,
-            footerSlot: ({ minimized, inDrawer, toggle }) => (
-              <ManhattanChatsFooter
-                minimized={minimized}
-                locked={showLockContent}
-                ownsHeaderCells={isMdUp === true}
-                inDrawer={inDrawer}
-                onToggleCollapsed={noMingo ? undefined : (toggle ?? (() => setSidebarCollapsed(!sidebarCollapsed)))}
-              />
-            ),
-            // The user's choice is kept for when the chats come back.
-            collapsed: noMingo || sidebarCollapsed,
-            onCollapsedChange: setSidebarCollapsed,
-            overlay: chatsAsDrawer ? 'drawer' : undefined,
-            // As a drawer it opens under the compact top bar, which carries the logo: no second one over the chats.
-            header: !squeeze.compact,
-            // No tablet rail between md and lg: v2's sidebars close only with their button.
-            desktopFromMd: true,
-            revealSignal: revealSignal + chatsReveal,
-            dismissSignal: chatsDismiss,
-            className: `${noMingo ? 'h-full' : sidebarClassName} ${MANHATTAN_START_SIDEBAR_CLASS}`,
-          }
-        : undefined,
-    [
-      manhattan,
-      currentPath,
-      handleNavigate,
-      pathname,
-      chatEnabled,
-      noMingo,
-      chatsAsDrawer,
-      setSidebarCollapsed,
-      showLockContent,
-      isMdUp,
-      sidebarCollapsed,
-      revealSignal,
-      squeeze.compact,
-      sidebarClassName,
-      chatsReveal,
-      chatsDismiss,
-    ],
-  );
+  // Manhattan v2: the left sidebar holds the chats; the navigation moves to the right
+  // (`endSidebarConfig`). The phone burger keeps the Mingo-first config above (navigation
+  // and chats) until the narrow layout lands.
+  const onHome = composerRouteOf(pathname) === 'home';
+  const manhattanSidebarConfig = useManhattanStartSidebar({
+    enabled: manhattan,
+    chatEnabled,
+    noMingo,
+    locked: showLockContent,
+    onHome,
+    ownsHeaderCells: isMdUp === true,
+    compact: squeeze.compact,
+    currentPath,
+    onNavigate: handleNavigate,
+    collapsed: sidebarCollapsed,
+    onCollapsedChange: setSidebarCollapsed,
+    revealSignal: revealSignal + chatsReveal,
+    className: sidebarClassName,
+  });
   const sectionedItems = useMemo(
     () => (manhattan ? getSectionedNavigationItems(navigationFlags, unreadCounts) : []),
     [manhattan, navigationFlags, unreadCounts],
@@ -708,17 +626,11 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
             footerSlot: sidebarConfig.footerSlot,
             // The rail is not drawn on a phone, and there is no chat list to go home from: the way there is here.
             topSlot: noMingo
-              ? () => (
-                  <ManhattanHomeRow
-                    minimized={false}
-                    active={composerRouteOf(pathname) === 'home'}
-                    disabled={showLockContent}
-                  />
-                )
+              ? () => <ManhattanHomeRow minimized={false} active={onHome} disabled={showLockContent} />
               : undefined,
           }
         : undefined,
-    [manhattan, endSidebarConfig, sidebarClassName, sidebarConfig.footerSlot, noMingo, pathname, showLockContent],
+    [manhattan, endSidebarConfig, sidebarClassName, sidebarConfig.footerSlot, noMingo, onHome, showLockContent],
   );
 
   // Single `topBar` slot, one bar at a time: the billing bars first, since they

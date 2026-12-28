@@ -249,7 +249,7 @@ describe('NeedsYouCard for a person without Mingo', () => {
     await render();
     expect([...env.mounted]).toEqual(['insights']);
     expect(rowNames()).toEqual(['incidents 1']);
-    expect(chips().map(([label]) => label)).not.toContain(expect.stringMatching(/approval/i));
+    expect(chips().map(([label]) => label)).not.toContainEqual(expect.stringMatching(/approval/i));
     expect(control('Fix with Mingo: incidents 1')).toBeNull();
     expect(control('Open incidents 1')?.getAttribute('href')).toBe('/incidents/1');
   });

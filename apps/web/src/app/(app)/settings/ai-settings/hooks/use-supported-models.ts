@@ -57,7 +57,9 @@ export function useSupportedModels() {
     },
   });
 
-  return { modelsByProvider: query.data, isLoading: query.isLoading, error: query.error };
+  // Before the access is known the catalog is still awaited, though nothing is asked yet.
+  const isLoading = query.isLoading || (access === 'loading' && !query.data);
+  return { modelsByProvider: query.data, isLoading, error: query.error };
 }
 
 /** Resolves a stored model name to its display name; falls back to the raw value. */

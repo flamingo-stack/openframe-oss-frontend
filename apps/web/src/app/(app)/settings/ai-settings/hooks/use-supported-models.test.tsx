@@ -54,12 +54,15 @@ describe('useSupportedModels', () => {
     expect(mocks.post).toHaveBeenCalledOnce();
   });
 
-  it.each(['loading', 'hidden'] as const)(
-    'with access %s asks nothing: the model shows its own name, no wait and no error',
-    async access => {
-      mocks.access = access;
-      expect(await render()).toBe('claude-x false null');
-      expect(mocks.post).not.toHaveBeenCalled();
-    },
-  );
+  it('asks nothing without Mingo: the model shows its own name, no wait and no error', async () => {
+    mocks.access = 'hidden';
+    expect(await render()).toBe('claude-x false null');
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it('asks nothing before the access is known, and still waits for the catalog', async () => {
+    mocks.access = 'loading';
+    expect(await render()).toBe('claude-x true null');
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
 });
