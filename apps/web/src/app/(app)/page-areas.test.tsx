@@ -11,6 +11,7 @@ import CustomerGroupLayout from './customers/group/layout';
 import RemoteSessionRecordingLayout from './devices/details/remote-session/layout';
 import RemoteSessionsLayout from './devices/remote-sessions/layout';
 import AuditEventLayout from './logs-page/audit-event/layout';
+import RolesLayout from './settings/roles/layout';
 import UsersLayout from './users/layout';
 
 vi.mock('@/app/components/access/area-gate', () => ({
@@ -28,6 +29,7 @@ describe('page gates', () => {
     ['/devices/remote-sessions', 'REMOTE_SESSIONS_VIEW', RemoteSessionsLayout],
     ['/devices/details/remote-session', 'REMOTE_SESSIONS_VIEW', RemoteSessionRecordingLayout],
     ['/logs-page/audit-event', 'AUDIT_LOG_VIEW', AuditEventLayout],
+    ['/settings/roles', 'USERS_AND_ROLES_VIEW', RolesLayout],
   ])('%s needs %s', (_route, permission, Layout) => {
     const container = document.createElement('div');
     const root = createRoot(container);

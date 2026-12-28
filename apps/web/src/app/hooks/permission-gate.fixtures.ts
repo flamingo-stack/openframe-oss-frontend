@@ -22,6 +22,7 @@ export function rolesOff() {
     useHeldPermissions: () => 'all' as const,
     usePermissionRequirement: () => met,
     useAdminRoleGate: () => 'allowed' as const,
+    useOwnRoleId: () => null,
     useRemoteToolsAccess: () => 'open' as const,
     usePermissionOrAdminGate: () => 'allowed' as const,
   };
@@ -29,7 +30,7 @@ export function rolesOff() {
 
 /** The signed-in person of `sessionOf`; `me: null` is `/me` not read yet. */
 export interface TestPerson {
-  me: { permissions: string[] } | null;
+  me: { permissions: string[]; role?: { id: string } } | null;
 }
 
 /**
