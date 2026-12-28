@@ -8,11 +8,13 @@ import { useTicketTags } from './use-ticket-tags';
  * Tag-delete flow shared by the ticket detail tags section and the create/edit
  * tags field: owns the confirm-dialog state, the global delete mutation, and the
  * tag-list refetch. `onTagDeleted` lets each caller drop the tag from its own
- * selection (live ticket vs. form state). Returns a ready-to-render dialog.
+ * selection (live ticket vs. form state). Returns a ready-to-render dialog, and no
+ * `requestDelete` for a person who may not delete a tag: the picker then draws no
+ * delete button.
  */
 export function useTicketTagDelete(onTagDeleted: (id: string) => void) {
   const { data: tags = [], refetch } = useTicketTags();
-  const { deleteTag, isInFlight: isDeleting } = useDeleteTagMutation();
+  const { deleteTag, isInFlight: isDeleting, mayDelete } = useDeleteTagMutation();
   const [tagToDelete, setTagToDelete] = useState<string | null>(null);
 
   const confirmDelete = useCallback(() => {
@@ -35,5 +37,5 @@ export function useTicketTagDelete(onTagDeleted: (id: string) => void) {
     />
   );
 
-  return { requestDelete: setTagToDelete, isDeleting, dialog };
+  return { requestDelete: mayDelete ? setTagToDelete : undefined, isDeleting, dialog };
 }

@@ -92,8 +92,8 @@ interface EntityTagPickerProps {
   maxCreateLength?: number;
   /**
    * When true, options expose a delete affordance that removes the tag from the
-   * tenant vocabulary (global delete). `entityLabel` names the entity in the
-   * confirm dialog (e.g. "article").
+   * tenant vocabulary (global delete), for a person who may (`mayDelete`).
+   * `entityLabel` names the entity in the confirm dialog (e.g. "article").
    */
   deletable?: boolean;
   entityLabel?: string;
@@ -183,7 +183,8 @@ function LiveEntityTagPicker({
   );
 
   const { createTag, isInFlight: isCreating } = useCreateTagMutation();
-  const { deleteTag, isInFlight: isDeleting } = useDeleteTagMutation();
+  const { deleteTag, isInFlight: isDeleting, mayDelete } = useDeleteTagMutation();
+  const canDelete = deletable && mayDelete;
 
   // Tags created during this session (kept so their option/chip persists without
   // refetching the vocabulary) and the in-flight optimistic placeholders.
@@ -295,10 +296,10 @@ function LiveEntityTagPicker({
         loading={isCreating}
         disabled={disabled}
         maxCreateLength={maxCreateLength}
-        onDeleteOption={deletable ? requestDelete : undefined}
-        isDeletingOption={deletable ? isDeleting : undefined}
+        onDeleteOption={canDelete ? requestDelete : undefined}
+        isDeletingOption={canDelete ? isDeleting : undefined}
       />
-      {deletable && (
+      {canDelete && (
         <TagDeleteConfirmDialog
           entityLabel={entityLabel ?? 'item'}
           tagName={tagToDelete?.key}
