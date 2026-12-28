@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { profileRows_leftOut$key } from '@/__generated__/profileRows_leftOut.graphql';
 import type { profileRows_profile$key } from '@/__generated__/profileRows_profile.graphql';
-import { userStatusTag } from '../../utils/user-presentation';
 import { toLeftOutRow, toProfileRow } from './profile-rows';
 
 // The `graphql` tag needs the Relay transform, which vitest has no equivalent of; an @inline read hands back the
@@ -21,10 +20,7 @@ function account(overrides: Record<string, unknown> = {}) {
     status: 'ACTIVE',
     statusReason: null,
     statusDetail: null,
-    topAdmin: 'NO',
-    lastSignInAt: null,
-    signInData: 'READ',
-    connection: { name: 'Contoso', provider: 'MICROSOFT_365' },
+    connection: { name: 'Contoso' },
     licenses: [],
     devices: noDevices,
     ...overrides,
@@ -35,7 +31,6 @@ function profile(overrides: Record<string, unknown> = {}): profileRows_profile$k
   return {
     id: 'p-1',
     displayName: 'Ann Lee',
-    jobTitle: null,
     email: null,
     deprovisionedSince: null,
     customers: [],
@@ -47,41 +42,37 @@ function profile(overrides: Record<string, unknown> = {}): profileRows_profile$k
 }
 
 describe('toProfileRow', () => {
-  it('opens the profile and puts the title and the address under the name', () => {
-    const row = toProfileRow(profile({ jobTitle: 'Accountant', email: 'ann@contoso.com' }));
+  it('opens the profile and shows its address', () => {
+    const row = toProfileRow(profile({ email: 'ann.lee@contoso.com' }));
     expect(row.href).toBe('/users/details?id=p-1');
-    expect(row.email).toBe('Accountant · ann@contoso.com');
+    expect(row.email).toBe('ann.lee@contoso.com');
   });
 
   it('falls back to an account sign-in name for the address', () => {
     expect(toProfileRow(profile()).email).toBe('ann@contoso.com');
+    expect(toProfileRow(profile({ directoryAccounts: [] })).email).toBeNull();
   });
 
-  it('shows the first phone with its type, and none when there is none', () => {
-    const row = toProfileRow(
-      profile({
-        phones: [
-          { number: '+1 555 0100', type: 'WORK' },
-          { number: '+1 555 0101', type: 'MOBILE' },
-        ],
-      }),
-    );
-    expect(row.phone).toEqual({ number: '+1 555 0100', type: 'Work' });
+  it('shows the first phone number, and none when there is none', () => {
+    const row = toProfileRow(profile({ phones: [{ number: '+1 555 0100' }, { number: '+1 555 0101' }] }));
+    expect(row.phone).toBe('+1 555 0100');
     expect(toProfileRow(profile()).phone).toBeNull();
   });
 
-  it('shows a contact as Contact, with no sign-in line', () => {
-    const row = toProfileRow(profile({ directoryAccounts: [] }));
-    expect(row.status).toEqual({ label: 'Contact', variant: 'grey' });
-    expect(row.statusNote).toBeNull();
-    expect(row.tenant).toBeNull();
+  it('shows Active and Contact as plain words, and a tag for what stands out', () => {
+    const statusOf = (status: string) => toProfileRow(profile({ directoryAccounts: [account({ status })] })).status;
+    expect(toProfileRow(profile({ directoryAccounts: [] })).status).toEqual({ label: 'Contact' });
+    expect(statusOf('ACTIVE')).toEqual({ label: 'Active' });
+    expect(statusOf('SUSPENDED')).toEqual({ label: 'Suspended', variant: 'warning' });
+    expect(statusOf('PROVISIONED')).toEqual({ label: 'Provisioned', variant: 'grey' });
+    expect(statusOf('ARCHIVED')).toMatchObject({ label: 'ARCHIVED', variant: expect.any(String) });
   });
 
   it('shows the Deprovisioned mark with its date over any account status', () => {
     const row = toProfileRow(
       profile({ deprovisionedSince: '2026-12-01T10:00:00Z', directoryAccounts: [account({ status: 'SUSPENDED' })] }),
     );
-    expect(row.status).toEqual(userStatusTag('DEPROVISIONED'));
+    expect(row.status).toEqual({ label: 'Deprovisioned', variant: 'grey' });
     expect(row.statusTooltip).toMatch(/^Deprovisioned since /);
   });
 
@@ -90,11 +81,11 @@ describe('toProfileRow', () => {
       profile({
         directoryAccounts: [
           account({ status: 'SUSPENDED' }),
-          account({ id: 'acc-2', status: 'ACTIVE', connection: { name: 'Fabrikam', provider: 'MICROSOFT_365' } }),
+          account({ id: 'acc-2', status: 'ACTIVE', connection: { name: 'Fabrikam' } }),
         ],
       }),
     );
-    expect(row.status).toEqual(userStatusTag('ACTIVE'));
+    expect(row.status).toEqual({ label: 'Active' });
     expect(row.statusTooltip).toContain('Contoso: Suspended');
     expect(row.statusTooltip).toContain('Fabrikam: Active');
   });
@@ -139,12 +130,12 @@ describe('toLeftOutRow', () => {
       },
     } as unknown as profileRows_leftOut$key);
     expect(row.status).toEqual({ label: 'Left out', variant: 'grey' });
-    expect(row.statusNote).toBe('Guest account');
+    expect(row.leftOutReason).toBe('Guest');
     expect(row.statusTooltip).toBe('In the directory: Suspended');
     expect(row.href).toBe('/users/details?id=acc-9');
     expect(row.email).toBe('ann@contoso.com');
     expect(row.phone).toBeNull();
-    // This is a person sends the account behind the row, never the row's own `left-out:` id.
+    // Mark as a Person sends the account behind the row, never the row's own `left-out:` id.
     expect(row.directoryAccountId).toBe('acc-9');
   });
 
@@ -154,8 +145,8 @@ describe('toLeftOutRow', () => {
         id: 'lo-2',
         reason,
         account: { ...account(), displayName: 'Scanner', email: null, customers: [] },
-      } as unknown as profileRows_leftOut$key).statusNote;
-    expect(leftOut('NOT_A_PERSON')).toBe('Marked not a person');
-    expect(leftOut('UNLINKED')).toBe('Unlinked by hand');
+      } as unknown as profileRows_leftOut$key).leftOutReason;
+    expect(leftOut('NOT_A_PERSON')).toBe('Not a person');
+    expect(leftOut('UNLINKED')).toBe('Unlinked');
   });
 });

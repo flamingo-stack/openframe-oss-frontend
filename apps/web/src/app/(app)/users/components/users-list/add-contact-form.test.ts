@@ -23,6 +23,12 @@ describe('addContactSchema', () => {
   });
 });
 
+describe('the form as it opens', () => {
+  it('has one empty Mobile phone row', () => {
+    expect(ADD_CONTACT_DEFAULT_VALUES.phones).toEqual([{ number: '', type: PhoneType.MOBILE, source: null }]);
+  });
+});
+
 describe('toCreateContactInput', () => {
   it('sends the name and the customer, leaving out what was not filled in', () => {
     expect(toCreateContactInput(values({ customerId: 'org-2', jobTitle: '  ' }), undefined)).toEqual({
