@@ -58,7 +58,10 @@ export interface AccessChangeRow {
   details?: string | null;
 }
 
-/** The action's short name, as today's log names the same event. */
+/**
+ * The action's short name, as today's log names the same event. The two moves between Users and Left out are named as
+ * the Users list names them (design, 28 Dec 2026); today's log still has the older words for them.
+ */
 const ACTION_LABELS = {
   [AccessChangeAction.PROFILE_CREATED]: 'Profile created',
   [AccessChangeAction.DIRECTORY_ACCOUNT_LINKED]: 'Account linked',
@@ -66,8 +69,8 @@ const ACTION_LABELS = {
   [AccessChangeAction.CONTACT_ADDED]: 'Contact added',
   [AccessChangeAction.PROFILE_UPDATED]: 'Profile updated',
   [AccessChangeAction.CONTACT_REMOVED]: 'Contact removed',
-  [AccessChangeAction.ACCOUNT_MARKED_AS_PERSON]: 'Account marked as a person',
-  [AccessChangeAction.PROFILE_MARKED_NOT_A_PERSON]: 'Profile marked not a person',
+  [AccessChangeAction.ACCOUNT_MARKED_AS_PERSON]: 'Account moved to Users',
+  [AccessChangeAction.PROFILE_MARKED_NOT_A_PERSON]: 'Account moved to Left out',
   [AccessChangeAction.POSSIBLE_DUPLICATE_DISMISSED]: 'Possible duplicate dismissed',
   [AccessChangeAction.PROFILES_JOINED]: 'Profiles joined',
   [AccessChangeAction.DEVICE_PRIMARY_USER_SET]: 'Primary user set',
@@ -195,7 +198,7 @@ function rawDetails(details: Details): string | null {
 
 /**
  * What the Details column says about one change, from the keys its action carries (CONTRACT.md 0.12 §5). Null when the
- * action carries nothing worth a line (Contact removed, Profile marked not a person).
+ * action carries nothing worth a line (Contact removed, Account moved to Left out).
  */
 export function accessChangeDetails(
   action: string,

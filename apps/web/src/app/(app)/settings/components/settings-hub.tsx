@@ -93,6 +93,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: ShieldUserIcon,
     title: 'Roles',
     description: 'What each role may do, and who holds it',
+    badge: BETA_BADGE,
     view: 'USERS_AND_ROLES_VIEW',
   },
   {

@@ -67,7 +67,7 @@ interface PossibleDuplicatesTableProps {
 export function PossibleDuplicatesTable(props: PossibleDuplicatesTableProps) {
   const { pager, pageVariables } = props.position;
   return (
-    <ContentErrorBoundary label="possible-duplicates-table" message="Couldn't load the possible duplicates.">
+    <ContentErrorBoundary label="possible-duplicates-table" message="Couldn't load possible duplicates.">
       <StaleCursorBoundary cursor={readCursor(pageVariables)} onStaleCursor={pager.dropCursor}>
         <DuplicatesLoading {...props} />
       </StaleCursorBoundary>

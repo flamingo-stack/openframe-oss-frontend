@@ -1,5 +1,5 @@
 /**
- * Mark as a Person, on a Left out row: the account becomes a person on the Users list (a new profile, or one that
+ * Move to Users, on a Left out row: the account becomes a person on the Users list (a new profile, or one that
  * already existed, named in the toast with its customer), and the lists read again so the row leaves Left out. An account someone else
  * just decided reads as already decided.
  */
@@ -39,7 +39,7 @@ function Harness() {
   return null;
 }
 
-const ACCOUNT = 'acc-9';
+const ACCOUNT = { id: 'acc-9', system: 'GOOGLE_WORKSPACE' };
 const DANA = { id: 'p-3', displayName: 'Dana Reyes', customers: [{ name: 'Acme Corp' }] };
 
 function answer(payload: { profile: typeof DANA | null; codes?: string[] }) {
@@ -83,7 +83,7 @@ describe('useMarkAccountAsPerson', () => {
 
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
     expect(toast).toHaveBeenCalledWith({
-      title: 'Marked as a person',
+      title: 'Moved to Users',
       description: 'Dana Reyes is now a user at Acme Corp.',
       variant: 'success',
     });
@@ -110,7 +110,7 @@ describe('useMarkAccountAsPerson', () => {
 
   it('lets the next row go while one is on its way, and each answer settles its own row', () => {
     act(() => hook?.markAsPerson(ACCOUNT));
-    act(() => hook?.markAsPerson('acc-10'));
+    act(() => hook?.markAsPerson({ ...ACCOUNT, id: 'acc-10' }));
     expect(commit).toHaveBeenCalledTimes(2);
     expect([...(hook?.markingIds ?? [])]).toEqual(['acc-9', 'acc-10']);
 
@@ -124,12 +124,17 @@ describe('useMarkAccountAsPerson', () => {
     expect(commit).toHaveBeenCalledTimes(1);
   });
 
-  it('says an account deleted in the directory cannot be added', () => {
-    act(() => hook?.markAsPerson(ACCOUNT));
-    answer({ profile: null, codes: ['ACCOUNT_DEPROVISIONED'] });
+  it.each([
+    ['ACCOUNT_DEPROVISIONED', 'GOOGLE_WORKSPACE', 'This account was deleted in Google Workspace.'],
+    ['ACCOUNT_NOT_FOUND', 'MICROSOFT_365', 'This account no longer exists in Microsoft 365.'],
+  ])("names the account's own directory in a refusal: %s in %s", (code, system, description) => {
+    act(() => hook?.markAsPerson({ id: 'acc-9', system }));
+    answer({ profile: null, codes: [code] });
 
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'This account was deleted in the directory.', variant: 'destructive' }),
-    );
+    expect(toast).toHaveBeenCalledWith({
+      title: 'Could not move this account to Users',
+      description,
+      variant: 'destructive',
+    });
   });
 });

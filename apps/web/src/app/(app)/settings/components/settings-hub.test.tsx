@@ -11,7 +11,7 @@
  * roles are.
  */
 
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { areaOfPage } from '@/app/components/access/page-area.fixtures';
@@ -49,9 +49,14 @@ vi.mock('@/app/(auth)/auth/stores', () => ({
 // The cards have tests of their own (and read the session); here, only the page's own controls.
 vi.mock('./account-settings-card', () => ({ AccountSettingsCard: () => null }));
 vi.mock('./biometric-login-card', () => ({ BiometricLoginCard: () => null }));
-// A card: its title, and where it leads.
+// A card: its title, where it leads, and its stamp after the link.
 vi.mock('./setting-menu-item', () => ({
-  SettingMenuItem: ({ href, title }: { href: string; title: string }) => <a href={href}>{title}</a>,
+  SettingMenuItem: ({ href, title, badge }: { href: string; title: string; badge?: ReactNode }) => (
+    <div>
+      <a href={href}>{title}</a>
+      {badge}
+    </div>
+  ),
 }));
 // Relay modals (the `graphql` tag needs the compiler's transform), closed without a user.
 vi.mock('./edit-profile-modal', () => ({ EditProfileModal: () => null }));
@@ -199,6 +204,23 @@ describe('SettingsHub first card', () => {
       expect(cards()[0]).toBe('Guardrails & AI Settings /settings/ai-settings');
       expect(cards().join()).not.toContain('Device Guardrails');
     }
+  });
+});
+
+describe('SettingsHub Roles card', () => {
+  it('is stamped "Beta", and Employees beside it is not', () => {
+    access.held = new Set(['USERS_AND_ROLES_VIEW']);
+    act(() => root.render(<SettingsHub />));
+    const stamps = [...container.querySelectorAll('a')].map(card => [
+      card.textContent,
+      card.nextElementSibling?.textContent ?? null,
+    ]);
+    expect(stamps).toEqual(
+      expect.arrayContaining([
+        ['Employees', null],
+        ['Roles', 'Beta'],
+      ]),
+    );
   });
 });
 

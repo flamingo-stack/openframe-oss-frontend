@@ -80,8 +80,11 @@ export function useProfileEditForm(loaded: ProfileEditRecord | null) {
           return;
         }
         // Nothing was written (`profile` is null exactly when `userErrors` is not empty): each refusal at its field.
-        const description = placeContactErrors(userErrors, input.phones?.length ?? 0, (field, message) =>
-          form.setError(field, { type: 'server', message }),
+        const description = placeContactErrors(
+          userErrors,
+          input.phones?.length ?? 0,
+          (field, message) => form.setError(field, { type: 'server', message }),
+          stored.directory,
         );
         toast({ title: SAVE_FAILED, description, variant: 'destructive' });
         scrollToFirstInvalidField();

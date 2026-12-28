@@ -59,12 +59,12 @@ describe('toProfileRow', () => {
     expect(toProfileRow(profile()).phone).toBeNull();
   });
 
-  it('shows Active and Contact as plain words, and a tag for what stands out', () => {
+  it('shows Active, Provisioned and Contact as plain words, and a tag for what needs attention', () => {
     const statusOf = (status: string) => toProfileRow(profile({ directoryAccounts: [account({ status })] })).status;
     expect(toProfileRow(profile({ directoryAccounts: [] })).status).toEqual({ label: 'Contact' });
     expect(statusOf('ACTIVE')).toEqual({ label: 'Active' });
     expect(statusOf('SUSPENDED')).toEqual({ label: 'Suspended', variant: 'warning' });
-    expect(statusOf('PROVISIONED')).toEqual({ label: 'Provisioned', variant: 'grey' });
+    expect(statusOf('PROVISIONED')).toEqual({ label: 'Provisioned' });
     expect(statusOf('ARCHIVED')).toMatchObject({ label: 'ARCHIVED', variant: expect.any(String) });
   });
 
@@ -118,12 +118,12 @@ describe('toProfileRow', () => {
 });
 
 describe('toLeftOutRow', () => {
-  it('shows Left out with the reason and keeps the directory status readable', () => {
+  it("shows Left out with the reason and keeps the directory's own status readable, by the directory's name", () => {
     const row = toLeftOutRow({
       id: 'lo-1',
       reason: 'GUEST',
       account: {
-        ...account({ id: 'acc-9', status: 'SUSPENDED' }),
+        ...account({ id: 'acc-9', source: 'GOOGLE_WORKSPACE', status: 'SUSPENDED' }),
         displayName: 'Guest User',
         email: null,
         customers: [],
@@ -131,12 +131,12 @@ describe('toLeftOutRow', () => {
     } as unknown as profileRows_leftOut$key);
     expect(row.status).toEqual({ label: 'Left out', variant: 'grey' });
     expect(row.leftOutReason).toBe('Guest');
-    expect(row.statusTooltip).toBe('In the directory: Suspended');
+    expect(row.statusTooltip).toBe('In Google Workspace: Suspended');
     expect(row.href).toBe('/users/details?id=acc-9');
     expect(row.email).toBe('ann@contoso.com');
     expect(row.phone).toBeNull();
-    // Mark as a Person sends the account behind the row, never the row's own `left-out:` id.
-    expect(row.directoryAccountId).toBe('acc-9');
+    // Move to Users sends the account behind the row, never the row's own `left-out:` id.
+    expect(row.leftOutAccount).toEqual({ id: 'acc-9', system: 'GOOGLE_WORKSPACE' });
   });
 
   it('shows why a profile marked Not a person and an account unlinked by hand are left out', () => {

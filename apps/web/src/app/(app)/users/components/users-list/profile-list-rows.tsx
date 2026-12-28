@@ -59,7 +59,8 @@ export function ProfileListRows({ query, page, isFirstPage, ...frame }: ProfileL
   const { rows, filterOptions } = page;
   const loading = useLoadingScope();
   const leftOut = query?.list === 'leftOut';
-  const tableGrid = useTableGrid(settingsKey(!!organizationId, leftOut));
+  // Figma "IAM" 1.8.
+  const tableGrid = useTableGrid(settingsKey(!!organizationId, leftOut), { resetToDefault: true });
   const { markAsPerson, markingIds } = useMarkAccountAsPerson();
   // Marking writes a person, a Cloud tenants record (RBAC): drawn disabled without its Manage.
   const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');

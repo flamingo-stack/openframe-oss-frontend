@@ -1,7 +1,7 @@
 'use client';
 
-import { TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import type { ActionsMenuGroup } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { UserXmarkIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import type { ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
@@ -11,7 +11,8 @@ import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
-import { contactErrorMessage } from '../user-edit/contact-form';
+import { decisionErrorsDescription } from '../../utils/identity-decisions';
+import { useRefreshProfile } from './use-refresh-profile';
 
 const removeContactMutation = graphql`
   mutation useRemoveContactMutation($input: ProfileIdInput!) {
@@ -31,20 +32,22 @@ export const REMOVE_CONTACT_LABEL = 'Remove Contact';
 const REMOVE_FAILED = 'Could not remove the contact';
 
 /**
- * Remove Contact (CONTRACT.md 0.12 §1, `removeContact`): in the title's "…" menu of a contact, asked before it is done.
- * Only a person with no directory link in any state is a contact; the backend refuses anyone else (NOT_A_CONTACT), so
- * the action is not offered to them.
+ * Remove Contact (CONTRACT.md 0.12 §1, `removeContact`; Figma IAM, 7.3 and 7.4): in the title's "…" menu of a contact,
+ * asked before it is done. Only a person with no directory link in any state is a contact; the backend refuses anyone
+ * else (NOT_A_CONTACT), so the action is not offered to them. After a refusal the person is read again: the page shows
+ * who they are now, or opens the profile they were joined with.
  */
 export function useRemoveContact(
   profile: { id: string; name: string },
   removable: boolean,
-): { menuActions: ActionsMenuGroup[]; confirmation: ReactNode } {
+): { menuItems: ActionsMenuItem[]; confirmation: ReactNode } {
   const router = useRouter();
   const { toast } = useToast();
+  const refreshProfile = useRefreshProfile();
   const [commit, isRemoving] = useMutation<RemoveContactMutationType>(removeContactMutation);
   const [confirming, setConfirming] = useState(false);
 
-  if (!removable) return { menuActions: [], confirmation: null };
+  if (!removable) return { menuItems: [], confirmation: null };
 
   const remove = () => {
     commit({
@@ -59,9 +62,10 @@ export function useRemoveContact(
           return;
         }
         setConfirming(false);
+        refreshProfile(profile.id);
         toast({
           title: REMOVE_FAILED,
-          description: [...new Set(userErrors.map(error => contactErrorMessage(error)))].join(' '),
+          description: decisionErrorsDescription(userErrors),
           variant: 'destructive',
         });
       },
@@ -76,26 +80,25 @@ export function useRemoveContact(
   };
 
   return {
-    menuActions: [
+    menuItems: [
       {
-        items: [
-          {
-            id: 'remove-contact',
-            label: REMOVE_CONTACT_LABEL,
-            icon: <TrashIcon className="h-5 w-5 text-ods-error" />,
-            danger: true,
-            disabled: isRemoving,
-            onClick: () => setConfirming(true),
-          },
-        ],
+        id: 'remove-contact',
+        label: REMOVE_CONTACT_LABEL,
+        icon: <UserXmarkIcon className="h-5 w-5 text-ods-error" />,
+        danger: true,
+        disabled: isRemoving,
+        onClick: () => setConfirming(true),
       },
     ],
     confirmation: (
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Remove ${profile.name}?`}
-        description={`${profile.name} is removed from the Users list. This can't be undone.`}
+        title={REMOVE_CONTACT_LABEL}
+        description={`${profile.name} is removed from Users and can't be picked as a requester. You can't undo this.`}
+        extraContent={
+          <p className="text-ods-text-secondary text-h6">Tickets keep the contact's name and first phone.</p>
+        }
         confirmLabel={REMOVE_CONTACT_LABEL}
         variant="destructive"
         isPending={isRemoving}
