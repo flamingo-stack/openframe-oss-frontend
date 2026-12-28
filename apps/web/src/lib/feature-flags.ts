@@ -254,9 +254,9 @@ export const FEATURE_FLAG_NAMES = [
   'client-identity',
   // Roles and permissions (RBAC, CU-17tkuw6b73x): the UI hides what a person may not see and disables what they may not
   // change, from `/me` `permissions` (`usePermissionGate`); the Roles page, the default access card and the invite's
-  // role picker. The UI draws roles only where `/me` also says the backend runs them (`features.roles`), so a tenant
-  // with this on and the backend off sees today's UI. Turn it on only where every service runs `enforce`. Absent
-  // everywhere until then, which reads as off.
+  // role picker. The backend reads this same flag: it is `/me` `features.roles`, and lets roles below Admin be assigned.
+  // It does not look at `openframe.access.mode`, so turn it on only where every service runs `enforce`: before that,
+  // the gateway refuses everyone below Admin. Absent everywhere until then, which reads as off.
   'roles',
   // The customer scope on top of `roles`: "for your customers" empty states, not-found outside the person's customers,
   // Monitoring hidden for a scoped person. Read from the flags only (`/me` carries no scope switch), and only with
