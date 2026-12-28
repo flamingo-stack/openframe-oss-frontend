@@ -21,6 +21,7 @@ import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { TableLayoutScope, useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { useMingoHidden } from '@/app/hooks/use-mingo-access';
 import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { InsightSource } from '@/generated/schema-enums';
@@ -285,10 +286,12 @@ function DeviceTableLoading(props: DeviceTableProps) {
 function DeviceTableReader(props: DeviceTableProps) {
   const tableGrid = useTableGrid(DEVICE_TABLE_KEY);
   const controls = useLoadingPagedTable(DEVICE_PREFIX);
+  const withMingo = !useMingoHidden();
   if (useLoadingScope()) {
     const columns = deviceIncidentColumns({
       options: null,
       withSource: props.withSource,
+      withMingo,
       renderActions: pendingRowActions(ROW_ACTIONS_LABEL),
     });
     return (

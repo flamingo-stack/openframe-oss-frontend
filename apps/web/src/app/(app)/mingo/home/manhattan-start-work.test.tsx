@@ -36,6 +36,11 @@ vi.mock('@/app/(auth)/auth/stores/auth-store', () => ({
   useAuthStore: (selector: (state: { user: { firstName: string } }) => unknown) =>
     selector({ user: { firstName: 'Ann' } }),
 }));
+// RBAC (CU-17tkuw6b73x): everything is allowed unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
+);
 vi.mock('@/app/hooks/use-now', () => ({ useNow: () => new Date(2026, 9, 16, 9, 30).getTime() }));
 vi.mock('@/app/(app)/dashboard/components/dashboard-content', () => ({
   IntroBanner: () => <p>intro banner</p>,
@@ -65,6 +70,7 @@ beforeEach(() => {
 afterEach(() => {
   pinned = ['What can you do?'];
   pinnedLoading = false;
+  denied.clear();
   useDockFileDropStore.setState({ addFiles: undefined });
   act(() => root.unmount());
   container.remove();
@@ -110,6 +116,18 @@ describe('ManhattanStartWork', () => {
     });
     expect([...container.querySelectorAll('a')].some(a => a.textContent === 'What can you do?')).toBe(false);
     expect(container.textContent).not.toContain('intro banner');
+    expect(container.textContent).toContain('needs you live');
+  });
+
+  it('without Mingo greets with no Mingo mark, asks nothing of it and still shows "Needs you"', () => {
+    act(() => root.render(<ManhattanStartWork />));
+    expect(container.querySelector('[data-agent-mark="mingo"]')).not.toBeNull();
+    denied.add('MINGO_VIEW');
+    act(() => root.render(<ManhattanStartWork key="without" />));
+    expect(container.querySelector('h1')?.textContent).toBe('Morning, Ann');
+    expect(container.querySelector('[data-agent-mark="mingo"]')).toBeNull();
+    expect(container.querySelector('[data-pinned-place]')).toBeNull();
+    expect(container.textContent).not.toContain('What can you do?');
     expect(container.textContent).toContain('needs you live');
   });
 

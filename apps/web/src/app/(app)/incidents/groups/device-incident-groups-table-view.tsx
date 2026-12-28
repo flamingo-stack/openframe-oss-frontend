@@ -8,6 +8,7 @@ import { type ReactNode, useState } from 'react';
 import { oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
+import { useMingoHidden } from '@/app/hooks/use-mingo-access';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import type { InsightSource } from '@/generated/schema-enums';
@@ -114,6 +115,7 @@ export function DeviceTableView({
     isPending,
   });
   const rows = useMingoRows(incidents);
+  const noMingo = useMingoHidden();
   const actions = useIncidentGroupActions();
   const resolveRequires = usePermissionRequirement('INCIDENTS_MANAGE');
   const [resolveTarget, setResolveTarget] = useState<ResolveIncidentGroupTarget | null>(null);
@@ -121,6 +123,7 @@ export function DeviceTableView({
   const columns = deviceIncidentColumns({
     options,
     withSource,
+    withMingo: !noMingo,
     renderActions: (row, grid) => (
       <ActionsMenuDropdown
         customTrigger={grid ? gridActionsTrigger(ROW_ACTIONS_LABEL) : undefined}

@@ -11,6 +11,7 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { memo, type ReactNode, useState } from 'react';
+import { useMingoHidden } from '@/app/hooks/use-mingo-access';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
@@ -212,7 +213,9 @@ function IncidentHeaderLoaded({
   );
 }
 
+/** "Fix with Mingo" beside the summary. A person without Mingo has the summary alone: it is the incident's own text. */
 function IncidentMingoSummaryAction(props: IncidentDetailsViewProps) {
+  if (useMingoHidden()) return null;
   return (
     <LoadingSuspense as="span" className="contents" status={false}>
       <IncidentMingoSummaryActionReader {...props} />

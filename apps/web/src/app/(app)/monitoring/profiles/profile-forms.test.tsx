@@ -51,9 +51,11 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOri
   ...(await importOriginal<Record<string, unknown>>()),
   PageLayout: ({
     children,
+    subtitle,
     actions,
   }: {
     children: ReactNode;
+    subtitle?: string;
     actions: { label: string; onClick: () => void; disabled?: boolean; requires?: { met: boolean; reason: string } }[];
   }) => (
     <>
@@ -68,6 +70,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOri
           {action.label}
         </button>
       ))}
+      <p>{subtitle}</p>
       {children}
     </>
   ),
@@ -87,7 +90,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: spies.push, replace: spies.replace }) }));
 vi.mock('@/lib/scroll-to-first-invalid-field', () => ({ scrollToFirstInvalidField: spies.scroll }));
-vi.mock('@/app/(app)/mingo/hooks/use-generate-with-ai-action', () => ({ useGenerateWithAiAction: () => ({}) }));
+const mingo = vi.hoisted(() => ({ action: {} as object | undefined }));
+vi.mock('@/app/(app)/mingo/hooks/use-generate-with-ai-action', () => ({
+  useGenerateWithAiAction: () => mingo.action,
+}));
 vi.mock('@/app/(app)/mingo/stores/mingo-launcher-store', () => ({ useMingoLauncherStore: {} }));
 vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({ useOrganizationOptions: () => ({ options: [] }) }));
 vi.mock('@/app/(app)/tickets/hooks/use-assignee-options', () => ({ useAssigneeOptions: () => ({ options: [] }) }));
@@ -232,6 +238,16 @@ describe('Windows MDM profile forms', () => {
     await act(async () => submitForm());
     expect(spies.create).toHaveBeenCalledOnce();
     await act(async () => finishSave({ id: 'profile-1' }));
+  });
+
+  it('offers "Create with Mingo" only to a person who has Mingo', () => {
+    act(() => root.render(<CreateProfileForm key="with" defaults={incidentRule} />));
+    expect(container.textContent).toContain('Create with Mingo');
+    mingo.action = undefined;
+    act(() => root.render(<CreateProfileForm key="without" defaults={incidentRule} />));
+    mingo.action = {};
+    expect(container.textContent).toContain('Upload or paste a Windows SyncML file.');
+    expect(container.textContent).not.toContain('Mingo');
   });
 
   it('refuses a file that is not XML before it reaches the API', async () => {

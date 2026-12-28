@@ -31,10 +31,9 @@ vi.mock('./script/components/scripts-tag-filter', () => ({ ScriptsTagFilter: () 
 vi.mock('@/app/(app)/mingo/hooks/use-generate-with-ai-action', () => ({ useGenerateWithAiAction: () => undefined }));
 // RBAC (CU-17tkuw6b73x): every action's requirement met unless a test denies its permission.
 const denied = vi.hoisted(() => new Set<string>());
-vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
-  ...(await importOriginal<object>()),
-  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
-}));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
+);
 // The confirm dialogs: a button that confirms, drawn while the dialog is open.
 vi.mock('./script/components/restore-script-modal', () => ({
   RestoreScriptModal: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) =>
@@ -300,5 +299,25 @@ describe.each(PAGES)('$name', ({ page, query, row, unarchive, mutation, permissi
     const restore = button(unarchive);
     expect(restore?.hasAttribute('disabled')).toBe(true);
     expect(restore?.closest('span[tabindex="0"]')).not.toBeNull();
+  });
+});
+
+describe('the Scripts page with no scripts yet', () => {
+  const offersMingo = async () => {
+    const page = { edges: [], pageInfo: { ...PAGE_INFO, hasNextPage: false } };
+    ANSWERS.scriptsTableQuery = { ...SCRIPTS, scripts: page };
+    await render(<ScriptsTable />);
+    ANSWERS.scriptsTableQuery = SCRIPTS;
+    expect(container.textContent).toContain('No scripts yet');
+    return container.textContent?.includes('Mingo');
+  };
+
+  it('offers Mingo to a person who has it', async () => {
+    expect(await offersMingo()).toBe(true);
+  });
+
+  it('names no Mingo to a person without it', async () => {
+    denied.add('MINGO_VIEW');
+    expect(await offersMingo()).toBe(false);
   });
 });

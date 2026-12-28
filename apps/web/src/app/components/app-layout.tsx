@@ -27,6 +27,7 @@ import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
 import { useChromeLoading } from '@/app/hooks/use-chrome-loading';
 import { FAIL_OPEN_AFTER_MS, useFailOpen } from '@/app/hooks/use-fail-open';
 import { useFeatureFlag, useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { useMingoShell } from '@/app/hooks/use-mingo-access';
 import { useNavigationFlags } from '@/app/hooks/use-navigation-flags';
 import { BillingNoticeType } from '@/generated/schema-enums';
 import { isBillingHidden, isBillingReadOnly } from '@/lib/billing-visibility';
@@ -50,6 +51,7 @@ import {
   MANHATTAN_CHATS_DRAWER_WIDTH,
   MANHATTAN_CHATS_EXPANDED_WIDTH,
   MANHATTAN_END_SIDEBAR_CLASS,
+  MANHATTAN_START_SIDEBAR_CLASS,
   SIDEBAR_RESIZE,
 } from '../../lib/navigation-sidebar-state';
 import { CustomerAccessWatcher } from './access/customer-access-watcher';
@@ -86,6 +88,7 @@ import { useManhattanCentreStore } from './manhattan-shell/manhattan-centre-stor
 import {
   ManhattanChatsFooter,
   ManhattanChatsSection,
+  ManhattanHomeRow,
   ManhattanStartWorkRow,
 } from './manhattan-shell/manhattan-chats-sidebar';
 import { ManhattanCompactBar } from './manhattan-shell/manhattan-compact-bar';
@@ -323,13 +326,18 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // Mingo — the composer dock, the chat history, the Mingo rows — is meaningful only
   // inside the full, unlocked app shell (it hits authed endpoints), so the
   // subscription lock suppresses it.
-  const chatEnabled = !isLocked;
+  //
+  // And only for a person whose role has Mingo (RBAC, CU-17tkuw6b73x): without View on it the
+  // backend refuses every chat and approval request, so none of it is drawn, and nothing is asked
+  // before the answer is in. `noMingo` is not the lock: the page is there, with its breadcrumbs.
+  const { access: mingoAccess, hidden: noMingo } = useMingoShell(mingoShell);
+  const chatEnabled = !isLocked && !noMingo;
 
   // The chat reads its content (empty state, identity, commands) the moment it
   // mounts. Before the session is in place those reads are refused, and each
   // refusal starts a token refresh that is refused too (a dev-ticket landing
   // mounts the shell before the ticket is exchanged).
-  const chatMounted = mingoShell && chatEnabled && sessionReady;
+  const chatMounted = mingoShell && chatEnabled && sessionReady && mingoAccess === 'shown';
 
   const [unreadCounts, setUnreadCounts] = useState<UnreadCountsByCategory>({});
 
@@ -425,6 +433,9 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // Until the window is read (the server's markup, the first paint) the compact band is the
   // stylesheet's: both sidebars hide there, then become the closed drawers below.
   const sidebarClassName = squeeze.measured ? 'h-full' : `h-full ${COMPACT_BAND_HIDDEN}`;
+  // Without Mingo the left sidebar holds no chats: it is its 56px rail at every width from md, beside the page in the
+  // compact band too, where the chats' drawer would open on nothing.
+  const chatsAsDrawer = squeeze.compact && !noMingo;
   const modelToastRailVisible = manhattan && !bareChrome && isMdUp === true && !squeeze.compact;
   useEffect(() => {
     if (!modelToastRailVisible) return undefined;
@@ -576,11 +587,19 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
             topSlot: ({ minimized }) => (
               <>
                 <SidebarUpdateButton minimized={minimized} />
-                <ManhattanStartWorkRow
-                  minimized={minimized}
-                  active={composerRouteOf(pathname) === 'home'}
-                  disabled={!chatEnabled}
-                />
+                {noMingo ? (
+                  <ManhattanHomeRow
+                    minimized={minimized}
+                    active={composerRouteOf(pathname) === 'home'}
+                    disabled={showLockContent}
+                  />
+                ) : (
+                  <ManhattanStartWorkRow
+                    minimized={minimized}
+                    active={composerRouteOf(pathname) === 'home'}
+                    disabled={!chatEnabled}
+                  />
+                )}
               </>
             ),
             // The sidebar's own toggle: the preference on a desktop, the overlay on a tablet.
@@ -598,19 +617,20 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
                 locked={showLockContent}
                 ownsHeaderCells={isMdUp === true}
                 inDrawer={inDrawer}
-                onToggleCollapsed={toggle ?? (() => setSidebarCollapsed(!sidebarCollapsed))}
+                onToggleCollapsed={noMingo ? undefined : (toggle ?? (() => setSidebarCollapsed(!sidebarCollapsed)))}
               />
             ),
-            collapsed: sidebarCollapsed,
+            // The user's choice is kept for when the chats come back.
+            collapsed: noMingo || sidebarCollapsed,
             onCollapsedChange: setSidebarCollapsed,
-            overlay: squeeze.compact ? 'drawer' : undefined,
+            overlay: chatsAsDrawer ? 'drawer' : undefined,
             // As a drawer it opens under the compact top bar, which carries the logo: no second one over the chats.
             header: !squeeze.compact,
             // No tablet rail between md and lg: v2's sidebars close only with their button.
             desktopFromMd: true,
             revealSignal: revealSignal + chatsReveal,
             dismissSignal: chatsDismiss,
-            className: sidebarClassName,
+            className: `${noMingo ? 'h-full' : sidebarClassName} ${MANHATTAN_START_SIDEBAR_CLASS}`,
           }
         : undefined,
     [
@@ -619,6 +639,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
       handleNavigate,
       pathname,
       chatEnabled,
+      noMingo,
+      chatsAsDrawer,
       setSidebarCollapsed,
       showLockContent,
       isMdUp,
@@ -684,9 +706,19 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
             revealSignal: undefined,
             className: sidebarClassName,
             footerSlot: sidebarConfig.footerSlot,
+            // The rail is not drawn on a phone, and there is no chat list to go home from: the way there is here.
+            topSlot: noMingo
+              ? () => (
+                  <ManhattanHomeRow
+                    minimized={false}
+                    active={composerRouteOf(pathname) === 'home'}
+                    disabled={showLockContent}
+                  />
+                )
+              : undefined,
           }
         : undefined,
-    [manhattan, endSidebarConfig, sidebarClassName, sidebarConfig.footerSlot],
+    [manhattan, endSidebarConfig, sidebarClassName, sidebarConfig.footerSlot, noMingo, pathname, showLockContent],
   );
 
   // Single `topBar` slot, one bar at a time: the billing bars first, since they
@@ -977,6 +1009,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
               enabled={manhattan && !bareChrome}
               compact={squeeze.compact}
               chatEnabled={chatEnabled}
+              noMingo={noMingo && !isLocked}
               startWorkLive={!dashboardHeld}
               // An OSS tenant: the page's Back becomes a crumb row above it (`OssPageCrumbs`, CU-17tkuw6e71m).
               crumbRow={!manhattan && !bareChrome}
@@ -1031,6 +1064,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
                             onOpenChats={() => setChatsReveal(n => n + 1)}
                             onOpenNavigation={() => setNavReveal(n => n + 1)}
                             chatsDisabled={showLockContent}
+                            noMingo={noMingo}
                             bandOnly={!squeeze.measured}
                           />
                         )}
@@ -1058,7 +1092,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
                         : mingoShell && dockViewOf(composerRouteOf(pathname)).floats
                     }
                     // Manhattan v2: the chat column beside the page, the page column's header.
-                    chatColumn={mingoShell ? (centre?.chatColumn ?? null) : undefined}
+                    // Without Mingo not even hidden: Start Work in it would stay mounted and read its blocks.
+                    chatColumn={mingoShell ? (!noMingo && centre?.chatColumn) || null : undefined}
                     workAreaMode={centre?.mode}
                     onWorkAreaShownModeChange={centre?.onShownModeChange}
                     workAreaStorageKey={centre ? MANHATTAN_WORK_AREA_STORAGE_KEY : undefined}

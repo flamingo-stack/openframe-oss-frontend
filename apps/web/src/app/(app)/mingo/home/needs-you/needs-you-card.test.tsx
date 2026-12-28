@@ -35,9 +35,10 @@ const env = vi.hoisted(() => ({
   approvalsCount: { count: null as number | null, loading: false, badge: 0 },
 }));
 
-// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+// RBAC (CU-17tkuw6b73x): everything is allowed unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
 vi.mock('@/app/hooks/use-permission-gate', async () =>
-  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
 );
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -128,6 +129,7 @@ beforeEach(() => {
   env.insightsFail = false;
   env.ticketGates = [];
   env.approvalsCount = { count: null, loading: false, badge: 0 };
+  denied.clear();
   setFlags(ALL_FLAGS);
   useMingoLauncherStore.setState({ dockMounted: true, dockRequest: null });
   container = document.createElement('div');
@@ -235,6 +237,37 @@ describe('NeedsYouCard loading form', () => {
     expect(isLoading()).toBe(true);
     expect(queueRows()).toHaveLength(NEEDS_YOU_ROWS);
     expect(loadingChips()).toHaveLength(3);
+  });
+});
+
+describe('NeedsYouCard for a person without Mingo', () => {
+  beforeEach(() => denied.add('MINGO_VIEW'));
+
+  it('asks for no approvals, draws none, and its rows have no Mingo cell', async () => {
+    env.reports.approvals = ready(row('approvals', '1', 50));
+    env.reports.incidents = { status: 'ready', rows: [row('incidents', '1', 40)], count: 1 };
+    await render();
+    expect([...env.mounted]).toEqual(['insights']);
+    expect(rowNames()).toEqual(['incidents 1']);
+    expect(chips().map(([label]) => label)).not.toContain(expect.stringMatching(/approval/i));
+    expect(control('Fix with Mingo: incidents 1')).toBeNull();
+    expect(control('Open incidents 1')?.getAttribute('href')).toBe('/incidents/1');
+  });
+
+  it('waits in the same form it loads into: no Mingo cell, no approvals', async () => {
+    await act(async () => {
+      root.render(<NeedsYouPanel loading />);
+    });
+    expect(queueRows().map(li => li.children.length)).toEqual([3, 3, 3]);
+    expect(container.textContent).not.toContain('Approval requests');
+  });
+
+  it('points to the navigation when none of their areas has a queue', async () => {
+    denied.add('INCIDENTS_VIEW').add('TICKETS_VIEW');
+    await render();
+    expect([...env.mounted]).toEqual([]);
+    expect(caption()).toBeUndefined();
+    expect(container.textContent).toBe('Pick a section in the navigation to get started.');
   });
 });
 
