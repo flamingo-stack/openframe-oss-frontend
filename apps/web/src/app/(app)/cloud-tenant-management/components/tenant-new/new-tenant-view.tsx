@@ -3,9 +3,10 @@
 
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useEffect, useState } from 'react';
-import { useFormState } from 'react-hook-form';
+import { Controller, useFormState } from 'react-hook-form';
 import type { DirectoryProvider } from '@/generated/schema-enums';
 import { GENERATE_LINK_LABEL, TenantFormFrame } from '../shared/tenant-form-frame';
+import { CustomerSelect } from '../tenant-form/customer-select';
 import { ProviderField } from '../tenant-form/provider-field';
 import { TenantFormFields } from '../tenant-form/tenant-form-fields';
 import { useNewTenantForm } from './use-new-tenant-form';
@@ -18,7 +19,7 @@ import { useNewTenantForm } from './use-new-tenant-form';
  */
 export function NewTenantView() {
   const loading = useLoadingScope();
-  const { form, isCreating, generateLink } = useNewTenantForm();
+  const { form, isCreating, generateLink, needsCustomer } = useNewTenantForm();
   // The frames draw Generate disabled until the form is complete; `mode: 'onChange'` keeps this live.
   const { isValid } = useFormState({ control: form.control });
   // The providers this deployment offers; unknown until the picker's query answers.
@@ -39,6 +40,21 @@ export function NewTenantView() {
         disabled={isCreating || loading}
         providerField={<ProviderField control={form.control} disabled={isCreating || loading} onOffered={setOffered} />}
       />
+      {needsCustomer && (
+        <Controller
+          name="organizationId"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <CustomerSelect
+              value={field.value ?? ''}
+              onChange={organizationId => field.onChange(organizationId)}
+              error={fieldState.error?.message}
+              invalid={!!fieldState.error}
+              disabled={isCreating || loading}
+            />
+          )}
+        />
+      )}
       <div>
         <Button
           variant="accent"

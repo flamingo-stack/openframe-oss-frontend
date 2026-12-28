@@ -9,12 +9,12 @@ import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
 import { profileRuleSchema } from './profile-contract';
 import { EDIT_PROFILE_TITLE, EditProfileForm } from './profile-edit-form';
-import { ProfilePageBoundary, ProfileUnavailableError } from './profile-page-boundary';
+import { foundProfile, ProfilePageBoundary, ProfileUnavailableError } from './profile-page-boundary';
 import { toProfile } from './profile-record';
 
 const profileEditQuery = graphql`
   query profileEditQuery($id: ID!) {
-    mdmProfile(id: $id) {
+    mdmProfile(id: $id) @catch(to: RESULT) {
       ...profileRecord_profile
     }
   }
@@ -54,10 +54,10 @@ function EditProfileLive({ id }: { id: string }) {
     { id },
     { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
   );
-  const profile = mdmProfile ? toProfile(mdmProfile) : null;
+  const profile = toProfile(foundProfile(mdmProfile));
   // A rule this build does not know (a new severity) cannot be shown in the form, so it is not edited here.
-  const rule = profile && profileRuleSchema.safeParse(profile.incidentRule);
-  if (!profile || !rule?.success) throw new ProfileUnavailableError();
+  const rule = profileRuleSchema.safeParse(profile.incidentRule);
+  if (!rule.success) throw new ProfileUnavailableError();
   // Keyed: a new id on the same route is a new form, not the last profile's unsaved edits on the new one.
   return <EditProfileForm key={id} id={id} record={{ profile, rule: rule.data }} />;
 }

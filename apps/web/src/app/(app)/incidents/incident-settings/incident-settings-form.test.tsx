@@ -5,11 +5,17 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import type { IncidentSettingsValues } from './incident-settings-fields';
 
 const access = vi.hoisted(() => ({ gate: 'allowed' as PermissionGate }));
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionOrAdminGate: () => access.gate,
   usePermissionRequirement: (permission: string) => ({ met: access.gate !== 'denied', reason: `Needs ${permission}` }),
@@ -37,6 +43,7 @@ let root: Root;
 
 beforeEach(() => {
   access.gate = 'allowed';
+  customers.limit = 'every';
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -47,10 +54,10 @@ afterEach(() => {
   container.remove();
 });
 
-function switches() {
-  act(() =>
-    root.render(<IncidentSettingsForm settings={SETTINGS} organizationId="customer-1" customerName="Northwind" />),
-  );
+function switches(
+  form = <IncidentSettingsForm settings={SETTINGS} organizationId="customer-1" customerName="Northwind" />,
+) {
+  act(() => root.render(form));
   return [...container.querySelectorAll<HTMLButtonElement>('[role="switch"]')];
 }
 
@@ -67,5 +74,19 @@ describe('IncidentSettingsForm', () => {
     const controls = switches();
     expect(controls.every(control => control.disabled)).toBe(true);
     expect(controls.every(control => control.closest('span[tabindex="0"]') !== null)).toBe(true);
+  });
+
+  it("a person limited to some customers changes a customer's settings, not the defaults of every customer", () => {
+    customers.limit = 'limited';
+    expect(switches().every(control => !control.disabled)).toBe(true);
+
+    const defaults = { ...SETTINGS, organizationId: null };
+    const controls = switches(<IncidentSettingsForm settings={defaults} organizationId={null} />);
+    expect(controls.length).toBeGreaterThan(0);
+    expect(controls.every(control => control.disabled)).toBe(true);
+
+    customers.limit = 'every';
+    const open = switches(<IncidentSettingsForm settings={defaults} organizationId={null} />);
+    expect(open.every(control => !control.disabled)).toBe(true);
   });
 });

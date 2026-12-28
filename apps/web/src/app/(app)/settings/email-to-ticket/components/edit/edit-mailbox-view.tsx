@@ -6,7 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { editMailboxViewQuery as EditMailboxViewQueryType } from '@/__generated__/editMailboxViewQuery.graphql';
+import { EveryCustomerScreen } from '@/app/components/access/every-customer-gate';
 import { useRetryKey } from '@/app/components/shared';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { routes } from '@/lib/routes';
 import { EMAIL_SIGN_IN_PARAM } from '../../utils/send-as-presentation';
 import { mailboxColumnParent } from '../shared/email-to-ticket-parents';
@@ -20,6 +22,9 @@ const editMailboxViewQuery = graphql`
       setUpAt
       # The mailbox's level in the header's breadcrumbs (Settings / Email to ticket / <address> / Edit Mailbox).
       supportAddress
+      defaultOrganization {
+        id
+      }
       ...editMailboxForm_mailbox
     }
     ...editMailboxForm_query @arguments(mailboxId: $id, first: $first)
@@ -50,6 +55,7 @@ function EditMailboxQuery({ id }: { id: string }) {
   const router = useRouter();
   const emailSignIn = useSearchParams().get(EMAIL_SIGN_IN_PARAM);
   const retryKey = useRetryKey();
+  const limited = useCustomerLimit() === 'limited';
   const data = useLazyLoadQuery<EditMailboxViewQueryType>(
     editMailboxViewQuery,
     { id, first: EDIT_BLOCK_LIST_PAGE_SIZE },
@@ -80,6 +86,15 @@ function EditMailboxQuery({ id }: { id: string }) {
       <LoadingScope>
         <EditMailboxForm mailbox={null} blockList={null} mailboxLevel={mailboxLevel} />
       </LoadingScope>
+    );
+  }
+  // It takes the emails of every customer: the backend refuses each change of it to a limited person.
+  if (limited && !mailbox.defaultOrganization) {
+    return (
+      <EveryCustomerScreen
+        subject="A mailbox with no default customer"
+        back={{ label: 'Back to mailbox', href: routes.settings.emailToTicket.details(id) }}
+      />
     );
   }
   return <EditMailboxForm key={mailbox.id} mailbox={mailbox} blockList={data} mailboxLevel={mailboxLevel} />;

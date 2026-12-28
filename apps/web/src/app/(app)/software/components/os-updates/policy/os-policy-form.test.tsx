@@ -15,6 +15,9 @@ import type { PolicyDeviceSelection } from './use-policy-device-selection';
 
 const save = vi.hoisted(() => vi.fn());
 
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
 // vitest runs without the Relay transform: the graphql tags must not run.
 vi.mock('react-relay', () => ({ graphql: () => null, readInlineData: (_fragment: unknown, ref: unknown) => ref }));
 vi.mock('./use-save-os-policy', () => ({

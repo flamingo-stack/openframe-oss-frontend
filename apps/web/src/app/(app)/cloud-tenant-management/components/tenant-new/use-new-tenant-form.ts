@@ -7,9 +7,15 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { graphql, useMutation } from 'react-relay';
 import type { useNewTenantFormCreateMutation as CreateMutationType } from '@/__generated__/useNewTenantFormCreateMutation.graphql';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
-import { TENANT_FORM_DEFAULT_VALUES, type TenantFormData, tenantFormSchema } from '../tenant-form/tenant-form.types';
+import {
+  limitedTenantFormSchema,
+  TENANT_FORM_DEFAULT_VALUES,
+  type TenantFormData,
+  tenantFormSchema,
+} from '../tenant-form/tenant-form.types';
 import { useSubmitWithAttribution } from '../tenant-form/use-save-integration';
 
 // Selects what the connect step renders, so the page it navigates to reads the store instead of
@@ -42,8 +48,10 @@ export function useNewTenantForm() {
   const [commitCreate, isCreating] = useMutation<CreateMutationType>(createMutation);
   const submit = useSubmitWithAttribution();
 
+  const needsCustomer = useCustomerLimit() === 'limited';
+
   const form = useForm<TenantFormData>({
-    resolver: zodResolver(tenantFormSchema),
+    resolver: zodResolver(needsCustomer ? limitedTenantFormSchema : tenantFormSchema),
     defaultValues: TENANT_FORM_DEFAULT_VALUES,
     // `onChange` lets a field clear its own error as soon as it is valid, and keeps
     // `formState.isValid` live for the Generate button.
@@ -82,8 +90,8 @@ export function useNewTenantForm() {
     });
   };
 
-  // The page holds no customers yet: Connect asks for them once the directory answers.
+  // At most one customer here, and only for a limited person: Connect asks for them once the directory answers.
   const generateLink = () => submit(form, null, 'Cannot generate the link yet', onValid);
 
-  return { form, isCreating, generateLink };
+  return { form, isCreating, generateLink, needsCustomer };
 }

@@ -111,7 +111,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // doesn't have are excluded automatically. Otherwise a URL like `?tab=queries`
   // would pass validation but render a blank panel (no component).
   const directoryGate = useDirectoryGate();
-  const { deviceDetails, isLoading, error, refreshError } = useDeviceDetails(deviceId);
+  const { deviceDetails, isLoading, error, missing, refreshError } = useDeviceDetails(deviceId);
   const requestedTab = searchParams.get('tab') ?? DEFAULT_DEVICE_TAB;
   const deviceTabs = useDeviceTabs(directoryGate, { osType: deviceDetails?.osType, requested: requestedTab });
   const deviceTabIds = deviceTabs.map(tab => tab.id);
@@ -235,7 +235,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   };
 
   // A device that could not be read: the error under the page's title, so the header keeps its section and crumb.
-  if (!isLoading && error) {
+  if (!isLoading && error && !missing) {
     return (
       <PageLoadFailure title="Device" listHref={routes.devices.list} className={PAGE_CLASS}>
         <LoadError message={`Error loading device: ${error}`} />

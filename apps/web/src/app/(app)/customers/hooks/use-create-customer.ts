@@ -1,6 +1,9 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
+import { invalidateAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { apiClient } from '@/lib/api-client';
 
 export interface ContactPersonDto {
@@ -49,13 +52,21 @@ interface CreatedOrganization {
 }
 
 export function useCreateCustomer() {
-  const createOrganization = useCallback(async (request: CreateCustomerRequest) => {
-    const resp = await apiClient.post<CreatedOrganization>('/api/organizations', request);
-    if (!resp.ok) {
-      throw new Error(resp.error || `Request failed with status ${resp.status}`);
-    }
-    return resp.data;
-  }, []);
+  const queryClient = useQueryClient();
+  const limited = useCustomerLimit() === 'limited';
+
+  const createOrganization = useCallback(
+    async (request: CreateCustomerRequest) => {
+      const resp = await apiClient.post<CreatedOrganization>('/api/organizations', request);
+      if (!resp.ok) {
+        throw new Error(resp.error || `Request failed with status ${resp.status}`);
+      }
+      // The backend gives a new customer to the limited person who created it: `/me` names it from now on.
+      if (limited) invalidateAuthSession(queryClient);
+      return resp.data;
+    },
+    [limited, queryClient],
+  );
 
   return { createOrganization };
 }

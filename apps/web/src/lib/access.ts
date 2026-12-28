@@ -157,6 +157,31 @@ export const ADMIN_ROLE_RESTRICTED_TITLE = 'Owner and Admins only';
 export const ADMIN_ROLE_RESTRICTED_MESSAGE =
   'Only the Owner and Admins can open this page, whatever the role allows. Ask your administrator if you need it.';
 
+/**
+ * The reason on an action the backend opens only to a person with every customer, whatever the role: it changes what
+ * every customer shares (a tenant-wide default, a mailbox for all of them).
+ */
+export const EVERY_CUSTOMER_REASON = 'Needs access to every customer';
+
+/**
+ * Whether the area is closed to a person limited to some customers, whatever their role: Monitoring, whose policies and
+ * queries run across the whole tenant (design doc #55, decision 2). `/me` leaves its permissions out for them.
+ */
+export function needsEveryCustomer(permission: Permission): boolean {
+  return parsePermission(permission)?.area === 'MONITORING';
+}
+
+/** The access message where it is the person's customers that close something, not their role. */
+export function everyCustomerMessage(subject: string): string {
+  return `${subject} covers every customer, and you have access to some of them. Ask your administrator for access.`;
+}
+
+/** That message on a page of such an area. */
+export function everyCustomerPageMessage(permission: Permission): string {
+  const area = parsePermission(permission)?.area;
+  return everyCustomerMessage(area ? AREA_LABELS[area] : 'This page');
+}
+
 /** The backend's `/me` role: a built-in one (`OWNER`, `ADMIN`, `TECHNICIAN`, `READ_ONLY`) or a custom one's id. */
 export interface MeRole {
   id: string;

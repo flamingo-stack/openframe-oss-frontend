@@ -11,11 +11,17 @@ import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import { toGlobalId } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 // RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
 vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -242,6 +248,16 @@ describe("a profile's page", () => {
     expect(reads('profileDetailQuery')[0]?.variables).toEqual({ id: 'gone' });
     expect(container.textContent).toContain('Configuration profile unavailable.');
     expect(container.textContent).toContain('Configuration Profiles');
+  });
+
+  it('says "not found" to a person limited to some customers: the profile is not in their reach', async () => {
+    customers.limit = 'limited';
+    window.history.replaceState(null, '', '/monitoring/profiles/details?id=gone');
+    await render(<ProfileDetail id="gone" />);
+    customers.limit = 'every';
+
+    expect(container.textContent).toContain('Configuration profile not found');
+    expect(container.textContent).not.toContain('unavailable');
   });
 });
 

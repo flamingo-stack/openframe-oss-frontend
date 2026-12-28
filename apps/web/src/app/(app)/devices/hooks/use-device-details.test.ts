@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import type { DeviceGraphQlNode, ToolConnection } from '../types/device.types';
 import { createDevice, fetchDeviceDetails, useDeviceDetails } from './use-device-details';
 
@@ -19,6 +20,11 @@ const toast = vi.hoisted(() => vi.fn());
 const mesh = vi.hoisted(() => ({ getMeshCentralDeviceInfo: vi.fn() }));
 const role = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied' }));
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 // The real modules carry graphql tags, which need the Relay babel plugin vitest does not run.
 vi.mock('../queries/devices-api', () => ({ fetchDeviceNode: api.fetchDeviceNode }));
 vi.mock('./device-unsupported-tools', () => ({ fetchDeviceUnsupportedTools: api.fetchDeviceUnsupportedTools }));
@@ -233,6 +239,22 @@ describe('useDeviceDetails when a read fails', () => {
     expect(read.deviceDetails).toBeNull();
     expect(read.error).toBe('Failed to fetch');
     expect(read.refreshError).toBeNull();
+    expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it("a device out of a limited person's reach is missing, with no toast; to anybody else it is an error", async () => {
+    const outside = Object.assign(new Error('Access denied'), {
+      source: { errors: [{ path: ['device'], extensions: { code: 'FORBIDDEN' } }] },
+    });
+    api.fetchDeviceNode.mockRejectedValue(outside);
+    customers.limit = 'limited';
+    await mount();
+    expect(read).toMatchObject({ missing: true, deviceDetails: null });
+    expect(toast).not.toHaveBeenCalled();
+
+    customers.limit = 'every';
+    await mount();
+    expect(read.missing).toBe(false);
     expect(toast).toHaveBeenCalledOnce();
   });
 

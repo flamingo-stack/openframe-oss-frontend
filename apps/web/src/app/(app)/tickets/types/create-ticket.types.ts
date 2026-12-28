@@ -24,4 +24,23 @@ export const createTicketSchema = z.object({
 // An email ticket's description can be longer than a new ticket's, and updateTicket has no limit on it.
 export const editTicketSchema = createTicketSchema.extend({ description: z.string() });
 
+/**
+ * The form's schema for the signed-in person. One limited to some customers (`limitedTo`: their user id) names a
+ * customer, or takes the ticket themself: the backend refuses them a ticket with neither, which only a person with
+ * every customer could open.
+ */
+export function ticketFormSchema(isEditMode: boolean, limitedTo: string | null) {
+  const schema = isEditMode ? editTicketSchema : createTicketSchema;
+  if (!limitedTo) return schema;
+  return schema.refine(
+    ({ organizationId, deviceId, assignedTo }) => !!organizationId || !!deviceId || assignedTo === limitedTo,
+    {
+      path: ['organizationId'],
+      message: 'Select a customer, or assign the ticket to yourself',
+      // Beside the other fields' errors, not only once they are gone.
+      when: () => true,
+    },
+  );
+}
+
 export type CreateTicketFormData = z.infer<typeof createTicketSchema>;

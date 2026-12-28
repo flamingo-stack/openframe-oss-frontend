@@ -9,6 +9,7 @@ import { graphql, useMutation } from 'react-relay';
 import type { inviteUsersModalMutation } from '@/__generated__/inviteUsersModalMutation.graphql';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { useOpeningKey } from '@/app/components/shared/use-opening-key';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { useCustomerScopeGate } from '@/app/hooks/use-permission-gate';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
@@ -61,6 +62,7 @@ export function InviteUsersModal(props: InviteUsersModalProps) {
 function InviteUsersForm({ isOpen, onClose, onInvited }: InviteUsersModalProps) {
   const { toast } = useToast();
   const scopeOn = useCustomerScopeGate() === 'on';
+  const viewer = useCustomerLimit();
   const grantable = useGrantableAccess(true, 'network-only');
   const { defaultAccess, ...defaultRead } = useDefaultAccess();
   const offer = grantable.access ? accessOffer(grantable.access, scopeOn) : null;
@@ -94,7 +96,7 @@ function InviteUsersForm({ isOpen, onClose, onInvited }: InviteUsersModalProps) 
         const refused = describeInviteRefusals(emails, userErrors);
         if (!refused) {
           // The role is the server's to name: the default may have changed while the form was open.
-          const given = sent && ` as ${invitationAccess(sent.node).role}`;
+          const given = sent && ` as ${invitationAccess(sent.node, viewer).role}`;
           toast({
             title: 'Invites sent',
             description: `${pluralize(emails.length, 'user')} invited${given ?? ''}`,

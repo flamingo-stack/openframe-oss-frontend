@@ -1,10 +1,11 @@
 'use client';
 
-import { LoadError, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { Component, createContext, type ReactNode, useContext, useEffect } from 'react';
 import { isOnline, subscribeConnectivity } from '@/lib/connectivity';
-import { isOfflineError, loadErrorProps } from '@/lib/query-state';
+import { isOfflineError } from '@/lib/query-state';
 import { PageLoadFailure } from './page-load-failure';
+import { type PageRecord, RecordLoadError } from './record-load-error';
 
 /**
  * The key a `ContentErrorBoundary` publishes to its subtree: new on every mount and on every retry.
@@ -110,6 +111,11 @@ interface ContentErrorBoundaryProps {
    * section's main page.
    */
   listHref?: string;
+  /**
+   * The one record the page is about. With it, a record out of a limited person's reach reads "… not found" instead of
+   * `message` with a Retry (`RecordLoadError`; a `fallback` draws that card itself).
+   */
+  record?: PageRecord;
   /**
    * Renders the failed state instead of the default inline `LoadError`.
    *
@@ -330,7 +336,13 @@ export class ContentErrorBoundary extends Component<ContentErrorBoundaryProps, C
       if (custom) return custom;
 
       const body = (
-        <LoadError {...loadErrorProps(offline, this.props.message ?? "Couldn't load this content.", this.retry)} />
+        <RecordLoadError
+          error={this.state.error}
+          isOffline={offline}
+          record={this.props.record}
+          message={this.props.message ?? "Couldn't load this content."}
+          onRetry={this.retry}
+        />
       );
       if (this.props.title && this.props.listHref) {
         return (

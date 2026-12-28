@@ -3,6 +3,7 @@
 import { PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo } from 'react';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 
 interface UseAiSettingsActionsArgs {
@@ -13,6 +14,8 @@ interface UseAiSettingsActionsArgs {
   isSaving?: boolean;
   /** Extra reasons to disable Save beyond `isSaving` (e.g. missing required fields). */
   isSaveDisabled?: boolean;
+  /** The backend saves this default only for a person with every customer (Fae's look, remote access). */
+  needsEveryCustomer?: boolean;
 }
 
 /**
@@ -26,8 +29,11 @@ export function useAiSettingsActions({
   onSave,
   isSaving = false,
   isSaveDisabled = false,
+  needsEveryCustomer = false,
 }: UseAiSettingsActionsArgs): PageActionButton[] {
-  const manage = usePermissionRequirement('SETTINGS_MANAGE');
+  const manageSettings = usePermissionRequirement('SETTINGS_MANAGE');
+  const manageDefault = useEveryCustomerRequirement('SETTINGS_MANAGE');
+  const manage = needsEveryCustomer ? manageDefault : manageSettings;
   return useMemo<PageActionButton[]>(() => {
     if (!isEditMode) {
       return [
