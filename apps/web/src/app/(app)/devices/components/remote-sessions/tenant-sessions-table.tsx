@@ -10,6 +10,7 @@ import {
   type AutoRefreshControlProps,
   Button,
   type ColumnDef,
+  DataTable,
   type DataTableSettings,
   type DateFilterResult,
   type DateRange,
@@ -143,10 +144,10 @@ interface TenantSessionsTableProps {
  */
 const TENANT_SESSIONS_TABLE_SETTINGS: DataTableSettings = { storageKey: 'remote-sessions' };
 
-/** The mobile filters button, the page's full width: the header funnels go with the header cells below `md`. */
+/** The mobile filters button, the page's full width and pinned: the header funnels go with the header cells below `md`. */
 function MobileFiltersButton({ onClick }: { onClick?: () => void }) {
   return (
-    <div className="content-md:hidden">
+    <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-m)] py-[var(--spacing-system-m)] content-md:hidden">
       <Button
         variant="outline"
         fullWidth
@@ -156,7 +157,7 @@ function MobileFiltersButton({ onClick }: { onClick?: () => void }) {
       >
         Filter
       </Button>
-    </div>
+    </DataTable.Frame.Toolbar>
   );
 }
 
@@ -276,10 +277,7 @@ function TenantSessionsTable({
         pager={pager}
         refresh={refresh}
         loadingCells={loading}
-        // The grid table is the page's scroll area: it fills the height under the page title, and the page does not
-        // scroll. The card rows take neither option.
         layout={tableLayout}
-        maxHeight="fill"
         settings={TENANT_SESSIONS_TABLE_SETTINGS}
       />
 
@@ -448,7 +446,7 @@ function TenantSessionsContentQuery({ variables, pager, pageVariables, ...tableP
  * one history entry on page 2+, so Back returns to the old view.
  *
  * `tableLayout="grid"` draws the lib's grid table (48px one-line rows, the session column pinned, Delete and Open as
- * action columns, the gear menu) as the page's scroll area. Default `cards`.
+ * action columns, the gear menu). Default `cards`.
  */
 export function TenantSessionsShell({ tableLayout = 'cards' }: { tableLayout?: TableLayout }) {
   const { params, setParams } = useApiParams(
@@ -535,7 +533,7 @@ export function TenantSessionsShell({ tableLayout = 'cards' }: { tableLayout?: T
   );
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-m)]">
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-m)]">
       <TenantSessionsContent
         variables={deferredVariables}
         pager={pager}
@@ -546,6 +544,6 @@ export function TenantSessionsShell({ tableLayout = 'cards' }: { tableLayout?: T
         dateFilter={dateFilter}
         tableLayout={tableLayout}
       />
-    </div>
+    </DataTable.Frame>
   );
 }

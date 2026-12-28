@@ -55,7 +55,7 @@ export function AccountPicker({
           icon: <Logo size={20} role="img" aria-label={label} />,
         };
       })}
-      className="pt-[var(--spacing-system-l)]"
+      className="pt-[var(--spacing-system-m)]"
     />
   );
 }

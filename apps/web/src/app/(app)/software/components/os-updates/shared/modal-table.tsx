@@ -33,7 +33,8 @@ export function ModalTable<T>({ rows, columns, getRowId, pageSize = 6, rowHref }
     enableSorting: false,
     manualPagination: true,
   });
-  const frame = { layout: 'grid', showRowCount: false, stickyHeader: false, maxHeight: '40vh' } as const;
+  // A modal's list has no pages to bound it, so it states a height and scrolls inside itself.
+  const frame = { layout: 'grid', showRowCount: false, maxHeight: '40vh' } as const;
   if (!rows) return <LiveTable {...frame} columns={columns} pageSize={MODAL_TABLE_SKELETON_ROWS} />;
   return <LiveTable {...frame} table={table} pageSize={pageSize} rowHref={rowHref} />;
 }

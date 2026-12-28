@@ -103,6 +103,16 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
           return;
         }
 
+        const deviceGuardrailsHandle = deviceGuardrailsRef.current;
+        if (deviceGuardrailsHandle && !(await deviceGuardrailsHandle.validate())) {
+          toast({
+            title: 'Check device guardrails',
+            description: 'Fix the lock screen message in Customer Device Guardrails before saving',
+            variant: 'destructive',
+          });
+          return;
+        }
+
         const payload = formToWriteInput(
           data,
           organization ? toPreservedFields(organization) : DEFAULT_PRESERVED_FIELDS,
@@ -151,20 +161,22 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
           }
         }
 
-        // Persist the per-customer remote access permission (edit mode only).
-        if (organizationId && deviceGuardrailsRef.current) {
+        await invalidateCustomerQueries(queryClient, organizationId);
+
+        // Persist the per-customer remote access permission and lock screen message (edit mode only).
+        if (organizationId && deviceGuardrailsHandle) {
           try {
-            await deviceGuardrailsRef.current.commit();
+            await deviceGuardrailsHandle.commit();
           } catch (e) {
             toast({
               title: 'Customer saved, device guardrails not updated',
               description: e instanceof Error ? e.message : 'Failed to save customer device guardrails',
               variant: 'warning',
             });
+            // The page stays open on the typed lock screen message: leaving would lose it. Save can be pressed again.
+            return;
           }
         }
-
-        await invalidateCustomerQueries(queryClient, organizationId);
 
         toast({
           title: organizationId ? 'Customer updated' : 'Customer created',

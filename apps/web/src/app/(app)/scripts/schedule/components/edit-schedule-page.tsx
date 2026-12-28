@@ -12,6 +12,7 @@ import { type ComponentProps, useLayoutEffect, useMemo, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptScheduleDetailRelayQuery as ScheduleDetailQueryType } from '@/__generated__/scriptScheduleDetailRelayQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
@@ -57,7 +58,7 @@ function ScheduleRecordLoader({
   const data = useLazyLoadQuery<ScheduleDetailQueryType>(
     scriptScheduleDetailRelayQuery,
     { id: scheduleId },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
   const schedule = data.scriptSchedule;
 
@@ -84,9 +85,18 @@ interface ScheduleRecordFieldsProps {
  * The form's fields with the record they edit, with their own boundary. The
  * loader suspends on the record; until it lands the reader draws the form in the
  * loading scope (each field its own skeleton), and once the record is seeded the
- * same fields unlock.
+ * same fields unlock. A schedule that could not be read is an error in the
+ * fields' place: the title, Back and what the form holds stay.
  */
 function ScheduleRecordFields(props: ScheduleRecordFieldsProps) {
+  return (
+    <ContentErrorBoundary label="EditSchedule" message="Couldn't load this schedule.">
+      <ScheduleRecordFieldsBody {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+function ScheduleRecordFieldsBody(props: ScheduleRecordFieldsProps) {
   return (
     <LoadingSuspense label="Loading schedule">
       <ScheduleRecordFieldsReader {...props} />

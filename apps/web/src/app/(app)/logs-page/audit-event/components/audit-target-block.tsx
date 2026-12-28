@@ -9,7 +9,12 @@ import { routes } from '@/lib/routes';
 import { originToolLabel } from '../../audit/lib/audit-row';
 import { auditCustomerText, auditDeviceText } from '../../audit/lib/audit-sentence';
 import { AuditCopyableValue } from './audit-copyable-value';
-import { AUDIT_EVENT_CARD_CLASS, AUDIT_EVENT_FIELDS_CLASS, AuditEventBlock } from './audit-event-block';
+import {
+  AUDIT_EVENT_CARD_CLASS,
+  AUDIT_EVENT_FIELDS_CLASS,
+  AUDIT_EVENT_LINK_CLASS,
+  AuditEventBlock,
+} from './audit-event-block';
 import { AuditEventField } from './audit-event-field';
 
 const targetFragment = graphql`
@@ -38,8 +43,6 @@ const targetFragment = graphql`
   }
 `;
 
-const LINK_CLASS = 'text-ods-accent transition-colors hover:text-ods-accent-hover hover:underline';
-
 /** A customer or a device as it is now: its name and its page. */
 interface LiveEntity {
   name: string;
@@ -60,7 +63,7 @@ interface StoredEntity {
 function entityValue(stored: StoredEntity, live: LiveEntity | null): ReactNode {
   if (live) {
     return (
-      <Link href={live.href} className={LINK_CLASS}>
+      <Link href={live.href} className={AUDIT_EVENT_LINK_CLASS}>
         {live.name}
       </Link>
     );

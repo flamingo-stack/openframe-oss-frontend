@@ -70,10 +70,10 @@ describe('tableLayoutFor', () => {
 });
 
 /** What a table reads for its layout now. */
-function readGridProps(storageKey: string, options?: { fill?: boolean }): GridTableProps | null {
+function readGridProps(storageKey: string): GridTableProps | null {
   const seen: { props: GridTableProps | null } = { props: null };
   function Probe() {
-    seen.props = useGridTableProps(storageKey, options);
+    seen.props = useGridTableProps(storageKey);
     return null;
   }
   const root = createRoot(document.createElement('div'));
@@ -87,45 +87,38 @@ describe('useGridTableProps', () => {
 
   it("asks for a loading scope and the grid's whole form on SaaS until the server has answered", () => {
     appMode('saas-tenant');
-    expect(readGridProps('tickets', { fill: true })).toEqual({
+    expect(readGridProps('tickets')).toEqual({
       loading: true,
       layout: 'grid',
-      maxHeight: 'fill',
       settings: { storageKey: 'tickets' },
     });
   });
 
   it('asks for a loading scope and card rows on a self-hosted tenant until the server has answered', () => {
     appMode('oss-tenant');
-    expect(readGridProps('tickets', { fill: true })).toEqual({
+    expect(readGridProps('tickets')).toEqual({
       loading: true,
       layout: 'cards',
-      maxHeight: undefined,
       settings: undefined,
     });
   });
 
-  it('keeps card rows where the flag is off: no height, no settings', () => {
+  it('keeps card rows where the flag is off: no settings', () => {
     useFeatureFlagsStore.getState().setFlags([{ name: 'data-table-grid', enabled: false }]);
-    expect(readGridProps('tickets', { fill: true })).toEqual({
+    expect(readGridProps('tickets')).toEqual({
       loading: false,
       layout: 'cards',
-      maxHeight: undefined,
       settings: undefined,
     });
   });
 
   it('draws the grid where the flag is on, with the table’s own saved settings', () => {
     useFeatureFlagsStore.getState().setFlags([{ name: 'data-table-grid', enabled: true }]);
-    // A section of a longer page: the page scrolls, not the table.
     expect(readGridProps('work-time')).toEqual({
       loading: false,
       layout: 'grid',
-      maxHeight: undefined,
       settings: { storageKey: 'work-time' },
     });
-    // A list page: the table is the page's scroll area.
-    expect(readGridProps('tickets', { fill: true })?.maxHeight).toBe('fill');
   });
 });
 

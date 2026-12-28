@@ -1,13 +1,26 @@
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { MemoryPanel } from './memory-panel';
 
-const list = vi.hoisted(() => ({ useEntries: vi.fn(), refetch: vi.fn(), params: { search: '' } }));
+const list = vi.hoisted(() => ({
+  useEntries: vi.fn(),
+  refetch: vi.fn(),
+  params: { search: '', tab: 'rules' },
+  setParams: vi.fn(),
+  gate: 'disabled',
+  clicked: 'rules',
+}));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<object>()),
-  useApiParams: () => ({ params: { tab: 'rules', ...list.params }, setParam: vi.fn(), setParams: vi.fn() }),
+  useApiParams: () => ({
+    params: { ...list.params },
+    pendingParams: { tab: list.clicked },
+    setParam: vi.fn(),
+    setParams: list.setParams,
+  }),
   useCursorPager: () => ({}),
 }));
 vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
@@ -15,13 +28,18 @@ vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
 }));
 vi.mock('@/app/hooks/use-table-layout', async importOriginal => ({
   ...(await importOriginal<object>()),
-  useTableGridGate: () => 'disabled',
+  useTableGridGate: () => list.gate,
 }));
 vi.mock('../hooks/use-memory-entries', () => ({ MEMORY_PAGE_SIZE: 20, useMemoryEntries: list.useEntries }));
 vi.mock('./loaded-rules-banner', () => ({ LoadedRulesBanner: () => null }));
 vi.mock('./memory-fact-modal', () => ({ MemoryFactModal: () => null }));
 vi.mock('./memory-history-dialog', () => ({ MemoryHistoryDialog: () => null }));
-vi.mock('./memory-table', () => ({ MemoryTable: () => null }));
+vi.mock('./memory-table', () => ({
+  MemoryTable: () => {
+    const { layout } = useTableGrid('memory-panel-test');
+    return <output data-testid="table">{layout}</output>;
+  },
+}));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -42,6 +60,9 @@ describe('MemoryPanel search', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     list.params.search = '';
+    list.params.tab = 'rules';
+    list.gate = 'disabled';
+    list.clicked = 'rules';
     list.useEntries.mockReturnValue({ refetch: list.refetch });
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal(
@@ -114,5 +135,56 @@ describe('MemoryPanel search', () => {
     expect(retry).toBeDefined();
     act(() => retry?.click());
     expect(list.refetch).toHaveBeenCalledOnce();
+  });
+
+  it('draws the new table layout on Mingo › Memory', () => {
+    list.gate = 'on';
+    act(() => root.render(<MemoryPanel storageKey="memory-panel-test" frame={({ content }) => content} />));
+
+    expect(container.querySelector('[data-testid="table"]')?.textContent).toBe('grid');
+  });
+
+  it('switches the list from the search row, with no tab bar', () => {
+    renderPanel();
+
+    expect(container.querySelector('[role="tab"]')).toBeNull();
+    const pressed = Array.from(container.querySelectorAll('button[aria-pressed="true"]'), button => button.textContent);
+    expect(new Set(pressed)).toEqual(new Set(['Rules']));
+    const notes = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Notes');
+    act(() => notes?.click());
+    expect(list.setParams).toHaveBeenCalledWith({ tab: 'notes' });
+  });
+
+  it.each(['rules', 'notes', 'forgotten'])('offers Add Rule on %s, so the header keeps its height', tab => {
+    list.params.tab = tab;
+    const frame = vi.fn(({ content }: { content: ReactNode }) => content);
+    act(() => root.render(<MemoryPanel storageKey="memory-panel-test" frame={frame} />));
+    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ addRule: expect.any(Function) as unknown }));
+
+    act(() => root.render(<MemoryPanel storageKey="memory-panel-test" loading frame={frame} />));
+    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ addRule: null }));
+  });
+
+  it('opens the other list at its first row, wherever the page was scrolled', () => {
+    const page = document.createElement('main');
+    const scrollTo = vi.fn();
+    page.scrollTo = scrollTo;
+    document.body.appendChild(page);
+    renderPanel();
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    const notes = Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Notes');
+    act(() => notes?.click());
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'instant' });
+    page.remove();
+  });
+
+  it('lights the clicked list at once, before the URL and the table follow', () => {
+    list.clicked = 'notes';
+    renderPanel();
+
+    const pressed = Array.from(container.querySelectorAll('button[aria-pressed="true"]'), button => button.textContent);
+    expect(new Set(pressed)).toEqual(new Set(['Notes']));
+    expect(list.useEntries).toHaveBeenLastCalledWith(expect.objectContaining({ tab: 'rules' }));
   });
 });

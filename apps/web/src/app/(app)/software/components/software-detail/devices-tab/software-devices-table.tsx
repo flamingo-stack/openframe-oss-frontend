@@ -249,7 +249,6 @@ interface SoftwareDevicesTableProps {
   isPending: boolean;
   /** No device carries this title at all (not a search or funnel miss) — the tab drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -418,7 +417,6 @@ function SoftwareDevicesTableRows({
   onStatusFilterChange,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
 }: SoftwareDevicesTableRowsProps) {
   const loading = useLoadingScope();
   const tableGrid = useTableGrid('software-devices');
@@ -471,7 +469,6 @@ function SoftwareDevicesTableRows({
       table={table}
       pageSize={SOFTWARE_DEVICES_PAGE_SIZE}
       loadingCells={loading}
-      stickyHeaderOffset={stickyHeaderOffset}
       itemName="result"
       totalCount={totalCount}
       sort={sortState}

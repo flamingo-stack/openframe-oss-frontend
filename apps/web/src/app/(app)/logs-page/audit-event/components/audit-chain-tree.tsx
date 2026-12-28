@@ -3,6 +3,7 @@
 import {
   AUDIT_CHAIN_MAX_DEPTH,
   type AuditChainRow,
+  auditChainInSession,
   auditChainIsCut,
   auditChainLevelKind,
   auditChainPathChild,
@@ -33,7 +34,7 @@ export function AuditChainTree({
   const context: ChainContext = { openId, reference, path };
   return (
     <div className="flex flex-col gap-[var(--spacing-system-s)]">
-      {!cut && <AuditChainTotal rootEventId={top.eventId} />}
+      {!cut && <AuditChainTotal path={path} />}
       {cut && !quiet && (
         <p className="text-ods-text-secondary text-h6">
           Earlier events of this chain are older than 92 days and are in the archive.
@@ -56,12 +57,17 @@ function AuditChainNode({ row, depth, context }: { row: AuditChainRow; depth: nu
   );
 }
 
-/** The children of an expanded event: one row nests down, two or more are a block. */
+/**
+ * The children of an expanded event: one row nests down, two or more are a block. Those of a remote session's start are
+ * the session's own list, not the chain's: only the one on the path, if any, is drawn.
+ */
 function AuditChainLevel({ parent, depth, context }: { parent: AuditChainRow; depth: number; context: ChainContext }) {
   const kind = auditChainLevelKind(parent.childCount);
   const pathChild = auditChainPathChild(context.path, parent.eventId);
   if (kind === 'none') return null;
-  if (kind === 'block') {
+  const inSession = auditChainInSession(context.path, parent);
+  if (inSession && !pathChild) return null;
+  if (kind === 'block' && !inSession) {
     return (
       <div className={RAIL_CLASS}>
         <AuditChainBlock

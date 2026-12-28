@@ -128,7 +128,6 @@ vi.mock('./item-list/knowledge-base-item-dialogs', () => ({ KnowledgeBaseItemDia
 vi.mock('./dialogs/unarchive-article-modal', () => ({ UnarchiveArticleModal: () => null }));
 
 const noop = () => {};
-const OFFSET = 'top-[72px]';
 const ROOT = { parentId: null, search: '', tagIds: [] };
 const CUSTOMER = { targetType: 'ORGANIZATION', targetId: 'T3JnYW5pemF0aW9uOm9yZy0x' } as const;
 
@@ -139,13 +138,7 @@ const FIRST_PAGE = {
 };
 
 const items = (listing: { parentId: string | null; search: string; tagIds: string[] } = ROOT) => (
-  <KnowledgeBaseItemsTable
-    {...FIRST_PAGE}
-    listing={listing}
-    isPending={false}
-    onEmptyChange={noop}
-    stickyHeaderOffset={OFFSET}
-  />
+  <KnowledgeBaseItemsTable {...FIRST_PAGE} listing={listing} isPending={false} onEmptyChange={noop} />
 );
 const assigned = () => (
   <AssignedArticlesTable
@@ -155,12 +148,9 @@ const assigned = () => (
     isPending={false}
     onChanged={noop}
     onEmptyChange={noop}
-    stickyHeaderOffset={OFFSET}
   />
 );
-const archive = () => (
-  <ArchivedArticlesTable {...FIRST_PAGE} search="" tagIds={[]} isPending={false} stickyHeaderOffset={OFFSET} />
-);
+const archive = () => <ArchivedArticlesTable {...FIRST_PAGE} search="" tagIds={[]} isPending={false} />;
 
 beforeAll(stubTableBrowserApis);
 afterEach(() => {
@@ -213,14 +203,14 @@ const rowButtons = (scope: ParentNode) => scope.querySelectorAll('[data-grid-bod
 const SUMMARY = ARTICLE.summary;
 
 describe('knowledge base tables, the grid (the flag on)', () => {
-  it('a level’s items: an article’s summary under its name, the time under the day, the menu and the open action in every row, the page’s scroll area', () => {
+  it('a level’s items: an article’s summary under its name, the time under the day, the menu and the open action in every row, as tall as its rows', () => {
     setTableGridFlag('on');
     const { container } = mount(items());
 
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['name', 'created']);
     expect(settingsGear(container)).not.toBeNull();
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     expect(handBuiltStacks(container)).toHaveLength(0);
     expect(metaRow(container)?.textContent).toContain('3');
 
@@ -283,12 +273,12 @@ describe('knowledge base tables, the grid (the flag on)', () => {
     expect(rowButtons(container)).toHaveLength(6);
   });
 
-  it('the archive: the grid as the page’s scroll area, with its own date column', () => {
+  it('the archive: the grid as tall as its rows, with its own date column', () => {
     setTableGridFlag('on');
     const { container } = mount(archive());
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['name', 'archived']);
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     expect(handBuiltStacks(container)).toHaveLength(0);
     expect(gridBodyText(container)).toContain('Old printer guide');
     expect(gridBodyText(container)).toContain('ARCHIVED');

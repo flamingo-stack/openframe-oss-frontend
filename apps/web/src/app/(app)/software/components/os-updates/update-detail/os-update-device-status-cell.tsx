@@ -9,6 +9,7 @@ const osUpdateDeviceStatusCellFragment = graphql`
   fragment osUpdateDeviceStatusCell_device on OsUpdateOnDevice {
     status
     lastInstallErrorCode
+    failedInstallCount
     machine {
       connectivity
     }
@@ -21,14 +22,14 @@ interface OsUpdateDeviceStatusCellProps {
   skipped: boolean;
 }
 
-/** STATUS column: the status tag, and beside it why: the failure's code, or that the device is offline. */
+/** STATUS column: the status tag, and beside it why: how often and with what code it failed, or that the device is offline. */
 export function OsUpdateDeviceStatusCell({ device, skipped }: OsUpdateDeviceStatusCellProps) {
   const data = useFragment(osUpdateDeviceStatusCellFragment, useLoadingScope() ? null : device);
   if (!data) return <Tag label="" variant="grey" size="compact" />;
   const tag = deviceStatusTag(data.status, skipped);
   const note = isSkippedOn(data.status, skipped)
     ? null
-    : deviceStatusNote(data.status, data.lastInstallErrorCode, data.machine?.connectivity);
+    : deviceStatusNote({ ...data, connectivity: data.machine?.connectivity });
   return (
     <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
       <Tag label={tag.label} variant={tag.variant} size="compact" />

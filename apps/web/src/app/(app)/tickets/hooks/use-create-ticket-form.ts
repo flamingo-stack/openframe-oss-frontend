@@ -261,13 +261,16 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
           await transitionTicketMutation.mutateAsync({ ticketId, toStatusId: data.statusId });
         }
 
+        const assigneeId = data.assignedTo ?? null;
         await updateTicketMutation.mutateAsync({
           id: ticketId,
           title: data.title,
           description: data.description || undefined,
           organizationId: data.organizationId ?? null,
           deviceId: data.deviceId ?? null,
-          assigneeId: data.assignedTo ?? null,
+          // Only a changed one: assigning notifies the person each time, the same person too.
+          assigneeId: assigneeId === (ticket?.assignedTo ?? null) ? undefined : assigneeId,
+          requesterId: data.requesterId,
           tagIds,
           tempAttachmentIds: tempAttachmentIds.length ? tempAttachmentIds : undefined,
         });

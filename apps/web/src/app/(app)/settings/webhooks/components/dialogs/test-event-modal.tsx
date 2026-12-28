@@ -64,7 +64,7 @@ export function TestEventModal({ webhook, delivery, onClose }: TestEventModalPro
         <AttentionAlert
           variant="warning"
           title="Delivery is turned off"
-          description="Every event waits, test events too. Turn it on in Delivery Settings first."
+          description="Every event waits, test events too."
         />
       )}
       {/* Mounted before the result: a live region announces only what arrives in it. */}

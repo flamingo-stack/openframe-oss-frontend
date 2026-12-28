@@ -1,6 +1,7 @@
 'use client';
 
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
+import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { TagIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
@@ -13,6 +14,7 @@ import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
+import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { useCustomerEmailMenu } from '../hooks/use-customer-email-menu';
 import { useInsuranceReportMenu } from '../hooks/use-insurance-report-menu';
 import { groupTicketPrefill } from './group-ticket-prefill';
@@ -92,6 +94,7 @@ function IncidentGroupHeaderLive({
   onCustomerEmailQueued,
 }: IncidentGroupHeaderProps) {
   const group = useIncidentGroup(groupId);
+  useTrackOpenView({ type: OPENFRAME_RECORD_KIND.INSIGHT, id: group.insightGroupId, label: group.title });
   const lead = useIncidentLead(group.insightGroupId);
   const customerEmail = useCustomerEmailMenu(group, onCustomerEmailQueued);
   const report = useInsuranceReportMenu(group.insightGroupId, onReportDownloaded);

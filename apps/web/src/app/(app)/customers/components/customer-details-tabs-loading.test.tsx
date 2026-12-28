@@ -14,10 +14,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import type { Permission } from '@/lib/access';
+import { BETA_BADGE } from '@/lib/beta-badge';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 const url = vi.hoisted(() => ({ search: '' }));
+const customer = vi.hoisted(() => ({ loading: false }));
 
 // The real permission gates (RBAC, CU-17tkuw6b73x) over a person whose `/me` the test sets.
 const person = vi.hoisted((): TestPerson => ({ me: null }));
@@ -38,8 +40,10 @@ vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenVi
 vi.mock('../hooks/use-customer-details', () => ({
   customerDetailsQueryKeys: { detail: (id: string) => ['organization-detail', id] },
   useCustomerDetails: () => ({
-    organization: { id: 'org-1', organizationId: 'org-1', name: 'Northwind', status: 'ACTIVE' },
-    isLoading: false,
+    organization: customer.loading
+      ? null
+      : { id: 'org-1', organizationId: 'org-1', name: 'Northwind', status: 'ACTIVE' },
+    isLoading: customer.loading,
     error: null,
   }),
 }));
@@ -73,6 +77,7 @@ beforeEach(() => {
   stubLayoutApis();
   window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: 'saas-tenant' };
   useFeatureFlagsStore.getState().reset();
+  customer.loading = false;
   person.me = everythingBut();
   container = document.createElement('div');
   document.body.append(container);
@@ -99,7 +104,9 @@ function open(tab?: string) {
 /** The tab strip's labels, in order (the page's other buttons are its Back and its actions). */
 const strip = () => {
   const labels = new Set(ALL_TABS.map(tab => tab.label));
-  return [...container.querySelectorAll('button')].map(b => b.textContent?.trim() ?? '').filter(l => labels.has(l));
+  return [...container.querySelectorAll('button')]
+    .map(b => (b.textContent?.trim() ?? '').replace(new RegExp(`${BETA_BADGE}$`), ''))
+    .filter(l => labels.has(l));
 };
 const openTab = () => container.querySelector('output')?.textContent;
 /** The server's answer: these flags on, every other one off. */
@@ -133,6 +140,8 @@ describe("a customer's tabs while the flags are read", () => {
   it.each([
     { tab: 'users', flags: EVERY_SAAS_ENVIRONMENT },
     { tab: 'customer-device-guardrails', flags: EVERY_SAAS_ENVIRONMENT },
+    // Either half opens it: the lock screen message alone, without the remote access permission.
+    { tab: 'customer-device-guardrails', flags: ['windows-mdm'] },
     { tab: 'memory', flags: ['ai-mingo-conversation-memory-management'] },
     { tab: 'incident-settings', flags: ['insights', INCIDENT_GROUPS_FLAG] },
   ])('opens a link to $tab on that tab, loading, then live', ({ tab, flags }) => {
@@ -142,11 +151,31 @@ describe("a customer's tabs while the flags are read", () => {
     expect(openTab()).toBe(tab);
   });
 
+  it('drops Device Guardrails when neither of its flags is on', () => {
+    open('customer-device-guardrails');
+    answer('tenant-management', 'tenant-management-v2');
+    expect(openTab()).toBe('devices');
+    expect(strip()).not.toContain('Customer Device Guardrails');
+  });
+
   it.each(['memory', 'incident-settings'])('falls back to Devices for a link to %s where it is off', tab => {
     open(tab);
     answer(...EVERY_SAAS_ENVIRONMENT);
     expect(openTab()).toBe('devices');
     expect(strip()).not.toContain(ALL_TABS.find(({ id }) => id === tab)?.label);
+  });
+});
+
+describe("a customer's tabs while the customer is read", () => {
+  // Whether it is archived is not known yet, and the API refuses an archived one's lists (CU-17tkuw6h6c2).
+  it.each(['users', 'user-groups'])('holds %s in its loading form, where it reads nothing', tab => {
+    customer.loading = true;
+    answer(...EVERY_SAAS_ENVIRONMENT);
+    open(tab);
+    expect(openTab()).toBe(`${tab}, loading`);
+    customer.loading = false;
+    open(tab);
+    expect(openTab()).toBe(tab);
   });
 });
 
@@ -158,9 +187,9 @@ describe("a customer's tabs by permission", () => {
     'insights',
     INCIDENT_GROUPS_FLAG,
   ];
-  const openAs = (me: TestPerson['me'], tab?: string) => {
+  const openAs = (me: TestPerson['me'], tab?: string, flags = EVERY_FLAG) => {
     person.me = me;
-    answer(...EVERY_FLAG);
+    answer(...flags);
     open(tab);
   };
 
@@ -181,6 +210,12 @@ describe("a customer's tabs by permission", () => {
     expect(whole).toHaveLength(ALL_TABS.length);
     openAs(everythingBut(view));
     expect(whole.filter(label => !strip().includes(label))).toEqual(gone);
+  });
+
+  it('keeps Device Guardrails without View on Remote sessions where it also holds the lock screen message', () => {
+    const tab = 'customer-device-guardrails';
+    openAs(everythingBut('REMOTE_SESSIONS_VIEW'), tab, [...EVERY_FLAG, 'windows-mdm']);
+    expect(openTab()).toBe(tab);
   });
 
   it('opens the first tab there is, not Devices, for a person without View on Devices', () => {

@@ -9,6 +9,9 @@ export const AUDIT_EVENT_CARD_CLASS =
 export const AUDIT_EVENT_FIELDS_CLASS =
   'grid grid-cols-1 gap-[var(--spacing-system-m)] content-md:grid-cols-2 content-lg:grid-cols-4';
 
+/** A link in a block's text (a customer, a device, its Activity). */
+export const AUDIT_EVENT_LINK_CLASS = 'text-ods-accent transition-colors hover:text-ods-accent-hover hover:underline';
+
 /** A titled block of the event page, its heading as the JSON panels write theirs. */
 export function AuditEventBlock({
   title,

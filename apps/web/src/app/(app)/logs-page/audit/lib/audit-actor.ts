@@ -28,6 +28,7 @@ export const AUDIT_ACTOR_TYPE_LABELS: Record<AuditActorType, string> = {
   [AuditActorType.DEVICE]: 'Device',
   [AuditActorType.SYSTEM]: 'System',
   [AuditActorType.STAFF]: 'OpenFrame staff',
+  [AuditActorType.TOOL_ACCOUNT]: 'Tool account',
 };
 
 export const AUDIT_OUTCOME_LABELS: Record<AuditOutcome, string> = {
@@ -53,13 +54,21 @@ const deviceLabel = (fields: AuditActorFields): string | null =>
   clean(fields.device?.displayName) ?? clean(fields.device?.hostname) ?? clean(fields.deviceName);
 
 /**
+ * The system actor that starts a remote session once its request is approved, on behalf of the technician who asked
+ * (`AuditSystemActor.REMOTE_ACCESS`; the start is the one event it writes). The other jobs that keep a person beside
+ * them (a recording expired, a session swept) act by themselves, so they are named as the job.
+ */
+const REMOTE_ACCESS_ACTOR = 'remote-access';
+
+/**
  * The accountable person behind an event (PM, 7 Dec): Mingo and Fae never appear alone.
  * - Mingo: "Kai Novak via Mingo" (the person who asked);
  * - Fae: "NW-LT-0455 via Fae" (the device, until the Client Identity Gateway);
  * - API key: "Kai Novak via API key" (its owner), or the key's name when no owner is stored;
  * - end user and device agent: the hostname;
  * - staff: "name · OpenFrame staff";
- * - system: the schedule or job name;
+ * - system: the schedule or job name, but a remote session's start: "Kai Novak via remote access" (who asked for it);
+ * - tool account: its name in the tool, else its email;
  * - user: the name, else the email;
  * - nothing stored: `primary` null, drawn as "—".
  * Every name is the one at the time of the event, except the device fallback: the device as it is now, else its name at
@@ -86,7 +95,9 @@ export function auditActorDisplay(fields: AuditActorFields): AuditActorDisplay {
     case AuditActorType.STAFF:
       return { primary: name, secondary: name ? '· OpenFrame staff' : null };
     case AuditActorType.SYSTEM:
+      if (behalf && name === REMOTE_ACCESS_ACTOR) return { primary: behalf, secondary: 'via remote access' };
       return { primary: name, secondary: null };
+    case AuditActorType.TOOL_ACCOUNT:
     case AuditActorType.USER:
     default:
       return { primary: name ?? clean(fields.actorEmail), secondary: null };

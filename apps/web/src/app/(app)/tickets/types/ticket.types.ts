@@ -159,6 +159,8 @@ export interface UpdateTicketInput {
   deviceId?: string | null;
   organizationId?: string | null;
   assigneeId?: string | null;
+  /** Another requester (a profile id), null to clear, left out to keep whom the ticket has (client identity). */
+  requesterId?: string | null;
   tagIds?: string[];
   tempAttachmentIds?: string[];
 }

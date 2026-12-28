@@ -122,7 +122,6 @@ function Dock({ store }: { store: Store }) {
     createIntentDialog: async () => null,
     selectDialog: () => {},
     openSheet: () => {},
-    whatToAskPage: false,
     phone: false,
     navigate: () => {},
   });

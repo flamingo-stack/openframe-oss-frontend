@@ -1,6 +1,7 @@
 'use client';
 
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 import { queryState } from '@/lib/query-state';
 import {
@@ -65,14 +66,7 @@ export function clientViewQueryOptions(organizationId: string | null) {
         variables: { organizationId },
       });
 
-      if (!response.ok || !response.data) {
-        throw new Error(response.error || 'Failed to load client view');
-      }
-      if (response.data.errors?.length) {
-        throw new Error(response.data.errors.map(e => e.message).join(', '));
-      }
-
-      const raw = response.data.data?.clientView;
+      const raw = extractGraphQlData(response).clientView;
       return raw ? toClientView(raw) : null;
     },
   });

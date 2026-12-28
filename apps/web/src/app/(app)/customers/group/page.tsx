@@ -21,16 +21,17 @@ export default function CustomerGroupPage() {
     return null;
   }
   return (
+    // Keyed by id: the router reuses this segment when only `?id=` changes (a subgroup opening). The shell holds the
+    // boundary, so going back to a group is a new visit, read under a new retry key (`useRetryKey`).
     <TenantPageShell
+      key={id}
       title={GROUP_DETAIL_TITLE}
       errorMessage="Couldn't load this group."
-      resetKey={id}
       listHref={groupPageBackRoute(customerId)}
     >
       {/* The members are one section of the group's page: in the grid layout the page scrolls, not the table. */}
       <TableLayoutScope>
-        {/* Keyed by id: the router reuses this segment when only `?id=` changes (a subgroup opening). */}
-        <GroupDetailView key={id} id={id} customerId={customerId} loading={gate === 'loading'} />
+        <GroupDetailView id={id} customerId={customerId} loading={gate === 'loading'} />
       </TableLayoutScope>
     </TenantPageShell>
   );

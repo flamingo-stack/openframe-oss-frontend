@@ -19,9 +19,13 @@ const customerEmailApiOptionsQuery = graphql`
         mailbox {
           id
           supportAddress
+          defaultOrganization {
+            name
+          }
         }
         canSend
         suggested
+        customerOwn
       }
       recipients {
         address
@@ -58,6 +62,8 @@ export interface CustomerEmailMailbox {
   /** False: listed greyed. */
   canSend: boolean;
   suggested: boolean;
+  /** The name of the mailbox's Default Customer when it is not the customer the email goes to, else null. */
+  otherCustomer: string | null;
 }
 
 /** One address of one of the customer's contacts. */
@@ -94,11 +100,12 @@ export async function fetchCustomerEmailOptions(organizationId: string): Promise
   return {
     available,
     unavailableReason: unavailableReason ?? null,
-    mailboxes: mailboxes.map(({ mailbox, canSend, suggested }) => ({
+    mailboxes: mailboxes.map(({ mailbox, canSend, suggested, customerOwn }) => ({
       id: mailbox.id,
       address: mailbox.supportAddress,
       canSend,
       suggested,
+      otherCustomer: customerOwn ? null : (mailbox.defaultOrganization?.name ?? null),
     })),
     recipients: recipients.map(({ address, name, title, suggested }) => ({
       address,

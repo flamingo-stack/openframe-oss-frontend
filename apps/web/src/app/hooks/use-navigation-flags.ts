@@ -20,6 +20,7 @@ export function useNavigationFlags(): NavigationFlags {
   const softwareManagement = useFeatureFlag('software-management');
   const tenantManagement = useFeatureFlag('tenant-management');
   const tenantManagementV2 = useFeatureFlag('tenant-management-v2');
+  const mingoMemory = useFeatureFlag('ai-mingo-conversation-memory-management');
   const held = useHeldPermissions();
   const permissions = typeof held === 'string' ? undefined : held;
   const adminRoleGate = useAdminRoleGate();
@@ -33,6 +34,7 @@ export function useNavigationFlags(): NavigationFlags {
       softwareManagement,
       tenantManagement,
       tenantManagementV2,
+      mingoMemory,
       ...(permissions ? { permissions } : {}),
       ...(adminRole === undefined ? {} : { adminRole }),
     }),
@@ -43,6 +45,7 @@ export function useNavigationFlags(): NavigationFlags {
       softwareManagement,
       tenantManagement,
       tenantManagementV2,
+      mingoMemory,
       permissions,
       adminRole,
     ],

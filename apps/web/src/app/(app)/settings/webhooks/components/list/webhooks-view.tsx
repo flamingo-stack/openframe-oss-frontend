@@ -1,6 +1,6 @@
 'use client';
 
-import { PlusCircleIcon, Settings01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { LoadingWhen, type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { notFound } from 'next/navigation';
 import { useState } from 'react';
@@ -46,7 +46,7 @@ export function WebhooksView() {
         {access.view === 'denied' ? (
           <WebhooksNoAccess />
         ) : (
-          <TableLayoutScope fill>
+          <TableLayoutScope>
             {/* Neither answer is known yet: the list's loading form, and nothing is asked for. */}
             <LoadingWhen loading={!ready}>
               <ContentErrorBoundary message="Couldn't load the webhooks.">
@@ -67,15 +67,7 @@ function focusedElement(): HTMLElement | null {
 }
 
 function pageActions(canManage: boolean, onAdd: () => void): PageActionButton[] {
-  const actions: PageActionButton[] = [
-    {
-      label: 'Delivery Settings',
-      icon: <Settings01Icon className="h-5 w-5" color="currentColor" />,
-      variant: 'outline',
-      href: routes.settings.webhooks.deliverySettings,
-    },
-    API_DOCUMENTATION_ACTION,
-  ];
+  const actions: PageActionButton[] = [API_DOCUMENTATION_ACTION];
   if (canManage) {
     actions.push({ label: 'Add Webhook', icon: <PlusCircleIcon size={20} />, variant: 'outline', onClick: onAdd });
   }

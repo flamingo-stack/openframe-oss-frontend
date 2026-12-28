@@ -6,6 +6,7 @@ import type { useTagValueSuggestions_valueSuggestions$key as ValueSuggestionsFra
 import type { useTagValueSuggestions_valueSuggestionsQuery as ValueSuggestionsQueryType } from '@/__generated__/useTagValueSuggestions_valueSuggestionsQuery.graphql';
 import type { useTagValueSuggestions_valueSuggestionsRefetchQuery } from '@/__generated__/useTagValueSuggestions_valueSuggestionsRefetchQuery.graphql';
 import { useDeferredLoading } from '@/app/hooks/use-deferred-loading';
+import { useRetryKey } from '../content-error-boundary';
 
 const SUGGESTIONS_LIMIT = 20;
 const DEBOUNCE_MS = 300;
@@ -31,7 +32,7 @@ export function useTagValueSuggestions(tagKey: string) {
   const queryData = useLazyLoadQuery<ValueSuggestionsQueryType>(
     valueSuggestionsRootQuery,
     { tagKey, limit: SUGGESTIONS_LIMIT },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
 
   const [valueData, refetchValues] = useRefetchableFragment<

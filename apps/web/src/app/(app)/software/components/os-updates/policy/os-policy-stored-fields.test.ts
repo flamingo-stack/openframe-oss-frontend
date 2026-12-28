@@ -11,8 +11,9 @@ vi.mock('react-relay', () => ({ graphql: () => null, readInlineData: (_fragment:
 const unknownValue = <T>(value: string) => value as T;
 
 /** What Save sends for a stored policy nobody edited. */
+const NO_DEVICES = { machineIds: [], moveDevices: false };
 const savedInput = (policy: StoredOsPolicy, machineIds: readonly string[] = [], incidentsGrouped = true) =>
-  toPolicyInput(toFormValues(policy), machineIds, incidentsGrouped);
+  toPolicyInput(toFormValues(policy), { machineIds, moveDevices: false }, incidentsGrouped);
 
 describe('saving a stored policy', () => {
   it('restates every stored field and swaps only the devices', () => {
@@ -31,6 +32,7 @@ describe('saving a stored policy', () => {
         ticketAssigneeId: null,
       },
       machineIds: ['m-1', 'm-2', 'm-3'],
+      moveDevices: false,
       organizationIds: ['org-1'],
       osProductType: OsProductType.WORKSTATION,
     });
@@ -87,7 +89,7 @@ describe('saving a stored policy', () => {
   it("keeps the ticket's status and assignee", () => {
     const settings = incidentSettingsRef({ ticketStatusId: 'status-1', ticketAssigneeId: 'user-1' });
     const policy = storedPolicy({ incidentSettings: settings });
-    expect(toPolicyInput(toFormValues(policy), [], true).incidentSettings).toMatchObject({
+    expect(toPolicyInput(toFormValues(policy), NO_DEVICES, true).incidentSettings).toMatchObject({
       ticketStatusId: 'status-1',
       ticketAssigneeId: 'user-1',
     });
@@ -99,7 +101,7 @@ describe('without grouped incidents (incident-groups off)', () => {
     const policy = storedPolicy({
       incidentSettings: incidentSettingsRef({ createIncident: true, createTicket: true }),
     });
-    expect(toPolicyInput(toFormValues(policy), [], false).incidentSettings).toBeNull();
+    expect(toPolicyInput(toFormValues(policy), NO_DEVICES, false).incidentSettings).toBeNull();
   });
 });
 
@@ -137,7 +139,7 @@ describe('the form round trip', () => {
   it('keeps a deadline and a countdown the form does not offer', () => {
     const policy = storedPolicy({ restartDeadlineSeconds: 172800, restartCountdownSeconds: 42 });
     const values = osPolicySchema.parse(toFormValues(policy));
-    expect(toPolicyInput(values, [], true)).toMatchObject({
+    expect(toPolicyInput(values, NO_DEVICES, true)).toMatchObject({
       restartDeadlineSeconds: 172800,
       restartCountdownSeconds: 42,
     });

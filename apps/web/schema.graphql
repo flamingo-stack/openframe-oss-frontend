@@ -959,6 +959,11 @@ type DeviceOsUpdate {
   The name of `osUpdate`, else the name in the install history of the device. Null = neither names it.
   """
   title: String
+
+  """
+  The KB articles of `osUpdate`, else the ones `title` names, as numbers without "KB". Empty = none is known.
+  """
+  kbArticleIds: [String!]!
   status: OsUpdateOnDeviceStatus!
 
   """
@@ -983,6 +988,12 @@ type DeviceOsUpdate {
   refused to install because its clock is wrong: the auto-update no longer sends it, Retry does.
   """
   lastInstallErrorCode: String
+
+  """
+  Failed installs of the update on the device since it last installed. 2 or more = it failed twice in a row or
+  more often. 0 with FAILED = it failed before the installs were counted.
+  """
+  failedInstallCount: Int!
 
   """
   The device's rating of its latest install of the update. Null = the device has none.
@@ -2306,6 +2317,11 @@ type OsUpdate {
   """
   skippedAt: Instant
 
+  """
+  The technician who skipped it. Null = not skipped, or the user is gone.
+  """
+  skippedByUser: User
+
   """When a device of the tenant first reported the update."""
   firstSeenAt: Instant!
 
@@ -2667,6 +2683,12 @@ type OsUpdateOnDevice {
   lastInstallErrorCode: String
 
   """
+  Failed installs of the update on the device since it last installed. 2 or more = it failed twice in a row or
+  more often. 0 with FAILED = it failed before the installs were counted.
+  """
+  failedInstallCount: Int!
+
+  """
   When the device last looked for updates. Null = it never did or sent no OS report.
   """
   lastScanAt: Instant
@@ -2898,6 +2920,11 @@ input OsUpdatePolicyInput {
   Empty or null = no device. In updateOsUpdatePolicy null keeps the devices the policy names.
   """
   machineIds: [String!]
+
+  """
+  true: a device another policy names leaves that policy for this one. false: it is refused.
+  """
+  moveDevices: Boolean! = false
 
   """
   Null or empty = of every organization. Refused when another policy of the same `osProductType` takes one
@@ -4014,6 +4041,9 @@ type Machine implements Node & AssignableTarget {
   """Whether the device is online right now; null only for a device that never reported since the migration."""
   connectivity: DeviceConnectivity
   lastSeen: Instant
+
+  """The OS update policy that names the device. Null = none."""
+  osUpdatePolicy: OsUpdatePolicy
   organizationId: String
   organization: Organization
   userId: String
@@ -5125,6 +5155,13 @@ type Mutation {
   ACCOUNT_SUSPENDED cannot be dismissed.
   """
   dismissBillingNotice(type: BillingNoticeType!, eventKey: String!): Boolean!
+
+  """
+  Send the "What's holding you back?" answer from the paywall. Up to 2000 characters; an empty text is refused.
+  Works in every blocked subscription state and never affects the checkout.
+  """
+  sendPaywallFeedback(text: String!): Boolean!
+
   """
   Buy AI tokens for the given amount in USD. The amount must be a whole number of dollars and at
   least the configured minimum; the backend converts it to a quantity at the current tiered price
@@ -5166,6 +5203,42 @@ type Mutation {
   Owner only: the new owner (an ACTIVE user) becomes OWNER, you become ADMIN.
   """
   transferOwnership(input: TransferOwnershipInput!): TransferOwnershipPayload!
+
+  """
+  Gives a person a role and customers; Owner and Admin always get every customer. Needs Users and roles Manage,
+  and the grant rules: never yourself, never the Owner, an active person not above you, a role and customers
+  within yours. The person's sessions end and their API keys now wider than them are disabled.
+  Errors: GRANT_NOT_ALLOWED (extensions.reason), ROLES_NOT_ENABLED, CUSTOMER_SCOPE_NOT_ENABLED, ROLE_NOT_FOUND,
+  USER_NOT_FOUND, OPERATION_NOT_ALLOWED.
+  """
+  setUserAccess(input: SetUserAccessInput!): SetUserAccessPayload!
+
+  """
+  Sets the access new people get. Needs Users and roles Manage, and a preset within your own access.
+  Errors: ROLES_NOT_ENABLED, CUSTOMER_SCOPE_NOT_ENABLED, GRANT_NOT_ALLOWED.
+  """
+  setDefaultAccess(input: SetDefaultAccessInput!): DefaultAccess!
+
+  """
+  A custom role, up to 50 per tenant. Needs Users and roles Manage, and no level above your own.
+  Errors: ROLES_NOT_ENABLED, ROLE_NAME_TAKEN, ROLE_LIMIT, LEVEL_DEPENDENCY, GRANT_NOT_ALLOWED.
+  """
+  createRole(input: CreateRoleInput!): RolePayload!
+
+  """
+  Edits a custom role, or the levels of Technician or Read-only; Owner and Admin are locked. Needs Users and
+  roles Manage, and neither the role nor its new levels above your own. People holding the role get the new
+  levels on their next request.
+  Errors: ROLES_NOT_ENABLED, ROLE_NOT_FOUND, ROLE_LOCKED, ROLE_NAME_TAKEN, LEVEL_DEPENDENCY, VERSION_CONFLICT,
+  GRANT_NOT_ALLOWED.
+  """
+  updateRole(input: UpdateRoleInput!): RolePayload!
+
+  """
+  Deletes a custom role that no person, open invitation or API key holds. Needs Users and roles Manage.
+  Errors: ROLES_NOT_ENABLED, ROLE_NOT_FOUND, ROLE_LOCKED, ROLE_IN_USE, GRANT_NOT_ALLOWED.
+  """
+  deleteRole(input: DeleteRoleInput!): DeleteRolePayload!
 
   # openframe-saas-tenant#4284 (W2)
   "W2. Edit one account: provider fields (only those in editableFields) and local fields."
@@ -5355,14 +5428,16 @@ type Mutation {
   joinProfiles(input: JoinProfilesInput!): JoinProfilesPayload!
 
   """
-  Refused with OS_UPDATE_POLICY_CONFLICT when another policy already names one of the devices; the message
-  names the other policy and up to 10 of the devices. Refused with VALIDATION_ERROR when a setting is out of
-  range, a device of `machineIds` is not one of osUpdatePolicyAssignableDevices (the message names up to 10 of
-  those devices) or `allAssignableDevices` matches no device while `machineIds` is empty.
-  Fails with OS_UPDATE_POLICY_CONFLICT as well when a device changed while its policy was being saved: the policy
-  is saved with a part of its devices, saving it again with updateOsUpdatePolicy finishes it.
-  `allAssignableDevices`: Add All Devices. Every device of osUpdatePolicyAssignableDevices that matches its filter
-  and search joins the policy at save, together with `machineIds`. Not stored. Null = only `machineIds`.
+  Refused with OS_UPDATE_POLICY_CONFLICT when another policy already names one of the devices and
+  `input.moveDevices` is false; the message names the other policy and up to 10 of the devices. Refused with
+  VALIDATION_ERROR when a setting is out of range, a device of `machineIds` is not one of
+  osUpdatePolicyAssignableDevices (the message names up to 10 of those devices) or `allAssignableDevices` matches
+  no device while `machineIds` is empty. Fails with OS_UPDATE_POLICY_CONFLICT as well when a device changed while
+  its policy was being saved: the policy is saved with a part of its devices, saving it again with
+  updateOsUpdatePolicy finishes it. `allAssignableDevices`: Add All Devices. Every device of
+  osUpdatePolicyAssignableDevices that matches its filter and search joins the policy at save, together with
+  `machineIds`; with `input.moveDevices` true the devices of other policies too. Not stored. Null = only
+  `machineIds`.
   """
   createOsUpdatePolicy(input: OsUpdatePolicyInput!, allAssignableDevices: OsUpdatePolicyAllAssignableDevicesInput): OsUpdatePolicy!
 
@@ -5375,8 +5450,8 @@ type Mutation {
 
   """
   Adds the devices to the policy; its settings and other devices are left as they are, a device it names
-  already too. Refused like updateOsUpdatePolicy when another policy names a device or a device is not one of
-  osUpdatePolicyAssignableDevices.
+  already too. Refused with OS_UPDATE_POLICY_CONFLICT when another policy names a device and with VALIDATION_ERROR
+  when a device is not one of osUpdatePolicyAssignableDevices.
   """
   addDevicesToOsUpdatePolicy(id: ID!, machineIds: [String!]!): OsUpdatePolicy!
 
@@ -7014,13 +7089,16 @@ type Query {
   """
   The devices a policy can still take: the device reported its OS, the OS is Windows, it is manageable and no
   policy names it. Filtered, paged, searched and sorted as devices.
+  `withDevicesOfOtherPolicies` true: the devices other policies name too, `Machine.osUpdatePolicy` is the policy
+  each has now. `policyId`: the policy the devices are chosen for, its own devices are left out; omitted = a new
+  policy.
   """
-  osUpdatePolicyAssignableDevices(filter: DeviceFilterInput, first: Int, after: String, last: Int, before: String, search: String, sort: SortInput): DeviceConnection!
+  osUpdatePolicyAssignableDevices(filter: DeviceFilterInput, first: Int, after: String, last: Int, before: String, search: String, sort: SortInput, withDevicesOfOtherPolicies: Boolean! = false, policyId: ID): DeviceConnection!
 
   """
   The filter options of osUpdatePolicyAssignableDevices, each with the number of those devices it leaves.
   """
-  osUpdatePolicyAssignableDeviceFilters(filter: DeviceFilterInput, search: String): DeviceFilters!
+  osUpdatePolicyAssignableDeviceFilters(filter: DeviceFilterInput, search: String, withDevicesOfOtherPolicies: Boolean! = false, policyId: ID): DeviceFilters!
 
   """
   How the Windows devices that reported their OS stand with the policies. `organizationIds`: only devices of
@@ -7131,6 +7209,33 @@ type Query {
   omitted or empty = every organization. `first`: 1-100, default 20. An unknown version has no devices.
   """
   osVersionDevices(osVersion: String!, organizationIds: [String!], first: Int, after: String): OsVersionDeviceConnection!
+  """
+  The permission catalogue for the role editor, generated from the code: the areas in their groups and order,
+  the levels each allows, and the dependencies between levels. Needs Users and roles View.
+  """
+  accessCatalogue: AccessCatalogue!
+  """
+  The tenant's roles: Owner, Admin, Technician and Read-only, then the custom roles by name. With the roles
+  flag off, only Owner and Admin. Needs Users and roles View.
+  """
+  roles: [Role!]!
+  """One role by id; ROLE_NOT_FOUND when unknown. Needs Users and roles View."""
+  role(id: ID!): Role!
+  """
+  The roles you may give to a person, an invitation or an API key: never Owner, no level above your own, and
+  only Admin while the roles flag is off. Needs Users and roles Manage or API keys View.
+  """
+  grantableRoles: [Role!]!
+  """
+  The customers you may give: all of them, or the ones you have yourself.
+  Needs Users and roles Manage or API keys View.
+  """
+  grantableCustomers: Customers!
+  """
+  The access new people get when nobody chose one: invitations sent without a role, SSO first sign-in and SSO
+  join. Needs Users and roles View.
+  """
+  defaultAccess: DefaultAccess!
 }
 
 """
@@ -7849,6 +7954,8 @@ input AuditEventFilterInput {
   parentEventId: ID
   """Every event of the chain this event started, at any depth, without the event itself."""
   rootEventId: ID
+  """The events done inside these remote sessions and the events whose target is one of them."""
+  remoteSessionIds: [ID!]
   """true: hides the children, a bulk action is then one row."""
   topLevelOnly: Boolean
 }
@@ -7877,6 +7984,8 @@ enum AuditActorType {
   SYSTEM
   """A Flamingo employee."""
   STAFF
+  """An account inside an integrated tool, like Fleet or MeshCentral. The actor id is the tool's own id."""
+  TOOL_ACCOUNT
 }
 
 enum AuditOutcome {
@@ -7938,6 +8047,8 @@ type AuditEvent implements Node {
   targetTypeLabel: String
   targetId: String
   targetName: String
+  """The remote session the action was done in; null outside a session."""
+  remoteSessionId: String
 }
 
 type AuditEventDetails implements Node {
@@ -7998,6 +8109,8 @@ type AuditEventDetails implements Node {
   targetTypeLabel: String
   targetId: String
   targetName: String
+  """The remote session the action was done in; null outside a session."""
+  remoteSessionId: String
   """What else was stored about the action, by name."""
   details: JSON
   """The changed fields, each with its values before and after."""
@@ -10362,6 +10475,32 @@ type User implements Node {
   """Effective roles: an OWNER is an ADMIN too."""
   roles: [UserRole!]!
   image: UserImage
+
+  """When the person joined."""
+  createdAt: Instant
+
+  """
+  The person's role; null for a role that no longer exists, or when you may not see people's access (Users and roles View, or yourself).
+  """
+  role: Role
+
+  """
+  The person's customers; null when you may not see people's access (Users and roles View, or yourself).
+  """
+  customers: Customers
+
+  """Whether you may change this person's role and customers."""
+  canEdit: Boolean!
+
+  """
+  Whether you may remove this person: your own account unless you are the Owner, anyone else as canEdit.
+  """
+  canRemove: Boolean!
+
+  """
+  Why you may not change this person's role and customers; null when canEdit.
+  """
+  reason: AccessRefusal
 }
 
 enum UserStatus {
@@ -10438,6 +10577,12 @@ type Invitation implements Node {
   status: InvitationStatus!
   createdAt: Instant
   expiresAt: Instant!
+
+  """The role the invitee gets; null for a role that no longer exists."""
+  role: Role
+
+  """The customers the invitee gets."""
+  customers: Customers!
 }
 
 enum InvitationStatus {
@@ -10482,6 +10627,11 @@ type InvitationEdge {
 input InviteUsersInput {
   """1-100 addresses."""
   emails: [String!]!
+
+  """
+  The role and customers every invitee gets; omit for the tenant's default (Admin while roles are off).
+  """
+  access: AccessAssignmentInput
 }
 
 type InviteUsersPayload {
@@ -10849,7 +10999,8 @@ type WebhookEvent {
   """The JSON body as sent."""
   payload: String!
   deliveries: [WebhookDelivery!]!
-  attempts: [WebhookAttempt!]!
+  """Null, with a field error, when the attempt log cannot be read; empty when there are no attempts."""
+  attempts: [WebhookAttempt!]
 }
 
 type ResendWebhookEventPayload {
@@ -12645,4 +12796,255 @@ type OrganizationLockScreenMessage {
   """The user updatedBy names; null once that user is gone."""
   updatedByUser: User
   updatedAt: Instant
+}
+
+"""The parts of the product a role sets a level on."""
+enum AccessArea {
+  DEVICES
+  REMOTE_SESSIONS
+  UNATTENDED_ACCESS
+  SOFTWARE
+  INCIDENTS
+  SCRIPT_LIBRARY
+  SCRIPT_RUNS
+  MONITORING
+  TICKETS
+  TIME_ENTRIES
+  KNOWLEDGE_BASE
+  CUSTOMERS
+  CLOUD_TENANTS
+  USERS_AND_ROLES
+  API_KEYS
+  SETTINGS
+  AUDIT_LOG
+  BILLING
+  MINGO
+}
+
+"""How much a role may do on an area: NONE < VIEW < MANAGE."""
+enum AccessLevel {
+  NONE
+  VIEW
+  MANAGE
+}
+
+"""The sections of the role editor."""
+enum AccessAreaGroup {
+  DEVICES_AND_REMOTE
+  AUTOMATION
+  SERVICE_DESK
+  COMPANY
+  MINGO
+}
+
+type AccessCatalogue {
+  """The editor sections, in order."""
+  groups: [AccessCatalogueGroup!]!
+  """
+  Levels that need another level; a role that breaks one is refused with LEVEL_DEPENDENCY.
+  """
+  dependencies: [AccessDependency!]!
+}
+
+type AccessCatalogueGroup {
+  group: AccessAreaGroup!
+  """The section's areas, in order."""
+  areas: [AccessCatalogueArea!]!
+}
+
+type AccessCatalogueArea {
+  area: AccessArea!
+  """Position across all areas, from 0."""
+  order: Int!
+  """
+  The levels a role may set on it, lowest first; UNATTENDED_ACCESS has no VIEW.
+  """
+  levels: [AccessLevel!]!
+  """
+  Kept in the catalogue but not shown in the editor yet (Audit log, until the audit trail ships).
+  """
+  hiddenInEditor: Boolean!
+}
+
+"""
+area at level or above needs requiredArea at requiredLevel or above.
+"""
+type AccessDependency {
+  area: AccessArea!
+  level: AccessLevel!
+  requiredArea: AccessArea!
+  requiredLevel: AccessLevel!
+}
+
+"""A role: what its holders may do, per area."""
+type Role {
+  """OWNER, ADMIN, TECHNICIAN, READ_ONLY, or a custom role's id."""
+  id: ID!
+  name: String!
+  description: String
+  """One of the four roles every tenant has."""
+  builtIn: Boolean!
+  """Owner and Admin: every area at Manage, never edited."""
+  locked: Boolean!
+  """The built-in role a custom role was copied from."""
+  template: ID
+  """Every area with its level, NONE included, in catalogue order."""
+  levels: [AreaLevel!]!
+  """Send it back on updateRole; null for a built-in role never edited."""
+  version: Long
+  updatedAt: Instant
+  """Who holds the role; a custom role can be deleted only when nobody does."""
+  holders: RoleHolders!
+}
+
+type AreaLevel {
+  area: AccessArea!
+  level: AccessLevel!
+}
+
+type RoleHolders {
+  """Active people."""
+  users: Int!
+  """Open invitations."""
+  invitations: Int!
+  """API keys, enabled or not."""
+  apiKeys: Int!
+}
+
+input AreaLevelInput {
+  area: AccessArea!
+  level: AccessLevel!
+}
+
+input CreateRoleInput {
+  """
+  Unique in the tenant ignoring case, never a built-in role's name; up to 60 characters.
+  """
+  name: String!
+  """Up to 500 characters."""
+  description: String
+  """ADMIN, TECHNICIAN or READ_ONLY: the role it was copied from."""
+  template: ID
+  """The level per area; an area left out is NONE."""
+  levels: [AreaLevelInput!]!
+}
+
+input UpdateRoleInput {
+  id: ID!
+  """
+  The version the editor loaded; null for a built-in role never edited.
+  """
+  version: Long
+  """A custom role's new name; null keeps it."""
+  name: String
+  """A custom role's new description; null keeps it."""
+  description: String
+  """
+  The new level per area, an area left out is NONE; null keeps the levels.
+  """
+  levels: [AreaLevelInput!]
+}
+
+type RolePayload {
+  role: Role!
+}
+
+input DeleteRoleInput {
+  id: ID!
+}
+
+type DeleteRolePayload {
+  deletedRoleId: ID!
+}
+
+"""
+Customers in someone's access: all of them (including ones added later), or the listed ones.
+"""
+type Customers {
+  all: Boolean!
+  """The named customers when all is false; empty when all is true."""
+  items: [CustomerRef!]!
+}
+
+type CustomerRef {
+  """The customer's global id (an Organization id)."""
+  id: ID!
+  name: String!
+}
+
+"""Why the grant rules refuse a change."""
+enum AccessRefusal {
+  """You have no role that can grant access."""
+  NO_ACCESS
+  """You do not have Users and roles Manage."""
+  NO_PERMISSION
+  """Nobody changes their own access."""
+  SELF
+  """The Owner is never changed or given."""
+  OWNER
+  """Only an active person's access can be changed."""
+  NOT_ACTIVE
+  """The person has access beyond yours."""
+  ABOVE_YOUR_ACCESS
+  """The role allows more than your own role."""
+  ROLE_ABOVE_YOURS
+  """A customer you do not have yourself."""
+  CUSTOMERS_OUTSIDE_YOURS
+  """Roles below Admin are not enabled."""
+  ROLES_NOT_ENABLED
+}
+
+"""The four choices for new people's access."""
+enum AccessPreset {
+  """Admin, every customer: today's behaviour."""
+  ADMIN_ALL_CUSTOMERS
+  """Technician, every customer including ones added later. The default."""
+  TECHNICIAN_ALL_CUSTOMERS
+  """Technician with no customers until an Admin adds some."""
+  TECHNICIAN_NO_CUSTOMERS
+  """Read-only, every customer."""
+  READ_ONLY_ALL_CUSTOMERS
+}
+
+type DefaultAccess {
+  preset: AccessPreset!
+  """
+  Whether new people get it now; false while roles are off, when they get Admin.
+  """
+  applies: Boolean!
+  role: Role!
+  customers: Customers!
+}
+
+input SetDefaultAccessInput {
+  preset: AccessPreset!
+}
+
+input CustomersInput {
+  """Every customer, including ones added later."""
+  all: Boolean!
+  """
+  The customers' global ids when all is false; empty is no customers yet.
+  """
+  ids: [ID!]
+}
+
+input AccessAssignmentInput {
+  """
+  OWNER is never given; ADMIN, TECHNICIAN, READ_ONLY or a custom role's id.
+  """
+  roleId: ID!
+  """Omit for every customer."""
+  customers: CustomersInput
+}
+
+input SetUserAccessInput {
+  userId: ID!
+  roleId: ID!
+  """Omit for every customer."""
+  customers: CustomersInput
+}
+
+type SetUserAccessPayload {
+  user: User!
 }

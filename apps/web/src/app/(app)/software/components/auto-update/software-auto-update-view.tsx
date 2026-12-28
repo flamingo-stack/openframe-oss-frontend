@@ -2,11 +2,12 @@
 
 import { NotFoundError } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadError, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { softwareAutoUpdateViewQuery as SoftwareAutoUpdateViewQueryType } from '@/__generated__/softwareAutoUpdateViewQuery.graphql';
-import { useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
+import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
 import {
   AUTO_UPDATE_PAGE_CLASS,
@@ -31,9 +32,25 @@ const softwareAutoUpdateViewQuery = graphql`
 /**
  * One title's Auto-update settings (design 1569:1890): whether new versions are installed as they come out, what an
  * update does where the app is open, and on which devices. Read first, the form is drawn meanwhile with its controls
- * locked.
+ * locked. Settings that could not be read are an error under the page's title, with Back.
  */
 export function SoftwareAutoUpdateView({ softwareId, loading = false }: { softwareId: string; loading?: boolean }) {
+  return (
+    <ContentErrorBoundary
+      label="SoftwareAutoUpdate"
+      resetKey={softwareId}
+      fallback={(retry, { isOffline }) => (
+        <PageLoadFailure title={AUTO_UPDATE_TITLE} listHref={routes.software.list} className={AUTO_UPDATE_PAGE_CLASS}>
+          <LoadError {...loadErrorProps(isOffline, "Couldn't load the auto-update settings.", retry)} />
+        </PageLoadFailure>
+      )}
+    >
+      <SoftwareAutoUpdateBody softwareId={softwareId} loading={loading} />
+    </ContentErrorBoundary>
+  );
+}
+
+function SoftwareAutoUpdateBody({ softwareId, loading }: { softwareId: string; loading: boolean }) {
   return (
     <LoadingSuspense live gated={loading} label="Loading auto-update">
       <SoftwareAutoUpdateReader softwareId={softwareId} />

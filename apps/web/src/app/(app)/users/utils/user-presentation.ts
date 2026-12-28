@@ -29,6 +29,11 @@ export function userStatusTag(status: string): { label: string; variant: TagVari
   return presentationFor(STATUS_TAGS, status) ?? { label: status, variant: 'grey' };
 }
 
+/** A tag is for a status that needs attention (design, 28 Dec 2026): Active and Provisioned are plain words. */
+export function statusNeedsTag(status: string): boolean {
+  return status !== OrgUserStatus.ACTIVE && status !== OrgUserStatus.PROVISIONED;
+}
+
 const STATUS_REASONS = {
   [OrgUserStatusReason.SIGN_IN_BLOCKED]: 'Sign-in blocked',
   [OrgUserStatusReason.SUSPENDED_BY_ADMIN]: 'Suspended by an admin',

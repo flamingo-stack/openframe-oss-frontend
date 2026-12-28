@@ -4,6 +4,7 @@ import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useAdminRoleGate } from '@/app/hooks/use-permission-gate';
+import { retryUnlessRefused } from '@/lib/access';
 import { featureFlags } from '@/lib/feature-flags';
 import { fleetApiClient } from '@/lib/fleet-api-client';
 import {
@@ -422,7 +423,7 @@ export function useDeviceDetails(machineId: string | null | undefined, options?:
     queryFn: machineId ? () => fetchDeviceDetails(machineId, { tools }) : skipToken,
     placeholderData: previous => (previous?.machineId === machineId ? previous : undefined),
     staleTime: 3_000,
-    retry: 1,
+    retry: retryUnlessRefused(1),
     retryDelay: 1_000,
     refetchInterval: polling
       ? liveQuery => {

@@ -3,12 +3,14 @@
 import { NotFoundError } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { employeeDetailsContentQuery } from '@/__generated__/employeeDetailsContentQuery.graphql';
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
 import { useRetryKey } from '@/app/components/shared';
+import { useRolesGate } from '@/app/hooks/use-permission-gate';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
+import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { toGlobalId } from '@/lib/relay-id';
 import { EmployeeDetailsHeader } from './employee-details-header';
 import { EmployeeDetailsSummary } from './employee-details-summary';
@@ -40,8 +42,17 @@ const employeeDetailsContentQueryNode = graphql`
 export function EmployeeDetailsContent({ userId }: { userId: string }) {
   return (
     <LoadingSuspense label="Loading employee">
-      <EmployeeDetailsReader userId={userId} />
+      <EmployeeDetailsGate userId={userId} />
     </LoadingSuspense>
+  );
+}
+
+/** Until it is known whether roles are drawn, the page stays in its loading form: the menu and the card differ. */
+function EmployeeDetailsGate({ userId }: { userId: string }) {
+  return (
+    <LoadingWhen loading={useRolesGate() === 'loading'}>
+      <EmployeeDetailsReader userId={userId} />
+    </LoadingWhen>
   );
 }
 
@@ -63,10 +74,12 @@ function EmployeeDetailsReader({ userId }: { userId: string }) {
 
 function EmployeeDetailsQuery({ userId }: { userId: string }) {
   const retryKey = useRetryKey();
+  // An access changed here, or refused because it had changed elsewhere, is the server's to answer.
+  const changed = useListRefreshEpoch('users');
   const { node } = useLazyLoadQuery<employeeDetailsContentQuery>(
     employeeDetailsContentQueryNode,
     { id: toGlobalId('User', userId) },
-    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+    { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
   );
   const user = node?.__typename === 'User' ? node : null;
   const summary = user ? toUserSummary(user) : null;

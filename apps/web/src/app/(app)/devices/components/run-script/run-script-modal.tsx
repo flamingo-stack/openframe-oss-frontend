@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { ContentErrorBoundary } from '@/app/components/shared/content-error-boundary';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { RunScriptConfigStep } from './run-script-config-step';
 import { RunScriptSelectStep } from './run-script-select-step';
@@ -63,16 +64,23 @@ export function RunScriptModal({ isOpen, onClose, machineId, onViewDeviceLogs }:
         className="h-[90vh] max-h-[760px] md:max-w-[680px]"
         contentClassName="flex flex-col gap-[var(--spacing-system-l)]"
       >
-        {step === 'select' || !scriptId ? (
-          <RunScriptSelectStep onSelect={handleSelect} />
-        ) : (
-          <RunScriptConfigStep
-            scriptId={scriptId}
-            machineId={machineId}
-            onBack={handleBack}
-            onRan={() => setRan(true)}
-          />
-        )}
+        {/* One boundary per step, so a failed read stays in the modal and each step's reads get a new key per visit. */}
+        <ContentErrorBoundary
+          key={step}
+          label="RunScriptModal"
+          message={step === 'select' ? "Couldn't load the scripts." : "Couldn't load this script."}
+        >
+          {step === 'select' || !scriptId ? (
+            <RunScriptSelectStep onSelect={handleSelect} />
+          ) : (
+            <RunScriptConfigStep
+              scriptId={scriptId}
+              machineId={machineId}
+              onBack={handleBack}
+              onRan={() => setRan(true)}
+            />
+          )}
+        </ContentErrorBoundary>
       </SimpleModal>
 
       <ScriptRunningModal isOpen={isOpen && ran} onClose={onClose} onViewDeviceLogs={handleViewDeviceLogs} />

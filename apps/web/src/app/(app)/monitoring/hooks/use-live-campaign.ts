@@ -4,6 +4,7 @@ import type { QueryResultRow, TestRunStopReason } from '@flamingo-stack/openfram
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { extractGraphQlData, type GraphQlResponse } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 import { fleetApiClient } from '@/lib/fleet-api-client';
 import { pluralize } from '@/lib/pluralize';
@@ -158,8 +159,8 @@ const GET_FLEET_API_TOKEN_QUERY = `
 `;
 
 async function fetchFleetApiToken(): Promise<string> {
-  const response = await apiClient.post<{
-    data?: {
+  const response = await apiClient.post<
+    GraphQlResponse<{
       integratedTools: {
         tools: Array<{
           id: string;
@@ -167,22 +168,12 @@ async function fetchFleetApiToken(): Promise<string> {
           credentials?: { apiKey?: { key: string } | null } | null;
         }>;
       };
-    };
-    errors?: Array<{ message: string }>;
-  }>('/api/graphql', {
+    }>
+  >('/api/graphql', {
     query: GET_FLEET_API_TOKEN_QUERY,
   });
 
-  if (!response.ok) {
-    throw new Error(response.error || 'Failed to fetch Fleet API token');
-  }
-
-  const graphql = response.data;
-  if (graphql?.errors?.length) {
-    throw new Error(graphql.errors[0].message);
-  }
-
-  const tools = graphql?.data?.integratedTools?.tools ?? [];
+  const tools = extractGraphQlData(response).integratedTools?.tools ?? [];
   const fleetTool = tools.find(t => t.toolType === 'FLEET_MDM' || t.id === 'fleetmdm-server');
   const token = fleetTool?.credentials?.apiKey?.key;
 

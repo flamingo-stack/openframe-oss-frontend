@@ -106,6 +106,7 @@ const NAMED_PAGES: Record<string, MessagePageRef> = {
   [routes.notifications()]: { kind: 'OTHER', title: 'Notifications' },
   [routes.devices.remoteSessions]: { kind: 'OTHER', title: 'Remote Sessions' },
   [routes.incidents.settings]: { kind: 'OTHER', title: 'Incident Settings' },
+  '/customers/duplicates': { kind: 'OTHER', title: 'Possible Duplicates' },
   // Software · OS & Updates: the ai-agent has no list module or entity kind for OS updates yet.
   [routes.software.os]: { kind: 'OTHER', title: 'OS & Updates', section: 'os-updates' },
   '/software/os/update': { kind: 'OTHER', title: 'OS Update', section: 'os-updates' },
@@ -217,7 +218,7 @@ export function resolvePageContext(
   if (pathname === routes.mingo.memory()) {
     const tab = query.get('tab');
     const section = tab === 'notes' || tab === 'forgotten' ? tab : 'rules';
-    return { currentPage: pageRef('MEMORY', 'Memory', section) };
+    return { currentPage: pageRef('MEMORY', 'Mingo › Memory', section) };
   }
   if (pathname === '/customers/details' && query.get('tab') === 'memory') {
     return { currentPage: pageRef('MEMORY', 'Memory', 'customer') };
@@ -236,9 +237,6 @@ export function resolvePageContext(
   }
   if (pathname === routes.settings.webhooks.list) {
     return { currentPage: pageRef('SETTINGS', 'Webhooks', 'webhooks') };
-  }
-  if (pathname === routes.settings.webhooks.deliverySettings) {
-    return { currentPage: pageRef('SETTINGS', 'Webhook Delivery Settings', 'webhooks') };
   }
 
   const named = NAMED_PAGES[pathname];

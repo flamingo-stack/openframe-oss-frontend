@@ -15,8 +15,7 @@ export default function SoftwareVulnerabilitiesPage() {
       title={SOFTWARE_SECTIONS.vulnerabilities.label}
       errorMessage="Couldn't load vulnerabilities."
     >
-      {/* The list is the page's content: in the grid layout its table is the page's scroll area. */}
-      <TableLayoutScope fill>
+      <TableLayoutScope>
         <VulnerabilityListView loading={gate === 'loading'} />
       </TableLayoutScope>
     </SoftwarePageShell>

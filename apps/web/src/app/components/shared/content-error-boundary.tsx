@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadError, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { Component, createContext, type ReactNode, useContext } from 'react';
+import { Component, createContext, type ReactNode, useContext, useEffect } from 'react';
 import { isOnline, subscribeConnectivity } from '@/lib/connectivity';
 import { isOfflineError, loadErrorProps } from '@/lib/query-state';
 import { PageLoadFailure } from './page-load-failure';
@@ -44,10 +44,35 @@ let latestRetryKey = 0;
  * Read the enclosing boundary's key. Compose it into a Relay `fetchKey` (see
  * `devices/hooks/use-device-list.ts` for the established shape) so pressing Retry
  * actually re-issues the request, and so does coming back to the page.
+ *
+ * With no boundary above, the key is always 0: neither happens, and a failed read replaces the page. Said in
+ * development only, since neither the types nor `openframe/relay-visit-key` can see it.
  */
 export function useRetryKey(): number {
-  return useContext(RetryKeyContext);
+  const retryKey = useContext(RetryKeyContext);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'development' || retryKey !== 0) return;
+    console.error(
+      'useRetryKey() has no ContentErrorBoundary above it: put one around this read, mounted and unmounted with it ' +
+        '(docs/agents/relay.md, "A key per visit").',
+    );
+  }, [retryKey]);
+  return retryKey;
 }
+
+/**
+ * The `fallback` of a read whose failure is nothing to show (a badge, a banner, a hydrator). An empty element, because a
+ * fallback that returns `null` gets the default error card, which here would land in the app's shell.
+ */
+export const drawNothing = (): ReactNode => <></>;
+
+/**
+ * The `fallback` of a boundary that is there for its key alone: the failure goes on to the boundary above, which owns
+ * the failed state.
+ */
+export const rethrow = (_retry: () => void, { error }: { error: unknown }): never => {
+  throw error;
+};
 
 interface ContentErrorBoundaryProps {
   children: ReactNode;
@@ -179,9 +204,9 @@ export class ContentErrorBoundary extends Component<ContentErrorBoundaryProps, C
    * `componentDidUpdate` is safe.
    *
    * A retry only works if the subtree's Relay queries compose `useRetryKey` into
-   * their `fetchKey`, and several under a boundary still don't
-   * (`edit-schedule-page`, `knowledge-base-table`…).
-   * For those the `cacheIdentifier` is unchanged, `QueryResource` rethrows the
+   * their `fetchKey`. `openframe/relay-visit-key` asks for it on every
+   * `store-and-network` read, not on the other policies.
+   * For one without it the `cacheIdentifier` is unchanged, `QueryResource` rethrows the
    * RETAINED rejection during the very next render, and the boundary re-trips —
    * whose commit calls `componentDidUpdate` again. Without this latch that is an
    * unbounded synchronous loop ending in React's "Maximum update depth exceeded",

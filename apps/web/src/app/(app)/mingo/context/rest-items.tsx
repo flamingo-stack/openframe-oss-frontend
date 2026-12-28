@@ -14,6 +14,7 @@ import type { ChatContextItem } from '@flamingo-stack/openframe-frontend-core/co
 import { ContextItemsList } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { extractGraphQlData, type GraphQlResponse } from '@/app/(app)/tickets/utils/graphql';
 import { formatTicketRef } from '@/app/(app)/tickets/utils/ticket-ref';
 import { apiClient } from '@/lib/api-client';
 import { fleetApiClient } from '@/lib/fleet-api-client';
@@ -30,10 +31,6 @@ const TICKETS_QUERY = `
   }
 `;
 
-interface GraphQlEnvelope<T> {
-  data?: T;
-  errors?: Array<{ message: string }>;
-}
 interface TicketsData {
   tickets?: {
     edges?: Array<{
@@ -48,7 +45,7 @@ async function fetchTicketsPage(
   cursor: string | null,
   pageSize: number,
 ): Promise<{ items: ChatContextItem[]; nextCursor: string | null }> {
-  const res = await apiClient.post<GraphQlEnvelope<TicketsData>>('/chat/graphql', {
+  const res = await apiClient.post<GraphQlResponse<TicketsData>>('/chat/graphql', {
     query: TICKETS_QUERY,
     variables: {
       search: query || undefined,
@@ -56,9 +53,7 @@ async function fetchTicketsPage(
       after: cursor ?? undefined,
     },
   });
-  if (!res.ok) throw new Error(res.error || 'Failed to load tickets');
-  if (res.data?.errors?.length) throw new Error(res.data.errors[0].message);
-  const conn = res.data?.data?.tickets;
+  const conn = extractGraphQlData(res).tickets;
   const items = (conn?.edges ?? []).map(e => ({
     type: OPENFRAME_RECORD_KIND.TICKET,
     // Raw: the server matches an `record://ticket/<id>` record link literally against

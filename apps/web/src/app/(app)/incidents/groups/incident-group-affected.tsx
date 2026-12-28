@@ -204,7 +204,6 @@ function AffectedTableReader(props: AffectedTableProps) {
           renderActions: pendingRowActions('Device actions'),
         })}
         pageSize={AFFECTED_PAGE_SIZE}
-        stickyHeader={false}
         itemName="device"
         {...controls}
       />

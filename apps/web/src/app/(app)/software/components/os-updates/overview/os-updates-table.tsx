@@ -117,17 +117,10 @@ export function buildOsUpdatesColumns(options: OsUpdatesFilterOptions, now: numb
 const getRowId = (row: OsUpdateRow) => row.id;
 const rowHref = (row: OsUpdateRow) => routes.software.osUpdate(row.id);
 
-/** What the table takes from the list frame: the live funnels and sort, the empty report, the header offset. */
+/** What the table takes from the list frame: the live funnels and sort and the empty report. */
 export type OsUpdatesTableListProps = Pick<
   SoftwareListFrameRenderProps,
-  | 'debouncedSearch'
-  | 'sortState'
-  | 'onSortChange'
-  | 'selections'
-  | 'onSelectionsChange'
-  | 'isPending'
-  | 'onEmptyChange'
-  | 'stickyHeaderOffset'
+  'debouncedSearch' | 'sortState' | 'onSortChange' | 'selections' | 'onSelectionsChange' | 'isPending' | 'onEmptyChange'
 >;
 
 interface OsUpdatesTableProps {
@@ -198,7 +191,6 @@ export function OsUpdatesTable({
         {...tableGrid}
         columns={buildOsUpdatesColumns(filterOptions, now)}
         pageSize={OS_UPDATES_PAGE_SIZE}
-        stickyHeaderOffset={list.stickyHeaderOffset}
         itemName="result"
         {...paged}
       />
@@ -210,7 +202,6 @@ export function OsUpdatesTable({
       {...tableGrid}
       table={table}
       pageSize={OS_UPDATES_PAGE_SIZE}
-      stickyHeaderOffset={list.stickyHeaderOffset}
       itemName="result"
       totalCount={totalCount}
       sort={list.sortState}

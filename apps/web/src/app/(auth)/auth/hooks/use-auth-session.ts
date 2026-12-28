@@ -159,6 +159,16 @@ export function backendRunsRoles(me: MeResponse | null | undefined): boolean {
 }
 
 /**
+ * Whether the backend lets this person read their own full profile. It is a `User` like any other, so where roles run
+ * the read needs View on Users and roles. Without it each read was refused, and each refusal asked `/me` again, which
+ * read the profile again: twice the traffic of the `/me` poll. The store then keeps what `/me` says of the person.
+ */
+export function mayReadOwnProfile(me: MeResponse | null | undefined): boolean {
+  if (!me) return false;
+  return !backendRunsRoles(me) || me.permissions?.includes('USERS_AND_ROLES_VIEW') === true;
+}
+
+/**
  * Single source of truth for auth verification.
  */
 export function useAuthSession() {
@@ -289,7 +299,7 @@ export function useAuthSession() {
       }
 
       // Fetch full profile in the background (non-blocking)
-      fetchFullProfile();
+      if (mayReadOwnProfile(query.data)) fetchFullProfile();
     } else if (query.data === null && !query.isLoading) {
       // Only logout if we got a definitive "not authenticated" response
       // and we're not still loading

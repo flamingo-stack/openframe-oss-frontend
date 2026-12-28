@@ -2,7 +2,7 @@
  * A ticket's header breadcrumbs (CU-17tkuw6gf7m): Tickets / <customer> / <ticket> for a ticket opened over its
  * customer's page, so a technician going through one customer's tickets is one click from that customer's list; from
  * anywhere else Tickets / <ticket> (CU-17tkuw6gty9). Over the real page view and the real core `PageLayout`, with the
- * reads mocked.
+ * reads mocked. And the header's Track Time, which follows the time tracker.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -24,6 +24,9 @@ const record = vi.hoisted(() => ({
   },
 }));
 
+/** The time tracker the page is under; `null` when the timer could not be read (`TimeTrackerHostProvider`). */
+const timeTracker = vi.hoisted(() => ({ current: null as { status: string } | null }));
+
 function Nothing() {
   return null;
 }
@@ -36,6 +39,10 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
   usePathname: () => '/tickets/dialog',
   useSearchParams: () => new URLSearchParams('id=ticket-1'),
+}));
+vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useOptionalTimeTracker: () => timeTracker.current,
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 // Tests run without the Relay compiler's transform: a `graphql` tag the page's modules hold is an object here, and the
@@ -221,5 +228,19 @@ describe("a ticket's header breadcrumbs (CU-17tkuw6gf7m)", () => {
     // Opened from elsewhere, the crumb opens the customer's Tickets tab.
     expect(stepsFrom('/tickets/?search=printer', ticket)).toBeNull();
     expect(stepsFrom('/customers/details/?id=org-2&tab=tickets', ticket)).toBeNull();
+  });
+});
+
+describe("a ticket's Track Time (CU-17tkuw6h97f)", () => {
+  it.each([
+    ['no timer running', { status: 'ready' }, false],
+    ['a timer running', { status: 'tracking' }, true],
+    ['the timer not read', null, true],
+  ])('with %s', (_name, tracker, disabled) => {
+    timeTracker.current = tracker;
+    record.current.ticket = TICKET;
+    render();
+    const button = container.querySelector<HTMLButtonElement>('[aria-label="Track Time"]');
+    expect(button?.disabled).toBe(disabled);
   });
 });

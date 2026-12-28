@@ -33,6 +33,9 @@ vi.mock('@/app/hooks/use-safe-back', () => ({
   },
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('../hooks/use-device-details', () => ({ useDeviceDetails: () => record.current }));
 vi.mock('../hooks/use-directory-gate', () => ({ useDirectoryGate: () => 'off' }));
 vi.mock('../hooks/use-device-actions-menu', () => ({
@@ -40,6 +43,9 @@ vi.mock('../hooks/use-device-actions-menu', () => ({
 }));
 vi.mock('../mdm/hooks/use-device-mdm-menu', () => ({
   useDeviceMdmMenu: () => ({ items: [], commandsBlockedReason: null, dialogs: null }),
+}));
+vi.mock('../hooks/use-device-primary-user-menu', () => ({
+  useDevicePrimaryUserMenu: () => ({ items: [], card: null }),
 }));
 // The tabs, the banners and the modal are not drawn in the failed state; their modules read the network.
 vi.mock('./tabs/device-tabs', async () => {

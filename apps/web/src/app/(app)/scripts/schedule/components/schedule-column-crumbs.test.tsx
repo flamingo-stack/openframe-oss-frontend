@@ -74,6 +74,8 @@ vi.mock('react-relay', () => ({
   },
   usePaginationFragment: () => ({ data: {}, loadNext: () => {}, hasNext: false, isLoadingNext: false }),
 }));
+// Which tabs the strip has is not what this is about: the trigger never lands.
+vi.mock('@/app/hooks/use-non-suspending-query', () => ({ useNonSuspendingQuery: () => ({ data: {} }) }));
 vi.mock('@/app/components/shared', async () => ({
   // The real boundary: the route's failed reads land in it.
   ContentErrorBoundary: (await import('@/app/components/shared/content-error-boundary')).ContentErrorBoundary,

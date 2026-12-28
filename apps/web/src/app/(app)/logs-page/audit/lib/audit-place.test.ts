@@ -33,9 +33,9 @@ describe('the places of the audit list', () => {
     expect(place.hideWhenEmpty).toBe(false);
   });
 
-  it("fixes a session's list to its events by target, with Actor, Action and Outcome and no toolbar", () => {
+  it("fixes a session's list to the events about it and inside it, with Actor, Action and Outcome and no toolbar", () => {
     const place = sessionAuditPlace('s-1', { keepWhenEmpty: false });
-    expect(place.filter).toEqual({ targetTypes: ['REMOTE_SESSION'], targetIds: ['s-1'] });
+    expect(place.filter).toEqual({ remoteSessionIds: ['s-1'] });
     expect(place.columns).toEqual(['actor', 'action', 'outcome']);
     expect(place.toolbar).toBe(false);
     expect(place.hideWhenEmpty).toBe(true);

@@ -1,20 +1,20 @@
-import type { Device } from '@/app/(app)/devices/types/device.types';
+import type { PolicyDevice } from './policy-device';
 import { policyDeviceKey, type PolicyDeviceSelection } from './use-policy-device-selection';
 
 interface PickerPage {
   /** The rows the server answered so far, under the picker's search and filters. */
-  rows: readonly Device[];
+  rows: readonly PolicyDevice[];
   /** How many devices the server counts under them. */
   filteredCount: number;
 }
 
 export interface PolicyPickerRows {
   /** The form's picks shown on the half the server does not list them in: dropped on Available, added on Selected. */
-  shownDropped: Device[];
-  shownAdded: Device[];
-  available: Device[];
+  shownDropped: PolicyDevice[];
+  shownAdded: PolicyDevice[];
+  available: PolicyDevice[];
   availableCount: number;
-  selected: Device[];
+  selected: PolicyDevice[];
   selectedCount: number;
 }
 
@@ -33,9 +33,9 @@ export function policyPickerRows(
   picks: Picks,
   narrowed: boolean,
 ): PolicyPickerRows {
-  const inSet = (keys: readonly Device[]) => {
+  const inSet = (keys: readonly PolicyDevice[]) => {
     const set = new Set(keys.map(policyDeviceKey));
-    return (device: Device) => set.has(policyDeviceKey(device));
+    return (device: PolicyDevice) => set.has(policyDeviceKey(device));
   };
   const dropped = narrowed ? assigned.rows.filter(inSet(picks.dropped)) : [...picks.dropped];
   const added = narrowed ? available.rows.filter(inSet(picks.added)) : [...picks.added];

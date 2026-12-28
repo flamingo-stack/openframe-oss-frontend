@@ -217,7 +217,7 @@ describe('resolvePageContext', () => {
   it('sends Memory context for general and customer Memory pages', () => {
     expect(resolvePageContext('/mingo/memory?tab=notes', null).currentPage).toEqual({
       kind: 'MEMORY',
-      title: 'Memory',
+      title: 'Mingo › Memory',
       section: 'notes',
     });
     expect(resolvePageContext('/customers/details?id=o-1&tab=memory', null).currentPage).toEqual({

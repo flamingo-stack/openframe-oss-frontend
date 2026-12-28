@@ -1,7 +1,7 @@
 {
   "name": "OpenFrame",
   "short_name": "OpenFrame",
-  "description": "AI-driven open-source OS for MSPs",
+  "description": "AI-native MSP platform by flamingo",
   "icons": [
     {
       "src": "/assets/openframe/favicon.ico",

@@ -12,25 +12,30 @@ import type { UnifiedChatState, UseChatEngineConfig } from '@flamingo-stack/open
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/use-approval-failure-toast';
+import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import { apiClient } from '@/lib/api-client';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { EmailReplyRefusedError } from '../email/send-ticket-reply';
 import { ticketChatStore } from '../stores/ticket-chat-store';
 import { useTicketClientChat } from './use-ticket-client-chat';
 
-const { captured, engineActions, reloadHistory, service, publishEmail, chatSendFailure, toast } = vi.hoisted(() => ({
-  captured: {
-    config: null as UseChatEngineConfig | null,
-    active: undefined as boolean | undefined,
-    chat: null as UnifiedChatState | null,
-  },
-  engineActions: { approve: vi.fn(), selectAsk: vi.fn(), pickSuggestion: vi.fn() },
-  reloadHistory: vi.fn(),
-  service: { sendMessage: vi.fn(), resolveApprovalRequest: vi.fn() },
-  publishEmail: vi.fn(),
-  chatSendFailure: vi.fn(),
-  toast: vi.fn(),
-}));
+const { captured, engineActions, reloadHistory, service, publishEmail, chatSendFailure, toast, adminRole } = vi.hoisted(
+  () => ({
+    captured: {
+      config: null as UseChatEngineConfig | null,
+      active: undefined as boolean | undefined,
+      chat: null as UnifiedChatState | null,
+    },
+    engineActions: { approve: vi.fn(), selectAsk: vi.fn(), pickSuggestion: vi.fn() },
+    reloadHistory: vi.fn(),
+    service: { sendMessage: vi.fn(), resolveApprovalRequest: vi.fn() },
+    publishEmail: vi.fn(),
+    chatSendFailure: vi.fn(),
+    toast: vi.fn(),
+    adminRole: { gate: 'allowed' as PermissionGate },
+  }),
+);
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -42,6 +47,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/app/(app)/mingo/models/use-mingo-model-pricing', () => ({ useMingoModelPricing: vi.fn() }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({ useAdminRoleGate: () => adminRole.gate }));
 vi.mock('@/lib/nats/nats-app-config', () => ({
   useNatsAppConfig: () => ({ getWsUrl: () => 'wss://nats.test', onBeforeReconnect: undefined }),
 }));
@@ -115,6 +121,7 @@ function render(dialogId: string | null, isDirectMode = true, email = false, byE
 describe('useTicketClientChat: the engine config', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    adminRole.gate = 'allowed';
     captured.config = null;
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -163,6 +170,28 @@ describe('useTicketClientChat: the engine config', () => {
     expect(service.resolveApprovalRequest).toHaveBeenNthCalledWith(1, 'request-1', true);
     expect(service.resolveApprovalRequest).toHaveBeenNthCalledWith(2, 'request-2', false);
     expect(onTicketChanged).toHaveBeenCalledTimes(2);
+  });
+
+  it('says why an answer to an approval did not go through, and who has to approve what the role does not allow', () => {
+    const refused = Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' });
+    render('dialog-1');
+    config().onActionError?.('approve', refused);
+    config().onActionError?.('reject', refused);
+    expect(toast).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ title: 'Approval Failed', variant: 'destructive' }),
+    );
+    expect(toast).toHaveBeenNthCalledWith(2, expect.objectContaining({ title: 'Rejection Failed' }));
+
+    adminRole.gate = 'denied';
+    render('dialog-1');
+    config().onActionError?.('approve', refused);
+    expect(toast).toHaveBeenNthCalledWith(3, {
+      title: 'Could not approve',
+      description: APPROVAL_NEEDED_TEXT,
+      variant: 'warning',
+      duration: 5000,
+    });
   });
 
   it('draws a send by email as that email until the stored reply is read, and a chat send as a message', () => {

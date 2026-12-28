@@ -1,7 +1,7 @@
 /**
  * Webhooks run behind `webhooks-settings`, and an environment with the flag off may run a backend without the webhook
  * API: one operation sent there answers a validation error. So with the flag off (or not answered yet) nothing is
- * asked for, the pages are a 404, and API Keys has no tabs. Delete it with the flag.
+ * asked for, the page is a 404, and API Keys has no tabs. Delete it with the flag.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -41,7 +41,6 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
 }));
 
 import { ApiAccessTabs } from '../components/api-access-tabs';
-import { DeliverySettingsView } from './components/delivery-settings/delivery-settings-view';
 import { WebhooksView } from './components/list/webhooks-view';
 
 class Caught extends Component<{ children: ReactNode }, { message: string | null }> {
@@ -67,12 +66,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const PAGES: [string, () => ReactNode][] = [
-  ['the list', () => <WebhooksView />],
-  ['the delivery settings', () => <DeliverySettingsView />],
-];
+const page = () => <WebhooksView />;
 
-describe.each(PAGES)('webhooks-settings, %s', (_name, page) => {
+describe('webhooks-settings, the list', () => {
   it('off: a 404, nothing asked for', () => {
     answerFeatureFlags({ 'webhooks-settings': false });
     expect(text(page())).toBe('NOT_FOUND');
@@ -81,10 +77,7 @@ describe.each(PAGES)('webhooks-settings, %s', (_name, page) => {
 
   it('not answered: the page is drawn and nothing is asked for', () => {
     answerTableFlag('loading');
-    const drawn = text(page());
-    expect(drawn).not.toBe('NOT_FOUND');
-    // Whether delivery is on is not known yet.
-    expect(drawn).not.toContain('Events are sent');
+    expect(text(page())).not.toBe('NOT_FOUND');
     expect(relay.asked).not.toHaveBeenCalled();
   });
 

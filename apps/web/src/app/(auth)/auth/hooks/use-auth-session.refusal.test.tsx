@@ -17,8 +17,9 @@ vi.mock('@/lib/access', async importOriginal => {
   const actual = await importOriginal<{ onAccessRefused: typeof onAccessRefused }>();
   return { ...actual, onAccessRefused: vi.fn(actual.onAccessRefused) };
 });
+const profile = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock('../stores/auth-store', () => {
-  const store = { login: vi.fn(), logout: vi.fn(), setTenantId: vi.fn(), fetchFullProfile: vi.fn() };
+  const store = { login: vi.fn(), logout: vi.fn(), setTenantId: vi.fn(), fetchFullProfile: profile.read };
   const useAuthStore = (select: (s: typeof store) => unknown) => select(store);
   useAuthStore.getState = () => ({ isAuthenticated: false });
   return { useAuthStore };
@@ -61,6 +62,7 @@ afterEach(() => {
   act(() => root.unmount());
   queryClient.clear();
   api.me.mockReset();
+  profile.read.mockReset();
 });
 
 describe('useAuthSession and a refused /me', () => {
@@ -81,6 +83,28 @@ describe('useAuthSession and a refused /me', () => {
     const me = { authenticated: true, user: { id: 'u1' }, permissions: ['DEVICES_VIEW'], features: { roles: true } };
     await renderWith(200, me);
     expect(session?.me).toEqual(me);
+  });
+
+  it('reads the own profile only where the backend allows it', async () => {
+    const me = { authenticated: true, user: { id: 'u1' }, features: { roles: true } };
+    await renderWith(200, { ...me, permissions: ['DEVICES_VIEW'] });
+    expect(profile.read).not.toHaveBeenCalled();
+  });
+
+  it('reads the own profile again when a page with a session reader of its own opens, as Settings does', async () => {
+    const me = { authenticated: true, user: { id: 'u1' }, features: { roles: true } };
+    await renderWith(200, { ...me, permissions: ['USERS_AND_ROLES_VIEW'] });
+    profile.read.mockClear();
+    const page = createRoot(document.createElement('div'));
+    await act(async () => {
+      page.render(
+        <QueryClientProvider client={queryClient}>
+          <Probe onRender={seeSession} />
+        </QueryClientProvider>,
+      );
+    });
+    expect(profile.read).toHaveBeenCalled();
+    act(() => page.unmount());
   });
 
   it('answers a refusal once, however many readers are mounted', async () => {

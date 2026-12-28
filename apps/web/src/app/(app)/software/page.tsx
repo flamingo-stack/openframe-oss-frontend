@@ -11,8 +11,7 @@ export default function SoftwarePage() {
 
   return (
     <SoftwarePageShell section="all" title={SOFTWARE_SECTIONS.all.label} errorMessage="Couldn't load software.">
-      {/* The list is the page's content: in the grid layout its table is the page's scroll area. */}
-      <TableLayoutScope fill>
+      <TableLayoutScope>
         <SoftwareListView
           title={SOFTWARE_SECTIONS.all.label}
           emptyTitle="No software yet"

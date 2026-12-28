@@ -50,8 +50,6 @@ interface ListCase {
   name: string;
   list: () => ReactElement;
   storageKey: string;
-  /** The grid table's height: the page's scroll area on a list page, none on a tab of a longer page. */
-  maxHeight: 'fill' | undefined;
   /** The data columns' names in the settings menu, in order. */
   labels: string[];
 }
@@ -61,28 +59,24 @@ const LISTS: ListCase[] = [
     name: 'the scripts list',
     list: () => <ScriptsTable />,
     storageKey: 'scripts',
-    maxHeight: 'fill',
     labels: ['Name', 'Shell type', 'OS', 'Added by'],
   },
   {
     name: 'the archived scripts list',
     list: () => <ScriptsTable archived />,
     storageKey: 'scripts',
-    maxHeight: 'fill',
     labels: ['Name', 'Shell type', 'OS', 'Added by'],
   },
   {
     name: 'the schedules list',
     list: () => <ScriptSchedulesTable />,
     storageKey: 'script-schedules',
-    maxHeight: 'fill',
     labels: ['Script', 'OS', 'Date and time', 'Repeat', 'Devices'],
   },
   {
     name: "a schedule's runs",
     list: () => <ScheduleRunsTab scheduleId="sch-1" />,
     storageKey: 'schedule-runs',
-    maxHeight: undefined,
     labels: ['Execution', 'Status', 'Devices', 'Executed by'],
   },
 ];
@@ -124,13 +118,12 @@ describe('the Scripts lists and the table flag', () => {
     container.remove();
   });
 
-  describe.each(LISTS)('$name', ({ list, storageKey, maxHeight, labels }) => {
+  describe.each(LISTS)('$name', ({ list, storageKey, labels }) => {
     it('draws the grid table where the server serves the flag as on, under its own storage key', () => {
       serve(true);
       const table = render(list(), { held: true });
       expect(table.layout).toBe('grid');
       expect(table.settings).toEqual({ storageKey });
-      expect(table.maxHeight).toBe(maxHeight);
     });
 
     it('keeps card rows where the flag is off, and where the server serves no value for it', () => {

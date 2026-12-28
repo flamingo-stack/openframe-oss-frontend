@@ -104,7 +104,6 @@ function GroupsTable({
         table={table}
         pageSize={GROUPS_PAGE_SIZE}
         loadingCells={loading}
-        stickyHeader={false}
         itemName="result"
         totalCount={totalCount}
         isPending={isPending}

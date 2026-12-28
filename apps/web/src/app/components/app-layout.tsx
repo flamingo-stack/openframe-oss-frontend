@@ -19,6 +19,7 @@ import { useSessionNeverResolved } from '@/app/(auth)/auth/hooks/use-session-nev
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useLogoutConfirmStore } from '@/app/(auth)/auth/stores/logout-confirm-store';
 import { DesktopUpdateModal } from '@/app/components/desktop-update-modal';
+import { ContentErrorBoundary, drawNothing } from '@/app/components/shared/content-error-boundary';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
 import { LogoutConfirmModal } from '@/app/components/shared/logout-confirm-modal';
 import { SidebarUpdateButton } from '@/app/components/sidebar-update-button';
@@ -927,10 +928,11 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
       {sessionReady && !isLocked && (
         // Two boundaries, two different failures, both of them real here.
         //
-        // ErrorBoundary: a trial-expired GraphQL error makes the query return null data,
-        // which Relay surfaces as a thrown error. Unbounded it reaches Next's root and
+        // ContentErrorBoundary: a trial-expired GraphQL error makes the query return null
+        // data, which Relay surfaces as a thrown error. Unbounded it reaches Next's root and
         // shows the full-page "couldn't load" screen instead of degrading silently (the
-        // subscription lock UI handles the messaging).
+        // subscription lock UI handles the messaging). Its key also makes every mount of the
+        // hydrator read under its own (`useRetryKey`), as the ones further down do.
         //
         // Suspense: `UnreadCountsHydrator` runs `useLazyLoadQuery` (store-and-network) and
         // nothing else in the app fetches `unreadCountsByCategory`, so on a cold store it
@@ -938,11 +940,11 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
         // and the root layout's are gone as vestigial RSC-era wrappers — so without it the
         // wait for a decorative badge count is served by Next's root and holds the whole
         // app. `null` because there is nothing to draw: the count simply appears.
-        <ErrorBoundary fallback={null}>
+        <ContentErrorBoundary label="UnreadCounts" fallback={drawNothing}>
           <HydratorBoundary>
             <UnreadCountsHydrator onChange={setUnreadCounts} />
           </HydratorBoundary>
-        </ErrorBoundary>
+        </ContentErrorBoundary>
       )}
       {/* BOTH providers below are mounted UNCONDITIONALLY and told what to do
           through `enabled`. That is a rule, not a style: their answer
@@ -1119,11 +1121,14 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
       )}
       {/* Reports what the billing banners above need. Suspends, so it sits in
           its own boundary and renders nothing either way — a shell that waited
-          on it would hold the whole app for a banner. */}
+          on it would hold the whole app for a banner, and one that failed with
+          it would replace the whole app. */}
       {showBillingBars && (
-        <HydratorBoundary>
-          <BillingBarsHydrator onResolved={setBillingBars} />
-        </HydratorBoundary>
+        <ContentErrorBoundary label="BillingBars" fallback={drawNothing}>
+          <HydratorBoundary>
+            <BillingBarsHydrator onResolved={setBillingBars} />
+          </HydratorBoundary>
+        </ContentErrorBoundary>
       )}
       {/* The notices are read from another service: a failure costs their bars, nothing else. */}
       {showBillingBars && (

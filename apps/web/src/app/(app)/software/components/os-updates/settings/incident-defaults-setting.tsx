@@ -14,6 +14,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { incidentDefaultsSettingQuery as DefaultsQueryType } from '@/__generated__/incidentDefaultsSettingQuery.graphql';
 import { ProfileTicketFields } from '@/app/(app)/monitoring/profiles/profile-ticket-fields';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
@@ -67,7 +68,7 @@ function IncidentDefaultsControls() {
   const data = useLazyLoadQuery<DefaultsQueryType>(
     incidentDefaultsSettingQuery,
     {},
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
   const { save, saving } = useIncidentDefaultsSetting();
   // RBAC: the OS update settings, their incident defaults included, need Manage on Software.

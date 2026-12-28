@@ -1,7 +1,7 @@
 /**
- * The tenant's settings pages that came out of the Settings card's AI tabs, and Branding (RBAC, CU-17tkuw6b73x): each
- * needs the View its reads are guarded with, and its edit form by link (`?edit=true`) the Manage its save needs. Without
- * them the page is an access message and never mounts.
+ * The tenant's settings pages that came out of the Settings card's AI tabs, Branding and SSO Configuration (RBAC,
+ * CU-17tkuw6b73x): each needs the permission its reads are guarded with, and its edit form by link (`?edit=true`) the
+ * Manage its save needs. Without them the page is an access message and never mounts.
  */
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -26,6 +26,7 @@ vi.mock('@/app/hooks/use-app-mode-redirect', () => ({ useAppModeRedirect: () => 
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => 'on',
 }));
+vi.mock('./components/tabs/sso-configuration', () => ({ SsoConfigurationTab: () => <p>the page</p> }));
 vi.mock('./device-guardrails/device-guardrails-view', () => ({ DeviceGuardrailsView: () => <p>the page</p> }));
 vi.mock('../mingo/customization/mingo-customization-view', () => ({ MingoCustomizationView: () => <p>the page</p> }));
 vi.mock('../mingo/settings/mingo-settings-view', () => ({ MingoSettingsView: () => <p>the page</p> }));
@@ -37,6 +38,8 @@ import MingoSettingsPage from '../mingo/settings/page';
 import SettingsBrandingLayout from './branding/layout';
 import DeviceGuardrailsLayout from './device-guardrails/layout';
 import DeviceGuardrailsPage from './device-guardrails/page';
+import SsoLayout from './sso/layout';
+import SsoConfigurationPage from './sso/page';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -116,5 +119,19 @@ describe('Settings › Branding', () => {
   it('needs View on Settings', () => {
     expect(open(page, ['REMOTE_SESSIONS_VIEW'])).toBe('No access to Settings');
     expect(open(page, ['SETTINGS_VIEW'])).toBe('the page');
+  });
+});
+
+describe('Settings › SSO Configuration', () => {
+  const page = (
+    <SsoLayout>
+      <SsoConfigurationPage />
+    </SsoLayout>
+  );
+
+  it('needs Manage on Settings, which its own read is guarded with: the answer carries the client secret', () => {
+    expect(open(page, ['REMOTE_SESSIONS_VIEW'])).toBe('No access to Settings');
+    expect(open(page, ['SETTINGS_VIEW'])).toBe('Read-only access to Settings');
+    expect(open(page, ['SETTINGS_VIEW', 'SETTINGS_MANAGE'])).toBe('the page');
   });
 });

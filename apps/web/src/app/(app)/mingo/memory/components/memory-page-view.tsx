@@ -41,19 +41,16 @@ export function MemoryPageView() {
             <PageLayout
               title={TITLE}
               subtitle={SUBTITLE}
-              actions={
-                addRule
-                  ? [
-                      {
-                        label: 'Add Rule',
-                        variant: 'outline',
-                        onClick: addRule,
-                        icon: <PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />,
-                        requires: manage,
-                      },
-                    ]
-                  : []
-              }
+              actions={[
+                {
+                  label: 'Add Rule',
+                  variant: 'outline',
+                  onClick: addRule ?? undefined,
+                  disabled: !addRule,
+                  icon: <PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />,
+                  requires: manage,
+                },
+              ]}
               actionsVariant="icon-buttons"
             >
               {content}

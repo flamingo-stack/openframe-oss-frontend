@@ -1,7 +1,7 @@
 import type { DateRange } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { startOfDay, subDays } from 'date-fns';
-import { dateRangeToInstantBounds, toDayParam } from '@/lib/date-filter-params';
-import { toValidDate } from '@/lib/format-date';
+import { dateRangeToInstantBounds } from '@/lib/date-filter-params';
+import { formatDate } from '@/lib/format-date';
 import { type Instant, parseInstant, toInstant } from '@/lib/graphql-scalars';
 
 // --- The range control ---
@@ -63,6 +63,31 @@ function presetBounds(preset: DeviceLogPreset, anchorMs: number): { from: Instan
   return { from: toInstant(new Date(anchorMs - PRESET_MS[preset])) };
 }
 
+const WINDOW_TEXT: Record<DeviceLogPreset, string> = {
+  '1h': 'Logs from the last hour',
+  '24h': 'Logs from the last 24 hours',
+  '7d': 'Logs from the last 7 days',
+};
+
+/**
+ * The time window in words, from the bounds that are asked for (`deviceLogRangeBounds`), so days the API's limit cut
+ * off are not named: `label` for the filter chip, `text` for the line over the table. `null` bounds are the server's
+ * markup: the days are written in the viewer's locale and zone, which only the browser knows.
+ */
+export function deviceLogWindow(
+  range: DeviceLogRange,
+  bounds: { from?: Instant | null; to?: Instant | null } | null,
+): { label: string; text: string } {
+  if (range !== 'custom') return { label: DEVICE_LOG_RANGE_LABELS[range], text: WINDOW_TEXT[range] };
+  if (!bounds) return { label: DEVICE_LOG_RANGE_LABELS.custom, text: 'Logs from a custom range' };
+  const to = formatDate(bounds.to);
+  // Only a hand-written link has an end and no start.
+  if (bounds.from == null) return { label: `Up to ${to}`, text: `Logs up to ${to}` };
+  const from = formatDate(bounds.from);
+  if (from === to) return { label: from, text: `Logs for ${from}` };
+  return { label: `${from} – ${to}`, text: `Logs from ${from} to ${to}` };
+}
+
 /** The custom picker's selectable days: the 30 ending on the anchor's. */
 export function deviceLogPickerBounds(anchorMs: number): { fromDate: Date; toDate: Date } {
   const today = new Date(anchorMs);
@@ -71,45 +96,12 @@ export function deviceLogPickerBounds(anchorMs: number): { fromDate: Date; toDat
 
 // --- The lines ---
 
-/** The local day a line belongs to; an unreadable instant is its own day. */
-function localDayOf(instant: Instant): string {
-  const date = toValidDate(instant);
-  return date ? toDayParam(date) : instant;
-}
-
-/** The cursor is the line's timestamp, so lines sharing one get a suffix to stay unique as React keys. */
-function uniqueRowKeys(cursors: readonly string[]): string[] {
+/** The cursor is the line's timestamp, so lines sharing one get a suffix to stay unique as row ids. */
+export function uniqueRowKeys(cursors: readonly string[]): string[] {
   const seen = new Map<string, number>();
   return cursors.map(cursor => {
     const repeat = seen.get(cursor) ?? 0;
     seen.set(cursor, repeat + 1);
     return repeat === 0 ? cursor : `${cursor}#${repeat}`;
   });
-}
-
-export interface DeviceLogDayGroup<T> {
-  key: string;
-  date: Date | null;
-  rows: { key: string; item: T }[];
-}
-
-/** Consecutive lines of one local day, in list order. */
-export function groupByLocalDay<T>(
-  items: readonly T[],
-  instantOf: (item: T) => Instant,
-  cursorOf: (item: T) => string,
-): DeviceLogDayGroup<T>[] {
-  const keys = uniqueRowKeys(items.map(cursorOf));
-  const groups: DeviceLogDayGroup<T>[] = [];
-
-  items.forEach((item, index) => {
-    const instant = instantOf(item);
-    const day = localDayOf(instant);
-    const row = { key: keys[index], item };
-    const current = groups.at(-1);
-    if (current?.key === day) current.rows.push(row);
-    else groups.push({ key: day, date: toValidDate(instant), rows: [row] });
-  });
-
-  return groups;
 }

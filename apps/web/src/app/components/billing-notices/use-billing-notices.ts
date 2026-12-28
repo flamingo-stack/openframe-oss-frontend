@@ -86,10 +86,14 @@ function isKnown<T extends string>(values: Record<string, T>, value: string | nu
   return value != null && Object.hasOwn(values, value);
 }
 
-/** A notice of a type this build does not know draws nothing, so it is left out here. */
-function toBillingNotice(ref: useBillingNotices_notice$key): BillingNotice | null {
+/**
+ * A notice of a type this build does not know draws nothing, so it is left out here. So is one the store has dropped
+ * (`undefined`, whatever the type says): the list still names it when a reader mounts again after a few pages, and the
+ * read that mount sends brings it back (CU-17tkuw6h97f).
+ */
+function toBillingNotice(ref: useBillingNotices_notice$key | undefined): BillingNotice | null {
   const notice = readInlineData(billingNoticeFragment, ref);
-  if (!isKnown(BillingNoticeType, notice.type)) return null;
+  if (!notice || !isKnown(BillingNoticeType, notice.type)) return null;
   return {
     type: notice.type,
     eventKey: notice.eventKey,

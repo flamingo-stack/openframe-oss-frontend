@@ -32,7 +32,7 @@ let root: Root;
 function loadingColumns(flags: { withSource: boolean; unanswered: boolean }): number {
   act(() =>
     root.render(
-      <TableLayoutScope fill>
+      <TableLayoutScope>
         <LoadingWhen loading>
           <GroupsLoadingTable tab="current" affected statusLocked={false} {...flags} />
         </LoadingWhen>

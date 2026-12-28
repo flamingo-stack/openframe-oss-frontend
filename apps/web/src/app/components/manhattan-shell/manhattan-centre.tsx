@@ -106,8 +106,6 @@ export function ManhattanCentre({
   const setChatView = useManhattanCentreStore(s => s.setChatView);
   const shownMode = useManhattanCentreStore(s => s.shownMode);
   const setShownMode = useManhattanCentreStore(s => s.setShownMode);
-  const whatToAskInColumn = useManhattanCentreStore(s => s.whatToAskInColumn);
-  const setWhatToAskInColumn = useManhattanCentreStore(s => s.setWhatToAskInColumn);
   const setRestoringDialogId = useManhattanCentreStore(s => s.setRestoringDialogId);
   const oneColumn = enabled && compact;
   // A phone: the page alone (its chats are their pages, its list the top bar's Mingo button).
@@ -116,11 +114,9 @@ export function ManhattanCentre({
   const mdUp = useMdUp();
   const phone = mdUp === false;
   // Something in the chat column to show: the open chat, the one a reload brings back (`restoringDialogId`, before the
-  // chat state is up), its first send on the way (no id yet), or the "What to ask Mingo?" answer. Without one the
-  // column is Start Work.
+  // chat state is up), or its first send on the way (no id yet). Without one the column is Start Work.
   const restoring = useManhattanCentreStore(s => s.restoringDialogId !== null);
-  const hasConversation =
-    openDialogId !== null || restoring || whatToAskInColumn || (chat?.state.messages.length ?? 0) > 0;
+  const hasConversation = openDialogId !== null || restoring || (chat?.state.messages.length ?? 0) > 0;
   const chatPageThread = useChatPageNodeStore(s => s.threadReady);
   const mode = workAreaModeOf(route, hasConversation, chatView, {
     compact: oneColumn,
@@ -130,14 +126,6 @@ export function ManhattanCentre({
   });
   // What is on screen: the page alone where the row had no room for the split asked for.
   const shown = effectiveModeOf(mode, shownMode);
-
-  // The "What to ask Mingo?" answer becomes a chat once a pick sends; leaving for Mingo's own
-  // pages (a new chat, a chat's page) lets it go.
-  useEffect(() => {
-    if (whatToAskInColumn && (openDialogId !== null || route === 'home' || route === 'chat')) {
-      setWhatToAskInColumn(false);
-    }
-  }, [whatToAskInColumn, openDialogId, route, setWhatToAskInColumn]);
 
   // The chat column the user closed before a reload (CU-17tkuw66xzn): back to `hidden` before the first frame the
   // client draws, on a window wide enough for two columns. The view starts at `split` like the server's markup, so
@@ -301,11 +289,10 @@ export function ManhattanCentre({
             shown={shown !== 'page'}
             viewportKnown={mdUp !== undefined}
             onScreen={shown !== 'page' && openDialogId !== null}
-            // A chat's own page is the chat, a new one included ("What to ask Mingo?").
+            // A chat's own page is the chat, also once that chat is dropped, until the page leaves.
             startWork={!hasConversation && route !== 'chat'}
             startWorkLive={startWorkLive}
             onCloseStartWork={() => setChatView('hidden')}
-            onWhatToAsk={() => setWhatToAskInColumn(true)}
           />
         ),
         // At every width (CU-17tkuw6dnq7): a page's breadcrumbs are its way back, under the top bar in one column
@@ -360,7 +347,6 @@ interface ManhattanChatColumnProps {
   startWork: boolean;
   startWorkLive: boolean;
   onCloseStartWork: () => void;
-  onWhatToAsk: () => void;
 }
 
 /**
@@ -377,7 +363,6 @@ function ManhattanChatColumn({
   startWork,
   startWorkLive,
   onCloseStartWork,
-  onWhatToAsk,
 }: ManhattanChatColumnProps) {
   const setThreadNode = useManhattanCentreStore(s => s.setThreadNode);
   // Over Start Work the composer lies over the column's end, as the dock does over Start Work
@@ -409,7 +394,7 @@ function ManhattanChatColumn({
             style={dockHeight > 0 ? edgeFadeMask({ bottom: dockHeight }) : undefined}
           >
             <div style={{ paddingBottom: dockHeight }}>
-              <ManhattanStartWork variant="column" live={startWorkLive} onWhatToAsk={onWhatToAsk} />
+              <ManhattanStartWork variant="column" live={startWorkLive} />
             </div>
           </div>
         </div>

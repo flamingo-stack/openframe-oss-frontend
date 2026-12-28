@@ -16,7 +16,9 @@ import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/h
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HeldEmailsNotice } from '@/app/(app)/settings/email-to-ticket/components/held/held-emails-notice';
+import { useApprovalFailureToast } from '@/app/components/approvals/use-approval-failure-toast';
 import { NO_ITEMS } from '@/app/components/shared';
+import { FilterButton } from '@/app/components/shared/filter-button';
 import { useNow } from '@/app/hooks/use-now';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { EMPTY_VALUE } from '@/lib/empty-value';
@@ -38,6 +40,7 @@ import type { Dialog, TicketActivityFilter } from '../types/dialog.types';
 import { hasActiveAiDialog } from '../utils/ai-dialog';
 import { resolveBoardActivity } from '../utils/board-activity';
 import { resolveBoardStatusFilter } from '../utils/board-status-filter';
+import { countModalFilters } from '../utils/count-modal-filters';
 import { dialogsQueryKeys, ticketsQueryKeys } from '../utils/query-keys';
 import { isStatusLockedByPendingApproval, STATUS_LOCKED_BY_APPROVAL_REASON } from '../utils/status-lock';
 import { getTicketDeviceName } from '../utils/ticket-device-name';
@@ -49,7 +52,6 @@ import { type StatusOption, StatusFilter } from './status-autocomplete';
 import { TakeOverTicketModal, type TakeOverTicketTarget } from './take-over-ticket-modal';
 import { TicketTagFilter } from './ticket-tag-filter';
 import { TicketsEmptyState } from './tickets-empty-state';
-import { countModalFilters, TicketsFilterButton } from './tickets-filter-button';
 import { TicketsFilterModal } from './tickets-filter-modal';
 
 /** How long a CONFIRMED take-over drop may keep standing in for the refetched
@@ -292,6 +294,7 @@ export function TicketsBoard({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { handleApproveRequest, handleRejectRequest } = useApprovalRequests();
+  const approvalFailureToast = useApprovalFailureToast();
 
   const handleApprovalAction = useCallback(
     async (ticketId: string, requestId: string | undefined, approve: boolean) => {
@@ -316,14 +319,11 @@ export function TicketsBoard({
         });
         queryClient.invalidateQueries({ queryKey: ticketsQueryKeys.detail(ticketId) });
       } catch (error) {
-        toast({
-          title: 'Error',
-          description: error instanceof Error ? error.message : 'Failed to update approval request',
-          variant: 'destructive',
-        });
+        const fallback = 'Failed to update approval request';
+        toast(approvalFailureToast({ approve, error, title: 'Error', fallback }));
       }
     },
-    [handleApproveRequest, handleRejectRequest, toast, queryClient],
+    [handleApproveRequest, handleRejectRequest, approvalFailureToast, toast, queryClient],
   );
 
   const [columnUpdates, setColumnUpdates] = useState<Record<string, BoardColumnUpdate>>({});
@@ -745,7 +745,7 @@ export function TicketsBoard({
                 tagIds={tagIds ?? []}
                 onTagIdsChange={ids => onTagIdsChange?.(ids)}
                 filterButton={
-                  <TicketsFilterButton
+                  <FilterButton
                     activeCount={countModalFilters({
                       organizationIds,
                       assigneeIds,

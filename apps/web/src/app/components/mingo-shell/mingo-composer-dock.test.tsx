@@ -6,7 +6,6 @@
  * holds its place while the chat loads, and its own crash fallback.
  */
 
-import { WHAT_CAN_YOU_DO_MESSAGE } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { ModelMenu } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { act, forwardRef, type ReactNode, useEffect, useImperativeHandle } from 'react';
 import { createPortal } from 'react-dom';
@@ -66,7 +65,6 @@ const {
     /** The locked composer's props, while it draws. */
     loading: null as Record<string, unknown> | null,
     startNewChat: vi.fn(),
-    showWhatToAsk: vi.fn(),
     prefillDraft: vi.fn(),
     focusComposer: vi.fn(),
   },
@@ -109,7 +107,6 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => {
             ? {
                 startNewChat: panel.startNewChat,
                 prefillDraft: panel.prefillDraft,
-                showWhatToAsk: panel.showWhatToAsk,
                 focusComposer: panel.focusComposer,
               }
             : null,
@@ -325,6 +322,10 @@ interface HeaderAction {
 /** The sheet's header actions the dock handed the chat. */
 const headerActions = () => (props().threadHeaderActions as HeaderAction[] | undefined) ?? [];
 
+/** A question sent with the playbook it starts, as a tap on a chip or a pinned command is. */
+const ASKED = { prompt: 'What can you do?', playbook: { ref: '/what-can-you-do', start: 'chip' as const } };
+const ask = () => useMingoLauncherStore.getState().sendToMingo(ASKED.prompt, ASKED.playbook);
+
 describe('MingoComposerDock', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -447,7 +448,7 @@ describe('MingoComposerDock', () => {
       expect(props().threadContainer).toBe(pageNode);
     });
 
-    it('raises a chat not created yet over home (collapsed from "What to ask Mingo?"), with only a way back', () => {
+    it('raises a chat not created yet over home (its first send on the way), with only a way back', () => {
       const sheetNode = document.createElement('div');
       useMingoSheetStore.setState({ open: true, node: sheetNode });
       render('/mingo/');
@@ -457,53 +458,21 @@ describe('MingoComposerDock', () => {
       expect(useMingoSheetStore.getState().open).toBe(false);
     });
 
-    it('sends "What to ask Mingo?" at once in a new chat, as a prompt, never by way of an empty chat', () => {
-      render('/devices/');
-      startNewDialog.mockClear();
-      act(() => useMingoLauncherStore.getState().showWhatToAsk());
-      expect(startNewDialog).toHaveBeenCalledExactlyOnceWith({ prompt: WHAT_CAN_YOU_DO_MESSAGE });
-      expect(nav.push).not.toHaveBeenCalledWith(routes.mingo.whatToAsk);
-      expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
-      expect(panel.showWhatToAsk).not.toHaveBeenCalled();
-    });
-
-    it('shows "What to ask Mingo?" on arrival at its own page, where a link or a reload lands', () => {
-      render(routes.mingo.whatToAsk);
-      expect(panel.showWhatToAsk).toHaveBeenCalledTimes(1);
-      // Once per visit, not once per render.
-      render(routes.mingo.whatToAsk);
-      expect(panel.showWhatToAsk).toHaveBeenCalledTimes(1);
-    });
-
-    it('shows a fresh set when asked again on its page, and again on every visit', () => {
-      render(routes.mingo.whatToAsk);
-      act(() => useMingoLauncherStore.getState().showWhatToAsk());
-      expect(panel.showWhatToAsk).toHaveBeenCalledTimes(2);
-      expect(nav.push).not.toHaveBeenCalled();
-
-      // A pick creates the chat and the page becomes its page; a later visit asks anew.
-      render(`${routes.mingo.chat('a')}`);
-      render(routes.mingo.whatToAsk);
-      expect(panel.showWhatToAsk).toHaveBeenCalledTimes(3);
-    });
-
-    it('sends "What to ask Mingo?" from a chat page in a new chat too', () => {
-      setSurface({ activeDialogId: 'a' });
-      render(routes.mingo.chat('a'));
-      startNewDialog.mockClear();
-      act(() => useMingoLauncherStore.getState().showWhatToAsk());
-      expect(startNewDialog).toHaveBeenCalledExactlyOnceWith({ prompt: WHAT_CAN_YOU_DO_MESSAGE });
-      expect(nav.push).not.toHaveBeenCalledWith(routes.mingo.whatToAsk);
-      expect(panel.showWhatToAsk).not.toHaveBeenCalled();
-    });
-
-    it('leads "What to ask Mingo?" back to the last page before its chat exists', () => {
-      useMingoSheetStore.setState({ lastPage: '/devices/' });
-      render(routes.mingo.whatToAsk);
-      expect(headerActions().map(action => action.label)).toEqual(['Back to page', 'Close chat']);
-      act(() => headerActions()[1].onClick());
-      expect(nav.push).toHaveBeenCalledWith('/devices/');
-    });
+    it.each([
+      ['a page', '/devices/', null],
+      ["a chat's page", routes.mingo.chat('a'), 'a'],
+    ])(
+      'sends a question with its playbook from %s at once in a new chat, never by way of an empty one',
+      (_from, at, open) => {
+        if (open) setSurface({ activeDialogId: open });
+        render(at);
+        startNewDialog.mockClear();
+        act(ask);
+        expect(startNewDialog).toHaveBeenCalledExactlyOnceWith(ASKED);
+        expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
+        expect(panel.startNewChat).not.toHaveBeenCalled();
+      },
+    );
 
     it("leads to the chat's page from the sheet, or back to the page", () => {
       setSurface({ activeDialogId: 'a' });
@@ -984,7 +953,6 @@ describe('MingoComposerDock', () => {
         chatView: 'split',
         compact: false,
         shownMode: null,
-        whatToAskInColumn: false,
         threadNode: columnNode,
       });
     });
@@ -1084,15 +1052,6 @@ describe('MingoComposerDock', () => {
         expect(useManhattanCentreStore.getState().chatView).toBe('split');
       });
 
-      it('lets Start Work\'s "What to ask Mingo?" answer go', () => {
-        renderV2(devicePage);
-        act(() => useManhattanCentreStore.setState({ whatToAskInColumn: true }));
-        act(() => useMingoLauncherStore.getState().startNewChat());
-
-        expect(nav.push).not.toHaveBeenCalled();
-        expect(useManhattanCentreStore.getState().whatToAskInColumn).toBe(false);
-      });
-
       it('goes home in one column, as before', () => {
         setSurface({ activeDialogId: 'd-1' });
         useManhattanCentreStore.setState({ compact: true });
@@ -1115,15 +1074,6 @@ describe('MingoComposerDock', () => {
         expect(nav.push).toHaveBeenCalledWith(routes.mingo.home);
         expect(panel.startNewChat).not.toHaveBeenCalled();
       });
-    });
-
-    it('answers Start Work\'s "What to ask Mingo?" in the column, once per request', () => {
-      renderV2('/devices/');
-      act(() => useManhattanCentreStore.setState({ whatToAskInColumn: true }));
-      expect(panel.showWhatToAsk).toHaveBeenCalledOnce();
-      expect(props().threadContainer).toBe(columnNode);
-      renderV2('/devices/');
-      expect(panel.showWhatToAsk).toHaveBeenCalledOnce();
     });
 
     describe("a chat's own page (CU-17tkuw66n0m)", () => {

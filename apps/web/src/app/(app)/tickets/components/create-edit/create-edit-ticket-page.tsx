@@ -86,6 +86,7 @@ export function CreateEditTicketPage() {
           tempAttachments={tempAttachments}
           isFaeForm={isFaeForm}
           isEditMode={isEditMode}
+          ticketLoaded={ticketLoaded}
         />
       </LoadingWhen>
     </PageLayout>

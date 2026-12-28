@@ -1,9 +1,10 @@
 import type { CreateContactInput } from '@/__generated__/useAddContactFormMutation.graphql';
+import { PhoneType } from '@/generated/schema-enums';
 import {
   CONTACT_DEFAULT_VALUES,
   type ContactFormData,
   contactFieldsSchema,
-  EMPTY_PHONE_ROW,
+  type PhoneRow,
   PICK_CUSTOMER_MESSAGE,
   toPhoneInputs,
 } from '../user-edit/contact-form';
@@ -15,8 +16,10 @@ import {
 
 export const ADD_CONTACT_TITLE = 'Add Contact';
 
-/** The form opens with one phone row, as the prototype's Add Contact does. */
-export const ADD_CONTACT_DEFAULT_VALUES: ContactFormData = { ...CONTACT_DEFAULT_VALUES, phones: [EMPTY_PHONE_ROW] };
+/** A new contact's phone row: the one the form opens with, and each one Add Phone adds. */
+export const NEW_PHONE_ROW: PhoneRow = { number: '', type: PhoneType.MOBILE, source: null };
+
+export const ADD_CONTACT_DEFAULT_VALUES: ContactFormData = { ...CONTACT_DEFAULT_VALUES, phones: [NEW_PHONE_ROW] };
 
 /** The shared checks, and a customer picked when the page does not give one. */
 export function addContactSchema(organizationId: string | undefined) {

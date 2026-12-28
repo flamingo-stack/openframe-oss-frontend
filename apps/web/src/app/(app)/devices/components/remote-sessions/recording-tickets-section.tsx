@@ -34,7 +34,7 @@ import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { routes } from '@/lib/routes';
 import { multiSelectFilterFn } from '@/lib/table-filters';
-import { matchesTicketSearch, type RecordingTicket } from './recording-tickets';
+import { filterOptions, initials, matchesTicketSearch, type RecordingTicket } from './recording-tickets';
 
 /** Column layout per Figma 1755-93683: TICKET takes the rest, ASSIGNED 280, STATUS 200, two buttons. */
 const RECORDING_TICKET_COLUMNS = {
@@ -52,20 +52,6 @@ const RECORDING_TICKETS_TABLE_SETTINGS: DataTableSettings = { storageKey: 'recor
 
 /** The ASSIGNED funnel's value for a ticket nobody holds. */
 const UNASSIGNED = 'Unassigned';
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(part => part[0]?.toUpperCase() ?? '')
-    .join('');
-}
-
-/** The distinct values of a column, as its funnel's options. */
-function filterOptions(values: string[]) {
-  return [...new Set(values)].sort().map(value => ({ id: value, value, label: value }));
-}
 
 /** The grid's one line: the title, then "3891 • 5 min ago" (the full creation time on hover, as in a card row). */
 function TicketGridCell({ ticket }: { ticket: RecordingTicket }) {
@@ -300,38 +286,43 @@ export function RecordingTicketsSection({ tickets, onUnassign, tableLayout = 'ca
   return (
     <section className="flex flex-col gap-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">
       <h2 className="truncate text-ods-text-primary text-h2">Assigned Tickets</h2>
-      <SearchInput value={search} onChange={setSearch} placeholder="Search for Tickets" showDropdown={false} />
-      {/* The settings belong to the grid; the table keeps its natural height in both layouts. */}
-      <DataTable
-        table={table}
-        layout={tableLayout}
-        settings={tableLayout === 'grid' ? RECORDING_TICKETS_TABLE_SETTINGS : undefined}
-      >
-        {/* The grid's results count sits above the table; the card header carries its own (`rightSlot`). */}
-        {tableLayout === 'grid' && (
-          <DataTable.Meta>
-            <DataTable.RowCount itemName="result" />
-          </DataTable.Meta>
-        )}
-        <DataTable.Header
-          sort={sortState}
-          onSortChange={(id: string) =>
-            setSorting(current =>
-              current[0]?.id !== id ? [{ id, desc: false }] : current[0].desc ? [] : [{ id, desc: true }],
-            )
-          }
-          rightSlot={<DataTable.RowCount itemName="result" />}
-        />
-        <DataTable.Body
-          rowClassName={LIVE_ROW_GAP_CLASS}
-          rowHref={(ticket: RecordingTicket) => routes.tickets.dialog(ticket.id)}
-          emptyState={{
-            icon: <TicketIcon />,
-            title: 'No tickets found',
-            description: 'No assigned ticket matches the search or the filters.',
-          }}
-        />
-      </DataTable>
+      <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
+        {/* The search pins with the column header under it while the session page scrolls. */}
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
+          <SearchInput value={search} onChange={setSearch} placeholder="Search for Tickets" showDropdown={false} />
+        </DataTable.Frame.Toolbar>
+        {/* The settings belong to the grid; the table keeps its natural height in both layouts. */}
+        <DataTable
+          table={table}
+          layout={tableLayout}
+          settings={tableLayout === 'grid' ? RECORDING_TICKETS_TABLE_SETTINGS : undefined}
+        >
+          {/* The grid's results count sits above the table; the card header carries its own (`rightSlot`). */}
+          {tableLayout === 'grid' && (
+            <DataTable.Meta>
+              <DataTable.RowCount itemName="result" />
+            </DataTable.Meta>
+          )}
+          <DataTable.Header
+            sort={sortState}
+            onSortChange={(id: string) =>
+              setSorting(current =>
+                current[0]?.id !== id ? [{ id, desc: false }] : current[0].desc ? [] : [{ id, desc: true }],
+              )
+            }
+            rightSlot={<DataTable.RowCount itemName="result" />}
+          />
+          <DataTable.Body
+            rowClassName={LIVE_ROW_GAP_CLASS}
+            rowHref={(ticket: RecordingTicket) => routes.tickets.dialog(ticket.id)}
+            emptyState={{
+              icon: <TicketIcon />,
+              title: 'No tickets found',
+              description: 'No assigned ticket matches the search or the filters.',
+            }}
+          />
+        </DataTable>
+      </DataTable.Frame>
     </section>
   );
 }

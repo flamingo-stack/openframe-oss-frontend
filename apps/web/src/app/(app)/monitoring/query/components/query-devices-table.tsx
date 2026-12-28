@@ -349,8 +349,9 @@ function QueryDevicesTableView({ rows, isLoading, query, tableLayout }: QueryDev
   const grid = tableLayout === 'grid';
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-m)]">
-      <div className="flex items-start gap-[var(--spacing-system-m)]">
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-m)]">
+      {/* The search pins with the column header under it while the query's page scrolls. */}
+      <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-m)] flex items-start gap-[var(--spacing-system-m)] py-[var(--spacing-system-m)]">
         <div className="min-w-0 flex-1">
           <Input
             userValue
@@ -380,7 +381,7 @@ function QueryDevicesTableView({ rows, isLoading, query, tableLayout }: QueryDev
             className="shrink-0"
           />
         )}
-      </div>
+      </DataTable.Frame.Toolbar>
 
       {/* No height of its own: the table is a tab of the query's page, which scrolls. */}
       <DataTable table={table} layout={tableLayout} settings={grid ? QUERY_DEVICES_TABLE_SETTINGS : undefined}>
@@ -411,7 +412,7 @@ function QueryDevicesTableView({ rows, isLoading, query, tableLayout }: QueryDev
         onTagsChange={setSelectedTags}
         className="max-w-[600px]"
       />
-    </div>
+    </DataTable.Frame>
   );
 }
 

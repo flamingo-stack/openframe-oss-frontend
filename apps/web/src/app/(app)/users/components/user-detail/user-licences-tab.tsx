@@ -262,7 +262,6 @@ function LicencesTable({ rows, refresh }: { rows: readonly LicenceRow[] | null; 
         table={table}
         skeletonRows={LICENCES_SKELETON_ROWS}
         loadingCells={loading}
-        stickyHeader={false}
         itemName="result"
         emptyState={oneLineEmptyState(
           selected.length > 0 ? 'No licences match the selected filters.' : 'This user holds no licences.',

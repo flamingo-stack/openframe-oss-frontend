@@ -9,7 +9,7 @@ permissions:
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, closed]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, closed]
     branches: [main]
   merge_group:
 
@@ -34,7 +34,8 @@ jobs:
   changes:
     name: 'Changes'
     runs-on: ubuntu-latest
-    if: github.event_name == 'merge_group' || (github.event.pull_request.state == 'open' && !github.event.pull_request.draft)
+    # PR images only with the build label; the merge queue always builds.
+    if: github.event_name == 'merge_group' || (github.event.pull_request.state == 'open' && !github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'build'))
     permissions:
       contents: read
       pull-requests: read

@@ -296,7 +296,6 @@ function DeviceTableReader(props: DeviceTableProps) {
         {...tableGrid}
         columns={props.unanswered ? columns.filter(column => column.id !== DEVICE_COLUMNS.joined.id) : columns}
         pageSize={DEVICE_PAGE_SIZE}
-        stickyHeader={false}
         itemName="incident"
         {...controls}
       />

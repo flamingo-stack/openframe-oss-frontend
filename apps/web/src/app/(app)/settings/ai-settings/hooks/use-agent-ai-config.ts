@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DIALOG_MODEL_QUERY_PREFIX } from '@/app/(app)/mingo/models/dialog-model-api';
+import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
 import type { AIProvider } from '@/generated/schema-enums';
 import { apiClient } from '@/lib/api-client';
 import { queryState } from '@/lib/query-state';
@@ -70,14 +71,7 @@ async function fetchAiConfig(query: string, responseKey: string): Promise<AgentA
     query,
   });
 
-  if (!response.ok || !response.data) {
-    throw new Error(response.error || 'Failed to load AI config');
-  }
-  if (response.data.errors?.length) {
-    throw new Error(response.data.errors.map(e => e.message).join(', '));
-  }
-
-  const raw = response.data.data?.[responseKey];
+  const raw = extractGraphQlData(response)[responseKey];
   return raw ? toAgentAiConfig(raw) : null;
 }
 

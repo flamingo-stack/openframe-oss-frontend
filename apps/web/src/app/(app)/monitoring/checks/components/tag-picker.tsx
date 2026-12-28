@@ -5,7 +5,7 @@ import { type AutocompleteOption, useLoadingScope } from '@flamingo-stack/openfr
 import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { tagPickerQuery as TagPickerQueryType } from '@/__generated__/tagPickerQuery.graphql';
-import { ContentErrorBoundary, NO_ITEMS } from '@/app/components/shared';
+import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { type EntityPickerProps, PickerField } from './picker-field';
 
 /** The device tags a TAG exception is picked from. The API resolves a tag scope by `Tag.id` and refuses any other tag. */
@@ -44,7 +44,11 @@ function TagPickerReader(props: EntityPickerProps) {
 }
 
 function TagPickerLive(props: EntityPickerProps) {
-  const data = useLazyLoadQuery<TagPickerQueryType>(tagPickerQuery, {}, { fetchPolicy: 'store-and-network' });
+  const data = useLazyLoadQuery<TagPickerQueryType>(
+    tagPickerQuery,
+    {},
+    { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
+  );
   const options = useMemo<AutocompleteOption[]>(
     () => data.tagsByEntityType.map(tag => ({ value: tag.id, label: tag.key })),
     [data.tagsByEntityType],

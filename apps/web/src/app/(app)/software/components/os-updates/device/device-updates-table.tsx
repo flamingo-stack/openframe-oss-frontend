@@ -162,7 +162,6 @@ function LoadingDeviceUpdatesTable({ hasPolicy }: { hasPolicy: boolean }) {
       columns={buildColumns(hasPolicy, NO_ITEMS, NO_ITEMS)}
       pageSize={PAGE_SIZE}
       itemName="update"
-      stickyHeader={false}
       pager={null}
     />
   );
@@ -214,7 +213,6 @@ function DeviceUpdatesQuery({ machineId, hasPolicy, refresh, list }: DeviceUpdat
       pageSize={PAGE_SIZE}
       itemName="update"
       totalCount={facets.filteredCount}
-      stickyHeader={false}
       sort={list.sortState}
       onSortChange={list.onSortChange}
       isPending={list.isPending}

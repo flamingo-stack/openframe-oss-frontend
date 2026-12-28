@@ -14,11 +14,12 @@ import {
   PiggyBankIcon,
   ShieldCheckIcon,
   ShieldKeyholeIcon,
+  ShieldUserIcon,
   UsersGroupIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, LoadingWhen, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { type ComponentType, useEffect, useState } from 'react';
+import { type ComponentType, useState } from 'react';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useAuthStore } from '@/app/(auth)/auth/stores';
 import { useLogoutConfirmStore } from '@/app/(auth)/auth/stores/logout-confirm-store';
@@ -29,6 +30,7 @@ import { useHeldPermissions } from '@/app/hooks/use-permission-gate';
 import type { Permission } from '@/lib/access';
 import { isOssTenantMode, isSaasTenantMode } from '@/lib/app-mode';
 import { authApiClient } from '@/lib/auth-api-client';
+import { BETA_BADGE } from '@/lib/beta-badge';
 import { handleApiError } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
 import { useIsBillingHidden } from '@/lib/use-billing-visibility';
@@ -47,7 +49,7 @@ interface SettingsNavItem {
   /** Stamp after the title — "Beta" while a section is behind a flag. */
   badge?: string;
   /**
-   * RBAC (CU-17tkuw6b73x): the View the card needs, with roles on; its page shows an access message without it
+   * RBAC (CU-17tkuw6b73x): what the card needs, with roles on; its page shows an access message without it
    * (`AreaGate`). The permission the backend checks on the page's own reads. Billing has its own gate.
    */
   view?: Permission;
@@ -87,6 +89,14 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     view: 'USERS_AND_ROLES_VIEW',
   },
   {
+    href: routes.settings.roles(),
+    icon: ShieldUserIcon,
+    title: 'Roles',
+    description: 'What each role may do, and who holds it',
+    badge: BETA_BADGE,
+    view: 'USERS_AND_ROLES_VIEW',
+  },
+  {
     href: routes.settings.apiKeys,
     icon: ShieldKeyholeIcon,
     title: 'API Keys Management',
@@ -98,7 +108,8 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: PasscodeIcon,
     title: 'SSO Configuration',
     description: 'Set up single sign-on providers and authentication',
-    view: 'SETTINGS_VIEW',
+    // The page's own read needs Manage: a provider's configuration comes with its client secret.
+    view: 'SETTINGS_MANAGE',
   },
   {
     href: routes.settings.downloadApps,
@@ -111,7 +122,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: ColorPaletteIcon,
     title: 'Branding',
     description: 'Your name and icons on the desktop app your customers use',
-    badge: 'Beta',
+    badge: BETA_BADGE,
     view: 'SETTINGS_VIEW',
   },
   {
@@ -120,7 +131,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: ClipboardListIcon,
     title: 'Troubleshooting',
     description: 'Device logs across every device in your workspace',
-    badge: 'Beta',
+    badge: BETA_BADGE,
     view: 'DEVICES_VIEW',
   },
   // The other two cells whose presence waits on an answer close the grid: drawn while the gates load, they are the cells
@@ -137,7 +148,7 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: MailboxIcon,
     title: 'Email to ticket',
     description: 'Turn emails to your support mailboxes into tickets',
-    badge: 'Beta',
+    badge: BETA_BADGE,
     view: 'TICKETS_VIEW',
   },
 ];
@@ -191,8 +202,11 @@ export function SettingsHub() {
     if (item.href === routes.settings.downloadApps) {
       return !mobileShell;
     }
-    // Not at the end of the grid like the other two gated cells, so it joins once its flag says yes: drawn while
-    // loading, it would shift the cards after it on every environment where the flag is off.
+    // Not at the end of the grid like the other two gated cells, so these two join once their flag says yes: drawn while
+    // loading, they would shift the cards after them on every environment where the flag is off.
+    if (item.href === routes.settings.roles()) {
+      return typeof held !== 'string';
+    }
     if (item.href === routes.settings.branding) {
       return brandingGate === 'on';
     }
@@ -222,7 +236,6 @@ export function SettingsHub() {
   });
   const openLogoutConfirm = useLogoutConfirmStore(state => state.open);
   const user = useAuthStore(state => state.user);
-  const fetchFullProfile = useAuthStore(state => state.fetchFullProfile);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isSendingVerification, setIsSendingVerification] = useState(false);
@@ -249,10 +262,6 @@ export function SettingsHub() {
       setIsSendingVerification(false);
     }
   };
-
-  useEffect(() => {
-    fetchFullProfile();
-  }, [fetchFullProfile]);
 
   return (
     <PageLayout

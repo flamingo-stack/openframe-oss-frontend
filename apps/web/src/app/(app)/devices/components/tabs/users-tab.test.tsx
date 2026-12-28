@@ -9,10 +9,6 @@ import { stubTableBrowserApis } from '@/app/components/shared/table-grid-flag.fi
 import type { Device } from '../../types/device.types';
 import { UsersTab } from './users-tab';
 
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 'top-[56px]' }),
-}));
-
 /** The tab's search debounce (`useDebounce(search, 300)`). */
 const SEARCH_DEBOUNCE_MS = 300;
 

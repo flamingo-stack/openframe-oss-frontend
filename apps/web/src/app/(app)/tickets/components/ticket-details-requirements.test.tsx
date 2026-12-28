@@ -1,7 +1,7 @@
 /**
  * A ticket's page for a role without Manage on Tickets (RBAC, CU-17tkuw6b73x): the page stays readable, and each change
  * on it is drawn disabled with the reason: Edit, Archive and Unarchive in the header, the status, the assignee picker,
- * the notes, the composer, the requester, attachments and tags, the direct-chat offer, and the client chat's ask and
+ * the notes, the composer, attachments and tags, the direct-chat offer, and the client chat's ask and
  * suggestion cards. Track Time needs Manage on Time entries instead. Over the real page view, with the reads mocked.
  */
 
@@ -29,8 +29,9 @@ const seen = vi.hoisted(() => ({
   composer: undefined as Requirement | undefined,
   attachments: undefined as Requirement | undefined,
   tags: undefined as Requirement | undefined,
-  requester: undefined as Requirement | undefined,
   chatReadOnly: undefined as boolean | undefined,
+  // Whether each read of the assistant's settings was let out.
+  assistantReads: [] as boolean[],
 }));
 
 function Nothing() {
@@ -47,6 +48,7 @@ vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
     met: !access.missing.has(permission),
     reason: `Needs ${permission}`,
   }),
+  usePermissionGate: (permission: string) => (access.missing.has(permission) ? 'denied' : 'allowed'),
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
@@ -54,6 +56,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('id=ticket-1'),
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
+// The shell's time tracker, with no timer running: without one the page can't tell, and keeps Track Time disabled.
+vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useOptionalTimeTracker: () => ({ status: 'ready' }),
+}));
 // Tests run without the Relay compiler's transform: a `graphql` tag the page's modules hold is an object here, and the
 // page's one Relay hook (start a timer) is idle.
 vi.mock('react-relay', () => ({ graphql: () => ({}), useMutation: () => [() => {}, false] }));
@@ -64,9 +71,17 @@ vi.mock('@/app/(app)/settings/ai-settings/hooks/use-supported-models', () => ({
   useSupportedModels: () => ({ modelsByProvider: {} }),
 }));
 vi.mock('@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config', () => ({
-  useOrganizationClientAiConfig: () => ({ config: null }),
+  useOrganizationClientAiConfig: (_id: string, { enabled = true }: { enabled?: boolean } = {}) => {
+    seen.assistantReads.push(enabled);
+    return { config: null };
+  },
 }));
-vi.mock('@/app/(app)/settings/ai-settings/hooks/use-client-view', () => ({ useClientView: () => ({ view: null }) }));
+vi.mock('@/app/(app)/settings/ai-settings/hooks/use-client-view', () => ({
+  useClientView: (_id: string | null, { enabled = true }: { enabled?: boolean } = {}) => {
+    seen.assistantReads.push(enabled);
+    return { view: null };
+  },
+}));
 vi.mock('@/app/(app)/devices/hooks/use-device-details', () => ({
   useDeviceDetails: () => ({ deviceDetails: null, isLoading: false }),
 }));
@@ -97,10 +112,7 @@ vi.mock('../hooks/use-ticket-client-chat', () => ({
   },
 }));
 vi.mock('../requester/ticket-requester-section', () => ({
-  TicketRequesterSection: ({ requires }: { requires?: Requirement }) => {
-    seen.requester = requires;
-    return null;
-  },
+  TicketRequesterSection: () => null,
 }));
 vi.mock('./ticket-composer', () => ({
   TicketComposer: ({ requires }: { requires?: Requirement }) => {
@@ -167,8 +179,9 @@ beforeEach(() => {
     },
   );
   access.missing = new Set();
-  Object.assign(seen, { composer: undefined, attachments: undefined, tags: undefined, requester: undefined });
+  Object.assign(seen, { composer: undefined, attachments: undefined, tags: undefined });
   seen.chatReadOnly = undefined;
+  seen.assistantReads = [];
   record.current = { ...record.current, ticket: TICKET, isLoading: false };
   // The note's author: its Edit and Delete are drawn.
   useAuthStore.setState({ user: { id: 'user-1' } } as never);
@@ -236,6 +249,23 @@ function menuRows(trigger: string): Record<string, boolean> {
   return rows;
 }
 
+describe("the assistant's settings on a ticket (RBAC)", () => {
+  const CUSTOMER_TICKET = { ...TICKET, organizationId: 'org-1' };
+
+  it('are not asked for without View on Settings', () => {
+    access.missing = new Set(['SETTINGS_VIEW']);
+    render(CUSTOMER_TICKET);
+    expect(seen.assistantReads.length).toBeGreaterThan(0);
+    expect(seen.assistantReads).not.toContain(true);
+  });
+
+  it("are read with it: the customer's and the tenant's", () => {
+    render(CUSTOMER_TICKET);
+    expect(seen.assistantReads.length).toBeGreaterThan(0);
+    expect(seen.assistantReads).not.toContain(false);
+  });
+});
+
 describe('a ticket for a role without Manage on Tickets (RBAC)', () => {
   it('draws every change disabled with the reason, and the client chat read-only', () => {
     access.missing = new Set(['TICKETS_MANAGE']);
@@ -244,7 +274,6 @@ describe('a ticket for a role without Manage on Tickets (RBAC)', () => {
     expect(seen.composer).toEqual(unmet);
     expect(seen.attachments).toEqual(unmet);
     expect(seen.tags).toEqual(unmet);
-    expect(seen.requester).toEqual(unmet);
     expect(seen.chatReadOnly).toBe(true);
     expect(container.querySelector('fieldset[disabled]')).not.toBeNull();
     expect(directChatButtons().length).toBeGreaterThan(0);
@@ -257,7 +286,6 @@ describe('a ticket for a role without Manage on Tickets (RBAC)', () => {
     expect(seen.composer?.met).toBe(true);
     expect(seen.attachments?.met).toBe(true);
     expect(seen.tags?.met).toBe(true);
-    expect(seen.requester?.met).toBe(true);
     expect(seen.chatReadOnly).toBe(false);
     expect(container.querySelector('fieldset[disabled]')).toBeNull();
     expect(directChatButtons().length).toBeGreaterThan(0);

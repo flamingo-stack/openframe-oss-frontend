@@ -557,6 +557,16 @@ export default defineConfig([
   },
 
   {
+    // A `store-and-network` read composes its boundary's key, or a visit cut short leaves its answer to the next one
+    // (react-relay 20.1.1; see the rule's header). Not autofixable (the boundary is the other half), so a warning.
+    name: 'openframe-frontend/relay-visit-key',
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: NOT_APP_SOURCE,
+    plugins: { openframe: openframeRules },
+    rules: { 'openframe/relay-visit-key': 'warn' },
+  },
+
+  {
     // A component takes at most 10 props and a component or hook runs at most 3 effects of its own (hub rules SIZE-001
     // and SRP-001): past that it is several components or several concerns. See the rule's header for what counts.
     name: 'openframe-frontend/component-shape',

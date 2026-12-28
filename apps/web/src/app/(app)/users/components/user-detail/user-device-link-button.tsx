@@ -6,9 +6,10 @@ import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 
 /**
- * Link a record to an OpenFrame device. Linking writes the device (Manage on Devices, RBAC, CU-17tkuw6b73x): without
- * it the button is drawn disabled with the reason. `grid`: the button's form in a grid table's action column, the 40px
- * button with no border or fill of its own (the shared `OpenRowButton`'s grid form).
+ * Link a record to an OpenFrame device. The backend's `linkDirectoryDevice` asks for Manage on Cloud tenants (RBAC,
+ * CU-17tkuw6b73x), like every other write on the user pages: without it the button is drawn disabled with the reason.
+ * `grid`: the button's form in a grid table's action column, the 40px button with no border or fill of its own (the
+ * shared `OpenRowButton`'s grid form).
  */
 export function UserDeviceLinkButton({
   name,
@@ -19,7 +20,7 @@ export function UserDeviceLinkButton({
   onClick: () => void;
   grid?: boolean;
 }) {
-  const requires = usePermissionRequirement('DEVICES_MANAGE');
+  const requires = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
   return (
     <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
       <RequirementTooltip requires={requires}>

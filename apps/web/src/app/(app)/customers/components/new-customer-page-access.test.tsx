@@ -1,9 +1,10 @@
 /**
- * RBAC (CU-17tkuw6b73x): Edit Customer needs Manage on Customers; its AI blocks are read under Settings and its device
- * guardrails under Remote sessions. Without those Views their tabs are left out and their blocks are not mounted, so
- * "Save Customer" saves the details alone.
+ * RBAC (CU-17tkuw6b73x): Edit Customer needs Manage on Customers; its AI blocks are read under Settings and the remote
+ * access permission under Remote sessions. Without those Views their tabs are left out and their blocks are not mounted,
+ * so "Save Customer" saves the details alone. The lock screen message needs no View beyond the page's, so where Windows
+ * MDM is on the device guardrails stay.
  */
-import type { TabItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { ActionRequirement, TabItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,7 +38,9 @@ vi.mock('./customer-guardrails-settings', () => ({
   CustomerGuardrailsSettings: () => <output>ai guardrails</output>,
 }));
 vi.mock('./customer-device-guardrails-settings', () => ({
-  CustomerDeviceGuardrailsSettings: () => <output>device guardrails</output>,
+  CustomerDeviceGuardrailsSettings: ({ requires }: { requires?: ActionRequirement }) => (
+    <output data-requires={requires?.met}>device guardrails</output>
+  ),
 }));
 // The strip's own drawing is the library's; what matters is the tabs it is handed and the one that is open.
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => ({
@@ -109,6 +112,14 @@ describe("Edit Customer's blocks by permission", () => {
     expect(editAs(everythingBut(view), tab)).toEqual({ tabs, open: 'details', blocks });
   });
 
+  it.each<[Permission, string]>([
+    ['SETTINGS_MANAGE', 'false'],
+    ['CUSTOMERS_MANAGE', 'true'],
+  ])('without %s the device guardrails are given a requirement that is met: %s', (denied, met) => {
+    editAs(everythingBut(denied));
+    expect(container.querySelector<HTMLElement>('[data-requires]')?.dataset.requires).toBe(met);
+  });
+
   it('is the plain form with neither', () => {
     expect(editAs(everythingBut('SETTINGS_VIEW', 'REMOTE_SESSIONS_VIEW'))).toEqual({
       tabs: undefined,
@@ -117,13 +128,24 @@ describe("Edit Customer's blocks by permission", () => {
     });
   });
 
-  it('mounts no block a person may not see while only the roles flag is out', () => {
+  it('keeps the device guardrails for their lock screen message where Windows MDM is on', () => {
+    useFeatureFlagsStore.setState({ flags: { roles: true, 'windows-mdm': true }, isLoaded: true });
+    expect(editAs(everythingBut('SETTINGS_VIEW', 'REMOTE_SESSIONS_VIEW'), 'device-guardrails')).toEqual({
+      tabs: ['details', 'device-guardrails'],
+      open: 'device-guardrails',
+      blocks: ['details', 'device guardrails'],
+    });
+  });
+
+  it('mounts no AI block a person may not see while only the roles flag is out', () => {
     useFeatureFlagsStore.getState().reset();
     expect(editAs(everythingBut('SETTINGS_VIEW')).blocks).toEqual(['details', 'device guardrails']);
+    // The device guardrails may still hold the message, so they wait in place, in a loading scope that asks for nothing.
     expect(editAs(everythingBut('REMOTE_SESSIONS_VIEW')).blocks).toEqual([
       'details',
       'ai configuration',
       'ai guardrails',
+      'device guardrails',
     ]);
   });
 });

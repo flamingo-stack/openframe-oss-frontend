@@ -222,6 +222,63 @@ it('draws Keep disabled with the reason without Manage on Mingo', async () => {
   }
 });
 
+it('draws Turn Off disabled with the reason without Manage on Mingo, and sends nothing', async () => {
+  denied.add('MINGO_MANAGE');
+  vi.mocked(setChatRuleExcluded).mockClear();
+  vi.mocked(fetchChatMemoryContext).mockResolvedValue({
+    version: 4,
+    activeRules: [
+      {
+        entry: {
+          id: 'rule-1',
+          text: 'Use the stable release',
+          scope: { kind: 'TENANT' as const, organizations: [] },
+          author: { kind: 'TECHNICIAN' as const, user: { id: 'u-1', firstName: 'Anna', lastName: 'Smith' } },
+          updatedAt: asInstant('2026-12-01T10:00:00Z'),
+        },
+        tokenEstimate: 5,
+      },
+    ],
+    excludedRules: [],
+    sessionEntries: [],
+    organizations: [],
+    totalEstimatedTokens: 5,
+    maxTokens: 2000,
+  });
+
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={client}>
+          <ChatMemoryStrip dialogId="dialog-1" />
+        </QueryClientProvider>,
+      );
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    const toggle = Array.from(container.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Memory in this'),
+    );
+    await act(async () => toggle?.click());
+    const turnOff = Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Turn Off');
+    expect(turnOff?.disabled).toBe(true);
+    await act(async () => turnOff?.click());
+    expect(setChatRuleExcluded).not.toHaveBeenCalled();
+    act(() => (turnOff?.parentElement as HTMLElement).focus());
+    expect(document.body.textContent).toContain('Needs MINGO_MANAGE');
+  } finally {
+    denied.clear();
+    act(() => root.unmount());
+    container.remove();
+    client.clear();
+  }
+});
+
 it('shows "Saved to Memory" with a link to the kept copy instead of Keep, as the backend reports it', async () => {
   vi.mocked(fetchChatMemoryContext).mockResolvedValue({
     version: 4,

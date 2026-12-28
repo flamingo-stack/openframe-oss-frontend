@@ -34,7 +34,7 @@ export interface ApprovalDecider {
  */
 export function useApprovalDecider(): ApprovalDecider {
   const queryClient = useQueryClient();
-  const approveRequest = useApproveRequest();
+  const approveRequest = useApproveRequest({ fromTile: true });
   const notifications = useOptionalNotifications();
   const user = useAuthStore(state => state.user);
   const [kept, setKept] = useState<Readonly<Record<string, ApprovalCard>>>({});

@@ -183,7 +183,6 @@ interface SoftwareActionsTableProps {
   isPending: boolean;
   /** No run at all (not a search or funnel miss) — the view drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -296,7 +295,6 @@ function SoftwareActionsRows({
   onSelectionsChange,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
 }: SoftwareActionsRowsProps) {
   const loading = useLoadingScope();
   const tableGrid = useTableGrid('software-actions');
@@ -343,7 +341,6 @@ function SoftwareActionsRows({
       table={table}
       pageSize={SOFTWARE_ACTIONS_PAGE_SIZE}
       loadingCells={loading}
-      stickyHeaderOffset={stickyHeaderOffset}
       itemName="result"
       totalCount={totalCount}
       isPending={isPending}

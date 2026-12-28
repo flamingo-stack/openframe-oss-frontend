@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import { DeleteOsPolicyModal } from './delete-os-policy-modal';
+import { MoveDevicesModal } from './move-devices-modal';
 import { OsPolicyBasicsFields } from './os-policy-basics-fields';
 import { OsPolicyDevicePicker } from './os-policy-device-picker';
 import { OsPolicyHeader } from './os-policy-header';
@@ -12,7 +13,7 @@ import type { OsPolicyFormValues } from './os-policy-schema';
 import { OsPolicyScopeFields } from './os-policy-scope-fields';
 import { OsPolicyWindowFields } from './os-policy-window-fields';
 import { useDeleteOsPolicy } from './use-delete-os-policy';
-import { useOsPolicyForm } from './use-os-policy-form';
+import { type OsPolicySave, useOsPolicyForm } from './use-os-policy-form';
 import { useSaveOsPolicy } from './use-save-os-policy';
 
 const NEW_POLICY_TITLE = 'New Policy';
@@ -39,7 +40,12 @@ export function OsPolicyForm({
 }: OsPolicyFormProps) {
   const saving = useSaveOsPolicy(policyId);
   const deleting = useDeleteOsPolicy(policyId, initialValues.name);
-  const { form, selection, submit } = useOsPolicyForm(initialValues, initialMachineIds, saving.save);
+  // The save that waits for the user's word on the devices it takes from other policies.
+  const [asking, setAsking] = useState<OsPolicySave | null>(null);
+  const { form, selection, submit } = useOsPolicyForm(initialValues, initialMachineIds, next => {
+    if (next.moved.length > 0) setAsking(next);
+    else saving.save(next.values, next.devices);
+  });
   const [deleteOpen, setDeleteOpen] = useState(false);
   const name = useWatch({ control: form.control, name: 'name' });
   const busy = loading || saving.saving || saving.leaving || deleting.deleting || deleting.leaving;
@@ -64,6 +70,15 @@ export function OsPolicyForm({
         <h2 className="text-ods-text-primary text-h2">Device Selection</h2>
         <OsPolicyDevicePicker policyId={policyId} selection={selection} disabled={busy} />
       </section>
+      <MoveDevicesModal
+        devices={asking?.moved ?? null}
+        policyName={asking?.values.name ?? ''}
+        onClose={() => setAsking(null)}
+        onConfirm={() => {
+          if (asking) saving.save(asking.values, asking.devices);
+          setAsking(null);
+        }}
+      />
       <DeleteOsPolicyModal
         isOpen={deleteOpen}
         onClose={() => setDeleteOpen(false)}

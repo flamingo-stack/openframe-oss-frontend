@@ -6,6 +6,7 @@ import {
   AuthUnavailableError,
   authSessionQueryKey,
   backendRunsRoles,
+  mayReadOwnProfile,
   recheckAccessAfterRefusal,
   shouldRetryAuthSession,
   watchAccessRefusals,
@@ -91,5 +92,27 @@ describe('backendRunsRoles', () => {
     expect(backendRunsRoles({ authenticated: true, features: { roles: false } })).toBe(false);
     expect(backendRunsRoles({ authenticated: true })).toBe(false);
     expect(backendRunsRoles(null)).toBe(false);
+  });
+});
+
+/** One's own full profile is a `User` like any other: with roles on, reading it needs View on Users and roles. */
+describe('mayReadOwnProfile', () => {
+  const me = (roles: boolean, permissions?: string[]) =>
+    ({ authenticated: true, features: { roles }, permissions }) as Parameters<typeof mayReadOwnProfile>[0];
+
+  it('is everyone while the backend runs no roles', () => {
+    expect(mayReadOwnProfile(me(false))).toBe(true);
+    expect(mayReadOwnProfile({ authenticated: true } as Parameters<typeof mayReadOwnProfile>[0])).toBe(true);
+  });
+
+  it('needs View on Users and roles once it runs them', () => {
+    expect(mayReadOwnProfile(me(true, ['USERS_AND_ROLES_VIEW']))).toBe(true);
+    expect(mayReadOwnProfile(me(true, ['DEVICES_VIEW']))).toBe(false);
+    expect(mayReadOwnProfile(me(true))).toBe(false);
+  });
+
+  it('is nobody before /me answers', () => {
+    expect(mayReadOwnProfile(null)).toBe(false);
+    expect(mayReadOwnProfile(undefined)).toBe(false);
   });
 });

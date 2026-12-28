@@ -4,9 +4,12 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-l)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
     <div
-      class="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      data-table-frame-toolbar="true"
     >
       <label
         class="flex cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled w-full content-md:flex-1"
@@ -39,7 +42,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
         />
       </label>
       <button
-        aria-controls="radix-_r_11_"
+        aria-controls="radix-_r_o_"
         aria-expanded="false"
         aria-haspopup="dialog"
         class="flex w-full items-center gap-[var(--spacing-system-xsf)] border px-[var(--spacing-system-sf)] text-left h-11 md:h-12 rounded-[6px] border-ods-border bg-ods-card text-ods-text-primary text-h4 transition-colors duration-200 enabled:hover:border-ods-border-hover enabled:hover:bg-ods-bg-hover enabled:active:border-ods-border-active enabled:active:bg-ods-bg-active data-[state=open]:border-ods-accent aria-expanded:border-ods-accent enabled:data-[state=open]:hover:border-ods-accent enabled:aria-expanded:hover:border-ods-accent aria-selected:border-ods-accent aria-selected:bg-ods-open-yellow-light enabled:aria-selected:hover:border-ods-accent enabled:aria-selected:hover:bg-ods-open-yellow-light-hover enabled:aria-selected:active:border-ods-accent enabled:aria-selected:active:bg-ods-open-yellow-light-action data-[invalid]:border-ods-error enabled:data-[invalid]:hover:border-ods-error enabled:data-[invalid]:active:border-ods-error data-[invalid]:data-[state=open]:border-ods-error data-[invalid]:aria-expanded:border-ods-error enabled:data-[invalid]:data-[state=open]:hover:border-ods-error enabled:data-[invalid]:aria-expanded:hover:border-ods-error disabled:cursor-not-allowed disabled:bg-ods-bg disabled:text-ods-text-disabled [&_svg]:disabled:text-ods-text-disabled outline-none focus-visible:border-ods-accent [&_svg]:shrink-0 content-md:w-[276px]"
@@ -279,7 +282,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
               aria-label="Auto-refresh: 30s"
               class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border p-[var(--spacing-system-xs)] text-h5 md:h-8 [&_svg]:h-4 [&_svg]:w-4 h-8"
               data-state="closed"
-              id="radix-_r_13_"
+              id="radix-_r_q_"
               type="button"
             >
               <span
@@ -329,7 +332,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
           </div>
         </div>
         <div
-          class="hidden content-md:flex content-md:flex-col"
+          class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
         >
           <div
             class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -410,10 +413,10 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
           </div>
         </div>
         <div
-          class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+          class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
         >
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -573,7 +576,7 @@ exports[`work time table, card rows (the flag off) > a customer’s tab: no cust
             </div>
           </div>
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -744,9 +747,12 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-l)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
     <div
-      class="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      data-table-frame-toolbar="true"
     >
       <label
         class="flex cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled w-full content-md:flex-1"
@@ -779,7 +785,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
         />
       </label>
       <button
-        aria-controls="radix-_r_1r_"
+        aria-controls="radix-_r_1b_"
         aria-expanded="false"
         aria-haspopup="dialog"
         class="flex w-full items-center gap-[var(--spacing-system-xsf)] border px-[var(--spacing-system-sf)] text-left h-11 md:h-12 rounded-[6px] border-ods-border bg-ods-card text-ods-text-primary text-h4 transition-colors duration-200 enabled:hover:border-ods-border-hover enabled:hover:bg-ods-bg-hover enabled:active:border-ods-border-active enabled:active:bg-ods-bg-active data-[state=open]:border-ods-accent aria-expanded:border-ods-accent enabled:data-[state=open]:hover:border-ods-accent enabled:aria-expanded:hover:border-ods-accent aria-selected:border-ods-accent aria-selected:bg-ods-open-yellow-light enabled:aria-selected:hover:border-ods-accent enabled:aria-selected:hover:bg-ods-open-yellow-light-hover enabled:aria-selected:active:border-ods-accent enabled:aria-selected:active:bg-ods-open-yellow-light-action data-[invalid]:border-ods-error enabled:data-[invalid]:hover:border-ods-error enabled:data-[invalid]:active:border-ods-error data-[invalid]:data-[state=open]:border-ods-error data-[invalid]:aria-expanded:border-ods-error enabled:data-[invalid]:data-[state=open]:hover:border-ods-error enabled:data-[invalid]:aria-expanded:hover:border-ods-error disabled:cursor-not-allowed disabled:bg-ods-bg disabled:text-ods-text-disabled [&_svg]:disabled:text-ods-text-disabled outline-none focus-visible:border-ods-accent [&_svg]:shrink-0 content-md:w-[276px]"
@@ -1019,7 +1025,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
               aria-label="Auto-refresh: 30s"
               class="relative inline-flex items-center justify-center gap-[var(--spacing-system-xsf)] whitespace-nowrap rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 bg-ods-card text-ods-text-primary hover:bg-ods-bg-hover active:bg-ods-bg-active disabled:bg-ods-card disabled:text-ods-text-disabled aria-disabled:bg-ods-card aria-disabled:text-ods-text-disabled data-[tone=accent]:hover:bg-ods-accent border border-ods-border hover:border-ods-border-hover active:border-ods-border-active disabled:border-ods-border aria-disabled:border-ods-border p-[var(--spacing-system-xs)] text-h5 md:h-8 [&_svg]:h-4 [&_svg]:w-4 h-8"
               data-state="closed"
-              id="radix-_r_1t_"
+              id="radix-_r_1d_"
               type="button"
             >
               <span
@@ -1069,7 +1075,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
           </div>
         </div>
         <div
-          class="hidden content-md:flex content-md:flex-col"
+          class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
         >
           <div
             class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -1150,10 +1156,10 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
           </div>
         </div>
         <div
-          class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+          class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
         >
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1310,7 +1316,7 @@ exports[`work time table, card rows (the flag off) > an employee’s page: no em
             </div>
           </div>
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -1447,9 +1453,12 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
   >
     <div
       class="flex flex-col gap-[var(--spacing-system-l)]"
+      data-table-frame="true"
+      style="--sticky-toolbar-h: 0px;"
     >
       <div
-        class="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+        class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+        data-table-frame-toolbar="true"
       >
         <label
           class="flex cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled w-full content-md:flex-1"
@@ -1482,7 +1491,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
           />
         </label>
         <button
-          aria-controls="radix-_r_2f_"
+          aria-controls="radix-_r_1q_"
           aria-expanded="false"
           aria-haspopup="dialog"
           class="flex w-full items-center gap-[var(--spacing-system-xsf)] border px-[var(--spacing-system-sf)] text-left h-11 md:h-12 rounded-[6px] border-ods-border bg-ods-card text-ods-text-primary text-h4 transition-colors duration-200 enabled:hover:border-ods-border-hover enabled:hover:bg-ods-bg-hover enabled:active:border-ods-border-active enabled:active:bg-ods-bg-active data-[state=open]:border-ods-accent aria-expanded:border-ods-accent enabled:data-[state=open]:hover:border-ods-accent enabled:aria-expanded:hover:border-ods-accent aria-selected:border-ods-accent aria-selected:bg-ods-open-yellow-light enabled:aria-selected:hover:border-ods-accent enabled:aria-selected:hover:bg-ods-open-yellow-light-hover enabled:aria-selected:active:border-ods-accent enabled:aria-selected:active:bg-ods-open-yellow-light-action data-[invalid]:border-ods-error enabled:data-[invalid]:hover:border-ods-error enabled:data-[invalid]:active:border-ods-error data-[invalid]:data-[state=open]:border-ods-error data-[invalid]:aria-expanded:border-ods-error enabled:data-[invalid]:data-[state=open]:hover:border-ods-error enabled:data-[invalid]:aria-expanded:hover:border-ods-error disabled:cursor-not-allowed disabled:bg-ods-bg disabled:text-ods-text-disabled [&_svg]:disabled:text-ods-text-disabled outline-none focus-visible:border-ods-accent [&_svg]:shrink-0 content-md:w-[276px]"
@@ -1846,7 +1855,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
             </div>
           </div>
           <div
-            class="hidden content-md:flex content-md:flex-col"
+            class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
           >
             <div
               class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -1930,7 +1939,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
             inert=""
           >
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -2153,7 +2162,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -2376,7 +2385,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -2599,7 +2608,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -2822,7 +2831,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -3045,7 +3054,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -3268,7 +3277,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -3491,7 +3500,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -3714,7 +3723,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -3937,7 +3946,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -4160,7 +4169,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -4383,7 +4392,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -4606,7 +4615,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -4829,7 +4838,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -5052,7 +5061,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -5275,7 +5284,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -5498,7 +5507,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -5721,7 +5730,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -5944,7 +5953,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -6167,7 +6176,7 @@ exports[`work time table, card rows (the flag off) > loading 1`] = `
               </div>
             </div>
             <div
-              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+              class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
               data-loading-item="true"
             >
               <div
@@ -6401,9 +6410,12 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
 <div>
   <div
     class="flex flex-col gap-[var(--spacing-system-l)]"
+    data-table-frame="true"
+    style="--sticky-toolbar-h: 0px;"
   >
     <div
-      class="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      class="sticky z-20 bg-ods-bg top-[var(--table-pin-top,0px)] flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start"
+      data-table-frame-toolbar="true"
     >
       <label
         class="flex cursor-text items-center gap-2 border px-3 h-11 md:h-12 rounded-[6px] has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active [&>span]:has-[:disabled]:text-ods-text-disabled [&_svg]:has-[:disabled]:text-ods-text-disabled w-full content-md:flex-1"
@@ -6726,7 +6738,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
           </div>
         </div>
         <div
-          class="hidden content-md:flex content-md:flex-col"
+          class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px))]"
         >
           <div
             class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -6843,10 +6855,10 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
           </div>
         </div>
         <div
-          class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+          class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
         >
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -7042,7 +7054,7 @@ exports[`work time table, card rows (the flag off) > the Worktime page: employee
             </div>
           </div>
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div

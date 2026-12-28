@@ -38,26 +38,23 @@ export function devicesToSuggest(
   return devices.filter(device => device.organizationId === organizationId);
 }
 
-/** The person to suggest for the picked device: its primary user, while no requester is picked. A shared one: nobody. */
-export function personToSuggest(
-  device: PickedDeviceUse | null,
-  requesterId: string | null | undefined,
-): PersonOption | null {
-  if (!device || requesterId || device.use === MachineUse.SHARED) return null;
+/** The person to suggest for the picked device while no requester is picked: its primary user. A shared one: nobody. */
+export function personToSuggest(device: PickedDeviceUse | null): PersonOption | null {
+  if (!device || device.use === MachineUse.SHARED) return null;
   return device.primaryUser;
 }
 
 /**
- * The warning when the picked person is not the picked device's primary user (F81). Only a warning: the ticket is
- * created either way. None for a shared device or a device with no primary user (nobody to disagree with).
+ * The warning when the picked person is not the picked device's primary user (F81, Figma 8.2). Only a warning: the
+ * ticket is created either way. None for a shared device or a device with no primary user (nobody to disagree with).
  */
 export function mismatchWarning(
   device: PickedDeviceUse | null,
-  requester: { value: string; label: string } | null,
+  requester: Pick<PersonOption, 'value'> | null,
 ): string | null {
   if (!device || !requester || device.use === MachineUse.SHARED || !device.primaryUser) return null;
   if (device.primaryUser.value === requester.value) return null;
-  return `${device.name}'s primary user is ${device.primaryUser.label}, not ${requester.label}. You can still create the ticket.`;
+  return `${device.primaryUser.label} is the primary user of ${device.name}. You can still save.`;
 }
 
 /** "Suggested because NW-LT-0455 is Priya's only device." (prototype tab 9), or the list of several. */

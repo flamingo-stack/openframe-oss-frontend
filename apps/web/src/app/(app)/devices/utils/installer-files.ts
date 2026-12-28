@@ -10,8 +10,6 @@ export const INSTALLER_NOT_AVAILABLE_MESSAGE = 'Installer files are not availabl
 const ERROR_COPY = {
   [INSTALLER_NOT_AVAILABLE]: INSTALLER_NOT_AVAILABLE_MESSAGE,
   INSTALLER_FILE_UNAVAILABLE: 'The installer could not be made right now. Try again in a few minutes.',
-  INSTALLER_LINK_EMAIL_LIMITED: 'Too many emails were sent. Try again later, or copy the link instead.',
-  INSTALLER_LINK_EMAIL_UNAVAILABLE: 'Email is not available right now. Copy the link instead.',
   ORGANIZATION_NOT_FOUND: 'This customer no longer exists. Reload the page and choose another.',
 } satisfies Record<string, string>;
 

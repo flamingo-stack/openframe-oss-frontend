@@ -17,30 +17,20 @@ interface DeviceLogRangeSelectProps {
   customRange: DateRange | undefined;
   onCustomRangeChange: (range: DateRange | undefined) => void;
   pickerBounds: { fromDate: Date; toDate: Date };
-  disabled?: boolean;
-  /** The preset trigger's width is the caller's: it sits in a different row on each surface. */
-  triggerClassName?: string;
-  pickerClassName?: string;
 }
 
-/**
- * The range presets, and the day picker a custom range adds beside them. A fragment:
- * the caller's row decides how the two share the line.
- */
+/** The range presets, and the day picker a custom range adds under them. A fragment: the caller's field stacks them. */
 export function DeviceLogRangeSelect({
   range,
   onRangeChange,
   customRange,
   onCustomRangeChange,
   pickerBounds,
-  disabled = false,
-  triggerClassName,
-  pickerClassName,
 }: DeviceLogRangeSelectProps) {
   return (
     <>
-      <Select value={range} onValueChange={value => onRangeChange(value as DeviceLogRange)} disabled={disabled}>
-        <SelectTrigger aria-label="Time range" className={triggerClassName}>
+      <Select value={range} onValueChange={value => onRangeChange(value as DeviceLogRange)}>
+        <SelectTrigger aria-label="Time range" className="w-full bg-ods-card">
           <SelectValue>{DEVICE_LOG_RANGE_LABELS[range]}</SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -59,8 +49,6 @@ export function DeviceLogRangeSelect({
           fromDate={pickerBounds.fromDate}
           toDate={pickerBounds.toDate}
           placeholder="Select dates"
-          disabled={disabled}
-          className={pickerClassName}
         />
       )}
     </>

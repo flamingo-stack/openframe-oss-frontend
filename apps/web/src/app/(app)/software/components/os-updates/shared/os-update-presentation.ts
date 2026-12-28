@@ -250,15 +250,31 @@ export function isEnterpriseEdition(productName: string | null | undefined): boo
 /** What a row names a device by once the device is gone (a row of an update or a version outlives it). */
 export const DELETED_DEVICE_NAME = 'Deleted device';
 
-/** The line beside a device's status tag on an update's page: why it failed, or that it is offline. Null = nothing. */
-export function deviceStatusNote(
-  status: string,
-  lastInstallErrorCode: string | null | undefined,
-  connectivity: string | null | undefined,
-): string | null {
+interface DeviceStatusFacts {
+  status: string;
+  lastInstallErrorCode: string | null | undefined;
+  /** Failed installs since the update last installed; 0 or 1 says no more than the Failed tag. */
+  failedInstallCount: number;
+  connectivity?: string | null;
+}
+
+/** "Failed twice", "Failed 3 times"; null while the update failed once. */
+function repeatedFailure(count: number): string | null {
+  if (count < 2) return null;
+  return count === 2 ? 'Failed twice' : `Failed ${count} times`;
+}
+
+/** The line beside a device's status tag: how often and why it failed, or that it is offline. Null = nothing. */
+export function deviceStatusNote({
+  status,
+  lastInstallErrorCode,
+  failedInstallCount,
+  connectivity,
+}: DeviceStatusFacts): string | null {
   if (status === OsUpdateOnDeviceStatus.FAILED) {
     if (lastInstallErrorCode === 'DEVICE_CLOCK_WRONG') return "Device's clock is wrong";
-    return lastInstallErrorCode ? `Error ${lastInstallErrorCode}` : null;
+    const error = lastInstallErrorCode ? `Error ${lastInstallErrorCode}` : null;
+    return [repeatedFailure(failedInstallCount), error].filter(Boolean).join(' · ') || null;
   }
   return status !== OsUpdateOnDeviceStatus.INSTALLED && connectivity === 'OFFLINE' ? 'Offline' : null;
 }

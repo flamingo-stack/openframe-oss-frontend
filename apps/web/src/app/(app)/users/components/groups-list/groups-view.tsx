@@ -1,13 +1,12 @@
 'use client';
 
-import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { EMBEDDED_PAGE_OFFSET } from '@/app/components/shared';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { GROUPS_PAGE_SIZE, GroupsTable, membersOrderBy } from './groups-table';
 
@@ -48,7 +47,6 @@ export function GroupsView({ organizationId }: { organizationId: string }) {
     300,
   );
   const [isEmpty, setIsEmpty] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const membersSort = params.membersSort === 'asc' || params.membersSort === 'desc' ? params.membersSort : null;
   // Memoized for its identity, not for speed: `useDeferredQuery` tells a pending refetch by comparing references.
@@ -62,15 +60,8 @@ export function GroupsView({ organizationId }: { organizationId: string }) {
 
   return (
     <PageLayout title={isEmpty ? undefined : 'Groups'} className={isEmpty ? undefined : EMBEDDED_PAGE_OFFSET}>
-      <div className="flex flex-col" style={containerStyle}>
-        {!isEmpty && (
-          <SearchToolbar
-            toolbarRef={toolbarRef}
-            placeholder="Search for Groups"
-            value={searchInput}
-            onChange={setSearchInput}
-          />
-        )}
+      <DataTable.Frame className="flex flex-col">
+        {!isEmpty && <SearchToolbar placeholder="Search for Groups" value={searchInput} onChange={setSearchInput} />}
         <GroupsTable
           organizationId={organizationId}
           orderBy={deferredFilters}
@@ -79,10 +70,9 @@ export function GroupsView({ organizationId }: { organizationId: string }) {
           onToggleMembersSort={() => setParam('membersSort', membersSort === 'desc' ? 'asc' : 'desc')}
           isPending={isPending}
           onEmptyChange={setIsEmpty}
-          stickyHeaderOffset={stickyHeaderOffset}
           position={{ pager, pageVariables: deferredPage, paramPrefix: PARAM_PREFIX }}
         />
-      </div>
+      </DataTable.Frame>
     </PageLayout>
   );
 }

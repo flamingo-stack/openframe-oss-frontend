@@ -227,9 +227,8 @@ function LicensesRows({
       table={table}
       skeletonRows={LICENSES_SKELETON_ROWS}
       loadingCells={loading}
-      stickyHeader={false}
-      // A section of the tenant's page: the grid keeps its natural height and the page scrolls. Card rows do not read
-      // the settings.
+      // A section of the tenant's page: the grid keeps its natural height and the page scrolls, the header pinned under
+      // the search. Card rows do not read the settings.
       layout={layout}
       settings={LICENSES_TABLE_SETTINGS}
       itemName="result"
@@ -332,8 +331,9 @@ export function TenantLicensesSection({ id, provider }: { id: string; provider: 
       {noTotals && (
         <TenantNotice data-loading-optional icon={<InfoCircleIcon size={24} />} title="Purchased total not available" />
       )}
-      <div className="flex flex-col">
-        <div className="flex items-center gap-[var(--spacing-system-m)]">
+      {/* The search pins over the rows as the page scrolls, and the column header pins under it. */}
+      <DataTable.Frame className="flex flex-col">
+        <DataTable.Frame.Toolbar className="flex items-center gap-[var(--spacing-system-m)]">
           <Input
             userValue
             placeholder="Search for Licence"
@@ -357,7 +357,7 @@ export function TenantLicensesSection({ id, provider }: { id: string; provider: 
               leftIcon={<Filter02Icon className="text-ods-text-primary" />}
             />
           )}
-        </div>
+        </DataTable.Frame.Toolbar>
         <LicensesTable
           id={id}
           showUnused={!noTotals}
@@ -367,7 +367,7 @@ export function TenantLicensesSection({ id, provider }: { id: string; provider: 
           onSortChange={handleSortChange}
           isPending={isPending}
         />
-      </div>
+      </DataTable.Frame>
       <FilterModal
         isOpen={sortOpen}
         onClose={() => setSortOpen(false)}

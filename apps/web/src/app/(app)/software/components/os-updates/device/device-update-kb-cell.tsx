@@ -8,15 +8,13 @@ import { kbLabel } from '../shared/os-update-presentation';
 
 const deviceUpdateKbCellFragment = graphql`
   fragment deviceUpdateKbCell_update on DeviceOsUpdate {
-    osUpdate {
-      kbArticleIds
-    }
+    kbArticleIds
   }
 `;
 
-/** KB column of the device's updates: the update's article, if it names one. */
+/** KB column of the device's updates: the update's article, else the one its title in the install history names. */
 export function DeviceUpdateKbCell({ update: ref }: { update: deviceUpdateKbCell_update$key }) {
   // A row still being read (a loading scope) has no fragment to read: the cell draws its loading form.
   const update = useFragment(deviceUpdateKbCellFragment, useLoadingScope() ? null : ref);
-  return <ValueText value={update ? kbLabel(update.osUpdate?.kbArticleIds ?? []) : null} skeletonWidth="w-20" />;
+  return <ValueText value={update ? kbLabel(update.kbArticleIds) : null} skeletonWidth="w-20" />;
 }

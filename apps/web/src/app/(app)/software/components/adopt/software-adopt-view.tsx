@@ -6,6 +6,7 @@ import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/componen
 import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   Button,
+  LoadError,
   type PageActionButton,
   PageLayout,
   useLoadingScope,
@@ -15,9 +16,10 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { adoptPackageRow_software$key } from '@/__generated__/adoptPackageRow_software.graphql';
 import type { softwareAdoptViewQuery as SoftwareAdoptViewQueryType } from '@/__generated__/softwareAdoptViewQuery.graphql';
 import type { Device } from '@/app/(app)/devices/types/device.types';
-import { EmptyState, noop, useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, EmptyState, noop, useRetryKey } from '@/app/components/shared';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
 import { softwareTitleParent } from '../software-column-parents';
 import { AdoptDevicePicker, adoptDeviceKey } from './adopt-device-picker';
@@ -39,8 +41,9 @@ const softwareAdoptViewQuery = graphql`
   }
 `;
 
-/** What the heading reads before the title answers, and for a title that is not there. */
+/** What the heading reads before the title answers, and for a title that is not there or could not be read. */
 const LOADING_NAME = 'Software';
+const UNREAD_TITLE = `Adopt ${LOADING_NAME}`;
 
 /** The page's frame, its failed state's too. */
 const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
@@ -48,9 +51,25 @@ const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 /**
  * Adopt <software> (designs 1227:569, 1634:9683, 1227:45274): reinstall a title that was installed by hand with a
  * package manager, so OpenFrame can update it later. The title is read first; meanwhile the page draws with its
- * controls locked.
+ * controls locked. A title that could not be read is an error under the page's title, with Back.
  */
 export function SoftwareAdoptView({ softwareId, loading = false }: { softwareId: string; loading?: boolean }) {
+  return (
+    <ContentErrorBoundary
+      label="SoftwareAdopt"
+      resetKey={softwareId}
+      fallback={(retry, { isOffline }) => (
+        <PageLoadFailure title={UNREAD_TITLE} listHref={routes.software.list} className={PAGE_CLASS}>
+          <LoadError {...loadErrorProps(isOffline, "Couldn't load this software.", retry)} />
+        </PageLoadFailure>
+      )}
+    >
+      <SoftwareAdoptBody softwareId={softwareId} loading={loading} />
+    </ContentErrorBoundary>
+  );
+}
+
+function SoftwareAdoptBody({ softwareId, loading }: { softwareId: string; loading: boolean }) {
   return (
     <LoadingSuspense live gated={loading} label="Loading software">
       <SoftwareAdoptReader softwareId={softwareId} />
@@ -79,7 +98,7 @@ function SoftwareAdoptQuery({ softwareId }: { softwareId: string }) {
   // list, since the title's page is missing too.
   if (!software) {
     return (
-      <PageLoadFailure title={`Adopt ${LOADING_NAME}`} listHref={routes.software.list} className={PAGE_CLASS}>
+      <PageLoadFailure title={UNREAD_TITLE} listHref={routes.software.list} className={PAGE_CLASS}>
         <NotFoundError message="Software not found" />
       </PageLoadFailure>
     );

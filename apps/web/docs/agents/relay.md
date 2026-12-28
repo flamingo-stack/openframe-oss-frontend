@@ -47,11 +47,53 @@ export const myFileNameQuery = graphql`
 // raw <Suspense> and never the whole page. The rules are the lib engine's header (RAW_SUSPENSE, PAGE_BOUNDARY),
 // checked by `npm run check:loading`. The component owns its boundary: it returns the LoadingSuspense with its reader in the
 // same file, and a parent never wraps it (BOUNDARY_OWNER).
-const data = useLazyLoadQuery<MyFileNameQueryType>(myFileNameQuery, { first: 30 }, { fetchPolicy: 'store-and-network' });
+//
+// `store-and-network` also takes the key of the ContentErrorBoundary around it ("A key per visit" below).
+const retryKey = useRetryKey();
+const data = useLazyLoadQuery<MyFileNameQueryType>(
+  myFileNameQuery,
+  { first: 30 },
+  { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+);
 ```
 - Prefer fragments + `usePaginationFragment` for connections; use `@connection` + `ConnectionHandler` updaters to keep lists consistent after mutations
 - Mutations: `useMutation` with `optimisticUpdater`/`updater`; toast feedback via `useToast` in `onError` stays mandatory
 - To refresh store data imperatively: `fetchQuery(environment, query, vars, { fetchPolicy: 'network-only' }).subscribe({})` — all subscribed components re-render from the store
+
+**A key per visit.** In react-relay 20.1.1 a `store-and-network` read that answers after its reader unmounted puts its
+cache entry back with nothing holding the data. The next visit with the same query, variables and `fetchKey` takes that
+entry and sends nothing: old rows, the late failure or, a few pages later, `undefined` where the data was (the fix,
+https://github.com/facebook/relay/pull/5317, is not released). So every such read has a key that is new on each visit:
+
+```tsx
+export function Things() {
+  return (
+    <ContentErrorBoundary label="Things" message="Couldn't load the things.">
+      <ThingsBody />
+    </ContentErrorBoundary>
+  );
+}
+
+function ThingsBody() {
+  return (
+    <LoadingSuspense live label="Loading things">
+      <ThingsReader />
+    </LoadingSuspense>
+  );
+}
+// in the reader: fetchKey: useRetryKey(), or `${retryKey}:${revision}` beside another key
+```
+
+- `ContentErrorBoundary` publishes the key: new on every mount and every Retry. It goes outside the `LoadingSuspense`,
+  in a component of its own (BOUNDARY_OWNER).
+- **It has to mount and unmount with the reader.** A boundary that stays while its reader goes (one around a tab bar, a
+  modal kept mounted, a list that swaps readers by filter) keeps its key, and the bug: put it around the part that
+  leaves, or give it the `key` that part changes by.
+- Join keys, never add them: `1 + 2` and `2 + 1` are one key.
+- A read whose failure is nothing to show passes `fallback={drawNothing}`; one whose failed state belongs to a boundary
+  above passes `fallback={rethrow}`.
+- `openframe/relay-visit-key` reports a `store-and-network` read without the key, and `useRetryKey()` says in the
+  development console when no boundary is above it. Neither sees a boundary that outlives its reader.
 
 **Shared row shapes → `@inline` fragments, NEVER a hand-written node type.** When several
 operations feed the same mapper/table, do not describe the node with a structural interface
