@@ -14,7 +14,12 @@ import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';
 
 const device = vi.hoisted(() => ({
-  state: { deviceDetails: null as unknown, isLoading: false, error: null as string | null },
+  state: { deviceDetails: null, isLoading: false, error: null } as {
+    deviceDetails: unknown;
+    isLoading: boolean;
+    error: string | null;
+    missing?: boolean;
+  },
   /** In a loading scope: not known yet whether this person may open the page (`RemoteToolsGate`). */
   waiting: false,
   /** The agent the file manager was told to connect to, per render. */
@@ -70,6 +75,10 @@ vi.mock('@/app/(app)/devices/hooks/use-mesh-file-manager', () => ({
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
+// The page of a device out of a limited person's reach (RBAC customer scope): its own parts are not under test here.
+vi.mock('@/app/(app)/devices/components/device-missing-page', () => ({
+  DeviceMissingPage: ({ title }: { title: string }) => <p>{`${title}: device not found`}</p>,
+}));
 vi.mock('./components/delete-confirmation-modal', () => ({ DeleteConfirmationModal: () => null }));
 vi.mock('./components/file-transfer-status', () => ({ FileTransferStatus: () => null }));
 vi.mock('./components/new-folder-modal', () => ({ NewFolderModal: () => null }));
@@ -112,6 +121,12 @@ function render() {
     ),
   );
 }
+
+it("a device out of a limited person's reach is not there, and nothing connects to it (CU-17tkuw6b742)", () => {
+  device.state = { deviceDetails: null, isLoading: false, error: 'Access denied', missing: true };
+  render();
+  expect(container.textContent).toBe('File Manager: device not found');
+});
 
 describe('FileManagerPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
   it('the file manager: the customer and the device above File Manager', () => {

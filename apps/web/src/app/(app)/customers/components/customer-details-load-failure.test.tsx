@@ -12,7 +12,7 @@ import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixt
 import { routes } from '@/lib/routes';
 
 const record = vi.hoisted(() => ({
-  current: { organization: null as unknown, isLoading: false, error: null as string | null },
+  current: { organization: null as unknown, isLoading: false, error: null as string | null, missing: false },
 }));
 
 /** Every fallback a `useSafeBack` on the page was given: where its Back goes when nothing is behind. */
@@ -100,15 +100,22 @@ function render(view: ReactNode) {
 
 describe("a customer's page that failed to load (CU-17tkuw6egnj)", () => {
   it('the error under "Customer": the header keeps the section and its crumb, Back to the customers', () => {
-    record.current = { organization: null, isLoading: false, error: 'Customer not found' };
+    record.current = { organization: null, isLoading: false, error: 'Customer not found', missing: false };
     render(<CustomerDetailsView id="missing" />);
     expect(readCrumbs(container)).toEqual({ title: 'Customer', titleLoading: false, parents: [] });
     expect(container.textContent).toContain('Error loading customer: Customer not found');
     expect(new Set(safeBack.fallbacks)).toEqual(new Set([routes.customers.list()]));
   });
 
+  it('a customer out of a limited person\'s reach: "Customer not found", not the refusal (CU-17tkuw6b742)', () => {
+    record.current = { organization: null, isLoading: false, error: 'Access denied', missing: true };
+    render(<CustomerDetailsView id="missing" />);
+    expect(container.textContent).toContain('Customer not found');
+    expect(container.textContent).not.toContain('Access denied');
+  });
+
   it('no customer to read: "Customer not found" under "Customer"', () => {
-    record.current = { organization: null, isLoading: false, error: null };
+    record.current = { organization: null, isLoading: false, error: null, missing: false };
     render(<CustomerDetailsView id="" />);
     expect(readCrumbs(container)).toEqual({ title: 'Customer', titleLoading: false, parents: [] });
     expect(container.textContent).toContain('Customer not found');

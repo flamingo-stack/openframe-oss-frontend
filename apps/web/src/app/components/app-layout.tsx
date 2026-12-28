@@ -52,6 +52,7 @@ import {
   MANHATTAN_END_SIDEBAR_CLASS,
   SIDEBAR_RESIZE,
 } from '../../lib/navigation-sidebar-state';
+import { CustomerAccessWatcher } from './access/customer-access-watcher';
 import { AnnouncementBarSeed } from './announcement-bar-seed';
 import { AnnouncementSlot } from './announcement-slot';
 import {
@@ -1200,6 +1201,7 @@ function AppLayoutInner({ children, mainClassName }: { children: React.ReactNode
           <PresenceHeartbeat />
           <BiometricEnrollPrompt />
           <SessionHealthWatcher />
+          <CustomerAccessWatcher />
         </>
       )}
       {/* Logout confirmation modal — opened from the nav user menu, the Settings

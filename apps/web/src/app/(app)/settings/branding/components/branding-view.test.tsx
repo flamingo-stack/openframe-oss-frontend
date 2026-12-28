@@ -3,6 +3,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import type { ClientView } from '../../ai-settings/types/ai-settings';
 import { brandingOf, clientViewOf, pngFile } from '../branding.fixtures';
 import type { Branding } from '../types/branding';
@@ -18,6 +19,11 @@ const page = vi.hoisted(() => ({
   saveName: vi.fn<() => Promise<never>>(),
 }));
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<object>()),
   notFound: () => {
@@ -70,6 +76,7 @@ let root: Root;
 
 beforeEach(() => {
   Object.assign(page, { flag: 'on', roles: 'off', mayEdit: 'allowed' });
+  customers.limit = 'every';
   page.branding = { data: undefined, error: null, isOffline: false };
   page.view = { data: undefined, error: null, isOffline: false };
   page.refetch.mockClear();
@@ -240,6 +247,20 @@ describe('BrandingView view mode', () => {
     expect(text()).toContain('Using OpenFrame branding');
     render(brandingOf({}, 'Acme Assist'), null);
     expect(text()).not.toContain('Using OpenFrame branding');
+  });
+
+  it('a person limited to some customers changes the name, not the color: it is the default look of every customer', () => {
+    customers.limit = 'limited';
+    render(null, clientViewOf('#1B2A4A'));
+    click('Edit Settings');
+    const color = [...group('Brand Color').querySelectorAll('input, button')];
+    expect(color.length).toBeGreaterThan(0);
+    expect(color.every(control => control.matches(':disabled'))).toBe(true);
+    expect(typeName('Acme').matches(':disabled')).toBe(false);
+
+    customers.limit = 'every';
+    render(null, clientViewOf('#1B2A4A'));
+    expect([...group('Brand Color').querySelectorAll('input, button')].some(c => !c.matches(':disabled'))).toBe(true);
   });
 
   it('counts a color of its own as branding', () => {

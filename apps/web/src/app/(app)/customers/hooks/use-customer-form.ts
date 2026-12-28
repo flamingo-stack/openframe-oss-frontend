@@ -44,7 +44,6 @@ interface UseCustomerFormOptions {
  * a compiled read of it would memoise once and freeze).
  */
 export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }: UseCustomerFormOptions) {
-  const isEditMode = organizationId !== null;
   const { toast } = useToast();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -54,7 +53,7 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
   // is null for a reason that has nothing to do with the record being empty.
   // Without it the edit form would render blank and Save would PUT those blanks
   // over the real customer — website, notes, addresses, contacts.
-  const { organization, hasData: customerLoaded } = useCustomerDetails(organizationId);
+  const { organization, hasData: customerLoaded, missing: customerMissing } = useCustomerDetails(organizationId);
 
   const form = useForm<CustomerFormData>({
     resolver: zodResolver(customerFormSchema),
@@ -237,8 +236,9 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
   return {
     form,
     organization,
-    isEditMode,
+    isEditMode: organizationId !== null,
     customerLoaded,
+    customerMissing,
     isSubmitting: form.formState.isSubmitting,
     showErrors,
     handleSave,

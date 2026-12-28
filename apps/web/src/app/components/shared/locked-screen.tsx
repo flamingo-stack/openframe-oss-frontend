@@ -7,7 +7,8 @@ interface LockedScreenProps {
   /** Defaults to a padlock. */
   icon?: ReactNode;
   title: string;
-  description: string;
+  /** A line of text, or a component that draws one. */
+  description: ReactNode;
   /** Buttons rendered under the copy. Laid out in a row from sm, stacked below it. */
   actions?: ReactNode;
 }

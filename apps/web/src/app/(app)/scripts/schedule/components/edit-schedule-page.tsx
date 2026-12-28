@@ -13,6 +13,7 @@ import { FormProvider } from 'react-hook-form';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptScheduleDetailRelayQuery as ScheduleDetailQueryType } from '@/__generated__/scriptScheduleDetailRelayQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { SCHEDULE_RECORD } from '@/app/components/shared/page-records';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
@@ -90,7 +91,7 @@ interface ScheduleRecordFieldsProps {
  */
 function ScheduleRecordFields(props: ScheduleRecordFieldsProps) {
   return (
-    <ContentErrorBoundary label="EditSchedule" message="Couldn't load this schedule.">
+    <ContentErrorBoundary label="EditSchedule" message="Couldn't load this schedule." record={SCHEDULE_RECORD}>
       <ScheduleRecordFieldsBody {...props} />
     </ContentErrorBoundary>
   );

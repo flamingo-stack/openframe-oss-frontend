@@ -2,7 +2,10 @@
 
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { extractGraphQlData, type GraphQlResponse } from '@/app/(app)/tickets/utils/graphql';
+import { CUSTOMER_RECORD } from '@/app/components/shared/page-records';
+import { useIsRecordMissing } from '@/app/hooks/use-is-record-missing';
 import { apiClient } from '@/lib/api-client';
+import { MissingRecordError } from '@/lib/missing-record';
 import { queryState } from '@/lib/query-state';
 import { GET_ORGANIZATION_BY_ORGANIZATION_ID_QUERY } from '../queries/customers-queries';
 import { type CustomerDetails, mapOrganization, type OrganizationNode } from '../utils/map-organization';
@@ -30,7 +33,7 @@ async function fetchCustomer(id: string): Promise<CustomerDetails> {
   // once and said at once, not asked for three more times.
   const org = extractGraphQlData(response).organizationByOrganizationId;
   if (!org) {
-    throw new Error('Customer not found');
+    throw new MissingRecordError('Customer not found');
   }
 
   return mapOrganization(org);
@@ -42,11 +45,15 @@ export function useCustomerDetails(id?: string | null) {
     queryFn: id ? () => fetchCustomer(id) : skipToken,
   });
 
+  // `gate: 'closed'` when there is no id: the query will never run, so it must
+  // report idle rather than "loading forever".
+  const state = queryState(query, id ? 'open' : 'closed');
+
   return {
     organization: query.data ?? null,
-    // `gate: 'closed'` when there is no id: the query will never run, so it must
-    // report idle rather than "loading forever".
-    ...queryState(query, id ? 'open' : 'closed'),
+    ...state,
+    /** `error` is a customer out of a limited person's reach: the pages say it is not there. */
+    missing: useIsRecordMissing()(state.error && query.error, CUSTOMER_RECORD),
     refetch: query.refetch,
   };
 }

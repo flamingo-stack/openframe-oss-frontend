@@ -253,6 +253,7 @@ export function AiSettings({
     onEdit: handleEdit,
     onSave: handleSave,
     isSaveDisabled: isMingo && isMingoSaving,
+    needsEveryCustomer: isCustomer || effectiveTab === 'device-guardrails',
   });
 
   // Disabled (not hidden) while loading to avoid a flash; hidden once the body

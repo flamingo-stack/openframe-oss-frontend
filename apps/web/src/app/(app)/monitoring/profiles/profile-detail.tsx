@@ -8,12 +8,12 @@ import { useRetryKey } from '@/app/components/shared';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
 import { ProfileDetailContent } from './profile-detail-content';
-import { ProfilePageBoundary, ProfileUnavailableError } from './profile-page-boundary';
+import { foundProfile, ProfilePageBoundary } from './profile-page-boundary';
 import { toProfile } from './profile-record';
 
 const profileDetailQuery = graphql`
   query profileDetailQuery($id: ID!) {
-    mdmProfile(id: $id) {
+    mdmProfile(id: $id) @catch(to: RESULT) {
       ...profileRecord_profile
     }
   }
@@ -54,6 +54,5 @@ function ProfileDetailLive({ id }: { id: string }) {
     { id },
     { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
   );
-  if (!mdmProfile) throw new ProfileUnavailableError();
-  return <ProfileDetailContent id={id} profile={toProfile(mdmProfile)} />;
+  return <ProfileDetailContent id={id} profile={toProfile(foundProfile(mdmProfile))} />;
 }

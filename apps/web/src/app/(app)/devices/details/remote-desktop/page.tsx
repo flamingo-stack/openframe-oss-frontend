@@ -34,6 +34,7 @@ import { useLocalStorage, useMediaQuery, useToast } from '@flamingo-stack/openfr
 import { writeClipboard } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { DeviceMissingPage } from '@/app/(app)/devices/components/device-missing-page';
 import { RemoteAccessGate } from '@/app/(app)/devices/components/remote-access/remote-access-gate';
 import { useRemoteAccessSession } from '@/app/(app)/devices/components/remote-access/remote-access-session-context';
 import { RemoteDesktopDeviceInfo } from '@/app/(app)/devices/components/remote-desktop/remote-desktop-device-info';
@@ -192,6 +193,7 @@ function RemoteDesktopSession() {
     deviceDetails,
     isLoading: isDeviceLoading,
     error: deviceError,
+    missing: deviceMissing,
   } = useDeviceDetails(!legacyDeviceData ? deviceId : null, { polling: false });
 
   // Extract device info from either legacy data or fetched data. The legacy
@@ -702,6 +704,8 @@ function RemoteDesktopSession() {
   // The device is read: the page draws itself in a loading scope (one tree, so the canvas keeps its DOM node when
   // the device answers): the device block its own loading state, the controls inert, the canvas's frame.
   const deviceLoading = !legacyDeviceData && isDeviceLoading;
+
+  if (!deviceLoading && deviceMissing) return <DeviceMissingPage title={REMOTE_DESKTOP_TITLE} />;
 
   if (!deviceLoading && !legacyDeviceData && deviceError) {
     return (
