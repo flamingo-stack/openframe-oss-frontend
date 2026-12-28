@@ -16,6 +16,7 @@ import {
   suspendConfirmation,
   suspendRefusal,
 } from '../user-detail/user-detail-header';
+import { unavailableMenuItem } from './unavailable-menu-item';
 
 /** A directory account as the menu acts on it; `address` tells two accounts of one directory apart. */
 export interface MenuAccount extends ActionAccount {
@@ -26,8 +27,8 @@ const ICON_CLASSES = 'h-5 w-5 text-ods-text-secondary';
 
 /**
  * The "…" menu's items for the person's directory accounts (Figma IAM, 3.4): Suspend or Unsuspend in each directory,
- * by the rules of Tenant Management's user page, and Edit in each directory. An action the account does not take is
- * drawn off with its reason in place of the hint. Suspend asks first; Unsuspend gives access back, so it does not.
+ * by the rules of Tenant Management's user page, and Edit in each directory. An action the account does not take is off
+ * and says why in its tooltip (3.15). Suspend asks first; Unsuspend gives access back, so it does not.
  *
  * TODO(Edit User, Figma 3.5): Edit in <directory> is not drawn. It opens the account's own form until the person's edit
  * page holds the directory's fields, so that nothing the page could do is lost; it goes with that page.
@@ -63,28 +64,35 @@ export function useAccountMenuItems(
     const suspended = account.status === OrgUserStatus.SUSPENDED;
     const refusal = suspendRefusal(account);
     const Icon = suspended ? LockOpenIcon : LockIcon;
-    return {
+    const item = {
       id: `suspend:${account.id}`,
       label: `${suspended ? 'Unsuspend' : 'Suspend'} in ${linkedSystemName(account.source)}`,
-      description: refusal ?? `${suspended ? 'Unblocks' : 'Blocks'} the ${accountWords(account)}.`,
       icon: <Icon className={ICON_CLASSES} />,
-      disabled: refusal !== null || isSaving,
+    };
+    if (refusal !== null) return unavailableMenuItem(item, refusal);
+    return {
+      ...item,
+      description: `${suspended ? 'Unblocks' : 'Blocks'} the ${accountWords(account)}.`,
+      disabled: isSaving,
       onClick: () => (suspended ? change(account, false) : setConfirming(account)),
-      requires: refusal === null ? manage : undefined,
+      requires: manage,
     };
   });
 
   const edit = accounts.map((account): ActionsMenuItem => {
     const refusal = editRefusal(account);
-    return {
+    const item = {
       id: `edit:${account.id}`,
       label: `Edit in ${linkedSystemName(account.source)}`,
-      description: refusal ?? `Opens the ${accountWords(account)}.`,
       icon: <PenEditIcon className={ICON_CLASSES} />,
-      disabled: refusal !== null,
+    };
+    if (refusal !== null) return unavailableMenuItem(item, refusal);
+    return {
+      ...item,
+      description: `Opens the ${accountWords(account)}.`,
       // A client-side push, not `href`: the save returns with `router.back()` onto the store it has just updated.
       onClick: () => router.push(routes.users.edit(account.id)),
-      requires: refusal === null ? manage : undefined,
+      requires: manage,
     };
   });
 

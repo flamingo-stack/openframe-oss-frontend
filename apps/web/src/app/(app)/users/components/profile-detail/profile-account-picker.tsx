@@ -18,11 +18,11 @@ const profileAccountPickerFragment = graphql`
   }
 `;
 
-/** "Microsoft 365 · jane@contoso.com": one of the person's directory accounts, as the account picker names it. */
+/** "Microsoft 365, jane@contoso.com" (Figma IAM, 5.7): one of the person's directory accounts, as the account picker names it. */
 function accountLabel(account: profileAccountPicker_account$data[number]): string {
   const address = accountAddress(account);
   const provider = providerMark(account.source).label;
-  return address ? `${provider} · ${address}` : provider;
+  return address ? `${provider}, ${address}` : provider;
 }
 
 /**

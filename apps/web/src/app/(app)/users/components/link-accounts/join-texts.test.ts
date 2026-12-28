@@ -137,10 +137,10 @@ describe('joinBlockText', () => {
 
   it('says why any other pair stays two', () => {
     expect(joinBlockText(JoinBlock.NO_COMMON_CUSTOMER, first, second)).toBe(
-      "These two people are at different customers, so they can't be joined.",
+      "Dana Reyes (dana@northwind.test) and Dana Reyes (d2@northwind.test) can't be joined: they have no customer in common.",
     );
     expect(joinBlockText(JoinBlock.NOT_A_PERSON, first, second)).toBe(
-      "One of them is marked Not a person, so they can't be joined.",
+      "Dana Reyes (dana@northwind.test) and Dana Reyes (d2@northwind.test) can't be joined: one of them is in Left out.",
     );
     expect(joinBlockText(JoinBlock.BOTH_HAVE_SIGN_IN, first, second)).toBe(
       "Dana Reyes (dana@northwind.test) and Dana Reyes (d2@northwind.test) can't be joined: each has a separate " +

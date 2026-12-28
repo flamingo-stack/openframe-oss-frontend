@@ -31,8 +31,10 @@ let container: HTMLDivElement;
 let root: Root;
 let hook: ReturnType<typeof useMarkAccountAsPerson> | null;
 
+const onAnswered = vi.fn();
+
 function Harness() {
-  const mark = useMarkAccountAsPerson();
+  const mark = useMarkAccountAsPerson(onAnswered);
   useEffect(() => {
     hook = mark;
   });
@@ -60,6 +62,7 @@ describe('useMarkAccountAsPerson', () => {
     commit.mockReset();
     toast.mockReset();
     markListChanged.mockReset();
+    onAnswered.mockReset();
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -88,6 +91,7 @@ describe('useMarkAccountAsPerson', () => {
       variant: 'success',
     });
     expect(hook?.markingIds.size).toBe(0);
+    expect(onAnswered).toHaveBeenCalledTimes(1);
   });
 
   it('names no customer for a person who has none', () => {
@@ -106,6 +110,7 @@ describe('useMarkAccountAsPerson', () => {
       variant: 'info',
     });
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
+    expect(onAnswered).toHaveBeenCalledTimes(1);
   });
 
   it('lets the next row go while one is on its way, and each answer settles its own row', () => {
