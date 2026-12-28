@@ -60,21 +60,14 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
 
 import { PRIMARY_USER_POLL_MS, useDevicePrimaryUserMenu } from './use-device-primary-user-menu';
 
-const account = (system: string, state = 'ACTIVE') => ({ id: `link-${system}-${state}`, system, state });
 const PRIYA = {
   source: 'TECHNICIAN',
   setAt: '2026-09-02T09:41:00Z',
   setBy: { id: 'u-kai', firstName: 'Kai', lastName: 'Novak', email: 'kai@msp.test' },
-  person: { id: 'p-priya', displayName: 'Priya Raman', linkedAccounts: [] as ReturnType<typeof account>[] },
+  person: { id: 'p-priya', displayName: 'Priya Raman' },
 };
 /** The directory's own choice: no technician and no time. */
-const byDirectory = (...linkedAccounts: ReturnType<typeof account>[]) => ({
-  ...PRIYA,
-  source: 'DIRECTORY',
-  setBy: null,
-  setAt: null,
-  person: { ...PRIYA.person, linkedAccounts },
-});
+const BY_DIRECTORY = { ...PRIYA, source: 'DIRECTORY', setBy: null, setAt: null };
 
 const machine = (use: string, primaryUser: unknown = null, machineId = 'm-1') => ({
   id: `node-${machineId}`,
@@ -82,6 +75,7 @@ const machine = (use: string, primaryUser: unknown = null, machineId = 'm-1') =>
   spareSince: null,
   use,
   primaryUser,
+  directorySources: [] as string[],
 });
 const WITH_PRIYA = machine('PRIMARY_USER', PRIYA);
 
@@ -228,48 +222,26 @@ describe('what the card draws', () => {
   });
 
   it.each([
-    ['Microsoft 365', [account('MICROSOFT_365')]],
-    ['Google Workspace', [account('GOOGLE_WORKSPACE', 'BLOCKED_IN_SYSTEM')]],
-    // The directory names a user through a live account only, so it was not the one that is gone.
-    ['Microsoft 365', [account('MICROSOFT_365'), account('GOOGLE_WORKSPACE', 'GONE')]],
-  ])('the directory that chose the person, by name: %s', async (addedBy, accounts) => {
-    machines = { 'm-1': machine('PRIMARY_USER', byDirectory(...accounts)) };
+    ['Microsoft 365', ['MICROSOFT_365']],
+    ['Google Workspace', ['GOOGLE_WORKSPACE']],
+    // The device does not say which of the two it was.
+    ['From the directory', ['MICROSOFT_365', 'GOOGLE_WORKSPACE']],
+    ['From the directory', []],
+  ])('"%s" for the choice of a directory when the device is known to %j', async (addedBy, directorySources) => {
+    machines = { 'm-1': { ...machine('PRIMARY_USER', BY_DIRECTORY), directorySources } };
     await render();
 
     expect(menu.card).toMatchObject({ addedBy, addedOn: null });
   });
 
   it.each([
-    ['the person is in two', [account('MICROSOFT_365'), account('GOOGLE_WORKSPACE')]],
-    ['no account of theirs is live', [account('MICROSOFT_365', 'UNLINKED')]],
-  ])('"From the directory" when it cannot be told which: %s', async (_name, accounts) => {
-    machines = { 'm-1': machine('PRIMARY_USER', byDirectory(...accounts)) };
+    ['Kai Novak', PRIYA],
+    ['From a join', { ...BY_DIRECTORY, source: 'JOIN' }],
+  ])('"%s", not the directory that knows the device, when the choice is not its own', async (addedBy, primaryUser) => {
+    machines = { 'm-1': { ...machine('PRIMARY_USER', primaryUser), directorySources: ['MICROSOFT_365'] } };
     await render();
 
-    expect(menu.card).toMatchObject({ addedBy: 'From the directory', addedOn: null });
-  });
-
-  it('where the choice came from, not the directory, for a person who came with a join', async () => {
-    const joined = { ...byDirectory(account('MICROSOFT_365')), source: 'JOIN' };
-    machines = { 'm-1': machine('PRIMARY_USER', joined) };
-    await render();
-
-    expect(menu.card).toMatchObject({ addedBy: 'From a join' });
-  });
-
-  // A ticket's device picker reads the same device and person, without the accounts.
-  it('"From the directory" for a person another read put on the device without their accounts', async () => {
-    machines = { 'm-1': machine('PRIMARY_USER', byDirectory(account('MICROSOFT_365'))) };
-    await render();
-    act(() => {
-      environment.commitUpdate(store => {
-        const max = store.create('p-max', 'Profile');
-        max.setValue('p-max', 'id').setValue('Max Ode', 'displayName');
-        store.get('node-m-1')?.getLinkedRecord('primaryUser')?.setLinkedRecord(max, 'person');
-      });
-    });
-
-    expect(menu.card).toMatchObject({ person: { name: 'Max Ode' }, addedBy: 'From the directory' });
+    expect(menu.card).toMatchObject({ addedBy });
   });
 
   it('asks for the device in the address before the device itself is read, and offers nothing until it is', async () => {
@@ -429,9 +401,7 @@ describe('a page that stays open', () => {
 
   it('follows a change somebody else makes', async () => {
     await render();
-    machines = {
-      'm-1': machine('PRIMARY_USER', { ...PRIYA, person: { ...PRIYA.person, id: 'p-max', displayName: 'Max Ode' } }),
-    };
+    machines = { 'm-1': machine('PRIMARY_USER', { ...PRIYA, person: { id: 'p-max', displayName: 'Max Ode' } }) };
     await tick();
     expect(menu.card).toMatchObject({ person: { id: 'p-max', name: 'Max Ode' } });
 

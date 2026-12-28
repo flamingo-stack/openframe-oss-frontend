@@ -1,10 +1,7 @@
 import { graphql, readInlineData } from 'react-relay';
-import type {
-  devicePrimaryUserFields_machine$data,
-  devicePrimaryUserFields_machine$key,
-} from '@/__generated__/devicePrimaryUserFields_machine.graphql';
-import { liveSystems } from '@/app/(app)/users/components/link-accounts/join-texts';
+import type { devicePrimaryUserFields_machine$key } from '@/__generated__/devicePrimaryUserFields_machine.graphql';
 import { primaryUserSourceLabel, technicianName } from '@/app/(app)/users/utils/primary-user-presentation';
+import { linkedSystemName } from '@/app/(app)/users/utils/profile-presentation';
 import { PrimaryUserSource } from '@/generated/schema-enums';
 import type { Instant } from '@/lib/graphql-scalars';
 
@@ -26,13 +23,9 @@ export const devicePrimaryUserFieldsFragment = graphql`
       person {
         id
         displayName
-        linkedAccounts {
-          id
-          system
-          state
-        }
       }
     }
+    directorySources
   }
 `;
 
@@ -47,23 +40,13 @@ export interface DevicePrimaryUser {
   addedOn: Instant | null;
 }
 
-/**
- * The directory that named the person, when it can be told: the API does not say which one it was, so only while they
- * have a live account in just one (it names a user through a live account only).
- */
-function namingDirectory({
-  linkedAccounts,
-}: NonNullable<devicePrimaryUserFields_machine$data['primaryUser']>['person']) {
-  // Unread when another operation put this person on the device and does not select the accounts (a ticket's device).
-  const systems = liveSystems({ linkedAccounts: linkedAccounts ?? [] });
-  return systems.length === 1 ? systems[0] : null;
-}
-
 export function readDevicePrimaryUser(ref: devicePrimaryUserFields_machine$key): DevicePrimaryUser {
-  const { use, primaryUser } = readInlineData(devicePrimaryUserFieldsFragment, ref);
+  const { use, primaryUser, directorySources } = readInlineData(devicePrimaryUserFieldsFragment, ref);
   if (!primaryUser) return { use, person: null, addedBy: null, addedOn: null };
   const { person, setBy, source, setAt } = primaryUser;
-  const directory = source === PrimaryUserSource.DIRECTORY ? namingDirectory(person) : null;
+  // A directory's choice comes from the directories that know the device, so with one of them it is that one.
+  const isNamedByOneDirectory = source === PrimaryUserSource.DIRECTORY && directorySources.length === 1;
+  const directory = isNamedByOneDirectory ? linkedSystemName(directorySources[0]) : null;
   return {
     use,
     person: { id: person.id, name: person.displayName },
