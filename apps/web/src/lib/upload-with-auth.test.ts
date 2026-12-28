@@ -23,13 +23,18 @@ describe("what a refused upload says (a brand icon, the AI assistant's avatar, a
   });
 
   it.each([
-    ['a page that is not JSON', '<h1>Request too large</h1>'],
+    ['a page that is not JSON', '<!doctype html><html><head><title>502</title></head></html>'],
+    ['an empty body', ''],
     ['JSON without a message', '{"code":"X"}'],
     ['JSON that is not an object', 'null'],
-  ])('keeps the status for %s', async (_, body) => {
-    answer(413, body);
-    await expect(uploadWithAuth('/api/branding/app-icon', FILE)).rejects.toThrow(`Upload failed (413): ${body}`);
-    await expect(deleteWithAuth('/api/branding/app-icon')).rejects.toThrow(`Delete failed (413): ${body}`);
+  ])('is a short reason with the status, never the body, for %s', async (_, body) => {
+    answer(502, body);
+    await expect(uploadWithAuth('/api/branding/app-icon', FILE)).rejects.toThrow(
+      /^The server answered with error 502, so the file was not uploaded$/,
+    );
+    await expect(deleteWithAuth('/api/branding/app-icon')).rejects.toThrow(
+      /^The server answered with error 502, so the file was not deleted$/,
+    );
   });
 
   it('is nothing when the upload works', async () => {

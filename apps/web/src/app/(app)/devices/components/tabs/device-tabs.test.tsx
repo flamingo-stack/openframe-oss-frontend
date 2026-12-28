@@ -11,6 +11,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import type { Permission } from '@/lib/access';
+import { BETA_BADGE } from '@/lib/beta-badge';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
@@ -170,6 +171,14 @@ describe('device tabs and the directory gate', () => {
   it('puts MDM after Security in the device navigation', () => {
     const ids = ALL_DEVICE_TABS.map(tab => tab.id);
     expect(ids.indexOf('mdm')).toBe(ids.indexOf('security') + 1);
+  });
+
+  it('stamps Incidents, MDM and Device Logs Beta, and no other tab', () => {
+    expect(ALL_DEVICE_TABS.filter(tab => tab.badge === BETA_BADGE).map(tab => tab.id)).toEqual([
+      'incidents',
+      'mdm',
+      'device-logs',
+    ]);
   });
 
   it('shows directory users, the local accounts beside them and the Directory tab where it has one', () => {
