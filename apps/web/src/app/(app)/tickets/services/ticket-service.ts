@@ -575,7 +575,13 @@ export class TicketService implements TicketServiceInterface {
       // The PC's name typed on a Mingo wipe's card: saas-tenant approves wipeWindowsDevice only with it.
       ...(approve && options?.confirmation ? { confirmation: options.confirmation } : {}),
     };
-    await runCommand('resolveApprovalRequest', MINGO_RESOLVE_APPROVAL_REQUEST_MUTATION, input);
+    try {
+      await runCommand('resolveApprovalRequest', MINGO_RESOLVE_APPROVAL_REQUEST_MUTATION, input);
+    } catch (error) {
+      // Which request was refused: the chat engine hands its host the error alone, and who can approve it is read by its
+      // id (`approvalNeededText`).
+      throw error instanceof Error ? Object.assign(error, { approvalRequestId: requestId }) : error;
+    }
     // Every surface decides through here, so this is where the Needs approval page and its
     // badge learn that a request is settled, whichever surface settled it.
     noteApprovalDecision(requestId, approve);
