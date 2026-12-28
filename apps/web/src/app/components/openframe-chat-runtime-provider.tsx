@@ -228,7 +228,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
         // bare `/api/docs/*` against OUR origin — a route this app doesn't
         // serve. An explicit `searchEndpoint` prop (knowledge-base page)
         // still wins over these.
-        docsSearchUrl: content('/api/docs/search'),
+        searchUrl: content('/api/docs/search'),
         docsResolveLinkUrl: content('/api/docs/resolve-link'),
         // Fetch-mode entity cards (blog, roadmap, case study, release,
         // podcast/webinar/event, …) expand their `record://<type>/<id>`

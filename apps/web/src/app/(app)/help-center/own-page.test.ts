@@ -2,6 +2,9 @@
  * An address of a page this app has too opens here, whoever wrote it (a cited website page, a link in an answer or in a
  * document); any other keeps its own site. Asked by the lib's link decision (`navigation.ownPage`).
  */
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { LEGAL_DOCUMENT_PATHS, LEGAL_DOCUMENT_TYPES } from '@flamingo-stack/openframe-frontend-core/utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openframeContentLinks } from './help-center-content-href';
 
@@ -30,7 +33,10 @@ describe('ownPage', () => {
     ['https://www.flamingo.run/roadmap-and-releases', '/help-center/roadmap'],
     ['https://www.flamingo.run/roadmap-and-releases?tab=delivery', '/help-center/bug-fixes-and-enhancements'],
     ['https://www.flamingo.run/roadmap-and-releases?tab=product-releases', '/help-center/releases'],
-    ['https://www.flamingo.run/releases/v1-5-81?utm_source=x#notes', '/help-center/releases/detail?slug=v1-5-81#notes'],
+    ['https://www.flamingo.run/releases/v1-5-81#notes', '/help-center/releases/detail?slug=v1-5-81#notes'],
+    ['https://hub.openframe.ai/releases/v1-5-81', '/help-center/releases/detail?slug=v1-5-81'],
+    ['https://hub.openframe.ai/payment-terms', '/help-center/legal/payment'],
+    ['https://hub.openframe.ai/faqs#faq-item-49', '/help-center/faqs#faq-item-49'],
     ['https://hub.openframe.ai/onboarding-guides/mac', '/help-center/onboarding-guides/detail?slug=mac'],
     [
       'https://www.flamingo.run/knowledge-base/openframe-cli/README.md',
@@ -46,7 +52,8 @@ describe('ownPage', () => {
   it.each([
     'https://www.flamingo.run',
     'https://www.flamingo.run/pricing',
-    'https://www.flamingo.run/faqs',
+    'https://hub.openframe.ai/case-studies/acme',
+    'https://hub.openframe.ai/webinars/x',
     'https://www.flamingo.run/blog/openframe-vs-atera',
     'https://www.opensec.ai/developers',
     'https://www.opensec.ai/stories/rss.xml',
@@ -71,4 +78,29 @@ describe('ownPage', () => {
     expect(ownPage('https://www.flamingo.run/download')).toBeNull();
     expect(ownPage('https://www.flamingo.run/privacy-policy')).toBe('/help-center/legal/privacy');
   });
+});
+
+/** Every page folder of the Help Center, as the route it serves (`[...path]` and `[docType]` are one address each). */
+function helpCenterPages(folder = join(__dirname), route = '/help-center'): string[] {
+  return readdirSync(folder, { withFileTypes: true }).flatMap(entry => {
+    if (entry.isFile()) return entry.name === 'page.tsx' ? [route] : [];
+    return helpCenterPages(join(folder, entry.name), `${route}/${entry.name}`);
+  });
+}
+
+it('every Help Center page is the route of a page of our sites', () => {
+  // The address of each page on our sites. A new page fails here until it is declared in `openframeRoutes`.
+  const addresses = [
+    ...['/onboarding-guides', '/onboarding-guides/x', '/releases', '/releases/x', '/roadmap', '/faqs', '/tickets'],
+    ...['/bug-fixes-and-enhancements', '/trust-center', '/knowledge-base', '/knowledge-base/a/b.md'],
+    ...['/stories', '/stories/x', '/cves/CVE-2026-14457'],
+    ...LEGAL_DOCUMENT_TYPES.map(docType => LEGAL_DOCUMENT_PATHS[docType]),
+  ];
+  const opened = new Set(addresses.map(path => ownPage(`https://hub.openframe.ai${path}`)?.split('?')[0]));
+  const served = (page: string) => {
+    const base = page.replace(/\/\[.*$/, '/');
+    return [...opened].some(route => (base === page ? route === page : route?.startsWith(base)));
+  };
+  // The Help Center's own front page is no page of our sites.
+  expect(helpCenterPages().filter(page => page !== '/help-center' && !served(page))).toEqual([]);
 });

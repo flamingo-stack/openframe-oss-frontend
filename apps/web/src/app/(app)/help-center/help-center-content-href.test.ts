@@ -92,6 +92,16 @@ describe('composeOpenframeInAppContentUrl', () => {
   });
 });
 
+describe('a record with a page the app has not', () => {
+  it.each(['case_study', 'webinar', 'blog_post', 'podcast'])('%s opens where the server says, in a new tab', type => {
+    const url = 'https://hub.openframe.ai/case-studies/acme';
+    expect(composeOpenframeInAppContentUrl({ type, identifier: '76', externalUrl: url })).toEqual({
+      href: url,
+      targetPlatform: null,
+    });
+  });
+});
+
 describe('a security story', () => {
   const story = {
     type: 'security_advisory',
