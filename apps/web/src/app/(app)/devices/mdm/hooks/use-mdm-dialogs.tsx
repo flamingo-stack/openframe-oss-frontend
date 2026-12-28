@@ -7,9 +7,7 @@ import type { Device } from '../../types/device.types';
 import { LockDeviceDialog } from '../components/lock-device-dialog';
 import { UnlockDeviceDialog } from '../components/unlock-device-dialog';
 import { WipeDeviceDialog } from '../components/wipe-device-dialog';
-import type { MdmMenuItem } from '../utils/mdm-presentation';
-
-export type MdmDialogKind = MdmMenuItem['action'];
+import type { MdmDialogKind } from '../utils/mdm-presentation';
 
 /**
  * A device's Lock, How to Unlock and Wipe dialogs, the call that opens one, and the name they call the device by: for

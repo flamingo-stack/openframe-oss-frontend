@@ -16,10 +16,11 @@ import { routes } from '@/lib/routes';
 import { useDeviceConfirmationDialogs } from '../../hooks/use-device-confirmation-dialogs';
 import type { Device } from '../../types/device.types';
 import { getDeviceActionAvailability } from '../../utils/device-action-utils';
+import type { MdmDialogKind } from '../utils/mdm-presentation';
 import { type MdmBannerAction, mdmTabBanner } from '../utils/mdm-tab-banner';
 import { readMdmTabBanner } from '../utils/mdm-tab-banner-fields';
 import { useLastKnown } from './use-last-known';
-import { type MdmDialogKind, useMdmDialogs } from './use-mdm-dialogs';
+import { useMdmDialogs } from './use-mdm-dialogs';
 import { useWindowsMdmGate } from './use-windows-mdm-gate';
 
 const useMdmTabBannerQuery = graphql`

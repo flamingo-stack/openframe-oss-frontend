@@ -5,7 +5,13 @@ import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/componen
 import { Button, Label, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { Control } from 'react-hook-form';
 import { isAddedByHand } from '../../utils/profile-presentation';
-import { type ContactFormData, EMPTY_PHONE_ROW, FROM_DIRECTORY_HINT, isDirectoryPhone } from './contact-form';
+import {
+  type ContactFormData,
+  EMPTY_PHONE_ROW,
+  fromDirectoryHint,
+  isDirectoryPhone,
+  UNNAMED_DIRECTORY,
+} from './contact-form';
 import { PhoneNumberInput } from './phone-row/phone-number-input';
 import { PhoneTypeSelect } from './phone-row/phone-type-select';
 import { PhonesError } from './phone-row/phones-error';
@@ -18,6 +24,8 @@ interface PhonesFieldProps {
   control: Control<ContactFormData>;
   /** A write is in flight, or the record has not seeded the form yet. */
   disabled: boolean;
+  /** Where the synced phones come from, by name. */
+  directory?: string;
   /** The "Added by hand" mark on the phones a technician added (CONTRACT.md O8). */
   markAddedByHand?: boolean;
 }
@@ -27,7 +35,12 @@ interface PhonesFieldProps {
  * the limit. A phone the directory synced is read-only and has no trash button: it is sent back unchanged, and the next
  * sync would restore it anyway (CONTRACT.md 0.12 §1). Add Contact draws its own rows (`AddContactPhones`).
  */
-export function PhonesField({ control, disabled, markAddedByHand = false }: PhonesFieldProps) {
+export function PhonesField({
+  control,
+  disabled,
+  directory = UNNAMED_DIRECTORY,
+  markAddedByHand = false,
+}: PhonesFieldProps) {
   const { fields, append, remove, full, listError } = usePhoneRows(control);
 
   return (
@@ -52,7 +65,7 @@ export function PhonesField({ control, disabled, markAddedByHand = false }: Phon
                     index={index}
                     disabled={locked}
                     placeholder="+1-555-0123"
-                    hint={fromDirectory ? FROM_DIRECTORY_HINT : undefined}
+                    hint={fromDirectory ? fromDirectoryHint(directory) : undefined}
                   />
                 </div>
                 {markAddedByHand && row.source !== null && isAddedByHand(row.source) && (

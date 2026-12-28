@@ -34,6 +34,16 @@ export function howWeKnowLabel(source: RequesterSource | null | undefined): stri
   return source ? (HOW_WE_KNOW[source] ?? null) : null;
 }
 
+const HOW_WE_KNOW_SHORT: Record<RequesterSource, string> = {
+  TECHNICIAN_PICK: 'Picked by technician',
+  EMAIL_SENDER: 'Email sender',
+};
+
+/** How We Know as a column of its own, on the person's page (Figma IAM, 3.3). */
+export function howWeKnowShortLabel(source: RequesterSource | null | undefined): string | null {
+  return source ? (HOW_WE_KNOW_SHORT[source] ?? null) : null;
+}
+
 /** The requester's name; a removed contact keeps the name stored on the ticket (A20). */
 export function requesterName(person: Pick<TicketRequesterPerson, 'displayName'> | null | undefined): string {
   return person?.displayName?.trim() || REQUESTER_UNKNOWN;

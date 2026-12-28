@@ -113,7 +113,7 @@ export function usePermissionRequirement(permission: Permission): { met: boolean
  * - creating, changing and deleting other people's time entries (`useTimeEntryRequirements`);
  * - other people's Mingo chats: the chat list's My / All Chats switch.
  *
- * The one place the UI reads `/me` `role.id`, so it is easy to replace once the backend gates these on permissions.
+ * The one gate that reads `/me` `role.id`, so it is easy to replace once the backend gates these on permissions.
  * With roles off it allows: today's UI, so the Owner and Admins never wait for the flag.
  */
 export function useAdminRoleGate(): PermissionGate {
@@ -122,6 +122,14 @@ export function useAdminRoleGate(): PermissionGate {
   if (!me) return 'loading';
   if (roles === 'off' || isAdminOrOwnerRole(me.role)) return 'allowed';
   return roles === 'loading' ? 'loading' : 'denied';
+}
+
+/**
+ * The id of the role the signed-in person holds; null until `/me` answers, or without a role. For the Roles page only,
+ * where nobody edits the role they hold themselves. Never a gate: what a person may do is asked of the permissions.
+ */
+export function useOwnRoleId(): string | null {
+  return useAuthSession().me?.role?.id ?? null;
 }
 
 /** Whether MeshCentral is open to the signed-in person, or what closes it: the role first, then the permission. */

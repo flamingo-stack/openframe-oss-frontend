@@ -6,11 +6,20 @@ import { type Control, Controller } from 'react-hook-form';
 import type { PickerCustomer } from '@/app/(app)/cloud-tenant-management/components/tenant-form/attribution-helpers';
 import { CustomerSelect } from '@/app/(app)/cloud-tenant-management/components/tenant-form/customer-select';
 import { getFullImageUrl } from '@/lib/image-url';
-import type { ContactCustomer, ContactFormData } from './contact-form';
+import { type ContactCustomer, type ContactFormData, fromDirectoryHint, UNNAMED_DIRECTORY } from './contact-form';
 
 const CUSTOMERS_LABEL_ID = 'profile-customers-label';
 
-function CustomerTag({ customer, onRemove }: { customer: ContactCustomer; onRemove?: () => void }) {
+/** A customer: with `onRemove` one set by hand, with `title` a locked one, saying why. */
+function CustomerTag({
+  customer,
+  onRemove,
+  title,
+}: {
+  customer: ContactCustomer;
+  onRemove?: () => void;
+  title?: string;
+}) {
   return (
     <Tag
       variant="grey"
@@ -19,7 +28,7 @@ function CustomerTag({ customer, onRemove }: { customer: ContactCustomer; onRemo
         <SquareAvatar src={customer.imageUrl} alt={customer.name} fallback={customer.name} size="sm" variant="square" />
       }
       onClose={onRemove}
-      title={onRemove ? undefined : 'From the directory: change it there.'}
+      title={title}
     />
   );
 }
@@ -28,6 +37,8 @@ interface ProfileCustomersFieldProps {
   control: Control<ContactFormData>;
   /** The customers a directory rule gives: shown, never removed here (D17). */
   directoryCustomers: readonly ContactCustomer[];
+  /** Where those come from, by name. */
+  directory?: string;
   /** A write is in flight, or the record has not seeded the form yet. */
   disabled: boolean;
 }
@@ -36,7 +47,12 @@ interface ProfileCustomersFieldProps {
  * The person's customers (CONTRACT.md 0.12 §1, `organizationIds`): the directory's ones locked, the ones set by hand
  * removable, and a picker that adds one. A person keeps at least one (Q50).
  */
-export function ProfileCustomersField({ control, directoryCustomers, disabled }: ProfileCustomersFieldProps) {
+export function ProfileCustomersField({
+  control,
+  directoryCustomers,
+  directory = UNNAMED_DIRECTORY,
+  disabled,
+}: ProfileCustomersFieldProps) {
   return (
     <Controller
       name="handCustomers"
@@ -69,7 +85,11 @@ export function ProfileCustomersField({ control, directoryCustomers, disabled }:
             ) : (
               <div className="flex flex-wrap gap-[var(--spacing-system-xsf)]">
                 {directoryCustomers.map(customer => (
-                  <CustomerTag key={`directory-${customer.id}`} customer={customer} />
+                  <CustomerTag
+                    key={`directory-${customer.id}`}
+                    customer={customer}
+                    title={fromDirectoryHint(directory)}
+                  />
                 ))}
                 {handCustomers.map(customer => (
                   <CustomerTag
