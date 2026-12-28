@@ -1,33 +1,19 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import {
-  type ActionRequirement,
-  Button,
-  useDataTable,
-  useLoadingScope,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useRouter } from 'next/navigation';
-import { useMemo } from 'react';
+import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type {
   linkedAccountsSection_profile$data,
   linkedAccountsSection_profile$key,
 } from '@/__generated__/linkedAccountsSection_profile.graphql';
 import type { linkedAccountsSectionConnectionsQuery as ConnectionsQueryType } from '@/__generated__/linkedAccountsSectionConnectionsQuery.graphql';
-import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
-import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
-import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { routes } from '@/lib/routes';
 import { CustomerTabHeader } from '../../../customers/components/details-tabs/customer-tab-header';
-import { linkedAccountColumns } from './linked-accounts-columns';
-import { LINK_ACCOUNTS_LABEL, type LinkedAccountRow, linkedAccountRows, nothingToLink } from './linked-accounts-rows';
+import { LINKED_ACCOUNTS_TITLE, linkedAccountRows, nothingToLink } from './linked-accounts-rows';
+import { LinkedAccountsTable } from './linked-accounts-table';
 import { LoadFailed } from './load-failed';
-import { useUnlinkAccount } from './use-unlink-account';
 
 const linkedAccountsSectionFragment = graphql`
   fragment linkedAccountsSection_profile on Profile {
@@ -81,79 +67,6 @@ const linkedAccountsSectionConnectionsQuery = graphql`
 
 type Profile = linkedAccountsSection_profile$data;
 
-const TITLE = 'Linked Accounts';
-/** A person has one account, or one per provider. */
-const SKELETON_ROWS = 1;
-const getRowId = (row: LinkedAccountRow) => row.id;
-
-function LinkAccountsButton({
-  onLink,
-  disabled,
-  requires,
-}: {
-  onLink: () => void;
-  disabled: boolean;
-  requires: ActionRequirement;
-}) {
-  return (
-    <RequirementTooltip requires={requires}>
-      <Button
-        variant="outline"
-        leftIcon={<Link01Icon className="text-ods-text-secondary" />}
-        disabled={disabled || isUnmet(requires)}
-        onClick={onLink}
-      >
-        {LINK_ACCOUNTS_LABEL}
-      </Button>
-    </RequirementTooltip>
-  );
-}
-
-/** The heading and the table, from the rows it is handed (null while the person or their directories are read). */
-function LinkedAccountsTable({
-  profile,
-  rows,
-}: {
-  profile: Pick<Profile, 'id' | 'displayName' | 'notAPerson'> | null;
-  rows: readonly LinkedAccountRow[] | null;
-}) {
-  const loading = useLoadingScope();
-  const tableGrid = useTableGrid('profile-linked-accounts');
-  const router = useRouter();
-  // Link and Unlink write the person (Manage on Cloud tenants, RBAC).
-  const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
-  const onLink = () => {
-    if (profile) router.push(routes.users.link(profile.id));
-  };
-  const { requestUnlink, unlinking, confirmation } = useUnlinkAccount({
-    id: profile?.id ?? '',
-    name: profile?.displayName ?? '',
-  });
-  const placeholderRows = useMemo(
-    () => (loading ? loadingPlaceholderRows<LinkedAccountRow>(SKELETON_ROWS) : null),
-    [loading],
-  );
-  const table = useDataTable<LinkedAccountRow>({
-    data: placeholderRows ?? ((rows ?? []) as LinkedAccountRow[]),
-    columns: linkedAccountColumns({ onUnlink: requestUnlink, unlinking, onLink, requires: manage }),
-    getRowId,
-    enableSorting: false,
-  });
-  return (
-    <>
-      <CustomerTabHeader
-        title={TITLE}
-        // A person marked not a person is never joined.
-        rightActions={
-          !profile?.notAPerson && <LinkAccountsButton onLink={onLink} disabled={loading} requires={manage} />
-        }
-      />
-      <LiveTable {...tableGrid} table={table} skeletonRows={SKELETON_ROWS} loadingCells={loading} itemName="result" />
-      {confirmation}
-    </>
-  );
-}
-
 function LinkedAccountsQuery({ profile }: { profile: Profile }) {
   const retryKey = useRetryKey();
   const organizationIds = profile.customers.map(customer => customer.organizationId);
@@ -170,7 +83,7 @@ function LinkedAccountsQuery({ profile }: { profile: Profile }) {
   if (rows.length === 0) {
     return (
       <>
-        <CustomerTabHeader title={TITLE} />
+        <CustomerTabHeader title={LINKED_ACCOUNTS_TITLE} />
         <AttentionAlert variant="info" title={nothingToLink(profile.customers)} />
       </>
     );
@@ -205,12 +118,12 @@ export function LinkedAccountsSection({
 }) {
   const profile = useFragment(linkedAccountsSectionFragment, profileKey) ?? null;
   return (
-    <section aria-label={TITLE} className="flex flex-col gap-[var(--spacing-system-m)]">
+    <section aria-label={LINKED_ACCOUNTS_TITLE} className="flex flex-col gap-[var(--spacing-system-m)]">
       <ContentErrorBoundary
         resetKey={profile?.id}
         fallback={(retry, { isOffline }) => (
           <>
-            <CustomerTabHeader title={TITLE} />
+            <CustomerTabHeader title={LINKED_ACCOUNTS_TITLE} />
             <LoadFailed title="Couldn't load linked accounts." retry={retry} isOffline={isOffline} />
           </>
         )}

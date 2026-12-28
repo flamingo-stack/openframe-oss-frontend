@@ -3,6 +3,7 @@ import type { TagProps } from '@flamingo-stack/openframe-frontend-core/component
 import { MachineUse, PrimaryUserSource } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { linkedSystemName } from './profile-presentation';
+import { ORGANIZATION_NOT_FOUND_MESSAGE, PROFILE_FOLDED_MESSAGE, PROFILE_NOT_FOUND_MESSAGE } from './refusal-messages';
 
 /**
  * The words of the primary user of a device (17tkuw6e7w4, CONTRACT.md 0.15 t6): what a device is to people
@@ -80,9 +81,9 @@ const PRIMARY_USER_ERROR_MESSAGES: Record<string, (context: RefusalContext) => s
       ? `${device} already belongs to ${owner ?? 'someone else'}. Pick another device.`
       : 'This device already belongs to someone else.',
   PRIMARY_USER_NOT_ELIGIBLE: ({ person }) => `${person ?? 'This person'} can't be the primary user of this device.`,
-  PROFILE_NOT_FOUND: () => 'This person no longer exists. Refresh the page.',
-  PROFILE_FOLDED: () => 'This person was joined with another profile. Open that profile to continue.',
-  ORGANIZATION_NOT_FOUND: () => 'This customer no longer exists. Refresh the page.',
+  PROFILE_NOT_FOUND: () => PROFILE_NOT_FOUND_MESSAGE,
+  PROFILE_FOLDED: () => PROFILE_FOLDED_MESSAGE,
+  ORGANIZATION_NOT_FOUND: () => ORGANIZATION_NOT_FOUND_MESSAGE,
 };
 
 /**

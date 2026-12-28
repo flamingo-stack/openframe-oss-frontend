@@ -7,6 +7,7 @@ import { howLinkedLabel, isKeptLink, isLiveAccount, linkedAccountStatus } from '
 import { isLiveLink, linkedSystemName } from '../../utils/profile-presentation';
 import { canUnlink, type UnlinkTarget } from './use-unlink-account';
 
+export const LINKED_ACCOUNTS_TITLE = 'Linked Accounts';
 export const LINK_ACCOUNTS_LABEL = 'Link Accounts';
 
 /** A row as its cells read it; every field but `id` is absent on a loading row. */

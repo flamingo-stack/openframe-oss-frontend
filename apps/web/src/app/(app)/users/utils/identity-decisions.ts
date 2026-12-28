@@ -4,6 +4,7 @@ import type { useMarkNotAPersonMutation$data } from '@/__generated__/useMarkNotA
 import type { useUnlinkAccountMutation$data } from '@/__generated__/useUnlinkAccountMutation.graphql';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { linkedSystemName } from './profile-presentation';
+import { PROFILE_FOLDED_MESSAGE, PROFILE_NOT_FOUND_MESSAGE } from './refusal-messages';
 
 /**
  * The words of the decisions on client identity (CONTRACT.md 0.12 §1 and §4): Not the same person, Mark as a Person,
@@ -26,10 +27,10 @@ const DECISION_ERROR_MESSAGES = {
   ACCOUNT_NOT_FOUND: (directory: string) => `This account no longer exists in ${directory}.`,
   ACCOUNT_ALREADY_LINKED: () => 'This account already belongs to a person.',
   ACCOUNT_DEPROVISIONED: (directory: string) => `This account was deleted in ${directory}.`,
-  PROFILE_NOT_FOUND: () => 'This person no longer exists. Refresh the page.',
+  PROFILE_NOT_FOUND: () => PROFILE_NOT_FOUND_MESSAGE,
   NOT_A_CONTACT: () => "You can't do this for this person. Refresh the page.",
   LINKED_ACCOUNT_NOT_FOUND: () => 'This account is already unlinked.',
-  PROFILE_FOLDED: () => 'This person was joined with another profile. Open that profile to continue.',
+  PROFILE_FOLDED: () => PROFILE_FOLDED_MESSAGE,
 } as const;
 
 /**

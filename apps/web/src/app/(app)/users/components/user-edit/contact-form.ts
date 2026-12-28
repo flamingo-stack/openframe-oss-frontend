@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { FieldSource, PhoneType } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { formatCount } from '@/lib/format-number';
+import { ORGANIZATION_NOT_FOUND_MESSAGE } from '../../utils/refusal-messages';
 
 /**
  * What Add Contact and Edit Profile share (CONTRACT.md 0.12 §1 and §4): the fields of a person that OpenFrame keeps, the
@@ -187,7 +188,7 @@ export interface ContactUserError {
 // join suggestion). Until PM answers: the working message at the email field, with no link.
 const ERROR_MESSAGES = {
   PROFILE_NOT_FOUND: 'This person no longer exists.',
-  ORGANIZATION_NOT_FOUND: 'This customer no longer exists. Refresh the page.',
+  ORGANIZATION_NOT_FOUND: ORGANIZATION_NOT_FOUND_MESSAGE,
   NAME_REQUIRED: NAME_REQUIRED_MESSAGE,
   EMAIL_INVALID: EMAIL_INVALID_MESSAGE,
   EMAIL_TAKEN: 'This address already belongs to another person.',
