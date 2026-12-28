@@ -137,6 +137,7 @@ const IDENTITY_OPERATIONS = [
   'possibleDuplicatesTableQuery',
   'profileDetailViewQuery',
   'profileEditRecordLoaderQuery',
+  'readDuplicateDecisionQuery',
   'requesterPickerQuery',
   'requesterSuggestionsPersonQuery',
   'useAddContactFormMutation',

@@ -4,7 +4,7 @@ import type { possibleDuplicatePair_profile$key } from '@/__generated__/possible
 import type { Instant } from '@/lib/graphql-scalars';
 import { pluralize } from '@/lib/pluralize';
 import { duplicateReasonLabels } from '../../utils/profile-presentation';
-import { listText } from '../link-accounts/join-texts';
+import { listText, liveSystems } from '../link-accounts/join-texts';
 
 /**
  * A possible duplicate (CONTRACT.md 0.12 §1, `possibleDuplicates`): a profile from the directory and one made by hand
@@ -17,6 +17,10 @@ const pairFragment = graphql`
     createdAt
     syncedProfile {
       ...possibleDuplicatePair_profile
+      linkedAccounts {
+        system
+        state
+      }
     }
     handMadeProfile {
       ...possibleDuplicatePair_profile
@@ -42,6 +46,8 @@ export interface DuplicatePair {
   id: string;
   /** The profile the directory made. */
   synced: DuplicateProfile;
+  /** That directory, by name: "Microsoft 365"; "the directory" when no account of it is live any more. */
+  directory: string;
   /** The one made by hand. */
   handMade: DuplicateProfile;
   /** What the two share: "Address", "Name and phone". */
@@ -65,6 +71,7 @@ export function toDuplicatePair(ref: possibleDuplicatePair_pair$key): DuplicateP
   return {
     id,
     synced: toDuplicateProfile(syncedProfile),
+    directory: listText(liveSystems(syncedProfile)) || 'the directory',
     handMade: toDuplicateProfile(handMadeProfile),
     matches: whatMatches(reasons),
     foundAt: createdAt,

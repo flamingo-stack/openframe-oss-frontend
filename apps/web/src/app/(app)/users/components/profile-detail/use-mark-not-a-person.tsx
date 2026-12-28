@@ -14,7 +14,7 @@ import { decisionRefusalToast } from '../../utils/identity-decisions';
 import { directoryNames } from '../../utils/person-presentation';
 import { machineName } from '../../utils/primary-user-presentation';
 import { isLiveLink } from '../../utils/profile-presentation';
-import { THIS_IS_A_PERSON_LABEL } from '../users-list/use-mark-account-as-person';
+import { MARK_AS_PERSON_LABEL } from '../users-list/use-mark-account-as-person';
 import { useRefreshProfile } from './use-refresh-profile';
 
 const markNotAPersonMutation = graphql`
@@ -63,7 +63,7 @@ export function notAPersonNote(deviceNames: readonly string[], hasLeftOutRow: bo
       : [first, second].filter(Boolean).join(' and ');
   return [
     devices && `${devices} will have no primary user.`,
-    hasLeftOutRow && `To undo, open Left out and use “${THIS_IS_A_PERSON_LABEL}” on its row.`,
+    hasLeftOutRow && `To undo, open Left out and use “${MARK_AS_PERSON_LABEL}” on its row.`,
   ]
     .filter(Boolean)
     .join(' ');

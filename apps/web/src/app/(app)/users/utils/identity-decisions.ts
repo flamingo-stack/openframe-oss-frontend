@@ -6,7 +6,7 @@ import { presentationFor } from '@/lib/exhaustive-map';
 import { linkedSystemName } from './profile-presentation';
 
 /**
- * The words of the decisions on client identity (CONTRACT.md 0.12 §1 and §4): Not the same person, This is a person,
+ * The words of the decisions on client identity (CONTRACT.md 0.12 §1 and §4): Not the same person, Mark as a Person,
  * Not a person and Unlink. The messages are design's (Figma "IAM 20261225", 10.1); DUPLICATE_NOT_FOUND, which 10.1 does
  * not hold, is the contract's.
  */

@@ -25,6 +25,11 @@ export function canRegenerate(apiKey: Pick<ApiKeyRecord, 'disabledReason'>): boo
   return !isDisabledBySystem(apiKey) || apiKey.disabledReason === 'EXPIRED';
 }
 
+/** A key is disabled first and deleted after that: only one that no longer works, whoever or whatever stopped it. */
+export function canDelete(apiKey: StatusFields): boolean {
+  return !apiKey.enabled || isDisabledBySystem(apiKey);
+}
+
 /** What the key's tag says. The reason comes before `enabled`: an expired key can still read `enabled: true`. */
 export function apiKeyStatus({ enabled, disabledReason }: StatusFields): ApiKeyStatus {
   if (disabledReason) return DISABLED_STATUS[disabledReason] ?? { label: 'DISABLED', variant: 'error' };

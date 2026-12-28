@@ -6,7 +6,6 @@ import {
   MatchHint,
   MatchLikelihood,
   ProfileField,
-  ProfileOrigin,
 } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { isLiveLink } from '../../utils/profile-presentation';
@@ -57,44 +56,6 @@ export function matchReasonsText(reasons: readonly string[]): string {
   return matchReasonLabels(reasons)
     .map((label, index) => (index === 0 ? label : `${label.charAt(0).toLowerCase()}${label.slice(1)}`))
     .join(', ');
-}
-
-const ORIGINS = {
-  [ProfileOrigin.SYNC]: 'Synced from the directory',
-  [ProfileOrigin.HAND]: 'Added by hand',
-  [ProfileOrigin.MIGRATION]: 'Moved from the customer record',
-  [ProfileOrigin.TECHNICIAN_DECISION]: 'Made from a Left out account',
-} satisfies Record<ProfileOrigin, string>;
-
-/** Where a profile came from (F135). */
-export function profileOriginLabel(createdBy: string): string {
-  return presentationFor(ORIGINS, createdBy) ?? createdBy;
-}
-
-/** A refusal as `joinProfiles` returns it in `userErrors` (CONTRACT.md 0.12 §4). */
-export interface JoinUserError {
-  readonly code: string;
-  readonly message: string;
-}
-
-/**
- * What a refused join means for the modal:
- * - `gone`: one of the two was joined or removed meanwhile, so there is no pair left to join;
- * - `refused`: the pair is still there; its preview is read again, since it says what changed or what stands in the way.
- */
-export type JoinRefusal = { readonly kind: 'gone' } | { readonly kind: 'refused'; readonly message: string };
-
-const PAIR_GONE_CODES: ReadonlySet<string> = new Set(['PROFILE_FOLDED', 'PROFILE_NOT_FOUND', 'JOIN_SAME_PROFILE']);
-
-export function joinRefusal(errors: readonly JoinUserError[]): JoinRefusal {
-  if (errors.some(error => PAIR_GONE_CODES.has(error.code))) {
-    return { kind: 'gone' };
-  }
-  if (errors.some(error => error.code === 'JOIN_CHANGED_MEANWHILE')) {
-    return { kind: 'refused', message: 'One of them changed while joining. Nothing was saved. Try again.' };
-  }
-  const messages = [...new Set(errors.map(error => error.message.trim()).filter(Boolean))].join(' ');
-  return { kind: 'refused', message: messages || 'Nothing was saved. Try again.' };
 }
 
 /** What the rules need of each of the two profiles to tell how the name and the title come out. */

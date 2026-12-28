@@ -94,6 +94,7 @@ import { SoftwareAutoUpdateView } from '@/app/(app)/software/components/auto-upd
 import { AutoUpdateOffSection } from '@/app/(app)/software/components/os-updates/device/auto-update-off-section';
 import { DeviceOsUpdates } from '@/app/(app)/software/components/os-updates/device/device-os-updates';
 import SoftwareOsSettingsPage from '@/app/(app)/software/os/settings/page';
+import { SUGGESTIONS_LAYOUT } from '@/app/(app)/users/components/link-accounts/join-candidates-columns';
 import { JoinCandidates } from '@/app/(app)/users/components/link-accounts/join-candidates-table';
 import { JoinProfilesModal } from '@/app/(app)/users/components/link-accounts/join-profiles-modal';
 import { PossibleDuplicatesBanner } from '@/app/(app)/users/components/possible-duplicates/possible-duplicates-banner';
@@ -284,6 +285,7 @@ const READERS: ReaderCase[] = [
       <JoinCandidates
         personId="person-1"
         search={null}
+        layout={SUGGESTIONS_LAYOUT}
         empty="no one"
         errorMessage="Couldn't read them."
         onJoin={noop}
@@ -354,8 +356,7 @@ const harness = droppedPageHarness({
     mailboxDetailViewQuery: { mailbox: { actions: [] } },
     articleDetailContentQuery: { knowledgeBaseItem: { type: KnowledgeBaseItemType.ARTICLE, name: 'Reset a password' } },
     joinProfilesModalQuery: ({ firstId, secondId }) => ({
-      intoFirst: { keep: person(firstId), fold: person(secondId), suggestedKeepId: firstId, blockedBy: null },
-      intoSecond: {},
+      joinPreview: { keep: person(firstId), fold: person(secondId), suggestedKeepId: firstId, blockedBy: null },
     }),
     // One line, which names the filter it was read with.
     deviceLogsListQuery: ({ filter }) => ({

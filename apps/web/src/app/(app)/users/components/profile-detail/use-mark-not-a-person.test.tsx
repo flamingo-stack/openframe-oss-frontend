@@ -52,7 +52,7 @@ vi.mock('@/app/components/shared/confirm-dialog', () => ({
     ) : null,
 }));
 
-import { THIS_IS_A_PERSON_LABEL } from '../users-list/use-mark-account-as-person';
+import { MARK_AS_PERSON_LABEL } from '../users-list/use-mark-account-as-person';
 import { canMarkNotAPerson, notAPersonDescription, notAPersonNote, useMarkNotAPerson } from './use-mark-not-a-person';
 
 let container: HTMLDivElement;
@@ -128,7 +128,7 @@ describe('useMarkNotAPerson', () => {
       'Scanner Room leaves Users, and its Microsoft 365 account moves to Left out.',
     );
     expect(container.textContent).toContain('NW-LT-0455 will have no primary user.');
-    expect(container.textContent).toContain(`To undo, open Left out and use “${THIS_IS_A_PERSON_LABEL}” on its row.`);
+    expect(container.textContent).toContain(`To undo, open Left out and use “${MARK_AS_PERSON_LABEL}” on its row.`);
     expect(commit).not.toHaveBeenCalled();
   });
 
