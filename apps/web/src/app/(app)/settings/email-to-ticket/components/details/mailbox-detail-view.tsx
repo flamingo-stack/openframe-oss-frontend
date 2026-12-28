@@ -20,6 +20,7 @@ import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type { mailboxDetailView_forwarding$key } from '@/__generated__/mailboxDetailView_forwarding.graphql';
 import type { mailboxDetailViewQuery as MailboxDetailViewQueryType } from '@/__generated__/mailboxDetailViewQuery.graphql';
 import { noop, useRetryKey } from '@/app/components/shared';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { ForwardingTestState, MailboxAction, MailboxReceivingState } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
@@ -41,6 +42,9 @@ const mailboxDetailViewQuery = graphql`
       id
       supportAddress
       setUpAt
+      defaultOrganization {
+        id
+      }
       ...mailboxDetailView_forwarding
       ...mailboxSummaryCard_mailbox
       ...mailboxStats_mailbox
@@ -79,7 +83,8 @@ function runningButton(label: string, icon: ReactNode, action: RunningAction): P
 
 /**
  * The mailbox's actions. Each changes the mailbox (`disconnectMailbox`, `updateMailbox`, `runForwardingTest`,
- * `startSendAsSignIn`), and mailboxes belong to Tickets: `requires` is its Manage (RBAC), on all of them.
+ * `startSendAsSignIn`), and mailboxes belong to Tickets: `requires` is its Manage (RBAC), on all of them, and every
+ * customer on a mailbox with no Default Customer, which takes the emails of all of them.
  */
 export function mailboxDetailActions(
   id: string,
@@ -148,7 +153,8 @@ function MailboxDetailQuery({ id }: { id: string }) {
   const retryKey = useRetryKey();
   const [disconnectOpen, setDisconnectOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const manage = usePermissionRequirement('TICKETS_MANAGE');
+  const manageOwn = usePermissionRequirement('TICKETS_MANAGE');
+  const manageShared = useEveryCustomerRequirement('TICKETS_MANAGE');
   const { mailbox } = useLazyLoadQuery<MailboxDetailViewQueryType>(
     mailboxDetailViewQuery,
     { id },
@@ -191,6 +197,7 @@ function MailboxDetailQuery({ id }: { id: string }) {
     forwarding.lastTest.state === ForwardingTestState.FAILED
       ? forwarding.lastTest
       : null;
+  const manage = mailbox.defaultOrganization ? manageOwn : manageShared;
   return (
     <MailboxPageFrame
       title={mailbox.supportAddress}

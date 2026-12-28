@@ -16,6 +16,7 @@ import { accountAddress } from '../../utils/user-presentation';
 import { EDIT_USER_ACTION, toActionAccount, USER_DETAIL_TITLE } from '../user-detail/user-detail-header';
 import { useAccountMenuItems } from './use-account-menu-items';
 import { canMarkNotAPerson, useMarkNotAPerson } from './use-mark-not-a-person';
+import { accountToMove, useMoveToUsers } from './use-move-to-users';
 import { usePersonMenuItems } from './use-person-menu-items';
 import { useRemoveContact } from './use-remove-contact';
 
@@ -39,6 +40,10 @@ const profileTitleFragment = graphql`
       }
     }
     directoryAccounts {
+      id
+      source
+      sourceId
+      status
       email
       signInName
       ...userDetailHeader_actionAccount
@@ -46,6 +51,7 @@ const profileTitleFragment = graphql`
     linkedAccounts {
       id
       system
+      externalKey
       state
     }
   }
@@ -79,7 +85,7 @@ function PendingTitle() {
 
 /**
  * The person's title (Figma IAM, 3.1, 3.6, 7.1): the name, the job title and customer under it, the Deprovisioned mark,
- * the "…" menu (3.4, 7.3) and one button, Edit User or Edit Contact, which opens what OpenFrame keeps of the person.
+ * the "…" menu (3.4, 3.16, 7.3) and one button, Edit User or Edit Contact, which opens what OpenFrame keeps of the person.
  * Null while the person is read.
  */
 export function ProfileTitle({ profile }: { profile: profileTitle_profile$key | null }) {
@@ -106,12 +112,16 @@ function PersonTitle({ profile: profileKey }: { profile: profileTitle_profile$ke
       profile.linkedAccounts.map(link => link.state),
     ),
   );
+  const moveToUsers = useMoveToUsers(profile.id, accountToMove(profile));
   const removeContact = useRemoveContact({ id: profile.id, name: profile.displayName }, contact);
   const items = [
     ...person,
     ...accounts.suspend,
     ...accounts.edit,
-    ...[...notAPerson.menuItems, ...removeContact.menuItems].map(item => ({ ...item, requires: manage })),
+    ...[...notAPerson.menuItems, ...moveToUsers, ...removeContact.menuItems].map(item => ({
+      ...item,
+      requires: manage,
+    })),
   ];
 
   return (

@@ -20,6 +20,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import {
   answerTableFlag,
   gridHeaderColumns,
@@ -42,6 +43,11 @@ const seen = vi.hoisted(() => ({ columns: [] as SeenColumn[] }));
 /** The URL the pager and the auto-refresh read: an empty one, so the listing reads its first page. */
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {} }));
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
   usePathname: () => '/settings',
@@ -334,6 +340,23 @@ describe('UsersListTable', () => {
       ['actions', 'md'],
       ['open', 'md'],
     ]);
+  });
+
+  it('a colleague with none of their customers: "None of your customers" to a person limited to some, else "No customers"', async () => {
+    const [{ node }] = USERS.users.edges;
+    const { customers: stored } = node;
+    node.customers = { all: false, items: [] };
+    access.roles = 'on';
+    answerTableFlag('on');
+    await users();
+    expect(container.textContent).toContain('No customers');
+
+    customers.limit = 'limited';
+    await users();
+    expect(container.textContent).toContain('None of your customers');
+    expect(container.textContent).not.toContain('No customers');
+    customers.limit = 'every';
+    node.customers = stored;
   });
 
   it('roles not answered: loading rows, nothing read', async () => {

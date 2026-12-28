@@ -320,7 +320,7 @@ export function TicketsBoard({
         queryClient.invalidateQueries({ queryKey: ticketsQueryKeys.detail(ticketId) });
       } catch (error) {
         const fallback = 'Failed to update approval request';
-        toast(approvalFailureToast({ approve, error, title: 'Error', fallback }));
+        approvalFailureToast({ approve, error, title: 'Error', fallback });
       }
     },
     [handleApproveRequest, handleRejectRequest, approvalFailureToast, toast, queryClient],

@@ -28,6 +28,9 @@ const env = vi.hoisted(() => ({
   loading: false,
 }));
 
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
 // The page's own router. The core library's hooks (the URL params, the pager, the auto-refresh) read and write the
 // document's location through the library's navigation shim, so a test puts the URL there (`openAt`) and reads it back.
 vi.mock('next/navigation', () => ({

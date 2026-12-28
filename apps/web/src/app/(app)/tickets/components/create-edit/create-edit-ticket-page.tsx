@@ -28,6 +28,7 @@ export function CreateEditTicketPage() {
     isLoadingTicket,
     ticketLoaded,
     isLoadingIncidentDevices,
+    isLoadingAccess,
     isSubmitting,
     handleSave,
     tempAttachments,
@@ -62,11 +63,11 @@ export function CreateEditTicketPage() {
         variant: 'accent' as const,
         // `ticketLoaded`, not `isLoadingTicket`: a paused query reports not-loading
         // with no data, which would let Save write a blank form over the ticket.
-        disabled: isSubmitting || (isEditMode && !ticketLoaded) || isLoadingIncidentDevices,
+        disabled: isSubmitting || (isEditMode && !ticketLoaded) || isLoadingIncidentDevices || isLoadingAccess,
         loading: isSubmitting,
       },
     ],
-    [backButton, handleSave, isSubmitting, ticketLoaded, isEditMode, isLoadingIncidentDevices],
+    [backButton, handleSave, isSubmitting, ticketLoaded, isEditMode, isLoadingIncidentDevices, isLoadingAccess],
   );
 
   return (

@@ -23,6 +23,8 @@ const page = vi.hoisted(() => ({
   requestAccess: vi.fn(),
   phone: false,
   deviceLoading: false,
+  /** The device is out of a limited person's reach. */
+  deviceMissing: false,
   fullscreen: false,
   autoHideToolbar: false,
   endSession: vi.fn(),
@@ -126,11 +128,17 @@ const DEVICE = {
   organization: 'Acme',
   toolConnections: [{ toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' }],
 };
+// The page of a device out of a limited person's reach (RBAC customer scope): its own parts are not under test here.
+vi.mock('@/app/(app)/devices/components/device-missing-page', () => ({
+  DeviceMissingPage: ({ title }: { title: string }) => <p>{`${title}: device not found`}</p>,
+}));
 vi.mock('@/app/(app)/devices/hooks/use-device-details', () => ({
   useDeviceDetails: () =>
     page.deviceLoading
       ? { deviceDetails: null, isLoading: true, error: null }
-      : { deviceDetails: DEVICE, isLoading: false, error: null },
+      : page.deviceMissing
+        ? { deviceDetails: null, isLoading: false, error: 'Access denied', missing: true }
+        : { deviceDetails: DEVICE, isLoading: false, error: null },
 }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => page.gate,
@@ -244,6 +252,7 @@ beforeEach(() => {
   page.requestAccess.mockClear();
   page.phone = false;
   page.deviceLoading = false;
+  page.deviceMissing = false;
   page.fullscreen = false;
   page.autoHideToolbar = false;
   page.ended = null;
@@ -282,6 +291,12 @@ const LEVELS = [
   { label: 'Acme', href: routes.customers.details('org-1') },
   { label: 'flamingo-mac', href: routes.devices.details('machine-1') },
 ];
+
+it("a device out of a limited person's reach is not there, and nothing connects to it (CU-17tkuw6b742)", () => {
+  page.deviceMissing = true;
+  render();
+  expect(container.textContent).toBe('Remote Desktop: device not found');
+});
 
 describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
   it('the session: the customer and the device above Remote Desktop', () => {

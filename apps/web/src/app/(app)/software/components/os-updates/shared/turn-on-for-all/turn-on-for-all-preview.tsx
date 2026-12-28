@@ -3,6 +3,7 @@
 import { Button, ModalV2Content } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { turnOnForAllPreviewQuery as TurnOnForAllPreviewQueryType } from '@/__generated__/turnOnForAllPreviewQuery.graphql';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { CANT_MANAGE_COLUMNS, CantManageDevicesTable } from '../cant-manage-devices-table';
@@ -64,6 +65,9 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
     onTurnedOn();
     onClose();
   });
+  // A policy made here is for every customer; joining the ones there are is not.
+  const newPolicyRequires = useEveryCustomerRequirement('SOFTWARE_MANAGE');
+  const makesPolicy = targets.some(target => target.newPolicy);
   // No device to add, but new ones do not join yet: confirming turns that on. With no policy there is none to join.
   const hasPolicies = data.osUpdatePolicies.length > 0;
   const settingOnly = targets.length === 0 && hasPolicies && !data.osUpdateSettings.addNewDevicesAutomatically;
@@ -127,6 +131,7 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
         onClose={onClose}
         disabled={targets.length === 0 && !settingOnly}
         busy={isTurningOn}
+        requires={makesPolicy ? newPolicyRequires : undefined}
         onConfirm={() => turnOn(organizationIds, { description: turnOnSummary(targets) })}
       />
     </>

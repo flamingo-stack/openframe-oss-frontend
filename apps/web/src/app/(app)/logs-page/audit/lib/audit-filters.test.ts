@@ -14,6 +14,7 @@
 import { endOfDay, startOfDay } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 import { AuditActorType, AuditOutcome } from '@/generated/schema-enums';
+import { NO_CUSTOMER } from '@/lib/customer-params';
 import {
   AUDIT_PARAM_RESET,
   AUDIT_SEARCH_MAX_LENGTH,
@@ -33,7 +34,6 @@ import {
   hasAuditNarrowing,
   listsChainStartersOnly,
   NO_AUDIT_SELECTIONS,
-  NO_CUSTOMER,
   noCustomerLabel,
 } from './audit-filters';
 

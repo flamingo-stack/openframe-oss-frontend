@@ -59,6 +59,14 @@ export const osPolicySchema = z
     }
   });
 
+/** For a person limited to some customers: a policy with none is one for every customer, which the backend refuses. */
+export const limitedOsPolicySchema = osPolicySchema.refine(({ organizationIds }) => organizationIds.length > 0, {
+  path: ['organizationIds'],
+  message: 'Pick at least one of your customers',
+  // Beside the other fields' errors, not only once they are gone.
+  when: () => true,
+});
+
 export type OsPolicyFormValues = z.infer<typeof osPolicySchema>;
 
 export const NEW_POLICY_VALUES: OsPolicyFormValues = {

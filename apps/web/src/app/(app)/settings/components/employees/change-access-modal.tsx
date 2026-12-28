@@ -8,6 +8,7 @@ import type { changeAccessModal_user$key } from '@/__generated__/changeAccessMod
 import type { changeAccessModalMutation } from '@/__generated__/changeAccessModalMutation.graphql';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { useOpeningKey } from '@/app/components/shared/use-opening-key';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { useCustomerScopeGate } from '@/app/hooks/use-permission-gate';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
@@ -75,6 +76,7 @@ function ChangeAccessForm({ user, isOpen, onClose }: ChangeAccessModalProps) {
   const data = useFragment(changeAccessModalFragment, user);
   const { name, email } = toUserSummary(data);
   const scopeOn = useCustomerScopeGate() === 'on';
+  const viewer = useCustomerLimit();
   const title = useAccessActionLabel();
   const grantable = useGrantableAccess(true, 'network-only');
   const offer = grantable.access ? accessOffer(grantable.access, scopeOn) : null;
@@ -94,7 +96,7 @@ function ChangeAccessForm({ user, isOpen, onClose }: ChangeAccessModalProps) {
     commit({
       variables: { input: { userId: data.id, ...accessInput(role, choice, offer) } },
       onCompleted: ({ setUserAccess }) => {
-        const given = userAccess(setUserAccess.user);
+        const given = userAccess(setUserAccess.user, viewer);
         const access = given && (offer.picksCustomers ? `${given.role} · ${given.customers}` : given.role);
         toast({ title: 'Access changed', description: access ? `${name}: ${access}` : name, variant: 'success' });
         markListChanged('users');

@@ -5,6 +5,7 @@ import { DataTablePinning } from '@flamingo-stack/openframe-frontend-core/compon
 import { HelpCenterTitleSizeProvider } from '@flamingo-stack/openframe-frontend-core/contexts';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
+import { CustomerParamsGate } from '../components/access/customer-params-gate';
 import { AppLayout } from '../components/app-layout';
 import { APP_MAIN_CLASS_NAME, getMainClassNameOverride } from '../components/app-shell-chrome';
 import { DeviceStatusDisplayFromFlag } from '../components/device-status-display-from-flag';
@@ -44,8 +45,11 @@ export default function AppGroupLayout({ children }: { children: React.ReactNode
             {/* Every table's column header pins by default, flush under its toolbar inside a `DataTable.Frame`. */}
             <DataTablePinning>
               <AppLayout mainClassName={mainClassNameOverride || APP_MAIN_CLASS_NAME}>
-                {/* Device lists send MANAGED only to a backend that has it (device status phase 2). */}
-                <DeviceStatusSupportGate>{children}</DeviceStatusSupportGate>
+                {/* A link naming a customer the person does not have never reaches the page (RBAC customer scope). */}
+                <CustomerParamsGate>
+                  {/* Device lists send MANAGED only to a backend that has it (device status phase 2). */}
+                  <DeviceStatusSupportGate>{children}</DeviceStatusSupportGate>
+                </CustomerParamsGate>
               </AppLayout>
             </DataTablePinning>
           </DeviceStatusDisplayFromFlag>

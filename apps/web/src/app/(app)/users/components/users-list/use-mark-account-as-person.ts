@@ -14,6 +14,7 @@ const markAccountAsPersonMutation = graphql`
       profile {
         id
         displayName
+        notAPerson
         customers {
           name
         }
@@ -28,7 +29,7 @@ const markAccountAsPersonMutation = graphql`
   }
 `;
 
-/** The menu item on a Left out row (Figma "IAM" 1.5); the texts that point to it name it by this label. */
+/** The menu item on a Left out row and on the person's page (Figma "IAM" 1.5, 3.16); the texts that point to it name it so. */
 export const MARK_AS_PERSON_LABEL = 'Move to Users';
 
 const MARK_FAILED = 'Could not move this account to Users';
@@ -61,8 +62,11 @@ function markedDescription({
  * elsewhere (made a person, deleted in the directory) and the row is no longer what it showed.
  *
  * Each row waits for its own answer only: a technician can go on down the list while one is on its way.
+ *
+ * `onAnswered` is for a screen that shows the person rather than the list: called after every answer of the server. The
+ * answer's `notAPerson` is for that screen too: its status and menu change at once, before it has read the rest again.
  */
-export function useMarkAccountAsPerson(): {
+export function useMarkAccountAsPerson(onAnswered?: () => void): {
   markAsPerson: (account: LeftOutAccountRef) => void;
   /** The directory accounts whose decision is on its way. */
   markingIds: ReadonlySet<string>;
@@ -85,6 +89,7 @@ export function useMarkAccountAsPerson(): {
       onCompleted: ({ markAccountAsPerson: { profile, userErrors } }) => {
         settle(directoryAccountId);
         markListChanged('directoryUsers');
+        onAnswered?.();
         if (profile && userErrors.length === 0) {
           toast({
             title: 'Moved to Users',

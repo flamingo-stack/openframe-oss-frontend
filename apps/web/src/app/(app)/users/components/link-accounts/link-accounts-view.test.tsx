@@ -308,10 +308,10 @@ describe('Join Profiles on a row (4.2)', () => {
 });
 
 describe('a profile that is joined with no one', () => {
-  it('says so for one marked Not a person, and for one that is gone', async () => {
+  it('says so for one in Left out, and for one that is gone', async () => {
     server.add({ ...DANA, notAPerson: true });
     await open();
-    expect(text()).toContain('This profile is marked Not a person');
+    expect(text()).toContain('This profile is in Left out');
 
     act(() => root.render(null));
     await open('p-nobody');

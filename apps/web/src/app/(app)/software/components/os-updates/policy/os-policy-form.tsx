@@ -42,13 +42,13 @@ export function OsPolicyForm({
   const deleting = useDeleteOsPolicy(policyId, initialValues.name);
   // The save that waits for the user's word on the devices it takes from other policies.
   const [asking, setAsking] = useState<OsPolicySave | null>(null);
-  const { form, selection, submit } = useOsPolicyForm(initialValues, initialMachineIds, next => {
+  const { form, selection, submit, isLoadingAccess } = useOsPolicyForm(initialValues, initialMachineIds, next => {
     if (next.moved.length > 0) setAsking(next);
     else saving.save(next.values, next.devices);
   });
   const [deleteOpen, setDeleteOpen] = useState(false);
   const name = useWatch({ control: form.control, name: 'name' });
-  const busy = loading || saving.saving || saving.leaving || deleting.deleting || deleting.leaving;
+  const busy = loading || isLoadingAccess || saving.saving || saving.leaving || deleting.deleting || deleting.leaving;
   const fields = { control: form.control, disabled: busy };
 
   // No <form>: the header's buttons sit inside and have no `type`, so Delete Policy and Back would submit (save) it.
