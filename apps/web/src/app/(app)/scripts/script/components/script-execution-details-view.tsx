@@ -9,8 +9,9 @@ import {
   ScriptExecutionResult,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { Copy01Icon, MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useEffect, useMemo } from 'react';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
@@ -18,6 +19,7 @@ import type { scriptExecutionDetailRelayQuery as ScriptExecutionDetailQueryType 
 import { noop, useRetryKey } from '@/app/components/shared';
 import { DETAIL_CELL_CLASS, DETAIL_CELL_GAP_CLASS } from '@/app/components/shared/detail-cell';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { scriptExecutionDetailRelayQuery } from '@/graphql/scripts/script-execution-detail-relay';
 import { displayValue, EMPTY_VALUE, isEmptyValue } from '@/lib/empty-value';
@@ -27,21 +29,49 @@ import { ensureGlobalIdForType } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { InitiatorIdentity, toInitiator } from '../../shared/components/initiator-identity';
 import {
+  executionFailureReasonLabel,
   executionOutput,
   executionStatusLabel,
   initiatorName,
   isExecutionInFlight,
   privilegeLevelLabel,
 } from '../../shared/utils/execution-helpers';
+import { ExecutionFailureNotice } from './execution-failure-notice';
+import { scriptColumnParent } from './script-column-parent';
 
 interface ScriptExecutionDetailsViewProps {
   executionId: string;
 }
 
+/** The page's title: the header's crumb too, an execution that could not be read included (CU-17tkuw6egnj). */
+export const EXECUTION_DETAILS_TITLE = 'Script Execution Details';
+
+/** The page's frame, its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
 /** How often an in-flight execution is re-fetched so its status/output stay live. */
 const IN_FLIGHT_POLL_INTERVAL_MS = 5000;
 
 type ExecutionNode = NonNullable<ScriptExecutionDetailQueryType['response']['node']>;
+
+/**
+ * The run's script, on its Executions tab. `scriptId` is the raw DB id, but Script Details resolves its `?id=` through
+ * `node(id:)`.
+ */
+function scriptExecutionsRoute(scriptId: string): string {
+  return routes.scripts.details(ensureGlobalIdForType('Script', scriptId), { tab: 'executions' });
+}
+
+/**
+ * The level above the execution in the header's breadcrumbs: its script, by name (the script page's own title when the
+ * run has none). A bar while the execution is read (`null`: its script is not known yet); none for a run whose script
+ * is gone. An execution that is not there never gets here: its page registers no level (CU-17tkuw6egnj).
+ */
+function executionColumnParents(execution: ExecutionNode | null): ColumnParent[] {
+  if (!execution) return [scriptColumnParent(routes.scripts.list, undefined)];
+  if (!execution.scriptId) return [];
+  return [scriptColumnParent(scriptExecutionsRoute(execution.scriptId), { name: execution.scriptName })];
+}
 
 /**
  * A value-over-label cell: the shared {@link InfoCell}, which draws a text value as a bar in a loading scope and a
@@ -132,10 +162,13 @@ function ExecutionDetailsCard({ execution, isInFlight }: { execution: ExecutionN
 
   return (
     <div className="overflow-hidden rounded-[8px] border border-ods-border bg-ods-card">
-      {/* Row 1 — the script */}
+      {/* Row 1 — the script; the privilege level and the exit code share the second half, as the times do below */}
       <div className={CARD_ROW_CLASS}>
         <DetailCell value={displayValue(execution?.scriptName)} label="Script Name" />
-        <DetailCell value={execution ? privilegeLevelLabel(execution.privilegeLevel) : ''} label="Privilege Level" />
+        <div className={cn(ROW_CLASS, DETAIL_CELL_CLASS)}>
+          <DetailCell value={execution ? privilegeLevelLabel(execution.privilegeLevel) : ''} label="Privilege Level" />
+          <DetailCell value={execution ? displayValue(execution.exitCode) : ''} label="Exit Code" />
+        </div>
       </div>
 
       {/* Row 2 — identity */}
@@ -150,8 +183,9 @@ function ExecutionDetailsCard({ execution, isInFlight }: { execution: ExecutionN
         <DetailCell label="Executed by" value={<ExecutedByValue execution={execution} />} />
         <DetailCell
           label="Status"
-          // No status while the execution is read: its tag draws its own skeleton in the cell's loading scope.
-          value={<ExecutionStatusCell status={execution?.status} />}
+          // No status while the execution is read: its tag draws its own skeleton in the cell's loading scope. A failed
+          // run's reason sits beside the tag; what it means is the notice above the card.
+          value={<ExecutionStatusCell status={execution?.status} failureReason={execution?.failureReason} />}
         />
         <DetailCell value={formatCount(execution?.executionTimeMs)} label="Execution Time (ms)" />
       </div>
@@ -194,21 +228,26 @@ function ExecutionDetailsPage({
   onBack: () => void;
   actions: PageActionButton[];
 }) {
+  useColumnParents(executionColumnParents(execution));
   return (
     <PageLayout
-      title="Script Execution Details"
+      title={EXECUTION_DETAILS_TITLE}
       subtitle={execution?.executionId ?? ''}
       backButton={{ label: 'Back', onClick: onBack }}
       actions={actions}
-      className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+      className={PAGE_CLASS}
     >
-      <ExecutionDetailsCard execution={execution} isInFlight={isInFlight} />
+      <div className="flex flex-col gap-[var(--spacing-system-m)]">
+        {/* A failed run's reason, what it means and what to do, above the facts: the first thing the page answers. */}
+        <ExecutionFailureNotice failureReason={execution?.failureReason} />
+        <ExecutionDetailsCard execution={execution} isInFlight={isInFlight} />
+      </div>
     </PageLayout>
   );
 }
 
 function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsViewProps) {
-  const { toast } = useToast();
+  const { copy } = useCopyToClipboard();
   const environment = useRelayEnvironment();
   const retryKey = useRetryKey();
   const data = useLazyLoadQuery<ScriptExecutionDetailQueryType>(
@@ -238,12 +277,7 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
     return () => clearInterval(interval);
   }, [isInFlight, environment, executionId]);
 
-  // `scriptId` is the raw DB id, but Script Details resolves its `?id=` through `node(id:)`.
-  const handleBack = useSafeBack(
-    execution?.scriptId
-      ? routes.scripts.details(ensureGlobalIdForType('Script', execution.scriptId), { tab: 'executions' })
-      : routes.scripts.list,
-  );
+  const handleBack = useSafeBack(execution?.scriptId ? scriptExecutionsRoute(execution.scriptId) : routes.scripts.list);
 
   const actions = useMemo<PageActionButton[]>(() => {
     if (!execution) return [];
@@ -256,7 +290,8 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
         `Machine ID: ${displayValue(execution.machine?.machineId)}`,
         `Customer: ${displayValue(execution.machine?.organization?.name)}`,
         `Executed by: ${initiatorName(execution.initiator)}`,
-        `Status: ${executionStatusLabel(execution.status)}`,
+        `Status: ${[executionStatusLabel(execution.status), executionFailureReasonLabel(execution.failureReason)].filter(Boolean).join(' · ')}`,
+        `Exit Code: ${displayValue(execution.exitCode)}`,
         `Privilege Level: ${privilegeLevelLabel(execution.privilegeLevel)}`,
         ...(isEmptyValue(zoneLabel)
           ? []
@@ -271,10 +306,7 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
         `Execution Time (ms): ${displayValue(execution.executionTimeMs)}`,
         `Result: ${displayValue(executionOutput(execution))}`,
       ];
-      navigator.clipboard
-        ?.writeText(lines.join('\n'))
-        .then(() => toast({ title: 'Copied', description: 'Execution details copied', variant: 'success' }))
-        .catch(() => toast({ title: 'Error', description: 'Failed to copy', variant: 'destructive' }));
+      void copy(lines.join('\n'), { successDescription: 'Execution details copied' });
     };
     return [
       {
@@ -284,10 +316,16 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
         onClick: copyDetails,
       },
     ];
-  }, [execution, toast]);
+  }, [copy, execution]);
 
+  // An execution that is not there: the error under the page's title, so the header keeps its section and crumb
+  // (CU-17tkuw6egnj). Its script is not known, so Back's way out is the scripts list, as the page's own Back's.
   if (!execution) {
-    return <NotFoundError message="Execution not found" />;
+    return (
+      <PageLoadFailure title={EXECUTION_DETAILS_TITLE} listHref={routes.scripts.list} className={PAGE_CLASS}>
+        <NotFoundError message="Execution not found" />
+      </PageLoadFailure>
+    );
   }
 
   return <ExecutionDetailsPage execution={execution} isInFlight={isInFlight} onBack={handleBack} actions={actions} />;

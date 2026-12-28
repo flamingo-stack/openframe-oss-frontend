@@ -1,6 +1,7 @@
 /**
  * The recording page's meta card ends on the recording's expiry, or, while
- * the recording is kept, on who kept it, when and why instead.
+ * the recording is kept, on who kept it, when and why instead. Its resolution
+ * is the player's (CU-17tkuw6e11n).
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -78,5 +79,23 @@ describe('RecordingMetaCard', () => {
     expect(container.textContent).toContain('Kept by Dana Whitfield');
     expect(container.textContent).toContain(`on ${formatDate('2026-10-09T10:00:00Z')} for Client dispute`);
     expect(container.textContent).not.toContain('Expires on');
+  });
+});
+
+describe('RecordingMetaCard resolution (CU-17tkuw6e11n)', () => {
+  function resolutionCell(): string {
+    const label = [...container.querySelectorAll('*')].find(el => el.textContent === 'Resolution');
+    return label?.parentElement?.textContent ?? '';
+  }
+
+  it("shows the size the player's frames are decoded at", () => {
+    act(() => root.render(<RecordingMetaCard recording={RECORDING} resolution="1920 × 1080" />));
+    expect(resolutionCell()).toContain('1920 × 1080');
+  });
+
+  it('shows the empty mark before a frame is drawn, never another field', () => {
+    act(() => root.render(<RecordingMetaCard recording={RECORDING} />));
+    expect(resolutionCell()).not.toContain('6 MB');
+    expect(resolutionCell()).not.toContain('×');
   });
 });

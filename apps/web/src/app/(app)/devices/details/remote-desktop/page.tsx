@@ -24,15 +24,21 @@ import {
   ScanXmarkIcon,
   Settings01Icon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { UnreadDot, WORK_AREA_RAISE_ATTRIBUTE } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  UnreadDot,
+  useColumnParents,
+  WORK_AREA_RAISE_ATTRIBUTE,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LIVE_PULSE_CLASS, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useLocalStorage, useMediaQuery, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { writeClipboard } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RemoteAccessGate } from '@/app/(app)/devices/components/remote-access/remote-access-gate';
 import { useRemoteAccessSession } from '@/app/(app)/devices/components/remote-access/remote-access-session-context';
 import { RemoteDesktopDeviceInfo } from '@/app/(app)/devices/components/remote-desktop/remote-desktop-device-info';
 import { RecordingWarningAlert } from '@/app/(app)/devices/components/remote-sessions/recording-storage-banner';
+import { useDeviceLevels } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { useRemoteAccessApprovalGate } from '@/app/(app)/devices/hooks/use-remote-access-approval-gate';
 import { useRemoteControlViewers } from '@/app/(app)/devices/hooks/use-remote-control-viewers';
@@ -44,13 +50,16 @@ import { getMeshCentralBlockedCopy, getToolConnectionState } from '@/app/(app)/d
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
 import { NO_ITEMS } from '@/app/components/shared';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { backToPageOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
+import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
 import { MeshControlClient } from '@/lib/meshcentral/meshcentral-control';
 import { type DisplayInfo, MeshDesktop } from '@/lib/meshcentral/meshcentral-desktop';
 import { MeshTunnel, type TunnelState } from '@/lib/meshcentral/meshcentral-tunnel';
 import { DEFAULT_SETTINGS, RemoteDesktopSettings, type RemoteSettingsConfig } from '@/lib/meshcentral/remote-settings';
 import { routes } from '@/lib/routes';
 import { type ActionHandlers, createActionsMenuGroups } from './actions-menu-config';
+import { REMOTE_DESKTOP_TITLE } from './remote-desktop-title';
+import { RemoteDesktopUnsupported } from './remote-desktop-unsupported';
 import { RemoteSettingsModal } from './remote-settings-modal';
 import {
   comboLabel,
@@ -60,7 +69,7 @@ import {
   SHORTCUT_DESCRIPTIONS,
   shortcutAction,
 } from './remote-shortcuts';
-import { SessionToolbar } from './session-toolbar';
+import { SessionToolbar, type SessionToolbarPlacement } from './session-toolbar';
 import { ShortcutsSettingsModal } from './shortcuts-settings-modal';
 import { REMOTE_TOOLBAR_AUTO_HIDE_STORAGE_KEY, useAutoHideToolbar } from './use-auto-hide-toolbar';
 import { leaveDocumentFullscreen, useDocumentFullscreen } from './use-document-fullscreen';
@@ -101,22 +110,13 @@ export default function RemoteDesktopPage() {
 
   if (isMobileShell) return null;
   if (isMobileViewport && remoteAccessGate === 'on') {
-    return (
-      <PageLayout
-        className="h-full overflow-hidden px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-        backButton={{ label: 'Back', onClick: handleBack }}
-      >
-        <div className="flex min-h-0 flex-1 items-center justify-center">
-          <NoData icon={<MonitorOffIcon />} description="Remote desktop is not supported on mobile devices." />
-        </div>
-      </PageLayout>
-    );
+    return <RemoteDesktopUnsupported deviceId={deviceId} onBack={handleBack} />;
   }
   return (
     // The session component below opens the MeshCentral tunnel from its own
     // effects, so the approval gate keeps it UNMOUNTED until the end user
     // approves - not merely hidden.
-    <RemoteAccessGate deviceId={deviceId} onBack={handleBack}>
+    <RemoteAccessGate deviceId={deviceId} title={REMOTE_DESKTOP_TITLE} onBack={handleBack}>
       <RemoteDesktopSession />
     </RemoteAccessGate>
   );
@@ -136,6 +136,9 @@ function displayLabel(displayId: number): string {
   return `Display ${displayId}`;
 }
 
+/** The toast when the browser refuses fullscreen (a site setting, a policy, a frame without `allowfullscreen`). */
+const FULLSCREEN_BLOCKED_COPY = 'Your browser blocked fullscreen.';
+
 /** The "Session ended" line per end reason; the dev lever plays the end user's end. */
 const SESSION_ENDED_COPY: Record<RemoteSessionEndReason, string> = {
   client: 'The user ended the remote session',
@@ -147,6 +150,7 @@ const SESSION_ENDED_COPY: Record<RemoteSessionEndReason, string> = {
 };
 
 function RemoteDesktopSession() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const deviceId = searchParams.get('id') ?? '';
   // The approval this session runs under (null with the flag off): its id is
@@ -220,6 +224,12 @@ function RemoteDesktopSession() {
   useTrackOpenView(deviceName ? { type: OPENFRAME_RECORD_KIND.DEVICE, id: deviceId, label: deviceName } : null, {
     loading: isDeviceLoading,
   });
+  // The header's breadcrumbs: Devices / [<customer> /] <device> / Remote Desktop (a link carrying the legacy snapshot
+  // has no device record, so no levels). A crumb ends the session at once, as Back does; the unmount stops the tunnel
+  // and leaves fullscreen, and no crumb is on screen while fullscreen hides the header.
+  useColumnParents(useDeviceLevels(deviceId, deviceDetails, !legacyDeviceData && isDeviceLoading), {
+    onLeave: endSession,
+  });
 
   // Remote desktop state
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -292,9 +302,9 @@ function RemoteDesktopSession() {
   // Pinned while a modal opened from the toolbar is up and while the chat
   // toggle carries an unread dot - a hidden dot is a missed message.
   const toolbar = useAutoHideToolbar(autoHideToolbar, settingsOpen || shortcutsOpen || chatUnread);
-  // Fullscreen is always the overlay bar (Figma 1755-95622); windowed, the
-  // overlay replaces the pinned header card once auto-hide is on.
-  const overlayToolbar = isFullscreen || autoHideToolbar;
+  // The overlay bar (Figma 1755-95622) only with auto-hide on, windowed or fullscreen. A bar that never hides must
+  // not cover the top of the remote screen: windowed it is the header card, fullscreen a pinned row above the stream.
+  const overlayToolbar = autoHideToolbar;
   const toggleChat = () => {
     // Opening reads what came in; closing reads what came in while it was open.
     chat.markRead();
@@ -547,17 +557,18 @@ function RemoteDesktopSession() {
         })();
       } else {
         sendKeys();
-        (async () => {
-          try {
-            await new Promise(r => setTimeout(r, 250));
-            if (controlRef.current && meshcentralAgentId) {
-              const text = await controlRef.current.getClipboard(meshcentralAgentId);
-              if (text) await navigator.clipboard.writeText(text);
-            }
-          } catch {
-            // Clipboard write failed (permissions/insecure context) — ignore
-          }
+        // Handed to the clipboard now, inside the key press, while the remote clipboard is fetched: a browser refuses a
+        // copy that starts after a wait.
+        const remoteText = (async () => {
+          await new Promise(r => setTimeout(r, 250));
+          const text =
+            controlRef.current && meshcentralAgentId ? await controlRef.current.getClipboard(meshcentralAgentId) : '';
+          if (!text) throw new Error('The remote clipboard is empty');
+          return text;
         })();
+        writeClipboard(remoteText).catch(() => {
+          // Nothing to copy, or the browser refused (permissions/insecure context): the local clipboard stays as it was.
+        });
       }
     });
 
@@ -566,19 +577,31 @@ function RemoteDesktopSession() {
     };
   }, [clipboardEnabled, meshcentralAgentId, isPageReady]);
 
-  const handleBack = () => {
+  const leaveSession = () => {
     endSession();
     tunnelRef.current?.stop();
     // Before navigating, so the device page's first frame is not drawn fullscreen (unmount leaves it as well).
     leaveDocumentFullscreen();
+  };
+
+  /** The header's "Back": the page the user came from. */
+  const handleBack = () => {
+    leaveSession();
     safeBackToDevice();
+  };
+
+  /** "Back to Device Details": that page, never an ended session or a ticket behind it in history. */
+  const backToDeviceDetails = () => {
+    leaveSession();
+    backToPageOrReplace(router, routes.devices.details(deviceId));
   };
 
   const enterFullscreen = async () => {
     try {
       await document.documentElement.requestFullscreen();
-    } catch (e) {
-      toast({ title: 'Fullscreen failed', description: (e as Error).message, variant: 'destructive' });
+    } catch {
+      // The browser's own rejection text ("Permissions check failed", "not granted") means nothing to the user.
+      toast({ title: 'Fullscreen failed', description: FULLSCREEN_BLOCKED_COPY, variant: 'destructive' });
     }
   };
 
@@ -776,6 +799,25 @@ function RemoteDesktopSession() {
     </div>
   );
 
+  const sessionToolbar = (placement: SessionToolbarPlacement) => (
+    <SessionToolbar
+      placement={placement}
+      deviceName={deviceName || `Device ${deviceId}`}
+      displayMenuGroups={displayMenuGroups}
+      currentDisplayLabel={currentDisplayLabel}
+      actionsMenuGroups={actionsMenuGroups}
+      onOpenSettings={() => setSettingsOpen(true)}
+      fullscreen={isFullscreen}
+      onToggleFullscreen={isFullscreen ? exitFullscreen : enterFullscreen}
+      chatOpen={chatDialogId && !sessionEnded ? showChat : undefined}
+      chatUnread={chatUnread}
+      onToggleChat={chatDialogId && !sessionEnded ? toggleChat : undefined}
+      viewers={viewers}
+      visible={toolbar.visible}
+      hold={toolbar.hold}
+    />
+  );
+
   const chatPanel = (variant: 'side' | 'overlay') =>
     showChat && chatDialogId ? (
       <RemoteDesktopChatPanel
@@ -784,6 +826,8 @@ function RemoteDesktopSession() {
         technician={chat.technician}
         sending={chat.sending}
         onSend={chat.send}
+        // The ai-agent refuses a message over it: the composer counts down to it and does not send past it.
+        maxLength={CHAT_MESSAGE_MAX_LENGTH}
         variant={variant}
       />
     ) : null;
@@ -794,23 +838,7 @@ function RemoteDesktopSession() {
       onPointerMove={toolbar.onPointerMove}
       onPointerLeave={toolbar.onPointerLeave}
     >
-      {overlayToolbar && (
-        <SessionToolbar
-          deviceName={deviceName || `Device ${deviceId}`}
-          displayMenuGroups={displayMenuGroups}
-          currentDisplayLabel={currentDisplayLabel}
-          actionsMenuGroups={actionsMenuGroups}
-          onOpenSettings={() => setSettingsOpen(true)}
-          fullscreen={isFullscreen}
-          onToggleFullscreen={isFullscreen ? exitFullscreen : enterFullscreen}
-          chatOpen={chatDialogId && !sessionEnded ? showChat : undefined}
-          chatUnread={chatUnread}
-          onToggleChat={chatDialogId && !sessionEnded ? toggleChat : undefined}
-          viewers={viewers}
-          visible={toolbar.visible}
-          hold={toolbar.hold}
-        />
-      )}
+      {overlayToolbar && sessionToolbar('overlay')}
       <canvas
         ref={canvasRef}
         tabIndex={0}
@@ -853,7 +881,7 @@ function RemoteDesktopSession() {
             description="Couldn't establish a remote session. Check the device status and try again."
             button={
               <div className="flex items-stretch gap-[var(--spacing-system-mf)]">
-                <Button variant="outline" onClick={handleBack}>
+                <Button variant="outline" onClick={backToDeviceDetails}>
                   Back to Device Details
                 </Button>
                 <Button
@@ -883,7 +911,7 @@ function RemoteDesktopSession() {
               // new session); the ended session cannot carry a tunnel any more.
               remoteSessionEnd?.endReason === 'never_connected' && requestAgain ? (
                 <div className="flex items-stretch gap-[var(--spacing-system-mf)]">
-                  <Button variant="outline" onClick={handleBack}>
+                  <Button variant="outline" onClick={backToDeviceDetails}>
                     Back to Device Details
                   </Button>
                   <Button variant="accent" onClick={requestAgain}>
@@ -891,7 +919,7 @@ function RemoteDesktopSession() {
                   </Button>
                 </div>
               ) : (
-                <Button variant="outline" onClick={handleBack}>
+                <Button variant="outline" onClick={backToDeviceDetails}>
                   Back to Device Details
                 </Button>
               )
@@ -899,7 +927,6 @@ function RemoteDesktopSession() {
           />
         </div>
       )}
-      {isFullscreen && chatPanel('overlay')}
     </div>
   );
 
@@ -910,6 +937,7 @@ function RemoteDesktopSession() {
         // Load-bearing: without it the content column grows to the side chat's full history, so the chat
         // never scrolls and its message box is clipped below the page.
         contentClassName="min-h-0"
+        title={REMOTE_DESKTOP_TITLE}
         backButton={{ label: 'Back', onClick: handleBack }}
         showHeader={!isFullscreen}
       >
@@ -920,7 +948,7 @@ function RemoteDesktopSession() {
           className={isFullscreen ? 'fixed inset-0 z-50 flex flex-col bg-black' : 'contents'}
           {...(isFullscreen ? { [WORK_AREA_RAISE_ATTRIBUTE]: '' } : {})}
         >
-          {!overlayToolbar && controlsBar}
+          {!overlayToolbar && (isFullscreen ? sessionToolbar('pinned') : controlsBar)}
           {/* Figma 2328-20570: the session started while recording storage was full. Windowed only, as drawn. */}
           {!isFullscreen && remoteSession?.recordingSuppressed === 'storage_full' && (
             <RecordingWarningAlert className="flex-shrink-0">
@@ -935,6 +963,10 @@ function RemoteDesktopSession() {
             {canvasContainer}
             {!isFullscreen && chatPanel('side')}
           </div>
+          {/* Positioned against this fullscreen container, not the stream: its top inset clears the floating bar,
+              so under a pinned bar it would leave a bar's height of empty stream above the chat. Floating, the
+              stream fills this container, so the two are the same box. */}
+          {isFullscreen && chatPanel('overlay')}
         </div>
 
         <RemoteSettingsModal

@@ -235,9 +235,22 @@ fn install_command(
             "cd ~ && rm -f openframe-client_macos.tar.gz openframe-client 2>/dev/null; curl -fL -H 'x-machine-id: {machine_id}' -o openframe-client_macos.tar.gz '{base}/v0/api/assets/download?agent=client&platform=macos' && tar -xzf openframe-client_macos.tar.gz && sudo chmod +x ./openframe-client && sudo ./openframe-client {args}"
         ),
         InstallOs::Windows => format!(
-            "Set-Location ~; Remove-Item -Path 'openframe-client.zip','openframe-client.exe' -Force -ErrorAction SilentlyContinue; Invoke-WebRequest -Uri '{base}/v0/api/assets/download?agent=client&platform=windows' -Headers @{{ 'x-machine-id' = '{machine_id}' }} -OutFile 'openframe-client.zip'; Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force; & '.\\openframe-client.exe' {args}"
+            "Set-Location ~; Remove-Item -Path 'openframe-client.zip','openframe-client.exe' -Force -ErrorAction SilentlyContinue; try {{ Invoke-WebRequest -Uri '{base}/v0/api/assets/download?agent=client&platform=windows' -Headers @{{ 'x-machine-id' = '{machine_id}' }} -OutFile 'openframe-client.zip' -ErrorAction Stop; Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force -ErrorAction Stop; if (-not (Test-Path '.\\openframe-client.exe')) {{ throw 'openframe-client.exe is missing from the download' }} }} catch {{ throw ('OpenFrame client download failed or was blocked, please retry. ' + $_.Exception.GetBaseException().Message) }}; & '.\\openframe-client.exe' {args}"
         ),
     }
+}
+
+/// The Windows script the elevated runner calls: the command inside a try/catch.
+/// The command stops on a failed, blocked or corrupt download with `throw` (an
+/// `exit` would close the window a person pasted it into), and an uncaught throw
+/// would end the runner before it writes a status, which reads as "could not be
+/// started". Caught here, it becomes one `Error: ` line in the log, which the
+/// setup wizard marks as an error, and exit code 1.
+#[cfg(any(target_os = "windows", test))]
+fn windows_script_body(command: &str) -> String {
+    format!(
+        "$ErrorActionPreference = 'Continue'\ntry {{\n{command}\n}} catch {{\nWrite-Output ('Error: ' + $_.Exception.GetBaseException().Message)\nexit 1\n}}\n"
+    )
 }
 
 /// What the confirmation says: what is about to happen, to whom this machine will
@@ -489,7 +502,7 @@ mod run {
     }
     #[cfg(target_os = "windows")]
     fn script_body(command: &str) -> String {
-        format!("$ErrorActionPreference = 'Continue'\n{command}\n")
+        super::windows_script_body(command)
     }
 
     /// A path inside a single-quoted shell word.
@@ -525,7 +538,8 @@ mod run {
 
     /// The elevated entry point. Every stream goes into the log as it is
     /// written; the exit code of the last native command (the agent binary)
-    /// is what the install amounts to.
+    /// is what the install amounts to, or 1 when the script stopped before it
+    /// ([`windows_script_body`](super::windows_script_body)).
     #[cfg(target_os = "windows")]
     fn runner_script(run: &RunDir) -> String {
         format!(
@@ -837,6 +851,36 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// A failed download throws; the script turns that into an error line and exit
+    /// code 1, so the runner still records a status and the wizard shows a failure.
+    #[test]
+    fn the_windows_script_turns_a_failed_download_into_an_error_line_and_code_1() {
+        assert_eq!(
+            windows_script_body("throw 'no zip'"),
+            "$ErrorActionPreference = 'Continue'\ntry {\nthrow 'no zip'\n} catch {\nWrite-Output ('Error: ' + $_.Exception.GetBaseException().Message)\nexit 1\n}\n"
+        );
+    }
+
+    /// Nothing after the guarded download runs when it fails: the agent call
+    /// comes after the catch that throws.
+    #[test]
+    fn the_windows_command_stops_before_the_agent_on_a_failed_download() {
+        let command = install_command(
+            InstallOs::Windows,
+            &origin("https://acme.openframe.ai"),
+            &request(),
+            "id",
+        );
+        let catch = command
+            .find("catch { throw ('OpenFrame client download failed or was blocked, please retry. ' + $_.Exception.GetBaseException().Message) }; ")
+            .expect("the download is guarded");
+        let agent = command
+            .find("& '.\\openframe-client.exe' install")
+            .expect("the agent runs");
+        assert!(catch < agent);
+        assert!(!command.contains("exit"));
     }
 
     #[test]

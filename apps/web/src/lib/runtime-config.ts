@@ -108,6 +108,13 @@ export const runtimeEnv = {
   enableDevTicketObserver(): boolean {
     return (getEnvVar('NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER') || 'false') === 'true';
   },
+  /**
+   * A developer's switch for a local `next dev` run against an environment whose `audit-log` flag is off
+   * (`useAuditLogGate` reads it in development builds only). Unset is off.
+   */
+  auditLogLocalSwitch(): boolean {
+    return (getEnvVar('NEXT_PUBLIC_AUDIT_LOG') || 'false') === 'true';
+  },
   /** Shows the optional PR Number field on the signup form (dev environments only). */
   prNumberEnabled(): boolean {
     return (getEnvVar('NEXT_PUBLIC_PR_NUMBER_ENABLED') || 'false') === 'true';

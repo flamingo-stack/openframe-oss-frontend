@@ -207,14 +207,19 @@ The bridge is shell-agnostic; the frontend feature-detects each method.
 **On desktop the bridge gives the page the access token and never the refresh
 token.** The shell is the only refresher, so the page has no use for it, and it is the one
 credential a script in the page could carry off and keep using after the access
-token expires. `getTokens`, `exchangeTicket`, `refreshTokens` and the
-`native-auth:token-update` event all carry `{ accessToken }` alone (`PageTokens`
-in `tokens.rs`). Mobile's plugins still hand over both.
+token expires. `getTokens`, `refreshTokens` and the `native-auth:token-update`
+event carry `{ accessToken }` alone (`PageTokens` in `tokens.rs`), and `start` and
+`completeSignup` the access token alone inside a `LoginOutcome` (`lib.rs`). Mobile's
+plugins still hand over both. Nor does the page get a
+sign-in ticket: each one is worth a refresh token to whoever spends it, so the shell
+spends them itself.
 
 | Method | Notes |
 |---|---|
-| `start` / `exchangeTicket` | OAuth in the user's default browser, then a native token exchange, so the refresh token ends up in the shell and not in the page. `exchangeTicket` only goes to the shared host's `/oauth/dev-exchange`. It holds the refresh token back until the page stores the session, because `completeTicketFlow` resolves the tenant first and may give up. |
-| `get` / `set` / `clearTokens` | `set` merges per field: a rotation response may carry one token or both. Naming the access token from `exchangeTicket` commits the refresh token held back with it. The sign-ins the page runs itself (`storeTokensFromHeaders`) still pass a refresh token in. |
+| `start` | OAuth in the user's default browser. The shell reads the callback and resolves with its outcome, never its ticket (`LoginOutcome` in `lib.rs`): `session` with the access token, after redeeming the session ticket at the shared host's `/oauth/dev-exchange` itself; `signup`, keeping the signup ticket; or `error` with its code. It holds the session back until the page stores it, because `completeShellLogin` resolves the tenant first and may give up. A newer `start` drops what an older one held. |
+| `cancel` | Desktop only. Ends the waiting `start` with `USER_CANCELED`; returns whether one was waiting. |
+| `pendingSignup` / `completeSignup` | Desktop only. The signup screen's two calls, made by the shell with the signup ticket it holds: who the identity is (`/sas/oauth/login/sso/pending`), then the organization (`POST /oauth/login/sso/complete`), whose session ticket it redeems as `start` does. `completeSignup` rejects with the gateway's own sentence (a taken domain), the ticket kept for the retry, or with null. |
+| `get` / `set` / `clearTokens` | `set` takes the access token alone and commits the session the shell holds for it, once; any other write is refused. The page has no other session to write: the shell redeems every ticket. |
 | `refreshTokens` | Optional. Its presence means "the shell owns refresh", and the webview stops calling the refresh endpoint entirely. Takes `{ rejectedAccessToken }`, the bearer the gateway refused. Resolves with the tokens (empty = session over, the webview logs out); rejects on any transient failure, which the webview treats as "keep the session, fail this request". |
 | `revokeSession` | Desktop only. The `GET /oauth/logout` with the `Refresh-Token` header that `logoutAsync` sends itself elsewhere, since the page here has no token to put on it. Bounded to 10 s, because the sign-out goes ahead whatever it reports. |
 | `setTenantHost` | Persists the login-learned tenant origin shell-side, so shell networking has a gateway without depending on webview storage. Refuses anything but a bare `https` origin under the shared host; see [Security model](./architecture.md#security-model). |
@@ -297,10 +302,13 @@ than opening a browser whose callback could only ever time out.
 A callback carries one of `devTicket` (the session), `signupTicket` (an identity
 with no account yet; the app finishes the signup on its own screen) or `error`
 (`USER_CANCELED` or `SESSION_EXPIRED` from a page left mid-flow; the frontend
-reads any other code as an auth-server reference), and the shell
-hands any of them to the frontend. A callback with **none** ends the login as a
-failure: the gateway puts one on every `authMobile` callback, so its absence means
-the flow never reached the BFF callback. The hand-off page sends exactly that bare
+reads any other code as an auth-server reference). When a callback carries more
+than one, the shell takes `signupTicket`, then `error`, then `devTicket`
+(`callback_outcome`, the order the page read them in), spends or keeps the ticket,
+and hands the frontend the outcome (see [NativeAuth surface](#nativeauth-surface)).
+A callback with **none** ends the login as a failure: the gateway puts one on
+every `authMobile` callback, so its absence means the flow never reached the BFF
+callback. The hand-off page sends exactly that bare
 callback when it is landed on with nothing, so the app stops waiting at once.
 
 > **What the browser flow gave up.** The old login window also accepted *any*
@@ -347,11 +355,16 @@ callback when it is landed on with nothing, so the app stops waiting at once.
 
 ### Connection (`src-tauri/src/nats.rs`)
 
-NATS over WebSocket against the gateway, where the bearer rides on the connect
-URL — so the connection expires with the token. The fork's `auth_url_callback` is
-invoked when the server rejects the current token, and re-asks for a URL; that is
-where the shell's token refresh plugs in, so a reconnect after hours in the tray
-dials with a fresh bearer.
+NATS over WebSocket against the gateway, with the bearer in the upgrade's
+`Authorization` header and never in the URL, which load balancers log. The fork's
+`websocket_headers_callback` reads the stored bearer on every dial, so a reconnect
+after a rotation needs no rejected round trip first, and a reconnect after hours in
+the tray dials with a fresh bearer. With no bearer stored the upgrade goes out
+without the header. The fork's `auth_url_callback` is invoked when the gateway
+rejects the upgrade (a 401) and returns the bare connect URL; it is where the
+backoff on consecutive rejections and the parking below plug in. A connection
+replaced by a tenant switch dials without a bearer, so the new tenant's token never
+reaches the old tenant's gateway.
 
 - Credentials are read before every dial. A capped exponential backoff, plus a
   separate guard on consecutive auth failures — without it a revoked token
@@ -398,16 +411,18 @@ dials with a fresh bearer.
 - The click payload is the envelope narrowed to its routing fields, in the
   envelope's own shape: top-level `type` and `category` plus `attributes` with
   `ticketId`, `dialogId`, `insightId`, `recordingId`, `deviceId`,
-  `approvalRequestId` and `link` — what the frontend's mapping
+  `connectionId`, `mailboxId`, `approvalRequestId`, `machineId`, `destination`,
+  `organizationId` and `link` — what the frontend's mapping
   (`resolveNatsNotificationAction`) reads, plus the id the action buttons need.
-  `link` is an announcement's page (an https URL of up to 1,024 characters), which
-  the webview opens in the system browser, or in the app when it is on the tenant's
-  own origin. A click with a link also carries the top-level `notificationId`: no
-  arrival reads an announcement, so the webview reads it when the click opens the
-  link. The rest of `attributes` can be arbitrarily large, and the payload has
-  to fit inside a Windows activation URI. `src-tauri/src/notification-click.json`
-  holds the cases both sides are tested against, so a field the mapping starts
-  reading cannot be left out of the payload.
+  `link` is an announcement's page (an https URL of up to 1,024 characters),
+  which the webview opens in the system browser, or in the app when it is on the
+  tenant's own origin. A click with a link also carries the top-level
+  `notificationId`: no arrival reads an announcement, so the webview reads it
+  when the click opens the link. The rest of `attributes` can be arbitrarily
+  large, and the payload has to fit inside a Windows activation URI.
+  `src-tauri/src/notification-click.json` holds the cases both sides are tested
+  against, so a field the mapping starts reading cannot be left out of the
+  payload.
 - Every logout path tears the subscription down — including a session death the
   shell detects itself, which the webview may not notice for hours while idle in
   the tray. Otherwise the previous user's notification content would keep
@@ -443,12 +458,11 @@ cold-starts the app, went nowhere.
 > `addNotificationRequest` fail with `UNErrorDomain error 1`
 > (`UNErrorCodeNotificationsNotAllowed`), which reads in the log as
 > "authorization failed" followed by "request rejected" for each notification —
-> the plane is otherwise working, envelopes arrive and are dispatched. Signing the
-> bundle with any real identity fixes it:
-> `codesign --force --sign "Apple Development: …" "path/to/OpenFrame Console.app"`, after
-> which `codesign -dv` shows `Identifier=com.openframe.console`. Every fresh build
-> needs it again — signing runs against the produced artifact, which is why it is
-> not in the Makefile.
+> the plane is otherwise working, envelopes arrive and are dispatched. Signing
+> the bundle with any real identity fixes it:
+> `codesign --force --sign "Apple Development: …" "path/to/OpenFrame Console.app"`,
+> after which `codesign -dv` shows `Identifier=com.openframe.console`. Every local
+> build needs it again; only `release.yml` signs.
 
 A cold-start click fires long before the webview's listener mounts, so all paths
 funnel through a stash: the payload is parked until the webview signals readiness,

@@ -1,22 +1,25 @@
 'use client';
 'use no memo';
 
+import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useRef, useState } from 'react';
+import { type FieldErrors, useForm, type UseFormReturn, useWatch } from 'react-hook-form';
 import { isOptimisticTagId } from '@/app/components/shared/tags';
 import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
-import { useApplyAssignmentsDiff, useAssignedItems } from '@/components/assignments';
+import { assignedTargetIds, useApplyAssignmentsDiff, useAssignedItems } from '@/components/assignments';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { apiClient } from '@/lib/api-client';
+import { collectFormErrorMessages } from '@/lib/collect-form-error-messages';
 import { queryState } from '@/lib/query-state';
 import { routes, type TicketPrefill } from '@/lib/routes';
-import { API_ENDPOINTS, CREATION_SOURCE } from '../constants';
+import { API_ENDPOINTS, CREATION_SOURCE, MAX_TICKET_DEVICES } from '../constants';
 import { GET_TICKET_QUERY } from '../queries/ticket-queries';
+import { RequesterRefusedError } from '../requester/use-ticket-requester';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
-import { type CreateTicketFormData, createTicketSchema } from '../types/create-ticket.types';
+import { type CreateTicketFormData, createTicketSchema, editTicketSchema } from '../types/create-ticket.types';
 import type { Ticket } from '../types/ticket.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
@@ -24,6 +27,7 @@ import { isResolvedStatusId } from '../utils/is-resolved-status';
 import { ticketsQueryKeys } from '../utils/query-keys';
 import { resolveCurrentStatus } from '../utils/resolve-current-status';
 import { useCreateTicket } from './use-create-ticket';
+import { useIncidentGroupDevices } from './use-incident-group-devices';
 import { useTempAttachments } from './use-temp-attachments';
 import { useTransitionTicket } from './use-transition-ticket';
 import { useUpdateTicket } from './use-update-ticket';
@@ -34,9 +38,110 @@ interface UseCreateTicketFormOptions {
   prefill?: TicketPrefill;
 }
 
+/** Why the form cannot be saved: not every field draws its own error (the description, the tags). */
+function cannotSaveToast(errors: FieldErrors<CreateTicketFormData>) {
+  const messages = collectFormErrorMessages(errors);
+  return {
+    title: 'Cannot save yet',
+    description: messages.length > 0 ? messages.join(', ') : 'Please review the fields.',
+    variant: 'destructive' as const,
+  };
+}
+
+type FormAssignments = NonNullable<CreateTicketFormData['assignments']>;
+
+/** The incident group a new ticket is filed from, fixed on mount as the form's defaults are. */
+interface IncidentOrigin {
+  /** The RAW group id; undefined for a ticket filed from anywhere else. */
+  groupId: string | undefined;
+  /** The form opened with the incident row. An incident whose findings are all gone opens it with none. */
+  openedWithRow: boolean;
+}
+
+const NOT_FROM_INCIDENT_GROUP: IncidentOrigin = { groupId: undefined, openedWithRow: false };
+
+/** A new ticket filed from an incident group is linked to it while the row it opened with is kept, or with none. */
+function linksIncidentGroup(incidentRow: FormAssignments['INSIGHT'], origin: IncidentOrigin): boolean {
+  return !!origin.groupId && (!origin.openedWithRow || !!incidentRow?.length);
+}
+
+/**
+ * A new ticket filed from an incident group: the group's devices lead the
+ * Assigned Devices row once they load, ahead of any picked meanwhile, unless
+ * the incident row was removed first. A failed read says so once and leaves the
+ * row to the user. Answers whether Save still waits for the devices, which it
+ * no longer does once the incident row is gone.
+ */
+function useIncidentDevicesSeed(form: UseFormReturn<CreateTicketFormData>, origin: IncidentOrigin): boolean {
+  const { toast } = useToast();
+  const { devices, failed, isLoading } = useIncidentGroupDevices(origin.groupId);
+  const incidentRow = useWatch({ control: form.control, name: 'assignments.INSIGHT' });
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (seeded.current || (!devices && !failed)) return;
+    seeded.current = true;
+    const current = form.getValues('assignments') ?? {};
+    if (!linksIncidentGroup(current.INSIGHT, origin)) return;
+    if (!devices) {
+      toast({
+        title: 'Error',
+        description:
+          "The incident's devices could not be loaded. Add them under Assigned Devices, or save without them.",
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (devices.length === 0) return;
+    const groupIds = new Set(devices.map(ref => ref.id));
+    const picked = (current.DEVICE ?? []).filter(ref => !groupIds.has(ref.id));
+    form.setValue('assignments', { ...current, DEVICE: [...devices, ...picked] });
+  }, [devices, failed, form, toast, origin]);
+  return isLoading && linksIncidentGroup(incidentRow, origin);
+}
+
+/**
+ * A new ticket filed from an incident group, while it links the group, is linked
+ * to the whole incident, and its devices go with the create, as many as the API
+ * takes; any past that are assigned after it, as every other row is. Without the
+ * group (or once its row is removed) the create is as before.
+ */
+function splitIncidentGroup(assignments: FormAssignments, origin: IncidentOrigin) {
+  const insightGroupId = linksIncidentGroup(assignments.INSIGHT, origin) ? origin.groupId : undefined;
+  const devices = assignments.DEVICE ?? [];
+  const createDevices = insightGroupId ? devices.slice(0, MAX_TICKET_DEVICES) : [];
+  return {
+    incidentGroupInput: { insightGroupId, ...assignedTargetIds({ DEVICE: createDevices }) },
+    assignAfter: createDevices.length ? { ...assignments, DEVICE: devices.slice(createDevices.length) } : assignments,
+  };
+}
+
+/** A new ticket's starting values: empty, or what the page it was opened from prefilled. */
+function formDefaults(prefill: TicketPrefill | undefined): CreateTicketFormData {
+  return {
+    title: prefill?.title ?? '',
+    statusId: undefined,
+    organizationId: prefill?.organizationId,
+    deviceId: prefill?.deviceId,
+    userId: undefined,
+    assignedTo: prefill?.assigneeId,
+    requesterId: prefill?.requesterId,
+    type: 'text',
+    tagIds: [],
+    description: prefill?.description ?? '',
+    assignKnowledgeBase: false,
+    // Filed from an incident: the link is an assignment row on the form (read-only)
+    // and goes out as `CreateTicketInput.insightId` — the server owns the
+    // incident → ticket assignment, so it is not written through `assignItem`.
+    assignments: prefill?.insightId
+      ? { INSIGHT: [{ id: prefill.insightId, label: prefill.insightTitle || prefill.insightId }] }
+      : {},
+  };
+}
+
 export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOptions = {}) {
   const isEditMode = !!ticketId;
   const router = useRouter();
+  const { toast } = useToast();
   const createTicketMutation = useCreateTicket();
   const updateTicketMutation = useUpdateTicket();
   const transitionTicketMutation = useTransitionTicket();
@@ -69,25 +174,8 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
   const currentStatus = resolveCurrentStatus(ticket, statusesQuery.data?.snapshot);
 
   const form = useForm<CreateTicketFormData>({
-    resolver: zodResolver(createTicketSchema),
-    defaultValues: {
-      title: prefill?.title ?? '',
-      statusId: undefined,
-      organizationId: prefill?.organizationId,
-      deviceId: prefill?.deviceId,
-      userId: undefined,
-      assignedTo: prefill?.assigneeId,
-      type: 'text',
-      tagIds: [],
-      description: prefill?.description ?? '',
-      assignKnowledgeBase: false,
-      // Filed from an incident: the link is an assignment row on the form (read-only)
-      // and goes out as `CreateTicketInput.insightId` — the server owns the
-      // incident → ticket assignment, so it is not written through `assignItem`.
-      assignments: prefill?.insightId
-        ? { INSIGHT: [{ id: prefill.insightId, label: prefill.insightTitle || prefill.insightId }] }
-        : {},
-    },
+    resolver: zodResolver(isEditMode ? editTicketSchema : createTicketSchema),
+    defaultValues: formDefaults(prefill),
   });
 
   const assignedItems = useAssignedItems({
@@ -136,6 +224,13 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
     }
   }, [prefillReady, ticket, form, tempAttachments, assignedItems.value, currentStatus?.id]);
 
+  // Fixed on mount, as the form's defaults are: the ticket keeps the incident it was opened for.
+  const [opened] = useState<IncidentOrigin>({ groupId: prefill?.insightGroupId, openedWithRow: !!prefill?.insightId });
+  const incidentOrigin = isEditMode ? NOT_FROM_INCIDENT_GROUP : opened;
+  const isLoadingIncidentDevices = useIncidentDevicesSeed(form, incidentOrigin);
+
+  const onInvalid = (errors: FieldErrors<CreateTicketFormData>) => toast(cannotSaveToast(errors));
+
   // Navigation is the LAST step here, not a mutation's `onSuccess`: the
   // assignments diff runs after the ticket write, and a failure there has to
   // land on this form — toast, input intact — not on the page after it. Every
@@ -166,13 +261,16 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
           await transitionTicketMutation.mutateAsync({ ticketId, toStatusId: data.statusId });
         }
 
+        const assigneeId = data.assignedTo ?? null;
         await updateTicketMutation.mutateAsync({
           id: ticketId,
           title: data.title,
           description: data.description || undefined,
           organizationId: data.organizationId ?? null,
           deviceId: data.deviceId ?? null,
-          assigneeId: data.assignedTo ?? null,
+          // Only a changed one: assigning notifies the person each time, the same person too.
+          assigneeId: assigneeId === (ticket?.assignedTo ?? null) ? undefined : assigneeId,
+          requesterId: data.requesterId,
           tagIds,
           tempAttachmentIds: tempAttachmentIds.length ? tempAttachmentIds : undefined,
         });
@@ -186,6 +284,7 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
 
         safeBackOrReplace(router, routes.tickets.dialog(ticketId));
       } else {
+        const { incidentGroupInput, assignAfter } = splitIncidentGroup(nextAssignments, incidentOrigin);
         const created = await createTicketMutation.mutateAsync({
           title: data.title,
           description: data.description || undefined,
@@ -194,25 +293,28 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
           deviceId: data.deviceId || undefined,
           assigneeId: data.assignedTo || undefined,
           insightId: nextAssignments.INSIGHT?.[0]?.id,
+          ...incidentGroupInput,
+          requesterId: data.requesterId || undefined,
           tagIds: tagIds.length ? tagIds : undefined,
           tempAttachmentIds: tempAttachmentIds.length ? tempAttachmentIds : undefined,
         });
 
-        if (created && Object.keys(nextAssignments).length > 0) {
+        if (created && Object.keys(assignAfter).length > 0) {
           await applyAssignmentsDiff({
             itemId: created.ticketId,
             itemType: 'TICKET',
             prev: {},
-            next: nextAssignments,
+            next: assignAfter,
           });
         }
 
         router.replace(created ? routes.tickets.dialog(created.ticketId) : routes.tickets.list);
       }
-    } catch {
-      // Reported by the mutation that threw; see above.
+    } catch (error) {
+      // Reported by the mutation that threw; see above. A requester refusal (A8) is also said at its field.
+      if (error instanceof RequesterRefusedError) form.setError('requesterId', { message: error.message });
     }
-  });
+  }, onInvalid);
 
   const isFaeForm = ticket?.creationSource === CREATION_SOURCE.FAE_FORM;
 
@@ -228,6 +330,8 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
     // and true before the assignments answer, and a Save in either window writes
     // the defaults (null org/device/assignee, no tags) over the ticket.
     ticketLoaded: prefillReady,
+    // A new ticket filed from an incident group: Save waits for the group's devices.
+    isLoadingIncidentDevices,
     // The whole `handleSave` run, attachment deletes and the assignments diff
     // included — the mutations' own pending flags left Save re-enabled between
     // steps, and a second click mid-save re-sent the write.

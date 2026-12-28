@@ -31,6 +31,11 @@ export function defaultDeviceStatuses(statusOptions: readonly string[] | undefin
   return statusOptions ?? DEFAULT_DEVICES_LIST_STATUSES;
 }
 
+/** What a list with this status scope offers to pick: its scope, else the Devices list's Pending and Managed. */
+export function offeredDeviceStatuses(statusOptions: readonly string[] | undefined): readonly string[] {
+  return statusOptions ?? DEFAULT_VISIBLE_STATUSES;
+}
+
 /**
  * The picked statuses the list applies: a status it does not offer is dropped, and exactly its defaults read as no
  * pick, so `?statuses=` stays out of the URL and nothing looks checked.
@@ -39,7 +44,7 @@ export function normalizeDeviceStatuses(
   picked: readonly string[],
   statusOptions: readonly string[] | undefined,
 ): string[] {
-  const offered: readonly string[] = statusOptions ?? DEFAULT_VISIBLE_STATUSES;
+  const offered = offeredDeviceStatuses(statusOptions);
   const defaults = defaultDeviceStatuses(statusOptions);
   const statuses = picked.filter(s => offered.includes(s));
   const isDefault = statuses.length === defaults.length && defaults.every(s => statuses.includes(s));

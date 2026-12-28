@@ -1,6 +1,7 @@
 'use client';
 
 import { PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import type { ActionRequirement } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
 import { IdentityRow, USER_ROW_CLASS } from './identity-row';
 
@@ -12,6 +13,8 @@ interface MspOrganizationCardProps {
   loading?: boolean;
   /** Omitted until the org has actually loaded — see `account-settings-card`. */
   onEditOrganization?: () => void;
+  /** What editing needs (Settings Manage, RBAC): unmet, Edit is drawn disabled with the reason. */
+  editRequires?: ActionRequirement;
 }
 
 const editIcon = <PenEditIcon className="h-5 w-5 text-ods-text-secondary" />;
@@ -23,7 +26,14 @@ const editIcon = <PenEditIcon className="h-5 w-5 text-ods-text-secondary" />;
  * reserving it would be a guess; the 48px avatar sets the row height either way. The Edit button is fixed copy, drawn
  * for real and disabled until there is an organization to edit.
  */
-export function MspOrganizationCard({ name, website, logoUrl, loading, onEditOrganization }: MspOrganizationCardProps) {
+export function MspOrganizationCard({
+  name,
+  website,
+  logoUrl,
+  loading,
+  onEditOrganization,
+  editRequires,
+}: MspOrganizationCardProps) {
   return (
     <IdentityRow
       className={USER_ROW_CLASS}
@@ -39,6 +49,7 @@ export function MspOrganizationCard({ name, website, logoUrl, loading, onEditOrg
           icon={editIcon}
           onClick={onEditOrganization}
           disabled={!onEditOrganization}
+          requires={editRequires}
         />
       }
     />

@@ -1,11 +1,14 @@
 'use client';
 
 import type { ApprovalLevel } from '@flamingo-stack/openframe-frontend-core';
-import { Button, CheckboxBlock, LoadError, NoData } from '@flamingo-stack/openframe-frontend-core';
-import { PenEditIcon, ShieldCheckIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { LoadError, NoData } from '@flamingo-stack/openframe-frontend-core';
+import { ShieldCheckIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import {
+  type ActionRequirement,
+  LoadingWhen,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { useRouter } from 'next/navigation';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { buildPolicyGroups } from '@/app/(app)/settings/ai-settings/components/guardrails/build-policy-groups';
 import { GuardrailsPolicyGroups } from '@/app/(app)/settings/ai-settings/components/guardrails/guardrails-policy-groups';
@@ -34,8 +37,10 @@ import {
   useResetOrganizationGuardrails,
   useUpdateOrganizationGuardrails,
 } from '@/app/(app)/settings/ai-settings/components/guardrails/use-organization-guardrails';
+import { isUnmet } from '@/app/components/access/requirement-tooltip';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
-import { routes } from '@/lib/routes';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
+import { CustomerDefaultToggle } from './customer-default-toggle';
 
 /** Imperative API the parent ("Save Customer") drives to persist this block. */
 export interface CustomerGuardrailsHandle {
@@ -45,6 +50,12 @@ export interface CustomerGuardrailsHandle {
 
 interface CustomerGuardrailsSettingsProps {
   organizationId: string;
+  /**
+   * What changing the guardrails needs: Settings Manage, which the backend checks (`usePermissionRequirement`, RBAC).
+   * Unmet, the toggle, "Edit Default Guardrails" and the policy are drawn disabled with the reason, and `commit()`
+   * writes nothing.
+   */
+  requires?: ActionRequirement;
 }
 
 /** Radio value for the synthetic "Custom" option (the org has no server-side custom template). */
@@ -69,8 +80,7 @@ type OrgGuardrailsSelection =
  * approval overrides on top of one.
  */
 export const CustomerGuardrailsSettings = forwardRef<CustomerGuardrailsHandle, CustomerGuardrailsSettingsProps>(
-  function CustomerGuardrailsSettingsImpl({ organizationId }, ref) {
-    const router = useRouter();
+  function CustomerGuardrailsSettingsImpl({ organizationId, requires }, ref) {
     const { toast } = useToast();
     const scoped = useLoadingScope();
 
@@ -88,6 +98,7 @@ export const CustomerGuardrailsSettings = forwardRef<CustomerGuardrailsHandle, C
     const [useDefault, setUseDefault] = useState(true);
     const [selection, setSelection] = useState<OrgGuardrailsSelection | null>(null);
     const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+    const readOnly = isUnmet(requires);
 
     // Org guardrails are always materialized from a stock TEMPLATE — the
     // tenant's own custom policy is not a valid base.
@@ -216,7 +227,7 @@ export const CustomerGuardrailsSettings = forwardRef<CustomerGuardrailsHandle, C
         commit: async () => {
           // Inheriting: an existing org policy was already reset when the user
           // confirmed the toggle, so there is nothing to persist here.
-          if (useDefault || !selection || !isDirty) return;
+          if (readOnly || useDefault || !selection || !isDirty) return;
           await update(
             selection.kind === 'template'
               ? { templateId: selection.templateId, overrides: [] }
@@ -230,7 +241,7 @@ export const CustomerGuardrailsSettings = forwardRef<CustomerGuardrailsHandle, C
           );
         },
       }),
-      [useDefault, selection, isDirty, update],
+      [readOnly, useDefault, selection, isDirty, update],
     );
 
     const handleToggle = (checked: boolean) => {
@@ -272,26 +283,15 @@ export const CustomerGuardrailsSettings = forwardRef<CustomerGuardrailsHandle, C
     return (
       <LoadingWhen loading={loading}>
         <div className="flex flex-col gap-[var(--spacing-system-l)]">
-          <CheckboxBlock
+          <CustomerDefaultToggle
             id="use-default-guardrails"
             label="Use the default AI-Assistant guardrails"
             description="Inherits all guardrail settings from your global configuration."
             checked={useDefault}
-            onCheckedChange={checked => handleToggle(Boolean(checked))}
-            trailing={
-              <Button
-                type="button"
-                variant="outline"
-                onClick={e => {
-                  e.preventDefault();
-                  router.push(routes.settings.aiSettings({ tab: 'guardrails', edit: true }));
-                }}
-                leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
-                className="w-full content-md:w-auto"
-              >
-                Edit Default Guardrails
-              </Button>
-            }
+            onCheckedChange={handleToggle}
+            editLabel="Edit Default Guardrails"
+            editHref={aiSettingsHref({ tab: 'guardrails', edit: true })}
+            requires={requires}
           />
 
           {useDefault ? (
@@ -305,6 +305,7 @@ export const CustomerGuardrailsSettings = forwardRef<CustomerGuardrailsHandle, C
                 options={templateOptions}
                 value={selectedRadioValue}
                 onSelect={selectOption}
+                disabled={readOnly}
                 onCreateCustomPolicyFrom={createCustomPolicyFrom}
               />
 
@@ -321,7 +322,7 @@ export const CustomerGuardrailsSettings = forwardRef<CustomerGuardrailsHandle, C
                     switching={isTemplateSwitching}
                     groups={editorGroups}
                     // Not while the previous preset's rules stand in for the new ones.
-                    editMode={selection?.kind === 'custom' && !isTemplateSwitching}
+                    editMode={selection?.kind === 'custom' && !isTemplateSwitching && !readOnly}
                     onPolicyPermissionChange={setPolicyPermission}
                     onCategoryPermissionChange={applyCategoryPermission}
                   />

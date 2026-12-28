@@ -97,7 +97,7 @@ function LicenceCell({ row }: { row: LicenceRow }) {
   const loading = useLoadingScope();
   const mark = row.source ? providerMark(row.source) : null;
   return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
+    <div className="flex w-full min-w-0 items-center gap-[var(--spacing-system-xxs)]">
       {mark && <mark.Logo data-loading-optional size={24} role="img" aria-label={mark.label} />}
       <TruncateText className={loading ? 'w-40' : undefined}>{row.name ?? ''}</TruncateText>
     </div>
@@ -262,7 +262,6 @@ function LicencesTable({ rows, refresh }: { rows: readonly LicenceRow[] | null; 
         table={table}
         skeletonRows={LICENCES_SKELETON_ROWS}
         loadingCells={loading}
-        stickyHeader={false}
         itemName="result"
         emptyState={oneLineEmptyState(
           selected.length > 0 ? 'No licences match the selected filters.' : 'This user holds no licences.',

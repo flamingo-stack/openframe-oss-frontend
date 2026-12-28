@@ -11,8 +11,9 @@ export default function BillingUsagePage() {
   // is merely unanswered permanently 404s Billing for a tenant that has it. The
   // page draws itself in its loading scope while it waits.
   const gate = useFeatureFlagGate('billings');
-  // Billing is for the people who run the workspace — owners and admins. Same
-  // three-state discipline: only a resolved "denied" closes the page.
+  // Billing is for the people who may see it: Billing View with roles on, owners
+  // and admins with roles off (`useBillingAccessGate`). Same three-state
+  // discipline: only a resolved "denied" closes the page.
   const access = useBillingAccessGate();
   // The page's "Test mode" banner waits on its own flag: the page waits with it, so the banner is there (or not) when
   // the page first draws its data, never inserted above it afterwards.

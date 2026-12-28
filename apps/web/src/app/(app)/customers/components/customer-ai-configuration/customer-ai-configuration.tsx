@@ -1,10 +1,8 @@
 'use client';
 'use no memo';
 
-import { PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  Button,
-  CheckboxBlock,
+  type ActionRequirement,
   ColorPickerInput,
   ImageUploader,
   Input,
@@ -14,7 +12,6 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Controller } from 'react-hook-form';
 import {
@@ -45,10 +42,12 @@ import {
 import { useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
 import { toAgentAiConfigInput } from '@/app/(app)/settings/ai-settings/types/ai-logic.types';
 import { getDefaultClientView } from '@/app/(app)/settings/ai-settings/types/ai-settings';
+import { isUnmet } from '@/app/components/access/requirement-tooltip';
 import { NO_ITEMS } from '@/app/components/shared';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 import { getFullImageUrl } from '@/lib/image-url';
-import { routes } from '@/lib/routes';
+import { CustomerDefaultToggle } from '../customer-default-toggle';
 import { useCustomerAiConfigurationForm } from './use-customer-ai-configuration-form';
 
 /** Imperative API the parent ("Save Customer") drives to persist this block. */
@@ -62,6 +61,12 @@ export interface CustomerAiConfigurationHandle {
 interface CustomerAiConfigurationProps {
   /** Organization the configuration is scoped to (edit mode only). */
   organizationId: string;
+  /**
+   * What changing the configuration needs: Settings Manage, which the backend checks (`usePermissionRequirement`,
+   * RBAC). Unmet, the toggle, "Edit Default Configuration" and the fields are drawn disabled with the reason, and
+   * `validate()` / `commit()` pass and write nothing, so "Save Customer" still saves the customer itself.
+   */
+  requires?: ActionRequirement;
 }
 
 /**
@@ -74,8 +79,7 @@ interface CustomerAiConfigurationProps {
  * the `validate()` / `commit()` ref handle.
  */
 export const CustomerAiConfiguration = forwardRef<CustomerAiConfigurationHandle, CustomerAiConfigurationProps>(
-  function CustomerAiConfigurationImpl({ organizationId }, ref) {
-    const router = useRouter();
+  function CustomerAiConfigurationImpl({ organizationId, requires }, ref) {
     const queryClient = useQueryClient();
     const { toast } = useToast();
     const scoped = useLoadingScope();
@@ -100,6 +104,7 @@ export const CustomerAiConfiguration = forwardRef<CustomerAiConfigurationHandle,
 
     const [useDefault, setUseDefault] = useState(true);
     const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+    const readOnly = isUnmet(requires);
 
     // OpenFrame default quick actions from the Product Hub (the BE stores only
     // customs); the editor shows them as the dimmed preview / uncheck seed, and
@@ -150,9 +155,9 @@ export const CustomerAiConfiguration = forwardRef<CustomerAiConfigurationHandle,
         // (org queries loading or errored), this block must not validate or
         // write — an unseeded `useDefault: true` would silently reset the
         // customer's existing overrides on an unrelated "Save Customer".
-        validate: () => (!seededRef.current || useDefault ? Promise.resolve(true) : form.trigger()),
+        validate: () => (!seededRef.current || useDefault || readOnly ? Promise.resolve(true) : form.trigger()),
         commit: async () => {
-          if (!seededRef.current) return;
+          if (!seededRef.current || readOnly) return;
           if (useDefault) {
             // Overrides are dropped when the user confirms the toggle; this
             // covers the case where one still exists at save time.
@@ -190,6 +195,7 @@ export const CustomerAiConfiguration = forwardRef<CustomerAiConfigurationHandle,
       }),
       [
         useDefault,
+        readOnly,
         organizationId,
         orgView,
         orgConfig,
@@ -224,26 +230,15 @@ export const CustomerAiConfiguration = forwardRef<CustomerAiConfigurationHandle,
     const loading = scoped || isViewLoading || isConfigLoading;
 
     const toggleRow = (
-      <CheckboxBlock
+      <CustomerDefaultToggle
         id="use-default-ai-configuration"
         label="Use the default AI-Assistant configuration"
         description="Inherits all AI-Assistant settings from your global configuration."
         checked={useDefault}
-        onCheckedChange={checked => handleToggle(Boolean(checked))}
-        trailing={
-          <Button
-            type="button"
-            variant="outline"
-            onClick={e => {
-              e.preventDefault();
-              router.push(routes.settings.aiSettings({ tab: 'customer', edit: true }));
-            }}
-            leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
-            className="w-full content-md:w-auto"
-          >
-            Edit Default Configuration
-          </Button>
-        }
+        onCheckedChange={handleToggle}
+        editLabel="Edit Default Configuration"
+        editHref={aiSettingsHref({ tab: 'customer', edit: true })}
+        requires={requires}
       />
     );
 
@@ -287,7 +282,8 @@ export const CustomerAiConfiguration = forwardRef<CustomerAiConfigurationHandle,
               </div>
             </>
           ) : (
-            <>
+            // Read-only: every field the editor draws, the settings' shared ones included, is disabled at once.
+            <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-[var(--spacing-system-l)]">
               <div className="flex flex-col gap-[var(--spacing-system-l)] content-md:flex-row content-md:items-start">
                 <div className="flex min-w-0 flex-1 flex-col gap-[var(--spacing-system-l)]">
                   <Controller
@@ -313,6 +309,7 @@ export const CustomerAiConfiguration = forwardRef<CustomerAiConfigurationHandle,
                     value={avatarUrl}
                     onChange={handleAvatarChange}
                     onRemove={handleAvatarRemove}
+                    disabled={readOnly}
                     className="[&>div]:!h-[154px] content-md:[&>div]:!h-[148px] [&_button]:size-10 [&_button]:p-2 content-md:[&_button]:size-12 content-md:[&_button]:p-3"
                     alt={assistantName || effectiveView.assistantName}
                   />
@@ -329,7 +326,9 @@ export const CustomerAiConfiguration = forwardRef<CustomerAiConfigurationHandle,
                     <Controller
                       name="accentColor"
                       control={form.control}
-                      render={({ field }) => <ColorPickerInput value={field.value} onChange={field.onChange} />}
+                      render={({ field }) => (
+                        <ColorPickerInput value={field.value} onChange={field.onChange} disabled={readOnly} />
+                      )}
                     />
                   </div>
                 </div>
@@ -359,7 +358,7 @@ export const CustomerAiConfiguration = forwardRef<CustomerAiConfigurationHandle,
                   previewIsOpenFrame: inheritedQuickActionsAreDefault,
                 }}
               />
-            </>
+            </fieldset>
           )}
 
           <ConfirmDialog

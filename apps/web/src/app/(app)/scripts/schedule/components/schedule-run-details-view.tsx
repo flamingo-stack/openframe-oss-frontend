@@ -4,43 +4,35 @@ import { NotFoundError, Tag, TitleBlock } from '@flamingo-stack/openframe-fronte
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { ClipboardListIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useCallback, useMemo } from 'react';
-import { useLazyLoadQuery, usePaginationFragment } from 'react-relay';
-import type { scheduleExecutionsRelay_query$key as ScheduleExecutionsFragmentKey } from '@/__generated__/scheduleExecutionsRelay_query.graphql';
-import type { scheduleExecutionsRelayPaginationQuery as ScheduleExecutionsPaginationQueryType } from '@/__generated__/scheduleExecutionsRelayPaginationQuery.graphql';
-import type { scheduleExecutionsRelayQuery as ScheduleExecutionsQueryType } from '@/__generated__/scheduleExecutionsRelayQuery.graphql';
+import { useLazyLoadQuery } from 'react-relay';
 import type { scheduleRunDetailRelayQuery as ScheduleRunDetailQueryType } from '@/__generated__/scheduleRunDetailRelayQuery.graphql';
-import { NO_ITEMS } from '@/app/components/shared';
+import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
-import {
-  scheduleExecutionsRelayFragment,
-  scheduleExecutionsRelayQuery,
-} from '@/graphql/scripts/schedule-executions-relay';
 import { scheduleRunDetailRelayQuery } from '@/graphql/scripts/schedule-run-detail-relay';
 import { formatDateTime } from '@/lib/format-date';
 import { routes } from '@/lib/routes';
 import {
-  EXECUTIONS_PAGE_SIZE,
-  ExecutionsTable,
+  type ExecutionsPaging,
   ExecutionsTabShell,
-  type ExecutionsTabState,
-  narrowExecutions,
-  toUiExecution,
-  type UiExecution,
-  useExecutionFacetOptions,
+  type PagedExecutionsTabState,
 } from '../../shared/components/executions-table';
 import { InitiatorIdentity, toInitiator } from '../../shared/components/initiator-identity';
 import { executionStatusLabel, executionStatusVariant } from '../../shared/utils/execution-helpers';
 import { SCRIPTS_TABLE_SETTINGS } from '../../shared/utils/grid-columns';
+import { ScheduleExecutionsList } from './schedule-executions-tab';
 import { DIVIDED_CELL_CLASS, INFO_BAR_FRAME_CLASS, infoBarCell } from './schedule-info-bar';
+import { ScheduleRunCrumbs } from './schedule-run-crumbs';
 
 interface ScheduleRunDetailsViewProps {
   /** `ScheduleRun` global id — see `routes.scripts.schedules.run`. */
   runId: string;
 }
 
-const PAGE_TITLE = 'Script Schedule Execution Details';
+export const SCHEDULE_RUN_TITLE = 'Script Schedule Execution Details';
+
+/** The page's padding, its failed state's too (the route's error fallback). */
+export const SCHEDULE_RUN_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 /** The schedule tab's placeholder (design 1:48878), named for one fire. */
 const EXECUTIONS_EMPTY_STATE = {
@@ -48,6 +40,13 @@ const EXECUTIONS_EMPTY_STATE = {
   title: 'No Execution History',
   description: 'This run produced no executions',
 };
+
+/**
+ * The run's executions page with First · Prev · Next on the server (the same API as the schedule's Execution History
+ * tab). The page is the list's alone, so its params keep the plain names (`search`, `status`, …, `cursor`), the
+ * ones the page used before it paged: an older link still opens with its search and funnels.
+ */
+const PAGING: ExecutionsPaging = { prefix: '', list: 'scheduleExecutions' };
 
 // ----------------------------------------------------------------
 // Info bar
@@ -119,10 +118,13 @@ function RunInfoBar({ run }: { run?: RunNode }) {
  * identical in-flight requests, so the page still costs one round trip.
  */
 function useScheduleRun(runId: string, fetchPolicy: 'store-and-network' | 'store-or-network') {
+  // The route's error boundary retries by bumping this key: without it in `fetchKey` Relay rethrows the retained
+  // failure and Try Again does nothing (CU-17tkuw6f5mc). One key for all three islands, so they still share a request.
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<ScheduleRunDetailQueryType>(
     scheduleRunDetailRelayQuery,
     { id: runId },
-    { fetchPolicy },
+    { fetchPolicy, fetchKey: retryKey },
   );
   const run = data.node;
 
@@ -165,9 +167,10 @@ function RunHeaderLive({ runId }: ScheduleRunDetailsViewProps) {
 /**
  * The header over the run. Without it (`executionId` undefined, a loading scope)
  * the subtitle reads as `''`, which `TitleBlock` draws as a bar in its scope; the
- * title is a constant and stays real.
+ * title is a constant and stays real. `scheduleId` is undefined until the run is
+ * read, `''` for an id that is no run.
  */
-function RunHeaderView({ executionId, scheduleId = '' }: { executionId?: string | null; scheduleId?: string }) {
+function RunHeaderView({ executionId, scheduleId }: { executionId?: string | null; scheduleId?: string }) {
   // Back to the fires of the schedule this run belongs to; a bad id has no
   // schedule to return to, so it falls back to the list.
   const handleBack = useSafeBack(
@@ -175,15 +178,19 @@ function RunHeaderView({ executionId, scheduleId = '' }: { executionId?: string 
   );
 
   return (
-    <TitleBlock
-      title={PAGE_TITLE}
-      subtitle={executionId === undefined ? '' : (executionId ?? undefined)}
-      // A run always has an executionId, so the row never collapses once loaded —
-      // and the fallback below holds the same line with a bar in it.
-      subtitleRow="always"
-      backButton={{ label: 'Back', onClick: handleBack }}
-      actions={NO_ITEMS}
-    />
+    <>
+      <TitleBlock
+        title={SCHEDULE_RUN_TITLE}
+        subtitle={executionId === undefined ? '' : (executionId ?? undefined)}
+        // A run always has an executionId, so the row never collapses once loaded —
+        // and the fallback below holds the same line with a bar in it.
+        subtitleRow="always"
+        backButton={{ label: 'Back', onClick: handleBack }}
+        actions={NO_ITEMS}
+      />
+      {/* The schedule between the module and this page in the header's breadcrumbs, read in its own island. */}
+      <ScheduleRunCrumbs scheduleId={scheduleId} />
+    </>
   );
 }
 
@@ -227,72 +234,21 @@ function RunSummaryLive({ runId }: ScheduleRunDetailsViewProps) {
  * once, and `scheduleExecutions` is keyed by schedule — firing it with an empty
  * `ID!` would throw here instead.
  */
-function RunExecutions({ runId, state }: { runId: string; state: ExecutionsTabState }) {
+function RunExecutions({ runId, state }: { runId: string; state: PagedExecutionsTabState }) {
   const { executionId, scheduleId } = useScheduleRun(runId, 'store-or-network');
 
   if (!executionId || !scheduleId) {
     return null;
   }
 
-  return <RunExecutionRows scheduleId={scheduleId} executionId={executionId} state={state} />;
-}
-
-function RunExecutionRows({
-  scheduleId,
-  executionId,
-  state,
-}: {
-  scheduleId: string;
-  executionId: string;
-  state: ExecutionsTabState;
-}) {
-  const { backendFilters, sort, narrowSearch, ...tableState } = state;
-
-  const queryData = useLazyLoadQuery<ScheduleExecutionsQueryType>(
-    scheduleExecutionsRelayQuery,
-    // `search` is this page's SCOPE, not a term the user typed: every execution
-    // of a fire carries the run's executionId, and search is the only argument
-    // that narrows on it (`ScriptExecutionFilterInput` has no execution-id field,
-    // and `ScheduleRun` has no executions connection of its own).
-    { scheduleId, filter: backendFilters, search: executionId, sort, first: EXECUTIONS_PAGE_SIZE, after: null },
-    { fetchPolicy: 'store-and-network' },
-  );
-
-  const facetOptions = useExecutionFacetOptions(queryData.scheduleExecutionFilters);
-
-  const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
-    ScheduleExecutionsPaginationQueryType,
-    ScheduleExecutionsFragmentKey
-  >(scheduleExecutionsRelayFragment, queryData);
-
-  const executions: UiExecution[] = useMemo(() => {
-    const edges = data.scheduleExecutions?.edges ?? [];
-    const rows = edges.flatMap(edge => (edge?.node ? [toUiExecution(edge.node, edge.node.scriptName)] : []));
-    // The query's `search` is spent on the scope above, so the user's term
-    // narrows the rows we hold instead. It converges on the whole run rather
-    // than the first page: an empty result keeps the infinite-scroll sentinel
-    // mounted, which pulls the remaining pages in.
-    return narrowExecutions(rows, narrowSearch);
-  }, [data.scheduleExecutions?.edges, narrowSearch]);
-
-  const fetchNextPage = useCallback(() => {
-    if (hasNext && !isLoadingNext) loadNext(EXECUTIONS_PAGE_SIZE);
-  }, [hasNext, isLoadingNext, loadNext]);
-
+  // The run's own executions: an exact `executionIds` filter on the rows and the facet counts, so the user's term is
+  // the query's `search` and an execution of another run that merely mentions this id in its output stays out.
   return (
-    <ExecutionsTable
-      executions={executions}
-      facetOptions={facetOptions}
-      // The TYPED term, not the scope: `search` only picks the empty-state copy,
-      // and the executionId is the page's identity rather than something the
-      // user typed.
-      search={narrowSearch}
+    <ScheduleExecutionsList
+      scheduleId={scheduleId}
+      runExecutionId={executionId}
       emptyState={EXECUTIONS_EMPTY_STATE}
-      hasNext={hasNext}
-      isLoadingNext={isLoadingNext}
-      onLoadMore={fetchNextPage}
-      loadedCount={data.scheduleExecutions?.edges?.length ?? 0}
-      {...tableState}
+      state={state}
     />
   );
 }
@@ -317,7 +273,7 @@ function RunExecutionRows({
  */
 export function ScheduleRunDetailsView({ runId }: ScheduleRunDetailsViewProps) {
   return (
-    <div className="flex w-full flex-col px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]">
+    <div className={`flex w-full flex-col ${SCHEDULE_RUN_PAGE_CLASS}`}>
       <RunHeader runId={runId} />
 
       {/* No gap: the executions block carries its own top padding (the sticky
@@ -327,10 +283,10 @@ export function ScheduleRunDetailsView({ runId }: ScheduleRunDetailsViewProps) {
         <RunSummary runId={runId} />
 
         {/* The whole shell, exactly as the two Execution History tabs render it —
-            same search box, same funnels, same sticky toolbar and boundary. It
-            mounts immediately: `clientSearch` is all it needs to know, and the
-            run's id reaches the query inside its boundary. */}
-        <ExecutionsTabShell clientSearch tableSettings={SCRIPTS_TABLE_SETTINGS.scheduleExecutions}>
+            same search box, same funnels, same pager, sticky toolbar and
+            boundary. It mounts immediately: the run's id reaches the query
+            inside its boundary. */}
+        <ExecutionsTabShell paging={PAGING} tableSettings={SCRIPTS_TABLE_SETTINGS.scheduleExecutions}>
           {state => <RunExecutions runId={runId} state={state} />}
         </ExecutionsTabShell>
       </div>

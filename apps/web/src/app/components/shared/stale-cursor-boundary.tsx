@@ -32,7 +32,7 @@ export function graphqlErrorCode(error: { extensions?: unknown } | undefined): s
 export function isCursorRefusalError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   if ((error as { code?: unknown }).code === INVALID_CURSOR) return true;
-  return /invalid cursor/i.test(error.message);
+  return /invalid cursor|memory cursor is invalid/i.test(error.message);
 }
 
 /**

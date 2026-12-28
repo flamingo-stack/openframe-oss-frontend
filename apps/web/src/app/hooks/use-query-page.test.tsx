@@ -94,8 +94,11 @@ describe('useQueryPage', () => {
     expect(dropCursor).toHaveBeenCalled();
   });
 
-  it('drops a refused cursor and shows no error for it', async () => {
-    await show({ cursor: 'c-3', fetchPage: () => Promise.reject(new CursorError('Invalid cursor')) });
+  it.each([
+    new CursorError('This page link has expired.'),
+    new Error('java.lang.IllegalArgumentException: This memory cursor is invalid for the current query.'),
+  ])('drops a refused cursor and shows no error for it', async error => {
+    await show({ cursor: 'c-3', fetchPage: () => Promise.reject(error) });
     expect(dropCursor).toHaveBeenCalled();
     expect(latest().error).toBeNull();
     // Not an empty table while the drop lands: the list's loading state.

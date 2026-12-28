@@ -41,8 +41,9 @@ export interface TourAction {
   /**
    * What the chip sends to Mingo in the tour's conversation. A prompt about the
    * workspace's first device is a function of how that device is named in the
-   * message: its record link when the device is known, else "my
-   * device" (`tourPrompt`). Mingo does not resolve "my device" on its own.
+   * message: its record link (`tourPrompt`), the explicit target Mingo needs
+   * before it touches a device. Without the device the chip is not offered
+   * (`needsDevice`): Mingo refuses a device it is not told by name.
    */
   prompt: string | ((device: string) => string);
   /** The section the chip opens beside the chat. */
@@ -282,19 +283,25 @@ export function tourSteps({ softwareManagement }: TourStepOptions): readonly Tou
 /** The tour with every module on - what the tests and a Software-enabled workspace see. */
 export const TOUR_STEPS: readonly TourStep[] = tourSteps({ softwareManagement: true });
 
-/** How a tour prompt names the device while the workspace has none to point at. */
-export const TOUR_DEVICE_FALLBACK = 'my device';
+/** The workspace's first device as a tour prompt names it: the id of its record link and its name. */
+export interface TourDevice {
+  mentionId: string;
+  name: string;
+}
+
+/** Whether the chip's prompt is about the first device, so it waits for one (`useTourDevice`). */
+export function needsDevice(action: TourAction): boolean {
+  return typeof action.prompt !== 'string';
+}
 
 /**
  * The text a chip sends: a prompt about the first device names it by its
  * record link (`[name](record://device/<id>)`, what the composer's own
- * @-mention commits, so Mingo targets that exact machine), or by "my device"
- * without one.
+ * @-mention commits, so Mingo targets that exact machine). Null for such a
+ * prompt without the device: nothing to send ("my device" is refused).
  */
-export function tourPrompt(action: TourAction, device: { mentionId: string | null; name: string } | null): string {
+export function tourPrompt(action: TourAction, device: TourDevice | null): string | null {
   if (typeof action.prompt === 'string') return action.prompt;
-  const id = device?.mentionId;
-  return action.prompt(
-    id && device ? recordLinkMarkdown({ type: OPENFRAME_RECORD_TYPE.DEVICE, id }, device.name) : TOUR_DEVICE_FALLBACK,
-  );
+  if (!device) return null;
+  return action.prompt(recordLinkMarkdown({ type: OPENFRAME_RECORD_TYPE.DEVICE, id: device.mentionId }, device.name));
 }

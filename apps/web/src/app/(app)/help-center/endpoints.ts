@@ -57,6 +57,9 @@ const SUPABASE_HOST = process.env.NEXT_PUBLIC_SUPABASE_HOST;
  */
 export const IMAGE_PROXY_SKIP_DOMAINS = SUPABASE_HOST ? [SUPABASE_HOST] : [];
 
+/** Our own storage: the only site besides the app whose public pictures a chat message may show. */
+export const STORAGE_ORIGIN = SUPABASE_HOST ? `https://${SUPABASE_HOST}` : undefined;
+
 /**
  * The route prefix this whole section is mounted under.
  *
@@ -97,6 +100,9 @@ export const EP = {
   // product releases
   productReleases: `${CONTENT}/releases`,
   productReleaseBySlug: (slug: string) => `${CONTENT}/releases/${slug}`,
+  // OpenSec's security stories: the list, one story (`/<slug>`) and one CVE (`/cves/<CVE id>`); the lib's pages build the
+  // last two from the base.
+  securityStories: `${CONTENT}/stories`,
   // legal: one document, and the hub's list of them (one Help Center card per published document)
   legal: (docType: string) => `${CONTENT}/legal/${docType}`,
   legalDocuments: `${CONTENT}/legal`,

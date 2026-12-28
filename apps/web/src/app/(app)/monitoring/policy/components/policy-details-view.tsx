@@ -17,6 +17,7 @@ import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/
 import { useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../../mingo/context/use-track-open-view';
@@ -40,6 +41,23 @@ interface PolicyDetailsViewProps {
   policyId: string;
 }
 
+/** The page's frame, its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
+const POLICIES_LIST = routes.monitoring.root({ tab: 'policies' });
+
+/**
+ * The page when its policy could not be read or is not there: the error under the page's title, so the header keeps
+ * its section and crumb (CU-17tkuw6egnj).
+ */
+function PolicyLoadFailure({ error }: { error: string | null }) {
+  return (
+    <PageLoadFailure title="Policy" listHref={POLICIES_LIST} className={PAGE_CLASS}>
+      {error ? <LoadError message={`Error loading policy: ${error}`} /> : <NotFoundError message="Policy not found" />}
+    </PageLoadFailure>
+  );
+}
+
 export function PolicyDetailsView({ policyId }: PolicyDetailsViewProps) {
   const router = useRouter();
   const numericId = parseInt(policyId, 10);
@@ -61,7 +79,7 @@ export function PolicyDetailsView({ policyId }: PolicyDetailsViewProps) {
     { loading: isLoading },
   );
 
-  const handleBack = useSafeBack(routes.monitoring.root({ tab: 'policies' }));
+  const handleBack = useSafeBack(POLICIES_LIST);
 
   const handleEditPolicy = () => {
     router.push(routes.monitoring.policyEdit(policyId));
@@ -69,16 +87,12 @@ export function PolicyDetailsView({ policyId }: PolicyDetailsViewProps) {
 
   const handleDeletePolicy = () => {
     deletePolicy(numericId, {
-      onSuccess: () => router.push(routes.monitoring.root({ tab: 'policies' })),
+      onSuccess: () => router.push(POLICIES_LIST),
     });
   };
 
-  if (error) {
-    return <LoadError message={`Error loading policy: ${error}`} />;
-  }
-
-  if (!isLoading && !policyDetails) {
-    return <NotFoundError message="Policy not found" />;
+  if (error || (!isLoading && !policyDetails)) {
+    return <PolicyLoadFailure error={error} />;
   }
   // While the policy loads the page draws itself without it: every read value is its own bar.
   const policy = isLoading ? null : policyDetails;
@@ -170,7 +184,7 @@ export function PolicyDetailsView({ policyId }: PolicyDetailsViewProps) {
         actions={actions}
         menuActions={menuActions}
         actionsVariant="menu-primary"
-        className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+        className={PAGE_CLASS}
       >
         {/* Policy Info */}
         <StackedRowsPanel rows={policyInfoRows} />

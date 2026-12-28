@@ -1,6 +1,6 @@
 /**
  * The API keys table follows the app's one table flag: the grid table where it is on, card rows where it is off,
- * loading rows until it is answered. The grid is the page's main content (it fills the page) and has its gear; the row
+ * loading rows until it is answered. The grid is as tall as its rows and has its gear; the row
  * menu is its action column, and the card layout's columns are what they were.
  */
 
@@ -42,6 +42,38 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOri
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   graphql: () => ({}),
+}));
+
+/** Whether roles are drawn (RBAC), and whether the signed-in person has anything above View. */
+const gates = vi.hoisted(() => ({ roles: 'off', manage: true }));
+// The tab bar shared with Webhooks asks who may see both pages; the flag is off here, so there are no tabs.
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useRolesGate: () => gates.roles,
+  useCustomerScopeGate: () => gates.roles,
+  usePermissionGate: (permission: string) => (gates.manage || permission.endsWith('_VIEW') ? 'allowed' : 'denied'),
+  usePermissionOrAdminGate: () => 'allowed',
+  usePermissionRequirement: (permission: string) => ({
+    met: gates.manage || permission.endsWith('_VIEW'),
+    reason: `Needs ${permission}`,
+  }),
+}));
+// What the cells say of a key's access is `api-keys-access.test.tsx`; here only that the columns are there.
+const accessOf = vi.hoisted(() => () => ({
+  role: 'Technician',
+  customers: '2 customers',
+  customerNames: ['Acme', 'Globex'],
+  unnamedCustomers: 0,
+  followsOwner: true,
+  isNaming: false,
+}));
+vi.mock('../../hooks/use-key-access', () => ({
+  useKeyAccess: (_keys: unknown, drawn: boolean) => (drawn ? accessOf : null),
+}));
+
+// Roles off: the page reads the switch from the session (what roles change here: `api-keys-lifecycle.test.tsx`).
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', () => ({
+  backendRunsRoles: () => false,
+  useAuthSession: () => ({ me: null }),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -90,6 +122,8 @@ const gridActions = () =>
 beforeEach(() => {
   stubLayoutApis();
   seen.columns = [];
+  gates.roles = 'off';
+  gates.manage = true;
 });
 
 afterEach(() => {
@@ -97,6 +131,25 @@ afterEach(() => {
   answerTableFlag('loading');
   window.localStorage.clear();
 });
+
+/** The page action labelled `label`. */
+const pageButton = (container: HTMLElement, label: string) =>
+  Array.from(container.querySelectorAll('button')).find(button => button.textContent?.trim() === label);
+
+/** Opens the first row's menu; its rows, by label, with whether each is disabled. */
+function rowMenu(container: HTMLElement): Record<string, boolean> {
+  const trigger = container.querySelector<HTMLButtonElement>('[data-no-row-click] button[aria-label="More actions"]');
+  if (!trigger) throw new Error('no row menu');
+  act(() => {
+    trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }));
+  });
+  return Object.fromEntries(
+    Array.from(document.querySelectorAll('[role="menuitem"]')).map(item => [
+      item.textContent ?? '',
+      item.getAttribute('aria-disabled') === 'true',
+    ]),
+  );
+}
 
 async function tab() {
   const mounted = mount(<ApiKeysTab />);
@@ -121,7 +174,7 @@ describe('ApiKeysTab', () => {
 
     expect(gridRoot(container)).not.toBeNull();
     expect(gridHeaderColumns(container)).toEqual(['name', 'enabled', 'id', 'totalRequests', 'createdAt', 'expiresAt']);
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(gridSettingsGear(container)).not.toBeNull();
     expect(gridActions()).toEqual([['actions', 56]]);
     // The count is drawn once, above the table: the grid header does not draw the card header's right slot.
@@ -147,7 +200,7 @@ describe('ApiKeysTab', () => {
 
     expect(cardMeta()).toEqual([
       ['name', 'flex-1 min-w-0', undefined, undefined],
-      ['enabled', 'w-auto shrink-0 content-md:w-[120px]', undefined, undefined],
+      ['enabled', 'w-auto shrink-0 content-md:w-[140px]', undefined, undefined],
       ['id', 'w-[240px] shrink-0', 'xl', undefined],
       ['totalRequests', 'w-[100px] shrink-0', 'lg', undefined],
       ['createdAt', 'w-[140px] shrink-0', 'lg', undefined],
@@ -155,4 +208,69 @@ describe('ApiKeysTab', () => {
       ['actions', 'w-12 shrink-0 flex-none', undefined, 'right'],
     ]);
   });
+
+  it('roles flag not answered: loading rows, and no key can be created before the form knows about roles', async () => {
+    answerTableFlag('on');
+    gates.roles = 'loading';
+    const container = await tab();
+
+    expect(container.textContent).not.toContain('Billing export');
+    expect(pageButton(container, 'Create API Key')?.disabled).toBe(true);
+  });
+
+  describe('with roles drawn (RBAC)', () => {
+    beforeEach(() => {
+      gates.roles = 'on';
+    });
+
+    it("the key's role and customers follow its status, and the figures make room for them", async () => {
+      answerTableFlag('off');
+      const container = await tab();
+
+      expect(cardMeta()).toEqual([
+        ['name', 'flex-1 min-w-0', undefined, undefined],
+        ['enabled', 'w-auto shrink-0 content-md:w-[140px]', undefined, undefined],
+        ['role', 'w-[140px] shrink-0', 'md', undefined],
+        ['customers', 'w-[160px] shrink-0', 'lg', undefined],
+        ['id', 'w-[240px] shrink-0', '2xl', undefined],
+        ['totalRequests', 'w-[100px] shrink-0', 'xl', undefined],
+        ['createdAt', 'w-[140px] shrink-0', 'xl', undefined],
+        ['expiresAt', 'w-[140px] shrink-0', 'md', undefined],
+        ['actions', 'w-12 shrink-0 flex-none', undefined, 'right'],
+      ]);
+      expect(container.textContent).toContain('TechnicianFollows yours');
+      expect(container.textContent).toContain('2 customersAcme, Globex');
+    });
+
+    it('the grid has both columns too, with the same words', async () => {
+      answerTableFlag('on');
+      const container = await tab();
+
+      expect(gridHeaderColumns(container)).toEqual([
+        'name',
+        'enabled',
+        'role',
+        'customers',
+        'id',
+        'totalRequests',
+        'createdAt',
+        'expiresAt',
+      ]);
+      expect(container.textContent).toContain('TechnicianFollows yours');
+      expect(container.textContent).toContain('2 customersAcme, Globex');
+    });
+  });
+
+  it.each(['off', 'on'])(
+    'API keys View is enough for the own keys: Create and every row action act (roles %s)',
+    async roles => {
+      gates.roles = roles;
+      gates.manage = false;
+      answerTableFlag('off');
+      const container = await tab();
+
+      expect(pageButton(container, 'Create API Key')?.disabled).toBe(false);
+      expect(rowMenu(container)).toEqual({ Details: false, Edit: false, Regenerate: false, Disable: false });
+    },
+  );
 });

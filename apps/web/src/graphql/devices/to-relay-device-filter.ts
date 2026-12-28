@@ -42,14 +42,18 @@ function knownOrNull<T extends string>(values: Record<string, T>, selected: read
  * coercion error and blank the list.
  *
  * Statuses are the UI's: MANAGED stands for MANAGED plus the legacy ONLINE / OFFLINE, and goes out as MANAGED only to
- * a backend that has it (`isManagedStatusSupported`).
+ * a backend that has it (`isManagedStatusSupported`). A caller that holds the answer as a React value
+ * (`useManagedStatusSupported`) passes it as `managedSupported`, so a memo over the filter is rebuilt when it changes.
  */
-export function toRelayDeviceFilter(filter: DeviceFilterInput | undefined | null): RelayDeviceFilter | null {
+export function toRelayDeviceFilter(
+  filter: DeviceFilterInput | undefined | null,
+  managedSupported: boolean = isManagedStatusSupported(),
+): RelayDeviceFilter | null {
   if (!filter) return null;
   return {
     statuses: knownOrNull(
       DeviceStatus,
-      filter.statuses == null ? undefined : expandDeviceStatuses(filter.statuses, isManagedStatusSupported()),
+      filter.statuses == null ? undefined : expandDeviceStatuses(filter.statuses, managedSupported),
     ),
     // Absent when unset, like the directory fields below.
     ...(filter.connectivity != null && { connectivity: knownValues(DeviceConnectivity, filter.connectivity) }),

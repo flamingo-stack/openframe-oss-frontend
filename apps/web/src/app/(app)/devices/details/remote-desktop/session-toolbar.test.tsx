@@ -4,13 +4,14 @@
  * the session has a chat, and pressed while the chat is open. Windowed, the same
  * bar offers Enter fullscreen and drops the logo; hidden, it slides away but
  * keeps holding the auto-hide while something interacts with it, the viewers
- * list included.
+ * list included. Pinned (fullscreen, auto-hide off), it is a full-width row
+ * above the stream with the logo inside, so nothing covers the remote screen.
  */
 import type { RemoteSessionViewer } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SessionToolbar } from './session-toolbar';
+import { SessionToolbar, type SessionToolbarPlacement } from './session-toolbar';
 
 class ResizeObserverStub {
   observe(): void {}
@@ -35,11 +36,18 @@ function render(
     fullscreen = true,
     visible = true,
     viewers,
-  }: { fullscreen?: boolean; visible?: boolean; viewers?: RemoteSessionViewer[] } = {},
+    placement,
+  }: {
+    fullscreen?: boolean;
+    visible?: boolean;
+    viewers?: RemoteSessionViewer[];
+    placement?: SessionToolbarPlacement;
+  } = {},
 ) {
   act(() =>
     root.render(
       <SessionToolbar
+        placement={placement}
         deviceName="Anthony's Device"
         displayMenuGroups={[]}
         currentDisplayLabel="Display 1"
@@ -67,6 +75,8 @@ const viewersTrigger = () =>
   );
 
 const bar = () => container.querySelector<HTMLElement>('[data-state]');
+
+const logo = () => container.querySelector<SVGElement>('svg.opacity-50');
 
 const chatButton = () =>
   Array.from(container.querySelectorAll('button')).find(button =>
@@ -122,10 +132,27 @@ describe('SessionToolbar', () => {
   it('windowed: offers Enter fullscreen in the same slot and drops the logo', () => {
     render({ open: false }, { fullscreen: false });
     expect(buttonLabels()).toEqual(['Actions', 'Open chat', 'Enter fullscreen', 'Settings']);
-    expect(container.querySelector('svg.opacity-50')).toBeNull();
+    expect(logo()).toBeNull();
 
     render({ open: false }, { fullscreen: true });
-    expect(container.querySelector('svg.opacity-50')).not.toBeNull();
+    expect(logo()).not.toBeNull();
+  });
+
+  it('overlay: the corner logo lets a click through to the remote screen under it', () => {
+    render({ open: false });
+    expect(logo()?.getAttribute('class')).toContain('pointer-events-none');
+    expect(bar()?.contains(logo() as SVGElement)).toBe(false);
+  });
+
+  it('pinned: a full-width row above the stream, the logo inside the bar', () => {
+    render({ open: false }, { placement: 'pinned' });
+    const pinned = bar() as HTMLElement;
+    expect(pinned.className).toContain('w-full');
+    expect(pinned.className).toContain('bg-ods-card');
+    expect(pinned.className).not.toContain('absolute');
+    expect(pinned.contains(logo() as SVGElement)).toBe(true);
+    expect(logo()?.getAttribute('class')).not.toContain('absolute');
+    expect(buttonLabels()).toEqual(['Actions', 'Open chat', 'Exit fullscreen', 'Settings']);
   });
 
   it('hidden: slides out of the way without leaving the DOM, so a Tab still reaches it', () => {

@@ -27,7 +27,8 @@ import { cn, FullscreenSwitchController } from '@flamingo-stack/openframe-fronte
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTicketSearchOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
-import { safeBackOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { leavePageOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { formatDate, formatDateTime } from '@/lib/format-date';
 import { loadErrorProps, queryState } from '@/lib/query-state';
@@ -51,7 +52,9 @@ import { sessionRecordingsApiService } from '../../services/session-recordings-a
 import { RecordingNotFoundError } from '../../services/session-recordings-service';
 import { DeleteSessionDialog } from './delete-session-dialog';
 import { DevLocalFileLoader } from './dev-local-file-loader';
+import { formatResolution } from './format';
 import { PlayerControls } from './player-controls';
+import { RecordingAuditSection } from './recording-audit-section';
 import { keepReasonText, keptUsageText, releaseDueOn } from './recording-keep';
 import { RecordingMetaCard } from './recording-meta-card';
 import { RecordingPlayer } from './recording-player';
@@ -72,7 +75,8 @@ interface RemoteSessionViewProps {
  * 2164-113294 without it): the metadata card, then the player, then the chat
  * transcript when the session had a chat (under the player, not beside it), then the
  * Session Events list (the events also mark the player's track, and both
- * seek), then the tickets linked to the session.
+ * seek), then the session's audit log where the audit log is on, then the tickets
+ * linked to the session.
  *
  * Fullscreen is the player element's own (`requestFullscreen` on it, not on the
  * document): the browser lifts it into the top layer, above the app's chrome. A
@@ -137,6 +141,8 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
   const activeEventId = hasPlayback ? activeSessionEventId(events, player.currentMs) : null;
   useReportRecordingPlayed(recording?.id ?? null, player.state);
   const tickets = useRecordingTickets(recording ? recordingId : null).data ?? [];
+  // RBAC: assigning and unassigning tickets, keeping, releasing and deleting a recording need Manage on Remote sessions.
+  const manageRequires = usePermissionRequirement('REMOTE_SESSIONS_MANAGE');
   const assignTickets = useAssignRecordingTickets(recordingId ?? '');
   const unassignTicket = useUnassignRecordingTicket(recordingId ?? '');
   // The picker searches the tenant's tickets only while it is open, and offers none already linked.
@@ -153,6 +159,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
     sessionRecordingsApiService.canDelete && recording && canDeleteSession(recording)
       ? [
           {
+            requires: manageRequires,
             items: [
               {
                 id: 'delete-session',
@@ -177,6 +184,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
       icon: <PlusCircleIcon size={24} />,
       variant: 'outline',
       onClick: () => setIsAssignOpen(true),
+      requires: manageRequires,
     });
   }
   if (keep) {
@@ -185,6 +193,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
       icon: <UnlockIcon size={24} />,
       variant: 'outline',
       onClick: () => setIsReleaseOpen(true),
+      requires: manageRequires,
     });
   } else if (isLoading || (recording && canKeepSession(recording))) {
     actions.push({
@@ -192,6 +201,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
       icon: <LockIcon size={24} />,
       variant: 'outline',
       onClick: () => setIsKeepOpen(true),
+      requires: manageRequires,
     });
   }
 
@@ -283,7 +293,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
       <div className={cn('contents', (failedToLoad || notFound) && 'hidden')}>
         {!isFullscreen && (isLoading || recording) && (
           <LoadingWhen loading={isLoading}>
-            <RecordingMetaCard recording={recording ?? null} />
+            <RecordingMetaCard recording={recording ?? null} resolution={formatResolution(player.resolution)} />
           </LoadingWhen>
         )}
         {/* With a chat the player and the transcript are two columns on desktop, each under its own label; without
@@ -358,6 +368,13 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
               // A row seeks only once there is a recording to seek in.
               onSelect={hasPlayback ? seekToEvent : undefined}
             />
+          </div>
+        )}
+        {/* The session's audit log, once the recording answers (its session id). The section leaves itself out where the
+            audit log is off and while the session has no events; `contents`, so it then takes no gap of the page. */}
+        {!isFullscreen && recording && (
+          <div className="contents" data-loading-optional="">
+            <RecordingAuditSection sessionId={recording.id} startedAt={recording.startedAt} />
           </div>
         )}
         {/* With no ticket linked the whole section, title included, is left out. It also waits for the table flag's
@@ -447,10 +464,12 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
             { sessionId: recording.id, recordingId },
             {
               // Back to the list the page was opened from (the device's tab or
-              // the tenant-wide page), without the session; the device's tab
-              // when there is none. A refusal is toasted and the page stays.
+              // the tenant-wide page), without the session, past the entries
+              // the page added for itself (the audit list's ticks and pages);
+              // the device's tab when there is none. A refusal is toasted and
+              // the page stays.
               onSuccess: () =>
-                safeBackOrReplace(router, routes.devices.details(recording.deviceId, { tab: 'remote-sessions' })),
+                leavePageOrReplace(router, routes.devices.details(recording.deviceId, { tab: 'remote-sessions' })),
               onSettled: () => setIsDeleteOpen(false),
             },
           );

@@ -12,6 +12,9 @@ const OUTSIDE_PAGE_KEY = 'of.mingo-outside-page';
 /** Per tab: the page a phone's new chat was started over, what it stays about across a reload. */
 const NEW_CHAT_PAGE_KEY = 'of.mingo-new-chat-page';
 
+/** Per tab: the chat that was open when this tab entered the chat page, across a reload of it. */
+const OPENER_DIALOG_KEY = 'of.mingo-opener-dialog';
+
 function readHeight(): number | null {
   try {
     const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(HEIGHT_KEY);
@@ -103,6 +106,10 @@ function currentPath(): string | null {
  *   home's "Back" leads. Not `outsidePage`, which any visit writes: the home reached any
  *   other way is a new chat with no page, as a desktop's. Gone once a page outside Mingo
  *   is on screen again. Kept in `sessionStorage` as `lastPage` is.
+ * - `openerDialogId` — the chat that was open when this tab came to the chat page from
+ *   `lastPage`: the one chat the record of that page goes with (`messagePageContext`), not
+ *   another chat opened there in place. Gone once a page other than the chat page is on
+ *   screen again. Kept in `sessionStorage` as `lastPage` is.
  */
 interface MingoSheetStore {
   open: boolean;
@@ -115,6 +122,7 @@ interface MingoSheetStore {
   listAfterNavigation: boolean;
   outsidePage: string | null;
   newChatPage: string | null;
+  openerDialogId: string | null;
   show: () => void;
   hide: () => void;
   /** A phone's chat list over the page. */
@@ -136,6 +144,8 @@ interface MingoSheetStore {
   openFull: () => void;
   /** A page other than the chat page is on screen: the one the chat page collapses back to. */
   rememberPage: (href: string) => void;
+  /** The chat page is on screen with this chat: the first one since `lastPage` is its opener's. */
+  enterChat: (dialogId: string | null) => void;
   /** A page outside Mingo is on screen: the one a phone's × leaves Mingo for. */
   rememberOutsidePage: (href: string) => void;
   /** A new chat starts over the page on screen (`outsidePage`): the page it is about. */
@@ -153,6 +163,7 @@ export const useMingoSheetStore = create<MingoSheetStore>()((set, get) => ({
   listAfterNavigation: false,
   outsidePage: readPage(OUTSIDE_PAGE_KEY),
   newChatPage: readPage(NEW_CHAT_PAGE_KEY),
+  openerDialogId: readPage(OPENER_DIALOG_KEY),
   show: () =>
     set({ open: true, listOpen: false, openAfterNavigation: false, listAfterNavigation: false, askedFrom: null }),
   hide: () =>
@@ -196,9 +207,18 @@ export const useMingoSheetStore = create<MingoSheetStore>()((set, get) => ({
   // so the page does not show undimmed meanwhile.
   openFull: () => set({ openAfterNavigation: false, askedFrom: null }),
   rememberPage: href => {
+    if (get().openerDialogId !== null) {
+      forgetPage(OPENER_DIALOG_KEY);
+      set({ openerDialogId: null });
+    }
     if (get().lastPage === href) return;
     writePage(LAST_PAGE_KEY, href);
     set({ lastPage: href });
+  },
+  enterChat: dialogId => {
+    if (dialogId === null || get().openerDialogId !== null) return;
+    writePage(OPENER_DIALOG_KEY, dialogId);
+    set({ openerDialogId: dialogId });
   },
   rememberOutsidePage: href => {
     if (get().newChatPage !== null) {

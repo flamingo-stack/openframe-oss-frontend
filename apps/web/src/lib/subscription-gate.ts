@@ -42,6 +42,9 @@
  * - Billing & Usage, for the same reason: `PAST_DUE` locks the dashboard but
  *   leaves that page open (`isRouteOpenWhileLocked`), because the overdue
  *   invoice is paid there.
+ * - The Delete Account dialog's New Owner list: an owner leaves a locked
+ *   workspace by handing it to another member, and the API answers that read
+ *   in every locked state.
  * - Every mutation. They are deliberate user actions (checkout, resume, cancel,
  *   open the billing portal), and the ones that matter here are exactly the ones
  *   a locked workspace needs. A mutation refused server-side surfaces its own

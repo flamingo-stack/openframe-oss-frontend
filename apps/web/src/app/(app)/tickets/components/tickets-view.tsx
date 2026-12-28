@@ -70,16 +70,9 @@ export function TicketsView() {
   // every keystroke.
   const { search, setSearch } = useSearchParam(params.search, value => setParam('search', value), 300);
 
-  const handleOrganizationIdsChange = useCallback((ids: string[]) => setParam('organizationIds', ids), [setParam]);
-  const handleAssigneeIdsChange = useCallback((ids: string[]) => setParam('assigneeIds', ids), [setParam]);
   const handleTagIdsChange = useCallback((ids: string[]) => setParam('tagIds', ids), [setParam]);
   const sort = parseTicketListSort(params.sortDir);
   const handleSortChange = (next: TicketListSort) => setParams(ticketListSortToParams(next));
-  const handleUnreadOnlyChange = useCallback((value: boolean) => setParam('unread', value || null), [setParam]);
-  const handleActivityChange = useCallback(
-    (values: TicketActivityFilter[]) => setParam('activity', values),
-    [setParam],
-  );
   const handleStatusIdsChange = useCallback((ids: string[]) => setParam('status', ids), [setParam]);
   // Single URL write: two sequential setParam calls read the same snapshot and clobber each other.
   // `status` rides along only while the board shows its applied status filter in the modal.
@@ -136,15 +129,11 @@ export function TicketsView() {
       <TicketsBoard
         selector={tabs}
         organizationIds={params.organizationIds}
-        onOrganizationIdsChange={handleOrganizationIdsChange}
         assigneeIds={params.assigneeIds}
-        onAssigneeIdsChange={handleAssigneeIdsChange}
         tagIds={params.tagIds}
         onTagIdsChange={handleTagIdsChange}
         unreadOnly={params.unread}
-        onUnreadOnlyChange={handleUnreadOnlyChange}
         activity={activity}
-        onActivityChange={handleActivityChange}
         statusIds={params.status}
         onStatusIdsChange={handleStatusIdsChange}
         onFiltersChange={handleFiltersChange}

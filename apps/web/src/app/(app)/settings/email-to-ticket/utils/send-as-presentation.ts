@@ -180,14 +180,3 @@ export const CHECK_STILL_RUNNING: SignInToast = {
   description: 'Reload the page in a minute to see the result.',
   variant: 'default',
 };
-
-/**
- * Where the provider sends the admin back: this page as it is, without a previous answer. Only an https page is a
- * return the server accepts; elsewhere (local development) the server's default, the mailbox page, is used.
- */
-export function signInReturnUrl(
-  location: Pick<Location, 'protocol' | 'origin' | 'pathname' | 'search'>,
-): string | null {
-  if (location.protocol !== 'https:') return null;
-  return `${location.origin}${location.pathname}${withoutEmailSignIn(location.search)}`;
-}

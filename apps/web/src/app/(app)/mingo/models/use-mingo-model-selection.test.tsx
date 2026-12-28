@@ -140,6 +140,48 @@ describe('useMingoModelSelection', () => {
     expect(env.fetchDialogModel).not.toHaveBeenCalled();
   });
 
+  it('holds the picker row, locked and empty, while the flag is read', async () => {
+    env.gate = 'loading';
+    await render({ activeDialogId: 'd-1' });
+
+    expect(selection.loading).toBe(true);
+    expect(selection.menu).toEqual({ disabled: true, groups: [] });
+    expect(selection.current).toBeNull();
+    expect(env.fetchDialogModel).not.toHaveBeenCalled();
+  });
+
+  it('is not loading while the flag is off', async () => {
+    env.gate = 'off';
+    await render({ activeDialogId: 'd-1' });
+
+    expect(selection.loading).toBeFalsy();
+  });
+
+  it("loads until an open chat's saved model arrives", async () => {
+    let answer: (state: DialogModelState) => void = () => {};
+    env.fetchDialogModel.mockReturnValue(new Promise<DialogModelState>(resolve => (answer = resolve)));
+    await render({ activeDialogId: 'd-1' });
+
+    expect(selection.loading).toBe(true);
+    expect(selection.current).toBeNull();
+    await act(async () => answer({ model: null, effectiveModel: GPT, modelTokenBudget: 150_000 }));
+    await vi.waitFor(() => expect(selection.current).toEqual(GPT));
+    expect(selection.loading).toBe(false);
+  });
+
+  it('stops loading when the saved model read fails', async () => {
+    env.fetchDialogModel.mockRejectedValue(new Error('Temporary network failure'));
+    await render({ activeDialogId: 'd-1' });
+
+    await vi.waitFor(() => expect(selection.loading).toBe(false));
+  });
+
+  it('is not loading for a new chat', async () => {
+    await render({ activeDialogId: null });
+
+    expect(selection.loading).toBe(false);
+  });
+
   it('builds comparison rows in release order with exact-provider pricing and mobile drill-down', async () => {
     env.rateFor.mockImplementation((provider, model) =>
       provider === 'OPENAI' && model === 'gpt-6.1-terra' ? { input: 0.3333, output: 1.6667 } : undefined,

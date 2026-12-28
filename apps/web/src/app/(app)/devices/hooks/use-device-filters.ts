@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { deviceFiltersRelayQuery as DeviceFiltersRelayQueryType } from '@/__generated__/deviceFiltersRelayQuery.graphql';
 import { useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { deviceFiltersRelayQuery } from '@/graphql/devices/device-filters-relay';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { useDeviceEpoch } from '../utils/device-refresh';
@@ -48,4 +49,12 @@ export function useDeviceFilters(filters?: DeviceFilterInput): DeviceFilters {
     }),
     [data.deviceFilters],
   );
+}
+
+/**
+ * Reads the facets of `useDeviceFilters` for the same filter again from the network, silently: the mounted query
+ * draws the answer from the store. The auto-refresh tick of an empty list (`refreshWithFacets`).
+ */
+export function useRefetchDeviceFilters(filters?: DeviceFilterInput): () => Promise<void> {
+  return useRefetchPage<DeviceFiltersRelayQueryType>(deviceFiltersRelayQuery, { filter: toRelayDeviceFilter(filters) });
 }

@@ -3,6 +3,11 @@ import { defineConfig } from 'vitest/config';
 
 const projectRoot = import.meta.dirname;
 
+// Every run in UTC, as CI is: snapshots and assertions that render a time (the ticket tables' title tooltips) were
+// recorded there and failed by the local offset on a developer's machine (UTC+2 shifted them by two hours). Set before
+// the workers start, so each one inherits it.
+process.env.TZ = 'UTC';
+
 /**
  * Vitest — unit tests for the chat stream bridge (`src/lib/chat-stream-thread`,
  * `src/lib/use-chat-chunk-processor`) and anything else that carries logic

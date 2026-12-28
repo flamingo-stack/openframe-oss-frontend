@@ -34,6 +34,9 @@ const OVERDUE: BillingNotice = {
   deletionDate: null,
   trialEndDate: null,
   reason: null,
+  failedAt: null,
+  paymentUrl: null,
+  paymentFor: null,
 };
 
 const SUSPENDED: BillingNotice = {

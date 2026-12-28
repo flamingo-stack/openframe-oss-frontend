@@ -8,6 +8,7 @@ import {
   type SoftwareUpdatePolicy,
   SoftwareUpdatePolicyFields,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   CheckboxBlock,
   type PageActionButton,
@@ -28,7 +29,12 @@ import { routes } from '@/lib/routes';
 import { BundleDevicePicker } from '../action-form/bundle-device-picker';
 import { fromPolicySettings, toPolicyInput } from '../action-form/update-settings-input';
 import { useDraftBundle } from '../action-form/use-draft-bundle';
+import { softwareTitleParent } from '../software-column-parents';
 import { useSeededBundle } from './use-seeded-bundle';
+
+/** The page's heading with no title to name it by, and its frame: the failed state draws the same (CU-17tkuw6egnj). */
+export const AUTO_UPDATE_TITLE = 'Auto-update';
+export const AUTO_UPDATE_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 /**
  * On for the bundle's devices, off for the title's other devices; runs no update. Returns the title, so its page's
@@ -108,6 +114,8 @@ export function SoftwareAutoUpdateForm({ softwareId, title, os, loading = false 
   const { toast } = useToast();
   const detailsRoute = routes.software.details(softwareId);
   const handleBack = useSafeBack(detailsRoute);
+  // The header's breadcrumbs: Software / <title> / <title> Auto-update; a bar while the title is read.
+  useColumnParents([softwareTitleParent(detailsRoute, title?.name)]);
   // Picks only what the settings open on: the server's 7-day deadline where devices can notify, Force otherwise.
   const notificationsGate = useFeatureFlagGate('software-update-notifications');
   const userNotifications = notificationsGate === 'on';
@@ -206,12 +214,12 @@ export function SoftwareAutoUpdateForm({ softwareId, title, os, loading = false 
 
   return (
     <PageLayout
-      title={title ? `${title.name} Auto-update` : 'Auto-update'}
+      title={title ? `${title.name} ${AUTO_UPDATE_TITLE}` : AUTO_UPDATE_TITLE}
       loading={!title}
       backButton={{ label: 'Back', onClick: handleBack }}
       actions={actions}
       actionsVariant="primary-buttons"
-      className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+      className={AUTO_UPDATE_PAGE_CLASS}
     >
       <CheckboxBlock
         id="software-auto-update-enabled"

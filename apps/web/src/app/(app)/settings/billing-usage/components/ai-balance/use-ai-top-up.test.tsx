@@ -1,12 +1,11 @@
 /**
- * The top-up grid per surface (CU-17tkuw646a9): the paywall's prepaid year offers
- * "Don't top up" / $20 / $50 / Custom, pay-as-you-go $20 / $50 / $100 / Custom,
- * and a choice the grid drawn now has no tile for reads as the opening one.
+ * The top-up as it is chosen: the tiles a surface offers (CU-17tkuw646a9), "Don't top up" among them where nothing
+ * has to be bought, and the choice it opens on.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type AiTopUp, CUSTOM_TOP_UP, NO_TOP_UP, TOP_UP_PRESETS_USD, useAiTopUp } from './use-ai-top-up';
+import { type AiTopUp, NO_TOP_UP, TOP_UP_PRESETS_USD, useAiTopUp } from './use-ai-top-up';
 
 // The `graphql` tag needs the Relay transform, which vitest has no equivalent of.
 vi.mock('react-relay', () => ({ graphql: () => ({}), readInlineData: () => ({}) }));
@@ -24,16 +23,18 @@ interface ProbeProps {
   year: boolean;
   initial?: number | typeof NO_TOP_UP;
   allowNone?: boolean;
+  customProblem?: string;
   onRender: (topUp: AiTopUp) => void;
 }
 
-function Probe({ year, initial = 50, allowNone = year, onRender }: ProbeProps) {
+function Probe({ year, initial = 50, allowNone = year, customProblem, onRender }: ProbeProps) {
   onRender(
     useAiTopUp({
       tokenPrice: 0.00001,
       initial,
       presets: year ? YEAR_PRESETS : TOP_UP_PRESETS_USD,
       allowNone,
+      customProblem,
     }),
   );
   return null;
@@ -61,33 +62,6 @@ describe('useAiTopUp grid', () => {
     expect(latest.isComplete).toBe(true);
     expect(latest.validate()).toBeNull();
   });
-
-  it('opens on the initial amount when the grid switches under a choice it lacks, and restores it on the way back', () => {
-    render(true);
-    act(() => latest.selectNone());
-
-    render(false);
-    expect(latest.allowNone).toBe(false);
-    expect(latest.presets).toEqual([20, 50, 100]);
-    expect(latest.selection).toBe(50);
-
-    render(true);
-    expect(latest.selection).toBe(NO_TOP_UP);
-  });
-
-  it('drops $100 for the prepaid year and keeps a custom amount across both grids', () => {
-    render(false);
-    act(() => latest.selectPreset(100));
-    render(true);
-    expect(latest.selection).toBe(50);
-    expect(latest.amountUsd).toBe(50);
-
-    act(() => latest.selectCustom());
-    act(() => latest.setCustomUsd('150'));
-    render(false);
-    expect(latest.selection).toBe(CUSTOM_TOP_UP);
-    expect(latest.amountUsd).toBe(150);
-  });
 });
 
 /**
@@ -101,6 +75,19 @@ describe('useAiTopUp opening choice', () => {
     expect(latest.selection).toBe(NO_TOP_UP);
     expect(latest.amountUsd).toBe(0);
     expect(latest.validate()).toBeNull();
+  });
+
+  it('says what is wrong with a custom amount in the words the surface gave', () => {
+    render(false, { customProblem: 'Enter $10 or more to continue.' });
+    act(() => latest.selectCustom());
+    act(() => latest.setCustomUsd('9'));
+    expect(latest.error).toBeNull();
+    let problem: string | null = null;
+    act(() => {
+      problem = latest.validate();
+    });
+    expect(problem).toBe('Enter $10 or more to continue.');
+    expect(latest.error).toBe('Enter $10 or more to continue.');
   });
 
   it('follows the initial choice until the user picks, then keeps the pick', () => {

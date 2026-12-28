@@ -8,12 +8,12 @@ import {
   type Notification,
   resolutionToStatus,
 } from '@flamingo-stack/openframe-frontend-core';
+import type { ChatApprovalOptions } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useCallback, useMemo, useState } from 'react';
 import { useApproveRequest } from '@/app/components/notifications/use-approve-request';
 
 interface NotificationApprovalSubRowProps {
-  /** `null` while the list is read: the block draws its own loading form (a typical notification is an approval). */
-  notification: Notification | null;
+  notification: Notification;
   /** Called after a successful approve/reject (e.g. to mark the notification read). */
   onResolved?: (notificationId: string) => void;
 }
@@ -23,18 +23,18 @@ export function NotificationApprovalSubRow({ notification, onResolved }: Notific
   const approveRequest = useApproveRequest();
   // Optimistic status for this user's own click; backend resolution (below) wins once it arrives.
   const [localStatus, setLocalStatus] = useState<ChatApprovalStatus | null>(null);
-  const approval = notification ? getApprovalMeta(notification) : null;
+  const approval = getApprovalMeta(notification);
   const resolvedStatus = resolutionToStatus(approval?.resolution);
   const status: ChatApprovalStatus = resolvedStatus !== 'pending' ? resolvedStatus : (localStatus ?? 'pending');
 
   const batchData = useMemo(() => (approval ? approvalMetaToBatchData(approval) : null), [approval]);
 
   const decide = useCallback(
-    async (approve: boolean) => {
+    async (approve: boolean, options?: ChatApprovalOptions) => {
       if (!approval) return;
       setLocalStatus(approve ? 'approved' : 'rejected');
-      if (await approveRequest(approval.approvalRequestId, approve)) {
-        if (notification) onResolved?.(notification.id);
+      if (await approveRequest(approval.approvalRequestId, approve, options)) {
+        onResolved?.(notification.id);
       } else {
         setLocalStatus(null); // roll back the optimistic flip; the request failed
       }
@@ -42,13 +42,6 @@ export function NotificationApprovalSubRow({ notification, onResolved }: Notific
     [approval, approveRequest, onResolved, notification],
   );
 
-  if (!notification) {
-    return (
-      <div data-no-row-click className="bg-ods-bg p-0">
-        <ApprovalBatchMessage data={null} className="mb-0 rounded-none border-0" />
-      </div>
-    );
-  }
   if (!approval || !batchData) return null;
 
   return (
@@ -58,7 +51,7 @@ export function NotificationApprovalSubRow({ notification, onResolved }: Notific
         status={status}
         resolvedByName={approval.resolvedByName}
         showExecutionStatus={false}
-        onApprove={() => decide(true)}
+        onApprove={(_requestId, options) => decide(true, options)}
         onReject={() => decide(false)}
         className="mb-0 rounded-none border-0"
       />

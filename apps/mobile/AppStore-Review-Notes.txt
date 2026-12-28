@@ -18,7 +18,7 @@ HOW TO SIGN IN:
 - Apple, Google and Microsoft buttons sign in users whose administrator created an account with that email. Your own Apple ID shows "No account found" - by design.
 
 ACCOUNT DELETION:
-Menu -> Settings -> actions button on the row with your name -> Delete Account. Deletion is immediate and signs the user out everywhere. An OWNER first picks a new owner in the same dialog; a sole owner is told to invite a member or email hello@openframe.ai. The second demo account, a regular member, can verify deletion.
+Menu -> Settings -> actions button on the row with your name -> Delete Account. Deletion is immediate and signs the user out everywhere. An OWNER first picks a new owner in the same dialog; a sole owner is told to invite a member or email support@flamingo.run. The second demo account, a regular member, can verify deletion.
 
 FACE ID:
 Optional, off by default, offered after the first sign-in. The unlock screen has "Log in another way".
@@ -39,7 +39,7 @@ PERMISSIONS:
 - Face ID: opt-in only (above).
 
 USER CONTENT:
-Private to one MSP's workspace; membership by administrator invitation. Support: hello@openframe.ai.
+Private to one MSP's workspace; membership by administrator invitation. Support: support@flamingo.run.
 
 DEVICE SUPPORT:
 iPhone only.

@@ -1,5 +1,6 @@
 'use client';
 
+import { DEVICE_STATUS } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   ActivityIcon,
   BracketCurlyIcon,
@@ -9,9 +10,26 @@ import {
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { DevicesPanel, EmptyState, onboardingGuideButton } from '@/app/components/shared';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
+import { pluralize, pluralNoun } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { DevicesTabNavigation } from './components/devices-tab-navigation';
 import { useHasOrganizations } from './hooks/use-has-organizations';
+
+/**
+ * The tenant's only devices are PENDING, still connecting, and the list leaves them out until Pending is picked
+ * (CU-17tkuw6edqb). This says so and picks it, where "No devices connected" said the tenant had none.
+ */
+function PendingDevicesState({ count }: { count: number }) {
+  return (
+    <EmptyState
+      icon={<MonitorIcon />}
+      title={`${pluralize(count, 'device')} ${pluralNoun(count, 'is', 'are')} still connecting`}
+      description="They join the list once the agent, Fleet and MeshCentral are connected."
+      buttonLabel="Show pending devices"
+      buttonProps={{ href: routes.devices.filtered({ statuses: [DEVICE_STATUS.PENDING] }) }}
+    />
+  );
+}
 
 export default function Devices() {
   const { hasOrganizations, isLoading } = useHasOrganizations();
@@ -46,6 +64,7 @@ export default function Devices() {
               {...guideButton}
             />
           }
+          pendingEmptyState={count => <PendingDevicesState count={count} />}
         />
       </LoadingWhen>
     </div>

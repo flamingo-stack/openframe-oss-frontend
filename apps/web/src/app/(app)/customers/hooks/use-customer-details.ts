@@ -1,6 +1,7 @@
 'use client';
 
 import { skipToken, useQuery } from '@tanstack/react-query';
+import { extractGraphQlData, type GraphQlResponse } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 import { queryState } from '@/lib/query-state';
 import { GET_ORGANIZATION_BY_ORGANIZATION_ID_QUERY } from '../queries/customers-queries';
@@ -13,10 +14,7 @@ export const customerDetailsQueryKeys = {
   detail: (id: string) => ['organization-detail', id] as const,
 };
 
-interface OrganizationDetailsResponse {
-  data?: { organizationByOrganizationId?: OrganizationNode | null };
-  errors?: Array<{ message?: string }>;
-}
+type OrganizationDetailsResponse = GraphQlResponse<{ organizationByOrganizationId?: OrganizationNode | null }>;
 
 async function fetchCustomer(id: string): Promise<CustomerDetails> {
   const response = await apiClient.post<OrganizationDetailsResponse>('/api/graphql', {
@@ -24,20 +22,13 @@ async function fetchCustomer(id: string): Promise<CustomerDetails> {
     variables: { organizationId: id },
   });
 
-  if (!response.ok) {
-    throw new Error(response.error || `Request failed with status ${response.status}`);
-  }
-
   // A GraphQL error can arrive next to a partial record (a non-null field nulled
   // out along with its parent). Seeding the edit form from that partial record
   // and saving would overwrite the real customer with blanks — so an error is a
-  // load failure, never a record.
-  const graphqlResponse = response.data;
-  if (graphqlResponse?.errors && graphqlResponse.errors.length > 0) {
-    throw new Error(graphqlResponse.errors[0].message || 'GraphQL error occurred');
-  }
-
-  const org = graphqlResponse?.data?.organizationByOrganizationId;
+  // load failure, never a record (`extractGraphQlData` throws on any). The error
+  // keeps the backend's code, so a customer outside the person's scope is refused
+  // once and said at once, not asked for three more times.
+  const org = extractGraphQlData(response).organizationByOrganizationId;
   if (!org) {
     throw new Error('Customer not found');
   }

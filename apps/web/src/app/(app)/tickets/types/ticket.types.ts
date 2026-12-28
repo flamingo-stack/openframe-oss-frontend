@@ -1,11 +1,11 @@
 // Ticket system types matching the backend GraphQL schema (openframe-saas-ai-agent)
 
-import type { Machine } from './dialog.types';
+import type { DialogOwnerEnum, Machine } from './dialog.types';
 
 export type TicketStatus = 'ACTIVE' | 'TECH_REQUIRED' | 'ON_HOLD' | 'RESOLVED' | 'ARCHIVED';
 
 export interface TicketOwner {
-  type: 'CLIENT' | 'ADMIN';
+  type: DialogOwnerEnum;
   machineId?: string;
   /** Resolved from the device registry for a CLIENT owner — the machine that opened the ticket. */
   machine?: Machine;
@@ -105,6 +105,8 @@ export interface Ticket {
 
 // GraphQL payload types
 export interface UserError {
+  /** Machine-readable code (`ChatUserError.code`); only the documents that select it carry it. */
+  code?: string | null;
   field?: string[];
   message: string;
 }
@@ -139,9 +141,15 @@ export interface CreateTicketInput {
   assigneeId?: string;
   /** Raw insight id when the ticket is filed from an incident; links the two on create. */
   insightId?: string;
+  /** Raw insight group id when the incident is a group; links the ticket to the whole incident. */
+  insightGroupId?: string;
+  /** The ticket's related devices (global or raw `Machine` ids), at most `MAX_TICKET_DEVICES`. */
+  assignedDeviceIds?: string[];
   tagIds?: string[];
   linkedArticleIds?: string[];
   tempAttachmentIds?: string[];
+  /** The person who raised the ticket: a profile id at the ticket's customer (client identity, A5). Sent only when set. */
+  requesterId?: string;
 }
 
 export interface UpdateTicketInput {
@@ -151,6 +159,8 @@ export interface UpdateTicketInput {
   deviceId?: string | null;
   organizationId?: string | null;
   assigneeId?: string | null;
+  /** Another requester (a profile id), null to clear, left out to keep whom the ticket has (client identity). */
+  requesterId?: string | null;
   tagIds?: string[];
   tempAttachmentIds?: string[];
 }

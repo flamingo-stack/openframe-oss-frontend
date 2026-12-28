@@ -9,17 +9,23 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardPage from '@/app/(app)/dashboard/page';
 import MingoHomePage from '@/app/(app)/mingo/page';
+import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { ManhattanDockContext } from '@/app/components/manhattan-shell/manhattan-dock-context';
+import { useDockFileDropStore } from '@/app/components/mingo-shell/dock-file-drop';
 import { routes } from '@/lib/routes';
 import { ManhattanStartWork } from './manhattan-start-work';
 
 const { router } = vi.hoisted(() => ({ router: { replace: vi.fn(), push: vi.fn(), back: vi.fn() } }));
-/** "What to ask?"'s label as the hub's command catalog names it; null: the hub lists no such command. */
-let whatToAskLabel: string | null = 'What can you do?';
-/** The catalog has not answered yet: whether there is an entry is not known. */
-let whatToAskPending = false;
-vi.mock('../hooks/use-what-to-ask-label', () => ({
-  useWhatToAsk: () => ({ label: whatToAskLabel, pending: whatToAskPending }),
+/** What the hub pins, by name; empty: nothing. */
+let pinned = ['What can you do?'];
+/** The hub has not answered yet: what it pins is not known. */
+let pinnedLoading = false;
+vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePinnedCommands: () => ({
+    commands: pinned.map(label => ({ id: 'what-can-you-do', label, playbook: '/what-can-you-do' })),
+    loading: pinnedLoading,
+  }),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOriginal => ({
@@ -57,43 +63,52 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  whatToAskLabel = 'What can you do?';
-  whatToAskPending = false;
+  pinned = ['What can you do?'];
+  pinnedLoading = false;
+  useDockFileDropStore.setState({ addFiles: undefined });
   act(() => root.unmount());
   container.remove();
 });
 
 describe('ManhattanStartWork', () => {
-  it('draws no "What to ask?" when the hub lists no such command', () => {
-    whatToAskLabel = null;
+  it('draws no "What to ask?" when the hub pins nothing', () => {
+    pinned = [];
     act(() => root.render(<ManhattanStartWork />));
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
     // The catalog has answered: nothing is held for an entry that is not coming.
-    expect(container.querySelector('[data-what-to-ask-place]')).toBeNull();
+    expect(container.querySelector('[data-pinned-place]')).toBeNull();
   });
 
   it("holds the button's place while the hub's catalog is read, and hands it to the button", () => {
-    whatToAskLabel = null;
-    whatToAskPending = true;
+    pinned = [];
+    pinnedLoading = true;
     act(() => root.render(<ManhattanStartWork />));
     // The lib's button skeleton, at the default Button's own height.
-    const place = container.querySelector('[data-what-to-ask-place]');
+    const place = container.querySelector('[data-pinned-place]');
     expect(place?.className).toContain('h-11');
     expect(place?.className).toContain('md:h-12');
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
 
-    whatToAskLabel = 'What can you do?';
-    whatToAskPending = false;
+    pinned = ['What can you do?'];
+    pinnedLoading = false;
     act(() => root.render(<ManhattanStartWork />));
-    expect(container.querySelector('[data-what-to-ask-place]')).toBeNull();
+    expect(container.querySelector('[data-pinned-place]')).toBeNull();
     expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(true);
   });
 
-  it('greets, leads to "What to ask?" under the label the hub names it, then "Needs you", without the onboarding banner', () => {
+  it('greets, asks "What to ask?" under the label the hub names it, then "Needs you", without the onboarding banner', () => {
     act(() => root.render(<ManhattanStartWork />));
     expect(container.querySelector('h1')?.textContent).toBe('Morning, Ann');
-    const link = [...container.querySelectorAll('a')].find(a => a.textContent === 'What can you do?');
-    expect(link?.getAttribute('href')).toBe(routes.mingo.whatToAsk);
+    // A request to the dock, never a link to the page: the dock sends it as a prompt, so no empty chat shows first.
+    const button = [...container.querySelectorAll('button')].find(b => b.textContent === 'What can you do?');
+    useMingoLauncherStore.setState({ dockRequest: null });
+    act(() => button?.click());
+    expect(useMingoLauncherStore.getState().dockRequest).toEqual({
+      kind: 'prompt',
+      prompt: 'What can you do?',
+      playbook: { ref: '/what-can-you-do', start: 'chip' },
+    });
+    expect([...container.querySelectorAll('a')].some(a => a.textContent === 'What can you do?')).toBe(false);
     expect(container.textContent).not.toContain('intro banner');
     expect(container.textContent).toContain('needs you live');
   });
@@ -109,16 +124,63 @@ describe('ManhattanStartWork', () => {
   });
 
   it('in the chat column, where no dock lies over it, fills the column as before', () => {
-    act(() => root.render(<ManhattanStartWork variant="column" onWhatToAsk={() => {}} />));
+    act(() => root.render(<ManhattanStartWork variant="column" />));
     const page = container.firstElementChild as HTMLElement;
     expect(page.className).toContain('min-h-full');
     expect(page.style.minHeight).toBe('');
+  });
+
+  it.each([
+    ['on the page', 'h1', <ManhattanStartWork key="page" />],
+    ['in the chat column', 'h2', <ManhattanStartWork key="column" variant="column" />],
+  ])(
+    "%s, takes files dropped anywhere on it into the composer's tray, as an open chat's thread does",
+    (_, heading, startWork) => {
+      const addFiles = vi.fn();
+      useDockFileDropStore.setState({ addFiles });
+      act(() => root.render(startWork));
+      const page = container.firstElementChild as HTMLElement;
+      // Over the greeting, not only the page's own box: the drag enters through a child.
+      const greeting = container.querySelector(heading) as HTMLElement;
+      const file = new File(['disk full'], 'disk.log', { type: 'text/plain' });
+
+      act(() => greeting.dispatchEvent(dragEvent('dragenter', [file])));
+      expect(page.querySelector('[data-testid="openframe-drop-overlay"]')).not.toBeNull();
+
+      act(() => greeting.dispatchEvent(dragEvent('drop', [file])));
+      expect(addFiles).toHaveBeenCalledWith([file]);
+      expect(page.querySelector('[data-testid="openframe-drop-overlay"]')).toBeNull();
+    },
+  );
+
+  it('is no drop zone while the dock takes no files (its chat not up, or attachments off)', () => {
+    act(() => root.render(<ManhattanStartWork />));
+    const greeting = container.querySelector('h1') as HTMLElement;
+    const drop = dragEvent('dragenter', [new File(['x'], 'x.log')]);
+    act(() => greeting.dispatchEvent(drop));
+    expect(container.querySelector('[data-testid="openframe-drop-overlay"]')).toBeNull();
+    // Left to the browser.
+    expect(drop.defaultPrevented).toBe(false);
   });
 
   it('reads nothing while held: "Needs you" loading', () => {
     act(() => root.render(<ManhattanStartWork live={false} />));
     expect(container.textContent).not.toContain('intro banner');
     expect(container.textContent).toContain('needs you loading');
+  });
+
+  it('draws "What to ask?" in its loading form while held, so a click there queues nothing', () => {
+    act(() => root.render(<ManhattanStartWork live={false} />));
+    expect(container.querySelector('[data-pinned-place]')).not.toBeNull();
+    expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
+
+    act(() => root.render(<ManhattanStartWork variant="column" live={false} />));
+    expect([...container.querySelectorAll('a, button')].some(el => el.textContent === 'What can you do?')).toBe(false);
+
+    // No such command: nothing is held for it there either.
+    pinned = [];
+    act(() => root.render(<ManhattanStartWork live={false} />));
+    expect(container.querySelector('[data-pinned-place]')).toBeNull();
   });
 });
 
@@ -145,3 +207,10 @@ describe('the v2 routes', () => {
     expect(container.textContent).toBe('mingo dashboard');
   });
 });
+
+/** A drag carrying `files`: jsdom has no DragEvent, and React reads `dataTransfer` off the native event. */
+function dragEvent(type: string, files: File[]): Event {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], files, dropEffect: 'none' } });
+  return event;
+}

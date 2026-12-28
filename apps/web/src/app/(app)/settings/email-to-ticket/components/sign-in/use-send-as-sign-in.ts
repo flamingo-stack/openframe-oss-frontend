@@ -8,7 +8,6 @@ import type { useSendAsSignInStartMutation as StartMutationType } from '@/__gene
 import { getRelayErrorCodes } from '@/lib/handle-api-error';
 import { isAppShell } from '@/lib/platform';
 import { mailboxRequestErrorMessage, mailboxUserErrorMessage } from '../../utils/mailbox-errors';
-import { signInReturnUrl } from '../../utils/send-as-presentation';
 
 const startMutation = graphql`
   mutation useSendAsSignInStartMutation($input: StartSendAsSignInInput!) {
@@ -49,8 +48,9 @@ const SERVER_FAILED = 'INTERNAL_ERROR';
 
 /**
  * Sign in and Sign Out of the send-only sign-in (contract part A, `startSendAsSignIn`, `signOutSendAs`). Sign in opens
- * an attempt and leaves for the provider's consent page in this window; the provider sends the admin back to this page
- * with `emailSignIn`, which `useSendAsSignInCheck` reads. The button keeps spinning until the page is gone, except in
+ * an attempt and leaves for the provider's consent page in this window; the provider sends the admin back to the
+ * mailbox's Edit page, which the server builds (as Tenant Management does), with `emailSignIn`, which
+ * `useSendAsSignInCheck` reads. The button keeps spinning until the page is gone, except in
  * an app shell, whose page stays.
  */
 export function useSendAsSignIn(mailboxId: string | null) {
@@ -72,12 +72,10 @@ export function useSendAsSignIn(mailboxId: string | null) {
     const fail = (description: string) => {
       toast({ title: 'Could not start the sign-in', description, variant: 'destructive' });
     };
-    // An app shell takes the server's default return: its own origin is no OpenFrame host (Android's is
-    // `https://localhost`), and the mobile shells hand the provider's page to the system browser, so this page stays.
+    // The mobile shells hand the provider's page to the system browser, so this page stays.
     const shell = isAppShell();
-    const returnUrl = shell ? null : signInReturnUrl(window.location);
     commitStart({
-      variables: { input: { mailboxId, ...(returnUrl ? { returnUrl } : {}) } },
+      variables: { input: { mailboxId } },
       onCompleted: ({ startSendAsSignIn: { authorizeUrl, userErrors } }) => {
         const [refusal] = userErrors;
         if (refusal) {

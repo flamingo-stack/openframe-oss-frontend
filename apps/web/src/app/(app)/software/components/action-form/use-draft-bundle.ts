@@ -6,6 +6,7 @@ import { getRequest, type IEnvironment } from 'relay-runtime';
 import type { useDraftBundle_bundle$key } from '@/__generated__/useDraftBundle_bundle.graphql';
 import type { useDraftBundleCreateMutation as CreateMutationType } from '@/__generated__/useDraftBundleCreateMutation.graphql';
 import type { useDraftBundleDeleteMutation as DeleteMutationType } from '@/__generated__/useDraftBundleDeleteMutation.graphql';
+import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
 import { sendGraphqlKeepalive } from '@/lib/relay/environment';
 
 /** An empty draft: no devices, no packages, no action — those arrive with submit. */
@@ -51,7 +52,8 @@ function discard(environment: IEnvironment, id: string): void {
  * The bundle behind the Install / Update Software form, for as long as the page
  * is open.
  *
- * Opened with the form (once `enabled`), not on the first "+": the device picker
+ * Opened with the form (once `enabled`, and the subscription answered open: nobody clicked for this create, and a
+ * mutation passes the request gate), not on the first "+": the device picker
  * reads its lists off the bundle, so with a draft in hand from the start every
  * assignment — the first included — is the same in-place edit of the same
  * lists. Created on the first click instead, the picker had to start on the
@@ -69,6 +71,7 @@ function discard(environment: IEnvironment, id: string): void {
  */
 export function useDraftBundle({ enabled }: { enabled: boolean }) {
   const environment = useRelayEnvironment();
+  const subscriptionOpen = useSubscriptionOpen();
 
   const [bundle, setBundle] = useState<useDraftBundle_bundle$key | null>(null);
   const [createError, setCreateError] = useState<Error | null>(null);
@@ -145,7 +148,7 @@ export function useDraftBundle({ enabled }: { enabled: boolean }) {
 
   // Open the draft as soon as the form may write — and again after a bfcache
   // restore dropped it (`pageshow` above) or a failed attempt was retried.
-  const needsBundle = enabled && bundle === null && createError === null;
+  const needsBundle = enabled && subscriptionOpen && bundle === null && createError === null;
   useEffect(() => {
     if (!needsBundle) return;
     ensureBundle().catch((error: Error) => {

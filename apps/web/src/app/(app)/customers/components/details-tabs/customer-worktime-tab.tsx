@@ -3,7 +3,8 @@
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo, useState } from 'react';
-import { WorkTimeTable } from '@/app/components/shared/work-time-table';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { useTimeEntryRequirements, WorkTimeTable } from '@/app/components/shared/work-time-table';
 import { getFullImageUrl } from '@/lib/image-url';
 import type { CustomerDetails } from '../../hooks/use-customer-details';
 import { CustomerTabHeader } from './customer-tab-header';
@@ -16,6 +17,9 @@ interface CustomerWorktimeTabProps {
 /** Worktime logged for this customer — Employee + Time + Ticket & Notes (Customer column omitted). */
 export function CustomerWorktimeTab({ organization }: CustomerWorktimeTabProps) {
   const [addOpen, setAddOpen] = useState(false);
+  // RBAC: the entry is the person's own, so Time entries Manage (the Owner and Admins also pick the employee); drawn
+  // disabled with the reason without it.
+  const { own: requires } = useTimeEntryRequirements();
 
   // "Add Work Time" here is scoped to this customer: prefill + lock the customer field.
   const addDefaultCustomer = useMemo(
@@ -35,14 +39,16 @@ export function CustomerWorktimeTab({ organization }: CustomerWorktimeTabProps) 
       <CustomerTabHeader
         title="Worktime"
         rightActions={
-          <Button
-            variant="outline"
-            onClick={() => setAddOpen(true)}
-            disabled={!organization}
-            leftIcon={<PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />}
-          >
-            Add Work Time
-          </Button>
+          <RequirementTooltip requires={requires}>
+            <Button
+              variant="outline"
+              onClick={() => setAddOpen(true)}
+              disabled={!organization || isUnmet(requires)}
+              leftIcon={<PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />}
+            >
+              Add Work Time
+            </Button>
+          </RequirementTooltip>
         }
       />
       {/* Scoped by the customer's global id: until it is here the table draws its loading state and reads nothing.

@@ -12,17 +12,17 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   type PageActionButton,
-  type TabItem,
   TabNavigation,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { memo, Suspense, useCallback, useMemo, useState } from 'react';
-import { useLazyLoadQuery } from 'react-relay';
-import type { scheduleTriggerRelayQuery as ScheduleTriggerQueryType } from '@/__generated__/scheduleTriggerRelayQuery.graphql';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { graphql, useLazyLoadQuery } from 'react-relay';
+import type { scheduleDetailsViewTriggerQuery as ScheduleTriggerQueryType } from '@/__generated__/scheduleDetailsViewTriggerQuery.graphql';
 import type { scriptScheduleDetailRelayQuery as ScheduleDetailQueryType } from '@/__generated__/scriptScheduleDetailRelayQuery.graphql';
-import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
+import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { scheduleTriggerRelayQuery } from '@/graphql/scripts/schedule-trigger-relay';
 import { scriptScheduleDetailRelayQuery } from '@/graphql/scripts/script-schedule-detail-relay';
 import { decodeGlobalId } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
@@ -32,12 +32,7 @@ import { platformsToIds } from '../../shared/utils/script-mappers';
 import { useScheduleArchive } from '../hooks/use-schedule-archive';
 import { formatScheduleStartAt, offlineBehaviorToLabel, repeatToLabel } from '../utils/schedule-timing';
 import { ArchiveScheduleModal } from './archive-schedule-modal';
-import {
-  SCHEDULE_DEFAULT_TAB,
-  SCHEDULE_DETAIL_TABS,
-  scheduleDetailTabs,
-  scheduleTabBody,
-} from './schedule-detail-tabs';
+import { SCHEDULE_DEFAULT_TAB, scheduleDetailTabs, scheduleTabBody } from './schedule-detail-tabs';
 import { ScheduleInfoBarFromData } from './schedule-info-bar';
 
 interface ScheduleDetailsViewProps {
@@ -45,12 +40,19 @@ interface ScheduleDetailsViewProps {
 }
 
 /**
+ * The page's title while it has no schedule to name it by (not found, or a read that failed): what the record is. A
+ * titled page hands the header its crumb, so the section stays a link back before it (CU-17tkuw6egnj).
+ */
+export const SCHEDULE_TITLE = 'Schedule';
+
+/**
  * The header island, with its own boundary: the title, the "Archived" tag and
  * the ACTION SET are all the record's own answer, so this is what waits for it.
  * In its scope the reader draws the header with no record.
  *
- * A missing schedule keeps the Back button and drops everything else — the way
- * out has to survive a bad id, and the timing bar below reports the miss once.
+ * A missing schedule keeps the Back button and the page's title (`SCHEDULE_TITLE`)
+ * and drops everything else — the way out has to survive a bad id, and the timing
+ * bar below reports the miss once.
  */
 function ScheduleHeader({ scheduleId }: ScheduleDetailsViewProps) {
   return (
@@ -83,9 +85,9 @@ type ScheduleRecord = ScheduleDetailQueryType['response']['scriptSchedule'];
  * will become. Three, as an active schedule has (Archive, Edit Devices, Edit Schedule): most schedules are active.
  */
 const LOADING_ACTIONS: PageActionButton[] = [
-  { label: 'Archive', variant: 'outline' },
-  { label: 'Edit Devices', variant: 'outline' },
-  { label: 'Edit Schedule', variant: 'outline' },
+  { label: 'Archive', variant: 'outline', icon: <BoxArchiveIcon className="text-ods-text-secondary" /> },
+  { label: 'Edit Devices', variant: 'outline', icon: <LaptopIcon className="text-ods-text-secondary" /> },
+  { label: 'Edit Schedule', variant: 'outline', icon: <PenEditIcon className="text-ods-text-secondary" /> },
 ];
 
 /**
@@ -96,6 +98,8 @@ function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps &
   const loading = useLoadingScope() || schedule === undefined;
   const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
   const { isArchived, isArchiving, isPending, toggleArchive } = useScheduleArchive(loading ? null : schedule);
+  // RBAC: every schedule action needs Manage on Script runs.
+  const requires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
 
   // Back follows the list the schedule actually belongs to, so Back from an
   // archived schedule doesn't land the user on a list without it.
@@ -129,6 +133,7 @@ function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps &
             icon: <InboxArrowUpIcon className="text-ods-text-secondary" />,
             disabled: isPending,
             loading: isPending,
+            requires,
           },
         ]
       : [
@@ -141,34 +146,37 @@ function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps &
             icon: <BoxArchiveIcon className="text-ods-text-secondary" />,
             disabled: isPending,
             loading: isPending,
+            requires,
           },
           {
             label: 'Edit Devices',
             variant: 'outline' as const,
             href: routes.scripts.schedules.devices(scheduleId),
             icon: <LaptopIcon className="text-ods-text-secondary" />,
+            requires,
           },
           {
             label: 'Edit Schedule',
             variant: 'outline' as const,
             href: routes.scripts.schedules.edit(scheduleId),
             icon: <PenEditIcon className="text-ods-text-secondary" />,
+            requires,
           },
         ];
-  }, [loading, schedule, scheduleId, isArchived, handleArchiveToggle, isPending]);
+  }, [loading, schedule, scheduleId, isArchived, handleArchiveToggle, isPending, requires]);
 
   return (
     <>
       <TitleBlock
-        // The schedule names its own page (design node 1:48789). `while-loading`
-        // rather than `always`: the description line is drawn while the header is
-        // loading, but a schedule that has none settles one line shorter instead
-        // of keeping an empty row forever.
-        title={schedule?.name ?? ''}
+        // The schedule names its own page (design node 1:48789); a missing one is
+        // named by its kind. The description is optional and a typical schedule has
+        // none, so the loading header draws no line for it (`when-set`): a schedule
+        // with one grows by that line, instead of every other one shrinking by it.
+        title={schedule === null ? SCHEDULE_TITLE : (schedule?.name ?? '')}
         loading={loading}
         loadingActions={loading}
         subtitle={schedule?.description ?? undefined}
-        subtitleRow="while-loading"
+        subtitleRow="when-set"
         titleAdornment={isArchived ? <Tag label="Archived" variant="grey" /> : undefined}
         backButton={{ label: 'Back', onClick: handleBack }}
         actions={actions}
@@ -256,14 +264,41 @@ function ScheduleInfoBarLive({ scheduleId }: ScheduleDetailsViewProps) {
 }
 
 /**
+ * The one field that decides which tabs exist (an event-driven schedule has no Schedule Runs, see `scheduleDetailTabs`).
+ *
+ * Its own tiny query, not the page's detail query: that one also resolves every script's `scriptBody`, and the strip
+ * would wait behind the source of the whole recipe. The schedules table selects `trigger` too, so coming from the list
+ * the strip is right on the first paint.
+ */
+const scheduleDetailsViewTriggerQuery = graphql`
+  query scheduleDetailsViewTriggerQuery($id: ID!, $list: Boolean!) {
+    scriptSchedule(id: $id) @include(if: $list) {
+      id
+      trigger
+    }
+  }
+`;
+
+/**
  * The tab strip and whichever body it is on.
  *
- * `tabs` is a prop rather than a constant because the SET depends on the
- * schedule: an event-driven one has no Schedule Runs (see
- * `scheduleDetailTabs`). Split out so the strip can be rendered both from the
- * island below and from its own fallback, with no other difference between them.
+ * The trigger is read without suspending: until it lands (a cold load, a link straight into the page) the strip is a
+ * timed schedule's, a working tab bar with its bodies loading under it. The strip and the open body stay mounted when
+ * it lands, so a body reads once: each one's boundary is new per mount, and so is the key it reads under. A trigger
+ * that fails leaves that strip; the header reads the same record and says so.
+ *
+ * A stale `?tab=runs` needs no handling: `TabNavigation` resolves a tab id that
+ * is not in `tabs` to `defaultTab`, so a link into the Runs tab of a schedule
+ * that has since become event-driven lands on Scheduled Scripts.
  */
-function ScheduleTabs({ scheduleId, tabs }: ScheduleDetailsViewProps & { tabs: TabItem[] }) {
+function ScheduleTabs({ scheduleId }: ScheduleDetailsViewProps) {
+  const { data } = useNonSuspendingQuery<ScheduleTriggerQueryType>(
+    scheduleDetailsViewTriggerQuery,
+    { id: scheduleId, list: true },
+    true,
+    'store-and-network',
+  );
+
   return (
     // `TabNavigation` renders as a fragment, so its bar and its body are
     // siblings — left as direct children of the page column they would be pushed
@@ -273,39 +308,21 @@ function ScheduleTabs({ scheduleId, tabs }: ScheduleDetailsViewProps & { tabs: T
     <div className="flex flex-col">
       {/* Each tab brings its own body, its own boundary and its own skeleton
           (see `schedule-detail-tabs.ts`) — this page renders whichever one the
-          strip is on and knows nothing else about them. */}
-      <TabNavigation tabs={tabs} urlSync defaultTab={SCHEDULE_DEFAULT_TAB}>
+          strip is on and knows nothing else about them. The boundary around it
+          is new per tab, so each visit of a tab reads under a new key, and a
+          body that fails leaves the page and the strip in place. */}
+      <TabNavigation tabs={scheduleDetailTabs(data.scriptSchedule?.trigger)} urlSync defaultTab={SCHEDULE_DEFAULT_TAB}>
         {activeTab => {
           const TabBody = scheduleTabBody(activeTab);
-          return <TabBody scheduleId={scheduleId} />;
+          return (
+            <ContentErrorBoundary key={activeTab} label="ScheduleTab" message="Couldn't load this tab.">
+              <TabBody scheduleId={scheduleId} />
+            </ContentErrorBoundary>
+          );
         }}
       </TabNavigation>
     </div>
   );
-}
-
-/**
- * The tab island: it reads the one field that decides which tabs exist.
- *
- * Its own tiny query, not the page's detail query — see
- * `schedule-trigger-relay.ts`. Coming from the schedules list (which selects
- * `trigger`) it answers from the Relay store and this never suspends, so the
- * strip still paints with the rest of the page chrome; a cold load — a link
- * straight into the page — falls back to a timed schedule's tabs for one round trip.
- *
- * A stale `?tab=runs` needs no handling: `TabNavigation` resolves a tab id that
- * is not in `tabs` to `defaultTab`, so a link into the Runs tab of a schedule
- * that has since become event-driven lands on Scheduled Scripts.
- */
-function ScheduleTabsIsland({ scheduleId }: ScheduleDetailsViewProps) {
-  const retryKey = useRetryKey();
-  const data = useLazyLoadQuery<ScheduleTriggerQueryType>(
-    scheduleTriggerRelayQuery,
-    { id: scheduleId },
-    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
-  );
-
-  return <ScheduleTabs scheduleId={scheduleId} tabs={scheduleDetailTabs(data.scriptSchedule?.trigger)} />;
 }
 
 /**
@@ -339,16 +356,7 @@ export const ScheduleDetailsView = memo(function ScheduleDetailsViewImpl({ sched
       <div className="flex flex-1 flex-col gap-[var(--spacing-system-l)]">
         <ScheduleInfoBar scheduleId={scheduleId} />
 
-        {/* The strip's own island — WHICH tabs exist is the schedule's answer
-            (no Schedule Runs on an event-driven one). Its fallback is the same
-            strip on the typical schedule's tabs (a timed one, Schedule Runs
-            included, so a link into the Runs tab keeps its tab through the wait),
-            a working tab bar instead of a placeholder, and the bodies below go on
-            loading under it. */}
-        {/* loading-standard-ok(RAW_SUSPENSE): the fallback is the live strip; a loading scope would stop its bodies */}
-        <Suspense fallback={<ScheduleTabs scheduleId={scheduleId} tabs={SCHEDULE_DETAIL_TABS} />}>
-          <ScheduleTabsIsland scheduleId={scheduleId} />
-        </Suspense>
+        <ScheduleTabs scheduleId={scheduleId} />
       </div>
     </div>
   );

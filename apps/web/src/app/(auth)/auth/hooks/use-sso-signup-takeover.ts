@@ -58,7 +58,7 @@ export function useSsoSignupTakeover(): SsoSignupTakeover {
       } else if (error instanceof AppleRegistrationRequiredError) {
         setPending({ kind: 'apple', credential: error.credential });
       } else if (error instanceof SsoRegistrationRequiredError) {
-        setPending({ kind: 'ticket', ticket: error.signupTicket });
+        setPending(error.pending);
       }
     },
     [router],

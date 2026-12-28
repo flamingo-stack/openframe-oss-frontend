@@ -1,15 +1,17 @@
 'use client';
 
-import { Button, NoData, PageLayout } from '@flamingo-stack/openframe-frontend-core';
+import { Button, NoData } from '@flamingo-stack/openframe-frontend-core';
 import { MediaSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { Loading01Icon, ScanXmarkIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { LIVE_PULSE_CLASS, LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useSubscriptionOpen } from '@/app/components/subscription-lock/subscription-guard';
 import { useBusyDeviceLiveSession } from '../../hooks/use-busy-device-live-session';
 import { useRemoteAccessApproval } from '../../hooks/use-remote-access-approval';
 import { useRemoteAccessApprovalGate } from '../../hooks/use-remote-access-approval-gate';
 import { useRemoteSession } from '../../hooks/use-remote-session';
+import { RemoteAccessGatePage } from './remote-access-gate-page';
 import { RemoteAccessSessionProvider } from './remote-access-session-context';
 
 interface RemoteAccessGateProps {
@@ -21,6 +23,8 @@ interface RemoteAccessGateProps {
    * prefilled when the technician connects from a ticket.
    */
   reason?: string;
+  /** The page's title, drawn over the flow's own page as over the session (the header's current crumb). */
+  title: string;
   /** Leave the flow entirely (the pages' safe-back). */
   onBack: () => void;
   /** The actual session surface - mounted ONLY once the request is approved. */
@@ -53,9 +57,14 @@ function formatRemaining(expiresAt: string, nowMs: number): string {
  * the app's existing overlay/empty-state patterns; the designer pass can
  * restyle without touching the flow.
  */
-export function RemoteAccessGate({ deviceId, deviceName, reason, onBack, children }: RemoteAccessGateProps) {
-  const gate = useRemoteAccessApprovalGate();
+export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, children }: RemoteAccessGateProps) {
+  // In a loading scope it is not known yet whether this person may open the page (`RemoteToolsGate`): no request goes to
+  // the device's user and no session mounts before that.
+  const waiting = useLoadingScope();
+  const flagGate = useRemoteAccessApprovalGate();
+  const gate = waiting ? 'loading' : flagGate;
   const approval = useRemoteAccessApproval(deviceId);
+  const subscriptionOpen = useSubscriptionOpen();
 
   // The policy decides the flow shape on the server: DENY_ACCESS answers
   // DENIED with the mode recorded, NOTIFY_ONLY / SILENT_ACCESS approve at
@@ -68,7 +77,8 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, onBack, childre
     gate === 'on' && approval.state === 'busy' && approval.errorCode === 'DEVICE_HAS_ACTIVE_SESSION',
   );
 
-  // Nothing to type - fire the request as soon as the gate is on. Keyed
+  // Nothing to type - fire the request as soon as the gate is on and the
+  // subscription answered open (a mutation passes the request gate). Keyed
   // off `state === 'idle'` rather than a one-shot flag: StrictMode's dev
   // effect replay aborts the first in-flight create (the hook's attempt
   // guard), and a flag would then block the retry forever. The
@@ -77,10 +87,10 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, onBack, childre
   // (the awaiting screen navigates back right after).
   const suppressAutoRef = useRef(false);
   useEffect(() => {
-    if (gate !== 'on' || policyDenied) return;
+    if (gate !== 'on' || !subscriptionOpen || policyDenied) return;
     if (approval.state !== 'idle' || suppressAutoRef.current) return;
     approval.requestAccess(reason);
-  }, [gate, policyDenied, reason, approval]);
+  }, [gate, subscriptionOpen, policyDenied, reason, approval]);
 
   // One ticking clock for the awaiting countdown.
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -240,18 +250,9 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, onBack, childre
   }
 
   return (
-    <PageLayout
-      className="h-full overflow-hidden px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={{ label: 'Back', onClick: onBack }}
-    >
-      {/* Black canvas panel like the session surface itself - the state
-          mockups draw every flow state inside it. */}
-      <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto rounded-lg bg-black">
-        <div className="flex w-full max-w-[420px] flex-col items-center gap-[var(--spacing-system-mf)] p-[var(--spacing-system-l)]">
-          <LoadingWhen loading={gate === 'loading'}>{body}</LoadingWhen>
-        </div>
-      </div>
-    </PageLayout>
+    <RemoteAccessGatePage deviceId={deviceId} title={title} onBack={onBack}>
+      <LoadingWhen loading={gate === 'loading'}>{body}</LoadingWhen>
+    </RemoteAccessGatePage>
   );
 }
 

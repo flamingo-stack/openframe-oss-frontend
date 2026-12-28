@@ -1,6 +1,23 @@
 {
   "cases": [
     {
+      "name": "a shared memory notification opens the customer memory tab",
+      "envelope": {
+        "type": "MINGO_SHARED_MEMORY_RULE_CHANGED",
+        "attributes": {
+          "destination": "CUSTOMER_MEMORY",
+          "organizationId": "org-1"
+        }
+      },
+      "click": {
+        "type": "MINGO_SHARED_MEMORY_RULE_CHANGED",
+        "attributes": {
+          "destination": "CUSTOMER_MEMORY",
+          "organizationId": "org-1"
+        }
+      }
+    },
+    {
       "name": "a ticket opens its dialog",
       "envelope": {
         "id": "6729a1f0c3b4d5e6f7a8b901",
@@ -148,6 +165,29 @@
       }
     },
     {
+      "name": "a locked device opens its MDM tab",
+      "envelope": {
+        "id": "6729a1f0c3b4d5e6f7a8b924",
+        "title": "DESKTOP-4F2K · Acme",
+        "description": "Locked by Ann. It waits for the BitLocker recovery key.",
+        "type": "DEVICE_LOCKED",
+        "category": "DEVICES",
+        "attributes": {
+          "machineId": "machine-6729a1f0",
+          "deviceName": "DESKTOP-4F2K",
+          "organizationName": "Acme",
+          "lockedBy": "Ann"
+        }
+      },
+      "click": {
+        "type": "DEVICE_LOCKED",
+        "category": "DEVICES",
+        "attributes": {
+          "machineId": "machine-6729a1f0"
+        }
+      }
+    },
+    {
       "name": "an announcement opens its link and names itself by its id",
       "envelope": {
         "id": "6729a1f0c3b4d5e6f7a8b912",
@@ -257,6 +297,43 @@
       "click": {
         "type": "DIRECTORY_CUSTOMER_DEACTIVATED",
         "category": "INTEGRATIONS"
+      }
+    },
+    {
+      "name": "a mailbox that stopped receiving opens its page",
+      "envelope": {
+        "id": "6729a1f0c3b4d5e6f7a8b921",
+        "title": "Mailbox support@acme.test is not receiving email",
+        "type": "MAILBOX_NOT_RECEIVING",
+        "category": "TICKETS",
+        "attributes": {
+          "mailboxId": "6729a1f0c3b4d5e6f7a8b922",
+          "mailboxAddress": "support@acme.test",
+          "provider": "GOOGLE_WORKSPACE"
+        }
+      },
+      "click": {
+        "type": "MAILBOX_NOT_RECEIVING",
+        "category": "TICKETS",
+        "attributes": {
+          "mailboxId": "6729a1f0c3b4d5e6f7a8b922"
+        }
+      }
+    },
+    {
+      "name": "held emails open Tickets on Hold",
+      "envelope": {
+        "id": "6729a1f0c3b4d5e6f7a8b923",
+        "title": "Emails are waiting for review",
+        "type": "HELD_EMAILS_WAITING",
+        "category": "TICKETS",
+        "attributes": {
+          "heldCount": "3"
+        }
+      },
+      "click": {
+        "type": "HELD_EMAILS_WAITING",
+        "category": "TICKETS"
       }
     },
     {

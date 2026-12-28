@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MESSAGE_REFUSED_TEXT, MESSAGE_TOO_LONG_TEXT, mingoSendFailureText } from './send-failure-text';
+import { MESSAGE_TOO_LONG_TEXT } from '@/lib/chat-message-limit';
+import { MESSAGE_REFUSED_TEXT, mingoSendFailureText } from './send-failure-text';
 
 describe('mingoSendFailureText', () => {
   it('words the over-limit refusal as the ai-agent sends it', () => {

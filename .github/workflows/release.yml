@@ -93,7 +93,7 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.ORGANISATION }}/${{ env.REPOSITORY }}/${{ env.REPOSITORY }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ github.event_name == 'push' }}
             type=raw,value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.version != '' }}
 
       - name: Build and Push image ${{ needs.version.outputs.version }}
@@ -210,6 +210,11 @@ jobs:
         with:
           name: web-export
           path: apps/desktop/www
+
+      # oss-lib docs paths exceed Windows MAX_PATH; cargo's libgit2 checkout needs this to write them
+      - name: Allow long git paths
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
 
       - name: Prepare Rust tools
         uses: ./.github/steps/rust-setup

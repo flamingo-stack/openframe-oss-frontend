@@ -21,6 +21,7 @@ import { clientIdentityHeaders } from '@/lib/client-identity';
 import { resolveBackendImageUrl } from '@/lib/image-url';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { isSessionGone, noteGatewayResponse, SessionGoneError } from '@/lib/session-health';
+import { waitForSessionReady } from '@/lib/session-ready';
 import { refreshAccessToken } from '@/lib/token-refresh-manager';
 import { getBearerTokenSync, getTokenEpoch, isBearerAuthMode, subscribeToTokenChange } from '@/lib/token-store';
 import { isUpdateRequired, noteUpgradeRequired, UpdateRequiredError } from '@/lib/version-check';
@@ -106,7 +107,10 @@ const EMBED_AUTH_ADAPTER: EmbedAuthAdapter = {
   // the "Update required" screen ahead of the 401 → `refresh` path, never
   // retried. Both are no-ops off the mobile shell. A 410 (deleted tenant) is
   // refused the same way, on every shell (`session-health.ts`).
-  beforeRequest: () => {
+  // Before that it waits for the session, as they do (`session-ready.ts`): a page is drawn before `/me` answers, and a
+  // read sent then can only be refused (a Help Center page, the hub's default quick actions).
+  beforeRequest: async () => {
+    if (!isUpdateRequired() && !isSessionGone()) await waitForSessionReady();
     if (isUpdateRequired()) throw new UpdateRequiredError();
     if (isSessionGone()) throw new SessionGoneError();
   },

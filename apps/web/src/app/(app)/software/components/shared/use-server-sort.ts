@@ -26,13 +26,24 @@ interface UseServerSortOptions {
   sortableIds: readonly string[];
   /** Writes both params; `''` drops one from the URL. */
   onChange: (sortBy: string, sortDir: string) => void;
+  /**
+   * Leave the page where it is on a sort: a list under other sections of its page, whose header would scroll out of
+   * sight. The default takes the reader to the top of the list's own page.
+   */
+  keepScroll?: boolean;
 }
 
 /**
  * A Software table's server-side sort, kept in the URL: what the query sends,
  * what the header draws, and the header's click.
  */
-export function useServerSort({ sortBy: urlSortBy, sortDir, sortableIds, onChange }: UseServerSortOptions): ServerSort {
+export function useServerSort({
+  sortBy: urlSortBy,
+  sortDir,
+  sortableIds,
+  onChange,
+  keepScroll = false,
+}: UseServerSortOptions): ServerSort {
   // The URL is user input: a hand-edited or stale field would otherwise travel
   // straight into `SortInput.field` and surface as a GraphQL error inside the
   // Suspense boundary, with no way back from the page.
@@ -58,7 +69,7 @@ export function useServerSort({ sortBy: urlSortBy, sortDir, sortableIds, onChang
     if (sortBy !== columnId) onChange(columnId, '');
     else if (desc) onChange(columnId, 'asc');
     else onChange('', '');
-    document.querySelector('main')?.scrollTo({ top: 0, behavior: 'instant' });
+    if (!keepScroll) document.querySelector('main')?.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   return { sort, sortState, onSortChange };

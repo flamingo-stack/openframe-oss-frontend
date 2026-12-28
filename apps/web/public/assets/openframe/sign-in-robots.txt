@@ -1,0 +1,10 @@
+# robots.txt of the sign-in host, openframe.ai (next.config.mjs). Every other host blocks everything (src/app/robots.ts).
+User-Agent: *
+Allow: /$
+Allow: /auth$
+Allow: /auth/$
+Allow: /auth/login$
+Allow: /auth/login/$
+Allow: /_next/
+Allow: /assets/
+Disallow: /

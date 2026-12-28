@@ -25,7 +25,7 @@ export interface FolderTreeNode {
   children: FolderTreeNode[];
 }
 
-interface FlatFolder {
+export interface FlatFolder {
   id: string;
   name: string;
   parentId: string | null;
@@ -58,14 +58,39 @@ export function buildFolderTree(folders: readonly FlatFolder[]): FolderTreeNode[
   return level(null);
 }
 
+/** The flat folders of a `knowledgeBaseFolderTree` answer. */
+export function readFlatFolders(folders: ReadonlyArray<folderTree_folder$key>): FlatFolder[] {
+  return folders.map(folder => {
+    const { id, name, parentId } = readInlineData(folderTreeFragment, folder);
+    return { id, name, parentId: parentId ?? null };
+  });
+}
+
 /** The folder tree of a `knowledgeBaseFolderTree` answer. */
 export function readFolderTree(folders: ReadonlyArray<folderTree_folder$key>): FolderTreeNode[] {
-  return buildFolderTree(
-    folders.map(folder => {
-      const { id, name, parentId } = readInlineData(folderTreeFragment, folder);
-      return { id, name, parentId: parentId ?? null };
-    }),
-  );
+  return buildFolderTree(readFlatFolders(folders));
+}
+
+/** Deeper than any real tree: a guard, not a limit (folders nest without one). */
+const MAX_CHAIN_DEPTH = 256;
+
+/**
+ * A folder and the folders above it, outermost first, ending with `folderId` (CU-17tkuw6e71m: the page header's
+ * breadcrumbs). The walk stops at a parent that is not in the list (deleted, or out of the tree) and at a folder
+ * already seen (a cycle the server should never send): the chain is what is known below that point. An unknown
+ * `folderId` has none.
+ */
+export function folderChain(folders: readonly FlatFolder[], folderId: string): FlatFolder[] {
+  const byId = new Map(folders.map(folder => [folder.id, folder]));
+  const chain: FlatFolder[] = [];
+  const seen = new Set<string>();
+  let folder = byId.get(folderId);
+  while (folder && !seen.has(folder.id) && chain.length < MAX_CHAIN_DEPTH) {
+    seen.add(folder.id);
+    chain.push(folder);
+    folder = folder.parentId === null ? undefined : byId.get(folder.parentId);
+  }
+  return chain.reverse();
 }
 
 /** The name a picked folder goes by — null for an id the tree does not hold. */

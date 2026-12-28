@@ -11,7 +11,7 @@ vi.mock('react-relay', async importOriginal => ({
 }));
 
 import type { notificationFields_notification$data as NotificationFieldsData } from '@/__generated__/notificationFields_notification.graphql';
-import { isApprovalResolved, mapNotificationNode } from './notifications-helpers';
+import { isApprovalResolved, mapNotificationNode, stripNotificationMarkup } from './notifications-helpers';
 
 /**
  * The row contract is the flat `type` + `attributes` pair. `attributes` is an untyped JSON
@@ -170,6 +170,36 @@ describe('incident rows', () => {
       }),
     );
     expect(mapped.severity).toBe('WARNING');
+  });
+});
+
+/** The same rules as the backend's plain-text pass (oss-lib `PlainText`): emphasis only at a word's edges, a tag only with its name. */
+describe('the plain text of a title and a description', () => {
+  it.each([
+    ['a name with underscores', 'run_the_script finished'],
+    ['an address', 'Created by jane_ann_doe@example.com'],
+    ['two addresses in one sentence', 'From a_b@x.com and c_d@x.com'],
+    ['a word that is not Latin', 'файл_звіт_2026 готовий'],
+    ['a comparison', 'Alert: cpu < 10 and ram > 90 on srv1'],
+    ['a comparison without spaces', 'cpu<10 and ram>90'],
+  ])('keeps the underscores inside a word: %s', (_name, text) => {
+    expect(stripNotificationMarkup(text)).toBe(text);
+  });
+
+  it.each([
+    ['_italic_', 'italic'],
+    ['(_note_)', '(note)'],
+    ['_bar_baz_ x', 'bar_baz x'],
+    ['**_bold italic_**', '_bold italic_'],
+    ['**bold** ~~gone~~', 'bold gone'],
+    ['<b>bold</b><br/> <a href="x">link</a><!-- note -->', 'bold link'],
+  ])('still strips the emphasis of %s', (text, plain) => {
+    expect(stripNotificationMarkup(text)).toBe(plain);
+  });
+
+  it("shows a mailbox notice's address whole", () => {
+    const title = 'Mailbox it_support_x@acme.com is not receiving email';
+    expect(mapNotificationNode(node({ type: 'MAILBOX_NOT_RECEIVING', title })).title).toBe(title);
   });
 });
 

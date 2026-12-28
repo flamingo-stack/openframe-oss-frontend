@@ -1,7 +1,7 @@
 /**
  * The wizard while its data is read draws the screen it is about to show, never another one: a workspace
  * already set up (an admin after the first, a tour reset) waits on "Everything is set up", one still to set
- * up on the welcome screen, and before the progress answers neither.
+ * up on the welcome screen, and before the progress answers neither: a skeleton of the screen in its place.
  */
 
 import { act } from 'react';
@@ -87,9 +87,13 @@ describe('SetupWizard while its data is read', () => {
     expect(title()).toBe(WELCOME);
   });
 
-  it('draws no screen before the progress answers', () => {
+  it('draws no screen before the progress answers, only its skeleton', () => {
     render();
     expect(title()).toBeNull();
+    expect(container.textContent).not.toContain(WELCOME);
+    expect(container.textContent).not.toContain(ALL_SET);
+    // The heading's title and lead bars, and the welcome screen's two buttons, under the real logo.
+    expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(4);
   });
 
   it('opens on the screen it waited on once the data lands', () => {

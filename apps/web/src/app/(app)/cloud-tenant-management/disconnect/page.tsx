@@ -6,6 +6,7 @@ import { useRequiredIdParam } from '@/app/hooks/use-required-id-param';
 import { routes } from '@/lib/routes';
 import { TenantPageShell } from '../components/shared/tenant-page-shell';
 import { useTenantManagementV2Gate } from '../components/shared/use-tenant-management-gate';
+import { END_CONNECTION_TITLE } from '../components/tenant-end/end-connection-copy';
 import { EndConnectionView } from '../components/tenant-end/end-connection-view';
 
 export default function DisconnectTenantPage() {
@@ -18,7 +19,12 @@ export default function DisconnectTenantPage() {
     return null;
   }
   return (
-    <TenantPageShell title="Disconnect Tenant" errorMessage="Couldn't load this tenant." resetKey={id}>
+    <TenantPageShell
+      title={END_CONNECTION_TITLE.disconnect}
+      errorMessage="Couldn't load this tenant."
+      resetKey={id}
+      listHref={routes.cloudTenantManagement.list}
+    >
       <LoadingWhen loading={gate === 'loading'}>
         <EndConnectionView key={id} id={id} mode="disconnect" />
       </LoadingWhen>

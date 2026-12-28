@@ -2,6 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { Copy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   Button,
   InfoSection,
@@ -10,12 +11,13 @@ import {
   PageLayout,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { endConnectionViewQuery as EndConnectionViewQueryType } from '@/__generated__/endConnectionViewQuery.graphql';
-import { useRetryKey } from '@/app/components/shared';
+import { useRetryKey, useTitleSkeletonLines } from '@/app/components/shared';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { wrapping } from '../tenant-detail/tenant-integration-section';
@@ -24,6 +26,7 @@ import {
   customerTenantStepsText,
   deleteSections,
   disconnectSections,
+  END_CONNECTION_TITLE,
   endConnectionIntro,
   type EndConnectionMode,
   type EndConnectionRecord,
@@ -110,7 +113,12 @@ function EndConnectionPage({
   connection,
 }: EndConnectionPageProps & { connection: EndConnectionRecord | null }) {
   const details = routes.cloudTenantManagement.details(id);
+  const titleSkeletonLines = useTitleSkeletonLines(TITLE_SKELETON_LINES);
   const handleBack = useSafeBack(details);
+  // The header's breadcrumbs: <module> / <tenant> / Disconnect <tenant>; a bar while the tenant is read.
+  useColumnParents([
+    connection ? { label: connection.name, href: details } : { label: '', href: details, loading: true },
+  ]);
   const router = useRouter();
   const { submit, isSubmitting } = useEndConnection(connection?.id ?? null, mode);
   const provider = connection?.provider ?? null;
@@ -120,7 +128,7 @@ function EndConnectionPage({
     <PageLayout
       title={connection ? `${VERB[mode]} ${connection.name}` : VERB[mode]}
       loading={!connection}
-      titleSkeletonLines={TITLE_SKELETON_LINES}
+      titleSkeletonLines={titleSkeletonLines}
       backButton={{ label: 'Back', onClick: handleBack }}
       actionsVariant="primary-buttons"
       actions={[
@@ -176,8 +184,11 @@ function EndConnectionQuery(props: EndConnectionPageProps) {
     { fetchPolicy: 'network-only', fetchKey: retryKey },
   );
   if (!connection) {
+    // Under the page's title and Back, so the header keeps the section as a link to its list (CU-17tkuw6f5md).
     return (
-      <NotFoundError message="Tenant not found" onHome={() => router.replace(routes.cloudTenantManagement.list)} />
+      <PageLoadFailure title={END_CONNECTION_TITLE[props.mode]} listHref={routes.cloudTenantManagement.list}>
+        <NotFoundError message="Tenant not found" onHome={() => router.replace(routes.cloudTenantManagement.list)} />
+      </PageLoadFailure>
     );
   }
   return <EndConnectionPage {...props} connection={connection} />;

@@ -48,6 +48,7 @@ export const DIALOG_INTENT = {
   CREATE_SCRIPT: 'CREATE_SCRIPT',
   CREATE_SCRIPT_SCHEDULE: 'CREATE_SCRIPT_SCHEDULE',
   CREATE_POLICY: 'CREATE_POLICY',
+  CREATE_PROFILE: 'CREATE_PROFILE',
   CREATE_TICKET: 'CREATE_TICKET',
   CREATE_KB_ARTICLE: 'CREATE_KB_ARTICLE',
 } as const;
@@ -80,6 +81,9 @@ export type CreationSource = (typeof CREATION_SOURCE)[keyof typeof CREATION_SOUR
 export const API_ENDPOINTS = {
   GRAPHQL: '/chat/graphql',
 } as const;
+
+/** `CreateTicketInput.assignedDeviceIds` takes at most this many; a bigger incident sends its first ones. */
+export const MAX_TICKET_DEVICES = 50;
 
 /**
  * How long a chat request about files may take: the ai-agent reads files whole (up to 20 MB each) before it answers

@@ -15,12 +15,7 @@ import { scrollToFirstInvalidField } from '@/lib/scroll-to-first-invalid-field';
 import type { CustomerAiConfigurationHandle } from '../components/customer-ai-configuration/customer-ai-configuration';
 import type { CustomerDeviceGuardrailsHandle } from '../components/customer-device-guardrails-settings';
 import type { CustomerGuardrailsHandle } from '../components/customer-guardrails-settings';
-import {
-  CUSTOMER_FORM_CREATE_DEFAULTS,
-  CUSTOMER_FORM_DEFAULT_VALUES,
-  type CustomerFormData,
-  customerFormSchema,
-} from '../types/customer-form.types';
+import { CUSTOMER_FORM_DEFAULT_VALUES, type CustomerFormData, customerFormSchema } from '../types/customer-form.types';
 import {
   DEFAULT_PRESERVED_FIELDS,
   formToWriteInput,
@@ -63,7 +58,7 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
 
   const form = useForm<CustomerFormData>({
     resolver: zodResolver(customerFormSchema),
-    defaultValues: isEditMode ? CUSTOMER_FORM_DEFAULT_VALUES : CUSTOMER_FORM_CREATE_DEFAULTS,
+    defaultValues: CUSTOMER_FORM_DEFAULT_VALUES,
     // `onChange` lets RHF own the validation lifecycle: errors surfaced by a
     // Save attempt clear themselves as soon as the field becomes valid.
     mode: 'onChange',
@@ -103,6 +98,16 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
           toast({
             title: 'Check AI configuration',
             description: 'Fix the highlighted AI configuration fields before saving',
+            variant: 'destructive',
+          });
+          return;
+        }
+
+        const deviceGuardrailsHandle = deviceGuardrailsRef.current;
+        if (deviceGuardrailsHandle && !(await deviceGuardrailsHandle.validate())) {
+          toast({
+            title: 'Check device guardrails',
+            description: 'Fix the lock screen message in Customer Device Guardrails before saving',
             variant: 'destructive',
           });
           return;
@@ -156,20 +161,22 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
           }
         }
 
-        // Persist the per-customer remote access permission (edit mode only).
-        if (organizationId && deviceGuardrailsRef.current) {
+        await invalidateCustomerQueries(queryClient, organizationId);
+
+        // Persist the per-customer remote access permission and lock screen message (edit mode only).
+        if (organizationId && deviceGuardrailsHandle) {
           try {
-            await deviceGuardrailsRef.current.commit();
+            await deviceGuardrailsHandle.commit();
           } catch (e) {
             toast({
               title: 'Customer saved, device guardrails not updated',
               description: e instanceof Error ? e.message : 'Failed to save customer device guardrails',
               variant: 'warning',
             });
+            // The page stays open on the typed lock screen message: leaving would lose it. Save can be pressed again.
+            return;
           }
         }
-
-        await invalidateCustomerQueries(queryClient, organizationId);
 
         toast({
           title: organizationId ? 'Customer updated' : 'Customer created',

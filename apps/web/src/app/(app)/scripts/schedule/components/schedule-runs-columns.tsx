@@ -18,9 +18,10 @@ import {
   TruncateText,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { dateColumnHeader, type TableDateFilter } from '@/app/components/shared/date-column-header';
+import { renderRowMenuPending } from '@/app/components/shared/row-menu-pending';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { openInNewTab } from '@/lib/open-in-new-tab';
 import { routes } from '@/lib/routes';
@@ -174,7 +175,7 @@ export function useScheduleRunColumns(
   dateFilter: TableDateFilter,
   layout: TableLayout,
 ): ColumnDef<UiRun>[] {
-  const { toast } = useToast();
+  const { copy } = useCopyToClipboard();
 
   const renderRowActions = useCallback(
     (run: UiRun) => {
@@ -186,10 +187,7 @@ export function useScheduleRunColumns(
               label: 'Copy Execution ID',
               icon: <Copy01Icon className="h-6 w-6 text-ods-text-secondary" />,
               onClick: () => {
-                navigator.clipboard
-                  ?.writeText(run.executionId)
-                  .then(() => toast({ title: 'Copied', description: 'Execution ID copied', variant: 'success' }))
-                  .catch(() => toast({ title: 'Error', description: 'Failed to copy', variant: 'destructive' }));
+                void copy(run.executionId, { successDescription: 'Execution ID copied' });
               },
             },
           ],
@@ -197,7 +195,7 @@ export function useScheduleRunColumns(
       ];
       return <ActionsMenuDropdown groups={groups} />;
     },
-    [toast],
+    [copy],
   );
 
   return useMemo(
@@ -317,9 +315,9 @@ function scheduleRunColumns({
   ];
 }
 
-/** The columns before the first answer: the Status funnel pending, the calendar inert, no row to act on. */
+/** The columns before the first answer: the Status funnel pending, the calendar inert, the rows' "…" drawn inert. */
 export const SCHEDULE_RUN_LOADING_COLUMNS = scheduleRunColumns({
   statusOptions: null,
   dateFilter: null,
-  renderRowActions: () => null,
+  renderRowActions: renderRowMenuPending,
 });

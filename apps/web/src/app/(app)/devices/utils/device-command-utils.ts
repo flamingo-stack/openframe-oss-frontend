@@ -34,9 +34,10 @@ export function newDownloadMachineId(): string {
 }
 
 /**
- * Origin the assets endpoint lives on: the tenant gateway this bundle talks
- * to (`NEXT_PUBLIC_TENANT_HOST_URL`, backed by the host a native shell
- * learned at login). When unset the browser origin fronts the same gateway.
+ * Origin the downloads live on (the agent assets, the installer files): the
+ * tenant gateway this bundle talks to (`NEXT_PUBLIC_TENANT_HOST_URL`, backed
+ * by the host a native shell learned at login), without a trailing slash.
+ * When unset the browser origin fronts the same gateway.
  * '' during prerender — the hydrated client corrects it, which is why
  * `use-install-command` reads this through its store.
  */
@@ -62,12 +63,30 @@ export function buildAssetsDownloadUrl(baseUrl: string, platform: OSPlatformId):
  * header, and leave an executable `openframe-client` in the home directory.
  * The command-specific tail (`install …` / `uninstall`) is appended by the
  * caller.
+ *
+ * Windows statements are joined by `;`, which runs the next one whatever
+ * happened, so the download and unpack stop the command themselves: a failed,
+ * blocked or corrupt download ends it with one clear line instead of the
+ * tail's "not recognized as the name of a cmdlet" (CU-17tkuw6e5x5).
+ * - `-ErrorAction Stop` on each cmdlet, never a global
+ *   `$ErrorActionPreference`: that would outlive the command in the person's
+ *   own window, and Windows PowerShell 5.1 turns a native program's stderr
+ *   into a terminating error under it.
+ * - `throw`, never `exit`: `exit` closes the window the command was pasted
+ *   into, message and all. The desktop shell's script catches the throw and
+ *   exits 1 (`windows_script_body` in installer.rs).
+ * - `$_.Exception.GetBaseException().Message`, not `$_`: for an HTTP error
+ *   the record's text is the response body, a whole HTML page when an edge or
+ *   a proxy blocks it. The base exception, because Expand-Archive on
+ *   PowerShell 7 leaves its own message empty and keeps the reason ("End of
+ *   Central Directory record could not be found.") in an inner one.
+ * - Only single quotes, like the rest of the command.
  */
 function buildDownloadStep(platform: OSPlatformId, downloadBaseUrl: string, machineId: string): string {
   const url = buildAssetsDownloadUrl(downloadBaseUrl, platform);
 
   if (platform === 'windows') {
-    return `Set-Location ~; Remove-Item -Path 'openframe-client.zip','openframe-client.exe' -Force -ErrorAction SilentlyContinue; Invoke-WebRequest -Uri '${url}' -Headers @{ '${MACHINE_ID_HEADER}' = '${machineId}' } -OutFile 'openframe-client.zip'; Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force`;
+    return `Set-Location ~; Remove-Item -Path 'openframe-client.zip','openframe-client.exe' -Force -ErrorAction SilentlyContinue; try { Invoke-WebRequest -Uri '${url}' -Headers @{ '${MACHINE_ID_HEADER}' = '${machineId}' } -OutFile 'openframe-client.zip' -ErrorAction Stop; Expand-Archive -Path 'openframe-client.zip' -DestinationPath '.' -Force -ErrorAction Stop; if (-not (Test-Path '.\\openframe-client.exe')) { throw 'openframe-client.exe is missing from the download' } } catch { throw ('OpenFrame client download failed or was blocked, please retry. ' + $_.Exception.GetBaseException().Message) }`;
   }
 
   // macOS / darwin (and linux - same bundle, see buildAssetsDownloadUrl)
@@ -144,7 +163,14 @@ export function buildInstallCommand(options: InstallCommandOptions): string {
   return `${download} && sudo ./openframe-client ${baseArgs}${extras}`;
 }
 
-export type InstallMethod = 'script' | 'winget' | 'chocolatey' | 'brew';
+/**
+ * How New Device adds a device. `installer` is a file per customer (Download Installer, Send to Client) rather than a
+ * command, offered only where the backend makes those files: see `installMethodsForPlatform`.
+ */
+export type InstallMethod = 'installer' | 'script' | 'winget' | 'chocolatey' | 'brew';
+
+/** The methods that install through a package manager, each with its own install command. */
+export type PackageManagerInstallMethod = Exclude<InstallMethod, 'installer' | 'script'>;
 
 interface PackageManagerMethod {
   /** Option label in the Install Method dropdown */
@@ -156,11 +182,12 @@ interface PackageManagerMethod {
 }
 
 /** Package names/commands come from DevOps packaging and may change before release. */
-export const PACKAGE_MANAGER_METHODS: Record<Exclude<InstallMethod, 'script'>, PackageManagerMethod> = {
+export const PACKAGE_MANAGER_METHODS: Record<PackageManagerInstallMethod, PackageManagerMethod> = {
   winget: {
     label: 'Winget',
     commandTitle: 'Winget Install Command',
-    installCommand: () => 'winget install openframe',
+    // The package's moniker: a bare `openframe` would also match the Console once it is in winget
+    installCommand: () => 'winget install openframe-client',
   },
   chocolatey: {
     label: 'Chocolatey',
@@ -175,12 +202,23 @@ export const PACKAGE_MANAGER_METHODS: Record<Exclude<InstallMethod, 'script'>, P
   },
 };
 
+export function isPackageManagerMethod(method: InstallMethod): method is PackageManagerInstallMethod {
+  return Object.hasOwn(PACKAGE_MANAGER_METHODS, method);
+}
+
 export function installMethodLabel(method: InstallMethod): string {
+  if (method === 'installer') return 'Installer File';
   return method === 'script' ? 'Script' : PACKAGE_MANAGER_METHODS[method].label;
 }
 
 /** Methods whose package is published; the rest are pending DevOps publishing. */
-const ENABLED_INSTALL_METHODS: ReadonlySet<InstallMethod> = new Set(['script', 'chocolatey', 'brew']);
+const ENABLED_INSTALL_METHODS: ReadonlySet<InstallMethod> = new Set([
+  'installer',
+  'script',
+  'winget',
+  'chocolatey',
+  'brew',
+]);
 
 /**
  * A method whose package is not live yet is shown disabled in the Install
@@ -190,10 +228,28 @@ export function isInstallMethodEnabled(method: InstallMethod): boolean {
   return ENABLED_INSTALL_METHODS.has(method);
 }
 
-export function installMethodsForPlatform(platform: OSPlatformId): InstallMethod[] {
-  if (platform === 'windows') return ['script', 'winget', 'chocolatey'];
-  if (platform === 'darwin') return ['script', 'brew'];
+/**
+ * The Install Method choices for a platform, in the dropdown's order. `installerFile`: the tenant can make installer
+ * files (a SaaS tenant with the `installer-file` flag on); they exist for Windows and macOS only, and come first.
+ */
+export function installMethodsForPlatform(
+  platform: OSPlatformId,
+  { installerFile = false }: { installerFile?: boolean } = {},
+): InstallMethod[] {
+  const installer: InstallMethod[] = installerFile ? ['installer'] : [];
+  if (platform === 'windows') return [...installer, 'script', 'winget', 'chocolatey'];
+  if (platform === 'darwin') return [...installer, 'script', 'brew'];
   return ['script'];
+}
+
+/** The platform names the installer endpoints take. */
+export type InstallerPlatform = 'windows' | 'macos';
+
+/** The installer file a device platform runs, or null where there is none (Linux). */
+export function installerPlatformOf(platform: OSPlatformId): InstallerPlatform | null {
+  if (platform === 'windows') return 'windows';
+  if (platform === 'darwin') return 'macos';
+  return null;
 }
 
 export interface RegisterCommandOptions {
@@ -207,14 +263,21 @@ export interface RegisterCommandOptions {
   additionalArgs?: string[];
 }
 
+/**
+ * Where `openframe-client install` puts the agent on Windows (`%ProgramFiles%\OpenFrame\bin`). The install adds
+ * that folder to the machine PATH only, which a PowerShell already open never re-reads, so step 2 calls the agent
+ * by this path: it then works in the window that ran step 1 and in the one-paste copy of both steps.
+ */
+const WINDOWS_INSTALLED_CLIENT = '"$env:ProgramFiles\\OpenFrame\\bin\\openframe-client.exe"';
+
 /** Step 2 after a package-manager install: enroll the already-installed agent. */
 export function buildRegisterCommand(options: RegisterCommandOptions): string {
   const { platform, serverUrl, initialKey, logKey, orgId, userId, additionalArgs = [] } = options;
 
   const userArg = userId ? ` --userId ${userId}` : '';
   const extras = additionalArgs.length ? ' ' + additionalArgs.join(' ') : '';
-  const command = `openframe-client auth --serverUrl ${serverUrl} ${buildKeyArgs(initialKey, logKey)} --orgId ${orgId}${userArg}${extras}`;
-  return platform === 'windows' ? command : `sudo ${command}`;
+  const args = `auth --serverUrl ${serverUrl} ${buildKeyArgs(initialKey, logKey)} --orgId ${orgId}${userArg}${extras}`;
+  return platform === 'windows' ? `& ${WINDOWS_INSTALLED_CLIENT} ${args}` : `sudo openframe-client ${args}`;
 }
 
 export interface UninstallCommandOptions {
@@ -237,6 +300,32 @@ export function buildUninstallCommand(options: UninstallCommandOptions): string 
 
   // macOS / darwin
   return `${download} && sudo ./openframe-client uninstall`;
+}
+
+export interface DoctorCommandOptions {
+  platform: OSPlatformId;
+  downloadBaseUrl: string;
+  /** Value of the download's machine-id header; see `newDownloadMachineId`. */
+  machineId: string;
+}
+
+/**
+ * The doctor command of Add device's "Device not appearing or stuck pending?":
+ * fetch the client exactly as the install command does, then run its health
+ * check. `doctor` stops at its first check without admin rights, so macOS runs
+ * it under sudo like `install`; on Windows the window is already the
+ * administrator PowerShell the install instructions ask for.
+ */
+export function buildDoctorCommand(options: DoctorCommandOptions): string {
+  const { platform, downloadBaseUrl, machineId } = options;
+  const download = buildDownloadStep(platform, downloadBaseUrl, machineId);
+
+  if (platform === 'windows') {
+    return `${download}; & '.\\openframe-client.exe' doctor`;
+  }
+
+  // macOS / darwin (and linux - same bundle, see buildAssetsDownloadUrl)
+  return `${download} && sudo ./openframe-client doctor`;
 }
 
 /**

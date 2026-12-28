@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MdmStatus } from '@/generated/schema-enums';
 import { deviceHeaderStatus } from './device-header-status';
 
 describe('deviceHeaderStatus', () => {
@@ -10,6 +11,25 @@ describe('deviceHeaderStatus', () => {
       });
     }
     expect(deviceHeaderStatus('MANAGED', 'lifecycle', undefined)).toEqual({ tag: false, subtitle: 'Managed' });
+  });
+
+  it("says Wiped in Managed's place on a PC wiped through MDM, and only on it", () => {
+    expect(deviceHeaderStatus('MANAGED', 'lifecycle', 'Updated 16h ago', MdmStatus.WIPED)).toEqual({
+      tag: false,
+      subtitle: 'Wiped · Updated 16h ago',
+    });
+    expect(deviceHeaderStatus('MANAGED', 'lifecycle', undefined, MdmStatus.WIPED).subtitle).toBe('Wiped');
+    for (const status of [MdmStatus.ENROLLED, MdmStatus.LOCKED, MdmStatus.WIPE_PENDING, null, undefined]) {
+      expect(deviceHeaderStatus('MANAGED', 'lifecycle', 'Updated 16h ago', status).subtitle).toBe(
+        'Managed · Updated 16h ago',
+      );
+    }
+  });
+
+  it('leaves the tag and the subtitle of a wiped PC that is no longer managed, or in the legacy display', () => {
+    const plain = { tag: true, subtitle: 'Updated 16h ago' };
+    expect(deviceHeaderStatus('ARCHIVED', 'lifecycle', 'Updated 16h ago', MdmStatus.WIPED)).toEqual(plain);
+    expect(deviceHeaderStatus('MANAGED', 'legacy', 'Updated 16h ago', MdmStatus.WIPED)).toEqual(plain);
   });
 
   it('keeps the tag for every other status', () => {

@@ -2,6 +2,7 @@
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { Component, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
 import { registerActiveDialogView } from '@/lib/active-dialog-views';
 import { type MingoUnifiedChat, useMingoUnifiedChatState } from '../hooks/use-mingo-unified-chat-state';
 import type { MingoChatStore } from './mingo-chat-store';
@@ -23,6 +24,8 @@ function useDialogErrorToast({
 }: MingoUnifiedChat): void {
   const { toast } = useToast();
   const toastedDialogErrorRef = useRef<string | null>(null);
+  // The chat a reload is bringing back behind the pages (`useChatBehindPage`): its error is the restore's to settle.
+  const quietNotFoundId = useManhattanCentreStore(s => s.quietNotFoundId);
 
   useEffect(() => {
     if (!dialogError || !activeDialogId) {
@@ -31,9 +34,20 @@ function useDialogErrorToast({
     }
     const key = `${activeDialogId}:${dialogError}`;
     if (toastedDialogErrorRef.current === key) return;
-    toastedDialogErrorRef.current = key;
 
     const missing = dialogNotFound;
+    // The chat a reload brought back behind the pages (`useChatBehindPage`): its "not found" is a chat since deleted,
+    // let go without a word (CU-17tkuw6dfxm). Its record and its messages are read apart, so an error can come before
+    // the record has said "gone": until it has, or the restore lets the mark go (the chat is there: a failure to
+    // toast), nothing is said (CU-17tkuw6dfxm). Every other chat toasts as before.
+    if (quietNotFoundId === activeDialogId) {
+      if (!missing) return;
+      toastedDialogErrorRef.current = key;
+      useManhattanCentreStore.getState().setQuietNotFoundId(null);
+      selectDialog(null);
+      return;
+    }
+    toastedDialogErrorRef.current = key;
     toast({
       title: missing ? 'Conversation not available' : "Couldn't open this conversation",
       description: missing
@@ -47,7 +61,7 @@ function useDialogErrorToast({
     // nothing to re-open on reload or to copy onward. A transient failure keeps its
     // selection, because a reload would have recovered it.
     if (missing) selectDialog(null);
-  }, [dialogError, dialogNotFound, activeDialogId, selectDialog, toast]);
+  }, [dialogError, dialogNotFound, activeDialogId, selectDialog, toast, quietNotFoundId]);
 }
 
 /**

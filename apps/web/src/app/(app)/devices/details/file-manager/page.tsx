@@ -3,9 +3,11 @@
 import { Button, PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useSearchParams } from 'next/navigation';
 import { FileManagerContainer } from '@/app/(app)/devices/details/file-manager/components/file-manager-container';
+import { useDeviceLevels } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { getToolConnection } from '@/app/(app)/devices/utils/device-action-utils';
 import { getMeshCentralBlockedCopy, getToolConnectionState } from '@/app/(app)/devices/utils/tool-connection-status';
@@ -21,11 +23,15 @@ export default function FileManagerPage() {
   const deviceId = useSearchParams().get('id') ?? '';
   const handleBack = useSafeBack(routes.devices.details(deviceId));
 
-  const { deviceDetails, isLoading, error } = useDeviceDetails(deviceId, { polling: false });
+  // In a loading scope it is not known yet whether this person may open the page (`RemoteToolsGate`): the device counts
+  // as still read, so nothing connects, however soon it answers.
+  const waiting = useLoadingScope();
+  const { deviceDetails, isLoading: isDeviceLoading, error } = useDeviceDetails(deviceId, { polling: false });
+  const isLoading = waiting || isDeviceLoading;
 
   const meshcentralConnection = getToolConnection(deviceDetails?.toolConnections, 'MESHCENTRAL');
   const meshcentralState = getToolConnectionState(meshcentralConnection);
-  const meshcentralAgentId = meshcentralState === 'live' ? meshcentralConnection?.agentToolId : undefined;
+  const meshcentralAgentId = !waiting && meshcentralState === 'live' ? meshcentralConnection?.agentToolId : undefined;
 
   // Keep this device as the Mingo "open view" while on the file-manager surface
   // (the parent detail page unmounted on navigation, clearing its own openView).
@@ -40,6 +46,8 @@ export default function FileManagerPage() {
       : null,
     { loading: isLoading },
   );
+  // The header's breadcrumbs, over every state below: Devices / [<customer> /] <device> / File Manager.
+  useColumnParents(useDeviceLevels(deviceId, deviceDetails, isLoading));
 
   if (!isLoading && error) {
     return (

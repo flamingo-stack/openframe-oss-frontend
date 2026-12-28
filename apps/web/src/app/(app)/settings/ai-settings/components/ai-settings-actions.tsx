@@ -3,6 +3,7 @@
 import { PenEditIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo } from 'react';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 
 interface UseAiSettingsActionsArgs {
   isEditMode: boolean;
@@ -14,6 +15,11 @@ interface UseAiSettingsActionsArgs {
   isSaveDisabled?: boolean;
 }
 
+/**
+ * Edit Settings, and Save in edit mode. Every tab of the page (the Mingo AI Chat tab, guardrails and Device Guardrails
+ * included) saves the tenant's settings, which the backend guards with Settings Manage (RBAC): without it both are drawn
+ * disabled with the reason.
+ */
 export function useAiSettingsActions({
   isEditMode,
   onEdit,
@@ -21,6 +27,7 @@ export function useAiSettingsActions({
   isSaving = false,
   isSaveDisabled = false,
 }: UseAiSettingsActionsArgs): PageActionButton[] {
+  const manage = usePermissionRequirement('SETTINGS_MANAGE');
   return useMemo<PageActionButton[]>(() => {
     if (!isEditMode) {
       return [
@@ -29,6 +36,7 @@ export function useAiSettingsActions({
           variant: 'outline',
           icon: <PenEditIcon className="h-5 w-5 text-ods-text-secondary" />,
           onClick: onEdit,
+          requires: manage,
         },
       ];
     }
@@ -40,7 +48,8 @@ export function useAiSettingsActions({
         onClick: onSave,
         disabled: isSaving || isSaveDisabled,
         loading: isSaving,
+        requires: manage,
       },
     ];
-  }, [isEditMode, onEdit, onSave, isSaving, isSaveDisabled]);
+  }, [isEditMode, onEdit, onSave, isSaving, isSaveDisabled, manage]);
 }

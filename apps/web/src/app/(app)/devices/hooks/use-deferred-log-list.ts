@@ -8,7 +8,7 @@ import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 export const DEVICE_LOG_LIST_DEBOUNCE_MS = 300;
 
 interface KeyedList {
-  /** Everything that makes it a different query; the list remounts on it. */
+  /** Everything that makes it a different query: the list reads a new one as a new visit. */
   key: string;
 }
 
@@ -17,8 +17,8 @@ interface KeyedList {
  * describe. The controls never wait for it: a pick repaints them at once, and the
  * list keeps its rows, pending, until the next ones arrive.
  *
- * - The request is debounced, not the controls: three level chips clicked in a
- *   row are one query, not three. A superseded `deviceLogs` request cannot be
+ * - The request is debounced, not the controls: three filter chips taken back in
+ *   a row are one query, not three. A superseded `deviceLogs` request cannot be
  *   cancelled (Relay does not unsubscribe an abandoned render from the network),
  *   and each one is a Loki scan of the whole window.
  * - The identity follows the key: the URL catching up with a pick re-parses the

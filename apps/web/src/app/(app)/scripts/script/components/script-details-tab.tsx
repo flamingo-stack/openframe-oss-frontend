@@ -42,7 +42,7 @@ interface ScriptParamCardsProps {
 
 function ScriptParamCards(props: ScriptParamCardsProps) {
   return (
-    <LoadingSuspense label="Loading script details">
+    <LoadingSuspense label="Loading script details" className="contents">
       <ScriptParamCardsReader {...props} />
     </LoadingSuspense>
   );

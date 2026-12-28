@@ -15,7 +15,7 @@ import type { pendingMailboxFormProviderMutation as ProviderMutationType } from 
 import { MailboxProvider } from '@/generated/schema-enums';
 import { knownValue } from '@/lib/exhaustive-map';
 import { routes } from '@/lib/routes';
-import { blockListRowOfField, blockListValues } from '../../utils/block-list-rows';
+import { blockListRowOfField, blockListValues, SERVER_REFUSAL } from '../../utils/block-list-rows';
 import { mailboxRequestErrorMessage, mailboxUserErrorField, mailboxUserErrorMessage } from '../../utils/mailbox-errors';
 import { DisconnectMailboxDialog } from '../details/disconnect-mailbox-dialog';
 import { BlockListFields } from '../form/block-list-fields';
@@ -90,6 +90,12 @@ export function PendingMailboxForm({ mailbox, onLeavingChange }: PendingMailboxF
   const router = useRouter();
   const provider = knownValue(MailboxProvider, data.provider) ?? MailboxProvider.MICROSOFT_365;
   const [address, setAddress] = useState(data.supportAddress);
+  // Generate replaces the mailbox under this form: the field takes the new one's address as the server spells it.
+  const [addressOf, setAddressOf] = useState(data.id);
+  if (addressOf !== data.id) {
+    setAddressOf(data.id);
+    setAddress(data.supportAddress);
+  }
   const { generate, isGenerating } = useGenerateMailbox();
   const [commitProvider, isChangingProvider] = useMutation<ProviderMutationType>(providerMutation);
   const [commitActivate, isSaving] = useMutation<ActivateMutationType>(activateMutation);
@@ -132,7 +138,8 @@ export function PendingMailboxForm({ mailbox, onLeavingChange }: PendingMailboxF
           const message = mailboxUserErrorMessage(refusal);
           // A refused Block list value (`blockList.<i>`) is marked on its row as well.
           const row = blockListRowOfField(values.blockList, mailboxUserErrorField(refusal));
-          if (row != null) form.setError(`blockList.${row}.value`, { message }, { shouldFocus: true });
+          if (row != null)
+            form.setError(`blockList.${row}.value`, { type: SERVER_REFUSAL, message }, { shouldFocus: true });
           fail(message);
           return;
         }

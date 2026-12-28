@@ -1,5 +1,6 @@
 'use client';
 
+import type { ChatEmailEnvelope } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { useState } from 'react';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
@@ -11,6 +12,7 @@ import {
   type ReplyChannels,
   replyChannelsOf,
 } from './reply-channels';
+import type { TicketEmail } from './ticket-email-query';
 import { type TicketEmailRows, ticketEmailRows } from './ticket-email-rows';
 import { useTicketEmail } from './use-ticket-email';
 
@@ -29,6 +31,8 @@ export interface TicketChatEmail {
   ticketId: string;
   /** The composer is on Reply by Email: the route a send goes by instead of a chat message. Null for chat. */
   replyRoute: EmailReplyRoute | null;
+  /** What a send by email is drawn as until the stored reply is read: the addresses the ticket knows. Null for chat. */
+  sendingEnvelope: ChatEmailEnvelope | null;
 }
 
 export interface TicketEmailSide {
@@ -60,6 +64,31 @@ export function useTicketEmailSide(ticketId: string, { closed }: { closed: boole
     requesterName: email?.requester?.name || undefined,
     rows: ticketEmailRows(email),
     reply: { channels, channel, onChannelChange: next => setPick({ ticketId, channel: next }) },
-    chat: { enabled: gate === 'on', ticketId, replyRoute: route },
+    chat: {
+      enabled: gate === 'on',
+      ticketId,
+      replyRoute: route,
+      sendingEnvelope: sendingEnvelopeOf(email, channels, route),
+    },
+  };
+}
+
+/**
+ * A reply by email as the thread draws it while it is being sent: from the mailbox the ticket's email came into, to the
+ * recipient picked or the person who wrote, copied as the line above the composer says. The stored reply replaces it.
+ */
+function sendingEnvelopeOf(
+  email: TicketEmail | null,
+  channels: ReplyChannels | null,
+  route: EmailReplyRoute | null,
+): ChatEmailEnvelope | null {
+  if (!email || !channels?.email.available || !route) return null;
+  const to = route.to ?? email.emailOrigin?.senderAddress ?? email.requester?.email;
+  const from = email.emailOrigin?.mailboxAddress;
+  return {
+    direction: 'OUTBOUND',
+    from: from ? { address: from } : null,
+    to: to ? [{ address: to }] : [],
+    cc: channels.email.cc.map(address => ({ address })),
   };
 }

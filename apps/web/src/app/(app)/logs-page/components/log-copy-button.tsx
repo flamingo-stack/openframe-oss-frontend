@@ -1,12 +1,11 @@
 'use client';
 
 import { LogCopyIconButton } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useState } from 'react';
 import { fetchQuery, graphql, useFragment, useRelayEnvironment } from 'react-relay';
 import type { logCopyButton_log$key } from '@/__generated__/logCopyButton_log.graphql';
 import type { logCopyButtonQuery as LogCopyButtonQueryType } from '@/__generated__/logCopyButtonQuery.graphql';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { formatLogDetailsRefForCopy } from '../utils/format-log-details';
 

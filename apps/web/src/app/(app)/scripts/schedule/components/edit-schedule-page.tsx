@@ -12,10 +12,12 @@ import { type ComponentProps, useLayoutEffect, useMemo, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptScheduleDetailRelayQuery as ScheduleDetailQueryType } from '@/__generated__/scriptScheduleDetailRelayQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { scriptScheduleDetailRelayQuery } from '@/graphql/scripts/script-schedule-detail-relay';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { AVAILABLE_PLATFORMS, DISABLED_PLATFORMS } from '../../shared/utils/script-utils';
 import { useEditScheduleForm } from '../hooks/use-edit-schedule-form';
 import { type EditScheduleFormData, scheduleToFormValues } from '../types/edit-schedule.types';
@@ -56,7 +58,7 @@ function ScheduleRecordLoader({
   const data = useLazyLoadQuery<ScheduleDetailQueryType>(
     scriptScheduleDetailRelayQuery,
     { id: scheduleId },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
   const schedule = data.scriptSchedule;
 
@@ -83,9 +85,18 @@ interface ScheduleRecordFieldsProps {
  * The form's fields with the record they edit, with their own boundary. The
  * loader suspends on the record; until it lands the reader draws the form in the
  * loading scope (each field its own skeleton), and once the record is seeded the
- * same fields unlock.
+ * same fields unlock. A schedule that could not be read is an error in the
+ * fields' place: the title, Back and what the form holds stay.
  */
 function ScheduleRecordFields(props: ScheduleRecordFieldsProps) {
+  return (
+    <ContentErrorBoundary label="EditSchedule" message="Couldn't load this schedule.">
+      <ScheduleRecordFieldsBody {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+function ScheduleRecordFieldsBody(props: ScheduleRecordFieldsProps) {
   return (
     <LoadingSuspense label="Loading schedule">
       <ScheduleRecordFieldsReader {...props} />
@@ -140,8 +151,10 @@ function ScheduleRecordFieldsReader({
 function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
   const { methods, showErrors, handleSave, isSaving, isEditMode, backFallback } = useEditScheduleForm({ scheduleId });
   const handleBack = useSafeBack(backFallback);
-  // The Timezone picker's flag, handed to the fields as a GATE: they lock the
-  // timing row while it is unanswered instead of guessing a layout.
+  // The Timezone picker's flag. On SaaS it is on in every environment, so the
+  // picker has its place from the first frame (`drawsNewForm`) and Save waits for
+  // the answer. Elsewhere the fields get the GATE: they lock the timing row while
+  // it is unanswered instead of guessing a layout.
   const deviceTimeGate = useFeatureFlagGate('script-schedule-device-time');
 
   // Nothing to wait for when creating. When editing, the loader below reports in
@@ -149,7 +162,7 @@ function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
   // Save — it would otherwise act on an empty form and answer a page that is
   // still loading with complaints about fields nobody has seen.
   const [record, setRecord] = useState<ScheduleRecordState>(isEditMode ? RECORD_LOADING : RECORD_NOT_NEEDED);
-  const isRecordReady = record.status === 'ready';
+  const canSave = record.status === 'ready' && deviceTimeGate !== 'loading';
 
   // Seeded HERE rather than in the island that fetched it: this is the component
   // that owns the form, so its layout effect runs after every field below has
@@ -166,11 +179,11 @@ function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
         label: isEditMode ? 'Update Schedule' : 'Save & Continue',
         onClick: handleSave,
         variant: 'accent' as const,
-        disabled: !isRecordReady || isSaving,
+        disabled: !canSave || isSaving,
         loading: isSaving,
       },
     ],
-    [isEditMode, handleSave, isSaving, handleBack, isRecordReady],
+    [isEditMode, handleSave, isSaving, handleBack, canSave],
   );
 
   return (
@@ -187,7 +200,7 @@ function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
           record={record}
           onResolved={setRecord}
           showErrors={showErrors}
-          timeReferenceGate={deviceTimeGate}
+          timeReferenceGate={drawsNewForm(deviceTimeGate) ? 'on' : deviceTimeGate}
         />
       </PageLayout>
     </FormProvider>

@@ -7,14 +7,13 @@ import {
   MingoChatSearchModal,
   RenameChatModal,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { ChatsIcon, Refresh01RightIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { BrainIcon, ChatsIcon, Refresh01RightIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { NavigationSidebarActionRow } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { useWhatToAskLabel } from '@/app/(app)/mingo/hooks/use-what-to-ask-label';
+import { useMingoPinnedCommands } from '@/app/(app)/mingo/hooks/use-mingo-pinned-commands';
 import { useMingoChat } from '@/app/(app)/mingo/providers/mingo-chat-provider';
-import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { routes } from '@/lib/routes';
@@ -47,7 +46,7 @@ const searchNothing = () => {};
  * selected chat stays highlighted on every page. Row ⋯ is Rename / Copy link / Archive — Compact is in the open chat's ⋯ —
  * through the same modals, mutations and toasts as the chat's own menus; archiving
  * the open chat drops it, which takes its chat page home. The history's ⋯ also offers
- * "Reset Onboarding" (onboarding v2), as the chat's ⋯ does. The search is a modal,
+ * Mingo › Memory (its flag) and "Reset Onboarding" (onboarding v2), as the chat's ⋯ does. The search is a modal,
  * `MingoHistorySearch` below, drawn once by the shell; its open state is shared with
  * the shell, which opens it on ⌘K / Ctrl+K.
  */
@@ -66,8 +65,10 @@ export function MingoSidebarHistory({
   const [archiveTarget, setArchiveTarget] = useState<DialogItem | null>(null);
   const onboardingV2 = useFeatureFlagGate('onboarding-v2');
   const canResetOnboarding = useCanResetOnboarding() && onboardingV2 === 'on';
-  const whatToAsk = useWhatToAskLabel();
+  const pinned = useMingoPinnedCommands();
   const [resetOnboardingOpen, setResetOnboardingOpen] = useState(false);
+  // Mingo › Memory, beside the archive in the history's ⋯ (only on a definitive "on": the flag is off by default).
+  const memory = useFeatureFlagGate('ai-mingo-conversation-memory-management') === 'on';
   // The modals render over the window, outside the sidebar: a drawer that slides
   // the sidebar in (a transform) would otherwise become their containing block.
   const canPortal = useSyncExternalStore(subscribeToNothing, onClient, onServer);
@@ -145,18 +146,30 @@ export function MingoSidebarHistory({
         onRequestCopyLink={state.dialogCapabilities?.onCopyLink}
         onRequestArchive={setArchiveTarget}
         onOpenArchive={() => open(routes.mingo.archive)}
-        // "What to ask?" in the history's ⋯: the `/what-can-you-do` command, as the full chat (only when the hub lists it).
-        onWhatToAsk={() => useMingoLauncherStore.getState().showWhatToAsk()}
-        whatToAskLabel={whatToAsk ?? undefined}
+        pinned={pinned}
         moreMenuItems={
-          canResetOnboarding
+          memory || canResetOnboarding
             ? [
-                {
-                  id: 'reset-onboarding',
-                  label: 'Reset Onboarding',
-                  icon: <Refresh01RightIcon className="h-full w-full text-ods-text-secondary" />,
-                  onClick: () => setResetOnboardingOpen(true),
-                },
+                ...(memory
+                  ? [
+                      {
+                        id: 'memory',
+                        label: 'Memory',
+                        icon: <BrainIcon className="h-full w-full text-ods-text-secondary" />,
+                        onClick: () => open(routes.mingo.memory()),
+                      },
+                    ]
+                  : []),
+                ...(canResetOnboarding
+                  ? [
+                      {
+                        id: 'reset-onboarding',
+                        label: 'Reset Onboarding',
+                        icon: <Refresh01RightIcon className="h-full w-full text-ods-text-secondary" />,
+                        onClick: () => setResetOnboardingOpen(true),
+                      },
+                    ]
+                  : []),
               ]
             : undefined
         }

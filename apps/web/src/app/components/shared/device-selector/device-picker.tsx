@@ -22,12 +22,14 @@ export const DEVICE_PICKER_TABLE_KEY = {
   softwareAdopt: 'software-adopt-device-picker',
   runScript: 'run-script-device-picker',
   testScript: 'test-script-device-picker',
+  osUpdatePolicy: 'os-update-policy-device-picker',
 } as const;
 
 export type DevicePickerTableKey = (typeof DEVICE_PICKER_TABLE_KEY)[keyof typeof DEVICE_PICKER_TABLE_KEY];
 
 export type DevicePickerProps<T extends DeviceRow = DeviceRow> = Omit<
   DeviceSelectorProps<T>,
+  // No height: a picker's table is as tall as its rows, like every table of the app.
   'layout' | 'tableMaxHeight' | 'tableSettings'
 > & {
   /**

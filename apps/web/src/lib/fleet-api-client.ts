@@ -12,6 +12,7 @@ import type {
   QueryReportResponse,
 } from '@/app/(app)/monitoring/types/queries.types';
 import { type ApiRequestOptions, type ApiResponse, apiClient } from './api-client';
+import { getFleetErrorReasons } from './handle-api-error';
 import { runtimeEnv } from './runtime-config';
 
 export interface PolicyHost {
@@ -69,7 +70,11 @@ class FleetApiClient {
   async request<T = unknown>(path: string, options: ApiRequestOptions = {}): Promise<ApiResponse<T>> {
     const fleetUrl = this.buildFleetUrl(path);
 
-    return apiClient.request<T>(fleetUrl, options);
+    const res = await apiClient.request<T>(fleetUrl, options);
+    if (res.ok) return res;
+    // apiClient reads `message`, which Fleet fills with the status alone; its reasons say what was wrong.
+    const reasons = getFleetErrorReasons(res.data);
+    return reasons ? { ...res, error: reasons } : res;
   }
 
   async get<T = unknown>(path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>> {
@@ -106,10 +111,17 @@ class FleetApiClient {
 
   // Fleet specific methods - Policies
 
-  async getPolicies(params?: { team_id?: number; query?: string }): Promise<ApiResponse<{ policies: Policy[] }>> {
+  async getPolicies(params?: {
+    team_id?: number;
+    query?: string;
+    page?: number;
+    per_page?: number;
+  }): Promise<ApiResponse<{ policies: Policy[] }>> {
     const queryParams = new URLSearchParams();
     if (params?.team_id) queryParams.append('team_id', params.team_id.toString());
     if (params?.query) queryParams.append('query', params.query);
+    if (params?.page !== undefined) queryParams.append('page', params.page.toString());
+    if (params?.per_page !== undefined) queryParams.append('per_page', params.per_page.toString());
 
     const queryString = queryParams.toString();
     const path = queryString ? `/api/latest/fleet/policies?${queryString}` : '/api/latest/fleet/policies';

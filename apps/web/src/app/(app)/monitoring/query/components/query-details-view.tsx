@@ -23,6 +23,7 @@ import { DETAIL_CELL_GAP_CLASS } from '@/app/components/shared/detail-cell';
 import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { type QueryDetailTab, routes, TAB_IDS } from '@/lib/routes';
@@ -49,6 +50,23 @@ const QUERY_TABS: TabItem[] = [
   { id: DEVICES_TAB, label: 'Assigned Devices', icon: MonitorIcon },
 ];
 const DEFAULT_QUERY_TAB: QueryDetailTab = RESULTS_TAB;
+
+/** The page's frame, its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
+const QUERIES_LIST = routes.monitoring.root({ tab: 'queries' });
+
+/**
+ * The page when its query could not be read or is not there: the error under the page's title, so the header keeps
+ * its section and crumb (CU-17tkuw6egnj).
+ */
+function QueryLoadFailure({ error }: { error: string | null }) {
+  return (
+    <PageLoadFailure title="Query" listHref={QUERIES_LIST} className={PAGE_CLASS}>
+      {error ? <LoadError message={`Error loading query: ${error}`} /> : <NotFoundError message="Query not found" />}
+    </PageLoadFailure>
+  );
+}
 
 function isQueryDetailTab(value: string): value is QueryDetailTab {
   return TAB_IDS.queryDetails.some(tab => tab === value);
@@ -103,7 +121,7 @@ export function QueryDetailsView({ queryId }: QueryDetailsViewProps) {
     loading: isLoading,
   });
 
-  const handleBack = useSafeBack(routes.monitoring.root({ tab: 'queries' }));
+  const handleBack = useSafeBack(QUERIES_LIST);
 
   const handleEditQuery = () => {
     router.push(routes.monitoring.queryEdit(queryId));
@@ -111,16 +129,12 @@ export function QueryDetailsView({ queryId }: QueryDetailsViewProps) {
 
   const handleDeleteQuery = () => {
     deleteQuery(numericId, {
-      onSuccess: () => router.push(routes.monitoring.root({ tab: 'queries' })),
+      onSuccess: () => router.push(QUERIES_LIST),
     });
   };
 
-  if (error) {
-    return <LoadError message={`Error loading query: ${error}`} />;
-  }
-
-  if (!isLoading && !queryDetails) {
-    return <NotFoundError message="Query not found" />;
+  if (error || (!isLoading && !queryDetails)) {
+    return <QueryLoadFailure error={error} />;
   }
   // While the query loads the page draws itself without it: every read value is its own bar.
   const details = isLoading ? null : queryDetails;
@@ -161,7 +175,7 @@ export function QueryDetailsView({ queryId }: QueryDetailsViewProps) {
         actions={actions}
         menuActions={menuActions}
         actionsVariant="menu-primary"
-        className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+        className={PAGE_CLASS}
       >
         {/* Query Info */}
         <div className="rounded-lg border border-ods-border bg-ods-card p-6">

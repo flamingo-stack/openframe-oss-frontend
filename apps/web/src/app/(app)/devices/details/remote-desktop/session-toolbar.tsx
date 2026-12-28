@@ -19,7 +19,14 @@ import { UnreadDot } from '@flamingo-stack/openframe-frontend-core/components/na
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useEffect, useRef } from 'react';
 
+/**
+ * `overlay` floats over the stream; `pinned` (fullscreen only) is a full-width row above it, covering none of the
+ * remote screen.
+ */
+export type SessionToolbarPlacement = 'overlay' | 'pinned';
+
 interface SessionToolbarProps {
+  placement?: SessionToolbarPlacement;
   deviceName: string;
   displayMenuGroups: ActionsMenuGroup[];
   currentDisplayLabel: string;
@@ -49,11 +56,15 @@ interface SessionToolbarProps {
  * for fullscreen): a floating semi-transparent bar at top-center (device name,
  * display switcher, who is watching, actions / chat / fullscreen / settings as
  * 32px icon buttons) plus, in fullscreen, a dimmed OpenFrame logo in the top-left corner.
- * Rendered inside the stream container, absolutely positioned over the canvas.
- * Windowed, the same bar replaces the pinned header card when the user turns on
+ * Placed `overlay`, it is rendered inside the stream container, absolutely positioned
+ * over the canvas; windowed, it replaces the header card when the user turns on
  * "Auto-hide toolbar", so the stream gets the full height.
+ *
+ * `pinned` is fullscreen with auto-hide off: a bar that never hides must not cover
+ * the top of the remote screen, so it is a row above the stream, the logo inside it.
  */
 export function SessionToolbar({
+  placement = 'overlay',
   deviceName,
   displayMenuGroups,
   currentDisplayLabel,
@@ -88,25 +99,36 @@ export function SessionToolbar({
     hold?.('viewers-menu', open);
   };
 
+  const pinned = placement === 'pinned';
+  const logo = fullscreen && (
+    <OpenframeLogoIcon
+      color="var(--color-text-on-accent)"
+      secondaryColor="var(--color-text-primary)"
+      className={cn(
+        'h-6 w-6 flex-shrink-0 opacity-50',
+        // Over the stream it is decoration: a click there belongs to the remote screen.
+        !pinned && 'pointer-events-none absolute left-[var(--spacing-system-mf)] top-[var(--spacing-system-mf)] z-10',
+      )}
+    />
+  );
+
   return (
     <>
-      {fullscreen && (
-        <OpenframeLogoIcon
-          color="var(--color-text-on-accent)"
-          secondaryColor="var(--color-text-primary)"
-          className="absolute left-[var(--spacing-system-mf)] top-[var(--spacing-system-mf)] z-10 h-6 w-6 opacity-50"
-        />
-      )}
+      {!pinned && logo}
       <div
         ref={barRef}
         data-state={visible ? 'visible' : 'hidden'}
         className={cn(
-          'absolute left-1/2 top-0 z-10 w-[calc(100%-7rem)] -translate-x-1/2',
           'flex items-center gap-[var(--spacing-system-xs)]',
-          'rounded-b-[6px] border-x border-b border-ods-border bg-ods-overlay',
           'py-[var(--spacing-system-xsf)] pl-[var(--spacing-system-mf)] pr-[var(--spacing-system-xsf)]',
-          'transition-[transform,opacity] duration-200 motion-reduce:transition-none',
-          !visible && 'pointer-events-none -translate-y-full opacity-0',
+          pinned
+            ? 'w-full flex-shrink-0 border-b border-ods-border bg-ods-card'
+            : cn(
+                'absolute left-1/2 top-0 z-10 w-[calc(100%-7rem)] -translate-x-1/2',
+                'rounded-b-[6px] border-x border-b border-ods-border bg-ods-overlay',
+                'transition-[transform,opacity] duration-200 motion-reduce:transition-none',
+                !visible && 'pointer-events-none -translate-y-full opacity-0',
+              ),
         )}
         onPointerEnter={() => hold?.('hover', true)}
         onPointerLeave={() => hold?.('hover', false)}
@@ -116,6 +138,7 @@ export function SessionToolbar({
         }}
       >
         <div className="flex min-w-0 flex-1 items-center gap-[var(--spacing-system-xsf)]">
+          {pinned && logo}
           <span className="truncate text-ods-text-primary text-h6">{deviceName}</span>
           {displayMenuGroups.length > 0 && (
             <ActionsMenuDropdown

@@ -12,6 +12,7 @@
  * - the Mailboxes keep their own keys (`search`, `status`, `ticketsSort`), and a search drops the cursor in the same
  *   URL write; the Block list, a section of the details page, writes its keys under `block` (`blockCursor`)
  * - Edit Mailbox's save marks the Block list changed: the page on screen is read again (no connection to edit)
+ * - a disconnected mailbox leaves the cached page without taking the list down
  */
 
 import { act, type ReactElement } from 'react';
@@ -30,6 +31,15 @@ vi.mock('next/navigation', () => ({
   useRouter: () => router,
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+/** The signed-in person's permissions (RBAC): all held unless a test takes some away. */
+const access = vi.hoisted(() => ({ missing: new Set<string>() }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionGate: (permission: string) => (access.missing.has(permission) ? 'denied' : 'allowed'),
+  usePermissionRequirement: (permission: string) => ({
+    met: !access.missing.has(permission),
+    reason: `Needs ${permission}`,
+  }),
 }));
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
@@ -147,6 +157,7 @@ async function render(element: ReactElement) {
   });
   act(() => root.render(<RelayEnvironmentProvider environment={environment}>{element}</RelayEnvironmentProvider>));
   await settle();
+  return environment;
 }
 
 /** The page's URL, as the browser shows it. */
@@ -195,6 +206,7 @@ beforeEach(() => {
   stubLayoutApis();
   answerTableFlag('off');
   requests = [];
+  access.missing = new Set();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -264,6 +276,54 @@ describe('the Mailboxes list', () => {
       filter: { receivingStates: ['RECEIVING'] },
       after: null,
     });
+  });
+
+  it('draws the rest of a cached page whose mailbox was disconnected (QA M8)', async () => {
+    openAt(PATH);
+    const environment = await render(<MailboxesView />);
+
+    act(() => environment.commitUpdate(store => store.delete('mailbox-1')));
+
+    expect(container.textContent).not.toContain('support-1@acme.test');
+    expect(container.textContent).toContain('support-2@acme.test');
+  });
+
+  it('says no mailbox is connected once the only one was disconnected (QA M8)', async () => {
+    const answer = ANSWERS.mailboxesTableQuery;
+    ANSWERS.mailboxesTableQuery = {
+      mailboxes: { filteredCount: 1, edges: [{ node: mailbox(1) }], pageInfo: { ...PAGE_INFO, hasNextPage: false } },
+    };
+    try {
+      openAt(PATH);
+      const environment = await render(<MailboxesView />);
+      act(() => environment.commitUpdate(store => store.delete('mailbox-1')));
+      expect(container.textContent).toContain('No mailboxes connected yet');
+    } finally {
+      ANSWERS.mailboxesTableQuery = answer;
+    }
+  });
+});
+
+describe('the Mailboxes list and RBAC (mailboxes belong to Tickets)', () => {
+  const PATH = '/settings/email-to-ticket';
+  /** Connect mailbox: a link, drawn disabled with `aria-disabled`. */
+  const connect = () =>
+    [...container.querySelectorAll('a')].find(link => link.textContent?.trim() === 'Connect mailbox') ?? null;
+
+  it('with Tickets Manage: Connect mailbox leads to the new mailbox page', async () => {
+    openAt(PATH);
+    await render(<MailboxesView />);
+
+    expect(connect()?.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('with Tickets View only: the list is read, Connect mailbox is disabled', async () => {
+    access.missing = new Set(['TICKETS_MANAGE']);
+    openAt(PATH);
+    await render(<MailboxesView />);
+
+    expect(container.textContent).toContain('support-1@acme.test');
+    expect(connect()?.getAttribute('aria-disabled')).toBe('true');
   });
 });
 

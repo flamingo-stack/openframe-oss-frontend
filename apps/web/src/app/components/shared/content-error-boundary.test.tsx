@@ -56,7 +56,7 @@ describe('ContentErrorBoundary retry keys', () => {
     vi.restoreAllMocks();
   });
 
-  it("gives a boundary nested under the one that retried the outer's new key", () => {
+  it("starts a boundary nested under the one that retried past the outer's new key", () => {
     reads.header = false;
     act(() =>
       root.render(
@@ -73,10 +73,10 @@ describe('ContentErrorBoundary retry keys', () => {
     reads.header = true;
     retry();
     expect(keyOf('header')).not.toBeNull();
-    expect(keyOf('details')).toBe(keyOf('header'));
+    expect(Number(keyOf('details'))).toBeGreaterThan(Number(keyOf('header')));
   });
 
-  it('keeps the key its retry moved to when the boundary is mounted again', () => {
+  it('starts past the key its retry moved to when the boundary is mounted again', () => {
     reads.details = false;
     const tab = (
       <ContentErrorBoundary label="Tab">
@@ -91,7 +91,23 @@ describe('ContentErrorBoundary retry keys', () => {
 
     act(() => root.render(null));
     act(() => root.render(tab));
-    expect(keyOf('details')).toBe(retried);
+    expect(Number(keyOf('details'))).toBeGreaterThan(Number(retried));
+  });
+
+  it('gives every mount a new key with no failure in between, and keeps it while mounted', () => {
+    const tab = (
+      <ContentErrorBoundary label="Tab">
+        <Probe name="details" fails="details" />
+      </ContentErrorBoundary>
+    );
+    act(() => root.render(tab));
+    const first = keyOf('details');
+    act(() => root.render(tab));
+    expect(keyOf('details')).toBe(first);
+
+    act(() => root.render(null));
+    act(() => root.render(tab));
+    expect(Number(keyOf('details'))).toBeGreaterThan(Number(first));
   });
 
   it('starts a boundary mounted again after a failure, with no Retry, off the key it failed under', () => {
@@ -110,7 +126,7 @@ describe('ContentErrorBoundary retry keys', () => {
     expect(keyOf('retained')).not.toBeNull();
   });
 
-  it("gives a boundary nested under one its resetKey cleared the outer's new key", () => {
+  it("starts a boundary nested under one its resetKey cleared past the outer's new key", () => {
     reads.header = false;
     const page = (resetKey: string) => (
       <ContentErrorBoundary label="Page" resetKey={resetKey}>
@@ -126,7 +142,7 @@ describe('ContentErrorBoundary retry keys', () => {
     reads.header = true;
     act(() => root.render(page('b')));
     expect(keyOf('header')).not.toBeNull();
-    expect(keyOf('details')).toBe(keyOf('header'));
+    expect(Number(keyOf('details'))).toBeGreaterThan(Number(keyOf('header')));
   });
 
   it('derives the same key each time React runs the recovering render', () => {

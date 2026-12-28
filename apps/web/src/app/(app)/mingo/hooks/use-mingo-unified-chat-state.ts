@@ -24,6 +24,7 @@ import {
   isOpenFrameSendRefusal,
   type MingoChatType,
   OPENFRAME_RECORD_KIND,
+  type PlaybookRequest,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
   type ChatContextItem,
@@ -31,7 +32,6 @@ import {
   type ChatHistoryBackend,
   type ChatTransport,
   createMingoGraphqlDialogs,
-  createMingoGraphqlHistory,
   type DialogItem,
   jetStreamLiveTail,
   type MingoDialogStatus,
@@ -45,12 +45,16 @@ import {
 import { useChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
+import { windowsMdmProfilesEnabled } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
+import { useApprovalFailureToast } from '@/app/components/approvals/use-approval-failure-toast';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
 import { graphqlErrorCode } from '@/app/components/shared/stale-cursor-boundary';
 import { useAiModelStatus } from '@/app/hooks/use-ai-model';
+import { useCopyAppLink } from '@/app/hooks/use-copy-app-link';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { isMobileViewportNow } from '@/app/hooks/use-is-mobile-viewport';
+import { useAdminRoleGate } from '@/app/hooks/use-permission-gate';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { apiClient } from '@/lib/api-client';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
@@ -59,21 +63,20 @@ import { getFullImageUrl } from '@/lib/image-url';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { getQueryClient } from '@/lib/query-client';
 import { mingoDialogLink } from '@/lib/routes';
-import { runtimeEnv } from '@/lib/runtime-config';
 import { sessionPollsAllowed } from '@/lib/session-poll';
-import { linkedInsightId } from '../../incidents/utils/fix-with-mingo-draft';
+import { incidentDialogTarget, linkedInsightId } from '../../incidents/utils/fix-with-mingo-draft';
 import { CHAT_TYPE, type DialogIntent, NATS_TOPICS } from '../../tickets/constants';
 import { ticketService } from '../../tickets/services';
-import type { MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
+import type { MessageListRef, MessagePageRef, SendMessageContext } from '../../tickets/services/ticket-service.types';
 import type { GraphQlResponse } from '../../tickets/utils/graphql';
-import { CONTEXT_ITEMS_MAX, RECENT_VIEWS_MAX } from '../context/context-types';
-import { pageContextHref, resolvePageContext } from '../context/page-context';
-import { adoptDraftModel, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
-import {
-  MINGO_MODEL_FLAG,
-  type MingoModelSelection,
-  useMingoModelSelection,
-} from '../models/use-mingo-model-selection';
+import { CONTEXT_ITEMS_MAX, isContextKindAvailable, RECENT_VIEWS_MAX } from '../context/context-types';
+import { messagePageContext } from '../context/page-context';
+import { noteMingoMemoryChanged } from '../memory/api/memory-live';
+import { withMingoAppliedRules } from '../memory/chat/use-mingo-applied-rules-live-tail';
+import { adoptDraftModel, clearDraftModelIfCurrent, useMingoModelDraftStore } from '../models/mingo-model-draft-store';
+import { MINGO_MODEL_FLAG } from '../models/mingo-model-flag';
+import { type MingoModelSelection, useMingoModelSelection } from '../models/use-mingo-model-selection';
+import { noteApprovalOutcome } from '../stores/mingo-approval-refusal-store';
 import { useMingoCompactionStore } from '../stores/mingo-compaction-store';
 import { useMingoContextStore } from '../stores/mingo-context-store';
 import { noteMingoToolExecuted } from '../stores/mingo-created-entities-store';
@@ -89,6 +92,7 @@ import { useMingoUsageStore } from '../stores/mingo-usage-store';
 import { isRefusedQuery } from '../utils/refused-query';
 import { retryingRead } from '../utils/retrying-read';
 import { mingoSendFailureText } from '../utils/send-failure-text';
+import { createMingoHistoryReader } from './mingo-history-reader';
 import { buildUsagePanel } from './mingo-usage-panel-data';
 import { useMingoDialogAutoRead } from './use-mingo-dialog-read';
 import { useMingoDialogRowStatus } from './use-mingo-dialog-row-status';
@@ -189,12 +193,14 @@ export const mingoDialogs = createMingoGraphqlDialogs(postMingoGraphql, {
   attachments: () => featureFlags.mingoChatAttachments.enabled(),
 });
 
-const readMingoHistory = createMingoGraphqlHistory(postMingoGraphql, {
-  chatType: ADMIN_CHAT_TYPE,
-  // The messages' files, asked for page by page while `mingo-chat-attachments` is on: a backend without the field
-  // refuses the whole query, so off asks for nothing new.
-  attachments: () => featureFlags.mingoChatAttachments.enabled(),
-});
+/**
+ * A page of the chat list. A read that names no scope asks for the person's own chats: the engine names none for a role
+ * without the My / All Chats switch, and the backend's own default adds the incident chats colleagues started.
+ */
+const fetchMingoDialogs: typeof mingoDialogs.fetchDialogs = params =>
+  mingoDialogs.fetchDialogs({ scope: 'my', ...params });
+
+const readMingoHistory = createMingoHistoryReader(postMingoGraphql, ADMIN_CHAT_TYPE);
 
 /**
  * The open dialog's history, a page at a time; a failed read tries again (`retryingRead`). A page waits for the flags (a
@@ -227,23 +233,44 @@ export interface MingoSendContext {
 }
 
 /**
- * What a Mingo message carries besides its text, as it stands when it is sent: the page (read from the URL: under the
- * sheet, the page beneath it; on the chat page, the page it was opened from), the open view and recent views from the
- * navigation store, and the picker's selection from the lib's send options. Read imperatively (`getState`) so a send
- * does not re-create on every navigation.
+ * What a Mingo message carries besides its text, as it stands when it is sent: the page and its record
+ * (`messagePageContext`: under the sheet, the page beneath it and its open view; on the chat page, the page it was
+ * opened from and that page's record, for the chat it was opened with), the recent views from the navigation store,
+ * and the picker's selection from the lib's send options. Read imperatively (`getState`) so a send does not re-create
+ * on every navigation. `dialogId` is the chat the message goes to.
  */
-export function snapshotSendContext(options?: UnifiedSendMessageOptions): MingoSendContext {
+export function snapshotSendContext(
+  options?: UnifiedSendMessageOptions,
+  dialogId: string | null = null,
+): MingoSendContext {
   const { openView, recentViews } = useMingoContextStore.getState();
-  const { lastPage, newChatPage } = useMingoSheetStore.getState();
-  // On a phone the home and a chat started there are about the page the new chat was started over.
-  const href = pageContextHref(window.location, lastPage, isMobileViewportNow() ? { newChatPage } : undefined);
+  const { lastPage, newChatPage, openerDialogId } = useMingoSheetStore.getState();
+  const windowsMdmProfiles = windowsMdmProfilesEnabled();
+  const isContextAvailable = ({ type }: { type: string }) => isContextKindAvailable(type, windowsMdmProfiles);
+  const { view, currentPage, currentList } = messagePageContext({
+    location: window.location,
+    lastPage,
+    // On a phone the home and a chat started there are about the page the new chat was started over.
+    phone: isMobileViewportNow() ? { newChatPage } : undefined,
+    openView,
+    recentViews,
+    dialogId,
+    openerDialogId,
+    windowsMdmProfiles,
+  });
+  const isView = (ref: { type: string; id: string }) => view !== null && ref.type === view.type && ref.id === view.id;
   return {
-    ...resolvePageContext(href, openView),
+    currentPage,
+    ...(currentList ? { currentList } : {}),
     // Hard-capped at the backend's limits (10 context items, 5 recent views): a selection that slipped past the
     // picker's `atLimit` (the @-mention path), or a corrupted persisted store, must not 400 the whole message.
-    contextItems: options?.contextItems?.slice(0, CONTEXT_ITEMS_MAX),
-    openView: openView ? { type: openView.type, id: openView.id } : undefined,
-    recentViews: recentViews.slice(0, RECENT_VIEWS_MAX).map(r => ({ type: r.type, id: r.id })),
+    contextItems: options?.contextItems?.filter(isContextAvailable).slice(0, CONTEXT_ITEMS_MAX),
+    openView: view ? { type: view.type, id: view.id } : undefined,
+    // The record sent as the current view is not a recent one as well (the chat page's opener comes from here).
+    recentViews: recentViews
+      .filter(r => isContextAvailable(r) && !isView(r))
+      .slice(0, RECENT_VIEWS_MAX)
+      .map(r => ({ type: r.type, id: r.id })),
   };
 }
 
@@ -268,39 +295,75 @@ export interface MingoUnifiedChat {
   modelSelection?: MingoModelSelection;
 }
 
+/**
+ * What the send says about the playbook it starts, in the server's shape. A form's answers always go: only a server that
+ * takes them asks with a form, and without them it asks the same again. A chip's answers come from the hub, not from a
+ * form (`start: 'chip'`), so an older server never asked for them; they, and the rest, wait for `mingo-playbooks`.
+ * A form's `start` is the one its server part names, and the server is never told a chip started a run (the request
+ * carries no `start`), so a form it asks never says `chip`.
+ */
+export function playbookInputOf(playbook: PlaybookRequest | undefined): SendMessageContext['playbook'] {
+  if (!playbook) return undefined;
+  const inputs = Object.entries(playbook.inputs ?? {}).map(([name, value]) => ({ name, value }));
+  const answersAForm = inputs.length > 0 && playbook.start !== 'chip';
+  if (!answersAForm && !featureFlags.mingoPlaybooks.enabled()) return undefined;
+  return { ref: playbook.ref, ...(inputs.length > 0 ? { inputs } : {}) };
+}
+
+export async function publishMingoMessage(
+  dialogId: string,
+  text: string,
+  { contextItems, openView, recentViews, currentPage, currentList }: MingoSendContext,
+  payload?: Pick<SendMessageContext, 'attachmentIds' | 'windowsMdmProfileXml' | 'playbook'>,
+): Promise<void> {
+  await ticketService.sendMessage(dialogId, text.trim(), CHAT_TYPE.ADMIN, {
+    contextItems: contextItems?.map(item => ({ type: item.type, id: item.id })),
+    currentView: openView ?? undefined,
+    recentViews,
+    currentPage,
+    currentList,
+    ...payload,
+  });
+  trackDashboardActivity(EVENT_SUBTYPE.SEND_MINGO_MESSAGE);
+}
+
 /** The ai-agent's commands, for the dialog the engine names. */
 function useMingoTransport(): ChatTransport {
   const { getWsUrl, onBeforeReconnect } = useNatsAppConfig();
   return useMemo<ChatTransport>(
     () => ({
       replays: true,
-      useLiveTail: jetStreamLiveTail({
-        getNatsWsUrl: getWsUrl,
-        topic: NATS_TOPICS.ADMIN_MESSAGE,
-        onBeforeReconnect,
-      }),
+      useLiveTail: withMingoAppliedRules(
+        jetStreamLiveTail({
+          getNatsWsUrl: getWsUrl,
+          topic: NATS_TOPICS.ADMIN_MESSAGE,
+          onBeforeReconnect,
+        }),
+      ),
       publish: async (text, options) => {
         if (!options.dialogId) return false;
-        const { contextItems, openView, recentViews, currentPage, currentList } = snapshotSendContext(options);
-        await ticketService.sendMessage(options.dialogId, text.trim(), CHAT_TYPE.ADMIN, {
-          contextItems: contextItems?.map(item => ({ type: item.type, id: item.id })),
-          currentView: openView ?? undefined,
-          recentViews,
-          currentPage,
-          currentList,
-          // The files the composer handed over on Send (`useMingoAttachments`), by the server's ids.
+        await publishMingoMessage(options.dialogId, text, snapshotSendContext(options, options.dialogId), {
           attachmentIds: options.openframeAttachments?.map(file => file.id),
+          playbook: playbookInputOf(options.playbook),
         });
-        // A successful send is a tracked dashboard-activity event (relayed to HubSpot by the backend).
-        trackDashboardActivity(EVENT_SUBTYPE.SEND_MINGO_MESSAGE);
         return true;
       },
       stop: dialogId => ticketService.stopDialogGeneration(dialogId, CHAT_TYPE.ADMIN),
-      approve: async requestId => {
-        await ticketService.resolveApprovalRequest(requestId, true);
+      approve: async (requestId, options) => {
+        // A standing approval and the edited inputs (Mingo Memory's forget / remember) ride along when chosen.
+        // A refusal is kept by request for the card that edits it (Memory's editors say it under the fields), then
+        // thrown on: the engine puts the card back to waiting and `onActionError` toasts it.
+        noteApprovalOutcome(requestId);
+        try {
+          await ticketService.resolveApprovalRequest(requestId, true, options);
+        } catch (error) {
+          noteApprovalOutcome(requestId, error);
+          throw error;
+        }
         trackDashboardActivity(EVENT_SUBTYPE.APPROVE_MINGO_COMMAND);
       },
       reject: async requestId => {
+        noteApprovalOutcome(requestId);
         await ticketService.resolveApprovalRequest(requestId, false);
         trackDashboardActivity(EVENT_SUBTYPE.REJECT_MINGO_COMMAND);
       },
@@ -329,22 +392,26 @@ function useMingoHistory(): ChatHistoryBackend {
       throw error;
     };
     return {
-      fetchDialogs: mingoDialogs.fetchDialogs,
+      fetchDialogs: fetchMingoDialogs,
       fetchArchivedDialogs: mingoDialogs.fetchArchivedDialogs,
       fetchDialog: fetchMingoDialog,
       fetchDialogMessages: fetchMingoHistory,
       createDialog: async ({ title, intent, sendOptions, firstMessage }) => {
         try {
+          const incidentId = incidentDialogTarget(sendOptions?.contextItems);
           const insightId = insightIdOf(sendOptions, firstMessage);
           const draft = modelSelectionEnabled ? useMingoModelDraftStore.getState().draft : null;
           const model = draft && { provider: draft.provider, modelName: draft.modelName };
-          const dialogId = await ticketService.createDialog({
-            agentType: 'ADMIN',
-            ...(insightId ? { insightId } : {}),
-            ...(intent ? { intent: intent as DialogIntent } : {}),
-            ...(model ? { model } : {}),
-          });
-          if (draft) adoptDraftModel(dialogId, draft);
+          const dialogId = incidentId
+            ? await ticketService.getOrCreateIncidentDialog({ incidentId, ...(model ? { model } : {}) })
+            : await ticketService.createDialog({
+                agentType: 'ADMIN',
+                ...(insightId ? { insightId } : {}),
+                ...(intent ? { intent: intent as DialogIntent } : {}),
+                ...(model ? { model } : {}),
+              });
+          if (draft && incidentId) clearDraftModelIfCurrent(draft);
+          else if (draft) adoptDraftModel(dialogId, draft);
           if (title) appNamed.add(dialogId);
           invalidateDialogLookups();
           return { dialogId };
@@ -383,38 +450,20 @@ function useMingoHistory(): ChatHistoryBackend {
  * "Copy Chat Link": the dialog's canonical link on the clipboard, with toast feedback.
  *
  * `mingoDialogLink`, NOT the URL in the address bar: the live URL is `?mingoDialog=` riding whatever page the sharer is
- * on, so copying it would hand the recipient the sharer's screen. Absolute, because a link gets pasted somewhere this
- * app is not. The origin is the TENANT HOST, not `window.location.origin`: inside the native shells the latter is
- * `capacitor://localhost` or a `tauri://` origin, which nothing outside that install can resolve.
+ * on, so copying it would hand the recipient the sharer's screen.
  */
 function useCopyDialogLink(): (dialog: DialogItem) => void {
-  const { toast } = useToast();
-  return useMemo(
-    () => (dialog: DialogItem) => {
-      const origin = (runtimeEnv.tenantHostUrl() || window.location.origin).replace(/\/+$/, '');
-      // A link that is not http(s) cannot travel: say so rather than put something unusable on the clipboard.
-      if (!/^https?:\/\//.test(origin)) {
-        toast({
-          title: "Couldn't copy the link",
-          description: 'This app does not know its workspace address yet.',
-          variant: 'destructive',
-        });
-        return;
-      }
-      const url = `${origin}${mingoDialogLink(dialog.id)}`;
-      void navigator.clipboard.writeText(url).then(
-        () => toast({ title: 'Link copied', description: 'Anyone with access to this workspace can open it.' }),
-        // Clipboard access is refused outside a secure context: showing the URL lets the reader select it by hand.
-        () => toast({ title: "Couldn't copy the link", description: url, variant: 'destructive' }),
-      );
-    },
-    [toast],
-  );
+  const { copyLink } = useCopyAppLink({
+    successTitle: 'Link copied',
+    successDescription: 'Anyone with access to this workspace can open it.',
+  });
+  return useMemo(() => (dialog: DialogItem) => copyLink(mingoDialogLink(dialog.id)), [copyLink]);
 }
 
 /** `onScreen`: the open chat's thread is in front of the user (the provider counts the surfaces that show it). */
 export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): MingoUnifiedChat {
   const { toast } = useToast();
+  const approvalFailureToast = useApprovalFailureToast();
   const { aiModel } = useAiModelStatus();
   const currentUserId = useAuthStore(s => s.user?.id);
   const expecting = useMingoDialogRowsStore(s => awaitsOwnReply(s.rows, currentUserId));
@@ -422,6 +471,8 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
   const transport = useMingoTransport();
   const history = useMingoHistory();
   const copyDialogLink = useCopyDialogLink();
+  // My / All Chats is for the Owner and Admins, who read everyone's chats (RBAC); any other role has its own list only.
+  const everyonesChats = useAdminRoleGate();
   // The slash-command catalog (the same react-query entry `EmbeddableChat` reads): what a card's Display runs.
   const commandsUrl = useChatRuntime()?.endpoints.commandsUrl ?? '';
   const { commands: slashCommands } = useSlashCommandRegistry(commandsUrl, { enabled: Boolean(commandsUrl) });
@@ -430,7 +481,7 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
     transport,
     history,
     store: mingoThreadStore,
-    dialogScopes: true,
+    dialogScopes: everyonesChats !== 'denied',
     ...(currentUserId ? { currentUserId } : {}),
     displayApprovalTypes: DISPLAY_APPROVAL_TYPES,
     chatTypeFilter: ADMIN_CHAT_TYPE,
@@ -441,6 +492,7 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
     // A create Mingo just ran adds a row to a list the page behind the chat may show.
     transformChunk: raw => {
       noteMingoToolExecuted(raw as Parameters<typeof noteMingoToolExecuted>[0]);
+      noteMingoMemoryChanged(raw);
       return raw;
     },
     debug: () => featureFlags.debugNatsChunks.enabled(),
@@ -453,13 +505,16 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
     // A message the server refused before storing it (a check of its files) leaves no row: the composer gets the draft
     // and its files back, and says why under the tray (`useMingoAttachments`).
     sendRefused: isOpenFrameSendRefusal,
-    // An approval the server refused (no AI budget left, already answered elsewhere): the card goes back to pending, and
-    // the user is told why instead of facing the same buttons again.
+    // An approval the server refused (no AI budget left, already answered elsewhere, the person's role): the card goes
+    // back to pending, and the user is told why instead of facing the same buttons again.
     onActionError: (action, error) =>
       toast({
-        title: action.startsWith('approve') ? 'Approval Failed' : 'Rejection Failed',
-        description: error instanceof Error ? error.message : 'Unable to resolve request',
-        variant: 'destructive',
+        ...approvalFailureToast({
+          approve: action === 'approve',
+          error,
+          title: action.startsWith('approve') ? 'Approval Failed' : 'Rejection Failed',
+          fallback: 'Unable to resolve request',
+        }),
         duration: 5000,
       }),
   });

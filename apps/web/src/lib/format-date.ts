@@ -1,6 +1,7 @@
 import { format as formatPattern } from 'date-fns';
 import { EMPTY_VALUE } from './empty-value';
 import { parseInstant, parseLocalDate } from './graphql-scalars';
+import { pluralize } from './pluralize';
 
 type DateInput = string | number | Date;
 
@@ -45,6 +46,11 @@ const format = (input: DateInput | null | undefined, fmt: Intl.DateTimeFormat): 
 
 export const formatDate = (input: DateInput | null | undefined): string => format(input, dateFmt);
 
+const monthDayFmt = new Intl.DateTimeFormat(viewerLocale(), { month: 'long', day: 'numeric' });
+
+/** A day in the coming year, read in a sentence: "January 22". */
+export const formatMonthDay = (input: DateInput | null | undefined): string => format(input, monthDayFmt);
+
 const utcDateFmt = new Intl.DateTimeFormat(viewerLocale(), { dateStyle: 'short', timeZone: 'UTC' });
 
 /**
@@ -52,6 +58,36 @@ const utcDateFmt = new Intl.DateTimeFormat(viewerLocale(), { dateStyle: 'short',
  * token pack's purchase next to its `validUntil`, both on the UTC calendar billing dates them on.
  */
 export const formatUtcDay = (input: DateInput | null | undefined): string => format(input, utcDateFmt);
+
+// The UTC clock for a record read the same by everyone (the audit event page): the day written out, the time with
+// seconds. The zone is not named here: the caller says "UTC" where the reader needs it.
+const utcDateTimeWithSecondsFmt = new Intl.DateTimeFormat(viewerLocale(), {
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+  timeZone: 'UTC',
+});
+const utcTimeWithSecondsFmt = new Intl.DateTimeFormat(viewerLocale(), { timeStyle: 'medium', timeZone: 'UTC' });
+const utcMediumDayFmt = new Intl.DateTimeFormat(viewerLocale(), { dateStyle: 'medium', timeZone: 'UTC' });
+/** An instant's UTC calendar day as a key (never shown). */
+const utcDayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' });
+
+/** An instant on the UTC clock: "29 Oct 2026, 09:32:41" (en-GB), "Oct 29, 2026, 9:32:41 AM" (en-US). */
+export const formatUtcDateTimeWithSeconds = (input: DateInput | null | undefined): string =>
+  format(input, utcDateTimeWithSecondsFmt);
+
+/** An instant's UTC time of day, with seconds: "09:32:41" (en-GB), "9:32:41 AM" (en-US). */
+export const formatUtcTimeWithSeconds = (input: DateInput | null | undefined): string =>
+  format(input, utcTimeWithSecondsFmt);
+
+/** An instant's UTC day, its month named: "29 Oct 2026" (en-GB), "Oct 29, 2026" (en-US). */
+export const formatUtcMediumDay = (input: DateInput | null | undefined): string => format(input, utcMediumDayFmt);
+
+/** Whether two instants fall on one UTC calendar day; false when either is missing or unparseable. */
+export const isSameUtcDay = (a: DateInput | null | undefined, b: DateInput | null | undefined): boolean => {
+  const first = toValidDate(a);
+  const second = toValidDate(b);
+  return first !== null && second !== null && utcDayKeyFmt.format(first) === utcDayKeyFmt.format(second);
+};
 
 export const formatTime = (input: DateInput | null | undefined): string => format(input, timeFmt);
 
@@ -149,3 +185,16 @@ const logTimeFmt = new Intl.DateTimeFormat(viewerLocale(), {
 });
 
 export const formatLogTime = (input: DateInput | null | undefined): string => format(input, logTimeFmt);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * How old something is in whole days ("Today", "1 day", "9 days"), counted to `now`: an age column, not a "… ago"
+ * sentence. Null when there is no date.
+ */
+export const formatAgeInDays = (input: DateInput | null | undefined, now: number): string | null => {
+  const date = toValidDate(input);
+  if (!date) return null;
+  const days = Math.max(0, Math.floor((now - date.getTime()) / DAY_MS));
+  return days === 0 ? 'Today' : pluralize(days, 'day');
+};

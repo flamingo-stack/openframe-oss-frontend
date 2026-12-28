@@ -77,6 +77,7 @@ describe('SubscriptionSubmitButton under the billing-activation flag', () => {
         packageUpdates={[]}
         checkoutProducts={CHECKOUT_PRODUCTS}
         hasInvalidCustom={false}
+        label="Pay $10 and activate"
         checkout={{ billingCountry: 'GB' }}
       />,
     );
@@ -93,11 +94,12 @@ describe('SubscriptionSubmitButton under the billing-activation flag', () => {
         packageUpdates={[]}
         checkoutProducts={CHECKOUT_PRODUCTS}
         hasInvalidCustom={false}
+        label="Pay $10 and activate"
         checkout={{ billingCountry: 'GB' }}
       />,
     );
     expect(button.disabled).toBe(true);
-    expect(button.textContent).toContain('Proceed to Payment');
+    expect(button.textContent).toContain('Pay $10 and activate');
     act(() => button.click());
     expect(spies.createCheckout).not.toHaveBeenCalled();
   });
@@ -110,6 +112,7 @@ describe('SubscriptionSubmitButton under the billing-activation flag', () => {
         packageUpdates={PACKAGE_UPDATES}
         checkoutProducts={[]}
         hasInvalidCustom={false}
+        label="Pay $10 and activate"
       />,
     );
     expect(button.disabled).toBe(false);
@@ -130,7 +133,6 @@ describe('SubscriptionSubmitButton label', () => {
       />,
     );
     expect(button.textContent).toContain('Confirm Change');
-    expect(button.textContent).not.toContain('Proceed to Payment');
   });
 });
 
@@ -142,6 +144,7 @@ describe('SubscriptionSubmitButton checkout input', () => {
         packageUpdates={[]}
         checkoutProducts={CHECKOUT_PRODUCTS}
         hasInvalidCustom={false}
+        label="Pay $10 and activate"
         checkout={{ tokenAmountUsd, autoTopUpEnabled, billingCountry: 'GB' }}
       />,
     );
@@ -165,19 +168,59 @@ describe('SubscriptionSubmitButton checkout input', () => {
   });
 });
 
-describe('SubscriptionSubmitButton billing country', () => {
-  it('waits for the country before a checkout', () => {
+describe('SubscriptionSubmitButton press', () => {
+  it('reports every press, one refused for a missing country included', () => {
+    const onPress = vi.fn();
     const button = render(
       <SubscriptionSubmitButton
         needsCheckout
         packageUpdates={[]}
         checkoutProducts={CHECKOUT_PRODUCTS}
         hasInvalidCustom={false}
+        label="Pay $10 and activate"
+        checkout={{ billingCountry: null, onPress }}
       />,
     );
-    expect(button.disabled).toBe(true);
     act(() => button.click());
+    expect(onPress).toHaveBeenCalledTimes(1);
     expect(spies.createCheckout).not.toHaveBeenCalled();
+  });
+});
+
+describe('SubscriptionSubmitButton billing country', () => {
+  it('stays pressable without a country, and the press asks for one instead of checking out', () => {
+    const onCountryMissing = vi.fn();
+    const button = render(
+      <SubscriptionSubmitButton
+        needsCheckout
+        packageUpdates={[]}
+        checkoutProducts={CHECKOUT_PRODUCTS}
+        hasInvalidCustom={false}
+        label="Pay $10 and activate"
+        checkout={{ billingCountry: null, onCountryMissing }}
+      />,
+    );
+    expect(button.disabled).toBe(false);
+    act(() => button.click());
+    expect(onCountryMissing).toHaveBeenCalledTimes(1);
+    expect(spies.createCheckout).not.toHaveBeenCalled();
+  });
+
+  it('checks out with the country once there is one', () => {
+    const onCountryMissing = vi.fn();
+    const button = render(
+      <SubscriptionSubmitButton
+        needsCheckout
+        packageUpdates={[]}
+        checkoutProducts={CHECKOUT_PRODUCTS}
+        hasInvalidCustom={false}
+        label="Pay $10 and activate"
+        checkout={{ billingCountry: 'DE', onCountryMissing }}
+      />,
+    );
+    act(() => button.click());
+    expect(onCountryMissing).not.toHaveBeenCalled();
+    expect(spies.createCheckout.mock.calls[0][0].billingCountry).toBe('DE');
   });
 
   it('does not ask for one on an in-place plan update', () => {
@@ -187,6 +230,7 @@ describe('SubscriptionSubmitButton billing country', () => {
         packageUpdates={PACKAGE_UPDATES}
         checkoutProducts={[]}
         hasInvalidCustom={false}
+        label="Pay $10 and activate"
       />,
     );
     expect(button.disabled).toBe(false);
@@ -201,6 +245,7 @@ describe('SubscriptionSubmitButton under the billing-country-step flag', () => {
         packageUpdates={[]}
         checkoutProducts={CHECKOUT_PRODUCTS}
         hasInvalidCustom={false}
+        label="Pay $10 and activate"
         checkout={{ billingCountry }}
       />,
     );

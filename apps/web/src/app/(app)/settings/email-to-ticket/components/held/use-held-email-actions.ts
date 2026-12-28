@@ -12,6 +12,7 @@ import { getErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
 import { heldEmailErrorMessage, HELD_EMAIL_GONE_CODES } from '../../utils/held-email-presentation';
 import { mailboxErrorsUserErrorFragment } from '../../utils/mailbox-errors';
+import { readReleasedTicket, releasedToast } from './released-ticket';
 
 // Discard is the api's (`openframe-saas-api`), release the ai-agent's (`/chat/graphql`, which creates the ticket;
 // contract part D): the release stays a raw POST, as every `/chat/graphql` call does.
@@ -123,7 +124,9 @@ export function useHeldEmailActions() {
         return error;
       }
       markListChanged('heldEmails');
-      toast({ title: 'Ticket created', description: 'The email is now a ticket.', variant: 'success' });
+      // A held email of a thread that already has a ticket joins that ticket instead of starting one: the toast says
+      // which happened, and names the ticket.
+      toast({ ...releasedToast(await readReleasedTicket(input.heldEmailId)), variant: 'success' });
       return null;
     } catch (error) {
       return { message: getErrorMessage(error), gone: false };

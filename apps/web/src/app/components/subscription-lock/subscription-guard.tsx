@@ -3,6 +3,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { subscriptionGuardQuery as SubscriptionGuardQueryType } from '@/__generated__/subscriptionGuardQuery.graphql';
+import { ContentErrorBoundary, rethrow, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { markSubscriptionLocked, markSubscriptionOpen } from '@/lib/subscription-gate';
@@ -108,13 +109,17 @@ export function SubscriptionGuard({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {/* No error boundary on purpose: a throw here propagates exactly as it did
-          when this query drove a Suspense boundary directly. Swallowing it would
-          leave the status null forever and strand the page area on its skeleton
-          with nothing to signal why. */}
-      <HydratorBoundary>
-        {gate === 'on' && <SubscriptionStatusHydrator onResolved={setQueriedStatus} />}
-      </HydratorBoundary>
+      {/* The boundary is here for its key: each mount reads the status under a new one (`useRetryKey`), so a shell
+          that comes back never takes an answer the store has dropped, which reads as CANCELED and locks a paying
+          workspace (CU-17tkuw6h97f). It hands every failure on: swallowing one would leave the status null forever
+          and strand the page area on its skeleton with nothing to signal why. */}
+      {gate === 'on' && (
+        <ContentErrorBoundary label="SubscriptionStatus" fallback={rethrow}>
+          <HydratorBoundary>
+            <SubscriptionStatusHydrator onResolved={setQueriedStatus} />
+          </HydratorBoundary>
+        </ContentErrorBoundary>
+      )}
       <SubscriptionLockContext.Provider value={value}>{children}</SubscriptionLockContext.Provider>
     </>
   );
@@ -179,11 +184,13 @@ export function useSubscriptionOpen(): boolean {
  * fallback is the nothing this renders.
  */
 function SubscriptionStatusHydrator({ onResolved }: { onResolved: (status: SubscriptionStatus) => void }) {
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<SubscriptionGuardQueryType>(
     subscriptionGuardQuery,
     {},
     {
       fetchPolicy: 'store-and-network',
+      fetchKey: retryKey,
       // Nothing else can open the subscription gate, so this query must never
       // wait on it — see `subscription-gate.ts`.
       networkCacheConfig: { metadata: { skipSubscriptionGate: true } },

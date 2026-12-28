@@ -48,7 +48,9 @@ export function ActionsCell({
   grid?: boolean;
 }) {
   if (!actions) return null;
-  const items: ActionsMenuItem[] = [{ id: 'edit', label: 'Edit', disabled: actions.busy, onClick: actions.edit }];
+  const items: ActionsMenuItem[] = [
+    { id: 'edit', label: 'Edit', disabled: actions.busy, requires: actions.requires, onClick: actions.edit },
+  ];
   if (devices) {
     items.push({
       id: 'open',
@@ -67,7 +69,10 @@ export function ActionsCell({
       grid={grid}
       groups={[
         { items },
-        { items: [{ id: 'delete', label: 'Delete', disabled: actions.busy, onClick: actions.delete }] },
+        {
+          requires: actions.requires,
+          items: [{ id: 'delete', label: 'Delete', disabled: actions.busy, onClick: actions.delete }],
+        },
       ]}
     />
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ChatApprovalOptions } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { ApprovalRequestNotificationTile } from '@flamingo-stack/openframe-frontend-core/components/features';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -14,7 +15,7 @@ import { openMingoDialog } from '@/app/components/notifications/open-mingo-dialo
 
 interface ApprovalRequestCardProps {
   card: ApprovalCard;
-  onDecide: (card: ApprovalCard, approve: boolean) => Promise<void>;
+  onDecide: (card: ApprovalCard, approve: boolean, options?: ChatApprovalOptions) => Promise<void>;
   onComplete: (card: ApprovalCard) => void;
 }
 
@@ -37,7 +38,7 @@ export function ApprovalRequestCard({ card, onDecide, onComplete }: ApprovalRequ
   return (
     <ApprovalRequestNotificationTile
       notification={notification}
-      onApprove={() => onDecide(card, true)}
+      onApprove={(_approvalRequestId, options) => onDecide(card, true, options)}
       onReject={() => onDecide(card, false)}
       onComplete={card.notificationId ? () => onComplete(card) : undefined}
     />

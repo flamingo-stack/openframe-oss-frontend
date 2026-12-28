@@ -127,7 +127,6 @@ interface CustomersTableListProps {
   pager: UseCursorPagerReturn;
   /** Deferred: the page variables to spread into the query (they lag the URL while the next page is read). */
   pageVariables: CursorPagerVariables;
-  stickyHeaderOffset: string;
   dateFilter: CustomersDateFilter;
   /** No customer at all (not a search or date miss): the shell drops its toolbar and accents Add Customer. */
   onEmptyChange: (isEmpty: boolean) => void;
@@ -166,7 +165,6 @@ function CustomersTableListReader(props: CustomersTableListProps) {
         customers={NO_ITEMS}
         isLoading
         pageSize={CUSTOMERS_PAGE_SIZE}
-        stickyHeaderOffset={props.stickyHeaderOffset}
         dateFilter={props.dateFilter}
         {...controls}
       />
@@ -182,7 +180,6 @@ function CustomersTableContent({
   isPending,
   pager,
   pageVariables,
-  stickyHeaderOffset,
   dateFilter,
   onEmptyChange,
 }: CustomersTableListProps) {
@@ -227,7 +224,6 @@ function CustomersTableContent({
       customers={customers}
       emptyState={oneLineEmptyState('No customers found. Try adjusting your search or filters.')}
       pageSize={CUSTOMERS_PAGE_SIZE}
-      stickyHeaderOffset={stickyHeaderOffset}
       dateFilter={dateFilter}
       totalCount={filteredCount}
       isPending={isPending}

@@ -3,8 +3,11 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { useSetupPending } from '@/app/(app)/setup/hooks/use-setup-pending';
+import { storeSetupDone } from '@/app/(app)/setup/lib/setup-done';
+import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { routes } from '@/lib/routes';
+import { useOnboardingStore } from '@/stores/onboarding-store';
 import { isBareChromeRoute, isLandingRoute } from './app-shell-chrome';
 
 /**
@@ -45,6 +48,18 @@ export function OnboardingV2Redirect() {
       if (pending === 'none') router.replace(isSaasTenantMode() ? routes.mingo.home : routes.dashboard);
     }
   }, [pending, pathname, router]);
+
+  // The wizard's code, fetched while the answer is: the redirect then opens it at once.
+  useEffect(() => {
+    if (pending !== 'none' && isLandingRoute(pathname)) router.prefetch(routes.setup);
+  }, [pending, pathname, router]);
+
+  // Only a real answer is remembered: a failed progress request reads as `none` too.
+  const answered = useOnboardingStore(state => state.tenant !== null);
+  const userId = useAuthStore(state => state.user?.id);
+  useEffect(() => {
+    if (answered && pending !== 'unknown') storeSetupDone(userId, pending === 'none');
+  }, [answered, pending, userId]);
 
   return null;
 }

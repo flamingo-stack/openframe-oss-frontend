@@ -27,10 +27,13 @@ import { routes } from '@/lib/routes';
  */
 
 /**
- * "New Chat" (Figma `start-work`, 1366:93304): Mingo's home, Start Work, where a new chat
- * starts. The same launcher action as the Mingo-first shell's "New chat" (the dock goes
- * home and resets the chat there). No counter: "Needs you" is a queue of three over exact
- * per-category counts, so no one number of its rows means anything (CU-17tkuw66m19).
+ * "New Chat" (Figma `start-work`, 1366:93304): a new chat. The same launcher action as the
+ * Mingo-first shell's "New chat": from Mingo's home, a chat's own page, one column or a phone
+ * the dock goes home, Start Work, and resets the chat there; on a page with two columns it
+ * resets the chat in the column beside the page, which stays, so the new chat is about it
+ * (Start Work in the column, the page's chip in the composer; CU-17tkuw6dvzc). No counter:
+ * "Needs you" is a queue of three over exact per-category counts, so no one number of its
+ * rows means anything (CU-17tkuw66m19).
  */
 export function ManhattanStartWorkRow({
   minimized,

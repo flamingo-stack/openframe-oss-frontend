@@ -5,6 +5,7 @@ import type { TicketEmail, TicketEmailReply } from './ticket-email-query';
 const OFF: TicketEmailReply = {
   available: false,
   unavailableReason: 'MAILBOX_CANNOT_SEND',
+  cc: [],
   toOptions: [],
   mailboxes: [],
 };
@@ -12,6 +13,7 @@ const OFF: TicketEmailReply = {
 const ONE_MAILBOX: TicketEmailReply = {
   available: true,
   unavailableReason: null,
+  cc: [],
   toOptions: [],
   mailboxes: [{ suggested: true, mailbox: { id: 'mailbox-1' } }],
 };
@@ -71,6 +73,15 @@ describe('the channels a reply can take', () => {
     expect(replyChannelsOf({ ...FROM_EMAIL, emailReply: ONE_MAILBOX }, false).email).toEqual({
       available: true,
       route: {},
+      cc: [],
+    });
+  });
+
+  it('names who else gets the reply (Cc)', () => {
+    const reply = { ...ONE_MAILBOX, cc: ['boss@customer.test', 'it@customer.test'] };
+    expect(replyChannelsOf({ ...FROM_EMAIL, emailReply: reply }, false).email).toMatchObject({
+      available: true,
+      cc: ['boss@customer.test', 'it@customer.test'],
     });
   });
 
@@ -85,6 +96,7 @@ describe('the channels a reply can take', () => {
     expect(replyChannelsOf({ ...FROM_EMAIL, emailReply: reply }, false).email).toEqual({
       available: true,
       route: { mailboxId: 'mailbox-2' },
+      cc: [],
     });
   });
 
@@ -113,6 +125,7 @@ describe('the channels a reply can take', () => {
     expect(replyChannelsOf({ ...FROM_EMAIL, emailReply: reply }, false).email).toEqual({
       available: true,
       route: { to: 'b@customer.test' },
+      cc: [],
     });
   });
 

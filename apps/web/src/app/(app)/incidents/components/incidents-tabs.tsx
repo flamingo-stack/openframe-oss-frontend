@@ -4,7 +4,7 @@ import {
   BellSnoozeIcon,
   BoxArchiveIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { ActionRequirement, PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { InsightStatus } from '@/generated/schema-enums';
 import { type IncidentsTab, TAB_IDS } from '@/lib/routes';
 import {
@@ -57,11 +57,12 @@ export function isIncidentsTab(value: string): value is IncidentsTab {
   return TAB_IDS.incidents.some(tab => tab === value);
 }
 
-/** The "Archive Resolved" header button. */
-export function archiveResolvedAction(onClick: () => void): PageActionButton {
+/** The "Archive Resolved" header button; without Manage on Incidents (`requires`, RBAC) disabled with the reason. */
+export function archiveResolvedAction(onClick: () => void, requires: ActionRequirement): PageActionButton {
   return {
     label: 'Archive Resolved',
     onClick,
+    requires,
     icon: <BoxArchiveIcon className="h-5 w-5 text-ods-text-secondary" />,
     variant: 'outline',
   };

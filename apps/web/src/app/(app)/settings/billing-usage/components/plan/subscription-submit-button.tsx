@@ -2,13 +2,11 @@
 
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import type { ReactNode } from 'react';
 import { useFeatureFlag, useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import type { IsoCountryCode } from '@/lib/iso-countries';
 import { type ProductCheckoutInput, useCreateCheckoutSession } from './use-create-checkout-session';
 import { type PackageUpdateInput, useUpdateSubscription } from './use-update-subscription';
-
-/** The paywall's single CTA label, whichever action it ends up running. */
-const SUBMIT_LABEL = 'Proceed to Payment';
 
 /** What only a checkout sends besides the plan: the first AI top-up, its switch, and the buyer's country. */
 export interface CheckoutDetails {
@@ -33,11 +31,19 @@ export interface CheckoutDetails {
   validateTopUp?: () => string | null;
   /**
    * The buyer's country (`CheckoutInput.billingCountry`). Read only under the
-   * `billing-country-step` flag, and required there: the button stays disabled
-   * until one is chosen, as the field beside it is the one thing the form does
-   * not choose for the buyer. With the flag off nothing is sent.
+   * `billing-country-step` flag, and required there. With the flag off nothing
+   * is sent.
    */
   billingCountry?: IsoCountryCode | null;
+  /**
+   * Pressed with no country: the field beside the button says so and takes the
+   * focus (`PlanCheckout.promptBillingCountry`). The button is not disabled for
+   * it: a grey button gives no reason, and a buyer who closed the country list
+   * empty had no way to learn it was the one thing missing.
+   */
+  onCountryMissing?: () => void;
+  /** Every press of the button, whatever comes of it. */
+  onPress?: () => void;
 }
 
 interface SubscriptionSubmitButtonProps {
@@ -58,29 +64,22 @@ interface SubscriptionSubmitButtonProps {
   onUpdated?: () => void;
   /** Extra classes for the button (e.g. `w-full` for the mobile action bar). */
   className?: string;
-  /**
-   * The paywall's label unless given. The billing page's plan change passes its own: there nothing is paid on
-   * the click (a downgrade is only scheduled, an upgrade invoices afterwards), so "Proceed to Payment" would
-   * promise a charge that does not happen.
-   */
-  label?: string;
+  /** What the press does here: the paywall names the charge, the billing page's plan change only confirms it. */
+  label: ReactNode;
 }
 
 /**
- * One label — "Proceed to Payment" — over two different actions, per product
- * decision: the page is the paywall and its CTA reads the same everywhere.
- *
- * The ACTION still splits on the subscription state:
+ * One button over two different actions, by the subscription state:
  * - no active paid subscription → `createCheckoutSession`, which redirects to
  *   Stripe. No diff gating: there is nothing to compare against. The AI top-up
  *   and its switch ride along on the same input and land on the same invoice.
  *   Disabled only while there is nothing to buy yet — the picker has not
  *   reported (catalog still loading), or the catalog has no device product —
  *   because a button that looks live and does nothing on click is a dead end
- *   with no spinner, toast or redirect to say so; under `billing-country-step`,
- *   while no billing country is chosen (the field sits beside the button, per
- *   the design) or the flag has not answered; and while the
- *   `billing-activation` flag is off: the form stays readable, the purchase is paused.
+ *   with no spinner, toast or redirect to say so; while `billing-country-step`
+ *   has not answered; and while the `billing-activation` flag is off: the form
+ *   stays readable, the purchase is paused. A missing billing country does not
+ *   disable it: the press says so at the field (`onCountryMissing`).
  * - active paid subscription → `updateSubscription`, a mutation that applies the
  *   plan change in place and does NOT redirect to a payment page (an upgrade may
  *   raise an invoice afterwards). Disabled when the selection equals the current
@@ -100,9 +99,16 @@ export function SubscriptionSubmitButton({
   checkout = {},
   onUpdated,
   className,
-  label = SUBMIT_LABEL,
+  label,
 }: SubscriptionSubmitButtonProps) {
-  const { tokenAmountUsd = null, autoTopUpEnabled = false, validateTopUp, billingCountry = null } = checkout;
+  const {
+    tokenAmountUsd = null,
+    autoTopUpEnabled = false,
+    validateTopUp,
+    billingCountry = null,
+    onCountryMissing,
+    onPress,
+  } = checkout;
   const updateSubscription = useUpdateSubscription();
   const createCheckout = useCreateCheckoutSession();
   const { toast } = useToast();
@@ -112,7 +118,7 @@ export function SubscriptionSubmitButton({
   // Unanswered, it can be neither required nor left out: the button waits.
   const countryStep = useFeatureFlagGate('billing-country-step');
   const country = countryStep === 'on' ? billingCountry : null;
-  const awaitingCountry = countryStep === 'loading' || (countryStep === 'on' && country == null);
+  const countryMissing = countryStep === 'on' && country == null;
 
   const rejectInvalidAmount = () => {
     toast({
@@ -124,6 +130,7 @@ export function SubscriptionSubmitButton({
 
   if (needsCheckout) {
     const handleCheckout = () => {
+      onPress?.();
       // Checkout has no diff to gate on, but an out-of-range quantity is still
       // one: it would be sent as a plan nobody can be billed for. The same
       // goes for a top-up with no figure behind it.
@@ -131,10 +138,14 @@ export function SubscriptionSubmitButton({
         rejectInvalidAmount();
         return;
       }
-      if (awaitingCountry) return;
+      if (countryStep === 'loading') return;
+      if (countryMissing) {
+        onCountryMissing?.();
+        return;
+      }
       const topUpProblem = validateTopUp?.() ?? null;
       if (topUpProblem != null) {
-        toast({ title: 'Check the AI top-up', description: topUpProblem, variant: 'destructive' });
+        toast({ title: 'Check the AI credit', description: topUpProblem, variant: 'destructive' });
         return;
       }
       const amountUsd = tokenAmountUsd != null && tokenAmountUsd > 0 ? tokenAmountUsd : undefined;
@@ -152,7 +163,7 @@ export function SubscriptionSubmitButton({
         className={className}
         onClick={handleCheckout}
         loading={isPending}
-        disabled={isPending || checkoutProducts.length === 0 || !activationEnabled || awaitingCountry}
+        disabled={isPending || checkoutProducts.length === 0 || !activationEnabled || countryStep === 'loading'}
       >
         {label}
       </Button>

@@ -25,10 +25,9 @@ import { useChatPageSelection } from './use-chat-page-selection';
  * it (popups and auto-read for that chat), and owns the states the chat cannot show
  * itself: a dialog that does not exist, one that failed to load, a crashed session.
  * An archived chat opens read-only — the chat does that from the dialog's record.
- * `null`: a chat not created yet ("What to ask Mingo?"), the page of the one it creates next.
  * Manhattan v2 on a desktop shows the thread in its chat column instead (the dock's `threadContainer`).
  */
-export function MingoChatView({ dialogId }: { dialogId: string | null }) {
+export function MingoChatView({ dialogId }: { dialogId: string }) {
   // A surface: the page shows the chat, so the session runs while it is up even
   // before the dock registers.
   const { chat, error, retry: restartChat } = useMingoChatSurface();
@@ -64,7 +63,7 @@ export function MingoChatView({ dialogId }: { dialogId: string | null }) {
     );
   }
 
-  if (status === 'failed' && dialogId !== null) {
+  if (status === 'failed') {
     return (
       <ChatPageState
         icon={<ChatExclamationIcon />}

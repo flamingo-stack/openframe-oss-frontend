@@ -15,13 +15,8 @@ import { useAssigneeOptions } from '@/app/(app)/tickets/hooks/use-assignee-optio
 import { type AvatarOption, useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { useTicketStatusesQuery } from '@/app/(app)/tickets/statuses/hooks/use-ticket-statuses-query';
 import { TICKET_STATUS_KIND } from '@/app/(app)/tickets/utils/ticket-statistics';
+import { withOption } from '@/app/(app)/tickets/utils/with-option';
 import { type MailboxSettingsFormData, type StoredDefaultOptions, statusPickerId } from './mailbox-defaults';
-
-/** A list page holds one page of options: the stored value is pinned in so it keeps its label. */
-function withOption<T extends { value: string }>(options: T[], pinned: T | null): T[] {
-  if (!pinned || options.some(option => option.value === pinned.value)) return options;
-  return [pinned, ...options];
-}
 
 interface MailboxDefaultsFieldsProps {
   control: Control<MailboxSettingsFormData>;
@@ -75,8 +70,8 @@ export function MailboxDefaultsFields({ control, setValue, disabled = false, sto
       <div className="flex flex-col">
         <h2 className="text-ods-text-primary text-h2">New tickets</h2>
         <p className="text-ods-text-secondary text-h6">
-          Defaults for new tickets from this mailbox. If we know the sender&apos;s company, it is used instead of the
-          default customer.
+          Defaults for new tickets from this mailbox. If the sender is in a synced directory (Microsoft 365 or Google
+          Workspace) of one customer, the ticket goes to that customer instead of the default one.
         </p>
       </div>
       <div className="grid grid-cols-1 gap-[var(--spacing-system-l)] content-md:grid-cols-3">

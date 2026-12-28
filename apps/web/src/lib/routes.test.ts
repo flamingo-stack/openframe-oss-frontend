@@ -66,6 +66,17 @@ describe('mingo', () => {
   it('has an approvals page', () => {
     expect(routes.approvals).toBe('/approvals');
   });
+
+  it('builds the Customization page, on a tab and in edit mode', () => {
+    expect(routes.mingo.customization()).toBe('/mingo/customization');
+    expect(routes.mingo.customization({ tab: 'fae' })).toBe('/mingo/customization?tab=fae');
+    expect(routes.mingo.customization({ tab: 'mingo', edit: true })).toBe('/mingo/customization?tab=mingo&edit=true');
+  });
+
+  it('builds the Settings page, in edit mode', () => {
+    expect(routes.mingo.settings()).toBe('/mingo/settings');
+    expect(routes.mingo.settings({ edit: true })).toBe('/mingo/settings?edit=true');
+  });
 });
 
 /**
@@ -153,6 +164,7 @@ describe('customer groups', () => {
   it('opens a group, with the customer it came from when there is one', () => {
     expect(routes.customers.group('g-1')).toBe('/customers/group?id=g-1');
     expect(routes.customers.group('g-1', { customerId: 'o-1' })).toBe('/customers/group?id=g-1&customerId=o-1');
+    expect(routes.customers.duplicates('o-1')).toBe('/customers/duplicates?id=o-1');
     expect(routes.customers.details('o-1', { tab: 'user-groups' })).toBe('/customers/details?id=o-1&tab=user-groups');
   });
 });
@@ -163,6 +175,7 @@ describe('users', () => {
     expect(routes.users.details('acc-1')).toBe('/users/details?id=acc-1');
     expect(routes.users.details('acc-1', { tab: 'details' })).toBe('/users/details?id=acc-1&tab=details');
     expect(routes.users.edit('acc-1')).toBe('/users/edit?id=acc-1');
+    expect(routes.users.link('p-1')).toBe('/users/link?id=p-1');
   });
 });
 
@@ -179,5 +192,27 @@ describe('ending a connection', () => {
   it('has a page per level', () => {
     expect(routes.cloudTenantManagement.disconnect('c-1')).toBe('/cloud-tenant-management/disconnect?id=c-1');
     expect(routes.cloudTenantManagement.delete('c-1')).toBe('/cloud-tenant-management/delete?id=c-1');
+  });
+});
+
+describe('settings.deviceGuardrails', () => {
+  it('builds the Device Guardrails page, in edit mode', () => {
+    expect(routes.settings.deviceGuardrails()).toBe('/settings/device-guardrails');
+    expect(routes.settings.deviceGuardrails({ edit: true })).toBe('/settings/device-guardrails?edit=true');
+  });
+});
+
+describe('emailToTicket.new', () => {
+  it("carries the send-only sign-in's answer on to the setup page only when there is one", () => {
+    expect(routes.settings.emailToTicket.new()).toBe('/settings/email-to-ticket/new');
+    expect(routes.settings.emailToTicket.new({ id: 'TWFpbGJveDox' })).toBe(
+      '/settings/email-to-ticket/new?id=TWFpbGJveDox',
+    );
+    expect(routes.settings.emailToTicket.new({ id: 'TWFpbGJveDox', emailSignIn: null })).toBe(
+      '/settings/email-to-ticket/new?id=TWFpbGJveDox',
+    );
+    expect(routes.settings.emailToTicket.new({ id: 'TWFpbGJveDox', emailSignIn: 'PENDING' })).toBe(
+      '/settings/email-to-ticket/new?id=TWFpbGJveDox&emailSignIn=PENDING',
+    );
   });
 });

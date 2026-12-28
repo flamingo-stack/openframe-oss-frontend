@@ -4,29 +4,30 @@ import {
   AppColumnHeader,
   type AppLayoutWorkAreaMode,
   ColumnBackSlot,
-  useColumnBack,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
-import { previewFadeMask } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { edgeFadeMask } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ManhattanStartWork } from '@/app/(app)/mingo/home/manhattan-start-work';
 import { useMingoChat, useMingoChatThreadOnScreen } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { useChatPageNodeStore } from '@/app/components/mingo-shell/chat-page-node-store';
-import { type ComposerRoute, composerRouteOf, isSheetRoute } from '@/app/components/mingo-shell/mingo-dock-route';
+import { composerRouteOf, isSheetRoute } from '@/app/components/mingo-shell/mingo-dock-route';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
-import { navModuleOf, navModuleSectionedLabel } from '@/lib/navigation-config';
 import {
   MANHATTAN_CHAT_CLOSED_SEED_ATTRIBUTE,
+  MINGO_CHAT_RESTORING_SEED_ATTRIBUTE,
+  readChatBehindPage,
   readManhattanChatClosed,
   writeManhattanChatClosed,
 } from '@/lib/navigation-sidebar-state';
-import { routes, withMingoDialog } from '@/lib/routes';
+import { withMingoDialog } from '@/lib/routes';
 import { effectiveModeOf, useManhattanCentreStore, workAreaModeOf } from './manhattan-centre-store';
 import { ManhattanComposerPortal, ManhattanComposerSlot } from './manhattan-composer-host';
 import { ManhattanDockContext } from './manhattan-dock-context';
+import { ManhattanPageHeader } from './manhattan-page-header';
 import { MANHATTAN_COMPACT_BELOW } from './use-manhattan-squeeze';
 
 /** What the Manhattan v2 centre hands `AppLayout` (`chatColumn`, `workAreaMode`, `pageHeader`, the dock). */
@@ -79,9 +80,15 @@ export function ManhattanCentre({
   compact = false,
   chatEnabled = true,
   startWorkLive = true,
+  crumbRow = false,
   children,
 }: {
   enabled: boolean;
+  /**
+   * Off (an OSS tenant): every page still hands its Back to the slot, and the host draws its crumbs in a row above
+   * the page (`OssPageCrumbs`) in place of the Back (CU-17tkuw6e71m).
+   */
+  crumbRow?: boolean;
   /** No room for two columns (`ManhattanSqueeze.compact`): one column, the sidebars as drawers. */
   compact?: boolean;
   /** The session has a chat (off behind the paywall): without one every page is alone. */
@@ -99,17 +106,17 @@ export function ManhattanCentre({
   const setChatView = useManhattanCentreStore(s => s.setChatView);
   const shownMode = useManhattanCentreStore(s => s.shownMode);
   const setShownMode = useManhattanCentreStore(s => s.setShownMode);
-  const whatToAskInColumn = useManhattanCentreStore(s => s.whatToAskInColumn);
-  const setWhatToAskInColumn = useManhattanCentreStore(s => s.setWhatToAskInColumn);
+  const setRestoringDialogId = useManhattanCentreStore(s => s.setRestoringDialogId);
   const oneColumn = enabled && compact;
   // A phone: the page alone (its chats are their pages, its list the top bar's Mingo button).
   // `undefined` until the media query answers (a layout effect after the first render): until
   // then a phone reads as a desktop.
   const mdUp = useMdUp();
   const phone = mdUp === false;
-  // Something in the chat column to show: the open chat, its first send on the way (no id yet),
-  // or the "What to ask Mingo?" answer. Without one the column is Start Work.
-  const hasConversation = openDialogId !== null || whatToAskInColumn || (chat?.state.messages.length ?? 0) > 0;
+  // Something in the chat column to show: the open chat, the one a reload brings back (`restoringDialogId`, before the
+  // chat state is up), or its first send on the way (no id yet). Without one the column is Start Work.
+  const restoring = useManhattanCentreStore(s => s.restoringDialogId !== null);
+  const hasConversation = openDialogId !== null || restoring || (chat?.state.messages.length ?? 0) > 0;
   const chatPageThread = useChatPageNodeStore(s => s.threadReady);
   const mode = workAreaModeOf(route, hasConversation, chatView, {
     compact: oneColumn,
@@ -119,14 +126,6 @@ export function ManhattanCentre({
   });
   // What is on screen: the page alone where the row had no room for the split asked for.
   const shown = effectiveModeOf(mode, shownMode);
-
-  // The "What to ask Mingo?" answer becomes a chat once a pick sends; leaving for Mingo's own
-  // pages (a new chat, a chat's page) lets it go.
-  useEffect(() => {
-    if (whatToAskInColumn && (openDialogId !== null || route === 'home' || route === 'chat')) {
-      setWhatToAskInColumn(false);
-    }
-  }, [whatToAskInColumn, openDialogId, route, setWhatToAskInColumn]);
 
   // The chat column the user closed before a reload (CU-17tkuw66xzn): back to `hidden` before the first frame the
   // client draws, on a window wide enough for two columns. The view starts at `split` like the server's markup, so
@@ -147,7 +146,14 @@ export function ManhattanCentre({
       else chatClosedPendingRef.current = true;
     }
     document.documentElement.removeAttribute(MANHATTAN_CHAT_CLOSED_SEED_ATTRIBUTE);
-  }, [enabled, setChatView]);
+    // The chat this tab had beside its pages comes back (`useChatBehindPage` selects it once the chat state is up):
+    // from this first paint the column and the dock draw it on its way, not Start Work (CU-17tkuw6dfxm). Two columns
+    // only, as the seed's stylesheet; one column keeps its own rules.
+    const storedChat = readChatBehindPage();
+    if (storedChat !== null && twoColumns && chatEnabled && isSheetRoute(route)) setRestoringDialogId(storedChat);
+    document.documentElement.removeAttribute(MINGO_CHAT_RESTORING_SEED_ATTRIBUTE);
+    // Read once (the ref above): the route and the session's chat are the ones the reload landed on.
+  }, [enabled, setChatView, chatEnabled, route, setRestoringDialogId]);
 
   // The dock reads it from the store (it is rendered elsewhere).
   const setCompact = useManhattanCentreStore(s => s.setCompact);
@@ -259,6 +265,7 @@ export function ManhattanCentre({
   // The pages the chat goes back beside ("Show side by side" on a chat's page). The
   // Mingo-first shell records them in its sheet, which v2 does not draw.
   const rememberPage = useMingoSheetStore(s => s.rememberPage);
+  const enterChat = useMingoSheetStore(s => s.enterChat);
   const rememberOutsidePage = useMingoSheetStore(s => s.rememberOutsidePage);
   useEffect(() => {
     if (!enabled) return;
@@ -266,11 +273,12 @@ export function ManhattanCentre({
     // back to the page with it would land on the chat again).
     const href = withMingoDialog(search ? `${pathname}?${search}` : pathname, null);
     if (route !== 'chat') rememberPage(href);
+    else enterChat(new URLSearchParams(search).get('id'));
     if (isSheetRoute(route)) rememberOutsidePage(href);
-  }, [enabled, pathname, search, route, rememberPage, rememberOutsidePage]);
+  }, [enabled, pathname, search, route, rememberPage, enterChat, rememberOutsidePage]);
 
-  // The page column draws a header (only beside a chat column: not in one column, not on a phone).
-  const pageHeaderShown = enabled && !oneColumn && !phone;
+  // Two columns fit the window: Start Work's title, and the page header's layout and close buttons.
+  const fitsTwoColumns = !oneColumn && !phone;
   const slots: ManhattanCentreSlots | null = enabled
     ? {
         mode,
@@ -281,19 +289,21 @@ export function ManhattanCentre({
             shown={shown !== 'page'}
             viewportKnown={mdUp !== undefined}
             onScreen={shown !== 'page' && openDialogId !== null}
-            // A chat's own page is the chat, a new one included ("What to ask Mingo?").
+            // A chat's own page is the chat, also once that chat is dropped, until the page leaves.
             startWork={!hasConversation && route !== 'chat'}
             startWorkLive={startWorkLive}
             onCloseStartWork={() => setChatView('hidden')}
-            onWhatToAsk={() => setWhatToAskInColumn(true)}
           />
         ),
-        // Only beside a chat column: in one column (compact) and on a phone the top bar is the
-        // page's chrome, and there is no other column to go full screen over or close back to.
-        pageHeader: !pageHeaderShown ? null : (
+        // At every width (CU-17tkuw6dnq7): a page's breadcrumbs are its way back, under the top bar in one column
+        // (compact) and on a phone. Only the layout and close buttons need a second column to go full screen over
+        // or close back to; Start Work's title only beside one.
+        pageHeader: (
           <ManhattanPageHeader
             route={route}
             pathname={pathname}
+            search={search}
+            twoColumns={fitsTwoColumns}
             mode={shown}
             openDialogId={openDialogId}
             canShowChat={chatEnabled}
@@ -316,11 +326,11 @@ export function ManhattanCentre({
       }
     : null;
 
-  // A page's Back goes into the page column's header (CU-17tkuw670yr): in the narrow column
-  // the page hides its own, and the header gives it at every width, once. Only where that
-  // header draws one (a page, not Start Work or a chat's page); elsewhere the page keeps its
-  // own. Always rendered: unwrapping it would remount the page.
-  const pageBackInHeader = pageHeaderShown && (route === 'page' || route === 'full-width');
+  // A page's Back goes into the page column's header (CU-17tkuw670yr), as its breadcrumbs (CU-17tkuw6dnq7), at
+  // every width, once. Only where that header draws them (a page, not Start Work or a chat's page); elsewhere the
+  // page keeps its own. Off, the host's crumb row takes it (`crumbRow`). Always rendered: unwrapping it would
+  // remount the page.
+  const pageBackInHeader = enabled ? route === 'page' || route === 'full-width' : crumbRow;
   return (
     <ManhattanDockContext.Provider value={enabled}>
       <ColumnBackSlot enabled={pageBackInHeader}>{children(slots)}</ColumnBackSlot>
@@ -337,7 +347,6 @@ interface ManhattanChatColumnProps {
   startWork: boolean;
   startWorkLive: boolean;
   onCloseStartWork: () => void;
-  onWhatToAsk: () => void;
 }
 
 /**
@@ -354,7 +363,6 @@ function ManhattanChatColumn({
   startWork,
   startWorkLive,
   onCloseStartWork,
-  onWhatToAsk,
 }: ManhattanChatColumnProps) {
   const setThreadNode = useManhattanCentreStore(s => s.setThreadNode);
   // Over Start Work the composer lies over the column's end, as the dock does over Start Work
@@ -376,14 +384,17 @@ function ManhattanChatColumn({
           data-testid="manhattan-start-work-column"
           className={cn('flex min-h-0 flex-1 flex-col', !startWork && 'hidden')}
         >
-          <AppColumnHeader title="Start Work" onClose={onCloseStartWork} closeLabel="Close Start Work" />
+          <AppColumnHeader
+            title="Start Work"
+            buttons={{ close: { onClick: onCloseStartWork, label: 'Close Start Work' } }}
+          />
           <div
             data-testid="manhattan-start-work-scroller"
             className="min-h-0 flex-1 overflow-y-auto"
-            style={dockHeight > 0 ? previewFadeMask(`calc(100% - ${dockHeight}px)`) : undefined}
+            style={dockHeight > 0 ? edgeFadeMask({ bottom: dockHeight }) : undefined}
           >
             <div style={{ paddingBottom: dockHeight }}>
-              <ManhattanStartWork variant="column" live={startWorkLive} onWhatToAsk={onWhatToAsk} />
+              <ManhattanStartWork variant="column" live={startWorkLive} />
             </div>
           </div>
         </div>
@@ -440,110 +451,4 @@ function useElementHeight(element: HTMLElement | null): number {
 function ThreadOnScreen() {
   useMingoChatThreadOnScreen();
   return null;
-}
-
-/**
- * The title of a page the navigation has no entry for (reached from Start Work, the chat
- * history's ⋯ or a notification). Path prefixes, compared as the sidebar's active checks are.
- */
-const PAGES_OUTSIDE_NAV: ReadonlyArray<{ prefix: string; title: string }> = [
-  { prefix: routes.mingo.archive, title: 'Chat Archive' },
-  { prefix: routes.approvals, title: 'Needs approval' },
-  { prefix: '/notifications', title: 'Notifications' },
-];
-
-function pageTitleOutsideNav(pathname: string | null): string {
-  if (!pathname) return '';
-  return PAGES_OUTSIDE_NAV.find(page => pathname.startsWith(page.prefix))?.title ?? '';
-}
-
-interface ManhattanPageHeaderProps {
-  route: ComposerRoute;
-  pathname: string | null;
-  mode: AppLayoutWorkAreaMode;
-  openDialogId: string | null;
-  /** The session has a chat to bring back beside the page (not behind the paywall). */
-  canShowChat: boolean;
-  onFullScreen: () => void;
-  onRestoreSplit: () => void;
-  /** "Close page" with a chat waiting behind: it no longer waits (`chatView` back to `split` once its page is up). */
-  onShowChat: () => void;
-}
-
-/**
- * The page column's header (plan matrix H): Start Work's title alone; on a page its
- * module's name, then in split "Full screen" (the chat waits behind the page) and
- * "Close page" (the chat alone, on its page), alone (the user's full screen or closed chat)
- * "Show the chat beside the page" — the chat, or Start Work with none open — and "Close page"
- * (that chat on its page; Start Work when no chat is open). A chat's own page draws none: the
- * chat's header is its header. Closing a page ends it, a remote session with it (CU-17tkuw66n0m).
- */
-/**
- * The page header is only for a window wide enough for two rails and the centre
- * (`MANHATTAN_COMPACT_BELOW`, 912px): below it the phone or the compact top bar is the
- * page's chrome. The centre drops it there in JS too (`phone`, `oneColumn`), but those read
- * the window only once the page has hydrated: the server's markup, and the first paint with
- * it, would show "Start Work" over a phone's page and then take it away. Hidden in CSS, the
- * first paint is right. `max-[911px]`, not `max-[912px]`: Tailwind's `max-[N]` is `max-width: N`,
- * inclusive, and at exactly 912px the window is wide enough for the two columns.
- */
-const PAGE_HEADER_WINDOW_CLASS = 'max-[911px]:hidden';
-
-function ManhattanPageHeader({
-  route,
-  pathname,
-  mode,
-  openDialogId,
-  canShowChat,
-  onFullScreen,
-  onRestoreSplit,
-  onShowChat,
-}: ManhattanPageHeaderProps) {
-  const router = useRouter();
-  // The page's own Back, handed over by its title (`ColumnBackSlot` above): where it goes and
-  // its fallback are the page's (CU-17tkuw670yr).
-  const pageBack = useColumnBack();
-  if (route === 'chat') return null;
-  if (route === 'home') return <AppColumnHeader title="Start Work" className={PAGE_HEADER_WINDOW_CLASS} />;
-  const moduleId = pathname ? navModuleOf(pathname) : null;
-  const title = moduleId ? navModuleSectionedLabel(moduleId) : pageTitleOutsideNav(pathname);
-  // The open chat alone, on its page, whether it sits beside the page or waits behind it
-  // (page full screen); Start Work only when no chat is open.
-  // The chat comes forward: the next page shows it beside, as after closing from split.
-  const closePage = () => {
-    if (!openDialogId) {
-      router.push(routes.mingo.home);
-      return;
-    }
-    if (mode !== 'split') onShowChat();
-    router.push(routes.mingo.chat(openDialogId));
-  };
-  // The header's first cell, as big as Close and flush with the column's edge (CU-17tkuw67ep4).
-  if (mode === 'split') {
-    return (
-      <AppColumnHeader
-        title={title}
-        className={PAGE_HEADER_WINDOW_CLASS}
-        back={pageBack}
-        layoutAction="fullscreen"
-        layoutActionLabel="Full screen page"
-        onLayoutAction={onFullScreen}
-        onClose={closePage}
-        closeLabel="Close page"
-      />
-    );
-  }
-  return (
-    <AppColumnHeader
-      title={title}
-      className={PAGE_HEADER_WINDOW_CLASS}
-      back={pageBack}
-      // The chat (or Start Work) comes back beside the page, with or without an open chat.
-      layoutAction={canShowChat ? 'restore-split' : undefined}
-      layoutActionLabel="Show the chat beside the page"
-      onLayoutAction={onRestoreSplit}
-      onClose={closePage}
-      closeLabel="Close page"
-    />
-  );
 }

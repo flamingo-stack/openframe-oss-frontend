@@ -40,7 +40,7 @@ describe('resolvePushNotificationAction', () => {
 
   it('routes a ticket-linked approval request to its ticket', () => {
     const data = { type: 'TICKET_APPROVAL_REQUEST', ticketId: 't-1', dialogId: 'd-1', approvalRequestId: 'a-1' };
-    expect(pushRoute(data)).toBe('/tickets/dialog?id=t-1');
+    expect(pushRoute(data)).toBe('/tickets/dialog?id=t-1&tab=chat');
   });
 
   it('URL-encodes ids rather than pasting them into the path', () => {
@@ -73,6 +73,19 @@ describe('resolvePushNotificationAction', () => {
     expect(pushRoute({ type: 'TICKET_ASSIGNED', ticketId: '' })).toBeNull();
     expect(pushRoute(undefined)).toBeNull();
     expect(pushRoute('not an object')).toBeNull();
+  });
+});
+
+describe('Memory notifications', () => {
+  const type = 'MINGO_SHARED_MEMORY_RULE_CHANGED';
+  it('routes customer changes to the Customer Memory tab', () => {
+    expect(natsRoute({ type, attributes: { destination: 'CUSTOMER_MEMORY', organizationId: 'org-1' } })).toBe(
+      '/customers/details?id=org-1&tab=memory',
+    );
+  });
+
+  it('routes workspace Memory changes from a push', () => {
+    expect(pushRoute({ type, destination: 'MEMORY_SETTINGS' })).toBe('/mingo/memory');
   });
 });
 
@@ -161,7 +174,7 @@ describe('mingo dialog deep links', () => {
   it('routes a dialog-only approval request to the dialog, and a ticket-linked one to its ticket', () => {
     expect(pushRoute({ type: 'MINGO_APPROVAL_REQUEST', dialogId: 'd-1' })).toBe('/mingo/chat?id=d-1');
     expect(pushRoute({ type: 'TICKET_APPROVAL_REQUEST', dialogId: 'd-1', ticketId: 't-1' })).toBe(
-      '/tickets/dialog?id=t-1',
+      '/tickets/dialog?id=t-1&tab=chat',
     );
   });
 
@@ -193,7 +206,7 @@ describe('the type + attributes contract', () => {
   it('routes both halves of the approval split by ticket linkage', () => {
     expect(
       resolveNotificationAction(notification({ notificationType: 'TICKET_APPROVAL_REQUEST', ticketId: 't-3' }))?.route,
-    ).toBe('/tickets/dialog?id=t-3');
+    ).toBe('/tickets/dialog?id=t-3&tab=chat');
     expect(
       resolveNotificationAction(notification({ notificationType: 'MINGO_APPROVAL_REQUEST', dialogId: 'd-1' }))
         ?.mingoDialogId,
@@ -346,6 +359,27 @@ describe('attribution notices', () => {
   });
 });
 
+/** OS update notices name a device: a click opens its OS tab, from every transport. */
+describe('OS update cards', () => {
+  const DEVICE_OS = '/devices/details?id=machine-1&tab=os';
+  const card = (meta: Record<string, unknown>) =>
+    ({ id: 'n-1', title: 'x', createdAt: 0, read: false, category: 'SOFTWARE', meta }) as Notification;
+
+  it.each(['OS_UPDATE_INSTALL_FAILED', 'OS_UPDATE_UNSTABLE'])("%s opens the device's OS tab", type => {
+    expect(resolveNotificationAction(card({ notificationType: type, deviceId: 'machine-1' }))).toEqual({
+      label: 'OS Updates',
+      route: DEVICE_OS,
+    });
+    expect(natsRoute({ type, attributes: { deviceId: 'machine-1' }, category: 'SOFTWARE' })).toBe(DEVICE_OS);
+    expect(pushRoute({ type, deviceId: 'machine-1' })).toBe(DEVICE_OS);
+  });
+
+  it('opens nothing without a device id', () => {
+    expect(pushRoute({ type: 'OS_UPDATE_INSTALL_FAILED' })).toBeNull();
+    expect(natsRoute({ type: 'OS_UPDATE_UNSTABLE', attributes: {}, category: 'SOFTWARE' })).toBeNull();
+  });
+});
+
 /**
  * The Remote Sessions recording cards: one about a recording opens it, a session that left no
  * recording opens its device's sessions, and the tenant's storage opens every device's sessions.
@@ -409,6 +443,86 @@ describe('remote session recording cards', () => {
     expect(
       notificationTargetsLocation(notification, '/devices/details/remote-session', new URLSearchParams('id=rec-2')),
     ).toBe(false);
+  });
+});
+
+/** What a Windows PC answered to a lock or a wipe: each card opens the device's MDM tab, by its `machineId`. */
+describe('device lock and wipe results', () => {
+  const DEVICE_MDM = '/devices/details?id=machine-1&tab=mdm';
+  const MDM_RESULT_TYPES = ['DEVICE_LOCKED', 'DEVICE_WIPED', 'WIPE_FAILED'];
+  const facts = { machineId: 'machine-1', deviceName: 'DESKTOP-4F2K', organizationName: 'Acme' };
+  const card = (meta: Record<string, unknown>) =>
+    ({ id: 'n-1', title: 'x', createdAt: 0, read: false, category: 'DEVICES', meta }) as Notification;
+
+  it.each(MDM_RESULT_TYPES)("opens the device's MDM tab for %s from every transport", type => {
+    expect(resolveNotificationAction(card({ notificationType: type, ...facts }))).toEqual({
+      label: 'MDM',
+      route: DEVICE_MDM,
+    });
+    expect(natsRoute({ type, attributes: facts, category: 'DEVICES' })).toBe(DEVICE_MDM);
+    expect(pushRoute({ type, ...facts })).toBe(DEVICE_MDM);
+  });
+
+  it.each(MDM_RESULT_TYPES)('opens nothing for %s without the machine id', type => {
+    expect(pushRoute({ type, deviceName: 'DESKTOP-4F2K' })).toBeNull();
+    expect(pushRoute({ type, deviceId: 'machine-1' })).toBeNull();
+  });
+
+  it('reads as opened on the MDM tab of its own device only', () => {
+    const notification = card({ notificationType: 'DEVICE_WIPED', ...facts });
+    const on = (query: string) =>
+      notificationTargetsLocation(notification, '/devices/details', new URLSearchParams(query));
+    expect(on('id=machine-1&tab=mdm')).toBe(true);
+    expect(on('id=machine-1&tab=overview')).toBe(false);
+    expect(on('id=machine-2&tab=mdm')).toBe(false);
+  });
+});
+
+/**
+ * The email-to-ticket notices: the three about one mailbox open its page (`mailboxId` is the STORED id, the page takes
+ * the Relay global one), held emails open Tickets on Hold and name no entity.
+ */
+describe('email to ticket notices', () => {
+  const globalId = toGlobalId('Mailbox', 'mb-1');
+  const mailboxPage = `/settings/email-to-ticket/details?id=${globalId}`;
+  const MAILBOX_TYPES = ['MAILBOX_NOT_RECEIVING', 'MAILBOX_RECEIVING_AGAIN', 'MAILBOX_CANNOT_SEND'];
+  const card = (meta: Record<string, string>) => ({ meta }) as unknown as Notification;
+
+  it.each(MAILBOX_TYPES)('opens the mailbox of %s from every transport', type => {
+    const facts = { mailboxId: 'mb-1', mailboxAddress: 'support@acme.test' };
+    expect(pushRoute({ type, ...facts })).toBe(mailboxPage);
+    expect(natsRoute({ type, attributes: facts })).toBe(mailboxPage);
+    expect(resolveNotificationAction(card({ notificationType: type, ...facts }))).toEqual({
+      label: 'Mailbox',
+      route: mailboxPage,
+    });
+  });
+
+  it('does not double-encode an id that is already global', () => {
+    expect(pushRoute({ type: 'MAILBOX_NOT_RECEIVING', mailboxId: globalId })).toBe(mailboxPage);
+  });
+
+  // A desktop build released before the click carried `mailboxId`.
+  it('opens the mailbox list when the mailbox is not named', () => {
+    expect(resolveNatsNotificationAction({ type: 'MAILBOX_CANNOT_SEND' })).toEqual({
+      label: 'Email to ticket',
+      route: '/settings/email-to-ticket',
+    });
+  });
+
+  it('opens Tickets on Hold for held emails', () => {
+    const held = { label: 'Tickets on Hold', route: '/settings/email-to-ticket/held' };
+    expect(resolvePushNotificationAction({ type: 'HELD_EMAILS_WAITING', heldCount: '3' })).toEqual(held);
+    expect(resolveNatsNotificationAction({ type: 'HELD_EMAILS_WAITING' })).toEqual(held);
+    expect(resolveNotificationAction(card({ notificationType: 'HELD_EMAILS_WAITING', heldCount: '3' }))).toEqual(held);
+  });
+
+  it('reads as opened on the page of its own mailbox only', () => {
+    const notification = card({ notificationType: 'MAILBOX_NOT_RECEIVING', mailboxId: 'mb-1' });
+    const onMailbox = (id: string) =>
+      notificationTargetsLocation(notification, '/settings/email-to-ticket/details', new URLSearchParams({ id }));
+    expect(onMailbox(globalId)).toBe(true);
+    expect(onMailbox(toGlobalId('Mailbox', 'mb-2'))).toBe(false);
   });
 });
 

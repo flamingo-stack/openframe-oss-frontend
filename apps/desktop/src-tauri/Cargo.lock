@@ -2768,14 +2768,14 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 [[package]]
 name = "openframe-common"
 version = "0.1.0"
-source = "git+https://github.com/flamingo-stack/openframe-oss-lib.git?tag=v0.0.67#49f80d618fae2ee164cfc18aa54bb97281279b43"
+source = "git+https://github.com/flamingo-stack/openframe-oss-lib.git?tag=v0.0.77#6e81582452ab247521b17f82ecf2781f04574672"
 dependencies = [
  "base64 0.21.7",
  "block2",
+ "http",
  "objc2",
  "objc2-foundation",
  "objc2-user-notifications",
- "percent-encoding",
  "rand 0.8.6",
  "serde",
  "serde_json",

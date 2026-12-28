@@ -8,6 +8,7 @@ import { useId, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { testClockPanelQuery as TestClockPanelQueryType } from '@/__generated__/testClockPanelQuery.graphql';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { LoadingLine } from '@/app/components/shared/loading-line';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { type BillingMetricType, BillingProvisioningState } from '@/generated/schema-enums';
@@ -34,14 +35,23 @@ interface TestClockPanelProps {
  * which strips these fields from the schema when off, so an ungated render would fire
  * requests that fail GraphQL validation on prod.
  *
- * It has its own boundary: in a loading scope (the boundary's own, or the billing page drawn while it loads) the
- * reader draws the panel without its query, like every other part of the page.
+ * It has its own boundaries: a failed read costs the panel, not the billing page; in a loading scope (the boundary's
+ * own, or the billing page drawn while it loads) the reader draws the panel without its query, like every other part of
+ * the page.
  */
 export function TestClockPanel({ onClockChanged }: TestClockPanelProps) {
   const testClockEnabled = useFeatureFlag('test-clock');
 
   if (!testClockEnabled) return null;
 
+  return (
+    <ContentErrorBoundary label="TestClock" message="Couldn't load the test clock.">
+      <TestClockPanelBody onClockChanged={onClockChanged} />
+    </ContentErrorBoundary>
+  );
+}
+
+function TestClockPanelBody({ onClockChanged }: TestClockPanelProps) {
   return (
     <LoadingSuspense label="Loading the test clock">
       <TestClockPanelReader onClockChanged={onClockChanged} />
@@ -79,11 +89,13 @@ function TestClockPanelHeader() {
 
 /** The panel's query; everything it draws is `TestClockPanelView`'s. */
 function TestClockPanelContent({ onClockChanged }: TestClockPanelProps) {
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<TestClockPanelQueryType>(
     testClockPanelQuery,
     {},
     {
       fetchPolicy: 'store-and-network',
+      fetchKey: retryKey,
       // On Billing & Usage, which PAST_DUE leaves open while the subscription
       // gate stays shut — see `subscription-gate.ts`. QA resets the clock here.
       networkCacheConfig: { metadata: { skipSubscriptionGate: true } },
@@ -165,15 +177,27 @@ function TestClockPanelView({ frozenTime: queriedFrozenTime, onClockChanged }: T
 
       {/* Provisioning is only trustworthy at READY — after a reset (or a fresh
           registration) the schedulers spend a few minutes rebuilding the Stripe
-          customer, and the billing data on this page is stale until they finish. */}
-      {!loading && provisioning.status && (
-        <p data-loading-optional className="text-ods-text-primary text-h4">
-          Provisioning:{' '}
+          customer, and the billing data on this page is stale until they finish.
+          The line holds its place from the first frame: its own poll answers after
+          the page, and a line arriving then pushed the whole page down. */}
+      <p className="text-ods-text-primary text-h4">
+        Provisioning:{' '}
+        {provisioning.status ? (
           <span className={isProvisioningReady ? 'text-ods-success' : 'text-ods-warning'}>
             {provisioning.status.message}
           </span>
-        </p>
-      )}
+        ) : !loading && provisioning.failed ? (
+          <span className="text-ods-text-secondary">unknown</span>
+        ) : (
+          // Inline, beside its label: a block bar would take a line of its own and drop it when the answer lands.
+          <LoadingLine
+            type="inherit"
+            as="span"
+            className="inline-flex w-48 max-w-full align-top"
+            regionClassName="contents"
+          />
+        )}
+      </p>
 
       <form
         className="flex flex-wrap items-end gap-[var(--spacing-system-s)]"

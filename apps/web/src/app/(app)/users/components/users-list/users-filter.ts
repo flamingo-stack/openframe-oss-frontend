@@ -27,9 +27,18 @@ export function toFilter(selections: UserSelections): DirectoryUserFilterInput |
   if (selections.customer.length === 0 && statuses.length === 0 && selections.license.length === 0) {
     return null;
   }
+  return { ...customerAndLicenseFilter(selections), ...(statuses.length > 0 && { statuses }) };
+}
+
+/**
+ * The Customer and Licence funnels as every users list sends them: the same three fields on `directoryUsers`,
+ * `profiles` and `leftOutAccounts` (CONTRACT.md 0.12 §1).
+ */
+export function customerAndLicenseFilter(
+  selections: UserSelections,
+): Pick<DirectoryUserFilterInput, 'organizationIds' | 'skuIds' | 'noLicense'> {
   return {
     ...(selections.customer.length > 0 && { organizationIds: selections.customer }),
-    ...(statuses.length > 0 && { statuses }),
     ...(selections.license.length > 0 && {
       skuIds: selections.license.filter(value => value !== NO_LICENSE),
       noLicense: selections.license.includes(NO_LICENSE),

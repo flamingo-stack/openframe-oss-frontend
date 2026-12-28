@@ -6,6 +6,7 @@ import type { CursorPageInfo, CursorPagerVariables } from '@flamingo-stack/openf
 import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { useDevicesV1Query as UseDevicesV1QueryType } from '@/__generated__/useDevicesV1Query.graphql';
+import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import type { Device } from '../../types/device.types';
@@ -72,8 +73,9 @@ export interface UseDevicesResultV1 {
  * **Suspends** on first load and on any change of its variables. The panel passes DEFERRED filters, search, sort and
  * page, so a change is a transition: the page on screen stays (dimmed) while the next one loads.
  *
- * A device mutation bumps the device epoch (`device-refresh.ts`), this query's `fetchKey`: the page on screen is read
- * again, never patched in place. A page 2+ an edit emptied drops to page 1 (the pager's stale check).
+ * A device mutation bumps the device epoch (`device-refresh.ts`), part of this query's `fetchKey`: the page on screen
+ * is read again, never patched in place. A page 2+ an edit emptied drops to page 1 (the pager's stale check). The other
+ * part is the panel boundary's key, new on every visit and every Retry (see `useRetryKey`).
  */
 export function useDevicesV1(
   filters: DeviceFilterInput,
@@ -81,7 +83,7 @@ export function useDevicesV1(
   sort: DeviceListSort,
   page: CursorPagerVariables,
 ): UseDevicesResultV1 {
-  const fetchKey = useDeviceEpoch();
+  const fetchKey = `${useDeviceEpoch()}-${useRetryKey()}`;
   const variables = { filter: toRelayDeviceFilter(filters), search: search || null, sort, ...page };
   const data = useLazyLoadQuery<UseDevicesV1QueryType>(useDevicesV1Query, variables, {
     fetchPolicy: 'store-and-network',

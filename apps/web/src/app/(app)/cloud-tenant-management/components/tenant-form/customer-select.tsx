@@ -57,7 +57,8 @@ const customerSelectFragment = graphql`
 
 interface CustomerSelectProps {
   value: string;
-  onChange: (organizationId: string) => void;
+  /** The picked customer's id, and its option (name and logo) for a form that shows what it picked elsewhere. */
+  onChange: (organizationId: string, organization?: PickerCustomer) => void;
   /** Default "Select Customer"; a customer row of a shared directory says "Customer". */
   label?: string;
   error?: string;
@@ -112,7 +113,16 @@ function CustomerSelectShell({
   footer,
 }: CustomerSelectShellProps) {
   return (
-    <Select value={value} onValueChange={onChange} disabled={disabled}>
+    <Select
+      value={value}
+      onValueChange={organizationId =>
+        onChange(
+          organizationId,
+          options.find(organization => organization.organizationId === organizationId),
+        )
+      }
+      disabled={disabled}
+    >
       <SelectTrigger label={label} labelVariant="large" invalid={invalid} error={error} aria-label={label}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

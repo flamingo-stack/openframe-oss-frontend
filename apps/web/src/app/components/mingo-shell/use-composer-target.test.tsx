@@ -368,6 +368,60 @@ describe('useComposerTarget', () => {
     expect(openSheet).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['over the page on a desktop', { phone: false, navigations: [], sheets: 1 }],
+    ['on its page on a phone', { phone: true, navigations: [[routes.mingo.chat('intent-1')]], sheets: 0 }],
+  ])('opens an intent chat once, %s, when a panel send goes into it before it opened', async (_name, expected) => {
+    render('page', { phone: expected.phone });
+    const { send, releaseCreate, finish } = deferredCreate('intent-1');
+    createIntentDialog.mockImplementationOnce(async () => {
+      await send();
+      return 'intent-1';
+    });
+    act(() => void target().createIntentDialog('CREATE_POLICY'));
+    // The engine holds the send until that chat exists (CU-17tkuw69k15): no chat of its own.
+    sendMessage.mockImplementationOnce(() => new Promise<boolean>(() => {}));
+    act(() => void panelSend('disk below 10%'));
+    await act(async () => releaseCreate());
+    await act(async () => finish());
+    expect(navigate.mock.calls).toEqual(expected.navigations);
+    expect(openSheet).toHaveBeenCalledTimes(expected.sheets);
+
+    // Followed: a chat picked later is not taken for it.
+    act(() => select('another'));
+    expect(navigate.mock.calls).toEqual(expected.navigations);
+    expect(openSheet).toHaveBeenCalledTimes(expected.sheets);
+  });
+
+  it('does not show the open chat for a panel send that goes into the intent chat created from it', async () => {
+    act(() => select('old'));
+    render('page');
+    const { send, releaseCreate, finish } = deferredCreate('intent-2');
+    createIntentDialog.mockImplementationOnce(async () => {
+      await send();
+      return 'intent-2';
+    });
+    act(() => void target().createIntentDialog('CREATE_POLICY'));
+    sendMessage.mockImplementationOnce(() => new Promise<boolean>(() => {}));
+    act(() => void panelSend('disk below 10%'));
+    expect(openSheet).not.toHaveBeenCalled();
+
+    await act(async () => releaseCreate());
+    await act(async () => finish());
+    expect(openSheet).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the open chat for a reply again once the intent chat could not be created', async () => {
+    act(() => select('old'));
+    render('page');
+    createIntentDialog.mockResolvedValueOnce(null);
+    await act(async () => {
+      await target().createIntentDialog('CREATE_POLICY');
+    });
+    act(() => void panelSend('a reply'));
+    expect(openSheet).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps a panel send armed while the engine is still creating its chat', async () => {
     render('page');
     const { send, releaseCreate, finish } = deferredCreate('new-5');

@@ -15,6 +15,9 @@ interface ApiRequestOptions extends Omit<RequestInit, 'headers'> {
    * has answered, or during server rendering where there is no user at all —
    * and the feature-flags query is what tells the subscription guard whether to
    * ask at all, so gating it on the guard's answer would deadlock both.
+   * The one other: a public endpoint read by a page outside the app (the
+   * installer page's `/api/installer/file/{token}/info`), where no session and
+   * no subscription guard exist to answer.
    */
   skipSessionGate?: boolean;
   /**
@@ -51,6 +54,7 @@ export const REQUEST_TIMEOUT_MS = 30_000;
 
 interface ApiResponse<T = unknown> {
   data?: T;
+  headers?: Headers;
   error?: string;
   status: number;
   ok: boolean;
@@ -65,7 +69,9 @@ interface ApiResponse<T = unknown> {
  */
 export const AUTH_UNAVAILABLE_MESSAGE = 'Authentication temporarily unavailable';
 
+import { noteAccessRefused, permissionDeniedMessage } from './access';
 import { clientIdentityHeaders } from './client-identity';
+import { BailoutToClientRenderError } from './client-render-bailout';
 import { isOnline } from './connectivity';
 import { forceLogout } from './force-logout';
 import { graphqlPath } from './graphql-router';
@@ -123,6 +129,19 @@ function isGatewayUrl(url: string): boolean {
 /** `/tools/{toolId}/*` on the gateway, relative or absolute (the Fleet client sends the latter). */
 const TOOL_PROXY_PATH = /^(?:https?:\/\/[^/]+)?\/tools\//;
 
+const ME_PATH = '/api/me';
+
+/**
+ * A REST 403 from a permission check: `{ code: 'FORBIDDEN', message, timestamp, permission }`, `permission` only when
+ * one catalogue permission applies. `null` for any other 403 (a WAF block, a grant refusal, which carries `reason`).
+ */
+function readRefusal(body: unknown): { permission: string | null } | null {
+  const refusal = body as { code?: unknown; permission?: unknown } | null | undefined;
+  const permission = typeof refusal?.permission === 'string' && refusal.permission ? refusal.permission : null;
+  if (refusal?.code !== 'FORBIDDEN' && !permission) return null;
+  return { permission };
+}
+
 class ApiClient {
   /**
    * Get authentication headers based on current configuration
@@ -174,6 +193,20 @@ class ApiClient {
     options: ApiRequestOptions = {},
     isRetry: boolean = false,
   ): Promise<ApiResponse<T>> {
+    return this.send<T>(path, options, isRetry, false);
+  }
+
+  /** A request answered with bytes (a PDF): `data` is the body as a Blob, with the response's headers. */
+  requestBlob(path: string, options: ApiRequestOptions): Promise<ApiResponse<Blob>> {
+    return this.send<Blob>(path, options, false, true);
+  }
+
+  private async send<T>(
+    path: string,
+    options: ApiRequestOptions,
+    isRetry: boolean,
+    readBlob: boolean,
+  ): Promise<ApiResponse<T>> {
     const {
       skipAuth = false,
       skipSessionGate = false,
@@ -181,6 +214,11 @@ class ApiClient {
       headers = {},
       ...fetchOptions
     } = options;
+
+    // Nothing goes out during a server render: the Node process has no user session, so the gateway would refuse it. Only
+    // a suspending query (`useSuspenseQuery`) asks there; the throw settles its boundary, the server sends the page's own
+    // loading form and the browser reads. Relay's network layer does the same.
+    if (typeof window === 'undefined') throw new BailoutToClientRenderError();
 
     const url = this.buildUrl(path);
     const toGateway = isGatewayUrl(url);
@@ -284,7 +322,7 @@ class ApiClient {
         const outcome = await refreshTokens(sentAtEpoch);
 
         if (outcome === 'refreshed') {
-          return this.request<T>(path, options, true);
+          return this.send<T>(path, options, true, readBlob);
         }
 
         // A refresh that failed for a reason unrelated to the credential (5xx,
@@ -314,11 +352,23 @@ class ApiClient {
         markSessionPaused('rejected');
       }
 
+      const shouldReadBlob = response.ok && readBlob;
+      if (shouldReadBlob) {
+        return {
+          data: (await response.blob()) as T,
+          headers: response.headers,
+          status: response.status,
+          ok: true,
+        };
+      }
+
       // Parse response
       let data: T | undefined;
       const contentType = response.headers.get('content-type');
 
-      if (contentType?.includes('application/json')) {
+      const shouldParseJson =
+        contentType?.includes('application/json') === true || (readBlob && contentType?.includes('+json') === true);
+      if (shouldParseJson) {
         try {
           data = await response.json();
         } catch (error) {
@@ -329,8 +379,23 @@ class ApiClient {
       // Extract error message from response body if available
       let errorMessage: string | undefined;
       if (!response.ok) {
-        const errorData = data as { message?: string; error?: string } | undefined;
-        errorMessage = errorData?.message || errorData?.error || `Request failed with status ${response.status}`;
+        const errorData = data as { message?: string; error?: string; detail?: string } | undefined;
+        errorMessage =
+          errorData?.message ||
+          errorData?.error ||
+          errorData?.detail ||
+          `Request failed with status ${response.status}`;
+      }
+
+      // A refused permission check (RBAC): the message names the permission the backend did, and the session asks
+      // `/me` again (`noteAccessRefused`). Never a sign-out: only a 401 is one. Not for `/me` itself, whose own 403
+      // would only ask it again, nor for the tool proxies, whose 403 is the tool's.
+      if (response.status === 403 && toGateway && path !== ME_PATH && !TOOL_PROXY_PATH.test(url)) {
+        const refusal = readRefusal(data);
+        if (refusal) {
+          if (refusal.permission) errorMessage = permissionDeniedMessage(refusal.permission);
+          noteAccessRefused(refusal.permission);
+        }
       }
 
       return {
@@ -406,7 +471,7 @@ class ApiClient {
 
   me<T = unknown>() {
     // Bootstrap call: this is what opens the session latch.
-    return this.request<T>('/api/me', { skipSessionGate: true });
+    return this.request<T>(ME_PATH, { skipSessionGate: true });
   }
 }
 

@@ -3,7 +3,9 @@
 import type { ActionsMenuGroup, ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core';
 import { ActionsMenuDropdown } from '@flamingo-stack/openframe-frontend-core';
 import { useMemo } from 'react';
-import { useDeviceActionsMenu } from '../hooks/use-device-actions-menu';
+import { DEFAULT_ICON_SIZE, useDeviceActionsMenu } from '../hooks/use-device-actions-menu';
+import { useMdmMenu } from '../mdm/hooks/use-device-mdm-menu';
+import { useRowMdmSource } from '../mdm/hooks/use-row-mdm';
 import type { Device } from '../types/device.types';
 
 interface DeviceActionsDropdownProps {
@@ -14,11 +16,14 @@ interface DeviceActionsDropdownProps {
 }
 
 export function DeviceActionsDropdown({ device, context, onActionComplete, onRunScript }: DeviceActionsDropdownProps) {
+  // Lock Device (or How to Unlock) and Wipe Device, from the table's read of its rows; none outside a device table.
+  const mdmMenu = useMdmMenu(device, useRowMdmSource(device), { iconSize: DEFAULT_ICON_SIZE });
   const { items, dialogs } = useDeviceActionsMenu(device, {
     onRunScript,
     onActionComplete,
     navigateOnDestructive: context === 'detail',
     policyContext: context === 'table' ? 'row' : 'page',
+    commandsBlockedReason: mdmMenu.commandsBlockedReason,
   });
 
   const menuGroups = useMemo((): ActionsMenuGroup[] => {
@@ -38,6 +43,9 @@ export function DeviceActionsDropdown({ device, context, onActionComplete, onRun
     if (actionItems.length > 0) {
       groups.push({ items: actionItems, separator: true });
     }
+    if (mdmMenu.items.length > 0) {
+      groups.push({ items: mdmMenu.items, separator: true });
+    }
 
     const destructiveItems: ActionsMenuItem[] = [];
     if (items.delete) destructiveItems.push(items.delete);
@@ -48,7 +56,7 @@ export function DeviceActionsDropdown({ device, context, onActionComplete, onRun
     }
 
     return groups;
-  }, [context, items]);
+  }, [context, items, mdmMenu.items]);
 
   if (menuGroups.length === 0) {
     return null;
@@ -58,6 +66,7 @@ export function DeviceActionsDropdown({ device, context, onActionComplete, onRun
     <div data-no-row-click>
       <ActionsMenuDropdown groups={menuGroups} />
       {dialogs}
+      {mdmMenu.dialogs}
     </div>
   );
 }

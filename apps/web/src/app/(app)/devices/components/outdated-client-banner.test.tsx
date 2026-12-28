@@ -12,9 +12,10 @@ import type { Device } from '../types/device.types';
 import { MACHINE_ID_HEADER } from '../utils/device-command-utils';
 import { OutdatedClientBanner } from './outdated-client-banner';
 
-const { secret, toast } = vi.hoisted(() => ({
+const { secret, toast, refetch } = vi.hoisted(() => ({
   secret: { initialKey: 'secret-1', error: null as string | null },
   toast: vi.fn<(options: Record<string, unknown>) => void>(),
+  refetch: vi.fn(),
 }));
 
 vi.mock('../hooks/use-registration-secret', () => ({
@@ -22,7 +23,7 @@ vi.mock('../hooks/use-registration-secret', () => ({
     initialKey: secret.initialKey,
     isLoading: false,
     error: secret.error,
-    refetch: vi.fn(),
+    refetch,
   }),
 }));
 vi.mock('../hooks/use-agent-log-key', () => ({ useAgentLogKey: () => undefined }));
@@ -65,10 +66,13 @@ function render(value: Device) {
   act(() => root?.render(<OutdatedClientBanner device={value} />));
 }
 
-/** The command as the box draws it: the element whose own text is the whole command. */
+/** The command a person reads: the loading box's held text (transparent, hidden from assistive technology) is not one. */
 function shownCommand(): string {
   const box = [...container.querySelectorAll('*')].find(
-    el => el.childElementCount === 0 && /^(Set-Location|cd ~)/.test(el.textContent ?? ''),
+    el =>
+      el.childElementCount === 0 &&
+      !el.closest('[aria-hidden="true"]') &&
+      /^(Set-Location|cd ~)/.test(el.textContent ?? ''),
   );
   if (!box?.textContent) throw new Error(`no install command in: ${container.textContent}`);
   return box.textContent;
@@ -124,6 +128,16 @@ describe('OutdatedClientBanner', () => {
     expect(shownCommand()).toContain('sudo ./openframe-client install');
   });
 
+  // CU-17tkuw6f5up: the Windows command is PowerShell only, and pasted into CMD it fails.
+  it('names PowerShell for the Windows command, and only for Windows', () => {
+    render(device({}));
+    expect(container.textContent).toContain('Run it in PowerShell as Local Administrator.');
+    act(() => root?.unmount());
+    root = undefined;
+    render(device({ osType: 'MAC_OS' }));
+    expect(container.textContent).not.toContain('PowerShell');
+  });
+
   it('renders nothing for a client the server does not flag, a device without a customer or an archive record', () => {
     for (const value of [
       ...['ARCHIVED', 'DELETED', 'PENDING_DELETION', 'DECOMMISSIONED'].map(status => device({ status })),
@@ -151,17 +165,6 @@ describe('OutdatedClientBanner', () => {
     expect(machineIdOf(shownCommand())).not.toBe(machineIdOf(before));
   });
 
-  it("refuses the command box's copy icon before the install key arrives", async () => {
-    secret.initialKey = '';
-    secret.error = 'Request failed with status 503';
-    render(device({}));
-    await act(async () => boxCopyButton().click());
-    expect(writeText).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'Registration secret could not be loaded' }),
-    );
-  });
-
   it('draws the box as loading and refuses to copy before the install key arrives', async () => {
     secret.initialKey = '';
     render(device({}));
@@ -173,15 +176,21 @@ describe('OutdatedClientBanner', () => {
     );
   });
 
-  it('stops loading when the install key fails to load, and says so on copy', async () => {
+  it('says the install key could not be loaded in place of the command, refuses to copy, and asks for it again', async () => {
     secret.initialKey = '';
     secret.error = 'Request failed with status 503';
     render(device({}));
-    expect(shownCommand()).toContain('install --serverUrl');
+    // No command without its key, not even the box: a keyless command copies nothing that enrolls.
+    expect(() => shownCommand()).toThrow();
+    expect(container.querySelector('button[aria-label="Copy installation script"]')).toBeNull();
+    expect(container.textContent).toContain('Registration secret could not be loaded.');
     await act(async () => copyButton().click());
     expect(writeText).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'Registration secret could not be loaded' }),
+      expect.objectContaining({ title: 'Secret unavailable', description: 'Registration secret could not be loaded' }),
     );
+    const retry = [...container.querySelectorAll('button')].find(b => b.textContent === 'Try Again');
+    await act(async () => retry?.click());
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

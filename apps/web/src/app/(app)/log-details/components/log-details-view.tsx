@@ -9,13 +9,13 @@ import {
   Tag,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { normalizeToolTypeWithFallback } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { DeviceInfoSection } from '@/app/components/shared';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
 import { ValueText } from '@/app/components/shared/value-text';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { formatDateTime } from '@/lib/format-date';
 import { routes } from '@/lib/routes';

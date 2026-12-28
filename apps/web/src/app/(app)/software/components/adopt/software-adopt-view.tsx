@@ -3,8 +3,10 @@
 import { NotFoundError } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   Button,
+  LoadError,
   type PageActionButton,
   PageLayout,
   useLoadingScope,
@@ -14,9 +16,12 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { adoptPackageRow_software$key } from '@/__generated__/adoptPackageRow_software.graphql';
 import type { softwareAdoptViewQuery as SoftwareAdoptViewQueryType } from '@/__generated__/softwareAdoptViewQuery.graphql';
 import type { Device } from '@/app/(app)/devices/types/device.types';
-import { EmptyState, noop, useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, EmptyState, noop, useRetryKey } from '@/app/components/shared';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
+import { softwareTitleParent } from '../software-column-parents';
 import { AdoptDevicePicker, adoptDeviceKey } from './adopt-device-picker';
 import { AdoptPackageRow } from './adopt-package-row';
 import { ADOPT_DEVICE_LIMIT } from './adoptable-devices';
@@ -36,15 +41,35 @@ const softwareAdoptViewQuery = graphql`
   }
 `;
 
-/** What the heading reads before the title answers. */
+/** What the heading reads before the title answers, and for a title that is not there or could not be read. */
 const LOADING_NAME = 'Software';
+const UNREAD_TITLE = `Adopt ${LOADING_NAME}`;
+
+/** The page's frame, its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 /**
  * Adopt <software> (designs 1227:569, 1634:9683, 1227:45274): reinstall a title that was installed by hand with a
  * package manager, so OpenFrame can update it later. The title is read first; meanwhile the page draws with its
- * controls locked.
+ * controls locked. A title that could not be read is an error under the page's title, with Back.
  */
 export function SoftwareAdoptView({ softwareId, loading = false }: { softwareId: string; loading?: boolean }) {
+  return (
+    <ContentErrorBoundary
+      label="SoftwareAdopt"
+      resetKey={softwareId}
+      fallback={(retry, { isOffline }) => (
+        <PageLoadFailure title={UNREAD_TITLE} listHref={routes.software.list} className={PAGE_CLASS}>
+          <LoadError {...loadErrorProps(isOffline, "Couldn't load this software.", retry)} />
+        </PageLoadFailure>
+      )}
+    >
+      <SoftwareAdoptBody softwareId={softwareId} loading={loading} />
+    </ContentErrorBoundary>
+  );
+}
+
+function SoftwareAdoptBody({ softwareId, loading }: { softwareId: string; loading: boolean }) {
   return (
     <LoadingSuspense live gated={loading} label="Loading software">
       <SoftwareAdoptReader softwareId={softwareId} />
@@ -68,7 +93,16 @@ function SoftwareAdoptQuery({ softwareId }: { softwareId: string }) {
     { id: softwareId },
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
-  if (!software) return <NotFoundError message="Software not found" />;
+  // A title that is not there: the error under the page's title, "Adopt Software", so the header keeps its section and
+  // crumb (CU-17tkuw6egnj). The form is not drawn, so no level for the title it could not read; Back falls back to the
+  // list, since the title's page is missing too.
+  if (!software) {
+    return (
+      <PageLoadFailure title={UNREAD_TITLE} listHref={routes.software.list} className={PAGE_CLASS}>
+        <NotFoundError message="Software not found" />
+      </PageLoadFailure>
+    );
+  }
   return (
     <SoftwareAdoptForm
       software={{ id: software.id, name: software.name, hasPackage: !!software.adoptionPackage, row: software }}
@@ -86,7 +120,10 @@ interface AdoptTitle {
 }
 
 function SoftwareAdoptForm({ software, loading = false }: { software: AdoptTitle; loading?: boolean }) {
-  const handleBack = useSafeBack(routes.software.details(software.id, { tab: 'devices' }));
+  const detailsRoute = routes.software.details(software.id, { tab: 'devices' });
+  const handleBack = useSafeBack(detailsRoute);
+  // The header's breadcrumbs: Software / <title> / Adopt <title>; a bar while the title is read.
+  useColumnParents([softwareTitleParent(detailsRoute, loading ? undefined : software.name)]);
   const [selected, setSelected] = useState<Device[]>([]);
   const { adopt, isAdopting } = useAdoptSoftware(software);
   const nothingToAdopt = !loading && !software.hasPackage;
@@ -109,7 +146,7 @@ function SoftwareAdoptForm({ software, loading = false }: { software: AdoptTitle
       backButton={{ label: 'Back', onClick: handleBack }}
       actions={actions}
       actionsVariant="primary-buttons"
-      className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+      className={PAGE_CLASS}
     >
       {nothingToAdopt ? (
         <EmptyState

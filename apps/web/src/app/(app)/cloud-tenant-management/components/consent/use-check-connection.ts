@@ -2,19 +2,20 @@
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRef, useState } from 'react';
-import { graphql, useMutation } from 'react-relay';
+import { type GraphQLTaggedNode, graphql, useMutation } from 'react-relay';
 import type {
   useCheckConnectionMutation as CheckMutationType,
   useCheckConnectionMutation$data,
 } from '@/__generated__/useCheckConnectionMutation.graphql';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
-import { accessStateHint, isReadable } from '../../utils/tenant-presentation';
+import { accessStateHint, isFailedCheck } from '../../utils/tenant-presentation';
 
 // Selects by id, so every row tag and card reading `access` updates in place — and nothing more. The
 // rows consent writes (`domains`, the grant) are a live provider read that `TenantIntegrationSection`
 // fetches itself once the state says the tenant is readable; asked for here, they would make the
 // probe of a still-unreadable tenant fail on a field the provider cannot answer. The consent outcome
 // is stored, not probed: re-read here because the admin's callback may have landed since the page did.
+// So is `intune` (the "Scopes held" row lists it): consenting to Intune flips it to AVAILABLE.
 const checkMutation = graphql`
   mutation useCheckConnectionMutation($connectionId: ID!) {
     checkDirectoryConnection(connectionId: $connectionId) {
@@ -25,6 +26,7 @@ const checkMutation = graphql`
           state
           capabilities
         }
+        intune
         ...tenantConsentAlert_connection
         ...tenantConsentIssues_connection
       }
@@ -50,10 +52,11 @@ const CHECK_FAILED = 'Could not check the connection.';
 /**
  * "Check Connection" on the New, details and Reconnect pages. The store carries the access state;
  * this keeps only the verdict of the last click, which the card shows beside the button.
+ * `mutation`: the v1 pages' copy without `intune` (`useCheckConnectionV1`); delete it with tenant-management-v2.
  */
-export function useCheckConnection(connectionId: string | null) {
+export function useCheckConnection(connectionId: string | null, mutation: GraphQLTaggedNode = checkMutation) {
   const { toast } = useToast();
-  const [commitCheck, isChecking] = useMutation<CheckMutationType>(checkMutation);
+  const [commitCheck, isChecking] = useMutation<CheckMutationType>(mutation);
   const [verdict, setVerdict] = useState<CheckVerdict | null>(null);
   // Which click the next answer belongs to. `reset` moves it on, so a probe still in flight when the
   // link changed (Edit Domain → Generate) lands nowhere instead of standing under the new link.
@@ -79,10 +82,11 @@ export function useCheckConnection(connectionId: string | null) {
         }
         if (!current()) return;
         setVerdict({ kind: 'answered', access: connection.access });
-        if (!isReadable(connection.access.state)) {
+        const { state } = connection.access;
+        if (isFailedCheck(state)) {
           toast({
             title: 'Connection check failed',
-            description: accessStateHint(connection.access.state),
+            description: accessStateHint(state),
             variant: 'destructive',
           });
         }

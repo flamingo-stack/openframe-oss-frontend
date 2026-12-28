@@ -1,11 +1,14 @@
 'use client';
 
 import { Button } from '@flamingo-stack/openframe-frontend-core';
+import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCallback } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
-import type { tagsEditor_keySuggestions$key as KeySuggestionsFragmentKey } from '@/__generated__/tagsEditor_keySuggestions.graphql';
 import type { tagsEditorQuery as TagsEditorQueryType } from '@/__generated__/tagsEditorQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '../content-error-boundary';
+import { noop } from '../no-next-page';
 import { TagRow } from './tag-row';
 import type { TagEntry, TagEntryWithId } from './types';
 
@@ -13,20 +16,7 @@ const SUGGESTIONS_LIMIT = 20;
 
 const tagsEditorRootQuery = graphql`
   query tagsEditorQuery($limit: Int) {
-    ...tagsEditor_keySuggestions @arguments(limit: $limit)
-  }
-`;
-
-// Exported so useTagKeySuggestions can import the fragment
-export const keySuggestionsFragment = graphql`
-  fragment tagsEditor_keySuggestions on Query
-  @refetchable(queryName: "tagsEditorKeySuggestionsRefetchQuery")
-  @argumentDefinitions(search: { type: "String" }, limit: { type: "Int" }) {
-    tagKeySuggestions(search: $search, limit: $limit) {
-      id
-      key
-      values
-    }
+    ...tagRow_query @arguments(limit: $limit)
   }
 `;
 
@@ -36,11 +26,62 @@ interface TagsEditorProps {
   addLabel?: string;
 }
 
-export function TagsEditor({ tags, onTagsChange, addLabel = 'Add Tag' }: TagsEditorProps) {
+/**
+ * The tags of a device being added. Its boundaries are its own: the editor comes and goes with the page's install
+ * method, and a failed read of the suggestions is an error in its place, with the page and the typed tags (the caller's)
+ * kept.
+ */
+export function TagsEditor(props: TagsEditorProps) {
+  return (
+    <ContentErrorBoundary label="TagsEditor" message="Couldn't load tag suggestions.">
+      <TagsEditorBoundary {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+function TagsEditorBoundary(props: TagsEditorProps) {
+  return (
+    <LoadingSuspense label="Loading tags">
+      <TagsEditorReader {...props} />
+    </LoadingSuspense>
+  );
+}
+
+/** In a loading scope it is its Add button, and reads nothing. */
+function TagsEditorReader(props: TagsEditorProps) {
+  if (useLoadingScope()) return <AddTagButton label={props.addLabel} onClick={noop} disabled />;
+  return <LiveTagsEditor {...props} />;
+}
+
+function AddTagButton({
+  label = 'Add Tag',
+  onClick,
+  disabled,
+}: {
+  label?: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="small"
+      className="self-start text-ods-text-primary"
+      onClick={onClick}
+      disabled={disabled}
+      leftIcon={<PlusCircleIcon className="size-6" />}
+    >
+      {label}
+    </Button>
+  );
+}
+
+function LiveTagsEditor({ tags, onTagsChange, addLabel }: TagsEditorProps) {
   const queryData = useLazyLoadQuery<TagsEditorQueryType>(
     tagsEditorRootQuery,
     { limit: SUGGESTIONS_LIMIT },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
 
   const addTag = useCallback(() => {
@@ -73,21 +114,12 @@ export function TagsEditor({ tags, onTagsChange, addLabel = 'Add Tag' }: TagsEdi
             onChange={updated => updateTag(tag.id, updated)}
             onDelete={() => deleteTag(tag.id)}
             existingKeys={existingKeys}
-            keySuggestionsRef={queryData as KeySuggestionsFragmentKey}
+            queryRef={queryData}
             isFirst={index === 0}
           />
         ))}
 
-        <Button
-          type="button"
-          variant="outline"
-          size="small"
-          className="self-start text-ods-text-primary"
-          onClick={addTag}
-          leftIcon={<PlusCircleIcon className="size-6" />}
-        >
-          {addLabel}
-        </Button>
+        <AddTagButton label={addLabel} onClick={addTag} />
       </div>
     </div>
   );

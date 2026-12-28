@@ -9,7 +9,7 @@ exports[`LiveTable, card layout (the default) > empty 1`] = `
       class="flex w-full flex-col"
     >
       <div
-        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-0"
+        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[var(--table-pin-top,0px)]"
       >
         <div
           class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -33,11 +33,27 @@ exports[`LiveTable, card layout (the default) > empty 1`] = `
             <div
               class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start group cursor-pointer"
             >
-              <span
-                class="min-w-0 text-balance uppercase text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
+              <button
+                class="relative inline-flex items-center gap-[var(--spacing-system-xsf)] rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0 bg-transparent text-ods-text-secondary outline-none hover:bg-transparent hover:text-ods-text-primary focus-visible:text-ods-text-primary active:bg-transparent aria-expanded:text-ods-text-primary data-[state=active]:text-ods-accent data-[tone=accent]:aria-expanded:text-ods-accent data-[tone=accent]:active:text-ods-accent data-[tone=danger]:hover:text-ods-error data-[tone=error]:text-ods-error data-[tone=error]:hover:text-ods-error data-[tone=error]:hover:opacity-80 data-[tone=success]:text-ods-success data-[tone=success]:hover:text-ods-success data-[tone=success]:hover:opacity-80 data-[tone=field]:group-has-[textarea:focus]:text-ods-accent data-[tone=field]:focus-visible:text-ods-accent data-[tone=field]:group-data-[invalid]:text-ods-error disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-40 disabled:hover:text-ods-text-secondary aria-disabled:opacity-40 h-auto p-0 min-w-0 whitespace-normal justify-start text-left"
+                data-table-sort="true"
+                type="button"
               >
-                ROLE
-              </span>
+                <span
+                  class="contents"
+                >
+                  <span
+                    class="min-w-0 text-balance uppercase text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
+                  >
+                    ROLE
+                  </span>
+                  <span
+                    class="sr-only"
+                  >
+                    , 
+                    sort
+                  </span>
+                </span>
+              </button>
               <svg
                 class="h-4 w-4 text-ods-text-secondary transition-colors duration-200 group-hover:text-ods-text-primary"
                 fill="none"
@@ -119,7 +135,7 @@ exports[`LiveTable, card layout (the default) > loaded, sorted, a refetch in fli
       class="flex w-full flex-col"
     >
       <div
-        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-0"
+        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[var(--table-pin-top,0px)]"
       >
         <div
           class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -143,11 +159,27 @@ exports[`LiveTable, card layout (the default) > loaded, sorted, a refetch in fli
             <div
               class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start group cursor-pointer"
             >
-              <span
-                class="min-w-0 text-balance uppercase text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
+              <button
+                class="relative inline-flex items-center gap-[var(--spacing-system-xsf)] rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0 bg-transparent text-ods-text-secondary outline-none hover:bg-transparent hover:text-ods-text-primary focus-visible:text-ods-text-primary active:bg-transparent aria-expanded:text-ods-text-primary data-[state=active]:text-ods-accent data-[tone=accent]:aria-expanded:text-ods-accent data-[tone=accent]:active:text-ods-accent data-[tone=danger]:hover:text-ods-error data-[tone=error]:text-ods-error data-[tone=error]:hover:text-ods-error data-[tone=error]:hover:opacity-80 data-[tone=success]:text-ods-success data-[tone=success]:hover:text-ods-success data-[tone=success]:hover:opacity-80 data-[tone=field]:group-has-[textarea:focus]:text-ods-accent data-[tone=field]:focus-visible:text-ods-accent data-[tone=field]:group-data-[invalid]:text-ods-error disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-40 disabled:hover:text-ods-text-secondary aria-disabled:opacity-40 h-auto p-0 min-w-0 whitespace-normal justify-start text-left"
+                data-table-sort="true"
+                type="button"
               >
-                ROLE
-              </span>
+                <span
+                  class="contents"
+                >
+                  <span
+                    class="min-w-0 text-balance uppercase text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
+                  >
+                    ROLE
+                  </span>
+                  <span
+                    class="sr-only"
+                  >
+                    , 
+                    sorted descending
+                  </span>
+                </span>
+              </button>
               <svg
                 class="h-4 w-4 text-ods-accent"
                 fill="none"
@@ -179,12 +211,17 @@ exports[`LiveTable, card layout (the default) > loaded, sorted, a refetch in fli
             </span>
           </div>
         </div>
+        <span
+          class="sr-only"
+          data-table-sort-status="true"
+          role="status"
+        />
       </div>
       <div
-        class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+        class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
       >
         <div
-          class="isolate overflow-hidden rounded-md border border-ods-border text-inherit no-underline block mb-1 bg-ods-card"
+          class="isolate overflow-hidden rounded-md border border-ods-border data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1 bg-ods-card"
           data-loading-item="true"
         >
           <a
@@ -229,7 +266,7 @@ exports[`LiveTable, card layout (the default) > loaded, sorted, a refetch in fli
           </p>
         </div>
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/people/r-2"
         >
@@ -279,7 +316,7 @@ exports[`LiveTable, card layout (the default) > loaded, with a next page 1`] = `
       class="flex w-full flex-col"
     >
       <div
-        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[56px]"
+        class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[var(--table-pin-top,0px)]"
       >
         <div
           class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -303,11 +340,27 @@ exports[`LiveTable, card layout (the default) > loaded, with a next page 1`] = `
             <div
               class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start group cursor-pointer"
             >
-              <span
-                class="min-w-0 text-balance uppercase text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
+              <button
+                class="relative inline-flex items-center gap-[var(--spacing-system-xsf)] rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0 bg-transparent text-ods-text-secondary outline-none hover:bg-transparent hover:text-ods-text-primary focus-visible:text-ods-text-primary active:bg-transparent aria-expanded:text-ods-text-primary data-[state=active]:text-ods-accent data-[tone=accent]:aria-expanded:text-ods-accent data-[tone=accent]:active:text-ods-accent data-[tone=danger]:hover:text-ods-error data-[tone=error]:text-ods-error data-[tone=error]:hover:text-ods-error data-[tone=error]:hover:opacity-80 data-[tone=success]:text-ods-success data-[tone=success]:hover:text-ods-success data-[tone=success]:hover:opacity-80 data-[tone=field]:group-has-[textarea:focus]:text-ods-accent data-[tone=field]:focus-visible:text-ods-accent data-[tone=field]:group-data-[invalid]:text-ods-error disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-40 disabled:hover:text-ods-text-secondary aria-disabled:opacity-40 h-auto p-0 min-w-0 whitespace-normal justify-start text-left"
+                data-table-sort="true"
+                type="button"
               >
-                ROLE
-              </span>
+                <span
+                  class="contents"
+                >
+                  <span
+                    class="min-w-0 text-balance uppercase text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
+                  >
+                    ROLE
+                  </span>
+                  <span
+                    class="sr-only"
+                  >
+                    , 
+                    sort
+                  </span>
+                </span>
+              </button>
               <svg
                 class="h-4 w-4 text-ods-text-secondary transition-colors duration-200 group-hover:text-ods-text-primary"
                 fill="none"
@@ -337,10 +390,10 @@ exports[`LiveTable, card layout (the default) > loaded, with a next page 1`] = `
         </div>
       </div>
       <div
-        class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+        class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
       >
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/people/r-1"
         >
@@ -376,7 +429,7 @@ exports[`LiveTable, card layout (the default) > loaded, with a next page 1`] = `
           </div>
         </a>
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/people/r-2"
         >
@@ -434,10 +487,10 @@ exports[`LiveTable, card layout (the default) > loaded, without the header 1`] =
       class="flex w-full flex-col"
     >
       <div
-        class="flex w-full flex-col gap-[var(--spacing-system-xsf)]"
+        class="flex w-full flex-col gap-[var(--spacing-system-xsf)] [&_:is(a,button,input,[tabindex])]:scroll-mt-[calc(var(--table-pin-top,0px)+var(--sticky-toolbar-h,0px)+3.25rem)]"
       >
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/people/r-1"
         >
@@ -473,7 +526,7 @@ exports[`LiveTable, card layout (the default) > loaded, without the header 1`] =
           </div>
         </a>
         <a
-          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
+          class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block cursor-pointer transition-colors hover:bg-ods-bg-active mb-1"
           data-loading-item="true"
           href="/people/r-2"
         >
@@ -529,7 +582,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
         class="flex w-full flex-col"
       >
         <div
-          class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-0"
+          class="hidden content-md:flex content-md:flex-col sticky z-10 bg-ods-bg top-[var(--table-pin-top,0px)]"
         >
           <div
             class="relative flex items-stretch gap-[var(--spacing-system-mf)] px-[var(--spacing-system-mf)]"
@@ -553,11 +606,27 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
               <div
                 class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start group cursor-pointer"
               >
-                <span
-                  class="min-w-0 text-balance uppercase text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
+                <button
+                  class="relative inline-flex items-center gap-[var(--spacing-system-xsf)] rounded-md transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0 bg-transparent text-ods-text-secondary outline-none hover:bg-transparent hover:text-ods-text-primary focus-visible:text-ods-text-primary active:bg-transparent aria-expanded:text-ods-text-primary data-[state=active]:text-ods-accent data-[tone=accent]:aria-expanded:text-ods-accent data-[tone=accent]:active:text-ods-accent data-[tone=danger]:hover:text-ods-error data-[tone=error]:text-ods-error data-[tone=error]:hover:text-ods-error data-[tone=error]:hover:opacity-80 data-[tone=success]:text-ods-success data-[tone=success]:hover:text-ods-success data-[tone=success]:hover:opacity-80 data-[tone=field]:group-has-[textarea:focus]:text-ods-accent data-[tone=field]:focus-visible:text-ods-accent data-[tone=field]:group-data-[invalid]:text-ods-error disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-40 disabled:hover:text-ods-text-secondary aria-disabled:opacity-40 h-auto p-0 min-w-0 whitespace-normal justify-start text-left"
+                  data-table-sort="true"
+                  type="button"
                 >
-                  ROLE
-                </span>
+                  <span
+                    class="contents"
+                  >
+                    <span
+                      class="min-w-0 text-balance uppercase text-ods-text-secondary transition-colors duration-200 text-h5 group-hover:text-ods-text-primary"
+                    >
+                      ROLE
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      , 
+                      sort
+                    </span>
+                  </span>
+                </button>
                 <svg
                   class="h-4 w-4 text-ods-text-secondary transition-colors duration-200 group-hover:text-ods-text-primary"
                   fill="none"
@@ -588,8 +657,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
                     class="flex h-[1lh] items-center"
                   >
                     <span
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </span>
                 </span>
@@ -605,7 +673,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
           inert=""
         >
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -622,8 +690,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -639,8 +706,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -648,7 +714,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
             </div>
           </div>
           <div
-            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card text-inherit no-underline block mb-1"
+            class="isolate overflow-hidden rounded-md border border-ods-border bg-ods-card data-[active]:bg-ods-bg-active text-inherit no-underline block mb-1"
             data-loading-item="true"
           >
             <div
@@ -665,8 +731,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>
@@ -682,8 +747,7 @@ exports[`LiveTable, card layout (the default) > loading: the columns form, one p
                     class="flex h-[1lh] items-center"
                   >
                     <div
-                      aria-hidden="true"
-                      class="ods-skeleton animate-pulse motion-reduce:animate-none bg-ods-skeleton [&_.ods-skeleton]:animate-none block h-[0.7lh] rounded w-full"
+                      class="ods-skeleton block h-[0.7lh] rounded w-full"
                     />
                   </div>
                 </div>

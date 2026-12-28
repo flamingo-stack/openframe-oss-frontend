@@ -10,9 +10,10 @@ export default function FolderPage() {
     notFound();
   }
   return (
-    <KnowledgeBasePageShell errorMessage="Couldn't load this folder." resetKey={id}>
-      {/* Keyed by id: the router reuses this segment when only `?id=` changes. */}
-      <KnowledgeBaseView key={id} folderId={id} />
+    // Keyed by id: the router reuses this segment when only `?id=` changes. The shell holds the boundary, so going back
+    // to a folder is a new visit, its list read under a new retry key (`useRetryKey`).
+    <KnowledgeBasePageShell key={id} errorMessage="Couldn't load this folder.">
+      <KnowledgeBaseView folderId={id} />
     </KnowledgeBasePageShell>
   );
 }

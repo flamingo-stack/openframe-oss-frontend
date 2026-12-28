@@ -5,7 +5,7 @@ import { graphql, useFragment } from 'react-relay';
 import type { freeAiTokensCard_subscription$key } from '@/__generated__/freeAiTokensCard_subscription.graphql';
 import { useAiBalanceLowTokens } from '@/app/hooks/use-ai-balance-low-tokens';
 import { formatCompactCount } from '@/lib/format-number';
-import { aiBalanceState } from '../shared/ai-balance-state';
+import { type AiBalanceState, aiBalanceState } from '../shared/ai-balance-state';
 import { StatSuffix, UsageStatCard } from '../shared/usage-stat-card';
 
 const freeAiTokensCardFragment = graphql`
@@ -14,7 +14,16 @@ const freeAiTokensCardFragment = graphql`
   }
 `;
 
-/** The period's free grant, and how much of it is gone. */
+/**
+ * Under the figure: how the free tokens are made up. With a gift it names both parts, since a gift neither renews
+ * monthly nor comes with the trial.
+ */
+function freeTokensCaption({ isTrial, monthly, gifted }: AiBalanceState): string {
+  if (gifted <= 0) return isTrial ? 'Included with trial' : 'Updated monthly';
+  return `${formatCompactCount(monthly)} ${isTrial ? 'trial' : 'monthly'} + ${formatCompactCount(gifted)} gifted`;
+}
+
+/** The free tokens (the period's grant plus any gift), and how much of them is gone. */
 export function FreeAiTokensCard({ subscription }: { subscription: freeAiTokensCard_subscription$key | null }) {
   const data = useFragment(freeAiTokensCardFragment, subscription);
   const lowTokens = useAiBalanceLowTokens();
@@ -34,7 +43,7 @@ export function FreeAiTokensCard({ subscription }: { subscription: freeAiTokensC
           </>
         )
       }
-      caption={ai && (ai.isTrial ? 'Included with trial' : 'Updated monthly')}
+      caption={ai && freeTokensCaption(ai)}
     />
   );
 }

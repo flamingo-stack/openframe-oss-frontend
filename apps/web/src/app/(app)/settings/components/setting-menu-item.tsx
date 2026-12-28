@@ -16,6 +16,8 @@ interface SettingMenuItemProps {
   badge?: ReactNode;
   /** One card of a read list (the help center's legal documents): marked for the height gate in both forms. */
   listItem?: boolean;
+  /** The card leaves the app (the status page): its link opens a new tab, which the desktop shell hands to the browser. */
+  external?: boolean;
 }
 
 // The two frames are what set the card's height, and neither carries a height class: each is `sf` padding + a 24px
@@ -34,7 +36,7 @@ const CHEVRON_CLASSES = 'size-6 text-ods-text-primary';
  * holds) the card's fixed copy is drawn for real; a title or description still to be read (`''`, a read list's card) is
  * a text bar of its line. Only the link is left out, since the card may not be one this workspace keeps.
  */
-export function SettingMenuItem({ href, icon, title, description, badge, listItem }: SettingMenuItemProps) {
+export function SettingMenuItem({ href, icon, title, description, badge, listItem, external }: SettingMenuItemProps) {
   const loading = useLoadingScope();
   return (
     <div className={CARD_SHELL_CLASSES} data-loading-item={listItem || undefined}>
@@ -62,6 +64,7 @@ export function SettingMenuItem({ href, icon, title, description, badge, listIte
         <Link
           href={href}
           aria-label={title}
+          {...(external && { target: '_blank', rel: 'noopener noreferrer' })}
           className={cn(CHEVRON_FRAME_CLASSES, 'transition-colors hover:bg-ods-bg-hover')}
         >
           <Chevron02RightIcon className={CHEVRON_CLASSES} />

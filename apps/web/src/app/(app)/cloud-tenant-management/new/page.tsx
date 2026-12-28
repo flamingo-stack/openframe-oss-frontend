@@ -2,6 +2,8 @@
 
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { notFound, useSearchParams } from 'next/navigation';
+import { drawsNewForm } from '@/lib/feature-flags';
+import { routes } from '@/lib/routes';
 import { TenantPageShell } from '../components/shared/tenant-page-shell';
 import { useTenantManagementGate, useTenantManagementV2Gate } from '../components/shared/use-tenant-management-gate';
 import { ConnectTenantView } from '../components/tenant-new/connect-tenant-view';
@@ -17,12 +19,13 @@ export default function NewTenantPage() {
   if (gate === 'off') {
     notFound();
   }
-  const on = v2 === 'on';
+  const on = drawsNewForm(v2);
   return (
     <TenantPageShell
       title="New Tenant Integration"
       errorMessage="Couldn't load the connection form."
       resetKey={connectionId ?? undefined}
+      listHref={routes.cloudTenantManagement.list}
     >
       {/* The flag may not be read as "no" before it is known: until then the view draws in a loading scope, where
           it locks its controls and fetches nothing. */}

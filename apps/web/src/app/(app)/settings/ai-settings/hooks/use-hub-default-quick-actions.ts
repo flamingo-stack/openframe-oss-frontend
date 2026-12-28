@@ -26,7 +26,12 @@ import type { AiQuickAction } from '../types/ai-settings';
 const hubAgentConfigUrl = (slug: string) => `${CONTENT_BASE}/api/ai-agents/${encodeURIComponent(slug)}`;
 
 export function useHubDefaultQuickActions(agentSlug: string, options: { enabled?: boolean } = {}) {
-  const { config, loading, loaded } = useEmptyStateConfig(hubAgentConfigUrl(agentSlug), options);
+  // The defaults are the agent's, not the open page's record: a record-filled prompt here would be seeded as the
+  // organization's own instructions when defaults are turned off.
+  const { config, loading, loaded } = useEmptyStateConfig(hubAgentConfigUrl(agentSlug), {
+    ...options,
+    forPageRecord: false,
+  });
 
   const actions = useMemo<AiQuickAction[]>(
     () =>
@@ -34,6 +39,7 @@ export function useHubDefaultQuickActions(agentSlug: string, options: { enabled?
         id: action.id,
         name: action.label,
         instructions: action.prompt,
+        description: action.description,
         // Preserve the hub glyph: the chat chips and the settings lists render
         // it, and the editor seeds `iconName` from it when defaults are turned
         // off (`iconUrl` / `iconProps` stay hub-only - the tenant can't persist

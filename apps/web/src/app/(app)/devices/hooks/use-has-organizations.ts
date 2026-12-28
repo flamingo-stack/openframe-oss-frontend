@@ -1,9 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { extractGraphQlData, type GraphQlResponse } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 import { HAS_ORGANIZATIONS_QUERY } from '../queries/devices-queries';
-import type { GraphQlResponse } from '../types/device.types';
 
 interface HasOrganizationsData {
   organizations: {
@@ -29,16 +29,7 @@ export function useHasOrganizations() {
         query: HAS_ORGANIZATIONS_QUERY,
       });
 
-      if (!response.ok) {
-        throw new Error(response.error || `Request failed with status ${response.status}`);
-      }
-
-      const errors = response.data?.errors;
-      if (errors && errors.length > 0) {
-        throw new Error(errors[0].message);
-      }
-
-      return (response.data?.data?.organizations?.edges?.length ?? 0) > 0;
+      return (extractGraphQlData(response).organizations?.edges?.length ?? 0) > 0;
     },
     staleTime: 60 * 1000,
   });

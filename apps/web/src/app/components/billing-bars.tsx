@@ -9,11 +9,14 @@ import { AnnouncementBarView, Button } from '@flamingo-stack/openframe-frontend-
 import { useEffect } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { billingBarsQuery as BillingBarsQueryType } from '@/__generated__/billingBarsQuery.graphql';
+import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { useAiBalanceLowTokens } from '@/app/hooks/use-ai-balance-low-tokens';
 import { AutoTopUpDisabledReason, BillingNoticeType, SubscriptionStatus } from '@/generated/schema-enums';
-import { type AiBalanceTone, aiBalanceTone } from '@/lib/ai-balance-tone';
+import { type AiBalanceTone, aiBalanceTone, freeTokensOf } from '@/lib/ai-balance-tone';
+import { withBonusTokenGrants } from '@/lib/bonus-token-grant-fields';
 import { formatDate } from '@/lib/format-date';
 import type { Instant } from '@/lib/graphql-scalars';
+import type { PaymentFailedNotice } from './billing-notices/payment-failed-bar';
 import { findNotice, useBillingNotices } from './billing-notices/use-billing-notices';
 
 /**
@@ -35,6 +38,9 @@ const billingBarsQuery = graphql`
         aiTokensFree
         aiTokensFreeUsed
         purchasedTokensRemaining
+        bonusTokenGrants {
+          ...bonusTokenGrantFields_grant
+        }
       }
     }
   }
@@ -201,7 +207,12 @@ const NO_BARS: BillingBarsState = { ai: { tone: 'default' } };
  * whose fallback is the nothing this renders.
  */
 export function BillingBarsHydrator({ onResolved }: { onResolved: (state: BillingBarsState) => void }) {
-  const data = useLazyLoadQuery<BillingBarsQueryType>(billingBarsQuery, {}, { fetchPolicy: 'store-and-network' });
+  const retryKey = useRetryKey();
+  const data = useLazyLoadQuery<BillingBarsQueryType>(
+    billingBarsQuery,
+    {},
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
+  );
   const lowTokens = useAiBalanceLowTokens();
 
   const subscription = data.subscription;
@@ -209,13 +220,15 @@ export function BillingBarsHydrator({ onResolved }: { onResolved: (state: Billin
   // A trial runs on its free grant alone and has no balance to top up, so the
   // balance bar has nothing to say about it: its own bar below is the one that
   // speaks for a trial, and the billing page states a spent grant on the card.
+  // A gift counts as free tokens: it is spent before the balance is touched.
   // GraphQL `Long` arrives as a string or a number depending on its size.
+  const free = usage ? freeTokensOf(withBonusTokenGrants(usage)) : null;
   const tone: AiBalanceTone =
     subscription?.status === SubscriptionStatus.TRIAL
       ? 'default'
       : aiBalanceTone({
-          freeTokens: Number(usage?.aiTokensFree ?? 0),
-          freeUsed: Number(usage?.aiTokensFreeUsed ?? 0),
+          freeTokens: free?.total ?? 0,
+          freeUsed: free?.used ?? 0,
           purchasedRemaining: Number(usage?.purchasedTokensRemaining ?? 0),
           lowTokens,
         });
@@ -231,13 +244,15 @@ export function BillingBarsHydrator({ onResolved }: { onResolved: (state: Billin
 
 /** The bars the backend's billing notices raise, with the event each one dismisses. */
 export interface NoticeBarsState {
+  /** PAYMENT_FAILED, the newest declined invoice. Not dismissible, so no event to name. */
+  paymentFailed: PaymentFailedNotice | null;
   /** TRIAL_ENDING. */
   trial: { trialEndDate: Instant; eventKey: string } | null;
   /** AUTO_TOP_UP_DISABLED. */
   autoTopUpDisabled: { reason: AutoTopUpDisabledReason | null; eventKey: string } | null;
 }
 
-const NO_NOTICE_BARS: NoticeBarsState = { trial: null, autoTopUpDisabled: null };
+const NO_NOTICE_BARS: NoticeBarsState = { paymentFailed: null, trial: null, autoTopUpDisabled: null };
 
 /**
  * Reads the billing notices and reports the bars they raise. Its own query and
@@ -249,18 +264,39 @@ export function BillingNoticesHydrator({ onResolved }: { onResolved: (state: Not
   const notices = useBillingNotices();
   const trialNotice = findNotice(notices, BillingNoticeType.TRIAL_ENDING);
   const autoTopUpNotice = findNotice(notices, BillingNoticeType.AUTO_TOP_UP_DISABLED);
+  const paymentFailedNotice = findNotice(notices, BillingNoticeType.PAYMENT_FAILED);
 
   // Primitives in the deps, as above.
   const trialEndDate = trialNotice?.trialEndDate ?? null;
   const trialEventKey = trialNotice?.eventKey ?? null;
   const autoTopUpEventKey = autoTopUpNotice?.eventKey ?? null;
   const autoTopUpReason = autoTopUpNotice?.reason ?? null;
+  const paymentFailedKey = paymentFailedNotice?.eventKey ?? null;
+  const paymentAmountDue = paymentFailedNotice?.amountDue ?? null;
+  const paymentFailedAt = paymentFailedNotice?.failedAt ?? null;
+  const paymentUrl = paymentFailedNotice?.paymentUrl ?? null;
+  const paymentFor = paymentFailedNotice?.paymentFor ?? null;
   useEffect(() => {
     onResolved({
+      paymentFailed:
+        paymentFailedKey != null
+          ? { amountDue: paymentAmountDue, failedAt: paymentFailedAt, paymentUrl, paymentFor }
+          : null,
       trial: trialEndDate != null && trialEventKey != null ? { trialEndDate, eventKey: trialEventKey } : null,
       autoTopUpDisabled: autoTopUpEventKey != null ? { reason: autoTopUpReason, eventKey: autoTopUpEventKey } : null,
     });
-  }, [trialEndDate, trialEventKey, autoTopUpEventKey, autoTopUpReason, onResolved]);
+  }, [
+    trialEndDate,
+    trialEventKey,
+    autoTopUpEventKey,
+    autoTopUpReason,
+    paymentFailedKey,
+    paymentAmountDue,
+    paymentFailedAt,
+    paymentUrl,
+    paymentFor,
+    onResolved,
+  ]);
 
   return null;
 }

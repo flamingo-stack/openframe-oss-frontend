@@ -1,7 +1,6 @@
 'use client';
 
 import type { ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core';
-import { normalizeOSType } from '@flamingo-stack/openframe-frontend-core';
 import {
   BracketCurlyIcon,
   PenEditIcon,
@@ -11,17 +10,23 @@ import {
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
+import { usePermissionRequirement, useRemoteToolsAccess } from '@/app/hooks/use-permission-gate';
+import { ADMIN_ROLE_REASON, needsPermissionReason } from '@/lib/access';
 import { routes } from '@/lib/routes';
 import { EditDisplayNameModal } from '../components/edit-display-name-modal';
 import type { Device } from '../types/device.types';
-import { type DeviceActionAvailability, getDeviceActionAvailability } from '../utils/device-action-utils';
+import {
+  type DeviceActionAvailability,
+  getDeviceActionAvailability,
+  isWindowsDevice,
+} from '../utils/device-action-utils';
 import { buildDeviceMenuItems } from '../utils/device-menu-items';
 import { useDeviceConfirmationDialogs } from './use-device-confirmation-dialogs';
 import { useRemoteAccessApprovalGate } from './use-remote-access-approval-gate';
 import { useEffectiveDeviceRemoteAccessMode } from './use-remote-access-policy';
 import { useWatchLiveSessionId } from './use-watch-live-session';
 
-const DEFAULT_ICON_SIZE = 'w-6 h-6';
+export const DEFAULT_ICON_SIZE = 'w-6 h-6';
 
 interface UseDeviceActionsMenuOptions {
   onRunScript?: () => void;
@@ -42,6 +47,11 @@ interface UseDeviceActionsMenuOptions {
    * (`useRowRemoteAccessPolicies`), and the row watches the result.
    */
   policyContext?: 'page' | 'row';
+  /**
+   * Why no command reaches the device (a PC locked or wiped through MDM, `useDeviceMdmMenu`): Remote Shell, Remote
+   * Control, Manage Files, Run Script and Reboot are greyed with it as their reason, whatever the agent reports.
+   */
+  commandsBlockedReason?: string | null;
 }
 
 export interface DeviceActionsMenuItems {
@@ -66,6 +76,33 @@ export interface UseDeviceActionsMenuResult {
   actionAvailability: DeviceActionAvailability | null;
 }
 
+/**
+ * RBAC: MeshCentral (shell, desktop, files, reboot, watch live) only for the Owner and Admins with Remote sessions
+ * Manage, whatever else the role allows (the gateway's `/ws/tools/**`). Why the tools are greyed, or `null`.
+ */
+function useRemoteToolsBlockedReason(): string | null {
+  const access = useRemoteToolsAccess();
+  if (access === 'role') return ADMIN_ROLE_REASON;
+  if (access === 'permission') return needsPermissionReason('REMOTE_SESSIONS_MANAGE');
+  return null;
+}
+
+/** The availability with the MeshCentral tools off (`tools`), or every command off, Run Script included (`all`). */
+function withCommandsOff(
+  availability: DeviceActionAvailability | null,
+  { tools, all }: { tools: boolean; all: boolean },
+): DeviceActionAvailability | null {
+  if (!availability || !(tools || all)) return availability;
+  return {
+    ...availability,
+    remoteShellEnabled: false,
+    remoteControlEnabled: false,
+    manageFilesEnabled: false,
+    rebootEnabled: false,
+    runScriptEnabled: all ? false : availability.runScriptEnabled,
+  };
+}
+
 export function useDeviceActionsMenu(
   device: Device | null | undefined,
   {
@@ -75,6 +112,7 @@ export function useDeviceActionsMenu(
     deviceId: deviceIdOverride,
     iconSize = DEFAULT_ICON_SIZE,
     navigateOnDestructive,
+    commandsBlockedReason = null,
   }: UseDeviceActionsMenuOptions = {},
 ): UseDeviceActionsMenuResult {
   const router = useRouter();
@@ -101,6 +139,12 @@ export function useDeviceActionsMenu(
 
   const baseAvailability = device ? getDeviceActionAvailability(device) : null;
 
+  const toolsBlockedReason = useRemoteToolsBlockedReason();
+  // RBAC: Run Script needs Manage on Script runs; Edit and the deletes, Manage on Devices. Unmet, the lib greys the item
+  // with the reason (in place of an MDM one: the role is the first thing to ask about).
+  const runScriptRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
+  const devicesRequires = usePermissionRequirement('DEVICES_MANAGE');
+
   // Remote access policy: DENY_ACCESS disables the Remote Control entry point
   // in place - per the design decision, no separate screen. Remote shell and
   // file manager are outside the epic's scope and stay available. `undefined`
@@ -108,12 +152,17 @@ export function useDeviceActionsMenu(
   const remoteAccessGate = useRemoteAccessApprovalGate();
   const effectiveRemoteAccessMode = useEffectiveDeviceRemoteAccessMode(device, { context: policyContext });
   const remoteAccessDenied = effectiveRemoteAccessMode === 'DENY_ACCESS';
-  const actionAvailability =
+  const policyAvailability =
     baseAvailability && remoteAccessDenied ? { ...baseAvailability, remoteControlEnabled: false } : baseAvailability;
+  const actionAvailability = withCommandsOff(policyAvailability, {
+    tools: !!toolsBlockedReason,
+    all: !!commandsBlockedReason,
+  });
+  const blocked = commandsBlockedReason ? { description: commandsBlockedReason } : {};
+  const toolsReason = commandsBlockedReason ?? toolsBlockedReason;
+  const toolsBlocked = toolsReason ? { description: toolsReason } : {};
 
-  const isWindows = device
-    ? normalizeOSType(device.platform || device.osType || device.operating_system) === 'WINDOWS'
-    : undefined;
+  const isWindows = device ? isWindowsDevice(device) : undefined;
 
   const runScriptHref = routes.devices.details(deviceId, { action: 'runScript' });
 
@@ -150,6 +199,8 @@ export function useDeviceActionsMenu(
     icon: <BracketCurlyIcon className={`${iconSize} text-ods-text-secondary`} />,
     disabled: runScriptDisabled,
     onClick: handleRunScript,
+    ...blocked,
+    requires: runScriptRequires,
   };
 
   const editDisplayName: ActionsMenuItem | null = actionAvailability?.editDisplayNameEnabled
@@ -161,18 +212,24 @@ export function useDeviceActionsMenu(
         label: remoteAccessGate === 'on' ? 'Edit Device' : 'Edit Display Name',
         icon: <PenEditIcon className={`${iconSize} text-ods-text-secondary`} />,
         onClick: () => setShowEditDisplayName(true),
+        requires: devicesRequires,
       }
     : null;
 
-  const reboot: ActionsMenuItem | null = actionAvailability?.rebootEnabled
-    ? {
-        id: 'reboot',
-        label: 'Reboot Device',
-        icon: <Refresh01LeftIcon className={`${iconSize} text-ods-text-secondary`} />,
-        disabled: isRebooting,
-        onClick: openReboot,
-      }
-    : null;
+  // A blocked device keeps the item, greyed with the reason (its icon takes the row's disabled tone); so does a device
+  // the person could reboot but for their role.
+  const rebootBlocked = !!commandsBlockedReason || (!!toolsBlockedReason && !!policyAvailability?.rebootEnabled);
+  const reboot: ActionsMenuItem | null =
+    actionAvailability?.rebootEnabled || rebootBlocked
+      ? {
+          id: 'reboot',
+          label: 'Reboot Device',
+          icon: <Refresh01LeftIcon className={rebootBlocked ? iconSize : `${iconSize} text-ods-text-secondary`} />,
+          disabled: isRebooting || rebootBlocked,
+          onClick: openReboot,
+          ...toolsBlocked,
+        }
+      : null;
 
   const deleteItem: ActionsMenuItem | null = actionAvailability?.deleteEnabled
     ? {
@@ -180,6 +237,7 @@ export function useDeviceActionsMenu(
         label: 'Delete Device',
         icon: <TrashIcon className={`${iconSize} text-ods-error`} />,
         onClick: openDelete,
+        requires: devicesRequires,
       }
     : null;
 
@@ -189,12 +247,19 @@ export function useDeviceActionsMenu(
         label: 'Force Delete',
         icon: <TrashIcon className={`${iconSize} text-ods-error`} />,
         onClick: openForceDelete,
+        requires: devicesRequires,
       }
     : null;
 
   const items: DeviceActionsMenuItems = {
     deviceDetails: base.deviceDetails,
-    remoteShell: base.remoteShell,
+    // Windows folds CMD and PowerShell into a submenu: each shell carries the reason too, as the narrow header folds
+    // the button into the menu as its shells.
+    remoteShell: {
+      ...base.remoteShell,
+      ...toolsBlocked,
+      submenu: base.remoteShell.submenu?.map(shell => ({ ...shell, ...toolsBlocked })),
+    },
     // The MeshCentral canvas is pointer-and-keyboard software — a remote desktop
     // scaled into a phone viewport, with no mouse, no modifier keys and no
     // Ctrl+Alt+Del. Dropping the item here (rather than disabling it) is what
@@ -202,8 +267,8 @@ export function useDeviceActionsMenu(
     // dropdown, the device-details header buttons and the ticket-details menu.
     // The route itself redirects, for a restored URL that never passed through
     // a menu.
-    remoteControl: isMobileShell ? null : base.remoteControl,
-    manageFiles: base.manageFiles,
+    remoteControl: isMobileShell ? null : { ...base.remoteControl, ...toolsBlocked },
+    manageFiles: { ...base.manageFiles, ...toolsBlocked },
     runScript,
     editDisplayName,
     reboot,

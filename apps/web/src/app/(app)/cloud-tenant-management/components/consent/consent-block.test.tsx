@@ -86,6 +86,25 @@ describe('ConsentBlock', () => {
     expect(button('Edit Domain').disabled).toBe(false);
   });
 
+  it('without Cloud tenants Manage draws Check Connection and Edit Domain disabled with the reason (RBAC)', () => {
+    render({ requires: { met: false, reason: 'Needs Manage on Cloud tenants' } });
+    expect(button('Check Connection').disabled).toBe(true);
+    expect(button('Edit Domain').disabled).toBe(true);
+    // The reason box around each: a disabled button takes no pointer, so its tooltip lives on a focusable wrapper.
+    expect(button('Check Connection').parentElement?.getAttribute('tabindex')).toBe('0');
+    expect(button('Edit Domain').parentElement?.getAttribute('tabindex')).toBe('0');
+    // Reading the link is not a change: copy and open stay live.
+    expect(button('Copy consent link').disabled).toBe(false);
+    expect(button('Open in Microsoft Entra').disabled).toBe(false);
+  });
+
+  it('with Cloud tenants Manage keeps Check Connection and Edit Domain as before', () => {
+    render({ requires: { met: true, reason: 'Needs Manage on Cloud tenants' } });
+    expect(button('Check Connection').disabled).toBe(false);
+    expect(button('Edit Domain').disabled).toBe(false);
+    expect(button('Check Connection').parentElement?.getAttribute('tabindex')).toBeNull();
+  });
+
   it('is inert with a placeholder when no link is outstanding', () => {
     render({ consentUrl: null });
     expect(container.querySelector('input')?.placeholder).toBe('No consent link is available yet.');

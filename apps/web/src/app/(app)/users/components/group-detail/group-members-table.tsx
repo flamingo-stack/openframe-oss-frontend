@@ -510,7 +510,6 @@ function MembersRows({
           table={table}
           pageSize={MEMBERS_PAGE_SIZE}
           loadingCells={loading}
-          stickyHeader={false}
           itemName="result"
           totalCount={totalCount}
           isPending={isPending}

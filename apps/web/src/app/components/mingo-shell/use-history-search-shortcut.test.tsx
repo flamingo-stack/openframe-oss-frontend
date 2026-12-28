@@ -4,15 +4,29 @@
  * never once something on the page has taken the key.
  */
 
+import { ASK_AI_OPEN_EVENT, ASK_AI_TRIGGER_ATTRIBUTE } from '@flamingo-stack/openframe-frontend-core/components/chat';
+import { MingoAiButton } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forwardsKeyboard, isHistorySearchShortcut, useHistorySearchShortcut } from './use-history-search-shortcut';
+import {
+  forwardsKeyboard,
+  isHistorySearchShortcut,
+  pageLauncherBindsShortcut,
+  useHistorySearchShortcut,
+} from './use-history-search-shortcut';
 
 const MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0';
 const WINDOWS_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0';
 
 type ShortcutEvent = Parameters<typeof isHistorySearchShortcut>[0];
+
+/** A button with these attributes (an empty value for a bare one), added to `host`. */
+function addButton(host: HTMLElement, attributes: Record<string, string>): void {
+  const button = document.createElement('button');
+  for (const [name, value] of Object.entries(attributes)) button.setAttribute(name, value);
+  host.appendChild(button);
+}
 
 function keyEvent(init: Partial<ShortcutEvent>): ShortcutEvent {
   const { target, ...rest } = init;
@@ -63,6 +77,32 @@ describe('isHistorySearchShortcut', () => {
     expect(isHistorySearchShortcut(keyEvent({ metaKey: true, target: at('rich') }), true)).toBe(false);
     expect(isHistorySearchShortcut(keyEvent({ metaKey: true, target: at('plain') }), true)).toBe(true);
     host.remove();
+  });
+
+  it('gives the key to a Mingo launcher in the page that binds it, not to the sidebar Search', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    // The sidebar's Search declares ⌘K but is no launcher: the shell keeps the key.
+    addButton(host, { 'aria-keyshortcuts': 'Meta+K' });
+    expect(isHistorySearchShortcut(keyEvent({ metaKey: true }), true)).toBe(true);
+    // A launcher without its key cap (`shortcutHint` off) binds nothing.
+    addButton(host, { [ASK_AI_TRIGGER_ATTRIBUTE]: '' });
+    expect(isHistorySearchShortcut(keyEvent({ metaKey: true }), true)).toBe(true);
+    // The ask card's launcher, key cap on: the key is its.
+    addButton(host, { [ASK_AI_TRIGGER_ATTRIBUTE]: '', 'aria-keyshortcuts': 'Control+K' });
+    expect(isHistorySearchShortcut(keyEvent({ ctrlKey: true }), false)).toBe(false);
+    host.remove();
+    expect(isHistorySearchShortcut(keyEvent({ ctrlKey: true }), false)).toBe(true);
+  });
+});
+
+describe('pageLauncherBindsShortcut', () => {
+  it('finds a launcher that declares its shortcut, and nothing without a document', () => {
+    const host = document.createElement('div');
+    expect(pageLauncherBindsShortcut(host)).toBe(false);
+    addButton(host, { [ASK_AI_TRIGGER_ATTRIBUTE]: '', 'aria-keyshortcuts': 'Meta+K' });
+    expect(pageLauncherBindsShortcut(host)).toBe(true);
+    expect(pageLauncherBindsShortcut(null)).toBe(false);
   });
 });
 
@@ -148,5 +188,32 @@ describe('useHistorySearchShortcut', () => {
     press({ ctrlKey: true });
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  // The bug (CU-17tkuw6ebgb): the Help Center ask card's launcher shows ⌘K, but the shell,
+  // registered first, took the key and its `preventDefault` made the launcher stand back.
+  it("lets the ask card's Mingo launcher take ⌘K and opens no search", () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(MAC_UA);
+    const opened = vi.fn();
+    window.addEventListener(ASK_AI_OPEN_EVENT, opened);
+    act(() =>
+      root.render(
+        <>
+          <Probe enabled />
+          <MingoAiButton variant="button" source="help-center" label="Mingo" shortcutHint />
+        </>,
+      ),
+    );
+    const event = press({ metaKey: true });
+    expect(onTrigger).not.toHaveBeenCalled();
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(true);
+
+    // The launcher leaves the page: ⌘K is the search's again.
+    act(() => root.render(<Probe enabled />));
+    press({ metaKey: true });
+    expect(onTrigger).toHaveBeenCalledTimes(1);
+    expect(opened).toHaveBeenCalledTimes(1);
+    window.removeEventListener(ASK_AI_OPEN_EVENT, opened);
   });
 });

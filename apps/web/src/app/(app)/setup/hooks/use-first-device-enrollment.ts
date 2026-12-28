@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { fetchQuery, useLazyLoadQuery, useRelayEnvironment } from 'react-relay';
 import type { Environment, FetchPolicy } from 'relay-runtime';
 import type { firstDeviceEnrollmentRelayQuery as EnrollmentQuery } from '@/__generated__/firstDeviceEnrollmentRelayQuery.graphql';
+import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { DeviceStatus, SortDirection } from '@/generated/schema-enums';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { firstDeviceEnrollmentRelayQuery } from '@/graphql/onboarding/first-device-enrollment-relay';
@@ -31,8 +32,8 @@ const enrollmentVariables = () => ({
 
 // `store-and-network`: the mount reads whatever the store already holds and asks
 // once; the interval below keeps the store fresh and every reader re-renders
-// from it.
-const ENROLLMENT_OPTIONS = { fetchPolicy: 'store-and-network' as FetchPolicy };
+// from it. The steps' boundary gives each mount a new `fetchKey` (`useRetryKey`).
+const ENROLLMENT_FETCH_POLICY: FetchPolicy = 'store-and-network';
 
 /**
  * The checklist's stages, each a stamp of the machine's `enrollment`:
@@ -108,13 +109,16 @@ function sameEnrollment(a: FirstDevice, b: FirstDevice | null): boolean {
 }
 
 /**
- * The first device, read once from the network: for a handler that needs it
- * at the moment of a click (the tour's chips that open the device's page)
- * rather than a component that renders it.
+ * The first device, read once (from the store when it holds it, or from the
+ * network with `network-only`): for code that reads it imperatively rather
+ * than a component that suspends on it (the tour's device chips, `useTourDevice`).
  */
-export async function fetchFirstDevice(environment: Environment): Promise<FirstDevice | null> {
+export async function fetchFirstDevice(
+  environment: Environment,
+  fetchPolicy: 'store-or-network' | 'network-only' = 'store-or-network',
+): Promise<FirstDevice | null> {
   const data = await fetchQuery<EnrollmentQuery>(environment, firstDeviceEnrollmentRelayQuery, enrollmentVariables(), {
-    fetchPolicy: 'store-or-network',
+    fetchPolicy,
   }).toPromise();
   return toFirstDevice(data?.devices.edges?.[0]?.node);
 }
@@ -125,11 +129,11 @@ export async function fetchFirstDevice(environment: Environment): Promise<FirstD
  */
 export function useFirstDeviceEnrollment(polling: boolean): FirstDevice | null {
   const environment = useRelayEnvironment();
-  const data = useLazyLoadQuery<EnrollmentQuery>(
-    firstDeviceEnrollmentRelayQuery,
-    enrollmentVariables(),
-    ENROLLMENT_OPTIONS,
-  );
+  const retryKey = useRetryKey();
+  const data = useLazyLoadQuery<EnrollmentQuery>(firstDeviceEnrollmentRelayQuery, enrollmentVariables(), {
+    fetchPolicy: ENROLLMENT_FETCH_POLICY,
+    fetchKey: retryKey,
+  });
 
   useEffect(() => {
     if (!polling) return undefined;

@@ -76,6 +76,59 @@ describe('apiClient on 426', () => {
   });
 });
 
+describe('apiClient binary responses', () => {
+  it('returns problem details when a binary request fails', async () => {
+    const { apiClient } = await load();
+    const detail = 'The PDF transfer queue is full.';
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ detail }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    );
+
+    const response = await apiClient.requestBlob('/api/v1/incidents/one/insurance-report/snapshot/download', {
+      method: 'POST',
+      headers: { Accept: 'application/pdf' },
+    });
+
+    expect(response).toMatchObject({ status: 429, ok: false, error: detail });
+  });
+
+  it('hands requestBlob the body as a Blob with its headers, and never reads bytes for the other methods', async () => {
+    const { apiClient } = await load();
+    const pdf = () =>
+      new Response('%PDF-fixture', {
+        status: 200,
+        headers: { 'Content-Type': 'application/pdf', 'X-Incident-Report-Id': 'snapshot' },
+      });
+    fetchMock.mockImplementation(() => Promise.resolve(pdf()));
+
+    const file = await apiClient.requestBlob('/api/v1/incidents/one/insurance-report', { method: 'GET' });
+    expect(file.data).toBeInstanceOf(Blob);
+    expect(await file.data?.text()).toBe('%PDF-fixture');
+    expect(file.headers?.get('X-Incident-Report-Id')).toBe('snapshot');
+
+    const plain = await apiClient.get('/api/v1/incidents/one/insurance-report');
+    expect(plain).toMatchObject({ ok: true, status: 200 });
+    expect(plain.data).toBeUndefined();
+  });
+
+  it('reads the bytes of a binary request retried after a token refresh', async () => {
+    const { apiClient } = await load();
+    mocks.refreshTokens.mockResolvedValue('refreshed');
+    fetchMock
+      .mockResolvedValueOnce(new Response('{}', { status: 401, headers: { 'Content-Type': 'application/json' } }))
+      .mockResolvedValueOnce(
+        new Response('%PDF-fixture', { status: 200, headers: { 'Content-Type': 'application/pdf' } }),
+      );
+
+    const file = await apiClient.requestBlob('/api/v1/incidents/one/insurance-report', { method: 'GET' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(await file.data?.text()).toBe('%PDF-fixture');
+  });
+});
+
 describe('apiClient session health', () => {
   const respond =
     (status: number, type = status === 410 ? 'text/html' : 'application/json') =>
@@ -204,5 +257,58 @@ describe('apiClient GraphQL path', () => {
     await pending;
 
     expect(fetchMock).toHaveBeenCalledWith('https://tenant.example.com/api/router/graphql', expect.anything());
+  });
+});
+
+/**
+ * RBAC (CU-17tkuw6b73x): a REST 403 from a permission check names the permission (`permission`), and the message says
+ * it; the session asks `/me` again. Never a sign-out: only a 401 is one.
+ */
+describe('apiClient on a refused permission check', () => {
+  function answer(status: number, body: unknown) {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })),
+    );
+  }
+
+  async function loadWithListener() {
+    const loaded = await load();
+    const access = await import('./access');
+    const refused = vi.fn();
+    const unsubscribe = access.onAccessRefused(refused);
+    return { ...loaded, refused, unsubscribe };
+  }
+
+  it('names the permission in the message and reports the refusal, with no sign-out', async () => {
+    answer(403, { code: 'FORBIDDEN', message: 'Access denied', timestamp: 1, permission: 'DEVICES_MANAGE' });
+    const { apiClient, refused, unsubscribe } = await loadWithListener();
+    const response = await apiClient.delete('/api/devices/d1');
+    expect(response).toMatchObject({
+      status: 403,
+      ok: false,
+      error: 'You need Manage on Devices to do this. Ask your administrator for access.',
+    });
+    expect(refused).toHaveBeenCalledExactlyOnceWith('DEVICES_MANAGE');
+    expect(mocks.forceLogout).not.toHaveBeenCalled();
+    expect(mocks.refreshTokens).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
+  it('keeps the message of a refusal that names no permission', async () => {
+    answer(403, { code: 'FORBIDDEN', message: 'Access denied', timestamp: 1 });
+    const { apiClient, refused, unsubscribe } = await loadWithListener();
+    expect(await apiClient.get('/api/devices')).toMatchObject({ status: 403, error: 'Access denied' });
+    expect(refused).toHaveBeenCalledExactlyOnceWith(null);
+    unsubscribe();
+  });
+
+  it('leaves alone a 403 that is no permission check, and /me itself', async () => {
+    answer(403, { code: 'GRANT_NOT_ALLOWED', message: 'Not yours to grant', reason: 'ROLE_ABOVE_YOURS' });
+    const { apiClient, refused, unsubscribe } = await loadWithListener();
+    expect(await apiClient.post('/api/users/u1/access', {})).toMatchObject({ error: 'Not yours to grant' });
+    answer(403, { code: 'FORBIDDEN', message: 'Access denied', permission: 'DEVICES_VIEW' });
+    expect(await apiClient.me()).toMatchObject({ status: 403, error: 'Access denied' });
+    expect(refused).not.toHaveBeenCalled();
+    unsubscribe();
   });
 });

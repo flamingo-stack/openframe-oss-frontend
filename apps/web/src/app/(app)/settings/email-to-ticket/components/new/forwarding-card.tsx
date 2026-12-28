@@ -3,9 +3,9 @@
 import { CommandBox } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { ExternalLinkIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { graphql, useFragment } from 'react-relay';
 import type { forwardingCard_mailbox$key } from '@/__generated__/forwardingCard_mailbox.graphql';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { useIsDesktopShell } from '@/app/hooks/use-is-desktop-shell';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
 import { mailboxProviderPresentation } from '../../utils/mailbox-presentation';
@@ -52,6 +52,10 @@ export function ForwardingCard({
           copyAriaLabel="Copy forwarding address"
           maxLines={1}
         />
+        {/* The server drops an email that did not come through forwarding (QA 2026-12-01, Q10). */}
+        <p className="text-ods-text-secondary text-h6">
+          Emails reach OpenFrame only through forwarding. An email sent straight to this address is dropped.
+        </p>
         <ol className="flex list-decimal flex-col gap-[var(--spacing-system-xxs)] pl-[var(--spacing-system-l)] text-ods-text-primary text-h6">
           {forwardingSteps.map(step => (
             <li key={step}>{step}</li>

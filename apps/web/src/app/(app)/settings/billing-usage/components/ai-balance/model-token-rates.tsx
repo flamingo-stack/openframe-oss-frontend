@@ -2,13 +2,13 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
-  ErrorBoundary,
   ModelTokenRates,
   ModelTokenRatesPopover as RatesPopover,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { modelTokenRatesQuery as ModelTokenRatesQueryType } from '@/__generated__/modelTokenRatesQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 
 const modelTokenRatesQuery = graphql`
   query modelTokenRatesQuery {
@@ -46,7 +46,7 @@ interface ModelTokenRatesPopoverProps {
  * Suspense — the rates query is fetched lazily on open, so it must not suspend
  * the page-level boundary (that would flash the full-page skeleton).
  *
- * ErrorBoundary — `aiModelRates` is `[AiModelRate!]!`, and a locked workspace has
+ * ContentErrorBoundary — `aiModelRates` is `[AiModelRate!]!`, and a locked workspace has
  * it refused with `SUBSCRIPTION_TRIAL_EXPIRED`. Non-null means the refusal nulls
  * the whole payload, which Relay throws on; unbounded that throw reached the root
  * and took down the paywall — the one screen a locked workspace must be able to
@@ -55,9 +55,12 @@ interface ModelTokenRatesPopoverProps {
 export function ModelTokenRatesPopover({ autoTopUpEnabled, className }: ModelTokenRatesPopoverProps) {
   return (
     <RatesPopover triggerClassName={className}>
-      <ErrorBoundary fallback={<ModelTokenRates status="error" autoTopUpEnabled={autoTopUpEnabled} />}>
+      <ContentErrorBoundary
+        label="ModelTokenRates"
+        fallback={() => <ModelTokenRates status="error" autoTopUpEnabled={autoTopUpEnabled} />}
+      >
         <LoadedModelTokenRates autoTopUpEnabled={autoTopUpEnabled} />
-      </ErrorBoundary>
+      </ContentErrorBoundary>
     </RatesPopover>
   );
 }
@@ -78,6 +81,7 @@ function ModelTokenRatesReader({ autoTopUpEnabled }: Pick<ModelTokenRatesPopover
 }
 
 function ModelTokenRatesLive({ autoTopUpEnabled }: Pick<ModelTokenRatesPopoverProps, 'autoTopUpEnabled'>) {
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<ModelTokenRatesQueryType>(
     modelTokenRatesQuery,
     {},
@@ -85,6 +89,7 @@ function ModelTokenRatesLive({ autoTopUpEnabled }: Pick<ModelTokenRatesPopoverPr
       // Opened from the paywall, which the lock screen shows — so it has to
       // load on a locked workspace too (see `subscription-gate.ts`).
       fetchPolicy: 'store-and-network',
+      fetchKey: retryKey,
       networkCacheConfig: { metadata: { skipSubscriptionGate: true } },
     },
   );

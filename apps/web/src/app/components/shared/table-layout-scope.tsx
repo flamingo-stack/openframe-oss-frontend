@@ -6,21 +6,14 @@ import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/
 
 interface TableLayoutScopeValue {
   layout: TableLayout;
-  /** The scope's table is its page's main content: in the grid it takes the height the page leaves under it. */
-  fill: boolean;
 }
 
 /** No scope above: the card rows every table has. A table moves to the grid only where a page opts in. */
-const CARDS: TableLayoutScopeValue = { layout: 'cards', fill: false };
+const CARDS: TableLayoutScopeValue = { layout: 'cards' };
 
 const TableLayoutContext = createContext<TableLayoutScopeValue>(CARDS);
 
 interface TableLayoutScopeProps {
-  /**
-   * The page's table is its main content (a list page): in the grid it is the page's scroll area (`maxHeight="fill"`).
-   * Leave it off where the table is one section of a longer page (a details page's tab).
-   */
-  fill?: boolean;
   children: ReactNode;
 }
 
@@ -32,11 +25,11 @@ interface TableLayoutScopeProps {
  * While the flag is read the content is in a loading scope, where every list draws its own loading form: a table never
  * draws one layout and swaps to the other.
  */
-export function TableLayoutScope({ fill = false, children }: TableLayoutScopeProps) {
+export function TableLayoutScope({ children }: TableLayoutScopeProps) {
   const gate = useTableGridGate();
   const layout = tableLayoutFor(gate);
   // One object per answer: every table under the scope reads it.
-  const value = useMemo(() => ({ layout, fill }), [layout, fill]);
+  const value = useMemo(() => ({ layout }), [layout]);
   return (
     <TableLayoutContext.Provider value={value}>
       <LoadingWhen loading={gate === 'loading'}>{children}</LoadingWhen>
@@ -47,8 +40,6 @@ export function TableLayoutScope({ fill = false, children }: TableLayoutScopePro
 /** What a table hands its `LiveTable` (or `DataTable`) to draw the layout its page asked for. */
 export interface TableGridProps {
   layout: TableLayout;
-  /** Grid only: `'fill'` where the page's scope says the table is its main content. */
-  maxHeight: 'fill' | undefined;
   /** Grid only: the settings gear, with the viewer's column layout kept in the browser under the table's own key. */
   settings: DataTableSettings | undefined;
 }
@@ -58,9 +49,9 @@ export interface TableGridProps {
  * per table, and per column set where a table draws different columns for different hosts.
  */
 export function useTableGrid(storageKey: string): TableGridProps {
-  const { layout, fill } = useContext(TableLayoutContext);
+  const { layout } = useContext(TableLayoutContext);
   // A stable object: the table keys the saved layout on it.
   const settings = useMemo(() => ({ storageKey }), [storageKey]);
   const grid = layout === 'grid';
-  return { layout, maxHeight: grid && fill ? 'fill' : undefined, settings: grid ? settings : undefined };
+  return { layout, settings: grid ? settings : undefined };
 }

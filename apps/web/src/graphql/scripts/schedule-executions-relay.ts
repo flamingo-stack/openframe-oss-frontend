@@ -7,18 +7,14 @@ import { graphql } from 'react-relay';
  * schedule produced (stamped with `scheduleId` at dispatch), so the table, the
  * filters and the row → execution-details link are shared with the script tab.
  *
- * Two operations over the same connection, one per consumer:
+ * {@link scheduleExecutionsRelayPagedQuery} reads one page per request, its
+ * cursor in the URL, no `@connection`, so a cursor from a link reads exactly its
+ * page. The list pages back on the server, so it takes all four page arguments.
+ * Two pages read it: the schedule's Execution History tab (`execCursor`) and
+ * Schedule Run Details (`cursor`), which scopes the rows and the facets to one
+ * run with `filter.executionIds` and sends the user's term as `search`.
  *
- * - {@link scheduleExecutionsRelayPagedQuery} — the schedule's Execution History
- *   tab: one page per request, its cursor in the URL (`execCursor`), no
- *   `@connection`, so a cursor from a link reads exactly its page. The list
- *   pages back on the server, so it takes all four page arguments.
- * - {@link scheduleExecutionsRelayQuery} + its `@refetchable` fragment — the
- *   Schedule Run Details page, still on infinite scroll: its `search` is spent
- *   on the run's executionId, so the user's term narrows the loaded rows on the
- *   client, and the scroll sentinel walks the remaining pages for it.
- *
- * `scheduleExecutionFilters` (the facets) rides each operation. Facet semantics
+ * `scheduleExecutionFilters` (the facets) rides the same operation. Facet semantics
  * match `scriptExecutionFilters`: the backend excludes each facet's OWN group
  * when narrowing, so a group's options don't vanish while the user
  * multi-selects within it.
@@ -73,64 +69,6 @@ export const scheduleExecutionsRelayPagedQuery = graphql`
     # shows up as slow.
     scheduleExecutionFilters(scheduleId: $scheduleId, filter: $filter, search: $search) {
       ...executionFacets_filters
-    }
-  }
-`;
-
-/**
- * The Schedule Run Details page's executions (infinite scroll, see above). The
- * facets sit on the outer query — not in the `@refetchable` fragment — so
- * `loadNext` pagination never refetches them.
- */
-export const scheduleExecutionsRelayQuery = graphql`
-  query scheduleExecutionsRelayQuery(
-    $scheduleId: ID!
-    $filter: ScriptExecutionFilterInput
-    $search: String
-    $sort: SortInput
-    $first: Int!
-    $after: String
-  ) {
-    ...scheduleExecutionsRelay_query
-      @arguments(scheduleId: $scheduleId, filter: $filter, search: $search, sort: $sort, first: $first, after: $after)
-    scheduleExecutionFilters(scheduleId: $scheduleId, filter: $filter, search: $search) {
-      ...executionFacets_filters
-    }
-  }
-`;
-
-export const scheduleExecutionsRelayFragment = graphql`
-  fragment scheduleExecutionsRelay_query on Query
-  @refetchable(queryName: "scheduleExecutionsRelayPaginationQuery")
-  @argumentDefinitions(
-    scheduleId: { type: "ID!" }
-    filter: { type: "ScriptExecutionFilterInput" }
-    search: { type: "String" }
-    sort: { type: "SortInput" }
-    first: { type: "Int", defaultValue: 20 }
-    after: { type: "String" }
-  ) {
-    scheduleExecutions(
-      scheduleId: $scheduleId
-      filter: $filter
-      search: $search
-      sort: $sort
-      first: $first
-      after: $after
-    ) @connection(key: "scheduleExecutionsRelay_scheduleExecutions") {
-      filteredCount
-      edges {
-        node {
-          # The shared row selection (execution-fields.ts), and the script
-          # name the paged query above selects for the same reason.
-          ...executionFields_execution
-          scriptName
-        }
-      }
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
     }
   }
 `;

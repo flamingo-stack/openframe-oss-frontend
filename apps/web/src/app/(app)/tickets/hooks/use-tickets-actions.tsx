@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-with-ai-action';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { DIALOG_INTENT } from '../constants';
 import { type ArchiveResolvedFilter, useArchiveResolvedMutation } from './use-archive-resolved-mutation';
@@ -45,6 +46,11 @@ export function emphasizeNewTicketAction(actions: PageActionButton[], emphasize:
   );
 }
 
+/**
+ * The Tickets list's and board's header actions: New Ticket (with Generate with AI), Edit Statuses and Archive Resolved
+ * Tickets. Each changes tickets, so each needs Manage on Tickets (RBAC): without it they are drawn disabled with the
+ * reason. `manageTickets` is that requirement, for the board's own changes (drag, assign, a lane's archive).
+ */
 export function useTicketsActions({
   isLoading,
   enabled = true,
@@ -56,6 +62,7 @@ export function useTicketsActions({
   const { resolvedCount: globalResolvedCount } = useTicketStatistics({ enabled });
   const resolvedCount = resolvedCountOverride ?? globalResolvedCount;
   const [isArchiveConfirmOpen, setIsArchiveConfirmOpen] = useState(false);
+  const manageTickets = usePermissionRequirement('TICKETS_MANAGE');
 
   const handleNewTicket = useCallback(() => {
     router.push(routes.tickets.new());
@@ -67,9 +74,9 @@ export function useTicketsActions({
   }, [archiveResolvedMutation, filter]);
 
   const openArchiveResolvedConfirm = useCallback(() => setIsArchiveConfirmOpen(true), []);
-  const canArchiveResolved = resolvedCount > 0 && !archiveResolvedMutation.isPending && !isLoading;
+  const canArchiveResolved = manageTickets.met && resolvedCount > 0 && !archiveResolvedMutation.isPending && !isLoading;
 
-  const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_TICKET);
+  const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_TICKET, manageTickets);
   const actions = useMemo<PageActionButton[]>(() => {
     if (!enabled) return [];
     return [
@@ -79,9 +86,10 @@ export function useTicketsActions({
         variant: 'outline',
         icon: <PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />,
         iconAction: generateWithAi,
+        requires: manageTickets,
       },
     ];
-  }, [enabled, handleNewTicket, generateWithAi]);
+  }, [enabled, handleNewTicket, generateWithAi, manageTickets]);
 
   const menuActions = useMemo<ActionsMenuGroup[]>(() => {
     if (!enabled) return [];
@@ -91,6 +99,7 @@ export function useTicketsActions({
       label: 'Edit Statuses',
       icon: <PenEditIcon className="text-ods-text-secondary" />,
       href: routes.tickets.statuses,
+      requires: manageTickets,
     });
     items.push({
       id: 'tickets-archive',
@@ -105,10 +114,11 @@ export function useTicketsActions({
         icon: <CheckCircleIcon className="text-ods-text-secondary" />,
         onClick: openArchiveResolvedConfirm,
         disabled: archiveResolvedMutation.isPending || isLoading,
+        requires: manageTickets,
       });
     }
     return [{ items }];
-  }, [enabled, resolvedCount, archiveResolvedMutation.isPending, isLoading, openArchiveResolvedConfirm]);
+  }, [enabled, resolvedCount, archiveResolvedMutation.isPending, isLoading, openArchiveResolvedConfirm, manageTickets]);
 
   const dialog: ReactNode = (
     <ConfirmDialog
@@ -130,5 +140,5 @@ export function useTicketsActions({
     />
   );
 
-  return { actions, menuActions, dialog, canArchiveResolved, openArchiveResolvedConfirm };
+  return { actions, menuActions, dialog, canArchiveResolved, openArchiveResolvedConfirm, manageTickets };
 }

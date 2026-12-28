@@ -2,6 +2,13 @@ import type { ComponentType, ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
+import { routes } from '@/lib/routes';
+// Loaded once while the file is collected, where no test timeout runs: `renderPage` imports both again after a
+// module reset, and their first load (the page's graph and the lib transformed cold) took 15 s on a loaded machine.
+// Inside a test that timed out at 5 s and mounted a page no test unmounted, which failed the tests after it.
+import './page';
+import '@/app/components/shared/column-crumbs.fixtures';
 
 const shell = vi.hoisted(() => {
   function gate<T>() {
@@ -20,7 +27,30 @@ const shell = vi.hoisted(() => {
     authCookie: gate<{ authCookie: string }>(),
     openSession: gate<void>(),
     toasts: [] as Array<{ title?: string; description?: string; variant?: string }>,
-    tunnels: [] as Array<{ params: { authCookie: string; options?: unknown }; started: boolean }>,
+    tunnels: [] as Array<{
+      params: {
+        authCookie: string;
+        options?: unknown;
+        onStateChange: (state: number, tunnelKey: string) => void;
+        onData: (data: string) => void;
+      };
+      started: boolean;
+      state: number;
+      sent: string[];
+      /** The relay's state as the real tunnel reports it, through `onStateChange`. */
+      move: (state: number) => void;
+    }>,
+    deviceLoading: false,
+    /** In a loading scope: not known yet whether this person may open the page (`RemoteToolsGate`). */
+    waiting: false,
+    controls: 0,
+    /** The page's query string: `shellType=powershell` opens the PowerShell mode. */
+    search: 'id=machine-1',
+    /**
+     * The lib's column-slot hook the `PageLayout` mock calls, from the module registry of the page's render: a mock
+     * factory runs once, and `renderPage` resets the registry, so a copy taken there would be another slot's.
+     */
+    useHandColumnBack: null as null | ((back: unknown, page: { title?: string }) => boolean),
   };
 });
 
@@ -50,6 +80,9 @@ vi.mock('@xterm/addon-fit', () => ({
 
 vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
   MeshControlClient: class {
+    constructor() {
+      shell.controls += 1;
+    }
     getAuthCookies() {
       return shell.authCookie.promise;
     }
@@ -69,19 +102,37 @@ vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
 vi.mock('@/lib/meshcentral/meshcentral-tunnel', () => ({
   MeshTunnel: class {
     started = false;
-    constructor(readonly params: { authCookie: string; options?: unknown }) {
+    state = 0;
+    /** What the page typed into the shell, decoded. */
+    sent: string[] = [];
+    constructor(readonly params: (typeof shell.tunnels)[number]['params']) {
       shell.tunnels.push(this);
     }
     start() {
       this.started = true;
     }
     stop() {}
+    sendBinary(data: Uint8Array) {
+      this.sent.push(new TextDecoder().decode(data));
+    }
+    sendCtrl() {}
+    isConnected() {
+      return this.state === 3;
+    }
+    move(state: number) {
+      this.state = state;
+      this.params.onStateChange(state, 'key-1');
+    }
   },
 }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core', () => ({
   Button: ({ children }: { children?: ReactNode }) => <button>{children}</button>,
-  PageLayout: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  // Hands its Back and title to the column's header, as the real one's `TitleBlock` does.
+  PageLayout: ({ children, title, backButton }: { children?: ReactNode; title?: string; backButton?: unknown }) => {
+    shell.useHandColumnBack?.(backButton, { title });
+    return <div>{children}</div>;
+  },
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/chat-protocol', () => ({
   OPENFRAME_RECORD_KIND: { DEVICE: 'DEVICE' },
@@ -91,17 +142,25 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', () => ({
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({
   LoadingWhen: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  useLoadingScope: () => shell.waiting,
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
   useToast: () => ({ toast: (t: (typeof shell.toasts)[number]) => shell.toasts.push(t) }),
 }));
 vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams('id=machine-1'),
+  useSearchParams: () => new URLSearchParams(shell.search),
 }));
 
-const DEVICE = { toolConnections: [{ toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' }] };
+const DEVICE = {
+  organizationId: 'org-1',
+  organization: 'Acme',
+  toolConnections: [{ toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' }],
+};
 vi.mock('@/app/(app)/devices/hooks/use-device-details', () => ({
-  useDeviceDetails: () => ({ deviceDetails: DEVICE, isLoading: false, error: null }),
+  useDeviceDetails: () =>
+    shell.deviceLoading
+      ? { deviceDetails: null, isLoading: true, error: null }
+      : { deviceDetails: DEVICE, isLoading: false, error: null },
 }));
 vi.mock('@/app/(app)/devices/components/remote-shell/remote-shell-device-bar', () => ({
   RemoteShellDeviceBar: () => null,
@@ -118,15 +177,30 @@ async function settle() {
   }
 }
 
-async function renderPage() {
+async function renderPage({ inColumn = false }: { inColumn?: boolean } = {}) {
   vi.resetModules();
   const { default: RemoteShellPage } = (await import('./page')) as { default: ComponentType };
+  // After the reset, like the page: one copy of the lib's column slot for all three.
+  const { InColumn } = await import('@/app/components/shared/column-crumbs.fixtures');
+  shell.useHandColumnBack = (await import('@flamingo-stack/openframe-frontend-core/components/navigation'))
+    .useHandColumnBack as typeof shell.useHandColumnBack;
   const container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
   mounted = true;
-  act(() => root.render(<RemoteShellPage />));
+  act(() =>
+    root.render(
+      inColumn ? (
+        <InColumn>
+          <RemoteShellPage />
+        </InColumn>
+      ) : (
+        <RemoteShellPage />
+      ),
+    ),
+  );
   await settle();
+  return container;
 }
 
 beforeEach(() => {
@@ -136,6 +210,10 @@ beforeEach(() => {
   shell.openSession.resolve();
   shell.toasts.length = 0;
   shell.tunnels.length = 0;
+  shell.deviceLoading = false;
+  shell.waiting = false;
+  shell.controls = 0;
+  shell.search = 'id=machine-1';
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -148,6 +226,7 @@ beforeEach(() => {
 afterEach(() => {
   if (mounted) act(() => root.unmount());
   mounted = false;
+  noHistory();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -168,6 +247,19 @@ describe('RemoteShellPage', () => {
     expect(shell.tunnels).toHaveLength(1);
     expect(shell.tunnels[0].started).toBe(true);
     expect(shell.tunnels[0].params).toMatchObject({ authCookie: 'cookie-1', options: { cols: 120, rows: 30 } });
+  });
+
+  it('connects to nothing in a loading scope, the device already read (RBAC): the role is not known yet', async () => {
+    shell.waiting = true;
+    const container = await renderPage();
+    shell.xterm.resolve();
+    shell.authCookie.resolve({ authCookie: 'cookie-1' });
+    await settle();
+
+    expect(shell.controls).toBe(0);
+    expect(shell.tunnels).toEqual([]);
+    // The page's own loading form, not "not available" for a device that is connected.
+    expect(container.querySelector('button')).toBeNull();
   });
 
   it('reports nothing and starts no tunnel when the page closes while connecting', async () => {
@@ -211,5 +303,95 @@ describe('RemoteShellPage', () => {
       { title: 'Remote Shell failed', description: 'Timed out waiting for authcookie', variant: 'destructive' },
     ]);
     expect(logged).toHaveBeenCalledWith('[RemoteShell] connection failed:', expect.any(Error));
+  });
+});
+
+describe('RemoteShellPage PowerShell mode after a reconnect (CU-17tkuw6f5up)', () => {
+  /** The tunnel through its own callbacks: a relay that connects (or reconnects) and the new shell's banner. */
+  async function connect(tunnel: (typeof shell.tunnels)[number]) {
+    act(() => tunnel.move(1));
+    act(() => tunnel.move(3));
+    await settle();
+    act(() => tunnel.params.onData('Microsoft Windows [Version 10.0.19045]\r\nC:\\Windows\\system32>'));
+    // The page types the start command 100 ms after the shell's first output.
+    await act(() => new Promise<void>(resolve => setTimeout(resolve, 150)));
+  }
+
+  async function openShell(search: string) {
+    shell.search = search;
+    await renderPage();
+    shell.authCookie.resolve({ authCookie: 'cookie-1' });
+    shell.xterm.resolve();
+    await settle();
+    expect(shell.tunnels).toHaveLength(1);
+    return shell.tunnels[0];
+  }
+
+  const powershellStarts = (tunnel: (typeof shell.tunnels)[number]) =>
+    tunnel.sent.filter(text => text.startsWith('powershell -NoLogo')).length;
+
+  it('starts PowerShell again on every new connection, after the new shell answers', async () => {
+    const tunnel = await openShell('id=machine-1&shellType=powershell');
+
+    await connect(tunnel);
+    expect(powershellStarts(tunnel)).toBe(1);
+
+    // The agent restarts (a client reinstall stops it): the relay reconnects into a new CMD.
+    act(() => tunnel.move(1));
+    await act(() => new Promise<void>(resolve => setTimeout(resolve, 150)));
+    expect(powershellStarts(tunnel)).toBe(1);
+
+    await connect(tunnel);
+    expect(powershellStarts(tunnel)).toBe(2);
+  });
+
+  it('types nothing in CMD mode, across reconnects too', async () => {
+    const tunnel = await openShell('id=machine-1');
+
+    await connect(tunnel);
+    await connect(tunnel);
+    expect(tunnel.sent).toEqual([]);
+  });
+});
+
+describe('RemoteShellPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
+  const openedOver = (page: string) =>
+    historyOf(page, '/devices/details/?id=machine-1', routes.devices.remoteShell('machine-1'));
+
+  beforeEach(() => openedOver('/customers/details/?id=org-1'));
+
+  it('hands the header the device alone when it was opened from the Devices list (CU-17tkuw6gty9)', async () => {
+    openedOver('/devices/');
+    const container = await renderPage({ inColumn: true });
+    const { readCrumbs } = await import('@/app/components/shared/column-crumbs.fixtures');
+
+    expect(readCrumbs(container)?.parents).toEqual([
+      { label: 'FlamingoMacBook.local', href: routes.devices.details('machine-1') },
+    ]);
+  });
+
+  it('hands the header the customer and the device as the levels above Remote Shell', async () => {
+    const container = await renderPage({ inColumn: true });
+    const { readCrumbs } = await import('@/app/components/shared/column-crumbs.fixtures');
+
+    expect(readCrumbs(container)).toEqual({
+      title: 'Remote Shell',
+      titleLoading: false,
+      parents: [
+        { label: 'Acme', href: routes.customers.details('org-1') },
+        { label: 'FlamingoMacBook.local', href: routes.devices.details('machine-1') },
+      ],
+    });
+  });
+
+  it('draws the customer and the device as bars while the device is read', async () => {
+    shell.deviceLoading = true;
+    const container = await renderPage({ inColumn: true });
+    const { readCrumbs } = await import('@/app/components/shared/column-crumbs.fixtures');
+
+    expect(readCrumbs(container)?.parents).toEqual([
+      { label: '', href: routes.customers.list(), loading: true },
+      { label: '', href: routes.devices.details('machine-1'), loading: true },
+    ]);
   });
 });

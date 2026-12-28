@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { getFullImageUrl } from '@/lib/image-url';
 import { queryState } from '@/lib/query-state';
 import { useTenantInfo, useUpdateTenantInfo } from '../hooks/use-tenant-info';
@@ -28,6 +29,8 @@ export function AccountSettingsCard({ onEditProfile }: AccountSettingsCardProps)
   const { hasData: tenantLoaded } = queryState(tenantQuery);
   const updateTenantInfo = useUpdateTenantInfo();
   const [isOrgModalOpen, setIsOrgModalOpen] = useState(false);
+  // The organization's name, website and logo are the tenant's settings (`updateTenantInfo`): Settings Manage (RBAC).
+  const editOrganization = usePermissionRequirement('SETTINGS_MANAGE');
 
   const orgName = tenantInfo?.name ?? '';
   const orgWebsite = tenantInfo?.website ?? '';
@@ -48,6 +51,7 @@ export function AccountSettingsCard({ onEditProfile }: AccountSettingsCardProps)
           logoUrl={orgLogoUrl}
           loading={!tenantLoaded}
           onEditOrganization={tenantLoaded ? () => setIsOrgModalOpen(true) : undefined}
+          editRequires={editOrganization}
         />
       </div>
 

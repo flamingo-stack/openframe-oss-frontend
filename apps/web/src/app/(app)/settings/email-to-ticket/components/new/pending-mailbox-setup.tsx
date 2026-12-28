@@ -72,5 +72,5 @@ function PendingMailboxSetupQuery({ id }: { id: string }) {
       </NewMailboxFrame>
     );
   }
-  return <PendingMailboxForm key={mailbox.id} mailbox={mailbox} onLeavingChange={setLeaving} />;
+  return <PendingMailboxForm mailbox={mailbox} onLeavingChange={setLeaving} />;
 }

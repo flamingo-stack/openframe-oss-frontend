@@ -1,9 +1,9 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { BookBookmarkIcon, Link01BreakIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { BookBookmarkIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  ActionsMenuDropdown,
+  type ActionRequirement,
   type AutoRefreshControlProps,
   type ColumnDef,
   type Row,
@@ -28,6 +28,7 @@ import { EmptyState, liveColumnMeta, NO_ITEMS, noop, oneLineEmptyState, useRetry
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
@@ -42,6 +43,7 @@ import {
 } from '../shared/knowledge-base-grid-columns';
 import { KNOWLEDGE_BASE_ITEM_COLUMNS, KNOWLEDGE_BASE_PAGE_SIZE } from '../shared/knowledge-base-item-columns';
 import { KnowledgeBaseItemNameCell } from '../shared/knowledge-base-item-name-cell';
+import { AssignedArticleActionsCell } from './assigned-article-actions-cell';
 import { type AssignedArticlesTarget, targetNoun } from './assigned-articles-target';
 
 /**
@@ -92,9 +94,7 @@ type ArticleRow = assignedArticlesTableQuery$data['knowledgeBaseItems']['edges']
 const getRowId = (row: ArticleRow) => row.id;
 const rowHref = (row: ArticleRow) => routes.knowledgeBase.details(row.id);
 
-const ICON_CLASS = 'size-[var(--icon-size-icon-size)] text-ods-text-secondary';
-
-function buildColumns(onUnassign: (row: ArticleRow) => void): ColumnDef<ArticleRow>[] {
+function buildColumns(onUnassign: (row: ArticleRow) => void, manage: ActionRequirement): ColumnDef<ArticleRow>[] {
   return [
     {
       id: KNOWLEDGE_BASE_ITEM_COLUMNS.name.id,
@@ -119,23 +119,7 @@ function buildColumns(onUnassign: (row: ArticleRow) => void): ColumnDef<ArticleR
       }),
     },
     knowledgeBaseMenuColumn<ArticleRow>(({ row }) => (
-      // `data-no-row-click` keeps the row's own link from firing underneath the menu.
-      <div data-no-row-click className="pointer-events-auto flex justify-end">
-        <ActionsMenuDropdown
-          groups={[
-            {
-              items: [
-                {
-                  id: 'unassign',
-                  label: 'Unassign',
-                  icon: <Link01BreakIcon className={ICON_CLASS} />,
-                  onClick: () => onUnassign(row.original),
-                },
-              ],
-            },
-          ]}
-        />
-      </div>
+      <AssignedArticleActionsCell onUnassign={() => onUnassign(row.original)} requires={manage} />
     )),
     knowledgeBaseOpenColumn<ArticleRow>(rowHref),
   ];
@@ -160,7 +144,6 @@ interface AssignedArticlesTableProps {
   onChanged: () => void;
   /** Nothing assigned at all (not a search or tag miss) — the tab drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -306,12 +289,12 @@ function AssignedArticlesRows({
   listing,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
 }: AssignedArticlesRowsProps) {
   const loading = useLoadingScope();
   // The new grid table, behind the app's one table flag; card rows while it is off. The tab is a section of a
   // details page, so the table keeps its natural height and the page scrolls.
   const tableGrid = useGridTableProps(ASSIGNED_ARTICLES_TABLE_KEY);
+  const manageKnowledgeBase = usePermissionRequirement('KNOWLEDGE_BASE_MANAGE');
   const hasFilters = listing.search !== '' || listing.tagIds.length > 0;
   // While the page is read the table holds one page of placeholder rows, drawn with their real cells.
   const placeholderRows = useMemo(
@@ -321,7 +304,7 @@ function AssignedArticlesRows({
   const table = useDataTable<ArticleRow>({
     // The table only ever reads the page it is handed.
     data: placeholderRows ?? (rows as ArticleRow[]),
-    columns: buildColumns(onUnassign),
+    columns: buildColumns(onUnassign, manageKnowledgeBase),
     getRowId,
     enableSorting: false,
   });
@@ -363,7 +346,6 @@ function AssignedArticlesRows({
       pager={pager}
       refresh={refresh}
       isPending={isPending}
-      stickyHeaderOffset={stickyHeaderOffset}
       layout={tableGrid.layout}
       settings={tableGrid.settings}
     />

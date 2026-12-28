@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type {
   useDevicePlanSelection_product$data,
@@ -20,7 +20,6 @@ import {
   PAYG_OPTION_ID,
   type ProductSelectionState,
   type ProductUpdates,
-  type SelectionTotal,
 } from './plan-selection';
 
 /**
@@ -113,12 +112,24 @@ interface DevicePlanState {
   quantity: number;
 }
 
+/** What the user has chosen themselves; `null` follows the opening plan, so data landing later never undoes a choice. */
+interface DevicePlanChoice {
+  mode: DevicePlanMode | null;
+  quantity: number | null;
+}
+
 interface UseDevicePlanSelectionArgs {
   /** `null` while the catalog is still loading — the card renders its own frame meanwhile. */
   productRef: useDevicePlanSelection_product$key | null;
   subscriptionProductRef: useDevicePlanSelection_subscriptionProduct$key | null;
-  onUpdatesChange: (updates: ProductUpdates) => void;
+  /**
+   * Every device the workspace manages. The paywall passes it, so the prepaid year opens on the whole fleet; left
+   * out, it opens on the committed count or the floor.
+   */
+  fleetSize?: number | null;
 }
+
+export type DevicePlanSelection = ReturnType<typeof useDevicePlanSelection>;
 
 function buildDevicePlanCatalog(product: CatalogProduct | null): DevicePlanCatalog {
   const paygOption = product?.payAsYouGoOption ?? null;
@@ -143,46 +154,43 @@ function buildDevicePlanCatalog(product: CatalogProduct | null): DevicePlanCatal
 }
 
 function buildInitialDevicePlan(
-  catalog: DevicePlanCatalog,
+  /** `null` while it is read: the form then draws the plan most workspaces open on. */
+  catalog: DevicePlanCatalog | null,
   subscriptionProduct: SubscriptionProduct | null,
+  fleetSize: number,
 ): DevicePlanState {
+  if (catalog == null) return { mode: 'PAYG', quantity: MINIMUM_MANAGED_DEVICES };
+
   const committedQuantity = subscriptionProduct ? (activePackage(subscriptionProduct)?.quantity ?? null) : null;
   // A committed package IS the prepaid plan, so land on the tab that can show
   // it; everything else (trial, pay-as-you-go, no plan) starts on monthly.
   const mode: DevicePlanMode =
     committedQuantity != null && catalog.annualOption ? 'ANNUAL' : catalog.paygOption ? 'PAYG' : 'ANNUAL';
 
-  // The already-committed count, or the floor. It used to seed from the devices
-  // found in the instance; that count is no longer fetched here (see `PaywallCopy`).
   return {
     mode,
-    quantity: Math.max(committedQuantity ?? 0, catalog.minAnnualDevices),
+    quantity: Math.max(committedQuantity ?? 0, catalog.minAnnualDevices, fleetSize),
   };
 }
 
 export function useDevicePlanSelection({
   productRef,
   subscriptionProductRef,
-  onUpdatesChange,
+  fleetSize = null,
 }: UseDevicePlanSelectionArgs) {
   const product = useFragment(useDevicePlanSelectionProductFragment, productRef) ?? null;
   const subscriptionProduct =
     useFragment(useDevicePlanSelectionSubscriptionProductFragment, subscriptionProductRef) ?? null;
   const catalog = useMemo(() => buildDevicePlanCatalog(product), [product]);
 
-  const [state, setState] = useState<DevicePlanState>(() => buildInitialDevicePlan(catalog, subscriptionProduct));
-
-  // Re-seed when the catalog or the current subscription is replaced. Done during
-  // render rather than in an effect: the picker is a priced control, and an effect
-  // renders it once against the previous plan's numbers before correcting them.
-  const [lastInputs, setLastInputs] = useState({ catalog, subscriptionProduct });
-  if (catalog !== lastInputs.catalog || subscriptionProduct !== lastInputs.subscriptionProduct) {
-    setLastInputs({ catalog, subscriptionProduct });
-    setState(buildInitialDevicePlan(catalog, subscriptionProduct));
-  }
-
   const unitSize = Number(product?.unitSize ?? 1) || 1;
-  const { mode, quantity } = state;
+  const wholeUnits = (devices: number) => Math.ceil(devices / unitSize) * unitSize;
+
+  const [choice, setChoice] = useState<DevicePlanChoice>({ mode: null, quantity: null });
+  const opening = buildInitialDevicePlan(product && catalog, subscriptionProduct, wholeUnits(fleetSize ?? 0));
+  const offered = choice.mode === 'ANNUAL' ? catalog.annualOption != null : catalog.paygOption != null;
+  const mode = choice.mode != null && offered ? choice.mode : opening.mode;
+  const quantity = choice.quantity ?? opening.quantity;
 
   const selection = useMemo<ProductSelectionState>(
     () =>
@@ -202,11 +210,6 @@ export function useDevicePlanSelection({
     [mode, quantity],
   );
 
-  // Pay as you go prices no total: it bills the devices actually under
-  // management, and that count is no longer fetched here (see `PaywallCopy`).
-  // Nothing is guessed in its place — an "estimated total" built from the
-  // minimum would understate every fleet larger than the floor.
-  //
   // Both rates are per device per month; a prepaid year is × 12. One rate for the
   // whole fleet — quantity buys more devices, never a cheaper device.
   const annualTotal = catalog.annualUnitPrice != null ? quantity * catalog.annualUnitPrice * 12 : null;
@@ -215,38 +218,22 @@ export function useDevicePlanSelection({
   const quantityNotDivisible = quantity % unitSize !== 0;
   const valid = mode === 'PAYG' || (quantity > 0 && !quantityTooSmall && !quantityNotDivisible);
 
-  const onUpdatesChangeRef = useRef(onUpdatesChange);
-  // Latest-value refs, written after the commit rather than during render:
-  // a render-phase ref write is what `react-hooks/refs` forbids, and every
-  // reader below runs in an effect, a timer or an event handler.
-  useEffect(() => {
-    onUpdatesChangeRef.current = onUpdatesChange;
-  });
+  // `null` while there is no catalog: nothing to submit yet. Stable while the selection is: the picker reports it to
+  // its parent from an effect, and a fresh object on every render would loop.
+  const updates = useMemo<ProductUpdates | null>(
+    () =>
+      product && {
+        mode,
+        packageUpdates: valid ? diffPackageUpdates(product, selection, subscriptionProduct) : [],
+        checkout: buildCheckoutProduct(product, selection),
+        valid,
+      },
+    [product, subscriptionProduct, selection, mode, valid],
+  );
 
-  // Primitive deps only: the effect calls back into the parent, which re-renders
-  // this card, so a freshly-built object in the dependency list would loop.
-  useEffect(() => {
-    // Nothing to submit while the catalog is loading, and reporting an empty
-    // selection would flicker the footer total to "nothing selected".
-    if (!product) return;
+  const setMode = (next: DevicePlanMode) => setChoice(prev => ({ ...prev, mode: next }));
 
-    // Only the annual commitment has a total to state up front; a metered month
-    // has none until it is invoiced.
-    const total: SelectionTotal | null =
-      mode === 'ANNUAL' && annualTotal != null && valid ? { amount: annualTotal, period: 'year', prepaid: true } : null;
-
-    onUpdatesChangeRef.current({
-      mode,
-      packageUpdates: valid ? diffPackageUpdates(product, selection, subscriptionProduct) : [],
-      checkout: buildCheckoutProduct(product, selection),
-      valid,
-      total,
-    });
-  }, [product, subscriptionProduct, selection, mode, annualTotal, valid]);
-
-  const setMode = useCallback((next: DevicePlanMode) => setState(prev => ({ ...prev, mode: next })), []);
-
-  const setQuantity = useCallback((next: number) => setState(prev => ({ ...prev, quantity: next })), []);
+  const setQuantity = (next: number) => setChoice(prev => ({ ...prev, quantity: next }));
 
   /**
    * Snap a typed quantity back into range. Called on blur rather than on every
@@ -254,14 +241,12 @@ export function useDevicePlanSelection({
    * to type a new number would instantly become "10"), but leaving the field on
    * a value that cannot be bought is not a state to walk away from either.
    */
-  const commitQuantity = useCallback(
-    () =>
-      setState(prev => {
-        const rounded = Math.ceil(prev.quantity / unitSize) * unitSize;
-        return { ...prev, quantity: Math.max(catalog.minAnnualDevices, rounded) };
-      }),
-    [catalog.minAnnualDevices, unitSize],
-  );
+  const commitQuantity = () =>
+    setChoice(prev =>
+      prev.quantity == null
+        ? prev
+        : { ...prev, quantity: Math.max(catalog.minAnnualDevices, wholeUnits(prev.quantity)) },
+    );
 
   return {
     catalog,
@@ -271,6 +256,7 @@ export function useDevicePlanSelection({
     annualTotal,
     quantityTooSmall,
     quantityNotDivisible,
+    updates,
     setMode,
     setQuantity,
     commitQuantity,

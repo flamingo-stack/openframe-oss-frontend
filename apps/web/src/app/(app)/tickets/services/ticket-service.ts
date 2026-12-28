@@ -13,6 +13,7 @@ import {
   type MingoUserErrors,
   throwOnUserErrors,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
+import type { ChatApprovalOptions } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { noteApprovalDecision } from '@/app/components/approvals/approval-decisions';
 import { type ApiRequestOptions, apiClient } from '@/lib/api-client';
 import { type DialogMessagesPage, fetchDialogMessagesPage } from '@/lib/dialog-messages-page';
@@ -23,8 +24,10 @@ import {
   GET_TICKET_STATUS_TRANSITION_RULES_QUERY,
   GET_TICKETS_QUERY,
   GET_TICKETS_PAGE_QUERY,
+  GET_TICKETS_PAGE_WITH_TYPE_QUERY,
   GET_BOARD_COLUMN_TICKETS_QUERY,
   GET_ESCALATED_TICKETS_QUERY,
+  GET_OR_CREATE_INCIDENT_DIALOG_MUTATION,
   GET_PENDING_APPROVAL_TICKETS_COUNT_QUERY,
   GET_PENDING_APPROVAL_TICKETS_QUERY,
   MARK_DIALOG_MESSAGES_READ_MUTATION,
@@ -32,7 +35,7 @@ import {
   TICKETS_DEFAULT_SORT,
   TRANSITION_TICKET_MUTATION,
 } from '../queries/ticket-queries';
-import type { Dialog, DialogOwnerEnum, TicketActivityState } from '../types/dialog.types';
+import type { Dialog, DialogOwnerEnum, TicketActivityState, TicketType } from '../types/dialog.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
 import type {
@@ -43,6 +46,7 @@ import type {
   FetchPendingApprovalTicketsParams,
   FetchTicketsPageParams,
   FetchTicketsParams,
+  GetOrCreateIncidentDialogParams,
   ReorderTicketParams,
   SendMessageContext,
   TicketService as TicketServiceInterface,
@@ -58,7 +62,7 @@ interface TicketNode {
   statusDefinition?: { id: string; name: string; color: string; kind?: string } | null;
   availableTransitions?: Array<{ id: string; name: string; color: string }> | null;
   owner: {
-    type: 'CLIENT' | 'ADMIN';
+    type: DialogOwnerEnum;
     machineId?: string;
     machine?: { id: string; machineId: string; hostname: string; nickname?: string | null; organizationId?: string };
     userId?: string;
@@ -76,6 +80,7 @@ interface TicketNode {
   unreadMessageCount?: number;
   lastActivityAt?: string;
   activityState?: TicketActivityState;
+  type?: TicketType | null;
   escalatedByUser?: boolean | null;
   resolvedBy?: string | null;
   pendingApproval?: {
@@ -199,7 +204,7 @@ function normalizeTicketToDialog(ticket: TicketNode): Dialog {
             machineId: ticket.owner.machineId || '',
             machine: ticket.owner.machine,
           }
-        : { type: ticket.owner.type as DialogOwnerEnum },
+        : { type: ticket.owner.type },
     createdAt: ticket.createdAt,
     statusUpdatedAt: ticket.updatedAt || null,
     resolvedAt: ticket.resolvedAt || null,
@@ -227,6 +232,7 @@ function normalizeTicketToDialog(ticket: TicketNode): Dialog {
     unreadMessageCount: ticket.unreadMessageCount,
     lastActivityAt: ticket.lastActivityAt ?? null,
     activityState: ticket.activityState,
+    type: ticket.type ?? undefined,
     escalatedByUser: ticket.escalatedByUser,
     pendingApproval: ticket.pendingApproval ?? undefined,
     attachments: ticket.attachments,
@@ -257,6 +263,9 @@ function ticketListFilter(params: Omit<FetchTicketsParams, 'cursor' | 'limit'>):
   if (params.deviceIds?.length) {
     filter.deviceIds = params.deviceIds;
   }
+  if (params.requesterIds?.length) {
+    filter.requesterIds = params.requesterIds;
+  }
   if (params.assigneeIds?.length) {
     filter.assigneeIds = params.assigneeIds;
   }
@@ -265,6 +274,9 @@ function ticketListFilter(params: Omit<FetchTicketsParams, 'cursor' | 'limit'>):
   }
   if (params.unreadOnly) {
     filter.hasUnreadNotifications = true;
+  }
+  if (params.types?.length) {
+    filter.types = params.types;
   }
   return filter;
 }
@@ -299,11 +311,14 @@ export class TicketService implements TicketServiceInterface {
     return ticketsPageOf(extractGraphQlData(response).tickets);
   }
 
-  async fetchTicketsPage({ page, ...params }: FetchTicketsPageParams, signal?: AbortSignal): Promise<TicketsPage> {
+  async fetchTicketsPage(
+    { page, withType, ...params }: FetchTicketsPageParams,
+    signal?: AbortSignal,
+  ): Promise<TicketsPage> {
     const response = await apiClient.post<GraphQlResponse<TicketsResponse>>(
       API_ENDPOINTS.GRAPHQL,
       {
-        query: GET_TICKETS_PAGE_QUERY,
+        query: withType ? GET_TICKETS_PAGE_WITH_TYPE_QUERY : GET_TICKETS_PAGE_QUERY,
         variables: {
           filter: ticketListFilter(params),
           // The pager's pair for this page; the other pair is null (the server reads backward when either of
@@ -488,6 +503,16 @@ export class TicketService implements TicketServiceInterface {
     return dialog.dialogId;
   }
 
+  async getOrCreateIncidentDialog(params: GetOrCreateIncidentDialogParams): Promise<string> {
+    const { dialog } = await runCommand<CreateDialogPayload>(
+      'getOrCreateIncidentDialog',
+      GET_OR_CREATE_INCIDENT_DIALOG_MUTATION,
+      params,
+    );
+    if (!dialog?.dialogId) throw new Error('Invalid response: dialog id not found');
+    return dialog.dialogId;
+  }
+
   async updateDialogMode(dialogId: string, mode: DialogModeValue): Promise<void> {
     const input: MingoUpdateDialogModeInput = { id: dialogId, mode };
     await runCommand('updateDialogMode', MINGO_UPDATE_DIALOG_MODE_MUTATION, input);
@@ -504,9 +529,18 @@ export class TicketService implements TicketServiceInterface {
     chatType: ChatType,
     context?: SendMessageContext,
   ): Promise<void> {
-    const { contextItems, currentView, recentViews, currentPage, currentList, attachmentIds } = context ?? {};
+    const {
+      contextItems,
+      currentView,
+      recentViews,
+      currentPage,
+      currentList,
+      attachmentIds,
+      windowsMdmProfileXml,
+      playbook,
+    } = context ?? {};
     const withFiles = !!attachmentIds?.length;
-    const input: MingoSendMessageInput = {
+    const input: MingoSendMessageInput & Pick<SendMessageContext, 'windowsMdmProfileXml'> = {
       dialogId,
       content,
       chatType,
@@ -515,6 +549,8 @@ export class TicketService implements TicketServiceInterface {
       ...(recentViews?.length ? { recentViews } : {}),
       ...(currentPage ? { currentPage } : {}),
       ...(currentList ? { currentList } : {}),
+      ...(windowsMdmProfileXml !== undefined ? { windowsMdmProfileXml } : {}),
+      ...(playbook ? { playbook } : {}),
       // A backend without the field refuses the message: sent only with files, which only the flag lets stage.
       ...(withFiles ? { attachmentIds } : {}),
     };
@@ -529,8 +565,16 @@ export class TicketService implements TicketServiceInterface {
     });
   }
 
-  async resolveApprovalRequest(requestId: string, approve: boolean): Promise<void> {
-    const input: MingoResolveApprovalRequestInput = { id: requestId, approve };
+  async resolveApprovalRequest(requestId: string, approve: boolean, options?: ChatApprovalOptions): Promise<void> {
+    const input: MingoResolveApprovalRequestInput = {
+      id: requestId,
+      approve,
+      // Only what was chosen or typed: a backend without these fields still takes a plain approve.
+      ...(approve && options?.ruleScope ? { ruleScope: options.ruleScope } : {}),
+      ...(approve && options?.toolCallInputs?.length ? { toolCallInputs: options.toolCallInputs } : {}),
+      // The PC's name typed on a Mingo wipe's card: saas-tenant approves wipeWindowsDevice only with it.
+      ...(approve && options?.confirmation ? { confirmation: options.confirmation } : {}),
+    };
     await runCommand('resolveApprovalRequest', MINGO_RESOLVE_APPROVAL_REQUEST_MUTATION, input);
     // Every surface decides through here, so this is where the Needs approval page and its
     // badge learn that a request is settled, whichever surface settled it.

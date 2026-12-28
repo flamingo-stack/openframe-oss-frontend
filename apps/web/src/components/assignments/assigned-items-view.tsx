@@ -38,7 +38,7 @@ const TYPICAL_TARGET_TYPE: Record<AssignmentItemType, ServerAssignmentTargetType
   KNOWLEDGE_ARTICLE: 'ORGANIZATION',
 };
 
-const LOAD_ERROR_MESSAGE = "Couldn't load assigned items.";
+export const ASSIGNED_ITEMS_LOAD_ERROR_MESSAGE = "Couldn't load assigned items.";
 
 export function AssignedItemsView({ itemId, itemType, ...props }: AssignedItemsViewProps) {
   const assigned = useAssignedItems({ itemId, itemType, enabled: !useLoadingScope() });
@@ -110,7 +110,7 @@ export function AssignedItemsContent({ assigned, itemType, className, showTitle 
     return (
       <section className={className}>
         {title}
-        <SectionLoadError {...loadErrorProps(assigned.isOffline, LOAD_ERROR_MESSAGE, assigned.retry)} />
+        <SectionLoadError {...loadErrorProps(assigned.isOffline, ASSIGNED_ITEMS_LOAD_ERROR_MESSAGE, assigned.retry)} />
       </section>
     );
   }

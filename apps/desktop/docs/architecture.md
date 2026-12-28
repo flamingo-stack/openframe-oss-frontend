@@ -49,9 +49,11 @@ Every window hosting bundle content gets a Tauri initialization script
 (`env_init_script`), which runs before any page script and supplies what the SSR
 server would have:
 
-- `window.__ENV` — `NEXT_PUBLIC_SHARED_HOST_URL`, `NEXT_PUBLIC_APP_MODE`, the
-  dev-ticket observer flag, and `NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_HOST`. This is what
-  `next-runtime-env` reads; export builds omit `<PublicEnvScript />`.
+- `window.__ENV` — `NEXT_PUBLIC_SHARED_HOST_URL`, `NEXT_PUBLIC_APP_MODE` and
+  `NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_HOST`. This is what
+  `next-runtime-env` reads; export builds omit `<PublicEnvScript />`. No dev-ticket
+  observer flag: the page is in bearer mode because it is in a shell, and the
+  shell, not the page, redeems the tickets.
   `release.yml` and `scripts/build-web.sh` prerender the export in the same
   `NEXT_PUBLIC_APP_MODE` (`saas-tenant`), so a change of mode changes all three.
   `NEXT_PUBLIC_TENANT_HOST_URL` is deliberately **absent**, so the frontend falls
@@ -78,8 +80,9 @@ server would have:
 - **`window.__OPENFRAME_SHELL__.nativeAuth`** — the auth bridge, backed by the
   `native_auth_*` Tauri commands. Its method names match openframe-mobile's
   `NativeAuthPlugin`, so the frontend keeps one interface with two
-  implementations and desktop gets the same treatment as mobile — bearer auth,
-  shell-held tokens — with no desktop-specific frontend code.
+  implementations and desktop gets the same treatment as mobile: bearer auth,
+  shell-held tokens. The methods only one shell has (`cancel`, `pendingSignup`,
+  `completeSignup` and `revokeSession` here) are optional in it.
 
   This used to be injected as a **fake `window.Capacitor`** whose
   `isNativePlatform()` returned true, because the frontend had a single
@@ -127,6 +130,15 @@ to discover against, are out of scope for this shell.
   lives there. Companion-app links (`APP_LINK_SCHEMES`: `openframe-chat://`, Fae's
   "Open Fae") are handed to the OS, which opens the app that claims the scheme.
   Other schemes are blocked.
+- **An event reaches the window it names because the page asks for it.** Tauri
+  hands an `emit_to(label, …)` event to every page listener registered with no
+  target, in any window. The page registers each listener for its own window's
+  label (`tauriEventApi` in `apps/web/src/lib/native-shell.ts`), so an event
+  emitted to `MAIN_LABEL` stays in the main window; one every window needs is
+  emitted to each of them (`emit_token_update`). On macOS a child's `listen`,
+  like its `invoke`, arrives labelled `main` (see Capabilities below), so Tauri
+  files its listeners in the main webview and the child hears none of these
+  events, scoped or not.
 - **No white flash.** Windows are created hidden with a dark background colour and
   revealed on `PageLoadEvent::Finished`, with a timer as a safety net.
   `background_color` alone is not enough on macOS, where it is not applied to the
@@ -205,11 +217,11 @@ and `write_atomic`, which the crate already has.
   user opening it. So the setting covers a manual launch too — the tray icon, a
   notification click or a second launch brings the window up. Two things still
   win over it: an update's `autostart_show_window_next_start`, and on Windows a
-  toast click that cold-started the app, whose payload setup has just stashed
-  for a window only setup builds. When the hidden copy started first and our
-  registration starts a second one, the single-instance plugin forwards that
-  launch's `--autostart`, and a forwarded flag raises nothing. The opposite
-  order is not covered — see Known gaps.
+  toast click, an "Open the app" link or a playbook link that cold-started the
+  app, whose payload setup has just stashed for a window only setup builds. When
+  the hidden copy started first and our registration starts a second one, the
+  single-instance plugin forwards that launch's `--autostart`, and a forwarded
+  flag raises nothing. The opposite order is not covered — see Known gaps.
 
 ## Local agent install
 
@@ -248,7 +260,10 @@ install - and it writes the command itself.
   read, so the runner redirects everything into `install.log` and a thread polls
   it every 200 ms, emitting whole lines as `agent-install:output` to the main
   window; `agent-install:done` carries the exit code the runner wrote to `status`
-  (zero = success), or the error when the command never ran.
+  (zero = success), or the error when the command never ran. The Windows command
+  stops a failed or corrupt download with `throw` (an `exit` would close the
+  window a person pasted it into); the shell's script catches it and exits 1 with
+  one `Error: …` line, so the wizard shows a failed run, not one that never started.
 - **One run at a time** (`InstallerState`): a second start while one is running
   is refused as `busy` rather than raising a second prompt.
 - Linux has no elevation path here and answers `unsupported`; the UI never
@@ -269,17 +284,16 @@ shell itself refuses.
   it anything the user can reach, including the registration secret.
 - Start the enrolment described under [Local agent install](#local-agent-install).
   The native dialog is the check on that, and it depends on the person reading it.
-- Take the refresh token by redeeming a sign-in ticket itself. `start` hands the page
-  the callback URL with its `devTicket`, signup hands it one in a response body, and
-  the gateway exposes `Refresh-Token` to these origins, so a script that catches a
-  ticket can fetch `/oauth/dev-exchange` and read the header. Reasoned from the code
-  and the gateway config, not run. Closing it takes the gateway no longer exposing
-  that header, and moving the sign-ins the page runs itself
-  (`storeTokensFromHeaders`) into the shell.
+- Likely, get a session of its own with the access token. The authorization server
+  takes a bearer token as the signed-in user on its endpoints (`oauth2ResourceServer`
+  on that chain in openframe-oss-lib's `AuthorizationServerConfig`), so a script
+  could plausibly run an authorization request with it and end with a refresh token.
+  Reasoned from the code, not run. Closing it is the auth server's to do.
 
 **What it cannot do:** run a command of its own through the admin prompt, get the
-refresh token through the bridge, point the shell at a host outside the shared host's
-zone, or call a command the capability does not grant.
+refresh token or a sign-in ticket through the bridge, store a session the shell did
+not redeem, point the shell at a host outside the shared host's zone, or call a
+command the capability does not grant.
 
 - **CSP.** `tauri.conf.json`. `script-src` admits no remote host, so no `<script
   src>` loads from outside the bundle, and it blocks `eval`. **It does not stop
@@ -316,11 +330,13 @@ zone, or call a command the capability does not grant.
   `core:window:allow-maximize` is there because sign-in, registration and the setup
   wizard are drawn for a full screen, and the window is maximized from the first of
   them.
-- **The bridge does not give the page the refresh token.** See
-  [NativeAuth surface](./auth-and-notifications.md#nativeauth-surface), and the ticket
-  path above for the way around it. The access token is unavoidable, since every
-  request from the page carries it, so a script that runs can act as the user until
-  it expires.
+- **The bridge does not give the page the refresh token, or a ticket.** See
+  [NativeAuth surface](./auth-and-notifications.md#nativeauth-surface). The shell reads
+  the login callback itself: it redeems a session ticket, keeps a signup ticket for the
+  signup screen's two calls, and hands the page the outcome. `setTokens` stores only a
+  session the shell redeemed, named by its access token. The access token is
+  unavoidable, since every request from the page carries it, so a script that runs can
+  act as the user until it expires.
 - **A tenant host is checked, not taken.** `native_auth_set_tenant_host` takes a
   bare `https` origin under the shared host (`tenant_origin` in `lib.rs`), the
   zone the backend issues tenants in, and its labels are only lowercase letters,
@@ -329,9 +345,10 @@ zone, or call a command the capability does not grant.
   agent from it. A script can still name another real tenant, though not an arbitrary server, which is why the install
   dialog names the host.
 - **Gateway CORS is a prerequisite.** The gateway must allow `tauri://localhost`
-  (macOS/Linux) and `http://tauri.localhost` (Windows), and expose the
-  `Access-Token`/`Refresh-Token` headers (the ticket path above is what exposing the
-  second one costs). Without it the bundle renders and every data call fails.
+  (macOS/Linux) and `http://tauri.localhost` (Windows). Without it the bundle renders
+  and every data call fails. It also exposes the `Access-Token`/`Refresh-Token`
+  headers to these origins, in the one CORS entry every client shares; the desktop page
+  reads neither, since the shell redeems the tickets and rotates the tokens.
 - **Dev shares the production origin.** `npm run dev` passes `--no-dev-server`, so
   dev serves the bundle from disk over the same `tauri://localhost` protocol
   rather than the CLI's static server on `http://127.0.0.1`, whose origin would
@@ -360,8 +377,7 @@ logs a boot marker with the injected `window.__ENV` and the page origin.
   (the notification APIs require a bundle identifier). Windows dev builds do,
   including the action buttons — the shell registers its own AUMID and toast
   activator under `HKCU` rather than depending on the installer.
-- CI signing and notarization are out of scope for this repo's build tooling; they
-  run against the produced artifact.
+
 - **A user can overrule a pinned start-at-login policy, and the shell reports
   that rather than fighting it.** Windows keeps its own switch in
   `StartupApproved\Run` (Task Manager → Startup) and macOS keeps one in a
@@ -375,10 +391,10 @@ logs a boot marker with the injected `window.__ENV` and the page origin.
   invisible to the shell. Windows and Linux have no such gap: their switches
   (`StartupApproved\Run`, and `Hidden` / `X-GNOME-Autostart-enabled` in the entry
   itself) are both readable and are read.
-- **Neither uninstaller removes the registration.** Both the Run value and the
-  plist are written at runtime. On Windows the leftover is a silent no-op; on
-  macOS launchd logs a failure each login. Windows could be fixed with an NSIS
-  uninstall hook; macOS has no uninstaller to hook.
+- **On macOS, deleting the app leaves the launchd plist**, and launchd logs a
+  failure at each login: there is no uninstaller to hook. The Windows
+  uninstaller removes the Run value (Tauri's NSIS template deletes the one named
+  after the product).
 - **Always Start Hidden cannot hold back a flagless launch that reaches a
   running copy.** When our registration's copy starts first and a login item
   added by hand starts second, the second arrives as a forwarded launch without

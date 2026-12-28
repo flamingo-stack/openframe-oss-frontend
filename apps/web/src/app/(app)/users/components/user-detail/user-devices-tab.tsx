@@ -8,13 +8,11 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   CheckCircleIcon,
-  Link01Icon,
   MinusCircleIcon,
   MonitorIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   type AutoRefreshControlProps,
-  Button,
   type ColumnDef,
   DataTable,
   GRID_ACTION_COLUMN_SIZE,
@@ -49,6 +47,7 @@ import { routes } from '@/lib/routes';
 import { deviceOrigin, matchedKeysLabel, recordDetail } from '../../utils/device-presentation';
 import { CustomerCell, CustomerGridCell, type UserRow } from '../users-list/user-row-cells';
 import { LinkDeviceModal, type LinkRecord } from './link-device-modal';
+import { UserDeviceLinkButton } from './user-device-link-button';
 import { UserTabHeading } from './user-tab-heading';
 
 /** The list's auto-refresh interval in the URL (`devicesRefresh`), read by its loading form and its loaded one. */
@@ -289,28 +288,9 @@ function StatusCell({ row }: { row: DeviceRow }) {
 /** The OS mark and the provider's own OS string (Figma 1014:1707); a string the mark does not know keeps the text. */
 function OsCell({ row }: { row: DeviceRow }) {
   return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
+    <div className="flex w-full min-w-0 items-center gap-[var(--spacing-system-xxs)]">
       <OSTypeBadge osType={row.os ?? undefined} iconOnly iconSize="w-4 h-4 content-md:w-6 content-md:h-6" />
       <TruncateText loading={row.os === undefined}>{row.os ?? EMPTY_VALUE}</TruncateText>
-    </div>
-  );
-}
-
-/**
- * `grid`: the button's form in a grid table's action column, the 40px button with no border or fill of its own (the
- * shared `OpenRowButton`'s grid form).
- */
-function LinkButton({ name, onClick, grid = false }: { name: string; onClick: () => void; grid?: boolean }) {
-  return (
-    <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-      <Button
-        variant={grid ? 'transparent' : 'outline'}
-        size="icon"
-        onClick={onClick}
-        leftIcon={<Link01Icon className="h-5 w-5" />}
-        aria-label={`Link ${name}`}
-        className={grid ? 'size-10 border-0 md:size-10' : 'bg-ods-card'}
-      />
     </div>
   );
 }
@@ -322,7 +302,7 @@ function ActionsCell({ row, onLink }: { row: DeviceRow; onLink: (record: LinkRec
     <div className="flex items-center justify-end gap-[var(--spacing-system-xs)]">
       {link && (
         <div data-loading-optional className="hidden content-md:block">
-          <LinkButton name={link.name} onClick={() => onLink(link)} />
+          <UserDeviceLinkButton name={link.name} onClick={() => onLink(link)} />
         </div>
       )}
       <OpenRowButton
@@ -346,7 +326,7 @@ const SUGGESTED_SKELETON_ROWS = 1;
 function gridActionColumns(onLink: (record: LinkRecord) => void): ColumnDef<DeviceRow>[] {
   const linkCell = ({ row }: { row: Row<DeviceRow> }) => {
     const { link } = row.original;
-    return link ? <LinkButton grid name={link.name} onClick={() => onLink(link)} /> : null;
+    return link ? <UserDeviceLinkButton grid name={link.name} onClick={() => onLink(link)} /> : null;
   };
   return [
     {
@@ -507,7 +487,7 @@ function suggestedColumns(onLink: (record: LinkRecord) => void): ColumnDef<Sugge
       id: SUGGESTED_COLUMNS.link.id,
       cell: ({ row }: { row: Row<SuggestedRow> }) => {
         const { link } = row.original;
-        return link ? <LinkButton name={link.name} onClick={() => onLink(link)} /> : null;
+        return link ? <UserDeviceLinkButton name={link.name} onClick={() => onLink(link)} /> : null;
       },
       enableSorting: false,
       size: GRID_ACTION_COLUMN_SIZE,
@@ -516,7 +496,7 @@ function suggestedColumns(onLink: (record: LinkRecord) => void): ColumnDef<Sugge
         gridKind: 'action',
         gridCell: ({ row }: { row: Row<SuggestedRow> }) => {
           const { link } = row.original;
-          return link ? <LinkButton grid name={link.name} onClick={() => onLink(link)} /> : null;
+          return link ? <UserDeviceLinkButton grid name={link.name} onClick={() => onLink(link)} /> : null;
         },
       }),
     },
@@ -550,7 +530,6 @@ function DevicesTable({
       table={table}
       skeletonRows={DEVICES_SKELETON_ROWS}
       loadingCells={loading}
-      stickyHeader={false}
       itemName="result"
       emptyState={oneLineEmptyState('No devices.')}
       refresh={refresh}
@@ -578,7 +557,6 @@ function SuggestedDevices({ rows, onLink }: { rows: readonly SuggestedRow[]; onL
         {...tableGrid}
         table={table}
         skeletonRows={SUGGESTED_SKELETON_ROWS}
-        stickyHeader={false}
         itemName="result"
         emptyState={oneLineEmptyState('No suggestions.')}
       />

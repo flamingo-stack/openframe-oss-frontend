@@ -162,7 +162,7 @@ export function CreateOrganizationSection({
     return (
       <LoginForm
         title="Create Organization"
-        subtitle="Start your journey with OpenFrame."
+        subtitle="Set up OpenFrame for your MSP or IT team."
         email={email}
         onEmailChange={setEmail}
         loading={isLoading}
@@ -190,8 +190,7 @@ export function CreateOrganizationSection({
         // `error` passes so a failed check does not block signup; the server re-validates anyway.
         submitDisabled={!isEmailValid || emailStatus === 'idle' || emailStatus === 'checking' || isEmailBlocked}
         errors={{ email: email.trim() && !isEmailValid ? INVALID_EMAIL_ERROR : undefined }}
-        termsUrl={TERMS_URL}
-        privacyPolicyUrl={PRIVACY_POLICY_URL}
+        legalLinks={{ termsUrl: TERMS_URL, privacyPolicyUrl: PRIVACY_POLICY_URL }}
       />
     );
   }

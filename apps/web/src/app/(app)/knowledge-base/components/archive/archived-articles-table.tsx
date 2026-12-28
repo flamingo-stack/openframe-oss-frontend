@@ -2,6 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
+  type ActionRequirement,
   type AutoRefreshControlProps,
   type ColumnDef,
   LoadingWhen,
@@ -25,6 +26,7 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -81,7 +83,7 @@ type ArchivedRow = archivedArticlesTableQuery$data['archivedArticles']['edges'][
 const getRowId = (row: ArchivedRow) => row.id;
 const rowHref = (row: ArchivedRow) => routes.knowledgeBase.details(row.id);
 
-function buildColumns(onUnarchive: (row: ArchivedRow) => void): ColumnDef<ArchivedRow>[] {
+function buildColumns(onUnarchive: (row: ArchivedRow) => void, manage: ActionRequirement): ColumnDef<ArchivedRow>[] {
   return [
     {
       id: KNOWLEDGE_BASE_ITEM_COLUMNS.name.id,
@@ -106,7 +108,7 @@ function buildColumns(onUnarchive: (row: ArchivedRow) => void): ColumnDef<Archiv
       }),
     },
     knowledgeBaseMenuColumn<ArchivedRow>(({ row }) => (
-      <ArchivedArticleActionsCell onUnarchive={() => onUnarchive(row.original)} />
+      <ArchivedArticleActionsCell onUnarchive={() => onUnarchive(row.original)} requires={manage} />
     )),
     knowledgeBaseOpenColumn<ArchivedRow>(rowHref),
   ];
@@ -122,7 +124,6 @@ interface ArchivedArticlesTableProps {
   tagIds: readonly string[];
   /** A refetch is in flight and the rows on screen are the previous result. */
   isPending: boolean;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -158,7 +159,7 @@ function ArchivedArticlesTableReader(props: ArchivedArticlesTableProps) {
   const scoped = useLoadingScope();
   // While the table flag is read the table draws its loading state too (and reads nothing): it never draws one layout
   // and swaps to the other.
-  const { loading: flagLoading } = useGridTableProps(ARCHIVE_TABLE_KEY, { fill: true });
+  const { loading: flagLoading } = useGridTableProps(ARCHIVE_TABLE_KEY);
   // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
   const controls = useLoadingPagedTable(undefined);
   if (scoped || flagLoading) {
@@ -225,13 +226,12 @@ function ArchivedArticlesRows({
   search,
   tagIds,
   isPending,
-  stickyHeaderOffset,
 }: ArchivedArticlesRowsProps) {
   const loading = useLoadingScope();
-  // The new grid table, behind the app's one table flag; card rows while it is off. The list is the page's main
-  // content, so in the grid it is the page's scroll area.
-  const tableGrid = useGridTableProps(ARCHIVE_TABLE_KEY, { fill: true });
+  // The new grid table, behind the app's one table flag; card rows while it is off.
+  const tableGrid = useGridTableProps(ARCHIVE_TABLE_KEY);
   const { dialog, open: openDialog, close: closeDialog } = useRowDialog<ArchivedRow, 'unarchive'>();
+  const manageKnowledgeBase = usePermissionRequirement('KNOWLEDGE_BASE_MANAGE');
 
   // While the page is read the table holds one page of placeholder rows, drawn with their real cells.
   const placeholderRows = useMemo(
@@ -241,7 +241,7 @@ function ArchivedArticlesRows({
   const table = useDataTable<ArchivedRow>({
     // The table only ever reads the page it is handed.
     data: placeholderRows ?? (rows as ArchivedRow[]),
-    columns: buildColumns(row => openDialog(row, 'unarchive')),
+    columns: buildColumns(row => openDialog(row, 'unarchive'), manageKnowledgeBase),
     getRowId,
     enableSorting: false,
   });
@@ -265,9 +265,7 @@ function ArchivedArticlesRows({
         pager={pager}
         refresh={refresh}
         isPending={isPending}
-        stickyHeaderOffset={stickyHeaderOffset}
         layout={tableGrid.layout}
-        maxHeight={tableGrid.maxHeight}
         settings={tableGrid.settings}
       />
 

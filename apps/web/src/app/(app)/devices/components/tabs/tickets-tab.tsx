@@ -2,6 +2,7 @@
 
 import { TagIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  DataTable,
   type ColumnDef,
   type DataTableSettings,
   LoadingWhen,
@@ -12,7 +13,6 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo } from 'react';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import {
@@ -23,6 +23,7 @@ import {
 import { DEVICE_TICKET_COLUMNS } from '../../../tickets/components/ticket-table-layout';
 import { TICKETS_PAGE_SIZE, useTicketsQuery } from '../../../tickets/hooks/use-tickets-query';
 import { useTicketsTabParams } from '../../../tickets/hooks/use-tickets-tab-params';
+import { useRequesterColumn, withRequesterColumn } from '../../../tickets/requester/use-requester-column';
 import type { Dialog } from '../../../tickets/types/dialog.types';
 import type { Device } from '../../types/device.types';
 import { TabEmptyState } from './tab-empty-state';
@@ -48,7 +49,6 @@ export function TicketsTab({ device, tableLayout = 'cards' }: TicketsTabProps) {
   const scoped = useLoadingScope();
   // The search and the page live in the URL under the tab's prefix (`ticketsSearch`, `ticketsCursor`, …).
   const { search, setSearch, querySearch, pager, prefix } = useTicketsTabParams();
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   // Scoped on the server by machine id (`TicketFilterInput.deviceIds`, the id the detail route
   // carries and the one `Ticket.deviceId` stores). A ticket whose device was unlinked is not the
@@ -80,6 +80,8 @@ export function TicketsTab({ device, tableLayout = 'cards' }: TicketsTabProps) {
   // layout.
   const { isUserDeleted } = useUserStatusMap(tickets.map(ticket => ticket.assignedTo));
 
+  // Client identity: the Requester column (null while the gate is off).
+  const requesterColumn = useRequesterColumn(tickets);
   const columns = useMemo<ColumnDef<Dialog>[]>(() => {
     const widthById = new Map(DEVICE_TICKET_COLUMNS.map(column => [column.id, column.width]));
     const base = getTicketTableColumns({ isArchived: false, isUserDeleted })
@@ -101,8 +103,8 @@ export function TicketsTab({ device, tableLayout = 'cards' }: TicketsTabProps) {
         }
         return width ? { ...column, meta: { ...column.meta, width } } : column;
       });
-    return [...base, getTicketOpenColumn()];
-  }, [isUserDeleted]);
+    return [...withRequesterColumn(base, requesterColumn), getTicketOpenColumn()];
+  }, [isUserDeleted, requesterColumn]);
 
   const loading = scoped || isLoading;
   // While the device or the first page is read the table holds one page of placeholder rows, drawn with the real
@@ -145,14 +147,11 @@ export function TicketsTab({ device, tableLayout = 'cards' }: TicketsTabProps) {
   }
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       {showChrome && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
           <SearchInput value={search} onChange={setSearch} placeholder="Search for Tickets" showDropdown={false} />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
 
       {/* The first page is a client read: the table draws its own loading state in this scope. */}
@@ -161,7 +160,6 @@ export function TicketsTab({ device, tableLayout = 'cards' }: TicketsTabProps) {
           table={table}
           pageSize={TICKETS_PAGE_SIZE}
           isPending={isPending}
-          stickyHeaderOffset={stickyHeaderOffset}
           showHeader={loading || !isEmpty}
           itemName="ticket"
           totalCount={filteredCount}
@@ -182,6 +180,6 @@ export function TicketsTab({ device, tableLayout = 'cards' }: TicketsTabProps) {
           settings={DEVICE_TICKETS_TABLE_SETTINGS}
         />
       </LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 }

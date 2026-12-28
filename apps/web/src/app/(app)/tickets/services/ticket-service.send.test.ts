@@ -4,6 +4,7 @@
  * a refusal is about, and throws that refusal with its code and file.
  */
 import {
+  MINGO_RESOLVE_APPROVAL_REQUEST_MUTATION,
   MINGO_SEND_MESSAGE_MUTATION,
   MINGO_SEND_MESSAGE_WITH_FILES_MUTATION,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
@@ -46,6 +47,15 @@ describe('ticketService.sendMessage', () => {
       currentPage: { kind: 'LIST', title: 'Devices' },
       currentList: { module: 'DEVICES', filters: [{ field: 'statuses', values: ['OFFLINE'] }] },
     });
+  });
+
+  it('sends the playbook a message starts, and nothing when it starts none', async () => {
+    const playbook = { ref: '/slow-device', inputs: [{ name: 'reason', value: 'Slow' }] };
+    await ticketService.sendMessage('d-1', '/slow-device', 'ADMIN_AI_CHAT', { playbook });
+    expect(sentInput()).toMatchObject({ content: '/slow-device', playbook });
+
+    await ticketService.sendMessage('d-1', 'hi', 'ADMIN_AI_CHAT', {});
+    expect(sentInput()).not.toHaveProperty('playbook');
   });
 
   it("sends a message's files by their ids, also with no text", async () => {
@@ -97,5 +107,58 @@ describe('ticketService.sendMessage', () => {
     await ticketService.sendMessage('d-1', 'hi', 'CLIENT_CHAT');
 
     expect(sentInput()).toEqual({ dialogId: 'd-1', content: 'hi', chatType: 'CLIENT_CHAT' });
+  });
+
+  it('sends a Windows profile file as a separate field on the explicitly initiated check', async () => {
+    const windowsMdmProfileXml = '<Replace><Item /></Replace>';
+    await ticketService.sendMessage('check-1', 'Check this file', 'ADMIN_AI_CHAT', {
+      windowsMdmProfileXml,
+      currentPage: { kind: 'OTHER', title: 'New Configuration Profile' },
+    });
+
+    expect(sentInput()).toEqual({
+      dialogId: 'check-1',
+      content: 'Check this file',
+      chatType: 'ADMIN_AI_CHAT',
+      windowsMdmProfileXml,
+      currentPage: { kind: 'OTHER', title: 'New Configuration Profile' },
+    });
+
+    await ticketService.sendMessage('next-1', 'Summarize this page', 'ADMIN_AI_CHAT');
+    expect(sentInput()).not.toHaveProperty('windowsMdmProfileXml');
+  });
+});
+
+describe('ticketService.resolveApprovalRequest', () => {
+  const options = {
+    ruleScope: 'SESSION' as const,
+    toolCallInputs: [{ forget: { toolExecutionRequestId: 'call-1', entryIds: ['entry-1'] } }],
+  };
+
+  beforeEach(() => {
+    spies.post.mockReset();
+    spies.post.mockResolvedValue({ ok: true, data: { data: { resolveApprovalRequest: { userErrors: [] } } } });
+  });
+
+  it('forwards the selected approval scope and edited tool inputs', async () => {
+    await ticketService.resolveApprovalRequest('request-1', true, options);
+    expect(sentQuery()).toBe(MINGO_RESOLVE_APPROVAL_REQUEST_MUTATION);
+    expect(sentInput()).toEqual({ id: 'request-1', approve: true, ...options });
+  });
+
+  it('omits optional Memory fields from a rejection and a plain approval', async () => {
+    await ticketService.resolveApprovalRequest('request-1', false, options);
+    expect(sentInput()).toEqual({ id: 'request-1', approve: false });
+
+    await ticketService.resolveApprovalRequest('request-2', true);
+    expect(sentInput()).toEqual({ id: 'request-2', approve: true });
+  });
+
+  it("sends the PC's name typed on a Mingo wipe as its confirmation, and never with a rejection", async () => {
+    await ticketService.resolveApprovalRequest('request-1', true, { confirmation: 'Reception PC' });
+    expect(sentInput()).toEqual({ id: 'request-1', approve: true, confirmation: 'Reception PC' });
+
+    await ticketService.resolveApprovalRequest('request-2', false, { confirmation: 'Reception PC' });
+    expect(sentInput()).toEqual({ id: 'request-2', approve: false });
   });
 });

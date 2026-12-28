@@ -14,10 +14,14 @@ import { DetailsSection } from './details-section';
 
 const { toast, writeText } = vi.hoisted(() => ({ toast: vi.fn(), writeText: vi.fn(async () => undefined) }));
 
-vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  useToast: () => ({ toast, dismiss: vi.fn() }),
-}));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => {
+  const { fakeCopyToClipboard } = await import('@/lib/__tests__/fake-copy-to-clipboard');
+  return {
+    ...(await importOriginal<Record<string, unknown>>()),
+    useToast: () => ({ toast, dismiss: vi.fn() }),
+    useCopyToClipboard: fakeCopyToClipboard(toast),
+  };
+});
 
 const BASE: LogEntry = {
   toolEventId: 'evt-1',

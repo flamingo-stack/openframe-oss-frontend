@@ -29,7 +29,9 @@ function MetaFrame({ className, children }: { className?: string; children?: Rea
 
 /**
  * The recording metadata card (Figma 1755-93683): Date / Resolution / Duration /
- * File size over Hostname / Customer / Employee / Expires on. A kept recording
+ * File size over Hostname / Customer / Employee / Expires on. The backend keeps no
+ * resolution, so it is the player's: the screen size its frames are decoded at
+ * (`useRecordingPlayer().resolution`), empty until one is drawn. A kept recording
  * does not expire, so its last cell reads who kept it, when and why instead
  * (1755-94111). Four columns in two rows on desktop; the tablet and mobile
  * mockups both collapse it to two columns in four rows, with the row dividers
@@ -41,7 +43,14 @@ const CARD_CLASS =
 /** The employee's avatar: a step of the shared avatar scale (`AVATAR_SIZE`), drawn and held at one size. */
 const EMPLOYEE_AVATAR_SIZE = 'sm';
 
-export function RecordingMetaCard({ recording }: { recording: RecordingDetail | null }) {
+export function RecordingMetaCard({
+  recording,
+  resolution,
+}: {
+  recording: RecordingDetail | null;
+  /** "1280 × 720", from the player; absent until a desktop frame is drawn, and for a terminal recording. */
+  resolution?: string;
+}) {
   // Until the recording answers (or in the page's loading scope) the card draws itself in a scope: the same cells with
   // their real labels, each value, the logo and the avatar their own loading states.
   const r = useLoadingScope() ? null : recording;
@@ -53,7 +62,7 @@ export function RecordingMetaCard({ recording }: { recording: RecordingDetail | 
           <InfoCell label="Date" value={r && formatDateTime(r.startedAt)} />
         </MetaFrame>
         <MetaFrame>
-          <InfoCell label="Resolution" value={r?.resolution} />
+          <InfoCell label="Resolution" value={resolution} />
         </MetaFrame>
         <MetaFrame>
           <InfoCell label="Duration" value={r?.durationMs != null ? formatDurationMs(r.durationMs) : null} />

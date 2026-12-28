@@ -12,7 +12,8 @@ fn main() {
         tauri_build::AppManifest::new().commands(&[
             "native_auth_start",
             "native_auth_cancel",
-            "native_auth_exchange_ticket",
+            "native_auth_pending_signup",
+            "native_auth_complete_signup",
             "native_auth_revoke_session",
             "native_auth_get_tokens",
             "native_auth_refresh_tokens",
@@ -27,6 +28,7 @@ fn main() {
             "autostart_set",
             "agent_install_start",
             "take_pending_download_id",
+            "take_pending_playbook_command",
         ]),
     ))
     .expect("failed to run the tauri build script");

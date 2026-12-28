@@ -7,6 +7,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { groupDetailViewQuery as GroupDetailViewQueryType } from '@/__generated__/groupDetailViewQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
 import { GroupCards } from './group-cards';
+import { GroupCustomerCrumbs } from './group-customer-crumbs';
 import { GroupDetailTitle, groupPageBackRoute, GroupTitle } from './group-detail-title';
 import { GroupMembersSection } from './group-members-table';
 
@@ -90,6 +91,8 @@ export function GroupDetailView({ id, customerId, loading = false }: IslandProps
   return (
     <div className="flex w-full flex-col gap-[var(--spacing-system-l)]">
       <TitleIsland id={id} customerId={customerId} loading={loading} />
+      {/* Opened from a customer: that customer is the page's level in the header (opened from a user: none). */}
+      {customerId ? <GroupCustomerCrumbs customerId={customerId} loading={loading} /> : null}
       <CardsIsland id={id} customerId={customerId} loading={loading} />
       <GroupMembersSection id={id} customerId={customerId} loading={loading} />
     </div>

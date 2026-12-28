@@ -10,6 +10,8 @@ import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFakeChat } from '@/app/(app)/mingo/providers/__tests__/fake-mingo-chat';
+import type { ProfileQuickActionPage } from '@/app/(app)/monitoring/profiles/profile-quick-actions';
+import type { AiQuickAction } from '@/app/(app)/settings/ai-settings/types/ai-settings';
 import { type OpenframeChatProps, useOpenframeChatProps } from './use-openframe-chat-props';
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', () => ({
@@ -25,17 +27,18 @@ vi.mock('@/app/(app)/mingo/context/mention-chips/render-mention', () => ({
 }));
 vi.mock('@/app/(app)/mingo/context/render-context-items', () => ({ renderMingoContextItems: () => null }));
 vi.mock('@/app/(app)/mingo/context/use-context-memory', () => ({ useMingoContextMemory: () => undefined }));
-vi.mock('@/app/(app)/mingo/hooks/use-mingo-quick-actions', () => ({
-  useMingoQuickActions: () => ({
-    actions: [{ id: 'qa-1', name: 'Disk cleanup', instructions: 'Free up disk space' }],
-    loading: false,
-  }),
-}));
+const own = vi.hoisted(() => ({ actions: undefined as AiQuickAction[] | undefined, loading: false }));
+vi.mock('@/app/(app)/mingo/hooks/use-own-mingo-quick-actions', () => ({ useOwnMingoQuickActions: () => own }));
 vi.mock('@/app/(auth)/auth/stores/auth-store', () => ({
   useAuthStore: (select: (state: { user: { firstName: string; lastName: string } }) => unknown) =>
     select({ user: { firstName: 'Ann', lastName: 'Lee' } }),
 }));
 vi.mock('@/lib/image-url', () => ({ getFullImageUrl: () => undefined }));
+
+const OWN_ACTIONS: AiQuickAction[] = [
+  { id: 'qa-1', name: 'Disk cleanup', instructions: 'Free up disk space' },
+  { id: 'qa-2', name: 'Check this file', instructions: 'Generic file check' },
+];
 
 const chat = makeFakeChat({ activeDialogId: 'd-1' });
 
@@ -43,8 +46,8 @@ let container: HTMLDivElement;
 let root: Root;
 const seen: { props: OpenframeChatProps | null } = { props: null };
 
-function Probe() {
-  const props = useOpenframeChatProps({ dialogStatusOf: chat.dialogStatusOf });
+function Probe({ page }: { page?: ProfileQuickActionPage }) {
+  const props = useOpenframeChatProps({ dialogStatusOf: chat.dialogStatusOf, profileQuickActionPage: page });
   useLayoutEffect(() => {
     seen.props = props;
   });
@@ -52,6 +55,8 @@ function Probe() {
 }
 
 beforeEach(() => {
+  own.actions = undefined;
+  own.loading = false;
   seen.props = null;
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -65,21 +70,50 @@ afterEach(() => {
 });
 
 describe('useOpenframeChatProps', () => {
-  it('hands the chat the row status, and no engine or What to ask of its own', () => {
+  it('hands the chat the row status and its assistant, and no engine or What to ask of its own', () => {
     expect(seen.props).toMatchObject({
       dialogStatusOf: chat.dialogStatusOf,
-      modes: {},
+      activeAgentSlug: 'mingo',
       userDisplayName: 'Ann Lee',
     });
     expect(seen.props).not.toHaveProperty('whatToAsk');
-    expect(seen.props).not.toHaveProperty('mingoState');
-    expect(seen.props).not.toHaveProperty('mingoDialogCapabilities');
   });
 
-  it("hands the chat each quick action's instructions, which it puts into its composer", () => {
-    const [action] = seen.props?.mingoWelcome?.quickActions ?? [];
-    expect(action).toMatchObject({ id: 'qa-1', label: 'Disk cleanup', prompt: 'Free up disk space' });
-    // The chat wires the click itself; the chips send nothing of their own.
-    expect(action?.onClick).toBeUndefined();
+  it("leaves the quick actions to the chat, which reads Mingo's and the page's playbooks", () => {
+    expect(seen.props?.mingoWelcome).toEqual({ quickActions: undefined, quickActionsLoading: false });
+    expect(seen.props?.pageQuickActions).toBeUndefined();
+  });
+
+  it('holds the row while the setting is still read', () => {
+    own.loading = true;
+    act(() => root.render(<Probe page="list" />));
+    expect(seen.props?.mingoWelcome?.quickActionsLoading).toBe(true);
+  });
+
+  it('hands over the quick actions the organization wrote itself', () => {
+    own.actions = OWN_ACTIONS;
+    act(() => root.render(<Probe page="list" />));
+    expect(seen.props?.mingoWelcome?.quickActions?.map(action => [action.label, action.prompt])).toEqual([
+      ['Disk cleanup', 'Free up disk space'],
+      ['Check this file', 'Generic file check'],
+    ]);
+  });
+
+  it.each([
+    ['list', ['Create a profile']],
+    ['new', ['Write it with Mingo', 'Check this file']],
+    ['edit', ['Check this file']],
+  ] satisfies Array<[ProfileQuickActionPage, string[]]>)("offers the %s screen's own buttons", (page, labels) => {
+    act(() => root.render(<Probe page={page} />));
+    expect(seen.props?.pageQuickActions?.map(action => action.label)).toEqual(labels);
+  });
+
+  it('tells a page button apart from an organization action of the same name', () => {
+    own.actions = OWN_ACTIONS;
+    act(() => root.render(<Probe page="new" />));
+    expect(seen.props?.pageQuickActions?.map(action => action.label)).toEqual([
+      'Write it with Mingo',
+      'Check this file (Windows MDM)',
+    ]);
   });
 });

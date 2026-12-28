@@ -11,7 +11,7 @@ import type { scheduleDevicePickerRelayPaginationQuery as AvailablePaginationQue
 import type { scheduleDevicePickerRelayQuery as AvailableQueryType } from '@/__generated__/scheduleDevicePickerRelayQuery.graphql';
 import { DeviceFacets } from '@/app/(app)/devices/components/device-facets';
 import { useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
-import { ContentErrorBoundary } from '@/app/components/shared/content-error-boundary';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
 import { DEVICE_PICKER_PAGE_SIZE, toDevices } from '@/app/components/shared/device-selector/picker-narrowing';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
@@ -57,6 +57,8 @@ export function ScheduleCriteriaPicker({ scheduleId, criteria, onCriteriaChange,
   // of the card dropping to its Suspense fallback on every click.
   const { deferredFilters: deferredFilter } = useDeferredQuery(filter, '');
 
+  // The picker boundary's retry key: Try Again re-reads instead of rethrowing the retained failure (CU-17tkuw6fp1x).
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<AvailableQueryType>(
     scheduleDevicePickerRelayQuery,
     {
@@ -66,7 +68,7 @@ export function ScheduleCriteriaPicker({ scheduleId, criteria, onCriteriaChange,
       first: DEVICE_PICKER_PAGE_SIZE,
       after: null,
     },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
 
   const preview = usePaginationFragment<AvailablePaginationQueryType, AvailableFragmentKey>(

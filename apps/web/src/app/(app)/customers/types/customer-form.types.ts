@@ -62,6 +62,11 @@ export const customerFormSchema = z.object({
 
 export type CustomerFormData = z.infer<typeof customerFormSchema>;
 
+/**
+ * A blank form, new customer or not yet read: one empty contact row, so the inputs are visible up front and a
+ * customer's own rows take its place (`recordToForm` gives every customer at least one). A blank row is dropped on
+ * submit.
+ */
 export const CUSTOMER_FORM_DEFAULT_VALUES: CustomerFormData = {
   name: '',
   website: '',
@@ -69,11 +74,5 @@ export const CUSTOMER_FORM_DEFAULT_VALUES: CustomerFormData = {
   physicalAddress: '',
   mailingAddress: '',
   mailingSameAsPhysical: true,
-  contacts: [],
-};
-
-/** A new customer starts with one empty contact row so the inputs are visible up front; a blank row is dropped on submit. */
-export const CUSTOMER_FORM_CREATE_DEFAULTS: CustomerFormData = {
-  ...CUSTOMER_FORM_DEFAULT_VALUES,
   contacts: [EMPTY_CONTACT_ROW],
 };

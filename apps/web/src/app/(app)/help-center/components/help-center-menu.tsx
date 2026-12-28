@@ -2,10 +2,12 @@
 
 import { useLegalDocuments } from '@flamingo-stack/openframe-frontend-core/components';
 import {
+  ActivityCircleIcon,
   BookBookmarkIcon,
   CompassIcon,
   FileContentIcon,
   LifeBuoyIcon,
+  NewspaperIcon,
   QuestionCircleIcon,
   Rocket02Icon,
   RouteArrowIcon,
@@ -16,7 +18,10 @@ import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend
 import { TRUST_CENTER_TITLE } from '@flamingo-stack/openframe-frontend-core/types';
 import { isLegalDocumentType } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ComponentType } from 'react';
+import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
+import { isOssTenantMode } from '@/lib/app-mode';
+import { STATUS_PAGE_URL } from '@/lib/legal-urls';
 import { routes } from '@/lib/routes';
 import { SettingMenuItem } from '../../settings/components/setting-menu-item';
 import { EP } from '../endpoints';
@@ -80,6 +85,14 @@ const ITEMS: Item[] = [
   },
 ];
 
+/** OpenSec's stories, in the grid only where the `opensec` flag is on. */
+const SECURITY_STORIES_ITEM: Item = {
+  href: routes.helpCenter.securityStories,
+  title: 'Security Stories',
+  description: 'Software security problems that affect businesses, and what to do about them.',
+  Icon: NewspaperIcon,
+};
+
 /**
  * The Help Center index grid. Its own items are static, app-owned copy, drawn
  * real in every form. The legal documents are the one read: one card per
@@ -94,6 +107,7 @@ const ITEMS: Item[] = [
 export function HelpCenterMenu() {
   const { documents, isLoading } = useLegalDocuments({ apiEndpoint: EP.legalDocuments });
   const loading = useLoadingScope() || isLoading;
+  const items = useFeatureFlag('opensec') ? [...ITEMS, SECURITY_STORIES_ITEM] : ITEMS;
   // `isBillingHidden()`, through the hook: the grid is prerendered with no shell.
   const shownTypes = shownLegalDocumentTypes(useIsMobileShell());
   // A card for every document on the hub's list that this build has a page for.
@@ -102,7 +116,7 @@ export function HelpCenterMenu() {
   );
   return (
     <div className="grid grid-cols-1 gap-[var(--spacing-system-m)] content-md:grid-cols-2">
-      {ITEMS.map(({ href, title, description, Icon }) => (
+      {items.map(({ href, title, description, Icon }) => (
         <SettingMenuItem
           key={href}
           href={href}
@@ -123,6 +137,17 @@ export function HelpCenterMenu() {
           />
         ))}
       </LoadingWhen>
+      {/* The one static card after the legal list, on purpose: the design puts it beside Security Policy, the
+          list's last card. It is static copy, drawn real while the list loads, and covers hosted OpenFrame only. */}
+      {!isOssTenantMode() && (
+        <SettingMenuItem
+          href={STATUS_PAGE_URL}
+          title="System Status"
+          description="Service availability and incident history."
+          icon={<ActivityCircleIcon className="size-6" />}
+          external
+        />
+      )}
     </div>
   );
 }

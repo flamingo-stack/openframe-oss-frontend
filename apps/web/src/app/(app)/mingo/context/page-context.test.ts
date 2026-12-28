@@ -3,7 +3,15 @@
  * a list, the list and the filters in its URL.
  */
 import { describe, expect, it } from 'vitest';
-import { isMingoHomeHref, PAGE_CONTEXT_LIMITS, pageContextHref, resolvePageContext } from './page-context';
+import {
+  isMingoHomeHref,
+  messagePageContext,
+  openerView,
+  PAGE_CONTEXT_LIMITS,
+  pageContextHref,
+  resolvePageContext,
+  viewPageOf,
+} from './page-context';
 
 const MACBOOK = { type: 'DEVICE' as const, id: 'm-1', label: 'MacBook' };
 
@@ -120,6 +128,18 @@ describe('resolvePageContext', () => {
     });
   });
 
+  it('names the Configuration Profiles tab and pages only while profiles are on here', () => {
+    const profilesPage = { currentPage: { kind: 'OTHER', title: 'Configuration Profiles' } };
+    expect(resolvePageContext('/monitoring/?tab=profiles', null, true)).toEqual(profilesPage);
+    expect(resolvePageContext('/monitoring/profiles/new/', null, true)).toMatchObject(profilesPage);
+    expect(resolvePageContext('/monitoring/profiles/disk-encryption/', null, true)).toMatchObject(profilesPage);
+
+    const policies = { currentPage: { kind: 'LIST', title: 'Policies' }, currentList: { module: 'POLICIES' } };
+    expect(resolvePageContext('/monitoring/?tab=profiles', null)).toMatchObject(policies);
+    expect(resolvePageContext('/monitoring/profiles/details/?id=p-1', null)).toMatchObject(policies);
+    expect(resolvePageContext('/monitoring/profiles/disk-encryption/', null)).toMatchObject(policies);
+  });
+
   it("names a list's archive as its section", () => {
     expect(resolvePageContext('/scripts/archived/', null)).toMatchObject({
       currentPage: { kind: 'LIST', title: 'Scripts', section: 'archive' },
@@ -134,16 +154,24 @@ describe('resolvePageContext', () => {
     });
   });
 
-  it('names an entity page after its open entity, and by its kind before it lands', () => {
+  it('names an entity page after its open entity, and by its module, never as an entity, without it', () => {
     expect(resolvePageContext('/devices/details/?id=m-1', MACBOOK)).toEqual({
       currentPage: { kind: 'ENTITY', title: 'Device: MacBook' },
     });
+    // Before it lands, or once it is gone: the agent would promise a <current_view> that never comes.
     expect(resolvePageContext('/devices/details/?id=m-1', null).currentPage).toEqual({
-      kind: 'ENTITY',
-      title: 'Device',
+      kind: 'OTHER',
+      title: 'Devices',
+    });
+    expect(resolvePageContext('/incidents/details/?id=i-1', null).currentPage).toEqual({
+      kind: 'OTHER',
+      title: 'Incidents',
     });
     // An entity of another page still open: not this page's.
-    expect(resolvePageContext('/customers/details/?id=o-1', MACBOOK).currentPage.title).toBe('Customer');
+    expect(resolvePageContext('/customers/details/?id=o-1', MACBOOK).currentPage).toEqual({
+      kind: 'OTHER',
+      title: 'Customers',
+    });
   });
 
   it('sends the Settings tab or sub-page as the section', () => {
@@ -158,6 +186,45 @@ describe('resolvePageContext', () => {
       section: 'sso',
     });
     expect(resolvePageContext('/settings/', null).currentPage).toEqual({ kind: 'SETTINGS', title: 'Settings' });
+  });
+
+  it("sends Mingo's settings pages as the Settings card's tabs they show, under their own names", () => {
+    expect(resolvePageContext('/mingo/customization/', null).currentPage).toEqual({
+      kind: 'SETTINGS',
+      title: 'Mingo › Customization',
+      section: 'mingo',
+    });
+    expect(resolvePageContext('/mingo/customization?tab=fae&edit=true', null).currentPage).toEqual({
+      kind: 'SETTINGS',
+      title: 'Mingo › Customization',
+      section: 'customer',
+    });
+    expect(resolvePageContext('/mingo/settings', null).currentPage).toEqual({
+      kind: 'SETTINGS',
+      title: 'Mingo › Settings',
+      section: 'guardrails',
+    });
+  });
+
+  it('sends Settings › Device Guardrails as the tab it shows, under its own name', () => {
+    expect(resolvePageContext('/settings/device-guardrails/?edit=true', null).currentPage).toEqual({
+      kind: 'SETTINGS',
+      title: 'Device Guardrails',
+      section: 'device-guardrails',
+    });
+  });
+
+  it('sends Memory context for general and customer Memory pages', () => {
+    expect(resolvePageContext('/mingo/memory?tab=notes', null).currentPage).toEqual({
+      kind: 'MEMORY',
+      title: 'Mingo › Memory',
+      section: 'notes',
+    });
+    expect(resolvePageContext('/customers/details?id=o-1&tab=memory', null).currentPage).toEqual({
+      kind: 'MEMORY',
+      title: 'Memory',
+      section: 'customer',
+    });
   });
 
   it("sends any other page as OTHER, under its module's name", () => {
@@ -230,5 +297,113 @@ describe('pageContextHref', () => {
     expect(isMingoHomeHref('/mingo')).toBe(true);
     expect(isMingoHomeHref('/mingo/chat/?id=d-1')).toBe(false);
     expect(isMingoHomeHref('/devices/?statuses=OFFLINE')).toBe(false);
+  });
+});
+
+describe('viewPageOf', () => {
+  it('names a detail page by its path and id, whatever its tab, filters or trailing slash', () => {
+    expect(viewPageOf('/devices/details/?id=m-1&tab=software&swPage=2')).toEqual({
+      path: '/devices/details',
+      id: 'm-1',
+    });
+    expect(viewPageOf('/devices/details?id=m-1')).toEqual({ path: '/devices/details', id: 'm-1' });
+    expect(viewPageOf('/devices/')).toEqual({ path: '/devices', id: null });
+  });
+});
+
+describe('openerView', () => {
+  const INCIDENT = {
+    type: 'INSIGHT' as const,
+    id: 'ins-1',
+    label: 'Disk full',
+    page: { path: '/incidents/details', id: 'i-1' },
+  };
+  const OTHER_INCIDENT = {
+    ...INCIDENT,
+    id: 'ins-2',
+    label: 'CPU high',
+    page: { path: '/incidents/details', id: 'i-2' },
+  };
+
+  it("finds the record an entity page set, among Mingo's context, by the page it was set on", () => {
+    expect(openerView('/incidents/details/?id=i-1', [OTHER_INCIDENT, INCIDENT])).toBe(INCIDENT);
+    expect(openerView('/incidents/details/?id=i-1&tab=timeline', [INCIDENT])).toBe(INCIDENT);
+  });
+
+  it('finds none for another page, a record taken out of the context, or a page that is no entity page', () => {
+    expect(openerView('/incidents/details/?id=i-3', [INCIDENT])).toBeNull();
+    expect(openerView('/incidents/details/?id=i-1', [])).toBeNull();
+    expect(openerView('/incidents/', [INCIDENT])).toBeNull();
+    // A record of another kind on the same path is not this page's.
+    expect(openerView('/incidents/details/?id=i-1', [{ ...INCIDENT, type: 'DEVICE' }])).toBeNull();
+    // A record kept before views carried their page (no `page`): not matched.
+    expect(openerView('/incidents/details/?id=i-1', [{ type: 'INSIGHT', id: 'ins-1', label: 'Disk full' }])).toBeNull();
+  });
+});
+
+describe('messagePageContext', () => {
+  const INCIDENT = {
+    type: 'INSIGHT' as const,
+    id: 'ins-1',
+    label: 'Disk full',
+    page: { path: '/incidents/details', id: 'i-1' },
+  };
+  const onChat = (dialogId: string | null, overrides: Partial<Parameters<typeof messagePageContext>[0]> = {}) =>
+    messagePageContext({
+      location: { pathname: '/mingo/chat/', search: dialogId ? `?id=${dialogId}` : '' },
+      lastPage: '/incidents/details/?id=i-1',
+      openView: null,
+      recentViews: [INCIDENT],
+      dialogId,
+      openerDialogId: 'd-1',
+      ...overrides,
+    });
+
+  it('sends, on the chat page, the record of the page it was opened from, for the chat it was opened with', () => {
+    expect(onChat('d-1')).toEqual({
+      currentPage: { kind: 'ENTITY', title: 'Incident: Disk full' },
+      href: '/incidents/details/?id=i-1',
+      view: INCIDENT,
+    });
+  });
+
+  it('sends no record and no ENTITY for another chat opened there, or once the record left the context', () => {
+    for (const context of [onChat('d-2'), onChat('d-1', { recentViews: [] }), onChat(null)]) {
+      expect(context.view).toBeNull();
+      expect(context.currentPage).toEqual({ kind: 'OTHER', title: 'Incidents' });
+    }
+  });
+
+  it('sends the open view on a page on screen, under the sheet', () => {
+    const device = {
+      type: 'DEVICE' as const,
+      id: 'm-1',
+      label: 'MacBook',
+      page: { path: '/devices/details', id: 'm-1' },
+    };
+    expect(
+      messagePageContext({
+        location: { pathname: '/devices/details/', search: '?id=m-1&tab=hardware' },
+        lastPage: '/devices/details/?id=m-1&tab=hardware',
+        openView: device,
+        recentViews: [INCIDENT],
+        dialogId: 'd-9',
+        openerDialogId: null,
+      }),
+    ).toMatchObject({ currentPage: { kind: 'ENTITY', title: 'Device: MacBook' }, view: device });
+  });
+
+  it("sends on a phone's home the record of the page its new chat was started over", () => {
+    expect(
+      messagePageContext({
+        location: { pathname: '/mingo/', search: '' },
+        lastPage: '/mingo/',
+        phone: { newChatPage: '/incidents/details/?id=i-1' },
+        openView: null,
+        recentViews: [INCIDENT],
+        dialogId: null,
+        openerDialogId: null,
+      }),
+    ).toMatchObject({ currentPage: { kind: 'ENTITY', title: 'Incident: Disk full' }, view: INCIDENT });
   });
 });

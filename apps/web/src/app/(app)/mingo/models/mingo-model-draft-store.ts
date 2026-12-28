@@ -25,6 +25,10 @@ export function adoptDraftModel(dialogId: string, draft: DialogModel): void {
     modelTokenBudget: null,
   });
   void queryClient.invalidateQueries({ queryKey: dialogModelQueryKey(dialogId) });
+  clearDraftModelIfCurrent(draft);
+}
+
+export function clearDraftModelIfCurrent(draft: DialogModel): void {
   const { draft: currentDraft, setDraft } = useMingoModelDraftStore.getState();
   if (currentDraft === draft) setDraft(null);
 }

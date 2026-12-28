@@ -8,14 +8,15 @@ import {
   DotsLoaderIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { useCopyToClipboard, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn, type OSPlatformId } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useEffect, useRef, useState } from 'react';
+import { RegistrationSecretError } from '@/app/(app)/devices/components/registration-secret-error';
 import { useDeviceOrganizations } from '@/app/(app)/devices/hooks/use-device-organizations';
-import { useInstallCommand } from '@/app/(app)/devices/hooks/use-install-command';
+import { secretUnavailableToast, useInstallCommand } from '@/app/(app)/devices/hooks/use-install-command';
+import { ContentErrorBoundary } from '@/app/components/shared/content-error-boundary';
 import { noop } from '@/app/components/shared/no-next-page';
 import { OsPlatformSelector } from '@/app/components/shared/os-platform-selector';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { useNow } from '@/app/hooks/use-now';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { type AgentInstallError, canInstallAgentLocally } from '@/lib/native-shell';
@@ -121,7 +122,10 @@ type PrimaryAction = 'none' | 'deploy' | 'continue';
  *
  * The step waits for its own reads: the organizations and the enrollment both
  * suspend on first read, and without a boundary here the wait reached the
- * page's, whose fallback is the welcome screen.
+ * page's, whose fallback is the welcome screen. Its error boundary sits under
+ * the heading and mounts with the step, so each visit reads the first device
+ * under a new retry key (`useRetryKey`); it covers the step's other reads too
+ * (the customers and the install command), hence its wording.
  */
 export function DeployDeviceStep(props: DeployDeviceStepProps) {
   return (
@@ -130,7 +134,9 @@ export function DeployDeviceStep(props: DeployDeviceStepProps) {
         title="Deploy First Device"
         subtitle="Run one command on a machine to connect it to OpenFrame and start monitoring."
       />
-      <DeployDeviceSection {...props} />
+      <ContentErrorBoundary message="Couldn't load this step.">
+        <DeployDeviceSection {...props} />
+      </ContentErrorBoundary>
     </>
   );
 }
@@ -263,10 +269,12 @@ function DeployDeviceForm({ organizationId, onContinue, persisting }: DeployDevi
   // The first copy only: copying again does not restart the wait.
   const [copiedAt, setCopiedAt] = useState<number | null>(null);
   const local = useLocalAgentInstall();
-  const { command, initialKey, installRequest } = useInstallCommand({
+  const { command, secretStatus, retrySecret, installRequest } = useInstallCommand({
     organizationId: effectiveOrganizationId,
     platform,
   });
+  // The command waits on the registration secret as on the step's own reads: one switch, scope or secret.
+  const commandLoading = useLoadingScope() || secretStatus === 'loading';
   const { copy } = useCopyToClipboard({
     successDescription: 'Installer command copied to clipboard',
     errorDescription: 'Could not copy command',
@@ -302,8 +310,8 @@ function DeployDeviceForm({ organizationId, onContinue, persisting }: DeployDevi
       toast({ title: 'No customer', description: 'Add a customer before enrolling a device', variant: 'destructive' });
       return false;
     }
-    if (!initialKey) {
-      toast({ title: 'Secret unavailable', description: 'Registration secret not loaded yet', variant: 'destructive' });
+    if (secretStatus !== 'ready') {
+      toast(secretUnavailableToast(secretStatus));
       return false;
     }
     return true;
@@ -350,20 +358,32 @@ function DeployDeviceForm({ organizationId, onContinue, persisting }: DeployDevi
             disabledPlatforms={DISABLED_PLATFORMS}
             options={PLATFORM_OPTIONS}
           />
-          <StepCommandField>
-            <p className={cn('min-w-0 flex-1 text-ods-text-primary text-code', expanded ? 'break-all' : 'truncate')}>
-              {command}
-            </p>
-            <button
-              type="button"
-              aria-label={expanded ? 'Collapse command' : 'Show the whole command'}
-              aria-expanded={expanded}
-              onClick={() => setExpanded(value => !value)}
-              className="shrink-0 text-ods-text-secondary transition-colors hover:text-ods-text-primary"
-            >
-              <Chevron01DownIcon className={cn('size-5 transition-transform', expanded && 'rotate-180')} />
-            </button>
-          </StepCommandField>
+          {/* The command carries the registration secret: the loading form's bar until it is read, and in its
+              place, when it could not be, the reason and a retry. */}
+          {secretStatus === 'failed' ? (
+            <RegistrationSecretError onRetry={retrySecret} />
+          ) : (
+            <StepCommandField>
+              {commandLoading ? (
+                <TextLineSkeleton type="code" className="min-w-0 flex-1" />
+              ) : (
+                <p
+                  className={cn('min-w-0 flex-1 text-ods-text-primary text-code', expanded ? 'break-all' : 'truncate')}
+                >
+                  {command}
+                </p>
+              )}
+              <button
+                type="button"
+                aria-label={expanded ? 'Collapse command' : 'Show the whole command'}
+                aria-expanded={expanded}
+                onClick={() => setExpanded(value => !value)}
+                className="shrink-0 text-ods-text-secondary transition-colors hover:text-ods-text-primary"
+              >
+                <Chevron01DownIcon className={cn('size-5 transition-transform', expanded && 'rotate-180')} />
+              </button>
+            </StepCommandField>
+          )}
           <DeployActions
             primary={primary}
             canDeployHere={canDeployHere}

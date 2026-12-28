@@ -57,6 +57,7 @@ const STATES: Readonly<Record<string, OpenFrameAttachmentServerState>> = {
  * about the file's content, read it with `mingoContentErrorOf` instead.
  */
 export function mingoAttachmentErrorOf(code: unknown): OpenFrameAttachmentErrorCode {
+  if (code === 'MALWARE_DETECTED') return 'BLOCKED';
   return isOpenFrameAttachmentErrorCode(code) ? code : 'UPLOAD_FAILED';
 }
 

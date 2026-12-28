@@ -2,6 +2,7 @@
 
 import { graphql, useFragment } from 'react-relay';
 import type { softwareAutoUpdateBanner_software$key } from '@/__generated__/softwareAutoUpdateBanner_software.graphql';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { SoftwareAutoUpdateStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { SoftwareNoticeBanner } from '../shared/software-notice-banner';
@@ -22,6 +23,8 @@ const softwareAutoUpdateBannerFragment = graphql`
  */
 export function SoftwareAutoUpdateBanner({ software }: { software: softwareAutoUpdateBanner_software$key }) {
   const data = useFragment(softwareAutoUpdateBannerFragment, software);
+  // RBAC: the settings page only changes things, so it needs Manage on Software.
+  const settingsRequires = usePermissionRequirement('SOFTWARE_MANAGE');
   if (!isManagedTitle(data.autoUpdate)) return null;
 
   const enabled = data.autoUpdate === SoftwareAutoUpdateStatus.ON;
@@ -35,6 +38,7 @@ export function SoftwareAutoUpdateBanner({ software }: { software: softwareAutoU
       }
       actionLabel="Settings"
       actionHref={routes.software.autoUpdate(data.id)}
+      actionRequires={settingsRequires}
     />
   );
 }

@@ -2,9 +2,12 @@ import type { Notification } from '@flamingo-stack/openframe-frontend-core';
 import {
   DIRECTORY_CUSTOMER_DEACTIVATED_TYPE,
   DIRECTORY_RULE_VALUE_REMOVED_TYPE,
+  HELD_EMAILS_WAITING_TYPE,
   INCIDENT_DETECTED_TYPE,
   isApprovalNotificationType,
+  isDeviceMdmResultNotificationType,
   isIncidentNotificationType,
+  isMailboxNotificationType,
   isRecordingNotificationType,
   isRecordingStorageNotificationType,
   NEW_PERMISSIONS_REQUIRED_TYPE,
@@ -18,6 +21,9 @@ import { ensureGlobalIdForType } from '@/lib/relay-id';
 import { mingoDialogLink, routes } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { type NotificationFacts, readFacts } from './notification-routing-fields';
+
+export { NOTIFICATION_ACTION_FIELDS } from './notification-routing-fields';
 
 // Backend notification `type` discriminators (`TenantNotificationType`). GraphQL rows and NATS
 // payloads carry the same string, so it is the single source of truth for routing.
@@ -34,6 +40,11 @@ export const CUSTOMER_MESSAGE_PUBLISHED_TYPE = 'CUSTOMER_MESSAGE_PUBLISHED';
 export const ADMIN_MESSAGE_PUBLISHED_TYPE = 'ADMIN_MESSAGE_PUBLISHED';
 // The spend limit paused auto top-up; names no entity, only the owner's billing page.
 export const AUTO_TOP_UP_PAUSED_TYPE = 'AUTO_TOP_UP_PAUSED';
+// An OS update failed to install on a device, or a device turned unstable after one (category SOFTWARE): both name
+// the device (`deviceId`), whose OS tab shows its updates.
+export const OS_UPDATE_INSTALL_FAILED_TYPE = 'OS_UPDATE_INSTALL_FAILED';
+export const OS_UPDATE_UNSTABLE_TYPE = 'OS_UPDATE_UNSTABLE';
+const OS_UPDATE_DEVICE_TYPES = new Set<string>([OS_UPDATE_INSTALL_FAILED_TYPE, OS_UPDATE_UNSTABLE_TYPE]);
 // Sent from the backoffice to every admin; names no entity, and opens its `link` when it has one.
 export const ANNOUNCEMENT_TYPE = 'ANNOUNCEMENT';
 // The incident family (the detection and its status transitions) is declared with the
@@ -124,11 +135,24 @@ const deviceRemoteSessionsAction = (deviceId: string): NotificationAction => ({
   label: 'Remote Sessions',
   route: routes.devices.details(deviceId, { tab: 'remote-sessions' }),
 });
+const deviceOsUpdatesAction = (deviceId: string): NotificationAction => ({
+  label: 'OS Updates',
+  route: routes.devices.details(deviceId, { tab: 'os' }),
+});
 const TENANT_LIST_ACTION: NotificationAction = { label: 'Cloud Tenants', route: routes.cloudTenantManagement.list };
 const tenantAction = (connectionId: string): NotificationAction => ({
   label: 'Tenant Details',
   route: routes.cloudTenantManagement.details(connectionId),
 });
+// The attribute carries the STORED mailbox id; the page, as the list links it, takes the Relay global id.
+const mailboxAction = (mailboxId: string): NotificationAction => ({
+  label: 'Mailbox',
+  route: routes.settings.emailToTicket.details(ensureGlobalIdForType('Mailbox', mailboxId)),
+});
+const MAILBOX_LIST_ACTION: NotificationAction = {
+  label: 'Email to ticket',
+  route: routes.settings.emailToTicket.list,
+};
 
 /** Action for a Mingo dialog: the canonical chat link, plus the dialog id. */
 const mingoDialogAction = (dialogId: string): NotificationAction => ({
@@ -141,6 +165,7 @@ const nonEmptyString = (value: unknown): string | null => (typeof value === 'str
 
 /** Backend `NotificationCategory` for Mingo — the signal that an unknown type's dialog is an admin one. */
 const MINGO_CATEGORY = 'MINGO';
+const SHARED_MEMORY_CHANGED = 'MINGO_SHARED_MEMORY_RULE_CHANGED';
 
 /** The app's own origin: the tenant host, which in a shell is not the page's origin. */
 function appOrigin(): string | null {
@@ -181,31 +206,6 @@ function linkAction(link: string): NotificationAction | null {
 }
 
 /**
- * What an action is resolved from besides `type` and `category`: the entity ids, and an
- * announcement's link, read from `attributes` (or the flat push keys). A shell that forwards
- * a notification's click has to keep every one: the desktop's `click_payload`, held to this
- * list by the cases in `apps/desktop/src-tauri/src/notification-click.json`.
- */
-export const NOTIFICATION_ACTION_FIELDS = [
-  'ticketId',
-  'dialogId',
-  'insightId',
-  'recordingId',
-  'deviceId',
-  'link',
-  'connectionId',
-] as const;
-
-type NotificationFacts = Record<(typeof NOTIFICATION_ACTION_FIELDS)[number], string | null> & {
-  /**
-   * A deactivated customer's tenants, a JSON list read by `readConnectionIds`. Not in the list above: it has no fixed
-   * size, and a Windows toast past its size cap is dropped, so no shell carries it. Without it the click opens the
-   * tenant list, as a push that dropped it does.
-   */
-  connections: string | null;
-};
-
-/**
  * The two attribution notices are Tenant Management Phase 2's: with it off they take the unknown-type routing, as on
  * main. Only an answered "off" counts as off: a cold desktop or push tap resolves once, before the flags answer, and an
  * environment running phase 2 off never sends them.
@@ -216,12 +216,34 @@ function routesDirectoryNotices(): boolean {
 
 function resolveAction(
   type: string | null,
-  { ticketId, dialogId, insightId, recordingId, deviceId, link, connectionId, connections }: NotificationFacts,
+  {
+    ticketId,
+    dialogId,
+    insightId,
+    recordingId,
+    deviceId,
+    machineId,
+    link,
+    connectionId,
+    mailboxId,
+    destination,
+    organizationId,
+    connections,
+  }: NotificationFacts,
   category: string | null,
 ): NotificationAction | null {
+  if (type === SHARED_MEMORY_CHANGED) {
+    if (useFeatureFlagsStore.getState().isLoaded && !featureFlags.mingoMemory.enabled()) return null;
+    const route =
+      destination === 'CUSTOMER_MEMORY' && organizationId
+        ? routes.customers.details(organizationId, { tab: 'memory' })
+        : routes.mingo.memory();
+    return { label: 'Open Memory', route };
+  }
+
   // Approval requests live in their ticket when one exists, otherwise the mingo dialog.
   if (isApprovalNotificationType(type)) {
-    if (ticketId) return { label: 'Ticket Details', route: ticketRoute(ticketId) };
+    if (ticketId) return { label: 'Ticket Details', route: ticketRoute(ticketId, 'chat') };
     if (dialogId) return mingoDialogAction(dialogId);
     return null;
   }
@@ -277,15 +299,36 @@ function resolveAction(
     return deviceId ? deviceRemoteSessionsAction(deviceId) : null;
   }
 
+  // The device's OS tab lists its updates: the one that failed, and what it installed before it turned unstable.
+  if (type && OS_UPDATE_DEVICE_TYPES.has(type)) {
+    return deviceId ? deviceOsUpdatesAction(deviceId) : null;
+  }
+
   // The storage is the tenant's: every device's sessions are where space is freed.
   if (isRecordingStorageNotificationType(type)) {
     return { label: 'Remote Sessions', route: routes.devices.remoteSessions };
+  }
+
+  // A lock or wipe result opens the device's MDM tab, which shows the lock and the wipe.
+  if (isDeviceMdmResultNotificationType(type)) {
+    return machineId ? { label: 'MDM', route: routes.devices.details(machineId, { tab: 'mdm' }) } : null;
   }
 
   // Only an announcement follows a link: on any other type the payload would be choosing
   // where an entity's notification leads.
   if (type === ANNOUNCEMENT_TYPE) {
     return link ? linkAction(link) : null;
+  }
+
+  // The mailbox's page shows what it receives and its sign-in to reply. Without the id (a desktop build released
+  // before its click carried it) the list is the nearest place to find it.
+  if (isMailboxNotificationType(type)) {
+    return mailboxId ? mailboxAction(mailboxId) : MAILBOX_LIST_ACTION;
+  }
+
+  // Held emails of every mailbox wait on one page.
+  if (type === HELD_EMAILS_WAITING_TYPE) {
+    return { label: 'Tickets on Hold', route: routes.settings.emailToTicket.held };
   }
 
   // Unknown type. The contract requires new types to reach users without a client release —
@@ -312,16 +355,7 @@ export function resolveNotificationAction(notification: Notification): Notificat
   const meta = notification.meta ?? {};
   return resolveAction(
     nonEmptyString(meta.notificationType),
-    {
-      ticketId: nonEmptyString(meta.ticketId),
-      dialogId: nonEmptyString(meta.dialogId),
-      insightId: nonEmptyString(meta.insightId),
-      recordingId: nonEmptyString(meta.recordingId),
-      deviceId: nonEmptyString(meta.deviceId),
-      link: nonEmptyString(meta.link),
-      connectionId: nonEmptyString(meta.connectionId),
-      connections: nonEmptyString(meta.connections),
-    },
+    readFacts(key => nonEmptyString(meta[key])),
     nonEmptyString(notification.category),
   );
 }
@@ -345,19 +379,9 @@ function actionFromWireFields(fields: Record<string, unknown>): NotificationActi
   // puts them (see resolvePushNotificationAction). Read the map first and fall back to the
   // flat keys.
   const attributes = readNotificationAttributes(fields.attributes);
-  const fact = (key: keyof NotificationFacts) => attributes[NOTIFICATION_ATTR[key]] ?? nonEmptyString(fields[key]);
   return resolveAction(
     nonEmptyString(fields.type),
-    {
-      ticketId: fact('ticketId'),
-      dialogId: fact('dialogId'),
-      insightId: fact('insightId'),
-      recordingId: fact('recordingId'),
-      deviceId: fact('deviceId'),
-      link: fact('link'),
-      connectionId: fact('connectionId'),
-      connections: fact('connections'),
-    },
+    readFacts(key => attributes[NOTIFICATION_ATTR[key]] ?? nonEmptyString(fields[key])),
     nonEmptyString(fields.category),
   );
 }

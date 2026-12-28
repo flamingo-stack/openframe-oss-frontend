@@ -13,9 +13,8 @@ import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts';
 import Link from 'next/link';
 import { useCallback, useMemo } from 'react';
-import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
-
-const GUARDRAILS_HREF = '/settings/ai-settings?tab=guardrails';
+import { startChip, useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
+import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 const DEMO_VIDEO_ID = '_wHKKuw1Ai0';
 
@@ -76,7 +75,7 @@ export function MingoStep({
 
   // Accent resolved admin-first: per-action color → the agent identity's
   // `icon_props.color` → the `mingo` fallback. Clicking a chip opens the drawer and
-  // sends that action's prompt via the launcher's one-shot `sendToMingo`.
+  // sends that action's words, with the playbook it starts, via the launcher's one-shot `sendToMingo`.
   const chips = useMemo<QuickActionChip[]>(() => {
     const accent = accentFromIdentityIcon(config.icon) ?? getAgentAccent(MINGO_AGENT_SLUG);
     return config.quickActions.map(action => ({
@@ -88,7 +87,7 @@ export function MingoStep({
         props: action.iconProps ?? undefined,
         accent,
       },
-      onSelect: () => useMingoLauncherStore.getState().sendToMingo(action.prompt),
+      onSelect: () => startChip(action),
     }));
   }, [config.quickActions, config.icon]);
 
@@ -102,7 +101,7 @@ export function MingoStep({
           <p className="text-ods-text-primary text-h4">
             Mingo knows your entire OpenFrame workspace - devices, tickets, Customers, team. Mingo can both answer and
             act. What it&apos;s allowed to do on its own is controlled by your{' '}
-            <Link href={GUARDRAILS_HREF} className="text-ods-accent underline">
+            <Link href={aiSettingsHref({ tab: 'guardrails' })} className="text-ods-accent underline">
               Guardrail Settings
             </Link>
             .
@@ -118,7 +117,6 @@ export function MingoStep({
                 dragScroll
                 fade={['left', 'right']}
                 fadeSize={{ left: 32 }}
-                fadeColor="var(--color-bg)"
                 copyGap="var(--spacing-system-xxs)"
                 className="max-h-44 shrink-0"
               />

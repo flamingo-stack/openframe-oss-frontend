@@ -7,7 +7,9 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { softwareTitleUpdateViewQuery as SoftwareTitleUpdateViewQueryType } from '@/__generated__/softwareTitleUpdateViewQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { SoftwareAction } from '@/generated/schema-enums';
+import { routes } from '@/lib/routes';
 import { SoftwareDetailSummary } from '../software-detail/software-detail-summary';
 import { SoftwareActionView } from './software-action-view';
 
@@ -25,8 +27,14 @@ const softwareTitleUpdateViewQuery = graphql`
 /** Every system a package manager runs on: the picker's frame for a title of no one system. */
 const PACKAGE_MANAGER_SYSTEMS = [...new Set(Object.values(PACKAGE_MANAGER_OS))];
 
-/** What the heading reads before the title answers: "Update Software", the form's own name. */
+/**
+ * What the heading reads before the title answers, and for a title that is not there: "Update Software", the form's
+ * own name.
+ */
 const LOADING_NAME = 'Software';
+
+/** The form's frame (core `SoftwareActionForm`'s default), its failed state's too. */
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 /**
  * Update <software> from the software's page (design 1577:3): the title's card in place of the package rows, the
@@ -66,7 +74,15 @@ function SoftwareTitleUpdateQuery({ softwareId }: { softwareId: string }) {
     { id: softwareId },
     { fetchPolicy: 'store-or-network', fetchKey: retryKey },
   );
-  if (!software) return <NotFoundError message="Software not found" />;
+  // A title that is not there: the error under the form's own name, "Update Software", so the header keeps its section
+  // and crumb (CU-17tkuw6egnj). Back falls back to the list, since the title's page is missing too.
+  if (!software) {
+    return (
+      <PageLoadFailure title={`Update ${LOADING_NAME}`} listHref={routes.software.list} className={PAGE_CLASS}>
+        <NotFoundError message="Software not found" />
+      </PageLoadFailure>
+    );
+  }
   return (
     <SoftwareActionView
       action={SoftwareAction.UPDATE}

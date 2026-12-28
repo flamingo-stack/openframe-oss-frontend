@@ -10,6 +10,7 @@
  * shared auth bridge.
  */
 
+import type { PendingSsoIdentity } from './auth-api-client';
 import { isAppShell, isDesktopShell, isMobileShell } from './platform';
 
 /**
@@ -48,6 +49,17 @@ export type BiometryType = 'faceId' | 'touchId' | 'fingerprint' | 'face' | 'none
 export type NativeTokens = { accessToken?: string; refreshToken?: string };
 
 /**
+ * What the desktop shell's `start` resolves with: what the callback carried, without its ticket. The
+ * shell redeems a session ticket itself and holds the pair until `setTokens` names its access token;
+ * it keeps a signup ticket for `pendingSignup` / `completeSignup`. The `LoginOutcome` enum in its lib.rs.
+ */
+export type DesktopLoginOutcome =
+  { outcome: 'session'; accessToken: string } | { outcome: 'signup' } | { outcome: 'error'; code: string };
+
+/** `start`'s answer: the callback URL on mobile, the callback's outcome on desktop. */
+export type NativeLoginStart = { callbackUrl: string } | DesktopLoginOutcome;
+
+/**
  * What a Capacitor plugin's `addListener` hands back — a union on purpose: this
  * reads the document-start bridge shim (`window.Capacitor.Plugins.*`), NOT the
  * npm package's `registerPlugin` proxy whose types promise a Promise, and the
@@ -71,34 +83,55 @@ export function nativeErrorCode(error: unknown): string | null {
 }
 
 /**
- * The auth bridge contract, implemented by BOTH shells. The five methods above
- * `refreshTokens` are the shared core; everything optional below is
- * shell-specific — the doc on each says which shell means it, and callers must
- * probe (`plugin.foo?.()`) rather than assume. Mobile-only methods are also
- * `isMobileShell()`-gated at their call sites; the optionality here is what
- * keeps a live-reload bundle safe against an older installed mobile binary.
+ * The auth bridge contract, implemented by BOTH shells. The four required
+ * methods are the shared core; every optional one is shell-specific — the doc
+ * on each says which shell means it, and callers must probe (`plugin.foo?.()`)
+ * rather than assume. Mobile-only methods are also gated at their call sites
+ * (`isMobileShell()`, or the shape of `start`'s answer); the optionality here
+ * is what keeps a live-reload bundle safe against an older installed mobile
+ * binary.
  */
 export interface NativeAuthPlugin {
   /**
-   * Runs the OAuth login in a browser and resolves with the final callback URL.
-   * Both shells end the flow on `callbackScheme`: mobile runs a system browser
-   * (ASWebAuthenticationSession) that matches on it, desktop opens the user's
-   * default browser and waits for the OS to deliver the scheme URL. Desktop
-   * checks `callbackScheme` against the scheme it registered, never the login
-   * URL's `redirectTo`, which is the shared-host hand-off page there.
+   * Runs the OAuth login in a browser. Mobile resolves with the final callback
+   * URL; desktop with what that URL carried, its ticket kept in the shell
+   * (`DesktopLoginOutcome`). Both shells end the flow on `callbackScheme`:
+   * mobile runs a system browser (ASWebAuthenticationSession) that matches on
+   * it, desktop opens the user's default browser and waits for the OS to deliver
+   * the scheme URL. Desktop checks `callbackScheme` against the scheme it
+   * registered, never the login URL's `redirectTo`, which is the shared-host
+   * hand-off page there.
    *
    * Rejects with `USER_CANCELED` when the user backs out or a newer `start`
    * replaces it; desktop also with a `DESKTOP_LOGIN_ERROR`, as a bare string.
    */
-  start(options: { url: string; callbackScheme: string }): Promise<{ callbackUrl: string }>;
+  start(options: { url: string; callbackScheme: string }): Promise<NativeLoginStart>;
   /**
    * Desktop only: ends the login `start` is waiting on, which then rejects with `USER_CANCELED` —
    * the waiting screen's Cancel. Resolves false when nothing was waiting any more: the callback (or
    * the timeout) got there first. The browser tab cannot be closed from here; it is left behind.
    */
   cancel?(): Promise<boolean>;
-  /** Performs the dev-ticket exchange over native HTTP (no CORS) and returns tokens from response headers. */
-  exchangeTicket(options: { url: string }): Promise<NativeTokens>;
+  /**
+   * Mobile only: performs the dev-ticket exchange over native HTTP (no CORS) and returns tokens from
+   * response headers. The desktop shell redeems its tickets itself and never hands one to the page.
+   */
+  exchangeTicket?(options: { url: string }): Promise<NativeTokens>;
+  /**
+   * Desktop only: who the signup ticket the shell holds names (the auth server's pending identity).
+   * Rejects when there is none, or when the server no longer knows it.
+   */
+  pendingSignup?(): Promise<PendingSsoIdentity>;
+  /**
+   * Desktop only: creates the organization for the identity the shell's signup ticket names and signs
+   * it in, ending as `start` does: with the bearer, the pair held for `setTokens`. Rejects with the
+   * gateway's own sentence (a taken domain) or with null.
+   */
+  completeSignup?(options: {
+    tenantName: string;
+    tenantDomain: string;
+    attribution?: unknown;
+  }): Promise<Extract<DesktopLoginOutcome, { outcome: 'session' }>>;
   /**
    * Native Sign in with Apple (ASAuthorizationController) — iOS-only, and
    * absent on binaries that predate it; callers must feature-check and fall
@@ -138,6 +171,10 @@ export interface NativeAuthPlugin {
    * the token is no longer decryptable). See native-biometrics.ts for handling.
    */
   getTokens(): Promise<NativeTokens>;
+  /**
+   * Desktop reads the access token alone, and stores only the session a sign-in of its own redeemed
+   * for it: it rejects any other write.
+   */
   setTokens(options: NativeTokens): Promise<void>;
   clearTokens(): Promise<void>;
   /**
@@ -169,7 +206,7 @@ export interface NativeAuthPlugin {
   refreshTokens?(options?: { rejectedAccessToken?: string }): Promise<NativeTokens>;
   /**
    * Revoke the session at the gateway, for a shell that keeps the refresh token
-   * to itself. Desktop only: its `getTokens`, `exchangeTicket`, `refreshTokens` and
+   * to itself. Desktop only: its `getTokens`, `start`, `refreshTokens` and
    * token-update event all carry the access token alone, so this side has nothing
    * to put on the logout's `Refresh-Token` header. Resolves with whether the
    * gateway answered (`logoutAsync`'s contract).
@@ -390,6 +427,8 @@ export interface NativeUpdatePlugin {
   applyPending?(): Promise<void>;
 }
 
+type TauriEventHandler = (event: { payload?: unknown }) => void;
+
 /**
  * What the two shells inject onto `window`. Nothing here is guaranteed to exist:
  * the web bundle has none of it, and a shell binary that predates a plugin has
@@ -398,7 +437,12 @@ export interface NativeUpdatePlugin {
  * that is what makes every consumer of it typed.
  */
 interface TauriEventApi {
-  listen(event: string, handler: (event: { payload?: unknown }) => void): Promise<unknown>;
+  /** A string `target` is Tauri's `{ kind: 'AnyLabel', label }`. */
+  listen(event: string, handler: TauriEventHandler, options?: { target: string }): Promise<unknown>;
+}
+
+interface TauriWebviewWindowApi {
+  getCurrentWebviewWindow(): { label: string };
 }
 
 interface TauriCoreApi {
@@ -408,7 +452,7 @@ interface TauriCoreApi {
 interface ShellWindow {
   Capacitor?: { Plugins?: Record<string, unknown> };
   __OPENFRAME_SHELL__?: { nativeAuth?: unknown };
-  __TAURI__?: { event?: TauriEventApi; core?: TauriCoreApi };
+  __TAURI__?: { event?: TauriEventApi; core?: TauriCoreApi; webviewWindow?: TauriWebviewWindowApi };
 }
 
 function shellWindow(): ShellWindow | undefined {
@@ -424,9 +468,24 @@ function desktopShellBridge(): ShellWindow['__OPENFRAME_SHELL__'] {
   return shellWindow()?.__OPENFRAME_SHELL__;
 }
 
-function tauriEventApi(): TauriEventApi | undefined {
-  const api = shellWindow()?.__TAURI__?.event;
-  return typeof api?.listen === 'function' ? api : undefined;
+/**
+ * `listen` for the events the shell addresses to the window this document runs in.
+ *
+ * Tauri's `listen` with no target registers for the `Any` target, and an `Any`
+ * listener receives an event whatever window `emit_to` names. Unscoped, a child
+ * window on Windows and Linux received what the shell sends the main one: the
+ * update offer, whose Update & Restart the shell refuses outside the main window,
+ * notification clicks, and the token update the shell sends each window, once
+ * per open window. A macOS child heard none of them either way: its `listen`,
+ * like its `invoke`, arrives labelled `main`, so Tauri files it in the main webview.
+ */
+function tauriEventApi(): { listen(event: string, handler: TauriEventHandler): Promise<unknown> } | undefined {
+  const tauri = shellWindow()?.__TAURI__;
+  const api = tauri?.event;
+  const windows = tauri?.webviewWindow;
+  if (typeof api?.listen !== 'function' || typeof windows?.getCurrentWebviewWindow !== 'function') return undefined;
+  const target = windows.getCurrentWebviewWindow().label;
+  return { listen: (event, handler) => api.listen(event, handler, { target }) };
 }
 
 function tauriInvoke(): TauriCoreApi['invoke'] | undefined {
@@ -817,24 +876,29 @@ export function onDesktopUpdateError(callback: (error: DesktopUpdateError) => vo
   return listenDesktop('update:error', callback);
 }
 
+/** The value the desktop shell holds from one of the app's own links, taken once; null when there is none. */
+async function takePending(command: string): Promise<string | null> {
+  if (!isDesktopShell()) return null;
+  const invoke = tauriInvoke();
+  if (!invoke) return null;
+  try {
+    const value = await invoke(command);
+    return typeof value === 'string' ? value : null;
+  } catch (error) {
+    // The command returns an Option and cannot fail, so it never ran: a
+    // misconfigured capability. The value stays with the shell for the next take.
+    console.error(`[Native Shell] ${command} failed:`, error);
+    return null;
+  }
+}
+
 /**
  * The download id the desktop shell holds from the download page's "Open the
  * app" link, taken once: the page keeps it until signup. Resolves null when
  * there is none, and outside the desktop shell.
  */
-export async function takeDesktopDownloadId(): Promise<string | null> {
-  if (!isDesktopShell()) return null;
-  const invoke = tauriInvoke();
-  if (!invoke) return null;
-  try {
-    const id = await invoke('take_pending_download_id');
-    return typeof id === 'string' ? id : null;
-  } catch (error) {
-    // The command returns an Option and cannot fail, so it never ran: a
-    // misconfigured capability. The id stays with the shell for the next take.
-    console.error('[Native Shell] take_pending_download_id failed:', error);
-    return null;
-  }
+export function takeDesktopDownloadId(): Promise<string | null> {
+  return takePending('take_pending_download_id');
 }
 
 /**
@@ -843,6 +907,20 @@ export async function takeDesktopDownloadId(): Promise<string | null> {
  */
 export function onDesktopDownloadLink(callback: () => void): Promise<boolean> {
   return listenDesktop('download-link:received', () => callback());
+}
+
+/**
+ * The command the desktop shell holds from a playbook link (`openframe-console://ai/playbook?name=/opensec …`),
+ * taken once: the page writes it in Mingo's message box and the person sends it. The shell has already refused
+ * anything that is not one command. Resolves null when there is none, and outside the desktop shell.
+ */
+export function takeDesktopPlaybookCommand(): Promise<string | null> {
+  return takePending('take_pending_playbook_command');
+}
+
+/** A playbook link reached the app while this page was open. Take its command with `takeDesktopPlaybookCommand`. */
+export function onDesktopPlaybookLink(callback: () => void): Promise<boolean> {
+  return listenDesktop('playbook-link:received', () => callback());
 }
 
 /**

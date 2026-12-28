@@ -18,10 +18,11 @@ vi.mock('../../../tickets/hooks/use-tickets-query', () => ({
   TICKETS_PAGE_SIZE: 20,
   useTicketsQuery: hooks.useTicketsQuery,
 }));
-vi.mock('@/app/hooks/use-user-status-map', () => ({ useUserStatusMap: () => ({ isUserDeleted: () => false }) }));
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 0 }),
+// The rows' requesters (client identity) are their own read; the gate is off here, so nothing is asked for.
+vi.mock('../../../tickets/requester/use-ticket-requester', () => ({
+  useTicketRowRequesters: () => ({ requesters: new Map(), isLoading: false }),
 }));
+vi.mock('@/app/hooks/use-user-status-map', () => ({ useUserStatusMap: () => ({ isUserDeleted: () => false }) }));
 // Something under the shared ticket columns reaches a Relay-tagged devices query; the tag needs
 // the Babel transform vitest does not run, and nothing here executes it.
 vi.mock('react-relay', () => ({ graphql: () => ({}), fetchQuery: vi.fn(), commitMutation: vi.fn() }));
@@ -119,6 +120,14 @@ describe('TicketsTab', () => {
       last: null,
       before: null,
     });
+  });
+
+  it('has no type funnel: it sends no types and reads no type, even with a `ticketsType` in the URL', () => {
+    window.history.replaceState(null, '', '/devices/details?id=mongo-1&ticketsType=INCIDENT');
+    render(DEVICE);
+
+    expect(lastQueryArgs()).not.toHaveProperty('types');
+    expect(lastQueryArgs()).not.toHaveProperty('withType');
   });
 
   it('holds the request while the device is unknown rather than listing the tenant', () => {

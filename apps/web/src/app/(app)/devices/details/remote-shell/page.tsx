@@ -3,13 +3,15 @@
 import { Button, PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { FitAddon } from '@xterm/addon-fit';
 import type { Terminal } from '@xterm/xterm';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RemoteShellDeviceBar } from '@/app/(app)/devices/components/remote-shell/remote-shell-device-bar';
+import { useDeviceLevels } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { getMeshCentralBlockedCopy, getToolConnectionState } from '@/app/(app)/devices/utils/tool-connection-status';
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
@@ -44,18 +46,18 @@ function RemoteShellSession() {
     return shellTypeParam === 'powershell' ? 'powershell' : 'cmd';
   }, [shellTypeParam]);
 
-  const {
-    deviceDetails,
-    isLoading: isDeviceLoading,
-    error: deviceError,
-  } = useDeviceDetails(deviceId, { polling: false });
+  // In a loading scope it is not known yet whether this person may open the page (`RemoteToolsGate`): the device counts
+  // as still read, so no tunnel opens, however soon it answers.
+  const waiting = useLoadingScope();
+  const { deviceDetails, isLoading, error: deviceError } = useDeviceDetails(deviceId, { polling: false });
+  const isDeviceLoading = waiting || isLoading;
 
   const meshcentralConnection = useMemo(
     () => deviceDetails?.toolConnections?.find(tc => tc.toolType === 'MESHCENTRAL'),
     [deviceDetails],
   );
   const meshcentralState = getToolConnectionState(meshcentralConnection);
-  const meshcentralAgentId = meshcentralState === 'live' ? meshcentralConnection?.agentToolId : undefined;
+  const meshcentralAgentId = !waiting && meshcentralState === 'live' ? meshcentralConnection?.agentToolId : undefined;
 
   const deviceName = getDeviceName(deviceDetails);
 
@@ -69,6 +71,9 @@ function RemoteShellSession() {
     deviceDetails ? { type: OPENFRAME_RECORD_KIND.DEVICE, id: deviceId, label: deviceName || deviceId } : null,
     { loading: isDeviceLoading },
   );
+  // The header's breadcrumbs: Devices / [<customer> /] <device> / Remote Shell. The unmount stops the tunnel, as Back
+  // does.
+  useColumnParents(useDeviceLevels(deviceId, deviceDetails, isDeviceLoading));
 
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
@@ -88,7 +93,12 @@ function RemoteShellSession() {
   const controlRef = useRef<MeshControlClient | null>(null);
   const [state, setState] = useState<TunnelState>(0);
   const [connecting, setConnecting] = useState(false);
+  /** The shell of the current connection has printed something: PowerShell mode types its start command only then. */
   const [hasReceivedData, setHasReceivedData] = useState(false);
+  /**
+   * PowerShell mode is CMD plus a typed `powershell` command, once per connection: a reconnect (the agent restarted,
+   * as a client reinstall does) opens a new CMD, so both flags reset when the tunnel starts connecting again.
+   */
   const powershellCommandSentRef = useRef(false);
   const [isPageReady, setIsPageReady] = useState(false);
 
@@ -171,7 +181,8 @@ function RemoteShellSession() {
       tunnelRef.current
     ) {
       setTimeout(() => {
-        if (tunnelRef.current && !powershellCommandSentRef.current) {
+        // Still the connection whose output armed this: a drop inside the 100 ms would type it into nothing.
+        if (tunnelRef.current?.isConnected() && !powershellCommandSentRef.current) {
           tunnelRef.current.sendBinary(new TextEncoder().encode(WINDOWS_POWERSHELL_CMD + '\r'));
           powershellCommandSentRef.current = true;
         }
@@ -233,6 +244,11 @@ function RemoteShellSession() {
           },
           onStateChange: (s, tunnelKey) => {
             if (s === 0) controlRef.current?.forgetTunnel(tunnelKey);
+            if (s === 1) {
+              // A new connection is a new CMD: PowerShell mode types its start command again after its first output.
+              powershellCommandSentRef.current = false;
+              setHasReceivedData(false);
+            }
             setState(s);
           },
         });

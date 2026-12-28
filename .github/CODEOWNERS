@@ -3,4 +3,4 @@
 # Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 *                              @flamingo-stack/frontend-engineers @flamingo-stack/tech-leads @flamingo-stack/tech-heads-of
 /apps/desktop/src-tauri/       @flamingo-stack/frontend-engineers @flamingo-stack/client-engineers
-/.github/CODEOWNERS            @flamingo-stack/devops-engineers
+/.github/                      @flamingo-stack/devops-engineers

@@ -11,7 +11,8 @@ import {
 import type { ComponentProps } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { folderPickerQuery as FolderPickerQueryType } from '@/__generated__/folderPickerQuery.graphql';
-import { useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, SectionLoadError, useRetryKey } from '@/app/components/shared';
+import { loadErrorProps } from '@/lib/query-state';
 import { findFolderName, type FolderTarget, folderMenuItems, ROOT_FOLDER, readFolderTree } from './folder-tree';
 
 /**
@@ -45,9 +46,27 @@ interface FolderPickerProps {
 /**
  * The one folder picker of the knowledge base: the root, then the folder tree as
  * nested menus. It holds its own boundary on the tree: while the tree loads (or
- * in any loading scope) it draws its own loading state, the same control locked.
+ * in any loading scope) it draws its own loading state, the same control locked. A
+ * tree that could not be read is that control with the reason and a Retry under it:
+ * the dialog or the form around it stays.
  */
 export function FolderPicker(props: FolderPickerProps) {
+  return (
+    <ContentErrorBoundary
+      label="FolderPicker"
+      fallback={(retry, { isOffline }) => (
+        <div className="flex flex-col gap-[var(--spacing-system-xs)]">
+          <FolderPickerTrigger selectedLabel={props.label} placeholder={props.placeholder} disabled />
+          <SectionLoadError {...loadErrorProps(isOffline, "Couldn't load the folders.", retry)} />
+        </div>
+      )}
+    >
+      <FolderPickerBoundary {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+function FolderPickerBoundary(props: FolderPickerProps) {
   return (
     <LoadingSuspense label="Loading folders">
       <FolderPickerBody {...props} />

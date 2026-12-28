@@ -23,6 +23,7 @@ import {
   SearchIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  DataTable,
   ActionsMenuDropdown,
   type ActionsMenuGroup,
   type AutoRefreshControlProps,
@@ -43,25 +44,25 @@ import {
   CURSOR_PAGER_KEYS,
   type CursorPagerFooterProps,
   type CursorPagerVariables,
-  useApiParams,
-  useCursorPager,
   type UseCursorPagerReturn,
-  useToast,
+  useApiParams,
+  useCopyToClipboard,
+  useCursorPager,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { readInlineData } from 'relay-runtime';
 import type { executionFacets_filters$key as ExecutionFacetsKey } from '@/__generated__/executionFacets_filters.graphql';
 import type { executionFields_execution$key as ExecutionFieldsKey } from '@/__generated__/executionFields_execution.graphql';
 import type { ScriptExecutionFilterInput, SortInput } from '@/__generated__/scriptExecutionsRelayQuery.graphql';
-import { ValueText } from '@/app/components/shared';
+import { ContentErrorBoundary, ValueText } from '@/app/components/shared';
 import { dateColumnHeader, type TableDateFilter } from '@/app/components/shared/date-column-header';
 import { LiveTable } from '@/app/components/shared/live-table';
+import { renderRowMenuPending } from '@/app/components/shared/row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { executionFacetsFragment } from '@/graphql/scripts/execution-facets';
 import { executionFieldsFragment } from '@/graphql/scripts/execution-fields';
@@ -71,7 +72,7 @@ import { openInNewTab } from '@/lib/open-in-new-tab';
 import { PAGED_LISTS, type PagedListId } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { multiSelectFilterFn } from '@/lib/table-filters';
-import { executionOutput, executionStatusLabel } from '../utils/execution-helpers';
+import { executionFailureReasonLabel, executionOutput, executionStatusLabel } from '../utils/execution-helpers';
 import { type FacetOption, facetFilter, facetToSortedOptions } from '../utils/facet-options';
 import { scriptsLiveColumnMeta, scriptsLiveColumnSize } from '../utils/grid-columns';
 import { type Initiator, InitiatorAvatar, InitiatorName, toInitiator } from './initiator-identity';
@@ -86,9 +87,9 @@ import { type Initiator, InitiatorAvatar, InitiatorName, toInitiator } from './i
  * the columns, the URL filter/search state and the sticky toolbar.
  *
  * Each list keeps only its own query wiring and feeds the result in through
- * {@link ExecutionsTable}. The two tabs page with First · Prev · Next, the
- * cursor in the URL under the tab's prefix (`paging` on the shell); the
- * Schedule Run Details page and the software action logs narrow on the client
+ * {@link ExecutionsTable}. The two tabs and the Schedule Run Details page page
+ * with First · Prev · Next, the cursor in the URL under the list's prefix
+ * (`paging` on the shell); the software action logs narrow on the client
  * (`clientSearch`) and stay on infinite scroll.
  */
 
@@ -115,6 +116,8 @@ export interface UiExecution {
   id: string;
   executionId: string;
   status: string;
+  /** Why OpenFrame could not run the script (`ExecutionFailureReason`), set only with FAILED. */
+  failureReason: string | null;
   timestamp: string;
   machineId: string;
   machineName: string;
@@ -146,6 +149,7 @@ export function toUiExecution(ref: ExecutionFieldsKey, scriptName?: string | nul
     id: node.id,
     executionId: node.executionId,
     status: node.status,
+    failureReason: node.failureReason ?? null,
     timestamp: formatDateTime(node.dispatchedAt),
     machineId: node.machine?.machineId ?? '',
     machineName: getDeviceName(node.machine),
@@ -179,6 +183,7 @@ export function narrowExecutions(executions: UiExecution[], term: string): UiExe
       execution.scriptName,
       execution.result,
       executionStatusLabel(execution.status),
+      executionFailureReasonLabel(execution.failureReason),
     ].some(field => field?.toLowerCase().includes(needle)),
   );
 }
@@ -248,8 +253,6 @@ interface ExecutionsTableBaseProps {
    * is built here.
    */
   emptyState: NoDataProps;
-  /** Pins the column header flush below the sticky search toolbar. */
-  stickyHeaderOffset: string;
   mobileFilterOpen: boolean;
   onMobileFilterClose: () => void;
   /** See `ExecutionsTabState.onEmptyChange` — arrives with the shell's state. */
@@ -378,13 +381,17 @@ function executionColumns({
     {
       accessorKey: 'status',
       header: 'Status',
-      cell: ({ row }: { row: Row<UiExecution> }) => <ExecutionStatusCell status={row.original.status} />,
+      cell: ({ row }: { row: Row<UiExecution> }) => (
+        <ExecutionStatusCell status={row.original.status} failureReason={row.original.failureReason} />
+      ),
       enableSorting: false,
       filterFn: multiSelectFilterFn,
       ...scriptsLiveColumnSize(EXECUTION_COLUMNS.status),
       meta: scriptsLiveColumnMeta(EXECUTION_COLUMNS.status, {
         filter: facetFilter(facetOptions?.statusOptions),
-        gridCell: ({ row }: { row: Row<UiExecution> }) => <ExecutionStatusGridCell status={row.original.status} />,
+        gridCell: ({ row }: { row: Row<UiExecution> }) => (
+          <ExecutionStatusGridCell status={row.original.status} failureReason={row.original.failureReason} />
+        ),
       }),
     },
     {
@@ -493,14 +500,13 @@ export function ExecutionsTable({
   search,
   dateFilter,
   emptyState,
-  stickyHeaderOffset,
   mobileFilterOpen,
   onMobileFilterClose,
   onEmptyChange,
   tableLayout,
   tableSettings,
 }: ExecutionsTableProps) {
-  const { toast } = useToast();
+  const { copy } = useCopyToClipboard();
   const { statusOptions, machineOptions, initiatorOptions } = facetOptions;
 
   const executionHref = useCallback((execution: UiExecution) => routes.scripts.execution(execution.id), []);
@@ -515,10 +521,7 @@ export function ExecutionsTable({
               label: 'Copy Execution ID',
               icon: <Copy01Icon className="h-6 w-6 text-ods-text-secondary" />,
               onClick: () => {
-                navigator.clipboard
-                  ?.writeText(execution.executionId)
-                  .then(() => toast({ title: 'Copied', description: 'Execution ID copied', variant: 'success' }))
-                  .catch(() => toast({ title: 'Error', description: 'Failed to copy', variant: 'destructive' }));
+                void copy(execution.executionId, { successDescription: 'Execution ID copied' });
               },
             },
           ],
@@ -526,7 +529,7 @@ export function ExecutionsTable({
       ];
       return <ActionsMenuDropdown groups={groups} />;
     },
-    [toast],
+    [copy],
   );
 
   const columns = useMemo(
@@ -628,7 +631,6 @@ export function ExecutionsTable({
         table={table}
         pageSize={EXECUTIONS_PAGE_SIZE}
         totalCount={totalCount}
-        stickyHeaderOffset={stickyHeaderOffset}
         // The list is one section of a script's, a schedule's or a run's page: the page scrolls, so the grid table
         // takes no height of its own.
         layout={tableLayout}
@@ -671,8 +673,12 @@ export function ExecutionsTable({
 // Loading state
 // ----------------------------------------------------------------
 
-/** The columns before the first answer: funnels pending, the calendar inert, no row to act on. */
-const LOADING_COLUMNS = executionColumns({ facetOptions: null, dateFilter: null, renderRowActions: () => null });
+/** The columns before the first answer: funnels pending, the calendar inert, the rows' "…" drawn inert. */
+const LOADING_COLUMNS = executionColumns({
+  facetOptions: null,
+  dateFilter: null,
+  renderRowActions: renderRowMenuPending,
+});
 
 // ----------------------------------------------------------------
 // Outer shell — URL filter state + Suspense boundary
@@ -703,7 +709,6 @@ export interface ExecutionsTabState {
   dateFilter: TableDateFilter;
   mobileFilterOpen: boolean;
   onMobileFilterClose: () => void;
-  stickyHeaderOffset: string;
   /**
    * Reports whether the list is showing its "nothing here at all" placeholder,
    * so the shell can drop the search toolbar over it. Spread straight into
@@ -736,7 +741,8 @@ export interface PagedExecutionsTabState extends Omit<ExecutionsTabState, 'narro
 export interface ExecutionsPaging {
   /**
    * The tab's URL prefix (`execSearch`, `execStatus`, …, `execCursor`): a details page's tabs share its URL, so the
-   * list keeps its params under a name of its own.
+   * list keeps its params under a name of its own. `''` on a page that is the list's alone (Schedule Run Details):
+   * the plain names (`search`, `status`, …, `cursor`), still paged.
    */
   prefix: string;
   /** What the list's API can do for the pager (`PAGED_LISTS`). */
@@ -755,11 +761,12 @@ interface ExecutionsQueryVars {
   sort: SortInput;
 }
 
-interface ExecutionsTabBodyProps<
-  S extends Pick<ExecutionsTabState, 'stickyHeaderOffset' | 'tableLayout' | 'tableSettings'>,
-> {
+interface ExecutionsTabBodyProps<S extends Pick<ExecutionsTabState, 'tableLayout' | 'tableSettings'>> {
   state: S;
-  /** A paged tab's URL prefix: its loading table draws the pager waiting and the auto-refresh picker. None: no pager. */
+  /**
+   * A paged tab's URL prefix (`''` for plain names): its loading table draws the pager waiting and the auto-refresh
+   * picker. Undefined: no pager.
+   */
   pagedPrefix?: string;
   children: (state: S) => ReactNode;
 }
@@ -768,7 +775,7 @@ interface ExecutionsTabBodyProps<
  * The tab's rows under its toolbar, with their own boundary: in its scope the reader draws the table's loading form.
  * The whole output of its own component (the loading standard); a paged tab draws it under its stale-cursor boundary.
  */
-function ExecutionsTabBody<S extends Pick<ExecutionsTabState, 'stickyHeaderOffset' | 'tableLayout' | 'tableSettings'>>(
+function ExecutionsTabBody<S extends Pick<ExecutionsTabState, 'tableLayout' | 'tableSettings'>>(
   props: ExecutionsTabBodyProps<S>,
 ) {
   return (
@@ -778,9 +785,11 @@ function ExecutionsTabBody<S extends Pick<ExecutionsTabState, 'stickyHeaderOffse
   );
 }
 
-function ExecutionsTabBodyReader<
-  S extends Pick<ExecutionsTabState, 'stickyHeaderOffset' | 'tableLayout' | 'tableSettings'>,
->({ state, pagedPrefix, children }: ExecutionsTabBodyProps<S>) {
+function ExecutionsTabBodyReader<S extends Pick<ExecutionsTabState, 'tableLayout' | 'tableSettings'>>({
+  state,
+  pagedPrefix,
+  children,
+}: ExecutionsTabBodyProps<S>) {
   // A paged tab's loaded table draws the pager and the auto-refresh picker above the rows; its loading table too.
   const controls = useLoadingPagedTable(pagedPrefix);
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read.
@@ -789,7 +798,6 @@ function ExecutionsTabBodyReader<
       <LiveTable
         columns={LOADING_COLUMNS}
         pageSize={EXECUTIONS_PAGE_SIZE}
-        stickyHeaderOffset={state.stickyHeaderOffset}
         layout={state.tableLayout}
         settings={state.tableSettings}
         {...(pagedPrefix === undefined ? {} : controls)}
@@ -806,7 +814,10 @@ interface ExecutionsTabRowsProps {
   controls: ExecutionsTabControls;
 }
 
-/** The rows of a list with no pager (infinite scroll): the query variables deferred, the boundary below. */
+/**
+ * The rows of a list with no pager (infinite scroll): the query variables deferred, the boundary below. A `clientSearch`
+ * list has columns of its own (the software action log), so it draws its own loading form, in its own boundary.
+ */
 function ExecutionsTabRows({
   queryVars,
   search,
@@ -819,22 +830,29 @@ function ExecutionsTabRows({
   // dropping to the Suspense skeleton. The dropdown state (`tableFilters`) stays
   // live so the checkboxes respond instantly.
   const { deferredFilters: deferredVars, deferredSearch, isPending } = useDeferredQuery(queryVars, search);
+  const state: ExecutionsTabState = {
+    ...controls,
+    backendFilters: deferredVars.filter,
+    sort: deferredVars.sort,
+    // A caller whose `search` is spoken for gets the typed term as
+    // client-side narrowing instead. Everywhere else it is the query's own
+    // term and nothing is narrowed twice.
+    querySearch: clientSearch ? '' : deferredSearch,
+    narrowSearch: clientSearch ? deferredSearch : '',
+    isPending,
+  };
   return (
-    <ExecutionsTabBody
-      state={{
-        ...controls,
-        backendFilters: deferredVars.filter,
-        sort: deferredVars.sort,
-        // A caller whose `search` is spoken for gets the typed term as
-        // client-side narrowing instead. Everywhere else it is the query's own
-        // term and nothing is narrowed twice.
-        querySearch: clientSearch ? '' : deferredSearch,
-        narrowSearch: clientSearch ? deferredSearch : '',
-        isPending,
-      }}
+    // A failed read of the rows is the list's error, not the page's: the toolbar above and whatever the page draws
+    // over the shell (a run's summary) stay (CU-17tkuw6fp1x). The filters live in the URL, so Try Again reads the same
+    // list again; another filter, sort or search is a new ask and clears the error on its own. A paged tab draws the
+    // same boundary around its stale-cursor boundary.
+    <ContentErrorBoundary
+      label="Executions"
+      message="Couldn't load executions."
+      resetKey={JSON.stringify([deferredVars, deferredSearch])}
     >
-      {children}
-    </ExecutionsTabBody>
+      {clientSearch ? children(state) : <ExecutionsTabBody state={state}>{children}</ExecutionsTabBody>}
+    </ContentErrorBoundary>
   );
 }
 
@@ -880,11 +898,20 @@ function PagedExecutionsTabRows({
     paramPrefix: paging.prefix,
   };
   return (
-    <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
-      <ExecutionsTabBody state={state} pagedPrefix={paging.prefix}>
-        {children}
-      </ExecutionsTabBody>
-    </StaleCursorBoundary>
+    // The list's own error boundary, as on the unpaged lists (CU-17tkuw6fp1x): a failed read keeps the toolbar and
+    // whatever the page draws over the shell (a run's summary). A refused cursor never reaches it: the stale-cursor
+    // boundary inside drops to page 1. Try Again reads the same page; another filter, search or page clears it.
+    <ContentErrorBoundary
+      label="Executions"
+      message="Couldn't load executions."
+      resetKey={JSON.stringify([deferredVars, deferredSearch, deferredPage])}
+    >
+      <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
+        <ExecutionsTabBody state={state} pagedPrefix={paging.prefix}>
+          {children}
+        </ExecutionsTabBody>
+      </StaleCursorBoundary>
+    </ContentErrorBoundary>
   );
 }
 
@@ -902,8 +929,8 @@ type ExecutionsTabShellProps = {
 } & (
   | {
       /**
-       * The two Execution History tabs: one page at a time with First · Prev · Next, the params and the cursor in the
-       * URL under the tab's prefix. A change to the search, a funnel or the calendar drops the cursor in the same URL
+       * The two Execution History tabs and Schedule Run Details: one page at a time with First · Prev · Next, the
+       * params and the cursor in the URL under the list's prefix. A change to the search, a funnel or the calendar drops the cursor in the same URL
        * write (one history entry on page 2+, so Back returns to the old view).
        */
       paging: ExecutionsPaging;
@@ -914,16 +941,11 @@ type ExecutionsTabShellProps = {
       paging?: never;
       /**
        * Says the query's `search` argument is already spoken for, so the typed term
-       * comes back as `narrowSearch` instead of `querySearch`.
-       *
-       * The Schedule Run Details page: it shows the executions of ONE fire, and the
-       * only handle the API offers for that is `search` on the run's `executionId`
-       * (`ScriptExecutionFilterInput` has no execution-id field, and `ScheduleRun`
-       * has no executions connection of its own). Sending the user's term would
-       * replace that scope and silently widen the page to the whole schedule.
+       * comes back as `narrowSearch` instead of `querySearch` (the software action
+       * logs, whose API takes no search of its own).
        *
        * A flag rather than the scope VALUE on purpose: the value is server data on
-       * that page, and demanding it here would keep the toolbar — which needs no
+       * such a page, and demanding it here would keep the toolbar — which needs no
        * data at all — waiting behind the same query as the rows. The column funnels
        * are unaffected either way; they travel in `filter`, so they compose with
        * whatever scope the caller applies.
@@ -936,14 +958,13 @@ type ExecutionsTabShellProps = {
 /**
  * URL-backed filter/search state + the sticky search toolbar + the Suspense
  * boundary around the Relay content. Every executions list renders this — the
- * per-script tab and the per-schedule tab (`paging`), the Schedule Run Details
- * page and the software action logs (`clientSearch`) — and supplies only the
+ * per-script tab, the per-schedule tab and the Schedule Run Details page
+ * (`paging`), and the software action logs (`clientSearch`) — and supplies only the
  * query wiring through `children`.
  */
 export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
   const { searchPlaceholder = 'Search for Executions', tableSettings } = props;
-  const prefix = props.paging?.prefix;
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
+  const paging = props.paging;
   // A paged tab keeps these under its prefix (`execSearch`, …), and a change to any of them drops the pager's cursor
   // in the SAME URL write. The lists with no pager keep the plain names.
   const { params, setParam, setParams } = useApiParams(
@@ -959,7 +980,7 @@ export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
       dateTo: { type: 'string', default: '' },
       sortDir: { type: 'string', default: 'desc' },
     },
-    prefix === undefined ? {} : { prefix, resetKeys: CURSOR_PAGER_KEYS, resetHistory: 'push' },
+    paging ? { prefix: paging.prefix, resetKeys: CURSOR_PAGER_KEYS, resetHistory: 'push' } : {},
   );
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   // The new grid table, behind the app's one table flag; card rows while it is off, and for a list that has not
@@ -1057,7 +1078,6 @@ export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
     dateFilter,
     mobileFilterOpen,
     onMobileFilterClose: () => setMobileFilterOpen(false),
-    stickyHeaderOffset,
     onEmptyChange: setIsEmpty,
     tableLayout,
     tableSettings,
@@ -1066,17 +1086,14 @@ export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
   return (
     // No top offset to cancel: every caller renders this flush against what
     // sits above it, so the toolbar's own `pt-l` below IS the separating gap.
-    <div className="flex flex-col" style={containerStyle}>
-      {/* Search stays pinned to the top of the scroll area; its measured height
-          feeds the sticky column header offset. `pt-l` sits above the input (and,
+    <DataTable.Frame className="flex flex-col">
+      {/* Search stays pinned to the top of the scroll area, the column header flush
+          under it (the frame's toolbar). `pt-l` sits above the input (and,
           once the `-mt-6` cancels the parent gap, is the sole top spacing), `pb-l`
           separates it from the table below — the `bg-ods-bg` hides rows scrolling
           underneath while the toolbar is pinned. */}
       {!isEmpty && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 flex items-center gap-[var(--spacing-system-m)] bg-ods-bg pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="flex items-center gap-[var(--spacing-system-m)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">
           <div className="flex-1">
             <Input
               userValue
@@ -1094,7 +1111,7 @@ export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
             aria-label="Open filters"
             leftIcon={<Filter02Icon className="text-ods-text-primary" />}
           />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
       {/* Until the flag answers the list is its loading form: a guess would draw one table and replace it. */}
       <LoadingWhen loading={followsTableFlag && tableGate === 'loading'}>
@@ -1121,6 +1138,6 @@ export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
           </ExecutionsTabRows>
         )}
       </LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 }

@@ -42,7 +42,7 @@ export function getToolConnectionState(connection: ToolConnection | null | undef
 }
 
 /**
- * Display status for the Agents tab. With an id present, `status` carries the
+ * Display status for the Tools tab. With an id present, `status` carries the
  * live probe result ('online' / 'offline' / 'mia' from Fleet, 'online' /
  * 'offline' from the MeshCentral deviceStatus call) enriched in
  * use-device-details; a raw DISCONNECTED/ERROR row renders as offline.
@@ -64,7 +64,7 @@ const CORE_AGENT_TYPES = ['fleetmdm-agent', 'meshcentral-agent'] as const;
 const SAAS_AGENT_TYPES = [...CORE_AGENT_TYPES, 'openframe-chat'] as const;
 
 /**
- * Agents the Agents tab keeps a slot for, so one that has not reported yet
+ * Agents the Tools tab keeps a slot for, so one that has not reported yet
  * shows as pending instead of being absent. None on archive-lifecycle records:
  * a missing agent there is teardown, not an install in progress.
  */

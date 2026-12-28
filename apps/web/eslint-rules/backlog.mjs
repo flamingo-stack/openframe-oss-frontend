@@ -239,15 +239,14 @@ export const PUBLIC_ENV_READERS = [
 
 /**
  * Pure black, by design: a remote screen, a session recording and a live video are letterboxed on the colour of the
- * picture itself, which ODS has no token for; the AI settings preview draws a scrim over a screenshot.
+ * picture itself, which ODS has no token for.
  */
 export const BLACK_CANVAS = [
-  'src/app/(app)/devices/components/remote-access/remote-access-gate.tsx',
+  'src/app/(app)/devices/components/remote-access/remote-access-gate-page.tsx',
   'src/app/(app)/devices/components/remote-sessions/live-session-view.tsx',
   'src/app/(app)/devices/components/remote-sessions/recording-player.tsx',
   'src/app/(app)/devices/details/remote-desktop/page.tsx',
   'src/app/(app)/devices/details/remote-shell/page.tsx',
-  'src/app/(app)/settings/ai-settings/components/previews/ai-settings-previews.tsx',
 ];
 
 /** The modules `src/graphql/` holds (`openframe/no-graphql-folder`). Each leaves when its operations move to their readers. */
@@ -279,7 +278,6 @@ export const LEGACY_GRAPHQL_FOLDER = [
   'src/graphql/insights/insight-chat-prompt-relay.ts',
   'src/graphql/insights/insight-facets.ts',
   'src/graphql/insights/insight-fields.ts',
-  'src/graphql/insights/insight-row-fields.ts',
   'src/graphql/insights/insight-transitions.ts',
   'src/graphql/insights/reopen-insight-mutation.ts',
   'src/graphql/insights/resolve-insight-mutation.ts',

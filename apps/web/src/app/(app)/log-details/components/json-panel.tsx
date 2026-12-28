@@ -3,7 +3,7 @@
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { CheckIcon, Copy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { formatJson, type JsonToken, tokenizeJson } from '../utils/json-highlight';
 
 interface JsonPanelProps {

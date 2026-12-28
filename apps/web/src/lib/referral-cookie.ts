@@ -1,6 +1,7 @@
 import { isNonCookieableHost, toRegistrableBaseDomain } from '@flamingo-stack/openframe-frontend-core/platform-domains';
 import { type CookieAttributes, readCookie, writeCookie } from './cookies';
 import { routes } from './routes';
+import { cleanCode, CODE_PARAM } from './visit-attribution';
 
 /**
  * Partner-referral capture: `?ref=<code>` on any OpenFrame surface → the `of_ref` cookie, read
@@ -36,8 +37,8 @@ import { routes } from './routes';
  * Changing this policy is a one-line change here — the writers do not decide it, this file does.
  */
 
-/** Query parameter carried by partner links. */
-export const REFERRAL_URL_PARAM = 'ref';
+/** Query parameter carried by partner links: the link's code (`visit-attribution.ts`). */
+export const REFERRAL_URL_PARAM = CODE_PARAM;
 
 /** Cookie name; shared with the marketing site, which writes the same cookie on its own hosts. */
 export const REFERRAL_COOKIE_NAME = 'of_ref';
@@ -45,20 +46,15 @@ export const REFERRAL_COOKIE_NAME = 'of_ref';
 /** 90 days — the attribution window a partner click stays valid for. */
 export const REFERRAL_COOKIE_MAX_AGE_SECONDS = 90 * 24 * 60 * 60;
 
-export const REFERRAL_CODE_MAX_LENGTH = 64;
-
 /**
- * A referral code goes straight into a `Set-Cookie` header and later into the registration
- * payload, so it is validated rather than escaped: anything outside this set (`;` and `,` above
- * all, which would let a crafted link append cookie attributes of its own) is dropped entirely.
+ * Returns the code when it is a plausible partner code, `undefined` for anything else. A referral
+ * code goes straight into a `Set-Cookie` header and later into the registration payload, so it is
+ * validated rather than escaped: anything outside the code rule (`cleanCode`, the same for a
+ * visit's code; `;` and `,` above all, which would let a crafted link append cookie attributes of
+ * its own) is dropped entirely.
  */
-const REFERRAL_CODE_PATTERN = /^[A-Za-z0-9._-]+$/;
-
-/** Returns the code when it is a plausible partner code, `undefined` for anything else. */
 export function sanitizeReferralCode(raw: string | null | undefined): string | undefined {
-  const trimmed = raw?.trim();
-  if (!trimmed || trimmed.length > REFERRAL_CODE_MAX_LENGTH) return undefined;
-  return REFERRAL_CODE_PATTERN.test(trimmed) ? trimmed : undefined;
+  return cleanCode(raw);
 }
 
 /**
@@ -94,13 +90,18 @@ export function readReferralCode(): string | undefined {
   return sanitizeReferralCode(readCookie(REFERRAL_COOKIE_NAME));
 }
 
+/** Whether this is the login error page, whose `?ref=` names the error, not a partner. */
+export function isLoginErrorPage(): boolean {
+  return window.location.pathname.replace(/\/$/, '') === routes.auth.error();
+}
+
 /**
  * Store the referral carried by the current URL. Called from the app-wide attribution capture
  * on every page load, and safe there: without `?ref=` it does nothing, and it skips the write
  * when the cookie already holds this exact code — see the ITP note at the top of the file.
  */
 export function captureReferralFromUrl(): void {
-  if (typeof window === 'undefined' || window.location.pathname.replace(/\/$/, '') === routes.auth.error()) return;
+  if (typeof window === 'undefined' || isLoginErrorPage()) return;
 
   let code: string | undefined;
   try {

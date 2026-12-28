@@ -1,13 +1,9 @@
 'use client';
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
+import { PasscodeIcon, PenEditIcon, PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  PasscodeIcon,
-  PenEditIcon,
-  PlusCircleIcon,
-  SearchIcon,
-} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import {
+  type ActionRequirement,
   Button,
   Card,
   CheckboxWithDescription,
@@ -15,7 +11,6 @@ import {
   DataTable,
   type DataTableSettings,
   GRID_ACTION_COLUMN_SIZE,
-  Input,
   PageError,
   PageLayout,
   type Row,
@@ -27,8 +22,11 @@ import {
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { loadingPlaceholderRows } from '@/app/components/shared/live-table';
+import { SearchToolbar } from '@/app/components/shared/search-toolbar';
+import { usePermissionGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
@@ -69,31 +67,36 @@ function SecondaryText({ text }: { text: string }) {
 
 /**
  * The edit button: static chrome, drawn real and inert on a loading row. `grid`: its form in the grid table's action
- * column, the 40px button with no border or fill of its own (the column is its box).
+ * column, the 40px button with no border or fill of its own (the column is its box). `requires` (Settings Manage,
+ * RBAC): unmet, drawn disabled with the reason as its tooltip.
  */
 function EditProviderButton({
   displayName,
   onEdit,
   grid = false,
+  requires,
 }: {
   displayName: string | undefined;
   onEdit: () => void;
   grid?: boolean;
+  requires?: ActionRequirement;
 }) {
-  const loading = useLoadingScope();
+  const inert = useLoadingScope() || isUnmet(requires);
   return (
     // A square edit icon button on every breakpoint (designs 1614-66071/66116);
     // it must not trigger the row's Configuration Details click.
     <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-      <Button
-        variant={grid ? 'transparent' : 'outline'}
-        size="icon"
-        aria-label={`Edit ${displayName ?? 'configuration'}`}
-        onClick={loading ? undefined : onEdit}
-        leftIcon={<PenEditIcon />}
-        disabled={loading}
-        className={grid ? 'size-10 border-0 md:size-10' : undefined}
-      />
+      <RequirementTooltip requires={requires}>
+        <Button
+          variant={grid ? 'transparent' : 'outline'}
+          size="icon"
+          aria-label={`Edit ${displayName ?? 'configuration'}`}
+          onClick={inert ? undefined : onEdit}
+          leftIcon={<PenEditIcon />}
+          disabled={inert}
+          className={grid ? 'size-10 border-0 md:size-10' : undefined}
+        />
+      </RequirementTooltip>
     </div>
   );
 }
@@ -161,6 +164,12 @@ export function SsoConfigurationTab() {
   const handleBack = useSafeBack(routes.settings.root());
   // The grid table, behind the app's one table flag; card rows while it is off.
   const tableGate = useTableGridGate();
+  // RBAC: the providers and the OpenFrame login are the tenant's settings (Settings Manage). Open access for your
+  // domains is a Users and roles setting (`/config/global/domain`): its read needs that area's View, so without it
+  // nothing is asked and the row is not drawn, and its switch needs that area's Manage.
+  const manage = usePermissionRequirement('SETTINGS_MANAGE');
+  const domainAccess = usePermissionGate('USERS_AND_ROLES_VIEW');
+  const openAccess = usePermissionRequirement('USERS_AND_ROLES_MANAGE');
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -381,9 +390,12 @@ export function SsoConfigurationTab() {
 
   useEffect(() => {
     loadData();
-    loadDomainData();
     loadOpenframeSso();
-  }, [loadData, loadDomainData, loadOpenframeSso]);
+  }, [loadData, loadOpenframeSso]);
+
+  useEffect(() => {
+    if (domainAccess === 'allowed') loadDomainData();
+  }, [domainAccess, loadDomainData]);
 
   // Card rows: mobile keeps only the provider, status and the edit action; configuration folds in at tablet and the
   // allowed-domains list at desktop. Beside the card layout's `meta.width` each data column states what the grid
@@ -403,7 +415,14 @@ export function SsoConfigurationTab() {
           autoProvisionUsers: row.original.autoProvisionUsers,
           allowedDomains: row.original.allowedDomains,
         });
-      return <EditProviderButton displayName={row.original.displayName} onEdit={openEditModal} grid={grid} />;
+      return (
+        <EditProviderButton
+          displayName={row.original.displayName}
+          onEdit={openEditModal}
+          grid={grid}
+          requires={manage}
+        />
+      );
     };
     const statusTag = (row: Row<UiProviderRow>) => (
       <Tag
@@ -423,7 +442,7 @@ export function SsoConfigurationTab() {
         header: 'OAuth Provider',
         cell: ({ row }: { row: Row<UiProviderRow> }) => (
           <div className="flex min-w-0 items-center">
-            <div className="flex min-w-0 flex-col justify-center">
+            <div className="flex min-w-0 flex-1 flex-col justify-center">
               <TruncateText>{row.original.displayName}</TruncateText>
               <TruncateText variant="h5" tone="secondary">
                 {row.original.provider}
@@ -483,7 +502,7 @@ export function SsoConfigurationTab() {
         },
       },
     ];
-  }, []);
+  }, [manage]);
 
   const filtered = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
@@ -528,6 +547,7 @@ export function SsoConfigurationTab() {
                 icon: <PlusCircleIcon />,
                 variant: 'accent',
                 onClick: () => setModalState({ open: true, mode: 'create', providerKey: '', displayName: '' }),
+                requires: manage,
               },
             ]
           : undefined
@@ -535,50 +555,48 @@ export function SsoConfigurationTab() {
     >
       {/* Tenant-wide sign-in options: built-in OpenFrame login + open access for the tenant domain */}
       <SignInOptionsCard
-        loading={isOpenframeLoading || isDomainLoading}
+        loading={isOpenframeLoading || (domainAccess !== 'denied' && isDomainLoading)}
         openframeSso={openframeSso}
-        tenantDomain={tenantDomain}
+        tenantDomain={domainAccess === 'allowed' ? tenantDomain : null}
         isOpenframeUpdating={isOpenframeUpdating}
         isAutoProvisionUpdating={isAutoProvisionUpdating}
         onOpenframeCheckedChange={handleOpenframeCheckedChange}
         onAutoProvisionToggle={handleAutoProvisionToggle}
+        openframeRequires={manage}
+        openAccessRequires={openAccess}
       />
 
-      <Input
-        userValue
-        startAdornment={<SearchIcon />}
-        placeholder="Search for SSO"
-        value={searchTerm}
-        onChange={e => setSearchTerm(e.target.value)}
-        className="w-full"
-      />
+      {/* The search pins with the column header under it while the page scrolls. */}
+      <DataTable.Frame className="flex flex-col">
+        <SearchToolbar placeholder="Search for SSO" value={searchTerm} onChange={setSearchTerm} />
 
-      {/* A handful of rows under the sign-in card and the search: the grid keeps its natural height and the page
-          scrolls. Card rows do not read the settings. */}
-      <DataTable table={table} layout={layout} settings={SSO_TABLE_SETTINGS}>
-        {/* The grid's count sits above the table; the card header carries its own (`rightSlot`). */}
-        {layout === 'grid' && (
-          <DataTable.Meta>
-            <DataTable.RowCount itemName="result" loading={loadingRows} />
-          </DataTable.Meta>
-        )}
-        <DataTable.Header
-          rightSlot={<DataTable.RowCount itemName="result" loading={loadingRows} />}
-          loading={loadingRows}
-        />
-        <DataTable.Body
-          loading={isLoading || gateLoading}
-          loadingCells={loadingRows}
-          skeletonRows={SSO_SKELETON_ROWS}
-          emptyState={{
-            icon: <PasscodeIcon />,
-            title: 'No SSO configurations',
-            description: 'Set up your first SSO provider',
-          }}
-          onRowClick={openDetails}
-          rowClassName="mb-1"
-        />
-      </DataTable>
+        {/* A handful of rows under the sign-in card and the search: the grid keeps its natural height and the page
+            scrolls. Card rows do not read the settings. */}
+        <DataTable table={table} layout={layout} settings={SSO_TABLE_SETTINGS}>
+          {/* The grid's count sits above the table; the card header carries its own (`rightSlot`). */}
+          {layout === 'grid' && (
+            <DataTable.Meta>
+              <DataTable.RowCount itemName="result" loading={loadingRows} />
+            </DataTable.Meta>
+          )}
+          <DataTable.Header
+            rightSlot={<DataTable.RowCount itemName="result" loading={loadingRows} />}
+            loading={loadingRows}
+          />
+          <DataTable.Body
+            loading={isLoading || gateLoading}
+            loadingCells={loadingRows}
+            skeletonRows={SSO_SKELETON_ROWS}
+            emptyState={{
+              icon: <PasscodeIcon />,
+              title: 'No SSO configurations',
+              description: 'Set up your first SSO provider',
+            }}
+            onRowClick={openDetails}
+            rowClassName="mb-1"
+          />
+        </DataTable>
+      </DataTable.Frame>
       <SsoConfigModal
         isOpen={Boolean(modalState?.open)}
         onClose={() => setModalState(null)}
@@ -633,6 +651,7 @@ export function SsoConfigurationTab() {
         onEnable={() => detailsRow && void setProviderEnabled(detailsRow.provider, detailsRow.displayName, true)}
         onDisableRequest={() => setProviderConfirm('disable')}
         onDeleteRequest={() => setProviderConfirm('delete')}
+        requires={manage}
       />
       <ConfirmDialog
         open={providerConfirm === 'disable'}
@@ -693,6 +712,9 @@ interface SignInOptionsCardProps {
   isAutoProvisionUpdating: boolean;
   onOpenframeCheckedChange: (checked: boolean) => void;
   onAutoProvisionToggle: (checked: boolean) => void;
+  /** What each switch needs (RBAC): unmet, the switch is drawn disabled with the reason. */
+  openframeRequires?: ActionRequirement;
+  openAccessRequires?: ActionRequirement;
 }
 
 /** Tenant-wide sign-in options: the built-in OpenFrame login and open access for the tenant domain. */
@@ -704,6 +726,8 @@ function SignInOptionsCard({
   isAutoProvisionUpdating,
   onOpenframeCheckedChange,
   onAutoProvisionToggle,
+  openframeRequires,
+  openAccessRequires,
 }: SignInOptionsCardProps) {
   // While the two answers are on their way: both rows a workspace typically has, their copy real (the open-access
   // sentence a workspace's own domain gets), each checkbox a bar of the box's size (the lib's `loading`).
@@ -712,32 +736,36 @@ function SignInOptionsCard({
   return (
     <Card className="overflow-hidden border-ods-border bg-ods-card">
       {(isLoading || openframeSso) && (
-        <CheckboxWithDescription
-          id="openframe-sso-enabled"
-          checked={openframeSso?.enabled ?? false}
-          onCheckedChange={onOpenframeCheckedChange}
-          disabled={isOpenframeUpdating}
-          title={OPENFRAME_SSO_TITLE}
-          description={OPENFRAME_SSO_DESCRIPTION}
-          className={OPTION_ROW_CLASS}
-          loading={isLoading}
-        />
+        <RequirementTooltip requires={openframeRequires} className="block">
+          <CheckboxWithDescription
+            id="openframe-sso-enabled"
+            checked={openframeSso?.enabled ?? false}
+            onCheckedChange={onOpenframeCheckedChange}
+            disabled={isOpenframeUpdating || isUnmet(openframeRequires)}
+            title={OPENFRAME_SSO_TITLE}
+            description={OPENFRAME_SSO_DESCRIPTION}
+            className={OPTION_ROW_CLASS}
+            loading={isLoading}
+          />
+        </RequirementTooltip>
       )}
       {(isLoading || tenantDomain) && (
-        <CheckboxWithDescription
-          id="shared-auto-provision"
-          checked={tenantDomain?.autoAllow ?? false}
-          onCheckedChange={onAutoProvisionToggle}
-          disabled={tenantDomain?.generic || isAutoProvisionUpdating}
-          title={OPEN_ACCESS_TITLE}
-          description={
-            tenantDomain?.generic
-              ? `Generic domains like ${tenantDomain.domain} cannot be used for open access.`
-              : OPEN_ACCESS_DESCRIPTION
-          }
-          className={cn(OPTION_ROW_CLASS, (isLoading || openframeSso) && 'border-t border-ods-border')}
-          loading={isLoading}
-        />
+        <RequirementTooltip requires={openAccessRequires} className="block">
+          <CheckboxWithDescription
+            id="shared-auto-provision"
+            checked={tenantDomain?.autoAllow ?? false}
+            onCheckedChange={onAutoProvisionToggle}
+            disabled={tenantDomain?.generic || isAutoProvisionUpdating || isUnmet(openAccessRequires)}
+            title={OPEN_ACCESS_TITLE}
+            description={
+              tenantDomain?.generic
+                ? `Generic domains like ${tenantDomain.domain} cannot be used for open access.`
+                : OPEN_ACCESS_DESCRIPTION
+            }
+            className={cn(OPTION_ROW_CLASS, (isLoading || openframeSso) && 'border-t border-ods-border')}
+            loading={isLoading}
+          />
+        </RequirementTooltip>
       )}
     </Card>
   );

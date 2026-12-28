@@ -2,14 +2,14 @@
 
 import { PoliciesTable, type PolicyTableRow } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { FolderShieldIcon, SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Input, LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, Input, LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { DEVICE_POLICIES_TABLE_SETTINGS } from '@/app/(app)/monitoring/components/monitoring-table-settings';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { routes } from '@/lib/routes';
 import type { Device, DevicePolicy } from '../../types/device.types';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -37,7 +37,6 @@ export function PoliciesTab({ device }: PoliciesTabProps) {
   const loading = useLoadingScope();
   const router = useRouter();
   const [search, setSearch] = useState('');
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // Which table the tab draws (`data-table-grid`). Until the flag answers the table is in a loading scope.
   const tableGate = useTableGridGate();
 
@@ -75,6 +74,11 @@ export function PoliciesTab({ device }: PoliciesTabProps) {
     );
   }
 
+  // Policies are evaluated by Fleet, which the person's role may not read (only the Owner and Admins, for now).
+  if (!loading && device?.sources?.fleet === 'skipped-no-access') {
+    return <TabAdminOnlyEmptyState icon={<FolderShieldIcon />} />;
+  }
+
   // An OS below Fleet's minimum and no live Fleet: policies are evaluated by Fleet, so none will ever report here.
   if (!loading && device?.sources?.fleet === 'skipped-unsupported') {
     return <TabUnsupportedEmptyState icon={<FolderShieldIcon />} />;
@@ -99,12 +103,9 @@ export function PoliciesTab({ device }: PoliciesTabProps) {
   const showSearch = loading || rows.length > 0 || search.trim().length > 0;
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       {showSearch && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
           <Input
             userValue
             placeholder="Search for Policies"
@@ -113,15 +114,13 @@ export function PoliciesTab({ device }: PoliciesTabProps) {
             className="w-full"
             startAdornment={<SearchIcon className="h-4 w-4 content-md:h-6 content-md:w-6" />}
           />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
 
       <LoadingWhen loading={tableGate === 'loading'}>
         <PoliciesTable
           rows={rows}
           isLoading={loading}
-          stickyHeader
-          stickyHeaderOffset={stickyHeaderOffset}
           rowAsLink
           // No height of its own: the tab is a section of the device's page, which scrolls.
           layout={tableLayoutFor(tableGate)}
@@ -135,6 +134,6 @@ export function PoliciesTab({ device }: PoliciesTabProps) {
           }}
         />
       </LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 }

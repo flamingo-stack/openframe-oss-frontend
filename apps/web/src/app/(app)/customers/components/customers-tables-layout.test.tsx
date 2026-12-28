@@ -13,12 +13,14 @@
 import { act, type ReactElement } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TableDateFilter } from '@/app/components/shared/date-column-header';
+import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtures';
 import { mount, SentinelObserver, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import {
   fixedViewport,
   gridBodyText,
   gridColumnLines,
   gridColumns,
+  gridLineParts,
   gridRoot,
   handBuiltStacks,
   loadingHeaderCells,
@@ -60,8 +62,16 @@ vi.mock('../../tickets/hooks/use-tickets-query', () => ({
   TICKETS_PAGE_SIZE: 20,
   useTicketsQuery: () => env.useTicketsQuery(),
 }));
+// The rows' requesters (client identity) are their own read; the gate is off here, so nothing is asked for.
+vi.mock('../../tickets/requester/use-ticket-requester', () => ({
+  useTicketRowRequesters: () => ({ requesters: new Map(), isLoading: false }),
+}));
 vi.mock('@/app/hooks/use-user-status-map', () => ({
   useUserStatusMap: () => ({ isUserDeleted: env.isUserDeleted }),
+}));
+// The Tickets tab's actions read the role (RBAC): met here, so the markup is as it was.
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: () => ({ met: true, reason: 'Needs Manage on Tickets' }),
 }));
 
 // The lib measures text for truncation tooltips and reads viewport queries; jsdom has neither.
@@ -149,7 +159,6 @@ function customersTable({
       customers={isLoading ? [] : CUSTOMERS}
       isLoading={isLoading}
       pageSize={20}
-      stickyHeaderOffset="top-[96px]"
       dateFilter={dateFilter}
       totalCount={isLoading ? undefined : CUSTOMERS.length}
       pager={isLoading ? null : FIRST_PAGE_FOOTER}
@@ -235,17 +244,17 @@ describe('Customers list', () => {
 
   it('keeps its card rows while the flag is off', () => {
     const plain = mount(customersTable({ dateFilter: DATE_FILTER }));
-    const scoped = mountInScope(customersTable({ dateFilter: DATE_FILTER }), { fill: true });
+    const scoped = mountInScope(customersTable({ dateFilter: DATE_FILTER }));
     expect(markup(scoped.container)).toBe(markup(plain.container));
   });
 
-  it('draws the grid when the flag is on: the page’s scroll area, its own saved settings, an open action', () => {
+  it('draws the grid when the flag is on: as tall as its rows, its own saved settings, an open action', () => {
     setTableGridFlag('on');
-    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER }), { fill: true });
+    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER }));
 
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['name', 'deviceCount', 'lastActivityDate']);
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     expect(settingsGear(container)).not.toBeNull();
     // No card cell's own two-line column: every stack of lines in the rows is the lib cell's.
     expect(handBuiltStacks(container)).toEqual([]);
@@ -276,7 +285,7 @@ describe('Customers list', () => {
 
   it('names the plain Last Activity header when no date filter is wired', () => {
     setTableGridFlag('on');
-    const { container } = mountInScope(customersTable(), { fill: true });
+    const { container } = mountInScope(customersTable());
 
     expect(gridColumns(container)).toEqual(['name', 'deviceCount', 'lastActivityDate']);
     expect(container.querySelector('[data-grid-header]')?.textContent).toContain('Last Activity');
@@ -285,7 +294,7 @@ describe('Customers list', () => {
 
   it('draws the first page’s loading rows in the grid: a bar in every data cell, the open action inert', () => {
     setTableGridFlag('on');
-    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER, isLoading: true }), { fill: true });
+    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER, isLoading: true }));
 
     expect(gridRoot(container)).not.toBeNull();
     // A bar (a `span`) in every data cell, each the lib cell's line (no card cell's), and the logo's box before the name.
@@ -304,7 +313,7 @@ describe('Customers list', () => {
 
   it('draws its loading form while the flag is read, then the answered layout', () => {
     setTableGridFlag('loading');
-    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER }), { fill: true });
+    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER }));
     // Not answered: a loading scope, on the card rows every screen has. No loaded row is drawn in a guessed layout.
     expect(gridRoot(container)).toBeNull();
     expect(container.textContent).not.toContain('Acme Corp');
@@ -347,5 +356,40 @@ describe('A customer’s Tickets tab', () => {
       expect(button.className).toContain('border-0');
       expect(button.className).not.toContain('bg-ods-card');
     }
+  });
+});
+
+describe('A customer’s Tickets tab with ticket types (`ticket-types` on)', () => {
+  const TYPED_TICKETS = [
+    { ...TICKETS[0], type: 'INCIDENT' },
+    { ...TICKETS[1], type: 'SUPPORT_REQUEST' },
+  ] as Dialog[];
+  const typedTab = (): ReactElement => {
+    env.useTicketsQuery = () => ({ ...LOADED_TICKETS, dialogs: TYPED_TICKETS });
+    return <CustomerTicketsTab organizationId="org-1" />;
+  };
+  const typeFunnel = (scope: ParentNode) => scope.querySelector('button[aria-label="Filter by Type"]');
+
+  it('draws TYPE between TICKET and SOURCE in card rows, a tag per row and the funnel in its header', () => {
+    answerFeatureFlags({ 'data-table-grid': false, 'ticket-types': true });
+    const { container } = mountInScope(typedTab());
+
+    expect(container.innerHTML).not.toContain('data-grid-');
+    const text = container.textContent ?? '';
+    expect(text.indexOf('TICKET')).toBeLessThan(text.indexOf('TYPE'));
+    expect(text.indexOf('TYPE')).toBeLessThan(text.indexOf('SOURCE'));
+    expect(text).toContain('Incident');
+    expect(text).toContain('Support Request');
+    expect(typeFunnel(container)).not.toBeNull();
+  });
+
+  it('draws TYPE after TICKET in the grid, its tags on one line and the funnel in its header', () => {
+    answerFeatureFlags({ 'data-table-grid': true, 'ticket-types': true });
+    const { container } = mountInScope(typedTab());
+
+    expect(gridRoot(container)).not.toBeNull();
+    expect(gridColumns(container).slice(0, 3)).toEqual(['title', 'type', 'source']);
+    expect(gridLineParts(container, 'type', 'tag')).toEqual(['Incident', 'Support Request']);
+    expect(typeFunnel(container.querySelector('[data-grid-header]') as Element)).not.toBeNull();
   });
 });

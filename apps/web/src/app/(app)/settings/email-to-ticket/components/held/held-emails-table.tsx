@@ -24,14 +24,14 @@ import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { HeldEmailReason } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { PAGED_LISTS } from '@/lib/paged-lists';
-import { pickOneReason } from '../../utils/held-email-presentation';
 import { HELD_EMAIL_COLUMNS, heldEmailColumns } from './held-email-columns';
-import { getHeldEmailRowId, type HeldEmailRow, heldEmailSender, toHeldEmailRow } from './held-email-row';
+import { discardHeldEmailWarning, getHeldEmailRowId, type HeldEmailRow, toHeldEmailRow } from './held-email-row';
 import { ReleaseHeldEmailDialog } from './release-held-email-dialog';
 import { useHeldEmailActions } from './use-held-email-actions';
 
@@ -76,7 +76,6 @@ interface HeldEmailsTableProps extends HeldEmailsQuery {
   prefix?: string;
   /** The workspace's list: the MAILBOX column, and a no-match line that names the search. */
   withMailbox?: boolean;
-  stickyHeaderOffset?: string;
 }
 
 interface HeldEmailsPageProps extends HeldEmailsTableProps {
@@ -192,16 +191,19 @@ function HeldEmailsRows({
   reasons,
   onReasonsChange,
   withMailbox = false,
-  stickyHeaderOffset,
   isPending,
 }: HeldEmailsRowsProps) {
   const loading = useLoadingScope();
   const tableGrid = useTableGrid(withMailbox ? 'email-to-ticket-held-emails' : 'email-to-ticket-mailbox-held-emails');
   const actions = useHeldEmailActions();
+  // Discarding an email and making a ticket of it are ticket changes (`discardHeldEmail`, `releaseHeldEmail`): Tickets
+  // Manage (RBAC), drawn disabled with the reason without it.
+  const manageTickets = usePermissionRequirement('TICKETS_MANAGE');
   const [discarding, setDiscarding] = useState<HeldEmailRow | null>(null);
   const [releasing, setReleasing] = useState<HeldEmailRow | null>(null);
   const { columnFilters, onColumnFiltersChange } = singleColumnFilter(HELD_EMAIL_COLUMNS.status.id, reasons, next =>
-    onReasonsChange(pickOneReason(reasons, next)),
+    // The API filters by one reason (contract part D): the funnel holds one pick (`single`).
+    onReasonsChange(next.slice(0, 1)),
   );
   const table = useDataTable<HeldEmailRow>({
     data: loading ? loadingPlaceholderRows<HeldEmailRow>(HELD_EMAILS_PAGE_SIZE) : (rows as HeldEmailRow[]),
@@ -210,6 +212,7 @@ function HeldEmailsRows({
       withMailbox,
       onDiscard: setDiscarding,
       onRelease: setReleasing,
+      requires: manageTickets,
     }),
     getRowId: getHeldEmailRowId,
     enableSorting: false,
@@ -224,8 +227,6 @@ function HeldEmailsRows({
         table={table}
         pageSize={HELD_EMAILS_PAGE_SIZE}
         loadingCells={loading}
-        stickyHeader={stickyHeaderOffset !== undefined}
-        stickyHeaderOffset={stickyHeaderOffset}
         itemName="result"
         totalCount={totalCount}
         isPending={isPending}
@@ -237,11 +238,7 @@ function HeldEmailsRows({
         open={!!discarding}
         onOpenChange={open => !open && setDiscarding(null)}
         title="Discard email"
-        description={
-          discarding
-            ? `The email from ${heldEmailSender(discarding)} is deleted and will not become a ticket. This cannot be undone.`
-            : ''
-        }
+        description={discarding ? discardHeldEmailWarning(discarding) : ''}
         confirmLabel="Discard"
         isPending={actions.discarding}
         onConfirm={async () => {

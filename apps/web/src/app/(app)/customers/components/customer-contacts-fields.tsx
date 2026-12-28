@@ -31,6 +31,9 @@ const CONTACT_FIELDS = ['contactName', 'title', 'email', 'phone'] as const;
  * a seed, not a floor; blank rows are dropped on submit. The list is ordered:
  * the first contact is the one the customers list and the worktime table show,
  * hence the hint under the heading.
+ *
+ * TODO(FE question #19, PM): what this section shows with `client-identity` on, now that a customer's contacts are
+ * people of its Users tab (CONTRACT.md 0.12 §8). Until PM answers, Edit Customer stays as it is.
  */
 export function CustomerContactsFields({ control, disabled, showErrors }: CustomerContactsFieldsProps) {
   const { fields, append, remove } = useFieldArray({ control, name: 'contacts' });

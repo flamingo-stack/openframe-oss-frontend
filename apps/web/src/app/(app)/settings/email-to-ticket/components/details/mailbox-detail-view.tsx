@@ -8,6 +8,7 @@ import {
   Refresh01LeftIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   LoadingScope,
   NotFoundError,
   type PageActionButton,
@@ -19,8 +20,10 @@ import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type { mailboxDetailView_forwarding$key } from '@/__generated__/mailboxDetailView_forwarding.graphql';
 import type { mailboxDetailViewQuery as MailboxDetailViewQueryType } from '@/__generated__/mailboxDetailViewQuery.graphql';
 import { noop, useRetryKey } from '@/app/components/shared';
-import { MailboxAction } from '@/generated/schema-enums';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { ForwardingTestState, MailboxAction, MailboxReceivingState } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
+import { ForwardingTestFailure } from '../forwarding/forwarding-test-failure';
 import { useForwardingTest } from '../forwarding/use-forwarding-test';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
 import { type RunningAction, useSignInAction } from '../sign-in/use-sign-in-action';
@@ -47,14 +50,16 @@ const mailboxDetailViewQuery = graphql`
   }
 `;
 
-// What Check Forwarding reads: whether it is offered, and a run waiting for its email (the forwarding test's poll keeps
-// it current).
+// What Check Forwarding reads: whether it is offered, a run waiting for its email (the forwarding test's poll keeps
+// it current), and why the last run failed.
 const mailboxDetailViewForwardingFragment = graphql`
   fragment mailboxDetailView_forwarding on Mailbox {
     actions
+    receivingState
     lastTest {
       state
       deadlineAt
+      ...forwardingTestFailure_test
     }
   }
 `;
@@ -72,11 +77,16 @@ function runningButton(label: string, icon: ReactNode, action: RunningAction): P
   };
 }
 
-function actionsFor(
+/**
+ * The mailbox's actions. Each changes the mailbox (`disconnectMailbox`, `updateMailbox`, `runForwardingTest`,
+ * `startSendAsSignIn`), and mailboxes belong to Tickets: `requires` is its Manage (RBAC), on all of them.
+ */
+export function mailboxDetailActions(
   id: string,
   onDisconnect: () => void,
   checkForwarding?: RunningAction,
   signIn?: RunningAction,
+  requires?: ActionRequirement,
 ): PageActionButton[] {
   const actions: PageActionButton[] = [
     {
@@ -98,14 +108,14 @@ function actionsFor(
     );
   }
   if (signIn) actions.push(runningButton('Sign In', <Login01Icon className={ACTION_ICON_CLASS} />, signIn));
-  return actions;
+  return actions.map(action => ({ ...action, requires }));
 }
 
 /**
  * `/settings/email-to-ticket/details?id=` (Figma 4527-132198): the mailbox's card and its 30-day counters, with
  * Disconnect and Edit Mailbox, Check Forwarding on a NOT RECEIVING mailbox (Figma 4631-6900; the test's result moves
- * the receiving state in the card) and Sign In while replies by email are off (Figma 4631-7277). Under them, Tickets
- * on Hold and Block List (`?tab=`).
+ * the receiving state in the card, and a failed run says why under it) and Sign In while replies by email are off
+ * (Figma 4631-7277). Under them, Tickets on Hold and Block List (`?tab=`).
  */
 export function MailboxDetailView({ id, loading = false }: { id: string; loading?: boolean }) {
   return (
@@ -123,7 +133,7 @@ function MailboxDetailReader({ id }: { id: string }) {
 /** The page before the record answers: the title as a bar, the actions inert, every card in its loading form. */
 function MailboxDetailLoading({ id }: { id: string }) {
   return (
-    <MailboxPageFrame title={MAILBOX_DETAIL_TITLE} loading actions={actionsFor(id, noop)}>
+    <MailboxPageFrame title={MAILBOX_DETAIL_TITLE} loading actions={mailboxDetailActions(id, noop)}>
       <LoadingScope className="flex flex-col gap-[var(--spacing-system-l)]">
         <MailboxSummaryCard mailbox={null} />
         <MailboxStats mailbox={null} />
@@ -138,6 +148,7 @@ function MailboxDetailQuery({ id }: { id: string }) {
   const retryKey = useRetryKey();
   const [disconnectOpen, setDisconnectOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const manage = usePermissionRequirement('TICKETS_MANAGE');
   const { mailbox } = useLazyLoadQuery<MailboxDetailViewQueryType>(
     mailboxDetailViewQuery,
     { id },
@@ -172,12 +183,21 @@ function MailboxDetailQuery({ id }: { id: string }) {
     forwarding?.actions.includes(MailboxAction.CHECK_FORWARDING) || running
       ? { onClick: forwardingTest.run, running }
       : undefined;
+  // NOT RECEIVING because the last test failed (the card's "Last test failed"): why, and what to check. A run under
+  // way, or an email that has arrived since, makes it history.
+  const failedTest =
+    !running &&
+    forwarding?.receivingState === MailboxReceivingState.NOT_RECEIVING &&
+    forwarding.lastTest.state === ForwardingTestState.FAILED
+      ? forwarding.lastTest
+      : null;
   return (
     <MailboxPageFrame
       title={mailbox.supportAddress}
-      actions={actionsFor(mailbox.id, () => setDisconnectOpen(true), checkForwarding, signIn)}
+      actions={mailboxDetailActions(mailbox.id, () => setDisconnectOpen(true), checkForwarding, signIn, manage)}
     >
       <MailboxSummaryCard mailbox={mailbox} />
+      {failedTest && <ForwardingTestFailure test={failedTest} where="mailbox" />}
       <MailboxStats mailbox={mailbox} />
       <MailboxDetailTabs mailboxId={mailbox.id} />
       <DisconnectMailboxDialog

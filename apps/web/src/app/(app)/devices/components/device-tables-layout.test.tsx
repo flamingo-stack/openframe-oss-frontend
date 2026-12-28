@@ -34,6 +34,11 @@ const zone = vi.hoisted(() => {
 });
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
+// RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: () => ({ met: true, reason: '' }),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
   usePathname: () => '/devices/details',
@@ -44,9 +49,6 @@ vi.mock('relay-runtime', () => ({ readInlineData: (_fragment: unknown, ref: unkn
 vi.mock('react-relay', () => ({ graphql: () => ({}), fetchQuery: vi.fn() }));
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => 'https://tenant.example' } }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 'top-[56px]' }),
-}));
 
 // The lib measures text for truncation tooltips and reads viewport queries; jsdom has neither.
 class ObserverStub {

@@ -1,13 +1,9 @@
 'use client';
 
-import { AgentMark, UnifiedSkeleton, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import {
-  GRID_ACTION_BUTTON_CLASS,
-  renderDeviceTypeIcon,
-} from '@flamingo-stack/openframe-frontend-core/components/features';
+import { UnifiedSkeleton, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { renderDeviceTypeIcon } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   ArrowRightUpIcon,
-  Ellipsis01Icon,
   Filter02Icon,
   SearchIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
@@ -53,9 +49,9 @@ import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { InsightSeverity, InsightStatus, InsightType, NotificationEntityType } from '@/generated/schema-enums';
 import { archiveResolvedInsightsMutation } from '@/graphql/insights/archive-resolved-insights-mutation';
@@ -78,6 +74,7 @@ import {
 import { type MingoAction, mingoActionFor, useFixWithMingo } from '../hooks/use-fix-with-mingo';
 import { useLatestIncidentDialogs } from '../hooks/use-incident-dialogs';
 import { useIncidentTransitions } from '../hooks/use-incident-transitions';
+import { mingoIncidentId } from '../utils/fix-with-mingo-draft';
 import {
   ALL_INCIDENT_STATUSES,
   INCIDENT_SEVERITY_LABELS,
@@ -87,11 +84,14 @@ import {
   WORKING_SET_STATUSES,
 } from '../utils/incident-labels';
 import { type IncidentRow, toIncidentRow, toTransitionTable } from '../utils/incident-transform';
+import { gridActionsTrigger } from './grid-actions-trigger';
 import { IncidentAssignee } from './incident-assignee';
+import { IncidentMingoCell } from './incident-mingo-cell';
 import { IncidentSeverityTag, IncidentStatusTag } from './incident-tags';
 import { INCIDENT_COLUMNS, INCIDENT_GRID_SIZES } from './incidents-table-columns';
 import { type IncidentsTablePlace, incidentsTableSettings } from './incidents-table-settings';
 import { archiveResolvedAction, INCIDENT_TAB_VIEWS } from './incidents-tabs';
+import { pendingRowActions } from './pending-row-actions';
 import { SnoozeIncidentModal } from './snooze-incident-modal';
 import { transitionMenuItems } from './transition-menu-items';
 
@@ -450,30 +450,6 @@ function IncidentDeviceGridCell({ row }: { row: IncidentTableRow }) {
   );
 }
 
-/**
- * The Mingo button, as `mingoActionFor` decides it. While the row is read it is drawn real, and inert. `grid`: the
- * bare 40px button of a grid table's action column, where a card row draws the outlined one.
- */
-function IncidentMingoCell({ row, grid = false }: { row: IncidentTableRow; grid?: boolean }) {
-  const inScope = useLoadingScope();
-  const action = inScope ? undefined : row.mingoAction;
-  return (
-    <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-      <Button
-        onClick={action?.onClick}
-        variant={grid ? 'transparent' : 'outline'}
-        size="icon"
-        leftIcon={<AgentMark agent="mingo" className="size-5" />}
-        aria-label={action?.label ?? 'Mingo'}
-        title={action?.label}
-        disabled={action ? action.disabled : true}
-        loading={action?.loading}
-        className={grid ? GRID_ACTION_BUTTON_CLASS : 'bg-ods-card'}
-      />
-    </div>
-  );
-}
-
 /** Opens the incident in a new tab. While the row is read the button is drawn real, and inert. */
 function IncidentOpenCell({ row }: { row: IncidentTableRow }) {
   const loading = useLoadingScope();
@@ -513,7 +489,6 @@ interface IncidentsTableContentProps {
   toolbarHidden: boolean;
   mobileFilterOpen: boolean;
   onMobileFilterClose: () => void;
-  stickyHeaderOffset: string;
   /**
    * The list is one device's (the device page's Incidents tab): the Device
    * column and its Customer filter go, since every row names the same machine
@@ -532,7 +507,7 @@ interface IncidentsTableContentProps {
   scoped: boolean;
   /** The table the `data-table-grid` flag picks. */
   tableLayout: TableLayout;
-  /** Where the table is drawn: its saved grid layout, and whether it fills the page's height. */
+  /** Where the table is drawn: its saved grid layout. */
   place: IncidentsTablePlace;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
@@ -542,29 +517,16 @@ interface IncidentsTableContentProps {
   paramPrefix?: string;
 }
 
-/**
- * The grid table's height and settings for where it is drawn. On the Incidents page the table is the page's main
- * content: it takes the height the page leaves and scrolls inside itself. In a device's tab it is a section of a page
- * that scrolls, so it states no height. A cards table reads neither.
- */
+/** The table's layout, and the grid table's settings for where it is drawn. A cards table does not read them. */
 function tableLayoutProps(tableLayout: TableLayout, place: IncidentsTablePlace) {
   return {
     layout: tableLayout,
-    maxHeight: place === 'page' ? ('fill' as const) : undefined,
     settings: incidentsTableSettings(place),
   };
 }
 
-/** The transitions menu's trigger in a grid table's action column: the bare 40px button. */
-const GRID_ACTIONS_TRIGGER = (
-  <Button
-    variant="transparent"
-    size="icon"
-    leftIcon={<Ellipsis01Icon className="h-5 w-5" />}
-    aria-label="More actions"
-    className={GRID_ACTION_BUTTON_CLASS}
-  />
-);
+/** The transitions menu's name, on its trigger, loaded and loading. */
+const ROW_ACTIONS_LABEL = 'More actions';
 
 /**
  * The incidents table, with its own boundary: in its scope the reader draws its own loading form. A cursor the server
@@ -591,7 +553,7 @@ function IncidentsTableContentLoading(props: IncidentsTableContentProps) {
 function IncidentsTableContentReader(props: IncidentsTableContentProps) {
   const controls = useLoadingPagedTable(props.paramPrefix);
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read:
-  // the live table with no rows yet (funnels pending, no row to act on), its body and range drawing themselves, the
+  // the live table with no rows yet (funnels pending, the rows' "…" inert), its body and range drawing themselves, the
   // pager drawn, waiting, and the auto-refresh picker.
   if (useLoadingScope()) {
     return (
@@ -600,10 +562,9 @@ function IncidentsTableContentReader(props: IncidentsTableContentProps) {
           options: null,
           deviceScoped: props.deviceScoped,
           statusLocked: props.statuses.length === 1,
-          renderRowActions: () => null,
+          renderRowActions: pendingRowActions(ROW_ACTIONS_LABEL),
         })}
         pageSize={PAGE_SIZE}
-        stickyHeaderOffset={props.stickyHeaderOffset}
         {...tableLayoutProps(props.tableLayout, props.place)}
         {...controls}
       />
@@ -627,7 +588,6 @@ function IncidentsTableContentLive({
   toolbarHidden,
   mobileFilterOpen,
   onMobileFilterClose,
-  stickyHeaderOffset,
   deviceScoped,
   statuses,
   emptyState,
@@ -639,6 +599,7 @@ function IncidentsTableContentLive({
 }: IncidentsTableContentProps) {
   const { toast } = useToast();
   const mingoControls = useFixWithMingo();
+  const requires = usePermissionRequirement('INCIDENTS_MANAGE');
 
   // One round-trip per interaction: the filter facets (`insightFilters`) ride the
   // list operation — see the query docstring for the facet semantics.
@@ -669,10 +630,13 @@ function IncidentsTableContentLive({
     [edges],
   );
   // Which rows already have a chat: their button reopens it instead of starting one.
-  const mingoSessions = useLatestIncidentDialogs(incidents.map(row => row.insightId));
+  const mingoSessions = useLatestIncidentDialogs(incidents.map(mingoIncidentId));
   const rows = useMemo<IncidentTableRow[]>(
     () =>
-      incidents.map(row => ({ ...row, mingoAction: mingoActionFor(row, mingoSessions[row.insightId], mingoControls) })),
+      incidents.map(row => ({
+        ...row,
+        mingoAction: mingoActionFor(row, mingoSessions[mingoIncidentId(row)], mingoControls),
+      })),
     [incidents, mingoSessions, mingoControls],
   );
 
@@ -728,13 +692,19 @@ function IncidentsTableContentLive({
         renderRowActions: (row: IncidentRow, grid: boolean) => {
           const items = transitionMenuItems(row, transitionTable, transition, isMutating);
           if (items.length === 0) return null;
-          return <ActionsMenuDropdown groups={[{ items }]} customTrigger={grid ? GRID_ACTIONS_TRIGGER : undefined} />;
+          return (
+            <ActionsMenuDropdown
+              groups={[{ requires, items }]}
+              customTrigger={grid ? gridActionsTrigger(ROW_ACTIONS_LABEL) : undefined}
+            />
+          );
         },
       }),
     [
       transition,
       transitionTable,
       isMutating,
+      requires,
       typeOptions,
       customerOptions,
       severityOptions,
@@ -779,6 +749,7 @@ function IncidentsTableContentLive({
     columns,
     getRowId: (row: IncidentTableRow) => row.id,
     enableSorting: false,
+    manualPagination: true,
     state: { columnFilters },
     onColumnFiltersChange: handleColumnFiltersChange,
   });
@@ -805,7 +776,6 @@ function IncidentsTableContentLive({
         isPending={isPending}
         table={table}
         pageSize={PAGE_SIZE}
-        stickyHeaderOffset={stickyHeaderOffset}
         totalCount={filteredCount}
         emptyState={oneLineEmptyState(
           search
@@ -891,7 +861,6 @@ function IncidentsList({
 
   const [isEmpty, setIsEmpty] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const deviceScoped = machineId !== undefined;
   // Which table is drawn (`data-table-grid`). Until the flag answers the table is in a loading scope.
@@ -963,12 +932,9 @@ function IncidentsList({
   };
 
   return (
-    <div className="flex flex-col" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col">
       {!isEmpty && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 -mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex gap-[var(--spacing-system-xs)] bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex gap-[var(--spacing-system-xs)] px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">
           <Input
             userValue
             placeholder="Search for Incidents"
@@ -984,7 +950,7 @@ function IncidentsList({
             aria-label="Open filters"
             leftIcon={<Filter02Icon className="text-ods-text-primary" />}
           />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
 
       <LoadingWhen loading={gateLoading}>
@@ -999,7 +965,6 @@ function IncidentsList({
           toolbarHidden={isEmpty}
           mobileFilterOpen={mobileFilterOpen}
           onMobileFilterClose={() => setMobileFilterOpen(false)}
-          stickyHeaderOffset={stickyHeaderOffset}
           deviceScoped={deviceScoped}
           statuses={statuses}
           emptyState={emptyState}
@@ -1010,7 +975,7 @@ function IncidentsList({
           paramPrefix={paramPrefix}
         />
       </LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 }
 
@@ -1049,6 +1014,7 @@ export function IncidentsTable({ tab }: { tab: IncidentsTab }) {
   });
 
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const archiveRequires = usePermissionRequirement('INCIDENTS_MANAGE');
   const [commitArchiveResolved, isArchiving] = useMutation<ArchiveResolvedInsightsMutationType>(
     archiveResolvedInsightsMutation,
   );
@@ -1082,7 +1048,9 @@ export function IncidentsTable({ tab }: { tab: IncidentsTab }) {
   return (
     <PageLayout
       title={view.title}
-      actions={view.archiveResolved ? [archiveResolvedAction(() => setConfirmArchive(true))] : undefined}
+      actions={
+        view.archiveResolved ? [archiveResolvedAction(() => setConfirmArchive(true), archiveRequires)] : undefined
+      }
       actionsVariant="icon-buttons"
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >

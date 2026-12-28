@@ -66,6 +66,17 @@ export function RemoteSettingsModal({
   }
 
   const handleSaveSettings = () => {
+    // The agent already has `currentSettings` (sent on connect and on every save). With none of them changed,
+    // e.g. only "Auto-hide toolbar" ticked, which applied by itself, "Settings Applied" would announce a change
+    // that never happened.
+    const changed = (Object.keys(settings) as (keyof RemoteSettingsConfig)[]).some(
+      key => settings[key] !== currentSettings[key],
+    );
+    if (!changed) {
+      onOpenChange(false);
+      return;
+    }
+
     if (!tunnelRef.current || connectionState !== 3) {
       toast({
         title: 'Connection Required',

@@ -26,6 +26,10 @@ const env = vi.hoisted(() => ({
   appMode: 'saas-tenant' as 'saas-tenant' | 'oss-tenant',
 }));
 
+// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 // The page's own router. The core library's hooks (the URL params, the pager, the auto-refresh) read and write the
 // document's location through the library's navigation shim, so a test puts the URL there (`openAt`) and reads it back.
 vi.mock('next/navigation', () => ({
@@ -50,9 +54,14 @@ vi.mock('@/app/(app)/devices/hooks/use-device-filters', () => ({
     tagKeys: [],
     filteredCount: 2,
   }),
+  useRefetchDeviceFilters: () => async () => undefined,
 }));
 vi.mock('@/app/(app)/devices/components/device-actions-dropdown', () => ({ DeviceActionsDropdown: () => null }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-policy', () => ({ useRowRemoteAccessPolicies: () => undefined }));
+// A customer's Trash names the customer in the header's breadcrumbs (a TanStack read): not what this file pages.
+vi.mock('@/app/(app)/customers/hooks/use-customer-details', () => ({
+  useCustomerDetails: () => ({ organization: null, isLoading: false, error: null }),
+}));
 
 // Vitest runs no Relay Babel transform, so the tags resolve to their compiled artifacts, as the transform makes them.
 vi.mock('react-relay', async importOriginal => {
@@ -67,6 +76,8 @@ vi.mock('react-relay', async importOriginal => {
     import('@/__generated__/useDirectoryGateQuery.graphql'),
     import('@/__generated__/useDirectoryFacetsQuery.graphql'),
     import('@/__generated__/outdatedClientCountRelayQuery.graphql'),
+    import('@/__generated__/useDeviceFacetScopeQuery.graphql'),
+    import('@/__generated__/useRowMdmQuery.graphql'),
   ]);
   const names = [
     'useDevicesQuery',
@@ -78,6 +89,8 @@ vi.mock('react-relay', async importOriginal => {
     'useDirectoryGateQuery',
     'useDirectoryFacetsQuery',
     'outdatedClientCountRelayQuery',
+    'useDeviceFacetScopeQuery',
+    'useRowMdmQuery',
   ];
   const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index]]));
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
@@ -177,6 +190,9 @@ function answer(name: string, variables: Record<string, unknown>) {
   }
   if (name === 'useDirectoryGateQuery') return { data: { directoryConnections: { totalCount: 0 } } };
   if (name === 'outdatedClientCountRelayQuery') return { data: { deviceFilters: { clientOutdated: [] } } };
+  if (name === 'useDeviceFacetScopeQuery') {
+    return { data: { deviceFilters: { statuses: [], connectivity: [], osTypes: [], organizationIds: [] } } };
+  }
   return { data: {} };
 }
 

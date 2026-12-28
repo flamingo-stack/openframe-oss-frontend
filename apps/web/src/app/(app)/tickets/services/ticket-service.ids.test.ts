@@ -78,6 +78,18 @@ describe('ticketService raw ids', () => {
 
     expect(dialog).toMatchObject({ id: RAW_TICKET_ID, dialogId: RAW_DIALOG_ID });
   });
+
+  it('gets the raw dialog id from the dedicated incident mutation', async () => {
+    spies.post.mockResolvedValue({
+      ok: true,
+      data: { data: { getOrCreateIncidentDialog: { dialog: { dialogId: RAW_DIALOG_ID }, userErrors: [] } } },
+    });
+
+    await expect(ticketService.getOrCreateIncidentDialog({ incidentId: 'incident-1' })).resolves.toBe(RAW_DIALOG_ID);
+    const { query } = spies.post.mock.calls.at(-1)?.[1] as { query: string };
+    expect(query).toContain('getOrCreateIncidentDialog(input: $input)');
+    expect(sentVariables()).toEqual({ input: { incidentId: 'incident-1' } });
+  });
 });
 
 describe('ticketService paging', () => {

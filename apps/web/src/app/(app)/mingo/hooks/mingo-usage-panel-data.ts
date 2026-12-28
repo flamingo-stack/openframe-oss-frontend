@@ -1,27 +1,40 @@
 import type { ChatUsagePanelData, DialogTokenUsage } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import type { mingoUsageHydratorQuery as MingoUsageHydratorQueryType } from '@/__generated__/mingoUsageHydratorQuery.graphql';
 import { SubscriptionStatus } from '@/generated/schema-enums';
-import { aiBalanceTone } from '@/lib/ai-balance-tone';
+import { aiBalanceTone, type FreeTokenUsage, freeTokensOf } from '@/lib/ai-balance-tone';
 
 export type CompanyUsage = Pick<ChatUsagePanelData, 'free' | 'balance' | 'companyLoading'>;
 
-/** The panel's company rows from the subscription's usage. A trial has no balance to colour (as on the billing page). */
+type HydratedSubscription = NonNullable<MingoUsageHydratorQueryType['response']['subscription']>;
+type HydratedUsage = NonNullable<HydratedSubscription['usage']>;
+
+/** The hydrator's subscription with its gifts resolved (`withBonusTokenGrants`). */
+export type CompanySubscription =
+  | (Omit<HydratedSubscription, 'usage'> & {
+      readonly usage: (Omit<HydratedUsage, 'bonusTokenGrants'> & Pick<FreeTokenUsage, 'bonusTokenGrants'>) | null;
+    })
+  | null
+  | undefined;
+
+/**
+ * The panel's company rows from the subscription's usage, as the billing page's cards state them: Free AI Tokens is
+ * the period's grant plus gifts, the balance is what was bought. A trial has no balance to colour.
+ */
 export function companyUsageOf(
-  subscription: MingoUsageHydratorQueryType['response']['subscription'],
+  subscription: CompanySubscription,
   lowTokens: number | null,
   loading: boolean,
 ): CompanyUsage {
   const usage = subscription?.usage;
   if (!usage) return { free: null, balance: null, companyLoading: loading };
-  const free = Number(usage.aiTokensFree);
-  const freeUsed = Number(usage.aiTokensFreeUsed);
+  const free = freeTokensOf(usage);
   const tokens = Number(usage.purchasedTokensRemaining);
   const tone =
     subscription.status === SubscriptionStatus.TRIAL
       ? 'default'
-      : aiBalanceTone({ freeTokens: free, freeUsed, purchasedRemaining: tokens, lowTokens });
+      : aiBalanceTone({ freeTokens: free.total, freeUsed: free.used, purchasedRemaining: tokens, lowTokens });
   return {
-    free: { used: freeUsed, total: free },
+    free: { used: free.used, total: free.total },
     balance: { tokens, usd: usage.purchasedTokensRemainingUsd, tone },
     companyLoading: false,
   };

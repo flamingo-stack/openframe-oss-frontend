@@ -1,6 +1,6 @@
 /**
- * The logs table draws the grid table only where the server serves `data-table-grid` as on: on the Logs page (where
- * it fills the page's height), in a device's Overview tab and in a customer's Logs tab (where the page scrolls). Where
+ * The logs table draws the grid table only where the server serves `data-table-grid` as on: on the Logs page, in
+ * a device's Overview tab and in a customer's Logs tab, as tall as its rows in each (the page scrolls). Where
  * the flag is off, or has no value, it keeps its card rows; while the flags are out it reads nothing and draws card
  * loading rows.
  *
@@ -104,6 +104,18 @@ function copyButtonClass(view: LogsTableViewProps): string {
   return className;
 }
 
+/** Whether the copy button of a loading row, as the host draws it, can be reached with no region around the table. */
+function pendingCopyIsInert(view: LogsTableViewProps): boolean {
+  const holder = document.createElement('div');
+  const holderRoot = createRoot(holder);
+  act(() => holderRoot.render(view.renderCopyAction?.({} as LogsTableViewProps['logs'][number])));
+  const button = holder.querySelector('button');
+  if (!button) throw new Error('a loading row has no copy button');
+  const inert = button.closest('[inert]') !== null;
+  act(() => holderRoot.unmount());
+  return inert;
+}
+
 describe('the logs table and the table flag', () => {
   beforeEach(() => {
     env.views = [];
@@ -119,11 +131,11 @@ describe('the logs table and the table flag', () => {
     container.remove();
   });
 
-  it('draws the grid table on the Logs page where the flag is on: it fills the page and keeps its column layout', () => {
+  it('draws the grid table on the Logs page where the flag is on: it is as tall as its rows and keeps its column layout', () => {
     flag(true);
     const view = render(<LogsTable />);
     expect(view.layout).toBe('grid');
-    expect(view.tableMaxHeight).toBe('fill');
+    expect(view.tableMaxHeight).toBeUndefined();
     expect(view.tableSettings).toEqual({ storageKey: 'logs' });
     expect(view.logs.map(log => log.logId)).toEqual(['evt-1']);
   });
@@ -167,6 +179,7 @@ describe('the logs table and the table flag', () => {
     expect(out.layout).toBe('cards');
     expect(out.loading).toBe(true);
     expect(out.logs).toHaveLength(0);
+    expect(pendingCopyIsInert(out)).toBe(true);
     expect(env.queries).toBe(0);
 
     act(() => {

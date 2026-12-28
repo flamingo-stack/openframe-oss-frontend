@@ -42,7 +42,7 @@ export function SoftwareDeviceCell({ machine }: { machine: softwareDeviceCell_ma
         lastSeen={data?.lastSeen}
         legacyIcon={<DeviceTypeTile type={data?.type} />}
       />
-      <div className="flex min-w-0 flex-col justify-center">
+      <div className="flex min-w-0 flex-1 flex-col justify-center">
         <div className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
           <ValueText
             value={

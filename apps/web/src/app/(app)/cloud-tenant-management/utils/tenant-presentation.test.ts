@@ -14,6 +14,7 @@ import {
   DirectoryCapability,
   DirectoryConsentIssueKind,
   DirectoryConsentOutcome,
+  DirectoryIntuneState,
   DirectoryLicenseFilter,
   DirectoryProvider,
   DirectoryRuleKind,
@@ -27,6 +28,7 @@ import {
   capabilityLabels,
   checkResultTag,
   consentAlert,
+  isFailedCheck,
   isSyncPaused,
   syncPausedDescription,
   consentIssueCode,
@@ -43,6 +45,7 @@ import {
   ruleKindLabel,
   ruleKindPlural,
   ruleKindsFor,
+  scopesHeldLabels,
   ruleValueLabel,
 } from './tenant-presentation';
 
@@ -63,6 +66,10 @@ describe('accessStateTag', () => {
     expect(accessStateTag(DirectoryAccessState.READ_ONLY).variant).toBe('grey');
     expect(accessStateTag(DirectoryAccessState.WRITE_AVAILABLE).variant).toBe('outline');
     expect(accessStateTag(DirectoryAccessState.WRITE_ENABLED).variant).toBe('success');
+  });
+
+  it('renders PENDING as a grey tag', () => {
+    expect(accessStateTag(DirectoryAccessState.PENDING)).toEqual({ label: 'Pending', variant: 'grey' });
   });
 
   it('renders NOT_AUTHORISED as an error tag (no Figma frame)', () => {
@@ -146,6 +153,21 @@ describe('capabilityLabels', () => {
       'Admin roles',
     ]);
     expect(capabilityLabels(['MAILBOXES'])).toEqual(['MAILBOXES']);
+  });
+});
+
+describe('scopesHeldLabels', () => {
+  const held = ['USERS', 'GROUPS', 'LICENSES', 'DEVICES', 'OAUTH_APPS'];
+  const labels = ['Users', 'Groups', 'Licences', 'Devices', 'OAuth apps'];
+
+  it('adds Intune after the capabilities when it is available', () => {
+    expect(scopesHeldLabels(held, DirectoryIntuneState.AVAILABLE)).toEqual([...labels, 'Intune']);
+  });
+
+  it('leaves the list as it is when Intune is not consented, not licensed, or the provider has none', () => {
+    expect(scopesHeldLabels(held, DirectoryIntuneState.NOT_CONSENTED)).toEqual(labels);
+    expect(scopesHeldLabels(held, DirectoryIntuneState.NOT_LICENSED)).toEqual(labels);
+    expect(scopesHeldLabels(held, null)).toEqual(labels);
   });
 });
 
@@ -288,6 +310,31 @@ describe('consentAlert', () => {
     expect(
       consentAlert(attempt(DirectoryConsentOutcome.CONNECTED), { readable: false, domain: 'acme.com' })?.message,
     ).toBe(NOT_CONNECTED);
+  });
+
+  it('does not claim CONNECTED with pending permissions on an unreadable tenant', () => {
+    const alert = consentAlert(attempt(DirectoryConsentOutcome.CONNECTED, { hasIssues: true }), {
+      readable: false,
+      domain: 'acme.com',
+    });
+    expect(alert?.message).toBe(NOT_CONNECTED);
+  });
+
+  it('says the grant is still being applied, not "not connected", for a PENDING tenant', () => {
+    for (const recorded of [attempt(DirectoryConsentOutcome.CONNECTED, { hasIssues: true }), null]) {
+      const alert = consentAlert(recorded, { readable: false, pending: true, domain: 'acme.com' });
+      expect(alert?.variant).toBe('warning');
+      expect(alert?.message).toMatch(/^Connected\. Microsoft is still applying access/);
+    }
+  });
+
+  it('keeps a failed outcome over the pending sentence', () => {
+    const alert = consentAlert(attempt(DirectoryConsentOutcome.ERROR), {
+      readable: false,
+      pending: true,
+      domain: 'acme.com',
+    });
+    expect(alert?.variant).toBe('error');
   });
 
   it('warns about a CONNECTED whose permissions are still settling', () => {
@@ -462,5 +509,28 @@ describe('syncPausedDescription', () => {
 
   it('says nothing about a tenant paused before this was recorded', () => {
     expect(syncPausedDescription(null, null)).toBeNull();
+  });
+});
+
+describe('isFailedCheck', () => {
+  it('fails a check that found the tenant refused, revoked or disconnected', () => {
+    for (const state of [
+      DirectoryAccessState.DISCONNECTED,
+      DirectoryAccessState.NOT_AUTHORISED,
+      DirectoryAccessState.CONSENT_REVOKED,
+    ]) {
+      expect(isFailedCheck(state), state).toBe(true);
+    }
+  });
+
+  it('does not fail a pending grant or a readable tenant', () => {
+    for (const state of [
+      DirectoryAccessState.PENDING,
+      DirectoryAccessState.READ_ONLY,
+      DirectoryAccessState.WRITE_AVAILABLE,
+      DirectoryAccessState.WRITE_ENABLED,
+    ]) {
+      expect(isFailedCheck(state), state).toBe(false);
+    }
   });
 });

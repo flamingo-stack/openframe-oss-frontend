@@ -85,6 +85,16 @@ async function settle(ms = 30) {
   });
 }
 
+// Waits for the state the next step needs, not a fixed time: on a loaded machine the record query, its seed and the
+// Save chain took longer than any fixed pause, and the assertions read the form before it got there.
+async function settleUntil(ready: () => boolean, what: string) {
+  const deadline = Date.now() + 4_000;
+  while (!ready()) {
+    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}`);
+    await settle(10);
+  }
+}
+
 function render(organizationId: string | null) {
   act(() => {
     root.render(
@@ -107,6 +117,9 @@ const saveButton = () => {
   return button;
 };
 
+// The record arrives in one commit: seeded values, unlocked fields and Save together.
+const recordLoaded = () => settleUntil(() => !saveButton().disabled, 'the record to unlock Save');
+
 // React listens to the native `input` event; the value setter must be the prototype's, not React's tracked one.
 function type(element: HTMLInputElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
@@ -116,11 +129,12 @@ function type(element: HTMLInputElement, value: string) {
   });
 }
 
-async function clickSave() {
+async function clickSave(done: () => boolean, what: string) {
   await act(async () => {
     saveButton().click();
-    await sleep(50);
+    await sleep(10);
   });
+  await settleUntil(done, what);
 }
 
 const organizationRequests = () => spies.post.mock.calls.filter(([url]) => url === '/api/organizations');
@@ -163,7 +177,7 @@ describe('NewCustomerPage (edit)', () => {
     expect(input('Customer Name').disabled).toBe(true);
     expect(saveButton().disabled).toBe(true);
 
-    await settle();
+    await recordLoaded();
 
     expect(input('Customer Name').value).toBe('TechFlow Solutions');
     expect(input('Customer Name').disabled).toBe(false);
@@ -172,7 +186,7 @@ describe('NewCustomerPage (edit)', () => {
 
   it('mirrors the physical address into the disabled mailing line while the box is on', async () => {
     render('org-1');
-    await settle();
+    await recordLoaded();
     const mailing = () => input('123 Main St, City, State, ZIP');
     const physical = container.querySelectorAll<HTMLInputElement>(
       'input[placeholder="123 Main St, City, State, ZIP"]',
@@ -190,10 +204,10 @@ describe('NewCustomerPage (edit)', () => {
 
   it('saves what was typed and hands the whole contact list back', async () => {
     render('org-1');
-    await settle();
+    await recordLoaded();
     type(input('Customer Name'), 'Edited');
 
-    await clickSave();
+    await clickSave(() => spies.safeBack.mock.calls.length > 0, 'the save to navigate back');
 
     expect(spies.put).toHaveBeenCalledTimes(1);
     expect(spies.put.mock.calls[0][1]).toMatchObject({
@@ -236,7 +250,7 @@ describe('NewCustomerPage (create)', () => {
     expect(input('Customer Name').disabled).toBe(false);
     expect(saveButton().disabled).toBe(false);
 
-    await clickSave();
+    await clickSave(() => spies.toast.mock.calls.length > 0, 'the validation toast');
 
     expect(lastToast()).toMatchObject({ title: 'Cannot save yet' });
     expect(String(lastToast()?.description)).toContain('Customer name is required');

@@ -1,7 +1,6 @@
 'use client';
 
 import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
   ChartDonutIcon,
   ClockHistoryIcon,
@@ -11,6 +10,7 @@ import {
   TrashIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   actionColumn,
   type AutoRefreshControlProps,
   Button,
@@ -24,7 +24,6 @@ import {
   EntityImage,
   GRID_MIN_WIDTH,
   Input,
-  LoadError,
   LoadingWhen,
   type OnChangeFn,
   SquareAvatar,
@@ -41,15 +40,17 @@ import {
   useToast,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { format, isValid, parseISO } from 'date-fns';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { graphql, useLazyLoadQuery, useMutation } from 'react-relay';
 import type { deleteTimeEntryMutation as DeleteTimeEntryMutationType } from '@/__generated__/deleteTimeEntryMutation.graphql';
 import type { workTimeTableQuery as WorkTimeTableQueryType } from '@/__generated__/workTimeTableQuery.graphql';
 import { customerContactEmail } from '@/app/(app)/customers/utils/customer-contact-email';
 import { ASSIGNEE_FILTER_PAGE_SIZE, useAssigneeOptions } from '@/app/(app)/tickets/hooks/use-assignee-options';
 import { useOrganizationOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { type ManualEntryEditTarget, ManualEntryModal } from '@/app/components/manual-entry-modal';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { DeletedUserAvatar, isDeletedUserStatus, isSelfDeletedUserStatus } from '@/app/components/shared/deleted-user';
 import { EmptyState, oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
@@ -71,8 +72,10 @@ import type { Instant } from '@/lib/graphql-scalars';
 import { getFullImageUrl } from '@/lib/image-url';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { decodeGlobalId, ensureGlobalIdForType } from '@/lib/relay-id';
+import { GridRowActionButton } from '../grid-row-action-button';
 import { LiveTable, loadingPlaceholderRows } from '../live-table';
 import { NO_ITEMS, noop } from '../no-next-page';
+import { useTimeEntryRequirements } from './use-time-entry-requirements';
 
 /**
  * The table's page and the stats above it. One page of entries per request, its cursor in the URL (`cursor`, or
@@ -226,7 +229,7 @@ function EmployeeCell({ row }: { row: WorkTimeRow }) {
       ) : (
         <SquareAvatar src={row.userImageUrl} fallback={row.userName ?? '?'} size="sm" variant="round" />
       )}
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         {/* An entry not read yet (no start) has no name to dash: the empty line draws its bar. */}
         <TruncateText>{row.userName ?? (row.startedAt ? '–' : '')}</TruncateText>
         {/* SELF_DELETED emails are synthetic (`deleted-{id}@deleted.invalid`) — hidden. */}
@@ -359,7 +362,7 @@ function CustomerCell({ row }: { row: WorkTimeRow }) {
   return (
     <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
       <EntityImage src={organizationImageUrl} alt={organizationName ?? ''} className="size-12 content-md:size-12" />
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <TruncateText>{organizationName ?? ''}</TruncateText>
         {(loading || organizationEmail) && (
           <TruncateText variant="h6" tone="secondary" mono>
@@ -412,67 +415,60 @@ function TicketNotesCell({ row }: { row: WorkTimeRow }) {
   );
 }
 
-/** Delete and edit. Static chrome: drawn real while the row is read, and inert. */
+/**
+ * Delete and edit. Static chrome: drawn real while the row is read, and inert. A row the person may not change draws
+ * them disabled with the reason.
+ */
 function EntryActionsCell({
   row,
   onEdit,
   onDelete,
+  requires,
 }: {
   row: WorkTimeRow;
   onEdit: (row: WorkTimeRow) => void;
   onDelete: (row: WorkTimeRow) => void;
+  requires: ActionRequirement | undefined;
 }) {
-  const loading = useLoadingScope();
+  const inert = useLoadingScope() || isUnmet(requires);
   return (
     <div className="flex items-center justify-end gap-[var(--spacing-system-xs)]">
-      <Button
-        variant="outline"
-        size="icon"
-        className="bg-ods-card"
-        aria-label="Delete Entry"
-        leftIcon={<TrashIcon className="h-5 w-5 text-ods-error" />}
-        onClick={() => onDelete(row)}
-        disabled={loading}
-      />
-      <Button
-        variant="outline"
-        size="icon"
-        className="bg-ods-card"
-        aria-label="Edit Entry"
-        leftIcon={<PenEditIcon className="h-5 w-5" />}
-        onClick={() => onEdit(row)}
-        disabled={loading}
-      />
+      <RequirementTooltip requires={requires}>
+        <Button
+          variant="outline"
+          size="icon"
+          className="bg-ods-card"
+          aria-label="Delete Entry"
+          leftIcon={<TrashIcon className="h-5 w-5 text-ods-error" />}
+          onClick={() => onDelete(row)}
+          disabled={inert}
+        />
+      </RequirementTooltip>
+      <RequirementTooltip requires={requires}>
+        <Button
+          variant="outline"
+          size="icon"
+          className="bg-ods-card"
+          aria-label="Edit Entry"
+          leftIcon={<PenEditIcon className="h-5 w-5" />}
+          onClick={() => onEdit(row)}
+          disabled={inert}
+        />
+      </RequirementTooltip>
     </div>
   );
 }
 
-/**
- * One entry action in the grid's action column: the 40px button with no border or fill of its own (the column is the
- * box). Static chrome: drawn real while the row is read, and inert.
- */
-function EntryActionButton({ label, icon, onClick }: { label: string; icon: ReactNode; onClick: () => void }) {
-  const loading = useLoadingScope();
-  return (
-    <div data-no-row-click className="pointer-events-auto flex items-center justify-end">
-      <Button
-        variant="transparent"
-        size="icon"
-        className="size-10 border-0 md:size-10"
-        aria-label={label}
-        leftIcon={icon}
-        onClick={loading ? undefined : onClick}
-        disabled={loading}
-      />
-    </div>
-  );
-}
+/** Every row may be changed: the placeholder table's chrome. */
+const noRequirement = () => undefined;
 
 function buildColumns(
   showEmployee: boolean,
   showCustomer: boolean,
   onEdit: (row: WorkTimeRow) => void,
   onDelete: (row: WorkTimeRow) => void,
+  /** RBAC: what changing this row's entry needs (`useTimeEntryRequirements`); unmet, its actions are drawn disabled. */
+  requirementOf: (row: WorkTimeRow) => ActionRequirement | undefined,
   employeeFilterOptions: DataTableFilterOption[] = [],
   customerFilterOptions: DataTableFilterOption[] = [],
   /** The grid layout: each action is a column of its own. Card rows keep the two buttons in one cell. */
@@ -483,20 +479,22 @@ function buildColumns(
         actionColumn<WorkTimeRow>({
           id: 'delete',
           cell: ({ row }) => (
-            <EntryActionButton
+            <GridRowActionButton
               label="Delete Entry"
               icon={<TrashIcon className="h-5 w-5 text-ods-error" />}
               onClick={() => onDelete(row.original)}
+              requires={requirementOf(row.original)}
             />
           ),
         }),
         actionColumn<WorkTimeRow>({
           id: 'edit',
           cell: ({ row }) => (
-            <EntryActionButton
+            <GridRowActionButton
               label="Edit Entry"
               icon={<PenEditIcon className="h-5 w-5" />}
               onClick={() => onEdit(row.original)}
+              requires={requirementOf(row.original)}
             />
           ),
         }),
@@ -505,7 +503,14 @@ function buildColumns(
         {
           id: 'actions',
           header: '',
-          cell: ({ row }) => <EntryActionsCell row={row.original} onEdit={onEdit} onDelete={onDelete} />,
+          cell: ({ row }) => (
+            <EntryActionsCell
+              row={row.original}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              requires={requirementOf(row.original)}
+            />
+          ),
           enableSorting: false,
           meta: { width: 'w-24 content-md:w-28 shrink-0 flex-none', align: 'right' },
         },
@@ -575,6 +580,8 @@ interface WorkTimeTableDataProps {
   paramPrefix: string | undefined;
   onEdit: (row: WorkTimeRow) => void;
   onDelete: (row: WorkTimeRow) => void;
+  /** RBAC: what changing a row's entry needs; nothing while the table is a placeholder. */
+  requirementOf?: (row: WorkTimeRow) => ActionRequirement | undefined;
   employeeFilterOptions: DataTableFilterOption[];
   customerFilterOptions: DataTableFilterOption[];
   columnFilters: ColumnFiltersState;
@@ -596,10 +603,10 @@ function WorkTimeTableData(props: WorkTimeTableDataProps) {
 }
 
 /** Their own boundary, the whole output of its own component (the loading standard): in its scope the reader draws
- * the table pending. */
+ * the table pending. `contents`: the stat cards and the table stay two children of the frame, its gap between them. */
 function WorkTimeTableDataLoading(props: WorkTimeTableDataProps) {
   return (
-    <LoadingSuspense label="Loading work time">
+    <LoadingSuspense label="Loading work time" className="contents">
       <WorkTimeTableDataReader {...props} />
     </LoadingSuspense>
   );
@@ -623,8 +630,11 @@ function WorkTimeTableDataReader(props: WorkTimeTableDataProps) {
  * its footer and its auto-refresh.
  */
 function WorkTimeTableDataLive({ vars, refetch, pager, paramPrefix, ...viewProps }: WorkTimeTableDataProps) {
+  // The table's boundary gives each visit, and each Retry, a new key (`useRetryKey`).
+  const retryKey = useRetryKey();
   const queryData = useLazyLoadQuery<WorkTimeTableQueryType>(workTimeTableQuery, vars, {
     fetchPolicy: 'store-and-network',
+    fetchKey: retryKey,
   });
   const entries = queryData.employeeTimeEntries;
   const paged = usePagedTable({
@@ -693,6 +703,7 @@ function WorkTimeTableView({
   refresh,
   onEdit,
   onDelete,
+  requirementOf = noRequirement,
   employeeFilterOptions,
   customerFilterOptions,
   columnFilters,
@@ -710,13 +721,23 @@ function WorkTimeTableView({
 }) {
   const loading = useLoadingScope();
   // The new grid table, behind the app's one table flag; card rows while it is off. The stat cards and the filters
-  // sit above the table and two of its hosts are sections of a longer page, so the page scrolls, not the table.
+  // sit above the table and two of its hosts are sections of a longer page, so the page scrolls, not the table: the
+  // column header pins under the filters (the frame's toolbar).
   const tableGrid = useGridTableProps(workTimeStorageKey(showEmployee, showCustomer));
   const grid = tableGrid.layout === 'grid';
   const columns = useMemo(
     () =>
-      buildColumns(showEmployee, showCustomer, onEdit, onDelete, employeeFilterOptions, customerFilterOptions, grid),
-    [showEmployee, showCustomer, onEdit, onDelete, employeeFilterOptions, customerFilterOptions, grid],
+      buildColumns(
+        showEmployee,
+        showCustomer,
+        onEdit,
+        onDelete,
+        requirementOf,
+        employeeFilterOptions,
+        customerFilterOptions,
+        grid,
+      ),
+    [showEmployee, showCustomer, onEdit, onDelete, requirementOf, employeeFilterOptions, customerFilterOptions, grid],
   );
   // In a loading scope the table holds one page of placeholder rows, drawn with the real cells.
   const loadingRows = useMemo(() => (loading ? loadingPlaceholderRows<WorkTimeRow>(PAGE_SIZE) : null), [loading]);
@@ -765,7 +786,6 @@ function WorkTimeTableView({
         <LiveTable
           table={table}
           pageSize={PAGE_SIZE}
-          stickyHeader={false}
           itemName="result"
           totalCount={totalCount}
           emptyState={oneLineEmptyState('No work time entries for this period.')}
@@ -835,7 +855,10 @@ export interface WorkTimeTableProps {
   paramPrefix?: string;
 }
 
-/** The filters above the table: one frame, drawn by the loading form and the loaded one. */
+/**
+ * The filters above the table: one frame, drawn by the loading form and the loaded one. A `DataTable.Frame`: the
+ * filters (its toolbar, a direct child) pin over the rows as the page scrolls, and the column header pins under them.
+ */
 const WORK_TIME_FRAME_CLASS = 'flex flex-col gap-[var(--spacing-system-l)]';
 
 /**
@@ -844,14 +867,14 @@ const WORK_TIME_FRAME_CLASS = 'flex flex-col gap-[var(--spacing-system-l)]';
  */
 function WorkTimeTablePending(props: WorkTimeTablePendingProps) {
   return (
-    <div className={WORK_TIME_FRAME_CLASS}>
+    <DataTable.Frame className={WORK_TIME_FRAME_CLASS}>
       <WorkTimeFilters search="" onSearchChange={noop} range={undefined} onRangeChange={noop} />
       <WorkTimeTableViewPending {...props} />
-    </div>
+    </DataTable.Frame>
   );
 }
 
-/** The search box and the date range above the table. */
+/** The search box and the date range above the table: the toolbar of the frame around it. */
 function WorkTimeFilters({
   search,
   onSearchChange,
@@ -864,7 +887,7 @@ function WorkTimeFilters({
   onRangeChange: (range: DateRange | undefined) => void;
 }) {
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start">
+    <DataTable.Frame.Toolbar className="flex flex-col gap-[var(--spacing-system-m)] content-md:flex-row content-md:items-start">
       <Input
         userValue
         value={search}
@@ -882,7 +905,7 @@ function WorkTimeFilters({
         placeholder="Select dates"
         className="content-md:w-[276px]"
       />
-    </div>
+    </DataTable.Frame.Toolbar>
   );
 }
 
@@ -924,6 +947,11 @@ function LiveWorkTimeTable({
   paramPrefix,
 }: WorkTimeTableProps) {
   const { toast } = useToast();
+  // RBAC: other people's entries only for the Owner and Admins, one's own with Time entries Manage (`TimeEntryAccess`):
+  // a row the person may not change draws its actions disabled with the reason, and only the Owner and Admins pick the
+  // employee of an entry.
+  const { entryOf, forEveryone } = useTimeEntryRequirements();
+  const rowRequirement = (row: WorkTimeRow) => entryOf(row.userId);
 
   // A change to the search, the dates or a funnel drops the pager's cursor in the SAME URL write (one history entry on
   // page 2+, so Back returns to the old view).
@@ -969,7 +997,6 @@ function LiveWorkTimeTable({
 
   const [editTarget, setEditTarget] = useState<ManualEntryEditTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkTimeRow | null>(null);
-  const [retryNonce, setRetryNonce] = useState(0);
 
   const [deleteEntry, isDeleting] = useMutation<DeleteTimeEntryMutationType>(deleteTimeEntryMutation);
 
@@ -1094,15 +1121,10 @@ function LiveWorkTimeTable({
   }, [deleteTarget, deleteEntry, refetchPage, toast]);
 
   return (
-    <div className={WORK_TIME_FRAME_CLASS}>
+    <DataTable.Frame className={WORK_TIME_FRAME_CLASS}>
       <WorkTimeFilters search={search} onSearchChange={setSearch} range={range} onRangeChange={setRange} />
 
-      <ErrorBoundary
-        key={retryNonce}
-        fallback={
-          <LoadError message="Couldn't load work time entries." onRetry={() => setRetryNonce(nonce => nonce + 1)} />
-        }
-      >
+      <ContentErrorBoundary label="WorkTimeTable" message="Couldn't load work time entries.">
         <WorkTimeTableData
           showEmployee={showEmployee}
           showCustomer={showCustomer}
@@ -1113,20 +1135,21 @@ function LiveWorkTimeTable({
           paramPrefix={paramPrefix}
           onEdit={setEditTarget}
           onDelete={setDeleteTarget}
+          requirementOf={rowRequirement}
           employeeFilterOptions={employeeFilterOptions}
           customerFilterOptions={customerFilterOptions}
           columnFilters={columnFilters}
           onColumnFiltersChange={onColumnFiltersChange}
           richEmptyState={richEmptyState}
         />
-      </ErrorBoundary>
+      </ContentErrorBoundary>
 
       {onAddWorkTimeOpenChange && (
         <ManualEntryModal
           isOpen={!!addWorkTimeOpen}
           onClose={() => onAddWorkTimeOpenChange(false)}
           userId={employeeId}
-          selectableUser={!employeeId}
+          selectableUser={!employeeId && forEveryone}
           defaultCustomer={addDefaultCustomer}
           onSuccess={refetchPage}
         />
@@ -1135,7 +1158,7 @@ function LiveWorkTimeTable({
         isOpen={!!editTarget}
         entry={editTarget}
         userId={employeeId}
-        selectableUser={!employeeId}
+        selectableUser={!employeeId && forEveryone}
         onClose={() => setEditTarget(null)}
         onSuccess={refetchPage}
       />
@@ -1160,6 +1183,6 @@ function LiveWorkTimeTable({
         pendingLabel="Deleting..."
         onConfirm={handleConfirmDelete}
       />
-    </div>
+    </DataTable.Frame>
   );
 }

@@ -7,10 +7,13 @@
  * would be two answers to one question — and because the bar lives in the app
  * shell, which must not import the billing page to find out.
  *
- * AI runs on the period's free grant first and on the purchased balance after
- * that, so the balance is only in play once the grant is spent: a bank of zero
- * beside an untouched grant is nothing to warn about.
+ * AI runs on the free tokens first (the period's grant and any gift) and on the
+ * purchased balance after that, so the balance is only in play once they are
+ * spent: a bank of zero beside an untouched grant or gift is nothing to warn about.
  */
+
+import type { BonusTokenGrant } from '@/lib/bonus-token-grant-fields';
+
 export type AiBalanceTone = 'default' | 'warning' | 'error';
 
 /**
@@ -21,7 +24,7 @@ export type AiBalanceTone = 'default' | 'warning' | 'error';
 export const AI_BALANCE_LOW_TOKENS = 1_000_000;
 
 export interface AiBalanceInput {
-  /** The period's free grant and how much of it is spent (`usage.aiTokensFree*`). */
+  /** The free tokens, gifts included, and how much of them is spent (`freeTokensOf`). */
   freeTokens: number;
   freeUsed: number;
   /** Prepaid tokens still available (`usage.purchasedTokensRemaining`). */
@@ -44,6 +47,42 @@ export interface AutoTopUpThreshold {
 export function aiBalanceLowTokens(settings: AutoTopUpThreshold | null | undefined): number {
   const threshold = settings?.enabled ? Number(settings.thresholdTokens ?? 0) : 0;
   return threshold > 0 ? threshold : AI_BALANCE_LOW_TOKENS;
+}
+
+/** The usage figures the free side is read from, its grants resolved (`withBonusTokenGrants`). */
+export interface FreeTokenUsage {
+  readonly aiTokensFree: number;
+  readonly aiTokensFreeUsed: number;
+  readonly bonusTokenGrants: ReadonlyArray<Pick<BonusTokenGrant, 'tokensGranted' | 'tokensRemaining'>>;
+}
+
+/** The free side of AI: the plan's grant for the period plus every gift still listed, and how much of it is spent. */
+export interface FreeTokens {
+  /** The plan's grant for the period alone (`aiTokensFree`): what Current Plan states as "/ month". */
+  monthly: number;
+  /** Granted by hand, still spendable. */
+  gifted: number;
+  /** `monthly + gifted`, and how much of that is gone. */
+  total: number;
+  used: number;
+}
+
+/**
+ * Gifts are free tokens to the customer and are spent before anything bought, so they count on the free side: a
+ * workspace with a gift left is not told its balance is empty. The backend reports them apart from `aiTokensFree`,
+ * which stays the plan's grant, so the sum is made here, once, for every surface that shows it.
+ */
+export function freeTokensOf(usage: FreeTokenUsage): FreeTokens {
+  // GraphQL `Long` arrives as a string or a number depending on its size.
+  const monthly = Number(usage.aiTokensFree);
+  let gifted = 0;
+  let giftedSpent = 0;
+  for (const grant of usage.bonusTokenGrants) {
+    const granted = Number(grant.tokensGranted);
+    gifted += granted;
+    giftedSpent += Math.max(0, granted - Number(grant.tokensRemaining));
+  }
+  return { monthly, gifted, total: monthly + gifted, used: Number(usage.aiTokensFreeUsed) + giftedSpent };
 }
 
 /** The grant is spent: from here on, AI draws from the balance or stops. */

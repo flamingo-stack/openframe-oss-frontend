@@ -14,6 +14,8 @@ mod nats;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 mod notification_actions;
 mod notifications;
+mod pending_link;
+mod playbook_link;
 mod tokens;
 mod updater;
 #[cfg(target_os = "windows")]
@@ -68,7 +70,7 @@ use tauri::ActivationPolicy;
 
 pub(crate) const MAIN_LABEL: &str = "main";
 
-/// The one URI scheme this app claims with the OS. Three hosts ride on it, and the
+/// The one URI scheme this app claims with the OS. Four hosts ride on it, and the
 /// host is what tells them apart:
 ///
 /// - `openframe-console://auth?devTicket=…` — the OAuth callback. The login runs
@@ -79,6 +81,8 @@ pub(crate) const MAIN_LABEL: &str = "main";
 ///   (`notifications::CLICK_URI_PREFIX`).
 /// - `openframe-console://download?id=…` - the download page's "Open the app"
 ///   link, carrying the id the installer was downloaded with (`download_link`).
+/// - `openframe-console://ai/playbook?name=…` - opens Mingo with a chat command
+///   written in its message box, never sent (`playbook_link`).
 ///
 /// Registered on macOS by `Info.plist` (`CFBundleURLTypes`) and on Windows by
 /// [`register_url_scheme`] (HKCU): one scheme, one registration, every use.
@@ -150,10 +154,10 @@ static WINDOW_COUNTER: AtomicUsize = AtomicUsize::new(0);
 /// reading costs a redundant refetch rather than a frozen conversation. The two
 /// are coalesced page-side.
 ///
-/// Addressed to the main window, though a `listen()` that names no target
-/// receives it in any window — the same reach `notification:click` and
-/// `native-auth:token-update` already have, and harmless here: a child window
-/// running this bundle was away for the same absence.
+/// Addressed to the main window only, and a page listener registered through
+/// `tauriEventApi` (native-shell.ts) hears only events addressed to its own
+/// window. For child windows to hear it too, emit to each window, as
+/// `tokens::emit_token_update` does.
 ///
 /// Consumed by `onNativeShellResumed` in the frontend's native-shell.ts.
 const RESUME_EVENT: &str = "shell:resumed";
@@ -524,7 +528,7 @@ fn is_tenant_host_name(host: &str) -> bool {
 /// the origin, if it is a tenant of the shared host this app was built for.
 ///
 /// Everything the shell does on the tenant goes to this origin: it dials NATS with
-/// the bearer on the URL, fetches the updater manifest from it, and downloads the
+/// the bearer in a header, fetches the updater manifest from it, and downloads the
 /// agent it runs as root from it. The page supplies the value, so it has to name a
 /// host the backend could have issued. Tenants live on `<slug>.<zone>`, where the
 /// zone is the shared host itself (`openframe.tenancy.base-domain` and the
@@ -574,23 +578,15 @@ pub(crate) fn tenant_origin(input: &str, shared_host: Option<&str>) -> Result<St
     Ok(url.origin().ascii_serialization())
 }
 
-/// The ticket exchange is a GET the page asks the shell to make, outside CORS, and
-/// whatever `Access-Token`/`Refresh-Token` the answer carries become the session.
-/// So it goes to the one place tickets are redeemed: the shared host's
-/// `/oauth/dev-exchange`, which is the only URL `native-login.ts` ever builds here.
-fn exchange_ticket_url(url: &str, shared_host: Option<&str>) -> Result<url::Url, String> {
-    let parsed = url::Url::parse(url).map_err(|e| format!("Invalid exchange URL: {e}"))?;
-    let shared = shared_host
+/// `path` on the shared host's origin, where every ticket a sign-in gets is spent:
+/// redeemed for a session, or used to read and finish a signup. Built here and
+/// never taken from the page, so a ticket goes nowhere else.
+fn shared_endpoint(shared_host: Option<&str>, path: &str) -> Result<url::Url, String> {
+    let origin = shared_host
         .and_then(|shared| url::Url::parse(shared).ok())
-        .ok_or("No shared host to exchange the ticket at")?;
-    if parsed.origin() != shared.origin()
-        || !parsed.username().is_empty()
-        || parsed.password().is_some()
-        || parsed.path() != "/oauth/dev-exchange"
-    {
-        return Err("Ticket exchange must go to the shared host".into());
-    }
-    Ok(parsed)
+        .map(|shared| shared.origin().ascii_serialization())
+        .ok_or("No shared host configured")?;
+    url::Url::parse(&format!("{origin}{path}")).map_err(|e| format!("Invalid shared host: {e}"))
 }
 
 /// JS injected into every window that hosts the bundled frontend, before any
@@ -621,7 +617,6 @@ fn env_init_script(app: &AppHandle) -> String {
     let env = serde_json::json!({
         "NEXT_PUBLIC_SHARED_HOST_URL": shared.as_deref().unwrap_or_default(),
         "NEXT_PUBLIC_APP_MODE": "saas-tenant",
-        "NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER": "true",
         "NEXT_PUBLIC_POSTHOG_KEY":
             analytics_setting(shared.as_deref(), DEFAULT_SHARED_HOST, POSTHOG_KEY),
         "NEXT_PUBLIC_POSTHOG_HOST":
@@ -639,8 +634,13 @@ window.__OPENFRAME_SHELL__ = {{
     cancel: function () {{
       return window.__TAURI_INTERNALS__.invoke('native_auth_cancel');
     }},
-    exchangeTicket: function (o) {{
-      return window.__TAURI_INTERNALS__.invoke('native_auth_exchange_ticket', {{ url: o.url }});
+    pendingSignup: function () {{
+      return window.__TAURI_INTERNALS__.invoke('native_auth_pending_signup');
+    }},
+    completeSignup: function (o) {{
+      return window.__TAURI_INTERNALS__.invoke('native_auth_complete_signup', {{
+        tenantName: o.tenantName, tenantDomain: o.tenantDomain, attribution: o.attribution || null
+      }});
     }},
     revokeSession: function (o) {{
       return window.__TAURI_INTERNALS__.invoke('native_auth_revoke_session', {{
@@ -652,7 +652,7 @@ window.__OPENFRAME_SHELL__ = {{
     }},
     setTokens: function (o) {{
       return window.__TAURI_INTERNALS__.invoke('native_auth_set_tokens', {{
-        accessToken: o.accessToken || null, refreshToken: o.refreshToken || null
+        accessToken: (o && o.accessToken) || null
       }});
     }},
     clearTokens: function () {{
@@ -1045,43 +1045,96 @@ struct AuthState {
     /// that second attempt with its own result. Since Cancel lets a retry start
     /// within the first ticket's lifetime, that ticket can still be good: the app
     /// then signs in to whichever account the first tab finished with.
-    pending_login: Mutex<Option<tokio::sync::oneshot::Sender<Result<String, String>>>>,
-    /// The tokens of a ticket exchange the page has not stored yet. The page gets
-    /// the access half and decides whether to keep the session (`completeTicketFlow`
-    /// resolves the tenant first and may give up); the refresh half waits here for
+    pending_login: Mutex<Option<tokio::sync::oneshot::Sender<Result<CallbackOutcome, String>>>>,
+    /// The session a sign-in redeemed, until the page commits it. The page gets the
+    /// access half and decides whether to keep the session (`completeShellLogin` in
+    /// apps/web resolves the tenant first and may give up); the pair waits here for
     /// `native_auth_set_tokens` to name that access token.
     exchanged: Mutex<Option<NativeAuthTokens>>,
+    /// The ticket naming an identity that has no account yet, kept for the signup
+    /// screen to read (`native_auth_pending_signup`) and spend
+    /// (`native_auth_complete_signup`) through the shell. A newer login drops it.
+    signup_ticket: Mutex<Option<String>>,
 }
 
 impl AuthState {
-    /// The refresh token waiting for this access token, once.
-    fn claim_exchanged_refresh(&self, access_token: Option<&str>) -> Option<String> {
+    /// The session redeemed for this access token, once.
+    fn claim_exchanged(&self, access_token: Option<&str>) -> Option<NativeAuthTokens> {
         let mut exchanged = notifications::lock(&self.exchanged);
         if access_token.is_none() || exchanged.as_ref()?.access_token.as_deref() != access_token {
             return None;
         }
-        exchanged.take()?.refresh_token
+        exchanged.take()
+    }
+
+    /// Hold a redeemed session for the page to commit, answering with the bearer
+    /// it gets of it.
+    fn hold_session(&self, tokens: NativeAuthTokens) -> Result<String, String> {
+        let access_token = tokens
+            .access_token
+            .clone()
+            .ok_or("Ticket exchange returned no tokens")?;
+        *notifications::lock(&self.exchanged) = Some(tokens);
+        Ok(access_token)
     }
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct NativeAuthStartResult {
-    callback_url: String,
+/// What a login callback carried. Each ticket is a credential: a session ticket
+/// is redeemed for tokens by a bare GET, and a signup ticket creates an
+/// organization for the identity it names and signs it in. Neither leaves this
+/// process, so the page cannot hand one to a script, or to a fetch that reads the
+/// refresh token off the answer.
+///
+/// Only built where the OS hands us the scheme ([`handle_scheme_url`]); elsewhere
+/// no login ever completes, so nothing constructs it.
+#[cfg_attr(test, derive(Debug, PartialEq))]
+#[cfg_attr(
+    not(any(target_os = "macos", target_os = "windows", test)),
+    allow(dead_code)
+)]
+enum CallbackOutcome {
+    SessionTicket(String),
+    SignupTicket(String),
+    /// A code in place of a ticket: one the app words itself (`MOBILE_AUTH_ERROR`
+    /// in apps/web), or an auth-server reference.
+    Error(String),
 }
 
-/// What a login can end with, each read by the frontend's `completeTicketFlow`:
-/// a ticket for the session, a ticket for an identity that still needs an
-/// account (the app finishes the signup on its own screen), or an outcome code
-/// instead of either: one the app words itself (`MOBILE_AUTH_ERROR` in
-/// apps/web), or an auth-server reference.
+/// A callback's outcome, read in the order the page read it before the shell
+/// did: an identity with no account, then a code, then a session ticket.
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
-const CALLBACK_OUTCOME_PARAMS: [&str; 3] = ["devTicket", "signupTicket", "error"];
+fn callback_outcome(url: &url::Url) -> Option<CallbackOutcome> {
+    let param = |name: &str| {
+        url.query_pairs()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.into_owned())
+            .filter(|value| !value.is_empty())
+    };
+    param("signupTicket")
+        .map(CallbackOutcome::SignupTicket)
+        .or_else(|| param("error").map(CallbackOutcome::Error))
+        .or_else(|| param("devTicket").map(CallbackOutcome::SessionTicket))
+}
 
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
-fn url_carries_outcome(url: &url::Url) -> bool {
-    url.query_pairs()
-        .any(|(k, _)| CALLBACK_OUTCOME_PARAMS.contains(&k.as_ref()))
+/// What `native_auth_start` resolves with: what the page acts on, and no ticket.
+/// Read by `completeShellLogin` in apps/web's native-login.ts.
+#[derive(Serialize)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+enum LoginOutcome {
+    /// Signed in. The pair waits in [`AuthState::exchanged`].
+    Session {
+        access_token: String,
+    },
+    /// An identity with no account yet. Its ticket waits in
+    /// [`AuthState::signup_ticket`].
+    Signup,
+    Error {
+        code: String,
+    },
 }
 
 /// Whether a URL the OS handed us is the OAuth callback — our scheme, our
@@ -1124,32 +1177,33 @@ fn handle_scheme_url(app: &AppHandle, url: &str) -> bool {
     if !is_auth_callback(&parsed) {
         return false;
     }
-    let result = if url_carries_outcome(&parsed) {
-        Ok(url.to_string())
-    } else {
-        Err(LOGIN_INCOMPLETE_ERROR.into())
-    };
-    finish_login(app, result)
+    finish_login(
+        app,
+        callback_outcome(&parsed).ok_or_else(|| LOGIN_INCOMPLETE_ERROR.into()),
+    )
 }
 
 /// Resolve the pending native_auth_start(), reporting whether there was one.
 /// Only the first resolution wins; a callback arriving with nothing parked — a
 /// stale link, or a login that already timed out — is a no-op beyond the log.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-fn finish_login(app: &AppHandle, result: Result<String, String>) -> bool {
+fn finish_login(app: &AppHandle, result: Result<CallbackOutcome, String>) -> bool {
     let state: State<'_, AuthState> = app.state();
     let Some(tx) = notifications::lock(&state.pending_login).take() else {
         log::info!("[auth] scheme callback arrived with no login waiting — ignored");
         return false;
     };
     match &result {
-        // Scheme and host only — the ticket rides in the query string.
-        Ok(callback) => log::info!(
-            "[auth] login callback captured (from: {})",
-            url::Url::parse(callback)
-                .map(|u| format!("{}://{}", u.scheme(), u.host_str().unwrap_or_default()))
-                .unwrap_or_else(|_| "<unparsed>".into())
-        ),
+        Ok(CallbackOutcome::SessionTicket(_)) => {
+            log::info!("[auth] login callback captured: a session ticket")
+        }
+        Ok(CallbackOutcome::SignupTicket(_)) => {
+            log::info!("[auth] login callback captured: a signup ticket")
+        }
+        // Not the code itself: any page can launch the scheme with any value.
+        Ok(CallbackOutcome::Error(_)) => {
+            log::info!("[auth] login callback captured: an outcome code")
+        }
         Err(e) => log::info!("[auth] login ended without an outcome: {e}"),
     }
     // A send that fails means the waiter gave up between the take above and here
@@ -1162,8 +1216,9 @@ fn finish_login(app: &AppHandle, result: Result<String, String>) -> bool {
 }
 
 /// NativeAuth.start: run the gateway BFF OAuth flow in the user's **default
-/// browser** and resolve with the callback URL carrying its outcome
-/// (`?devTicket=`, `?signupTicket=` or `?error=`).
+/// browser** and resolve with what its callback carried (`?devTicket=`,
+/// `?signupTicket=` or `?error=`) as a [`LoginOutcome`]. A session ticket is
+/// redeemed here and a signup ticket kept here: the page never holds either.
 ///
 /// The browser is the point. A login window of our own is a fresh cookie jar, so
 /// an identity provider the user is already signed into on this machine cannot
@@ -1188,10 +1243,11 @@ fn finish_login(app: &AppHandle, result: Result<String, String>) -> bool {
 /// flow *requires* the hand-off page in `openframe.gateway.redirect.allowed-uris`.
 #[tauri::command]
 async fn native_auth_start(
+    app: AppHandle,
     state: State<'_, AuthState>,
     url: String,
     callback_scheme: Option<String>,
-) -> Result<NativeAuthStartResult, String> {
+) -> Result<LoginOutcome, String> {
     let login_url = url::Url::parse(&url).map_err(|e| format!("Invalid login URL: {e}"))?;
     // This URL is about to be handed to the OS launcher, which will open
     // whatever it names — a `file:` or shell-handled scheme would be an
@@ -1221,6 +1277,8 @@ async fn native_auth_start(
     if let Some(stale) = notifications::lock(&state.pending_login).replace(tx) {
         let _ = stale.send(Err(USER_CANCELED_ERROR.into()));
     }
+    *notifications::lock(&state.exchanged) = None;
+    *notifications::lock(&state.signup_ticket) = None;
 
     // `spawn`, so nothing here waits on the browser, and no shell, so the URL's
     // own characters can't be read as flags or commands.
@@ -1229,11 +1287,11 @@ async fn native_auth_start(
         return Err(format!("Could not open the browser: {e}"));
     }
 
-    match tokio::time::timeout(LOGIN_TIMEOUT, rx).await {
-        Ok(Ok(result)) => result.map(|callback_url| NativeAuthStartResult { callback_url }),
+    let outcome = match tokio::time::timeout(LOGIN_TIMEOUT, rx).await {
+        Ok(Ok(result)) => result?,
         // Sender dropped without sending. A replacement sends USER_CANCELED
         // rather than dropping, so in practice this is process teardown.
-        Ok(Err(_)) => Err(USER_CANCELED_ERROR.into()),
+        Ok(Err(_)) => return Err(USER_CANCELED_ERROR.into()),
         Err(_) => {
             log::warn!(
                 "[auth] no callback on {URI_SCHEME}://{AUTH_CALLBACK_HOST} within {}s — the \
@@ -1242,8 +1300,25 @@ async fn native_auth_start(
                  redirect.allowed-uris?)",
                 LOGIN_TIMEOUT.as_secs()
             );
-            Err(LOGIN_TIMEOUT_ERROR.into())
+            return Err(LOGIN_TIMEOUT_ERROR.into());
         }
+    };
+    match outcome {
+        CallbackOutcome::SessionTicket(ticket) => {
+            let tokens = tokio::time::timeout(TICKET_TIMEOUT, redeem_session_ticket(&app, &ticket))
+                .await
+                .map_err(|_| {
+                    log::warn!("[auth] ticket exchange timed out");
+                    "Ticket exchange failed: timed out".to_string()
+                })??;
+            let access_token = state.hold_session(tokens)?;
+            Ok(LoginOutcome::Session { access_token })
+        }
+        CallbackOutcome::SignupTicket(ticket) => {
+            *notifications::lock(&state.signup_ticket) = Some(ticket);
+            Ok(LoginOutcome::Signup)
+        }
+        CallbackOutcome::Error(code) => Ok(LoginOutcome::Error { code }),
     }
 }
 
@@ -1270,22 +1345,42 @@ fn native_auth_cancel(state: State<'_, AuthState>) -> bool {
     canceled
 }
 
-/// NativeAuth.exchangeTicket: native (CORS-free) GET, so the tokens on the
-/// Access-Token / Refresh-Token response headers land in the shell and not the
-/// page. The refresh token stops here (see [`AuthState::exchanged`] and
-/// [`PageTokens`]).
-#[tauri::command]
-async fn native_auth_exchange_ticket(
-    app: AppHandle,
-    state: State<'_, AuthState>,
-    url: String,
-) -> Result<PageTokens, String> {
-    let url = exchange_ticket_url(&url, shared_host(&load_config(&app)).as_deref())
-        .inspect_err(|e| log::warn!("[auth] refused a ticket exchange: {e}"))?;
+/// A ticket call that has not answered by then has failed: the redemption in
+/// `native_auth_start`, which runs after the browser has finished, where the wait
+/// screen's Cancel no longer reaches it, and the signup screen's identity lookup.
+/// Once an organization is asked for, only the connect is bounded, its sign-in
+/// included: creating one is slow by nature, and failing either early would
+/// leave the organization made and the user told otherwise.
+const TICKET_CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+const TICKET_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// For the shared-host calls that spend a ticket. No redirects: the ticket was
+/// sent to this host, and an answer from anywhere else is no answer. Their errors
+/// are reported `without_url`: the URL carries the ticket when the request did,
+/// and an error reaches the log, which the page reads too (`log://log`).
+fn ticket_client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .connect_timeout(TICKET_CONNECT_TIMEOUT)
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|e| format!("HTTP client: {e}"))
+}
+
+/// Redeem a session ticket at the shared host's `/oauth/dev-exchange`: a GET whose
+/// `Access-Token` / `Refresh-Token` answer headers are the session.
+async fn redeem_session_ticket(app: &AppHandle, ticket: &str) -> Result<NativeAuthTokens, String> {
+    let mut url = shared_endpoint(
+        shared_host(&load_config(app)).as_deref(),
+        "/oauth/dev-exchange",
+    )?;
+    url.query_pairs_mut().append_pair("ticket", ticket);
     // Log the origin only — the ticket rides in the query string.
     let origin = url.origin().ascii_serialization();
-    let response = reqwest::get(url)
+    let response = ticket_client()?
+        .get(url)
+        .send()
         .await
+        .map_err(reqwest::Error::without_url)
         .inspect_err(|e| log::warn!("[auth] ticket exchange at {origin} failed: {e}"))
         .map_err(|e| format!("Ticket exchange failed: {e}"))?;
     let status = response.status();
@@ -1309,9 +1404,140 @@ async fn native_auth_exchange_ticket(
         tokens.access_token.is_some(),
         tokens.refresh_token.is_some()
     );
-    let page = PageTokens::from(tokens.clone());
-    *notifications::lock(&state.exchanged) = Some(tokens);
-    Ok(page)
+    Ok(tokens)
+}
+
+fn held_signup_ticket(state: &AuthState) -> Result<String, String> {
+    notifications::lock(&state.signup_ticket)
+        .clone()
+        .ok_or_else(|| "No sign-up is waiting".into())
+}
+
+/// Who a signup ticket names: the auth server's `/sso/pending` answer, read as
+/// `PendingSsoIdentity` in apps/web's auth-api-client.ts.
+#[derive(Serialize, Deserialize)]
+#[cfg_attr(test, derive(Debug, PartialEq))]
+#[serde(rename_all = "camelCase")]
+struct PendingSignupIdentity {
+    email: String,
+    first_name: Option<String>,
+    last_name: Option<String>,
+    provider: String,
+}
+
+/// NativeAuth.pendingSignup: who the held signup ticket names, for the signup
+/// screen to show. Any failure reads there as an expired sign-up.
+#[tauri::command]
+async fn native_auth_pending_signup(
+    app: AppHandle,
+    state: State<'_, AuthState>,
+) -> Result<PendingSignupIdentity, String> {
+    let ticket = held_signup_ticket(&state)?;
+    let mut url = shared_endpoint(
+        shared_host(&load_config(&app)).as_deref(),
+        "/sas/oauth/login/sso/pending",
+    )?;
+    url.query_pairs_mut().append_pair("ticket", &ticket);
+    let response = ticket_client()?
+        .get(url)
+        .header("Accept", "application/json")
+        .timeout(TICKET_TIMEOUT)
+        .send()
+        .await
+        .map_err(reqwest::Error::without_url)
+        .inspect_err(|e| log::warn!("[auth] sign-up lookup failed: {e}"))
+        .map_err(|e| format!("Sign-up lookup failed: {e}"))?;
+    let status = response.status();
+    if !status.is_success() {
+        log::info!("[auth] sign-up lookup answered HTTP {status}");
+        return Err(format!("Sign-up lookup failed: HTTP {status}"));
+    }
+    let body = response
+        .text()
+        .await
+        .map_err(|e| format!("Sign-up lookup failed: {}", e.without_url()))?;
+    serde_json::from_str(&body).map_err(|e| format!("Sign-up lookup failed: {e}"))
+}
+
+/// NativeAuth.completeSignup: create the organization for the held identity and
+/// sign it in. The gateway answers with a session ticket, redeemed here as a
+/// login's is, so this ends as a login does: with the bearer, and the pair held
+/// for `native_auth_set_tokens`.
+///
+/// Rejects with the gateway's own sentence when it gave one (a taken domain),
+/// which the form shows and the user can correct, the ticket still held for the
+/// retry; with nothing otherwise, which the page words itself.
+#[tauri::command]
+async fn native_auth_complete_signup(
+    app: AppHandle,
+    state: State<'_, AuthState>,
+    tenant_name: String,
+    tenant_domain: String,
+    attribution: Option<serde_json::Value>,
+) -> Result<LoginOutcome, Option<String>> {
+    let ticket = held_signup_ticket(&state).map_err(|_| None)?;
+    let url = shared_endpoint(
+        shared_host(&load_config(&app)).as_deref(),
+        "/oauth/login/sso/complete",
+    )
+    .map_err(|e| {
+        log::warn!("[auth] sign-up not completed: {e}");
+        None
+    })?;
+    let mut body = serde_json::json!({
+        "ticket": ticket,
+        "tenantName": tenant_name,
+        "tenantDomain": tenant_domain,
+    });
+    if let Some(attribution) = attribution {
+        body["attribution"] = attribution;
+    }
+    let client = ticket_client().map_err(|_| None)?;
+    let response = client
+        .post(url)
+        .header("Accept", "application/json")
+        .header("Content-Type", "application/json")
+        .body(body.to_string())
+        .send()
+        .await
+        .map_err(|e| {
+            log::warn!("[auth] sign-up completion failed: {}", e.without_url());
+            None
+        })?;
+    let status = response.status();
+    let answer: serde_json::Value = response
+        .text()
+        .await
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default();
+    let field = |key: &str| {
+        answer
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string)
+    };
+    if !status.is_success() {
+        log::info!("[auth] sign-up completion rejected: HTTP {status}");
+        return Err(field("error"));
+    }
+    let Some(session_ticket) = field("devTicket") else {
+        log::warn!("[auth] sign-up completion answered HTTP {status} without a session ticket");
+        return Err(None);
+    };
+    // Only the ticket just spent: a login started meanwhile may hold its own.
+    {
+        let mut held = notifications::lock(&state.signup_ticket);
+        if held.as_deref() == Some(ticket.as_str()) {
+            *held = None;
+        }
+    }
+    let tokens = redeem_session_ticket(&app, &session_ticket)
+        .await
+        .map_err(|_| None)?;
+    let access_token = state.hold_session(tokens).map_err(|_| None)?;
+    Ok(LoginOutcome::Session { access_token })
 }
 
 /// Fresh-on-read: refreshes first when the stored access token is missing or
@@ -1365,28 +1591,29 @@ async fn native_auth_refresh_tokens(
         .map(PageTokens::from)
 }
 
+/// Commit the session a sign-in of this shell redeemed, named by its access token.
+/// It is the only write the page has: the shell redeems every ticket itself, so a
+/// page naming anything else (a pair a script found or made up) is refused, not
+/// stored.
+///
 /// Merge semantics and the lock they need both live in `tokens::merge_and_save`:
 /// a write from the webview must not land on top of a rotation the shell
 /// completed in between.
-///
-/// A refresh token still arrives here from the sign-ins the page runs itself
-/// (`storeTokensFromHeaders`). After a ticket exchange the page only has the access
-/// token, and naming it is what commits the refresh token the shell held back.
 #[tauri::command]
 async fn native_auth_set_tokens(
     app: AppHandle,
     state: State<'_, AuthState>,
     access_token: Option<String>,
-    refresh_token: Option<String>,
 ) -> Result<(), String> {
-    let refresh_token =
-        refresh_token.or_else(|| state.claim_exchanged_refresh(access_token.as_deref()));
+    let Some(session) = state.claim_exchanged(access_token.as_deref()) else {
+        log::warn!("[tokens] refused a token write that names no sign-in of this shell");
+        return Err("No sign-in is waiting for these tokens".into());
+    };
     log::info!(
-        "[tokens] webview stored tokens (access: {}, refresh: {})",
-        access_token.is_some(),
-        refresh_token.is_some()
+        "[tokens] webview committed its sign-in (refresh: {})",
+        session.refresh_token.is_some()
     );
-    tokens::merge_and_save(&app, access_token, refresh_token).await?;
+    tokens::merge_and_save(&app, session.access_token, session.refresh_token).await?;
     // A sign-in on a connection that never dropped (the previous user signed
     // out under it) gets no Connected event — subscribe for the new user here.
     nats::resubscribe(&app);
@@ -1442,7 +1669,7 @@ fn take_pending_notification_click(window: WebviewWindow) -> Option<serde_json::
 }
 
 /// Deliver a scheme URI carried in a process's arguments — how Windows delivers
-/// an OAuth callback, a toast click and an "Open the app" link, either as our own argv (cold start)
+/// an OAuth callback, a toast click, an "Open the app" and a playbook link, either as our own argv (cold start)
 /// or forwarded by the single-instance plugin (warm). macOS delivers neither
 /// this way: URL activation there is an Apple Event, which reaches us as
 /// `RunEvent::Opened`.
@@ -1455,6 +1682,7 @@ fn handle_scheme_argv(app: &AppHandle, args: &[String]) -> bool {
     args.iter().any(|arg| {
         handle_scheme_url(app, arg)
             || download_link::handle_url(app, arg)
+            || playbook_link::handle_url(app, arg)
             || notifications::handle_notification_uri(app, arg)
     })
 }
@@ -1653,10 +1881,12 @@ pub fn run() {
         .manage(updater::UpdateManager::default())
         .manage(installer::InstallerState::default())
         .manage(download_link::DownloadLinkState::default())
+        .manage(playbook_link::PlaybookLinkState::default())
         .invoke_handler(tauri::generate_handler![
             native_auth_start,
             native_auth_cancel,
-            native_auth_exchange_ticket,
+            native_auth_pending_signup,
+            native_auth_complete_signup,
             native_auth_revoke_session,
             native_auth_get_tokens,
             native_auth_refresh_tokens,
@@ -1670,7 +1900,8 @@ pub fn run() {
             autostart::autostart_status,
             autostart::autostart_set,
             installer::agent_install_start,
-            download_link::take_pending_download_id
+            download_link::take_pending_download_id,
+            playbook_link::take_pending_playbook_command
         ])
         .setup(|app| {
             build_tray(app)?;
@@ -1882,7 +2113,7 @@ pub fn run() {
             // laxer, since there the same URL arrives as a second process launch
             // and the single-instance handler raises for any relaunch.
             //
-            // An "Open the app" link brings the window up as well. Not by building
+            // An "Open the app" link and a playbook one bring the window up as well. Not by building
             // one: a link that started the app arrives before setup has, and
             // setup's own open then reveals it unpainted. `show_primary_window`
             // leaves that to setup, and builds one only where setup never will.
@@ -1891,7 +2122,9 @@ pub fn run() {
                 for url in urls {
                     if handle_scheme_url(app, url.as_str()) {
                         raise_or_open_main_window(app);
-                    } else if download_link::handle_url(app, url.as_str()) {
+                    } else if download_link::handle_url(app, url.as_str())
+                        || playbook_link::handle_url(app, url.as_str())
+                    {
                         show_primary_window(app);
                     }
                 }
@@ -2013,41 +2246,115 @@ mod tests {
     }
 
     #[test]
-    fn a_ticket_is_only_exchanged_at_the_shared_host() {
-        let good = "https://openframe.ai/oauth/dev-exchange?ticket=abc";
-        assert!(exchange_ticket_url(good, SHARED).is_ok());
-        for bad in [
-            "https://evil.example/oauth/dev-exchange?ticket=abc",
-            "https://acme.openframe.ai/oauth/dev-exchange?ticket=abc",
-            "http://openframe.ai/oauth/dev-exchange?ticket=abc",
-            "https://openframe.ai/api/me",
-            "https://openframe.ai/oauth/dev-exchange/../me",
-            "https://x@openframe.ai/oauth/dev-exchange?ticket=abc",
-            "file:///etc/passwd",
-            "not a url",
+    fn tickets_are_spent_on_the_shared_host_origin_only() {
+        let at = |shared, path| shared_endpoint(shared, path).map(String::from);
+        assert_eq!(
+            at(SHARED, "/oauth/dev-exchange").as_deref(),
+            Ok("https://openframe.ai/oauth/dev-exchange")
+        );
+        // A path or credentials on the configured host do not travel along.
+        assert_eq!(
+            at(
+                Some("https://x@openframe.ai/base/"),
+                "/oauth/login/sso/complete"
+            )
+            .as_deref(),
+            Ok("https://openframe.ai/oauth/login/sso/complete")
+        );
+        for unusable in [
+            None,
+            Some(""),
+            Some("not a url"),
+            Some("file:///etc/passwd"),
         ] {
-            assert!(exchange_ticket_url(bad, SHARED).is_err(), "{bad}");
+            assert!(at(unusable, "/oauth/dev-exchange").is_err(), "{unusable:?}");
         }
-        assert!(exchange_ticket_url(good, None).is_err());
     }
 
     #[test]
-    fn an_exchanged_refresh_token_is_claimed_once_by_its_access_token() {
+    fn a_redeemed_session_is_claimed_once_by_its_access_token() {
         let state = AuthState::default();
         let held = || NativeAuthTokens {
             access_token: Some("access".into()),
             refresh_token: Some("refresh".into()),
         };
-        assert_eq!(state.claim_exchanged_refresh(Some("access")), None);
+        let refresh_of =
+            |claimed: Option<NativeAuthTokens>| claimed.and_then(|tokens| tokens.refresh_token);
+        assert_eq!(refresh_of(state.claim_exchanged(Some("access"))), None);
 
-        *notifications::lock(&state.exchanged) = Some(held());
-        assert_eq!(state.claim_exchanged_refresh(None), None);
-        assert_eq!(state.claim_exchanged_refresh(Some("other")), None);
+        assert_eq!(state.hold_session(held()).as_deref(), Ok("access"));
+        assert_eq!(refresh_of(state.claim_exchanged(None)), None);
+        assert_eq!(refresh_of(state.claim_exchanged(Some("other"))), None);
         assert_eq!(
-            state.claim_exchanged_refresh(Some("access")).as_deref(),
+            refresh_of(state.claim_exchanged(Some("access"))).as_deref(),
             Some("refresh")
         );
-        assert_eq!(state.claim_exchanged_refresh(Some("access")), None);
+        assert_eq!(refresh_of(state.claim_exchanged(Some("access"))), None);
+    }
+
+    #[test]
+    fn an_exchange_without_an_access_token_holds_nothing() {
+        let state = AuthState::default();
+        let refresh_only = NativeAuthTokens {
+            access_token: None,
+            refresh_token: Some("refresh".into()),
+        };
+        assert!(state.hold_session(refresh_only).is_err());
+        assert!(notifications::lock(&state.exchanged).is_none());
+    }
+
+    // The signup screen reads the ticket for its identity before the submit spends it, and a
+    // rejected submit (a taken domain) is retried with the same ticket.
+    #[test]
+    fn reading_the_held_signup_ticket_leaves_it_held() {
+        let state = AuthState::default();
+        assert!(held_signup_ticket(&state).is_err());
+
+        *notifications::lock(&state.signup_ticket) = Some("signup-ticket".into());
+        assert_eq!(held_signup_ticket(&state).as_deref(), Ok("signup-ticket"));
+        assert_eq!(held_signup_ticket(&state).as_deref(), Ok("signup-ticket"));
+        assert_eq!(
+            notifications::lock(&state.signup_ticket).as_deref(),
+            Some("signup-ticket")
+        );
+    }
+
+    // The shape `completeShellLogin` in apps/web reads, and nothing else: no
+    // ticket, and no refresh token.
+    #[test]
+    fn the_page_learns_a_login_outcome_without_its_ticket() {
+        let json = |outcome| serde_json::to_value(outcome).unwrap();
+        assert_eq!(
+            json(LoginOutcome::Session {
+                access_token: "a".into()
+            }),
+            serde_json::json!({ "outcome": "session", "accessToken": "a" })
+        );
+        assert_eq!(
+            json(LoginOutcome::Signup),
+            serde_json::json!({ "outcome": "signup" })
+        );
+        assert_eq!(
+            json(LoginOutcome::Error {
+                code: "USER_CANCELED".into()
+            }),
+            serde_json::json!({ "outcome": "error", "code": "USER_CANCELED" })
+        );
+    }
+
+    #[test]
+    fn a_pending_identity_reaches_the_page_in_the_shape_it_reads() {
+        let identity: PendingSignupIdentity = serde_json::from_str(
+            r#"{"email":"a@b.c","firstName":null,"provider":"google","extra":1}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(identity).unwrap(),
+            serde_json::json!({
+                "email": "a@b.c", "firstName": null, "lastName": null, "provider": "google"
+            })
+        );
+        assert!(serde_json::from_str::<PendingSignupIdentity>(r#"{"provider":"google"}"#).is_err());
     }
 
     /// A command missing from the manifest is refused at runtime, with nothing at
@@ -2181,16 +2488,20 @@ mod tests {
     fn scheme_callback_is_recognised_and_carries_the_ticket() {
         let url = parse("openframe-console://auth?devTicket=abc123");
         assert!(is_auth_callback(&url));
-        assert!(url_carries_outcome(&url));
+        assert_eq!(
+            callback_outcome(&url),
+            Some(CallbackOutcome::SessionTicket("abc123".into()))
+        );
     }
 
     // The gateway appends the ticket with `&` when the redirect already has a
     // query (OAuthBffController), so the parse must survive both separators.
     #[test]
     fn ticket_is_found_after_an_existing_query() {
-        assert!(url_carries_outcome(&parse(
-            "openframe-console://auth?state=x&devTicket=abc123"
-        )));
+        assert_eq!(
+            callback_outcome(&parse("openframe-console://auth?state=x&devTicket=abc123")),
+            Some(CallbackOutcome::SessionTicket("abc123".into()))
+        );
     }
 
     // The app's Cancel ends the waiting login with the code the frontend keeps
@@ -2211,12 +2522,30 @@ mod tests {
     // failures — failing them here would put a "Login Failed" toast over both.
     #[test]
     fn signup_and_outcome_callbacks_are_results() {
-        assert!(url_carries_outcome(&parse(
-            "openframe-console://auth?signupTicket=s-1"
-        )));
-        assert!(url_carries_outcome(&parse(
-            "openframe-console://auth?error=USER_CANCELED"
-        )));
+        assert_eq!(
+            callback_outcome(&parse("openframe-console://auth?signupTicket=s-1")),
+            Some(CallbackOutcome::SignupTicket("s-1".into()))
+        );
+        assert_eq!(
+            callback_outcome(&parse("openframe-console://auth?error=USER_CANCELED")),
+            Some(CallbackOutcome::Error("USER_CANCELED".into()))
+        );
+    }
+
+    // The order the page read a callback in when it held the URL: an identity
+    // with no account outranks a code, and a code outranks a session ticket.
+    #[test]
+    fn a_callback_carrying_several_outcomes_reads_as_the_page_read_it() {
+        assert_eq!(
+            callback_outcome(&parse(
+                "openframe-console://auth?devTicket=d&error=E&signupTicket=s"
+            )),
+            Some(CallbackOutcome::SignupTicket("s".into()))
+        );
+        assert_eq!(
+            callback_outcome(&parse("openframe-console://auth?devTicket=d&error=E")),
+            Some(CallbackOutcome::Error("E".into()))
+        );
     }
 
     // Ends the login as a failure rather than hanging: the gateway puts an
@@ -2226,10 +2555,15 @@ mod tests {
     fn scheme_callback_without_an_outcome_is_still_a_callback() {
         let url = parse("openframe-console://auth");
         assert!(is_auth_callback(&url));
-        assert!(!url_carries_outcome(&url));
-        assert!(!url_carries_outcome(&parse(
-            "openframe-console://auth?state=x"
-        )));
+        assert_eq!(callback_outcome(&url), None);
+        assert_eq!(
+            callback_outcome(&parse("openframe-console://auth?state=x")),
+            None
+        );
+        assert_eq!(
+            callback_outcome(&parse("openframe-console://auth?devTicket=")),
+            None
+        );
     }
 
     // What a gateway that does not allow-list our redirect does with it: the

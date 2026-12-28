@@ -1,8 +1,8 @@
 /**
  * The Mingo-first dashboard: what it renders (the call to book, "Needs you", the dashboard's
  * sections — Tickets on SaaS only, with filtered links, Incidents between Tickets and
- * Customers), and what the shell holds in the page's slot. The quick actions are the dock's
- * (`mingo-dock-quick-actions.test.tsx`).
+ * Customers), and what the shell holds in the page's slot. The quick actions are the
+ * chat's own.
  */
 
 import { act } from 'react';
@@ -13,6 +13,10 @@ import { MingoDashboard } from './mingo-dashboard';
 
 const { isSaas, setup } = vi.hoisted(() => ({ isSaas: { value: true }, setup: { active: false } }));
 
+// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
   isSaasTenantMode: () => isSaas.value,

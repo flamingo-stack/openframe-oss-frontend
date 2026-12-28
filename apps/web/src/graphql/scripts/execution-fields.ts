@@ -27,6 +27,8 @@ export const executionFieldsFragment = graphql`
     id
     executionId
     status
+    # Why OpenFrame could not run the script, set only with FAILED: drawn with the status.
+    failureReason
     dispatchedAt
     # Where the run was triggered from, stamped server-side at dispatch. Backs
     # the chip beside the initiator: SCHEDULED and AI_ASSISTANT each get one,

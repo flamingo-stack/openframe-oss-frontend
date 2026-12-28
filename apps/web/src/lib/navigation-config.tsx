@@ -5,11 +5,13 @@ import {
   BookBookmarkIcon,
   BracketCurlyEllipsisVrIcon,
   BracketCurlyIcon,
+  BrainIcon,
   ChartDonutIcon,
   ClipboardListIcon,
   ClockHistoryIcon,
   CloudIcon,
   CodingForkIcon,
+  ColorPaletteIcon,
   CompassIcon,
   FolderShieldIcon,
   HeadsetIcon,
@@ -17,16 +19,19 @@ import {
   LaptopMobileIcon,
   LayersIcon,
   ListCheckIcon,
+  MingoIcon,
   MonitorIcon,
   Parcel02Icon,
   QuestionCircleIcon,
   RadarIcon,
   RouteIcon,
   Settings02Icon,
+  SlidersIcon,
   TagIcon,
   TimerIcon,
   UsersIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { resolveNavigationActive } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type {
   NavigationSidebarItem,
   NavigationSidebarMatch,
@@ -34,17 +39,10 @@ import type {
 import type { ComponentType } from 'react';
 import type { UnreadCountsByCategory } from '@/app/components/notifications/unread-counts-hydrator';
 import { NotificationCategory } from '@/generated/schema-enums';
+import type { Permission } from './access';
 import { isAuthOnlyMode, isSaasTenantMode } from './app-mode';
+import { BETA_BADGE } from './beta-badge';
 import { routes } from './routes';
-
-/**
- * The stamp on a module that is shipped but still behind its flag. The core sidebar
- * draws it after the label as the warning `Tag` (the chip Settings stamps "Beta"
- * with), as the bare word under the glyph in the minimized rail, and after the
- * label on the mobile burger card; the row's accessible name becomes
- * "Software (Beta)". Cased as read — the surfaces upper-case it.
- */
-const BETA_BADGE = 'Beta';
 
 /** Onboarding chrome state used to conditionally show the "Onboarding" tab + badge. */
 export interface OnboardingNavState {
@@ -77,9 +75,24 @@ export interface NavigationFlags {
   insights: boolean;
   /** `insight-check-settings`: Monitoring → Checks. */
   insightCheckSettings: boolean;
+  windowsMdmProfiles: boolean;
   softwareManagement: boolean;
   tenantManagement: boolean;
   tenantManagementV2: boolean;
+  /** `ai-mingo-conversation-memory-management`: Mingo → Memory. */
+  mingoMemory: boolean;
+  /**
+   * RBAC (CU-17tkuw6b73x): the permissions `/api/me` lists, with roles on. Absent with roles off, where every entry
+   * shows as before. An entry with a `view` shows only when its permission is here. The same "fewer rows, never more"
+   * direction as the flags: while `/me` and the roles flag are unanswered the shell draws its placeholder
+   * (`chromeLoading` in `app-layout.tsx`), so the absent value is not looked at then.
+   */
+  permissions?: ReadonlySet<string>;
+  /**
+   * RBAC: whether the person holds the Owner or Admin role (`useAdminRoleGate`), with roles on; absent with roles off.
+   * An entry marked `adminRole` shows only when this is not false.
+   */
+  adminRole?: boolean;
 }
 
 // --------------------------------------------------------------------------
@@ -109,6 +122,16 @@ interface NavModule {
   /** Grouped only: the active rule when a prefix cannot say it (a `?tab=` view). */
   match?: NavigationSidebarMatch;
   gates?: readonly NavGate[];
+  /**
+   * RBAC: the View the entry needs (`NavigationFlags.permissions`); its pages show an access message without it
+   * (`AreaGate`). The permission the backend checks on the page's own query.
+   */
+  view?: Permission;
+  /**
+   * RBAC: the entry's pages read through a gateway proxy the backend opens only to the Owner and Admins, whatever the
+   * permissions (Fleet's Policies and Queries, `/tools/**`): it shows only when `NavigationFlags.adminRole` is not false.
+   */
+  adminRole?: true;
   /** The unread-notification category counted on the entry. */
   category?: NotificationCategory;
   /** Shipped, still behind its flag: the "Beta" stamp. */
@@ -140,6 +163,7 @@ const NAV_MODULES = {
     gates: ['saas-tenant', 'insights'],
     category: NotificationCategory.INSIGHTS,
     beta: true,
+    view: 'INCIDENTS_VIEW',
   },
   // The route was renamed from `/organizations`; the id (and the badge key) was not.
   organizations: {
@@ -148,6 +172,7 @@ const NAV_MODULES = {
     path: routes.customers.list(),
     prefixes: ['/customers'],
     category: NotificationCategory.CUSTOMERS,
+    view: 'CUSTOMERS_VIEW',
   },
   devices: {
     label: 'Devices',
@@ -155,6 +180,7 @@ const NAV_MODULES = {
     path: routes.devices.list,
     prefixes: ['/devices'],
     category: NotificationCategory.DEVICES,
+    view: 'DEVICES_VIEW',
   },
   scripts: {
     label: 'Scripts',
@@ -162,12 +188,14 @@ const NAV_MODULES = {
     path: routes.scripts.list,
     prefixes: ['/scripts'],
     category: NotificationCategory.SCRIPTS,
+    view: 'SCRIPT_LIBRARY_VIEW',
   },
   schedules: {
     label: 'Schedules',
     icon: TimerIcon,
     path: routes.scripts.schedules.list,
     prefixes: ['/scripts/schedules'],
+    view: 'SCRIPT_RUNS_VIEW',
   },
   monitoring: {
     label: 'Monitoring',
@@ -175,6 +203,7 @@ const NAV_MODULES = {
     path: routes.monitoring.root(),
     prefixes: ['/monitoring'],
     category: NotificationCategory.MONITORING,
+    view: 'MONITORING_VIEW',
   },
   // The `/monitoring` tabs. No `tab` is the policies tab (the page's default).
   policies: {
@@ -184,6 +213,8 @@ const NAV_MODULES = {
     prefixes: ['/monitoring/policy'],
     match: [{ path: '/monitoring', exact: true, query: { tab: ['policies', null] } }, '/monitoring/policy'],
     category: NotificationCategory.MONITORING,
+    view: 'MONITORING_VIEW',
+    adminRole: true,
   },
   queries: {
     label: 'Queries',
@@ -191,6 +222,17 @@ const NAV_MODULES = {
     path: routes.monitoring.root({ tab: 'queries' }),
     prefixes: ['/monitoring/query'],
     match: [{ path: '/monitoring', exact: true, query: { tab: ['queries'] } }, '/monitoring/query'],
+    view: 'MONITORING_VIEW',
+    adminRole: true,
+  },
+  profiles: {
+    label: 'Configuration Profiles',
+    icon: Settings02Icon,
+    path: routes.monitoring.profiles,
+    prefixes: ['/monitoring/profiles'],
+    match: [{ path: '/monitoring', exact: true, query: { tab: ['profiles'] } }, '/monitoring/profiles'],
+    gates: ['saas-tenant', 'windowsMdmProfiles'],
+    view: 'DEVICES_VIEW',
   },
   // The built-in health checks and a check's page. saas-tenant only, beside Incidents: the checks raise them.
   checks: {
@@ -199,6 +241,7 @@ const NAV_MODULES = {
     path: routes.monitoring.checks,
     prefixes: ['/monitoring/checks', '/monitoring/check'],
     gates: ['saas-tenant', 'insights', 'insightCheckSettings'],
+    view: 'MONITORING_VIEW',
   },
   // The Software module — behind `software-management`, like its routes. Its tabs
   // (Software Actions, Vulnerabilities) and their detail pages are pages under
@@ -211,8 +254,10 @@ const NAV_MODULES = {
     gates: ['softwareManagement'],
     category: NotificationCategory.SOFTWARE,
     beta: true,
+    view: 'SOFTWARE_VIEW',
   },
-  // The users of every connected directory: Tenant Management Phase 2, so behind both of its flags.
+  // The users of every connected directory: Tenant Management Phase 2, so behind both of its flags. They are the
+  // customers' people, which the backend reads under Customers, not Cloud tenants.
   users: {
     label: 'Users',
     icon: UsersIcon,
@@ -220,6 +265,7 @@ const NAV_MODULES = {
     prefixes: ['/users'],
     gates: ['tenantManagement', 'tenantManagementV2'],
     beta: true,
+    view: 'CUSTOMERS_VIEW',
   },
   logs: {
     label: 'Logs',
@@ -235,8 +281,15 @@ const NAV_MODULES = {
     prefixes: ['/tickets'],
     gates: ['saas-tenant'],
     category: NotificationCategory.TICKETS,
+    view: 'TICKETS_VIEW',
   },
-  worktime: { label: 'Worktime', icon: ClockHistoryIcon, path: routes.worktime, prefixes: ['/worktime'] },
+  worktime: {
+    label: 'Worktime',
+    icon: ClockHistoryIcon,
+    path: routes.worktime,
+    prefixes: ['/worktime'],
+    view: 'TIME_ENTRIES_VIEW',
+  },
   // Cloud Tenant Management — behind `tenant-management`, like its routes.
   integrations: {
     label: 'Integrations',
@@ -248,12 +301,14 @@ const NAV_MODULES = {
     prefixes: ['/cloud-tenant-management'],
     gates: ['tenantManagement'],
     beta: true,
+    view: 'CLOUD_TENANTS_VIEW',
   },
   'knowledge-base': {
     label: 'Knowledge Base',
     icon: BookBookmarkIcon,
     path: routes.knowledgeBase.list,
     prefixes: ['/knowledge-base'],
+    view: 'KNOWLEDGE_BASE_VIEW',
   },
   'help-center': {
     label: 'Help Center',
@@ -262,6 +317,34 @@ const NAV_MODULES = {
     prefixes: ['/help-center'],
   },
   settings: { label: 'Settings', icon: Settings02Icon, path: routes.settings.root(), prefixes: ['/settings'] },
+  // What Mingo keeps between chats (CU-17tkuw674by). saas-tenant only and behind its flag, like the page; drawn in the
+  // sectioned navigation's Mingo section alone, as the two settings pages below are.
+  'mingo-memory': {
+    label: 'Memory',
+    icon: BrainIcon,
+    path: routes.mingo.memory(),
+    prefixes: ['/mingo/memory'],
+    gates: ['saas-tenant', 'mingoMemory'],
+    view: 'MINGO_VIEW',
+  },
+  // Mingo's own settings pages (CU-17tkuw6h6en), the Settings card's AI tabs before: how Mingo and Fae look and answer,
+  // and Fae's guardrails. saas-tenant only, like the pages; drawn in the sectioned navigation's Mingo section alone.
+  'mingo-customization': {
+    label: 'Customization',
+    icon: ColorPaletteIcon,
+    path: routes.mingo.customization(),
+    prefixes: ['/mingo/customization'],
+    gates: ['saas-tenant'],
+    view: 'SETTINGS_VIEW',
+  },
+  'mingo-settings': {
+    label: 'Settings',
+    icon: SlidersIcon,
+    path: routes.mingo.settings(),
+    prefixes: ['/mingo/settings'],
+    gates: ['saas-tenant'],
+    view: 'SETTINGS_VIEW',
+  },
 } as const satisfies Record<string, NavModule>;
 
 export type NavModuleId = keyof typeof NAV_MODULES;
@@ -270,6 +353,18 @@ export type NavModuleId = keyof typeof NAV_MODULES;
 export function navModuleLabel(id: NavModuleId): string {
   const entry: NavModule = NAV_MODULES[id];
   return entry.groupedLabel ?? entry.label;
+}
+
+/** A module's name as the classic (OSS) sidebar shows it: the first crumb of an OSS page's crumb row. */
+export function navModuleFlatLabel(id: NavModuleId): string {
+  const entry: NavModule = NAV_MODULES[id];
+  return entry.label;
+}
+
+/** Where a module's entry leads: its list, the first crumb of its pages' breadcrumbs. */
+export function navModulePath(id: NavModuleId): string {
+  const entry: NavModule = NAV_MODULES[id];
+  return entry.path;
 }
 
 /** A module's sidebar icon. */
@@ -292,6 +387,24 @@ export function navModuleOf(pathname: string): NavModuleId | null {
     }
   }
   return found;
+}
+
+/** Every module as the core sidebar's resolver reads an entry: its active rule, `match` or else its prefixes. */
+const NAV_MODULE_MATCHES: readonly NavigationSidebarItem[] = (
+  Object.entries(NAV_MODULES) as Array<[NavModuleId, NavModule]>
+).map(([id, entry]) => ({ id, label: entry.label, icon: null, match: entry.match ?? entry.prefixes }));
+
+/**
+ * The module a page belongs to with its query too, resolved by the core sidebar's own rules (`resolveNavigationActive`):
+ * a `?tab=` view goes to the entry whose `match` claims it (`/monitoring?tab=queries` → Queries, `/monitoring` with no
+ * tab → Policies, the page's default), any other page to its most specific prefix. The page header's first crumb, so a
+ * list and its pages carry the same one (CU-17tkuw6egng).
+ */
+export function navModuleAt(pathname: string, search: string): NavModuleId | null {
+  const { activeId } = resolveNavigationActive(NAV_MODULE_MATCHES, {
+    currentPath: search ? `${pathname}?${search}` : pathname,
+  });
+  return activeId as NavModuleId | null;
 }
 
 /**
@@ -351,7 +464,7 @@ const GROUPED_LAYOUT: { groups: readonly NavGroup[]; leaves: readonly NavModuleI
       id: 'automation',
       label: 'Automation',
       icon: BracketCurlyIcon,
-      children: ['scripts', 'schedules', 'policies', 'queries'],
+      children: ['scripts', 'schedules', 'policies', 'profiles', 'queries'],
     },
     { id: 'monitor', label: 'Monitor', icon: ActivityIcon, children: ['incidents', 'checks', 'logs'] },
   ],
@@ -368,6 +481,8 @@ export const NAVIGATION_LOADING_ROWS = {
 } as const;
 
 function moduleShown(entry: NavModule, flags: NavigationFlags): boolean {
+  if (entry.view && flags.permissions && !flags.permissions.has(entry.view)) return false;
+  if (entry.adminRole && flags.adminRole === false) return false;
   return (entry.gates ?? []).every(gate => (gate === 'saas-tenant' ? isSaasTenantMode() : flags[gate]));
 }
 
@@ -395,7 +510,7 @@ function flatItem(
   const Icon = entry.icon;
   const item: NavigationSidebarItem = {
     id,
-    label: entry.label,
+    label: navModuleFlatLabel(id),
     icon: <Icon size={24} />,
     path: entry.path,
     isActive: entry.prefixes.some(prefix => pathname.startsWith(prefix)),
@@ -509,15 +624,23 @@ export const getGroupedNavigationItems = (
 // --------------------------------------------------------------------------
 
 /**
- * The right navigation of the three-column shell: five sections — Service Desk (Tickets,
- * Worktime), Monitoring (Incidents, Checks,
+ * The right navigation of the three-column shell: six sections — Mingo (Memory, Customization, Settings),
+ * Service Desk (Tickets, Worktime), Monitoring (Incidents, Checks,
  * Logs), Assets (Devices, Software), Directory (Customers,
  * Users, Cloud Tenants), Automation (Scripts, Scheduled Scripts, Policies, Queries) — then
- * Knowledge Base, Help Center and Settings at the bottom. No Dashboard (Start Work replaces it)
- * and no Beta stamps (the design has none). Gates and badges as everywhere else.
+ * Knowledge Base, Help Center and Settings at the bottom. No Dashboard (Start Work replaces it);
+ * the Beta stamp only on `SECTIONED_BETA`. Gates and badges as everywhere else.
  */
 const SECTIONED_LAYOUT: { groups: readonly NavGroup[]; secondary: readonly NavModuleId[] } = {
   groups: [
+    // First (design doc #101, CU-17tkuw6h6en): what Mingo remembers, then Mingo's and Fae's settings, out from behind a
+    // Settings card.
+    {
+      id: 'mingo',
+      label: 'Mingo',
+      icon: MingoIcon,
+      children: ['mingo-memory', 'mingo-customization', 'mingo-settings'],
+    },
     { id: 'service-desk', label: 'Service Desk', icon: HeadsetIcon, children: ['tickets', 'worktime'] },
     { id: 'monitoring', label: 'Monitoring', icon: ActivityIcon, children: ['incidents', 'checks', 'logs'] },
     { id: 'assets', label: 'Assets', icon: LayersIcon, children: ['devices', 'software'] },
@@ -531,7 +654,7 @@ const SECTIONED_LAYOUT: { groups: readonly NavGroup[]; secondary: readonly NavMo
       id: 'automation',
       label: 'Automation',
       icon: RouteIcon,
-      children: ['scripts', 'schedules', 'policies', 'queries'],
+      children: ['scripts', 'schedules', 'policies', 'profiles', 'queries'],
     },
   ],
   secondary: ['knowledge-base', 'help-center', 'settings'],
@@ -541,9 +664,11 @@ const SECTIONED_LAYOUT: { groups: readonly NavGroup[]; secondary: readonly NavMo
 const ALL_FLAGS_ON: NavigationFlags = {
   insights: true,
   insightCheckSettings: true,
+  windowsMdmProfiles: true,
   softwareManagement: true,
   tenantManagement: true,
   tenantManagementV2: true,
+  mingoMemory: true,
 };
 
 /**
@@ -554,15 +679,25 @@ const ALL_FLAGS_ON: NavigationFlags = {
  */
 export function sectionedNavigationLoadingRows() {
   const shown = (id: NavModuleId) => moduleShown(NAV_MODULES[id], ALL_FLAGS_ON);
+  // A section with no entry is not drawn loaded (Mingo's, on an OSS tenant), so it is not drawn loading either.
+  const sections = SECTIONED_LAYOUT.groups
+    .map(group => ({ id: group.id, rows: group.children.filter(shown).length }))
+    .filter(section => section.rows > 0);
   return {
-    primary: SECTIONED_LAYOUT.groups.length,
-    sections: SECTIONED_LAYOUT.groups.map(group => ({ id: group.id, rows: group.children.filter(shown).length })),
+    primary: sections.length,
+    sections,
     secondary: SECTIONED_LAYOUT.secondary.filter(shown).length,
   };
 }
 
 /** The Figma names of the sectioned navigation, where they differ from the module's. */
 const SECTIONED_LABELS: Partial<Record<NavModuleId, string>> = { schedules: 'Scheduled Scripts' };
+
+/**
+ * The entries the sectioned navigation stamps "Beta". Its own list, not each module's `beta`: the design draws no
+ * stamp on the modules the older sidebars stamp (Incidents, Software, Users, Cloud Tenants).
+ */
+const SECTIONED_BETA: ReadonlySet<NavModuleId> = new Set(['mingo-memory', 'checks']);
 
 /** A module's name as Manhattan v2's right navigation shows it (the page column's title too). */
 export function navModuleSectionedLabel(id: NavModuleId): string {
@@ -584,6 +719,7 @@ function sectionedEntry(
     icon: <Icon size={20} />,
     path: entry.path,
     match: entry.match ?? entry.prefixes,
+    ...(SECTIONED_BETA.has(id) ? { badge: BETA_BADGE } : {}),
     ...(unreadCount ? { unreadCount } : {}),
     ...(section ? { section } : {}),
   };

@@ -10,6 +10,7 @@ import {
   getDeviceActionsColumn,
   getDeviceFilterColumns,
   offersManagedStatus,
+  TRASH_STATUSES,
   useDeviceStatusDisplay,
   useTagFilterModal,
   joinStatusFilterValue,
@@ -35,14 +36,21 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useCallback, useDeferredValue, useMemo } from 'react';
 import { DeviceActionsDropdown } from '@/app/(app)/devices/components/device-actions-dropdown';
 import { DeviceFacets } from '@/app/(app)/devices/components/device-facets';
+import {
+  deviceFacetScopeFilter,
+  useDeviceFacetScope,
+  withDeviceFacetScope,
+} from '@/app/(app)/devices/hooks/use-device-facet-scope';
+import { useRefetchDeviceFilters } from '@/app/(app)/devices/hooks/use-device-filters';
 import { useOutdatedClientFacet } from '@/app/(app)/devices/hooks/use-outdated-client-facet';
 import { useRowRemoteAccessPolicies } from '@/app/(app)/devices/hooks/use-remote-access-policy';
 import { useDevicesUrlParamsV1 } from '@/app/(app)/devices/hooks/v1/use-devices-url-params-v1';
 import { type UseDevicesResultV1, useDevicesV1 } from '@/app/(app)/devices/hooks/v1/use-devices-v1';
+import { RowMdmContext, useRowMdm } from '@/app/(app)/devices/mdm/hooks/use-row-mdm';
 import { DEVICES_PAGE_SIZE } from '@/app/(app)/devices/queries/devices-api';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { isDeletedDevice } from '@/app/(app)/devices/utils/device-action-utils';
-import { bumpDeviceEpoch, useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
+import { useDeviceEpoch } from '@/app/(app)/devices/utils/device-refresh';
 import type { DeviceListSort } from '@/app/(app)/devices/utils/outdated-client-list';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
@@ -53,12 +61,17 @@ import { routes } from '@/lib/routes';
 import { ContentErrorBoundary } from '../../content-error-boundary';
 import { EMBEDDED_PAGE_OFFSET } from '../../embedded-page';
 import { NO_ITEMS } from '../../no-next-page';
+import { renderRowMenuPending } from '../../row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '../../stale-cursor-boundary';
+import { devicesEmptyView, pendingDeviceCount, refreshWithFacets } from '../devices-empty-view';
+import { useDevicePanelRequirements } from '../devices-panel-requirements';
 import { devicesTableGridProps } from '../devices-table-settings';
 import { devicesViewMode } from '../devices-view-mode';
 
-/** The loaded table's actions column, minus the actions: the loading panel's columns take the same widths. */
-const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
+/** The loaded table's actions column while the rows are read: their "…", inert. */
+const PENDING_ACTIONS_COLUMN = getDeviceActionsColumn<Device>(renderRowMenuPending);
+/** The same width with nothing in it, for the Trash: its rows are mostly read-only records, which have no menu. */
+const PENDING_TRASH_ACTIONS_COLUMN = getDeviceActionsColumn<Device>();
 
 /**
  * The per-row overflow menu; none on a deleted device, a read-only record (the Trash's pending-deletion rows keep
@@ -120,6 +133,8 @@ export interface DevicesPanelPropsV1 {
    * page; omit in embedded contexts to keep the inline "no results" message.
    */
   emptyState?: ReactNode;
+  /** The pending state (`DevicesPanelProps.pendingEmptyState`): the tenant's only devices are PENDING. */
+  pendingEmptyState?: (pendingCount: number) => ReactNode;
   /**
    * When true, the tenant has no organizations (customers) to attach a device to.
    * Surfaces an "Add Customer" action and shows a banner prompting the user to add
@@ -141,22 +156,30 @@ export interface DevicesPanelPropsV1 {
   paramPrefix?: string;
 }
 
-function DevicesPanelContent({ panel: props, urlParams, pager, query }: DevicesPanelBodyProps) {
+function DevicesPanelContent({ panel: props, urlParams, pager, query, viewMode }: DevicesPanelBodyProps) {
+  // Every value the list holds with nothing picked stays on offer, at zero where the picks leave it out.
+  const fleetScope = useDeviceFacetScope(deviceFacetScopeFilter(props.statusOptions, props.lockedFilters));
   const outdatedFacet = useOutdatedClientFacet(
     query.outdatedFacetFilters,
     urlParams.params.agentVersion,
     offersAgentVersion(props),
   );
-  const list = useDevicesV1(query.filters, query.search, query.sort, query.page);
+  // The lock and wipe marks and the row menus' MDM group: the table's, where its row menus have commands to send (not
+  // the Trash). Its auto-refresh reads them again with the page.
+  const { page: list, sources: mdmSources } = useRowMdm(
+    useDevicesV1(query.filters, query.search, query.sort, query.page),
+    viewMode === 'table' && offersManagedStatus(props.statusOptions),
+  );
+  const refetchFacets = useRefetchDeviceFilters(query.filters);
   const epoch = useDeviceEpoch();
   // One page per read: the pager row, the auto-refresh picker and its timer, and the drop of a cursor the server
-  // ignored (an empty page 2+, e.g. after an edit emptied it).
+  // ignored (an empty page 2+, e.g. after an edit emptied it). An empty page's tick reads the facets too.
   const paged = usePagedTable({
     pager,
     pageInfo: list.pageInfo,
     rowCount: list.rowCount,
     prefix: props.paramPrefix,
-    refetch: list.refetch,
+    refetch: refreshWithFacets(list, refetchFacets),
     isPending: query.isPending,
   });
 
@@ -167,7 +190,7 @@ function DevicesPanelContent({ panel: props, urlParams, pager, query }: DevicesP
       list={list}
       paged={paged}
       isNarrowing={query.isPending}
-      deviceFilters={deviceFilters && { ...deviceFilters, ...outdatedFacet }}
+      deviceFilters={deviceFilters && { ...withDeviceFacetScope(deviceFilters, fleetScope), ...outdatedFacet }}
     />
   );
 
@@ -175,13 +198,15 @@ function DevicesPanelContent({ panel: props, urlParams, pager, query }: DevicesP
   // take the whole panel down while the list had answered. Now it costs only the filters, and the panel is drawn
   // without them. A different narrowing or a device mutation asks again.
   return (
-    <ContentErrorBoundary
-      label="DeviceFilters"
-      resetKey={JSON.stringify([query.filters, epoch])}
-      fallback={() => renderPanel(null)}
-    >
-      <DeviceFacets filters={query.filters}>{renderPanel}</DeviceFacets>
-    </ContentErrorBoundary>
+    <RowMdmContext value={mdmSources}>
+      <ContentErrorBoundary
+        label="DeviceFilters"
+        resetKey={JSON.stringify([query.filters, epoch])}
+        fallback={() => renderPanel(null)}
+      >
+        <DeviceFacets filters={query.filters}>{renderPanel}</DeviceFacets>
+      </ContentErrorBoundary>
+    </RowMdmContext>
   );
 }
 
@@ -212,6 +237,7 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
     className = '',
     embedded = false,
     emptyState,
+    pendingEmptyState,
     noOrganizations = false,
     isCheckingOrganizations = false,
     tableLayout,
@@ -250,13 +276,13 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
   // clearing a filter that matched nothing flashes the marketing empty state —
   // pulling the toolbar out from under the user — before the rows arrive.
   // "No devices yet" is page 1's to say: an empty LATER page is a cursor about to be dropped.
-  const showEmptyState =
-    !!emptyState &&
-    !isNarrowing &&
-    paged.pager.isFirstPage &&
-    !params.search &&
-    !hasActiveDeviceFilters &&
-    devices.length === 0;
+  // A tenant whose only devices are PENDING gets the pending state instead (`devicesEmptyView`).
+  const pristineEmpty =
+    !isNarrowing && paged.pager.isFirstPage && !params.search && !hasActiveDeviceFilters && devices.length === 0;
+  const pendingCount = pendingDeviceCount(deviceFilters);
+  const emptyView = devicesEmptyView(pristineEmpty, pendingCount, !!pendingEmptyState);
+  const showEmptyState = !!emptyState && emptyView === 'empty';
+  const pendingNode = emptyView === 'pending' && pendingCount !== null ? pendingEmptyState?.(pendingCount) : undefined;
 
   const statusDisplay = useDeviceStatusDisplay();
   const filterColumns = useMemo(() => {
@@ -307,6 +333,7 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
 
   // Built from the declaration the Suspense fallback also reads, so the loading
   // header and the loaded one can't drift apart (see `devices-panel-header`).
+  const requirements = useDevicePanelRequirements();
   const actions = useMemo<PageActionButton[]>(
     () =>
       buildDevicePanelActions({
@@ -317,8 +344,18 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
         isCheckingOrganizations,
         accent: showEmptyState && !noOrganizations,
         onAddDevice: () => router.push(addDeviceHref),
+        ...requirements,
       }),
-    [trashHref, showAddDevice, showEmptyState, noOrganizations, isCheckingOrganizations, router, addDeviceHref],
+    [
+      trashHref,
+      showAddDevice,
+      showEmptyState,
+      noOrganizations,
+      isCheckingOrganizations,
+      router,
+      addDeviceHref,
+      requirements,
+    ],
   );
 
   return (
@@ -333,7 +370,7 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
       onViewModeChange={setViewMode}
       actions={actions}
       noOrganizations={noOrganizations}
-      emptyState={showEmptyState ? emptyState : undefined}
+      emptyState={showEmptyState ? emptyState : pendingNode}
       isNarrowing={isNarrowing}
       devices={devices}
       totalCount={filteredCount}
@@ -402,9 +439,6 @@ export function DevicesPanelV1(props: DevicesPanelPropsV1) {
     <ContentErrorBoundary
       resetKey={resetKey}
       label="DevicesPanel"
-      // Relay caches a failed query for five minutes, so clearing the boundary
-      // alone would rethrow; the device epoch is this surface's `fetchKey`.
-      onRetry={bumpDeviceEpoch}
       // The panel's header, back button and view switch are rendered by
       // `DevicesPanelContent`, i.e. inside what just threw — so the fallback
       // redraws that chrome rather than leaving a bare error where a page was.
@@ -550,6 +584,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode }: DevicesPanelBod
   const statusDisplay = useDeviceStatusDisplay();
   // The loaded panel's row above the rows: the pager waiting and the auto-refresh picker.
   const { refresh } = useLoadingPagedTable(props.paramPrefix);
+  const requirements = useDevicePanelRequirements();
   return (
     <DevicesPanelView<Device>
       pageSize={DEVICES_PAGE_SIZE}
@@ -566,12 +601,13 @@ function DevicesPanelPending({ panel: props, chrome, viewMode }: DevicesPanelBod
         isCheckingOrganizations: props.isCheckingOrganizations,
         addCustomerHref: routes.customers.new,
         disabled: true,
+        ...requirements,
       })}
       devices={NO_ITEMS}
       // The grid's filter row while the facets are out: every column with its static label, holding the row's height.
       filterColumns={getDeviceFilterColumns(null, { statusDisplay, statusOptions: props.statusOptions })}
       // The loaded table always carries a row-actions column, and it takes real width from the others.
-      actionsColumn={PENDING_ACTIONS_COLUMN}
+      actionsColumn={props.statusOptions === TRASH_STATUSES ? PENDING_TRASH_ACTIONS_COLUMN : PENDING_ACTIONS_COLUMN}
       hideColumns={props.hideColumns}
       tableLayout={props.tableLayout}
       {...devicesTableGridProps(props)}

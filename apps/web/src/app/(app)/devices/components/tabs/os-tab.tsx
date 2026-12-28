@@ -9,6 +9,8 @@ import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTimeOnDevice } from '@/lib/format-date';
 import type { Device } from '../../types/device.types';
 import { type DeviceInfoRow, deviceInfoItems, hasDeviceInfo } from '../../utils/device-info-rows';
+import { OsTabUpdates } from './os-tab-updates';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -61,6 +63,7 @@ export function OsTab({ device }: OsTabProps) {
   // when something else happened to re-render this tab. Declared before the
   // early return below, because hooks may not be called conditionally.
   const [nowSeconds] = useState(() => Math.floor(Date.now() / 1000));
+  const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null);
 
   if (!loading && !device) {
     return <OsEmptyState />;
@@ -134,6 +137,9 @@ export function OsTab({ device }: OsTabProps) {
   const showManagement = loading || hasManagement;
 
   if (!loading && !hasOs && !hasBoot && !hasManagement) {
+    if (device?.sources?.fleet === 'skipped-no-access') {
+      return <TabAdminOnlyEmptyState icon={<TerminalMonitorIcon />} />;
+    }
     if (device?.sources?.fleet === 'skipped-pending') {
       return <TabDeployingEmptyState icon={<TerminalMonitorIcon />} section="OS" />;
     }
@@ -142,6 +148,8 @@ export function OsTab({ device }: OsTabProps) {
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)]">
+      {/* The unstable notice of the OS updates below; no room is held for one, most devices have none. */}
+      <div ref={setNoticeSlot} className="empty:hidden" />
       <div className="grid grid-cols-1 gap-[var(--spacing-system-l)] content-lg:grid-cols-3">
         {showOs && (
           <Section title="Operating System">
@@ -183,6 +191,8 @@ export function OsTab({ device }: OsTabProps) {
           </Section>
         </div>
       )}
+
+      <OsTabUpdates device={loading ? null : device} noticeSlot={noticeSlot} />
     </div>
   );
 }

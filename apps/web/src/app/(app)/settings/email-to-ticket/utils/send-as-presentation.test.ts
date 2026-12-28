@@ -1,13 +1,12 @@
 /**
  * The send-only sign-in card's form and copy (contract part A, F20, F83, D45; Figma 4527-132452, 4527-132509,
- * 4527-132567), and the address the provider sends the admin back to.
+ * 4527-132567).
  */
 
 import { describe, expect, it } from 'vitest';
 import {
   checkingAlert,
   deniedAlert,
-  EMAIL_SIGN_IN_PARAM,
   emailSignInReturnOf,
   grantedAlert,
   outcomeToast,
@@ -15,7 +14,6 @@ import {
   sendAsCardForm,
   signInHint,
   signInLabel,
-  signInReturnUrl,
 } from './send-as-presentation';
 
 const NOBODY = { replyState: 'NOT_CONNECTED', outcome: null, account: null };
@@ -122,24 +120,5 @@ describe('the way back', () => {
       ...deniedAlert(microsoft),
       variant: 'destructive',
     });
-  });
-
-  it('returns to this https page without an earlier answer, keeping its other params', () => {
-    const location = {
-      protocol: 'https:',
-      origin: 'https://acme.openframe.test',
-      pathname: '/settings/email-to-ticket/new',
-      search: `?id=TWFpbGJveDox&${EMAIL_SIGN_IN_PARAM}=ERROR`,
-    };
-    expect(signInReturnUrl(location)).toBe('https://acme.openframe.test/settings/email-to-ticket/new?id=TWFpbGJveDox');
-    expect(signInReturnUrl({ ...location, search: `?${EMAIL_SIGN_IN_PARAM}=ERROR` })).toBe(
-      'https://acme.openframe.test/settings/email-to-ticket/new',
-    );
-  });
-
-  it('leaves the return to the server off https (local development)', () => {
-    expect(
-      signInReturnUrl({ protocol: 'http:', origin: 'http://localhost:3000', pathname: '/x', search: '' }),
-    ).toBeNull();
   });
 });

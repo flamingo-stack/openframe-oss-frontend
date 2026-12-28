@@ -28,6 +28,8 @@ export interface UseRecordingPlayerResult {
   protocol: 1 | 2 | null;
   /** Where the loaded files sit in wall-clock time, to place server times on the track; null until one is loaded. */
   timeline: RecordingTimeline | null;
+  /** The recorded screen's size as the frame on screen has it; null until a desktop frame is drawn, and for a terminal. */
+  resolution: { width: number; height: number } | null;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   terminalHostRef: React.RefObject<HTMLDivElement | null>;
   /**
@@ -68,6 +70,9 @@ export function useRecordingPlayer(): UseRecordingPlayerResult {
   const [speed, setSpeedState] = useState<RecordingPlaybackSpeed>(1);
   const [protocol, setProtocol] = useState<1 | 2 | null>(null);
   const [timeline, setTimeline] = useState<RecordingTimeline | null>(null);
+  const [resolution, setResolution] = useState<{ width: number; height: number } | null>(null);
+  const showResolution = (width: number, height: number) =>
+    setResolution(prev => (prev?.width === width && prev.height === height ? prev : { width, height }));
   const showTimeline = (recording: ParsedRecording) =>
     setTimeline({ baseTimeMs: recording.baseTimeMs, durationMs: recording.durationMs, spans: recording.spans });
 
@@ -98,8 +103,9 @@ export function useRecordingPlayer(): UseRecordingPlayerResult {
     if (recording.protocol === 2) {
       const canvas = canvasRef.current;
       if (!canvas) throw new Error('Player canvas is not mounted');
-      player.attachRenderer(new DesktopRecordingRenderer(canvas));
+      player.attachRenderer(new DesktopRecordingRenderer(canvas, showResolution));
     } else {
+      setResolution(null);
       const host = terminalHostRef.current;
       if (!host) throw new Error('Terminal host is not mounted');
       if (!terminalRef.current) {
@@ -181,6 +187,7 @@ export function useRecordingPlayer(): UseRecordingPlayerResult {
     speed,
     protocol,
     timeline,
+    resolution,
     canvasRef,
     terminalHostRef,
     loadSegments,

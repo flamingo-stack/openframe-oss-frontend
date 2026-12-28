@@ -7,6 +7,8 @@ import {
   expandDeviceStatuses,
   TRASH_STATUSES,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { extractGraphQlField } from '@/app/(app)/tickets/utils/graphql';
+import { isAccessRefusal } from '@/lib/access';
 import { apiClient } from '@/lib/api-client';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { fetchDeviceStatusCounts } from '../../devices/queries/devices-api';
@@ -72,6 +74,8 @@ class DashboardApiService {
 
   private handleApiError(error: unknown, operation: string): Error {
     if (error instanceof Error) {
+      // Kept as it is, with its code: a refused read is not asked again.
+      if (isAccessRefusal(error)) return error;
       return new Error(`${operation} failed: ${error.message}`);
     }
     return new Error(`${operation} failed: Unknown error occurred`);
@@ -127,11 +131,7 @@ class DashboardApiService {
         query: GET_TICKET_STATISTICS_QUERY,
       });
 
-      if (!response.ok) {
-        throw new Error(response.error || `Ticket stats request failed with status ${response.status}`);
-      }
-
-      const data = response.data?.data?.ticketStatistics;
+      const data = extractGraphQlField(response, 'ticketStatistics');
       if (!data) {
         throw new Error('Invalid ticket stats response structure');
       }

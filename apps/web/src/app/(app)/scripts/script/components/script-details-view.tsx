@@ -20,6 +20,7 @@ import { memo, useCallback, useMemo } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptDetailRelayQuery as ScriptDetailQueryType } from '@/__generated__/scriptDetailRelayQuery.graphql';
 import { NO_ITEMS, useRetryKey, ValueText } from '@/app/components/shared';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { ScriptStatus } from '@/generated/schema-enums';
 import { scriptDetailRelayQuery } from '@/graphql/scripts/script-detail-relay';
@@ -31,6 +32,7 @@ import { initiatorName } from '../../shared/utils/execution-helpers';
 import { platformsToIds, shellToId } from '../../shared/utils/script-mappers';
 import { useScriptArchive } from '../hooks/use-script-archive';
 import { DETAIL_TABS, SCRIPT_DEFAULT_TAB, scriptTabBody } from './script-detail-tabs';
+import { SCRIPT_DETAILS_TITLE } from './script-details-title';
 import { ScriptSummaryCard } from './script-summary-card';
 
 interface ScriptDetailsViewProps {
@@ -122,6 +124,9 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
   }, [script, setArchived, toast]);
 
   const runHref = routes.scripts.run(scriptId);
+  // RBAC: running needs Manage on Script runs; editing and unarchiving need Manage on Script library.
+  const runRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
+  const libraryRequires = usePermissionRequirement('SCRIPT_LIBRARY_MANAGE');
 
   // An archived script can't be run or meaningfully edited — the one thing worth
   // offering is putting it back (design node 1:24107). While the record loads the
@@ -138,6 +143,7 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
             icon: <InboxArrowUpIcon className="text-ods-text-secondary" />,
             disabled: isUnarchiving,
             loading: isUnarchiving,
+            requires: libraryRequires,
           },
         ]
       : [
@@ -145,6 +151,7 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
             label: 'Run Script',
             href: runHref,
             variant: 'accent' as const,
+            requires: runRequires,
             // Split button: the divider + arrow half opens the run page in a new tab.
             iconAction: {
               icon: <ArrowRightUpIcon className="h-5 w-5" />,
@@ -154,7 +161,7 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
             },
           },
         ];
-  }, [loading, script, isArchived, handleUnarchive, isUnarchiving, runHref]);
+  }, [loading, script, isArchived, handleUnarchive, isUnarchiving, runHref, runRequires, libraryRequires]);
 
   const menuActions = useMemo<ActionsMenuGroup[]>(
     () =>
@@ -162,6 +169,7 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
         ? []
         : [
             {
+              requires: libraryRequires,
               items: [
                 {
                   id: 'edit-script',
@@ -172,12 +180,12 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
               ],
             },
           ],
-    [loading, script, isArchived, scriptId],
+    [loading, script, isArchived, scriptId, libraryRequires],
   );
 
   return (
     <TitleBlock
-      title="Script Details"
+      title={SCRIPT_DETAILS_TITLE}
       titleAdornment={isArchived ? <Tag label="Archived" variant="grey" /> : undefined}
       backButton={{ label: 'Back', onClick: handleBack }}
       actions={actions}
@@ -199,7 +207,7 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
  */
 function ScriptSummary({ scriptId }: ScriptDetailsViewProps) {
   return (
-    <LoadingSuspense label="Loading script details">
+    <LoadingSuspense label="Loading script details" className="contents">
       <ScriptSummaryReader scriptId={scriptId} />
     </LoadingSuspense>
   );

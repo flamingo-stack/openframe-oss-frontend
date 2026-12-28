@@ -5,9 +5,9 @@ import {
   PathsDisplay,
   WarningBlock,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { OSPlatformId } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useCallback, useMemo } from 'react';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 
 interface AntivirusWarningProps {
   platform: OSPlatformId;

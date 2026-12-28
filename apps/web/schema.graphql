@@ -250,6 +250,24 @@ type BillingProvisioningStatus {
   message: String!
 }
 
+"""AI tokens granted to the tenant by hand, and what is left of them."""
+type BonusTokenGrant {
+  grantedAt: Instant!
+  tokensGranted: Long!
+  tokensRemaining: Long!
+
+  """True when what is left burns at the end of the current billing period."""
+  burnsAtPeriodEnd: Boolean!
+
+  """
+  The first instant a grant given until a date is gone; null when it burns at period end or is kept until spent.
+  """
+  expiresAt: Instant
+
+  """The last day a grant given until a date can be spent; null otherwise."""
+  validUntil: Date
+}
+
 """
 BREW only — the same name can exist as both a formula and a cask; other managers ignore it.
 """
@@ -277,12 +295,7 @@ input CancelSubscriptionInput {
 input CheckoutInput {
   products: [ProductCheckoutInput!]!
   discountCode: String
-  """
-  Whether to keep the bank topped up automatically once the subscription is running. A switch and
-  nothing else: what it charges is the token amount above, and the level it fires at is a fifth of
-  that. Set when the checkout completes, so a checkout that is abandoned leaves no arrangement behind.
-  """
-  autoTopUpEnabled: Boolean
+
   """
   Money to put towards AI tokens as part of this checkout. Required, and at least the configured
   minimum, unless the requirement is switched off by configuration: a subscription that starts with an
@@ -290,6 +303,14 @@ input CheckoutInput {
   invoice, and the tokens land when it is paid.
   """
   tokenAmountUsd: Float
+
+  """
+  Whether to keep the bank topped up automatically once the subscription is running. A switch and
+  nothing else: what it charges is the token amount above, and the level it fires at is a fifth of
+  that. Set when the checkout completes, so a checkout that is abandoned leaves no arrangement behind.
+  """
+  autoTopUpEnabled: Boolean
+
   """
   The buyer's country (ISO 3166-1 alpha-2), asked before Checkout. It decides whether a tax ID is
   required and starts the address on the payment page, where the buyer can still change it.
@@ -365,6 +386,24 @@ input CreateKnowledgeBaseTempAttachmentInput {
   fileName: String!
   contentType: String
   fileSize: Long
+}
+
+"""
+The payload must be Windows SyncML with only Replace or Add items, each with a Target LocURI and Data. It may not
+set BitLocker (./Device/Vendor/MSFT/BitLocker): disk encryption is the built-in profile, windowsDiskEncryption. Broken
+XML and any other top-level element are rejected, and so is a name the workspace already has.
+"""
+input CreateMdmProfileInput {
+  name: String!
+  platform: MdmPlatform!
+  payload: String!
+  scope: MdmScope!
+  """
+  Organization.organizationId values; required for SELECTED_ORGANIZATIONS.
+  """
+  organizationIds: [String!]
+  """Null takes mdmProfileIncidentDefaults."""
+  incidentRule: MdmProfileIncidentRuleInput
 }
 
 input CreateOrgUserInput {
@@ -523,6 +562,16 @@ input DateRangeInput {
   endDate: Date!
 }
 
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
 input DeleteFolderInput {
   id: ID!
   childrenAction: FolderChildrenAction
@@ -566,6 +615,17 @@ input DeviceFilterInput {
 
   """true: only devices whose client is below the minimum supported version; false: only supported or unknown versions; null: no filter."""
   clientOutdated: Boolean
+
+  """
+  Only devices whose mdm.status is one of these; NOT_SUPPORTED also matches devices without mdm. LOCKED does not
+  match LOCK_PENDING, and WIPED does not match WIPE_PENDING.
+  """
+  mdmStatuses: [MdmStatus!]
+
+  """
+  Only devices whose mdm.diskEncryption.state is one of these. Not available yet: a non-empty list is rejected.
+  """
+  diskEncryptionStates: [DiskEncryptionState!]
 }
 
 type DeviceFilterOption {
@@ -591,6 +651,51 @@ type DeviceFilters {
 
   """Outdated client options: "true" (client below the minimum supported version) and "false" (supported or unknown version), both always listed, counted under the other filters. The outdated client banner reads the "true" count."""
   clientOutdated: [DeviceFilterOption!]!
+
+  """
+  MDM column filter options, one per MdmStatus name that occurs, each with its count. LOCK_PENDING and
+  WIPE_PENDING are options of their own: they are not counted under LOCKED or WIPED.
+  """
+  mdmStatuses: [DeviceFilterOption!]!
+
+  """
+  Disk encryption column filter options, by DiskEncryptionState name. Empty until the filter is available.
+  """
+  diskEncryptionStates: [DeviceFilterOption!]!
+}
+
+type DeviceLock {
+  state: DeviceLockState!
+  """
+  Shown on the BitLocker recovery screen while the PC is locked: the organization's lock screen message when the
+  lock was sent.
+  """
+  message: String
+  """The raw User.id of the technician who sent the lock."""
+  requestedBy: String!
+  """The user requestedBy names; null once that user is gone."""
+  requestedByUser: User
+  requestedAt: Instant!
+  """
+  When the PC ran the lock; null while LOCK_PENDING and after LOCK_FAILED.
+  """
+  lockedAt: Instant
+  """When the PC refused the lock; set when state is LOCK_FAILED."""
+  failedAt: Instant
+  """The PC's reason when state is LOCK_FAILED, as the PC reports it."""
+  error: String
+}
+
+enum DeviceLockState {
+  """Runs the next time the PC is online."""
+  LOCK_PENDING
+  """
+  The PC is on the BitLocker recovery screen and starts only with the recovery key. It turns back to its MDM
+  state when it checks in after someone typed the key.
+  """
+  LOCKED
+  """The PC did not run the lock; a new lock can be sent."""
+  LOCK_FAILED
 }
 
 type DeviceLogConnection {
@@ -646,7 +751,302 @@ enum DeviceLogLevel {
   ERROR
 }
 
+type DeviceMdmProfile {
+  """
+  The workspace's profile (mdmProfile); null for a profile OpenFrame sends itself.
+  """
+  profileId: ID
+  name: String!
+  status: MdmProfileStatus!
+  """The device's reason when status is FAILED."""
+  detail: String
+  """
+  What the PC answered for each LocURI of the profile, in payload order. Empty until the PC reports.
+  """
+  settings: [MdmProfileSettingResult!]!
+  updatedAt: Instant
+  """
+  The open Profile failed incident of this device and profile; null when there is none. The raw
+  Insight.insightId, not the Relay Insight.id.
+  """
+  incidentId: ID
+}
+
+type DeviceMdm {
+  """
+  The one value the MDM column shows and the MDM filter matches. A pending or done lock or wipe
+  wins over the enrollment state.
+  """
+  status: MdmStatus
+  state: MdmEnrollmentState!
+  platform: MdmPlatform!
+  """Set when state is NOT_SUPPORTED."""
+  notSupportedReason: MdmNotSupportedReason
+  """
+  The other MDM's name as the PC reports it, e.g. Microsoft Intune; set when state is OTHER_MDM.
+  """
+  otherMdmName: String
+  """
+  When and by whom removeDeviceFromMdm took the PC out. removedBy is the raw User.id.
+  """
+  removedAt: Instant
+  removedBy: String
+  """The user removedBy names; null once that user is gone."""
+  removedByUser: User
+  """
+  The PC's reason when state is ENROLLMENT_FAILED, as Windows reports it: free text, not a code.
+  """
+  enrollmentError: String
+  """
+  Every action of the device menu, in menu order, each with whether it can run now and why not. Show the
+  unavailable ones greyed out with their reason.
+  """
+  actions: [MdmDeviceActionAvailability!]!
+  """BitLocker on the system drive."""
+  diskEncryption: DiskEncryption
+  """
+  The lock while it is pending or in force; null once the PC is unlocked or was never locked.
+  """
+  lock: DeviceLock
+  """Set once a wipe is sent."""
+  wipe: DeviceWipe
+  enrolledAt: Instant
+  unenrolledAt: Instant
+  lastCheckInAt: Instant
+  """
+  Profiles delivered to the PC, with the PC's own status. While the PC's organization requires disk encryption
+  the list starts with the built-in Disk encryption profile (profileId null), whose status follows
+  diskEncryption.state: ENCRYPTED is VERIFIED, VERIFYING is VERIFYING, ENCRYPTING and PENDING are PENDING, FAILED is
+  FAILED. Profiles taken off this PC with removeMdmProfileFromDevice are not listed.
+  """
+  profiles: [DeviceMdmProfile!]!
+}
+
 " Device scope of the remote access policy (CU-86akeqw6h): the override on the oss-lib Machine type and the\n server-resolved effective mode. Kept apart from remote-access-policy.graphqls so a schema fixture without\n device.graphqls can still load the tenant and organization operations."
+type DeviceOsPendingUpdate {
+  """Opaque id of the update, as the OS names it."""
+  identifier: String!
+  displayName: String
+  displayVersion: String
+  kbArticleIds: [String!]!
+
+  """
+  The vendor's own severity, as the device reported it or else from Microsoft's bulletin. Null = the vendor
+  gave none; always null on macOS for now.
+  """
+  severity: OsUpdateSeverity
+
+  """The vendor's category names, verbatim."""
+  categories: [String!]!
+
+  """
+  The vendor's category ids. The same on every device, whatever its language.
+  """
+  categoryIds: [String!]!
+
+  """Windows only."""
+  updateType: OsUpdateType
+
+  """Our class of the update. Null = stored before classification existed."""
+  classification: OsUpdateClassification
+
+  """As the device reported them, or else from Microsoft's bulletin."""
+  cveIds: [String!]!
+  publishedAt: Instant
+  sizeBytes: Long
+  rebootBehavior: OsUpdateRebootBehavior
+
+  """An optional or preview update."""
+  browseOnly: Boolean
+
+  """
+  A CVE of the update is known to be exploited, by Microsoft's bulletin or the CISA KEV catalog. Null = no CVE
+  of the update is known.
+  """
+  exploited: Boolean
+
+  """
+  When the update was last checked against the vendor's bulletin, with or without data. Null = not checked yet.
+  """
+  enrichedAt: Instant
+
+  """
+  When this device first reported the update. Does not move while the update stays pending.
+  """
+  discoveredAt: Instant!
+  downloaded: Boolean
+  macosPresence: MacosUpdatePresence
+}
+
+type DeviceOsState {
+  platform: OsPlatform
+  osVersion: String
+  osBuild: String
+  osProductName: String
+
+  """
+  Workstation or server, as the agent reports it. Null = the agent of the device does not report it.
+  """
+  osProductType: OsProductType
+
+  """
+  How current the OS's own check for updates is. UNKNOWN or null = we do not know what is pending.
+  """
+  scanState: OsUpdateScanState
+
+  """Last successful check by the OS. Null = never."""
+  lastScanAt: Instant
+
+  """
+  Anything but CONFIRMED: the device could not read its updates, the pending updates are from an earlier report.
+  """
+  pendingUpdatesConfidence: OsUpdateListConfidence
+
+  """UNKNOWN is its own answer, neither up to date nor behind."""
+  patchState: OsPatchState
+
+  """UNKNOWN = may be pending. A Mac never answers NO."""
+  rebootPending: OsRebootPending
+
+  """When the device first reported the reboot that is still pending."""
+  rebootPendingSince: Instant
+
+  """The restart its user is asked for. Null = the user is not asked."""
+  restartPrompt: OsUpdateRestartPrompt
+  manageability: OsUpdateManageability
+
+  """Null = the agent has not determined it."""
+  osUpdateAuthorization: OsUpdateAuthorization
+  lastOsInstall: LastOsInstall
+
+  """
+  Whether the agent can install OS updates. Null = an agent from before it could: it cannot. A device that
+  cannot gets no install from a policy, joins no policy and is refused Restart Now.
+  """
+  osUpdateInstall: Boolean
+
+  """
+  Windows Reliability Monitor's index of the device now, 1 to 10, from its latest report that has one. Null =
+  the device never reported one (servers keep none).
+  """
+  windowsStabilityIndex: Float
+
+  """
+  End of support of the device's Windows version for its edition, the same date as
+  `OsVersionDevice.endOfSupportAt`. Read apart from the rest of the state, only when asked for. Null = not a
+  Windows device, endoflife.date is off or cannot be read, or has no date for the edition of this version.
+  """
+  endOfSupportAt: Date
+
+  """Null = `endOfSupportAt` is null."""
+  supportEnded: Boolean
+
+  """When the agent built the report."""
+  reportedAt: Instant
+  receivedAt: Instant!
+}
+
+type DeviceOsUpdate {
+  """Opaque id of the update, as the OS names it."""
+  identifier: String!
+
+  """
+  The update as `osUpdates` has it. Null = the device installed it without ever reporting it as pending.
+  """
+  osUpdate: OsUpdate
+
+  """
+  The name of `osUpdate`, else the name in the install history of the device. Null = neither names it.
+  """
+  title: String
+
+  """
+  The KB articles of `osUpdate`, else the ones `title` names, as numbers without "KB". Empty = none is known.
+  """
+  kbArticleIds: [String!]!
+  status: OsUpdateOnDeviceStatus!
+
+  """
+  When the device first reported the update as pending. Null = INSTALLED.
+  """
+  pendingSince: Instant
+
+  """
+  The last successful install of the update the device is known to have made. Null = none is known. An
+  update that is pending again after an install keeps the date of that install.
+  """
+  installedAt: Instant
+
+  """
+  FAILED only: when the device's latest install of the update failed. Null with DEVICE_CLOCK_WRONG = Windows
+  has no failed install of it.
+  """
+  lastInstallFailedAt: Instant
+
+  """
+  FAILED only: the code the device gave for that install. Null = it gave none. DEVICE_CLOCK_WRONG = the device
+  refused to install because its clock is wrong: the auto-update no longer sends it, Retry does.
+  """
+  lastInstallErrorCode: String
+
+  """
+  Failed installs of the update on the device since it last installed. 2 or more = it failed twice in a row or
+  more often. 0 with FAILED = it failed before the installs were counted.
+  """
+  failedInstallCount: Int!
+
+  """
+  The device's rating of its latest install of the update. Null = the device has none.
+  """
+  stability: OsUpdateStability
+}
+
+type DeviceOsUpdateConnection {
+  edges: [DeviceOsUpdateEdge!]!
+  pageInfo: PageInfo!
+}
+
+type DeviceOsUpdateEdge {
+  node: DeviceOsUpdate!
+  cursor: String!
+}
+
+input DeviceOsUpdateFilterInput {
+  """Any of these. Omitted or empty = every status."""
+  statuses: [OsUpdateOnDeviceStatus!]
+}
+
+type DeviceOsUpdateFilters {
+  """
+  Every OsUpdateOnDeviceStatus, the ones no update of the device has too.
+  """
+  statuses: [OsUpdateFilterOption!]!
+
+  """The updates of the whole filter."""
+  filteredCount: Int!
+}
+
+type DeviceOsUpdateHistoryConnection {
+  edges: [DeviceOsUpdateHistoryEdge!]!
+  pageInfo: PageInfo!
+}
+
+type DeviceOsUpdateHistoryEdge {
+  node: DeviceOsUpdateHistoryEntry!
+  cursor: String!
+}
+
+type DeviceOsUpdateHistoryEntry {
+  identifier: String!
+  title: String
+  installedAt: Instant!
+  operation: OsUpdateOperation
+  result: OsUpdateInstallResult
+
+  """Windows HRESULT as hex. Null on success."""
+  errorCode: String
+}
+
 type DeviceRemoteAccess {
   """
   The override, or null when the device inherits its organization, then the tenant.
@@ -670,6 +1070,7 @@ enum DeviceStatus {
   PENDING_DELETION
   DELETED
   ARCHIVED
+  WIPED
 }
 
 enum DeviceType {
@@ -685,8 +1086,38 @@ enum DeviceType {
   OTHER
 }
 
+type DeviceWipe {
+  state: DeviceWipeState!
+  """
+  The reason when state is FAILED; null when Fleet reports none, which is the usual case.
+  """
+  error: String
+  """The raw User.id of the technician who sent the wipe."""
+  requestedBy: String!
+  """The user requestedBy names; null once that user is gone."""
+  requestedByUser: User
+  requestedAt: Instant!
+  """When the PC accepted the wipe."""
+  wipedAt: Instant
+  """When the PC refused the wipe; set when state is FAILED."""
+  failedAt: Instant
+}
+
+enum DeviceWipeState {
+  """Starts the next time the PC is online; cannot be cancelled."""
+  WIPE_PENDING
+  """The PC accepted the wipe and is resetting."""
+  WIPED
+  """
+  The PC refused the wipe. error holds the reason when Fleet reports one; it is usually null, so show a fallback
+  message.
+  """
+  FAILED
+}
+
 enum DirectoryAccessState {
   DISCONNECTED
+  PENDING
   NOT_AUTHORISED
   CONSENT_REVOKED
   READ_ONLY
@@ -1015,6 +1446,80 @@ type DiscountValidation {
   reason: String
 }
 
+type DiskEncryption {
+  state: DiskEncryptionState!
+  """
+  Whether BitLocker protects the system drive, as the PC last reported it, in every state; NOT_REQUIRED with
+  false is a PC whose organization does not require encryption and whose drive is not encrypted. Null until the PC
+  reports.
+  """
+  bitLockerOn: Boolean
+  """
+  The PC's reason when state is FAILED, e.g. no TPM found, as the PC reports it: free text, not a code.
+  """
+  error: String
+  """The system drive BitLocker protects, e.g. C:."""
+  drive: String
+  """The system drive's key protectors, e.g. TPM and RECOVERY_PASSWORD."""
+  protectors: [BitLockerProtector!]!
+  """
+  The Key ID of the stored recovery key: the BitLocker recovery screen shows it so the right key is picked.
+  """
+  keyProtectorId: String
+  """
+  True when OpenFrame holds a recovery key for the system drive: revealRecoveryKey returns it.
+  """
+  recoveryKeyStored: Boolean!
+  """When the agent sent the current recovery key."""
+  recoveryKeyStoredAt: Instant
+  """The last revealRecoveryKey call: when and the technician's name."""
+  recoveryKeyLastViewedAt: Instant
+  recoveryKeyLastViewedBy: String
+  """
+  The open incident of the built-in Disk encryption profile on this PC; null when there is none. The raw
+  Insight.insightId, not the Relay Insight.id. Its kind is PROFILE_FAILED with Insight.mdmBuiltInProfile
+  DISK_ENCRYPTION and severity HIGH; it opens when state turns FAILED and resolves itself when state turns ENCRYPTED
+  or the PC's organization stops requiring encryption.
+  """
+  incidentId: ID
+  updatedAt: Instant
+}
+
+type DiskEncryptionOrganization {
+  organizationId: String!
+  organization: Organization
+  required: Boolean!
+  """Its PCs in MDM. Null until OpenFrame reads the PCs' MDM states."""
+  devicesInMdm: Int
+  """
+  Its PCs whose state is ENCRYPTED. Null until OpenFrame reads the PCs' encryption states.
+  """
+  encryptedDevices: Int
+}
+
+enum DiskEncryptionState {
+  """
+  BitLocker protects the system drive and its recovery key is in OpenFrame.
+  """
+  ENCRYPTED
+  """BitLocker is encrypting; the recovery key arrives when it finishes."""
+  ENCRYPTING
+  """
+  Encryption finished on the PC; OpenFrame is checking it and storing the recovery key.
+  """
+  VERIFYING
+  """Required; BitLocker starts the next time the PC is online."""
+  PENDING
+  """BitLocker could not start; error says why."""
+  FAILED
+  """
+  The PC's organization does not require encryption; OpenFrame does not change BitLocker on it.
+  """
+  NOT_REQUIRED
+  """The PC is not in MDM, so OpenFrame does not manage its encryption."""
+  NOT_MANAGED
+}
+
 type DispatchResponse {
   executionId: ID!
 }
@@ -1285,6 +1790,43 @@ enum ErrorType {
 }
 
 """
+Why OpenFrame could not run a script to completion. Set only when the status is FAILED.
+"""
+enum ExecutionFailureReason {
+  """
+  The agent never acknowledged the script: the device was offline or delivery retries ran out.
+  """
+  NO_ACK
+
+  """
+  The agent acknowledged the script, but no result arrived within the timeout plus the grace period.
+  """
+  NO_AGENT_RESULT
+
+  """The agent stopped the script after it exceeded its timeout."""
+  AGENT_TIMED_OUT
+
+  """
+  The script needs a logged-on user, and no interactive user was logged on.
+  """
+  NO_USER_SESSION
+
+  """The agent could not launch or supervise the script process."""
+  COULD_NOT_LAUNCH
+
+  """The agent restarted while the script was pending or running."""
+  INTERRUPTED
+
+  """
+  An OpenFrame-owned script (bootstrap, software install or update) exited with a non-zero code.
+  """
+  SYSTEM_SCRIPT_ERROR
+
+  """The agent reported a reason this backend version does not recognise."""
+  UNKNOWN
+}
+
+"""
 Where the execution was triggered from. Stamped server-side at dispatch — the client can't
 forge it via the API. Powers the "via Mingo" label in History for AI-initiated runs.
 """
@@ -1361,6 +1903,9 @@ type Insight {
   """
   insightId: String!
 
+  """Raw id of the group this finding belongs to, when grouped."""
+  insightGroupId: ID
+
   """
   Same value as `Organization.organizationId` — NOT `Organization.id`, which is an opaque node
   handle. Kept flat so a list can filter by organization without resolving the whole object.
@@ -1379,6 +1924,12 @@ type Insight {
   """
   machineId: String!
 
+  """What the finding is about. Today it is always the device."""
+  affected: InsightAffectedEntity!
+
+  """The profile that caused this incident, when it is a Windows MDM profile failure."""
+  mdmProfileId: ID
+
   """
   The full machine. Resolved through the shared machineDataLoader — batched, no N+1.
   """
@@ -1386,6 +1937,9 @@ type Insight {
 
   """One line, already rendered for display."""
   title: String!
+
+  """The saved Mingo summary and generation state for this finding's incident group."""
+  mingoSummary: IncidentMingoSummaryState
 
   """
   What the detecting query checks and why it matters. Authored with the query, not per insight.
@@ -1404,6 +1958,9 @@ type Insight {
   The category `kind` belongs to. Derived from the kind, never stored separately.
   """
   type: InsightType!
+
+  """What opened the insight, the incident Source column. Derived from the kind."""
+  source: InsightSource!
   severity: InsightSeverity!
   status: InsightStatus!
 
@@ -1429,6 +1986,9 @@ type Insight {
   """
   queryResult: [JSON!]
 
+  """The saved MITRE ATT&CK classification of this finding, when mapped."""
+  attackTechnique: InsightAttackTechnique
+
   """
   The thresholds the latest detection compared the measured value against, each with the scope
   it came from. Empty for an on/off check; null for insights recorded before thresholds were kept.
@@ -1441,6 +2001,24 @@ type Insight {
   """
   check: String
 
+  """
+  Clean runs of the detecting check in a row since it last fired. When it reaches the configured number the
+  system resolves the insight. 0 while the check still fires and once the insight is closed.
+  """
+  cleanRuns: Int!
+
+  """
+  True while the insight is open and its check has come back clean at least once: the problem looks fixed and
+  waits for the remaining clean runs before the system resolves it. Not a status: `status` stays as it is.
+  """
+  cleared: Boolean!
+
+  """When the first of the current clean runs was counted. Null while the check still fires."""
+  clearedAt: Instant
+
+  """When the insight joined its current group; `detectedAt` for insights recorded before it was kept."""
+  joinedAt: Instant!
+
   """When the detector decided, not when the underlying event happened."""
   detectedAt: Instant!
 
@@ -1449,6 +2027,1451 @@ type Insight {
   states as `unreadCountsByCategory`, so a row and the sidebar badge agree. 0 when none.
   """
   unreadNotificationCount: Int!
+}
+
+type InsightAttackTechnique {
+  id: String!
+  name: String!
+  parentId: String
+  tactics: [InsightAttackTactic!]!
+  url: String!
+}
+
+type InsightAttackTactic {
+  id: String!
+  name: String!
+}
+
+"""
+One problem at one customer: every finding of one catalog check at one organization folded into one
+group while it stays open. A Mac and a Windows check of the same kind are separate groups. The per-device
+findings are `Insight`s: list them with `insights(filter: { insightGroupIds: [...] })`.
+"""
+type InsightGroup {
+  """Opaque Relay global id. Treat it as a handle, not something to parse or build."""
+  id: ID!
+
+  """The raw stored id — NOT `id`, which is an opaque node handle."""
+  insightGroupId: String!
+
+  """The saved Mingo summary and generation state, when available."""
+  mingoSummary: IncidentMingoSummaryState
+
+  """
+  Same value as `Organization.organizationId` — NOT `Organization.id`. Kept flat so a list can
+  filter by organization without resolving the whole object.
+  """
+  organizationId: String!
+
+  """The full organization. Resolved through the shared organizationDataLoader — batched, no N+1."""
+  organization: Organization
+
+  """
+  The catalog check this group folds, e.g. security-mac-disk-not-encrypted. Null only on groups folded by kind, before groups were keyed by check.
+  """
+  check: String
+
+  """The kind of that check."""
+  kind: InsightKind!
+
+  """The category `kind` belongs to. Derived from the kind, never stored separately."""
+  type: InsightType!
+
+  """What opened the incident. Derived from the kind, never stored separately."""
+  source: InsightSource!
+
+  """One line, already rendered for display."""
+  title: String!
+
+  """The most severe severity across the group's current members."""
+  severity: InsightSeverity!
+  status: InsightStatus!
+
+  """
+  The technician who owns the whole problem, as a raw `User.id`. Null while nobody has picked it up.
+  """
+  assigneeId: String
+
+  """The full user. Resolved through the shared userDataLoader — batched, no N+1."""
+  assignee: User
+
+  """Set while status is SNOOZED; null otherwise."""
+  snoozedUntil: Instant
+
+  """When the group was acknowledged. Set while status is ACKNOWLEDGED; null otherwise."""
+  acknowledgedAt: Instant
+
+  """Display name of who acknowledged the group. Set while status is ACKNOWLEDGED; null otherwise."""
+  acknowledgedByName: String
+
+  """
+  When the acknowledgement runs out and the group returns to NEW. Null when not acknowledged or when an acknowledgement of this severity never runs out.
+  """
+  acknowledgedUntil: Instant
+
+  """When the first finding of this group arrived."""
+  detectedAt: Instant!
+
+  """When the most recent finding folded in."""
+  lastDetectedAt: Instant
+
+  """
+  True when the system resolved the group because the check came back clean on every device; false otherwise.
+  """
+  resolvedBySystem: Boolean!
+
+  """When the system resolved the group. Null when a technician resolved it or it is not resolved."""
+  autoResolvedAt: Instant
+
+  """
+  How many devices (findings) are in the group, counted live from the findings (index keys only); the
+  groups of a page are counted in parallel.
+  """
+  deviceCount: Int!
+
+  """How many entities the incident affects, resolved ones included."""
+  affectedCount: Int!
+
+  """
+  The entity of the incident's earliest finding. Null when the incident has no findings. Batched, no N+1.
+  """
+  firstAffected: InsightAffectedEntity
+}
+
+type InsightGroupConnection {
+  edges: [InsightGroupEdge!]!
+  pageInfo: PageInfo!
+}
+
+type InsightGroupEdge {
+  node: InsightGroup!
+  cursor: String!
+}
+
+"""
+Every field is multi-select; leaving one out means it does not narrow anything (statuses: open groups only).
+"""
+input InsightGroupFilter {
+  organizationIds: [String!]
+  types: [InsightType!]
+
+  """What opened the incident. Combined with types and kinds, only the kinds they share remain."""
+  sources: [InsightSource!]
+
+  """Explicit kinds, e.g. DISK_SPACE_LOW. Combined with types, only the kinds of those types remain."""
+  kinds: [InsightKind!]
+
+  """Catalog check keys, e.g. security-mac-disk-not-encrypted."""
+  checks: [String!]
+  severities: [InsightSeverity!]
+
+  """Leave out for the open groups only (NEW, ACKNOWLEDGED, SNOOZED)."""
+  statuses: [InsightStatus!]
+
+  """Raw `User.id` values."""
+  assigneeIds: [String!]
+
+  """
+  What the incident is about. Every incident is about devices today, so a list without DEVICE returns an empty page.
+  """
+  affectedTypes: [InsightAffectedType!]
+
+  """Inclusive lower bound on detectedAt (the first finding)."""
+  detectedAtFrom: Instant
+
+  """Inclusive upper bound on detectedAt (the first finding)."""
+  detectedAtTo: Instant
+}
+
+enum InsightGroupSortField {
+  """When the first finding arrived."""
+  DETECTED_AT
+
+  """When the most recent finding folded in."""
+  LAST_DETECTED_AT
+
+  """Ordered by the stored name, which is not the order of how severe it is."""
+  SEVERITY
+  STATUS
+  KIND
+  ORGANIZATION_ID
+
+  """How many entities the incident affects."""
+  AFFECTED_COUNT
+}
+
+input InsightGroupSortInput {
+  field: InsightGroupSortField!
+  direction: SortDirection!
+}
+
+input InsightGroupIdInput {
+  """Opaque id of the group, as returned by `InsightGroup.id`."""
+  id: ID!
+}
+
+type LastOsInstall {
+  identifier: String
+  displayName: String
+  displayVersion: String
+  installedAt: Instant!
+}
+
+enum MacosUpdatePresence {
+  FRESH
+  HELD_OVER
+}
+
+enum OsPatchState {
+  UP_TO_DATE
+  UPDATES_AVAILABLE
+  UNKNOWN
+}
+
+enum OsPlatform {
+  WINDOWS
+  MACOS
+}
+
+"""A domain controller is a SERVER."""
+enum OsProductType {
+  WORKSTATION
+  SERVER
+}
+
+enum OsRebootPending {
+  YES
+  NO
+  UNKNOWN
+}
+
+"""
+An OS update as the first device of the tenant that reported it described it.
+"""
+type OsUpdate {
+  id: ID!
+  platform: OsPlatform!
+
+  """Opaque id of the update, as the OS names it."""
+  identifier: String!
+  displayName: String
+  displayVersion: String
+  kbArticleIds: [String!]!
+
+  """
+  Microsoft's article about the update, by its first KB id. Null = the update names no KB article.
+  """
+  releaseNotesUrl: String
+
+  """
+  The vendor's own severity, as the device reported it or else from Microsoft's bulletin. Null = the vendor
+  gave none; always null on macOS for now.
+  """
+  severity: OsUpdateSeverity
+
+  """
+  The vendor's category names, verbatim, in the language of the reporting device.
+  """
+  categories: [String!]!
+
+  """
+  The vendor's category ids. The same on every device, whatever its language.
+  """
+  categoryIds: [String!]!
+
+  """Windows only."""
+  updateType: OsUpdateType
+
+  """Our class of the update. Null = stored before classification existed."""
+  classification: OsUpdateClassification
+
+  """As the device reported them, or else from Microsoft's bulletin."""
+  cveIds: [String!]!
+  publishedAt: Instant
+  sizeBytes: Long
+  rebootBehavior: OsUpdateRebootBehavior
+
+  """An optional or preview update."""
+  browseOnly: Boolean
+
+  """
+  A CVE of the update is known to be exploited, by Microsoft's bulletin or the CISA KEV catalog. Null = no CVE
+  of the update is known.
+  """
+  exploited: Boolean
+
+  """
+  The highest CVSS base score of the update's CVEs (0 to 10) for the products the update fixes, from
+  Microsoft's bulletin. Null = the bulletin gives none.
+  """
+  cvssScore: Float
+
+  """
+  When the update was last checked against the vendor's bulletin, with or without data. Null = not checked yet.
+  """
+  enrichedAt: Instant
+
+  """
+  When a technician skipped the update: no install command names it until it is unskipped. Null = not
+  skipped.
+  """
+  skippedAt: Instant
+
+  """
+  The technician who skipped it. Null = not skipped, or the user is gone.
+  """
+  skippedByUser: User
+
+  """When a device of the tenant first reported the update."""
+  firstSeenAt: Instant!
+
+  """
+  The devices of `osUpdateDevices` in status NOT_INSTALLED, FAILED or RESTART_PENDING. Devices we cannot
+  manage (manageability NOT_MANAGEABLE) are not counted.
+  """
+  pendingDeviceCount: Int!
+
+  """
+  The devices of `osUpdateDevices` in status INSTALLED. Windows only, and only installs of the last 90 days:
+  the stored history goes no further. A device the update is pending on again is not counted.
+  """
+  installedDeviceCount: Int!
+
+  """
+  The devices of `osUpdateDevices` in status FAILED; they are counted in `pendingDeviceCount` too. Windows
+  only.
+  """
+  failedDeviceCount: Int!
+
+  """
+  The product names the devices of the update reported, e.g. "Windows 11 Pro", sorted. Two updates can share a
+  KB and name: Microsoft ships one package per edition. A device that reported none adds nothing.
+  """
+  osProductNames: [String!]!
+
+  """
+  How stable the devices of the tenant were after installing the update. Windows only.
+  """
+  stability: OsUpdateTenantStability!
+}
+
+enum OsUpdateAuthorization {
+  AUTHORIZED
+  NOT_AUTHORIZED
+  NOT_REQUIRED
+}
+
+"""
+Set once, when the update is first stored. The rule is a first draft and Windows only: every macOS update is
+OTHER.
+"""
+enum OsUpdateClassification {
+  SECURITY
+  QUALITY
+  PREVIEW
+  OS_VERSION
+  DRIVER
+  OTHER
+}
+
+type OsUpdateConnection {
+  edges: [OsUpdateEdge!]!
+  pageInfo: PageInfo!
+}
+
+input OsUpdateDeviceFilterInput {
+  """Any of these. Omitted or empty = every status."""
+  statuses: [OsUpdateOnDeviceStatus!]
+
+  """
+  Only devices of these organizations. Omitted or empty = every organization.
+  """
+  organizationIds: [String!]
+}
+
+type OsUpdateDeviceFilters {
+  """Every OsUpdateOnDeviceStatus, the ones no device has too."""
+  statuses: [OsUpdateFilterOption!]!
+
+  """
+  The organizations that have a device of the update and the ones of the filter, labelled with their names,
+  by name.
+  """
+  organizationIds: [OsUpdateFilterOption!]!
+
+  """The devices of the whole filter."""
+  filteredCount: Int!
+
+  """
+  Devices of the update's platform whose updates we cannot manage (WSUS, group policy and the like), in the
+  organizations of the filter. Their pending updates are in no status; an update they installed is INSTALLED.
+  """
+  notManageableDeviceCount: Int!
+}
+
+type OsUpdateEdge {
+  node: OsUpdate!
+  cursor: String!
+}
+
+input OsUpdateFilterInput {
+  platform: OsPlatform
+
+  """
+  Any of these. An update stored before classification existed has none and matches no value.
+  """
+  classifications: [OsUpdateClassification!]
+
+  """
+  Any of these. NONE = the updates the vendor gave no severity ("Not rated").
+  """
+  severities: [OsUpdateSeverityFilter!]
+
+  """
+  Part of the display name, of a KB article id or of a CVE id. Case-insensitive.
+  """
+  search: String
+
+  """
+  Only updates pending on or installed by a device of these organizations, and the device counts count only
+  those devices. Omitted or empty = every organization; organizations without devices = no update.
+  """
+  organizationIds: [String!]
+}
+
+type OsUpdateFilterOption {
+  """What the filter takes back in the field of the same name."""
+  value: String!
+  label: String!
+  count: Int!
+}
+
+type OsUpdateFilters {
+  """
+  Every OsUpdateClassification, the ones no update has too. An update stored with no classification is in no
+  option: it is counted only in `filteredCount`.
+  """
+  classifications: [OsUpdateFilterOption!]!
+
+  """Every OsUpdateSeverityFilter, the ones no update has too."""
+  severities: [OsUpdateFilterOption!]!
+
+  """The updates of the whole filter."""
+  filteredCount: Int!
+}
+
+type OsUpdateIncidentSettings {
+  createIncident: Boolean!
+
+  """Read only while createIncident is true."""
+  severity: OsUpdateIncidentSeverity
+  createTicket: Boolean!
+
+  """
+  The TicketStatusDefinition.id of a status of the workspace whose kind is TECH_REQUIRED or CUSTOM. Null uses the
+  workspace's Tech Required status.
+  """
+  ticketStatusId: ID
+
+  """
+  The raw User.id of an active technician (admin or owner) of the workspace. Null leaves the new ticket
+  unassigned.
+  """
+  ticketAssigneeId: ID
+}
+
+input OsUpdateIncidentSettingsInput {
+  createIncident: Boolean! = false
+
+  """Required when createIncident is true."""
+  severity: OsUpdateIncidentSeverity
+
+  """true only with createIncident true."""
+  createTicket: Boolean! = false
+
+  """A status of the workspace whose kind is TECH_REQUIRED or CUSTOM."""
+  ticketStatusId: ID
+
+  """An active technician (admin or owner) of the workspace."""
+  ticketAssigneeId: ID
+}
+
+enum OsUpdateIncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+"""
+Which updates on which devices to install. Sent are the updates in status NOT_INSTALLED or FAILED, without the
+skipped ones. A device whose agent does not know the install command is left out.
+"""
+input OsUpdateInstallInput {
+  """Omitted = every device."""
+  machineId: String
+
+  """Omitted = every update, the drivers left out."""
+  osUpdateId: ID
+
+  """
+  Only devices of these organizations. Omitted or empty = every organization.
+  """
+  organizationIds: [String!]
+}
+
+type OsUpdateInstallPreview {
+  """The update on the most devices first. Empty = nothing to send."""
+  updates: [OsUpdateInstallPreviewUpdate!]!
+
+  """The devices an install command would be sent to."""
+  deviceCount: Int!
+
+  """
+  Of `deviceCount`: the devices that are online and get the command at once.
+  """
+  onlineDeviceCount: Int!
+
+  """
+  Of `deviceCount`: the devices that are offline and get the command when they are back within a day.
+  """
+  offlineDeviceCount: Int!
+}
+
+type OsUpdateInstallPreviewUpdate {
+  """Opaque id of the update, as the OS names it."""
+  identifier: String!
+
+  """Null = the updates of the tenant do not have it."""
+  osUpdate: OsUpdate
+
+  """The devices the update would be sent to."""
+  deviceCount: Int!
+}
+
+"""One press of an install button."""
+type OsUpdateInstallRequest {
+  id: ID!
+
+  """
+  The devices an install command was sent to. A device that is online gets it at once, a device that is
+  offline when it is back within a day.
+  """
+  deviceCount: Int!
+  createdAt: Instant!
+}
+
+enum OsUpdateInstallResult {
+  SUCCEEDED
+  SUCCEEDED_WITH_ERRORS
+  FAILED
+  ABORTED
+}
+
+"""By the clock of the device."""
+type OsUpdateInstallWindow {
+  daysOfWeek: [DayOfWeek!]!
+
+  """HH:mm, 24 hours."""
+  fromTime: String!
+
+  """
+  HH:mm, 24 hours. Earlier than fromTime = the window ends on the next day.
+  """
+  toTime: String!
+}
+
+input OsUpdateInstallWindowInput {
+  """At least one day, each day once."""
+  daysOfWeek: [DayOfWeek!]!
+  fromTime: String!
+
+  """Must differ from fromTime."""
+  toTime: String!
+}
+
+type OsUpdateInstalledTogether {
+  identifier: String!
+
+  """Null = no device names it."""
+  title: String
+
+  """
+  Of this update's devices, the share that installed it in the same go, 0 to 1.
+  """
+  share: Float!
+}
+
+enum OsUpdateListConfidence {
+  CONFIRMED
+  UNCONFIRMED
+  RETAINED
+  UNREADABLE
+  TOO_LARGE
+}
+
+type OsUpdateManageability {
+  state: OsUpdateManageabilityState
+
+  """
+  Why the device is not manageable, as the agent names it (WSUS, GROUP_POLICY, MDM, ...). The list is open:
+  show an unknown reason as it is.
+  """
+  reasons: [String!]!
+}
+
+enum OsUpdateManageabilityState {
+  MANAGEABLE
+  NOT_MANAGEABLE
+}
+
+"""
+A policy that is not stored yet. The fields are those of OsUpdatePolicy.
+"""
+type OsUpdateNewPolicy {
+  name: String!
+  enabled: Boolean!
+  restartDeadlineSeconds: Long
+  restartCountdownSeconds: Int
+  installWindow: OsUpdateInstallWindow
+  daysAfterRelease: Int!
+  incidentSettings: OsUpdateIncidentSettings!
+  organizationIds: [String!]!
+  osProductType: OsProductType
+}
+
+"""A device we cannot manage the updates of."""
+type OsUpdateNotManageableDevice {
+  machineId: String!
+
+  """
+  As the agent names them (WSUS, GROUP_POLICY, MDM, BITLOCKER_PRE_BOOT_INPUT, ...), and AGENT_CANNOT_INSTALL: the
+  agent of the device cannot install OS updates, it needs an update. The list is open: show an unknown reason as
+  it is. Empty = the agent named none.
+  """
+  reasons: [String!]!
+
+  """Null = the device is no longer in the tenant."""
+  machine: Machine
+}
+
+type OsUpdateOnDevice {
+  machineId: String!
+  status: OsUpdateOnDeviceStatus!
+
+  """
+  When the device first reported the update as pending. Null = INSTALLED.
+  """
+  pendingSince: Instant
+
+  """
+  The last successful install of the update the device is known to have made. Null = none is known. An
+  update that is pending again after an install keeps the date of that install.
+  """
+  installedAt: Instant
+
+  """
+  FAILED only: when the device's latest install of the update failed. Null with DEVICE_CLOCK_WRONG = Windows
+  has no failed install of it.
+  """
+  lastInstallFailedAt: Instant
+
+  """
+  FAILED only: the code the device gave for that install. Null = it gave none. DEVICE_CLOCK_WRONG = the device
+  refused to install because its clock is wrong: the auto-update no longer sends it, Retry does.
+  """
+  lastInstallErrorCode: String
+
+  """
+  Failed installs of the update on the device since it last installed. 2 or more = it failed twice in a row or
+  more often. 0 with FAILED = it failed before the installs were counted.
+  """
+  failedInstallCount: Int!
+
+  """
+  When the device last looked for updates. Null = it never did or sent no OS report.
+  """
+  lastScanAt: Instant
+
+  """`DeviceOsState.scanState` of the device. Null = it sent no OS report."""
+  scanState: OsUpdateScanState
+
+  """
+  The device's rating of its latest install of the update, as `DeviceOsUpdate.stability`. Null = the device
+  has none.
+  """
+  stability: OsUpdateStability
+
+  """Null = the device is no longer in the tenant."""
+  machine: Machine
+}
+
+type OsUpdateOnDeviceConnection {
+  edges: [OsUpdateOnDeviceEdge!]!
+  pageInfo: PageInfo!
+}
+
+type OsUpdateOnDeviceEdge {
+  node: OsUpdateOnDevice!
+  cursor: String!
+}
+
+enum OsUpdateOnDeviceStatus {
+  """Pending on the device, not installed."""
+  NOT_INSTALLED
+
+  """
+  Pending on the device, and the device wrote down our command to install it and has not told the outcome.
+  A device that is offline stays NOT_INSTALLED or FAILED until it gets the command.
+  """
+  INSTALLING
+
+  """
+  Pending on the device, and its latest install of the update failed or was aborted, or the device refused to
+  install it because its clock is wrong.
+  """
+  FAILED
+
+  """
+  Pending on the device, and the device says a restart is required to finish its install.
+  """
+  RESTART_PENDING
+
+  """Installed and no longer pending on the device."""
+  INSTALLED
+}
+
+enum OsUpdateOperation {
+  INSTALL
+  UNINSTALL
+}
+
+type OsUpdatePolicy {
+  id: ID!
+  name: String!
+
+  """
+  Auto-update. true: in the install window, every update waiting on a device of the policy for daysAfterRelease
+  days since its release is sent to the device on its own; a failed one only by Retry. false: only when a
+  technician asks. The restart rules apply either way, to every install on the devices of the policy.
+  """
+  enabled: Boolean!
+
+  """
+  Seconds a user who is working may put the restart off, counted from the first time they are asked.
+  Null = no deadline: the device restarts when its user does.
+  """
+  restartDeadlineSeconds: Long
+
+  """
+  Seconds of the countdown shown before the restart at the deadline. Null while there is no deadline.
+  """
+  restartCountdownSeconds: Int
+
+  """
+  The hours in which the auto-update starts installing, by the time zone of the device: an install already
+  started is not cut at the end, an update not started is sent again in the next window. A technician's install
+  ignores it. Null = any time.
+  """
+  installWindow: OsUpdateInstallWindow
+
+  """Days an update waits after its release before it is installed."""
+  daysAfterRelease: Int!
+
+  """
+  What happens when an update fails twice in a row on a device of the policy: an incident (and a ticket), or
+  the "OS update failed" notification when the policy opens no incidents.
+  """
+  incidentSettings: OsUpdateIncidentSettings!
+
+  """The devices the policy names. A device is named by one policy at most."""
+  machineIds: [String!]!
+
+  """
+  The organizations whose devices join the policy by themselves: a new device, and the devices
+  `turnOnOsUpdatePolicies` places. Empty = of every organization.
+  """
+  organizationIds: [String!]!
+
+  """
+  The devices that join the policy by themselves. Null = no device joins it by itself.
+  """
+  osProductType: OsProductType
+
+  """Number of `machineIds`."""
+  deviceCount: Int!
+
+  """
+  The devices the policy names. Same filter/search/sort/pagination as the top-level devices query.
+  Sortable fields and default order as on devices. When both directions are sent, last/before wins.
+  Only pageInfo.startCursor / endCursor are valid paging cursors.
+  """
+  assignedDevices(filter: DeviceFilterInput, first: Int, after: String, last: Int, before: String, search: String, sort: SortInput): DeviceConnection!
+
+  """
+  The filter options of assignedDevices, each with the number of those devices it leaves.
+  """
+  assignedDeviceFilters(filter: DeviceFilterInput, search: String): DeviceFilters!
+  createdAt: Instant!
+  updatedAt: Instant!
+}
+
+"""
+Add All Devices of createOsUpdatePolicy and updateOsUpdatePolicy. Both null = every device of
+osUpdatePolicyAssignableDevices.
+"""
+input OsUpdatePolicyAllAssignableDevicesInput {
+  """Applied and refused as the filter of osUpdatePolicyAssignableDevices."""
+  filter: DeviceFilterInput
+  search: String
+}
+
+"""
+A device is in one of the four device counts only, so they add up to `deviceCount`.
+"""
+type OsUpdatePolicyDeviceCounts {
+  """
+  Windows devices that reported their OS. Deleted devices are not counted.
+  """
+  deviceCount: Int!
+
+  """Devices a policy with `enabled` true names."""
+  enabledPolicyDeviceCount: Int!
+
+  """Policies with `enabled` true that name a counted device."""
+  enabledPolicyCount: Int!
+
+  """Devices a policy with `enabled` false names."""
+  disabledPolicyDeviceCount: Int!
+
+  """
+  Devices no policy names and a policy can take: the devices of `osUpdatePolicyAssignableDevices`.
+  """
+  noPolicyDeviceCount: Int!
+
+  """
+  Devices no policy names and none can take: we cannot manage their updates.
+  """
+  notManageableDeviceCount: Int!
+}
+
+input OsUpdatePolicyFilterInput {
+  """
+  Any of these. Omitted or empty = every policy; a policy with no `osProductType` matches no value.
+  """
+  osProductTypes: [OsProductType!]
+
+  """
+  true: the policies with no `osProductType` (manual devices only), together with those of `osProductTypes`
+  when given.
+  """
+  withoutOsProductType: Boolean
+
+  """
+  Policies that take devices of any of these organizations: the ones naming one of them in
+  `organizationIds` and the ones of every organization. Omitted or empty = every policy.
+  """
+  organizationIds: [String!]
+}
+
+type OsUpdatePolicyFilters {
+  """
+  Every OsProductType, the ones no policy has too. A policy with no `osProductType` is in no option.
+  """
+  osProductTypes: [OsUpdateFilterOption!]!
+
+  """
+  The policies with no `osProductType`, next to the product types in the same list.
+  """
+  withoutOsProductTypeCount: Int!
+
+  """
+  The organizations a policy names and the ones of the filter, labelled with their names, by name. A policy of
+  every organization is counted in each.
+  """
+  organizationIds: [OsUpdateFilterOption!]!
+
+  """The policies of the whole filter."""
+  filteredCount: Int!
+}
+
+input OsUpdatePolicyInput {
+  name: String!
+  enabled: Boolean! = false
+
+  """From 1 up to 2592000 (30 days). Null = no deadline."""
+  restartDeadlineSeconds: Long
+
+  """
+  From 60 (1 minute) up to 1800 (30 minutes). Required with a deadline, not kept without one.
+  """
+  restartCountdownSeconds: Int
+
+  """Null = any time."""
+  installWindow: OsUpdateInstallWindowInput
+
+  """From 0 up to 365."""
+  daysAfterRelease: Int! = 0
+
+  """Null = no incident and no ticket."""
+  incidentSettings: OsUpdateIncidentSettingsInput
+
+  """
+  Empty or null = no device. In updateOsUpdatePolicy null keeps the devices the policy names.
+  """
+  machineIds: [String!]
+
+  """
+  true: a device another policy names leaves that policy for this one. false: it is refused.
+  """
+  moveDevices: Boolean! = false
+
+  """
+  Null or empty = of every organization. Refused when another policy of the same `osProductType` takes one
+  of these organizations, or both take every organization.
+  """
+  organizationIds: [String!]
+
+  """Null = no device joins the policy by itself."""
+  osProductType: OsProductType
+}
+
+"""
+The devices that would join a policy are those of `osUpdatePolicyAssignableDevices`.
+"""
+type OsUpdatePolicyTurnOnPreview {
+  """
+  The stored policies first, as they were created, then the new ones. Empty = no device to place.
+  """
+  targets: [OsUpdatePolicyTurnOnTarget!]!
+
+  """
+  Devices no policy names that stay without one: we cannot manage their updates.
+  """
+  notManageableDeviceCount: Int!
+
+  """The devices of `notManageableDeviceCount`, each with why."""
+  notManageableDevices: [OsUpdateNotManageableDevice!]!
+
+  """
+  Devices no policy names that stay without one: their agent does not report whether they are workstations
+  or servers.
+  """
+  productTypeNotReportedDeviceCount: Int!
+}
+
+"""
+The devices added to one policy. One of `osUpdatePolicy` and `newPolicy` is set.
+"""
+type OsUpdatePolicyTurnOnTarget {
+  """The stored policy the devices join. Null = they join `newPolicy`."""
+  osUpdatePolicy: OsUpdatePolicy
+
+  """
+  The policy that would be made with the defaults. Null = they join `osUpdatePolicy`.
+  """
+  newPolicy: OsUpdateNewPolicy
+  addedDeviceCount: Int!
+
+  """
+  The devices of `addedDeviceCount`, paged as devices: `first` 1-100. A device no longer in the tenant is left
+  out.
+  """
+  addedDevices(first: Int = 10, after: String): DeviceConnection!
+}
+
+enum OsUpdateRebootBehavior {
+  NEVER
+  MAY_REQUIRE
+  ALWAYS
+}
+
+"""
+The restart the user of a device is asked for, from the first prompt until the device reports no restart pending.
+"""
+type OsUpdateRestartPrompt {
+  firstAskedAt: Instant!
+
+  """
+  When the device restarts without Later. Null = no deadline: the device restarts when its user does.
+  """
+  deadlineAt: Instant
+
+  """
+  How many times the user chose Later or closed the prompt without an answer.
+  """
+  postponeCount: Int!
+  lastPostponedAt: Instant
+
+  """
+  When the user is asked again. Null = nothing is held: not postponed, or the deadline comes first.
+  """
+  askAgainAt: Instant
+}
+
+enum OsUpdateScanState {
+  FRESH
+  AGING
+  STALE
+  UNKNOWN
+}
+
+type OsUpdateSettings {
+  """
+  OS Auto-Update: "Add new devices automatically". Default true. A device that reports its OS for the first
+  time joins a policy by rules 1 and 2 of `turnOnOsUpdatePolicies`; no policy names a device of its product
+  type = it stays without a policy, no policy is made. Devices already without a policy are not touched.
+  """
+  addNewDevicesAutomatically: Boolean!
+
+  """
+  The incident settings new policies start with: the form of a new policy and the policies "Turn On for All"
+  makes. Default: no incident.
+  """
+  incidentDefaults: OsUpdateIncidentSettings!
+}
+
+input OsUpdateSettingsInput {
+  """Null keeps the stored value."""
+  addNewDevicesAutomatically: Boolean
+
+  """
+  Refused like the incident settings of a policy. Null keeps the stored ones.
+  """
+  incidentDefaults: OsUpdateIncidentSettingsInput
+}
+
+enum OsUpdateSeverity {
+  CRITICAL
+  IMPORTANT
+  MODERATE
+  LOW
+}
+
+"""
+OsUpdateSeverity for the `severities` filter. NONE = the vendor gave no severity.
+"""
+enum OsUpdateSeverityFilter {
+  CRITICAL
+  IMPORTANT
+  MODERATE
+  LOW
+  NONE
+}
+
+"""
+How stable one device was after installing an update: its failures after the restart that applied it against its
+usual level before the install.
+"""
+type OsUpdateStability {
+  installedAt: Instant!
+
+  """
+  The other updates installed in the same go: Windows applied them with the same restart, so their failures are
+  the same.
+  """
+  installedTogether: [String!]!
+
+  """
+  When the device restarted after the install, which applied it. Null = not restarted yet, or the device cannot
+  tell.
+  """
+  bootedAt: Instant
+  status: OsUpdateStabilityStatus!
+
+  """1 (broke the device) to 10 (stable). Null = COLLECTING or NOT_RATED."""
+  score: Float
+
+  """What lowered the score. Empty = nothing."""
+  reasons: [OsUpdateStabilityReason!]!
+
+  """
+  Hours after the restart in which the device sent a report: the time it was on.
+  """
+  onlineHours: Int!
+
+  """
+  When the install stops being rated: 14 days after it (the first of its go), or the next install.
+  """
+  closesAt: Instant
+
+  """
+  Windows' own rating of the device (1 to 10) at the install and now. Null = Windows keeps none (servers).
+  """
+  windowsIndexBefore: Float
+  windowsIndexAfter: Float
+}
+
+type OsUpdateStabilityReason {
+  type: OsUpdateStabilityReasonType!
+
+  """Failures after the install. Null with ROLLED_BACK."""
+  afterInstall: Int
+
+  """
+  The failures the device usually has in the same time. Null with ROLLED_BACK.
+  """
+  expected: Float
+
+  """
+  Of `afterInstall`, within a day of the install. Null with APP_CRASHES and ROLLED_BACK.
+  """
+  firstDay: Int
+
+  """Points taken off the score of 10."""
+  penalty: Float!
+
+  """
+  With APP_CRASHES: the programs that crashed most after the install, up to 3. Empty with the other types.
+  """
+  programs: [String!]!
+}
+
+enum OsUpdateStabilityReasonType {
+  BLUE_SCREEN
+  UNEXPECTED_SHUTDOWN
+  APP_CRASHES
+
+  """The update was uninstalled after the install."""
+  ROLLED_BACK
+}
+
+enum OsUpdateStabilityStatus {
+  """
+  Not restarted since the install yet, or too little time on the device since: no score yet.
+  """
+  COLLECTING
+
+  """Scored; the score may still change."""
+  PRELIMINARY
+
+  """Scored for good."""
+  FINAL
+
+  """
+  The install stopped being rated before there was enough time to score it.
+  """
+  NOT_RATED
+}
+
+"""
+The stability of one update across the devices that installed it, from their own ratings
+(`DeviceOsUpdate.stability`).
+"""
+type OsUpdateTenantStability {
+  """Devices with a score."""
+  ratedDeviceCount: Int!
+
+  """Devices not scored yet whose window is still open."""
+  collectingDeviceCount: Int!
+
+  """Null = no device is rated."""
+  medianScore: Float
+
+  """
+  Rated devices scored below 7 (openframe.rmm.os-update.stability.worse-than-score).
+  """
+  worseDeviceCount: Int!
+
+  """Devices with a blue screen after the install."""
+  blueScreenDeviceCount: Int!
+
+  """
+  How many of these devices would have one in the same time at their usual level.
+  """
+  expectedBlueScreenDeviceCount: Float!
+
+  """
+  10% or more of the rated devices, and at least 2, got worse; or at least 2 devices had a blue screen, too many
+  to be chance against `expectedBlueScreenDeviceCount`. Each device counts once, by its latest install.
+  """
+  problem: Boolean!
+
+  """Up to 5 updates most often installed in the same go as this one."""
+  installedTogether: [OsUpdateInstalledTogether!]!
+}
+
+enum OsUpdateType {
+  SOFTWARE
+  DRIVER
+}
+
+"""
+The ends of support come from endoflife.date and are null when that source is off or cannot be read, or has no
+date for the version. The latest security build comes from the Microsoft security bulletins (MSRC) and is known
+only after the OS update enrichment has stored it for the version.
+"""
+type OsVersion {
+  """As the agent reports it, e.g. "11 24H2"."""
+  osVersion: String!
+  deviceCount: Int!
+
+  """
+  The product names of the counted devices, e.g. "Windows 11 Pro": the one most devices run first, the same
+  number of devices by name. A device that reported no product name adds nothing.
+  """
+  osProductNames: [String!]!
+
+  """
+  Devices whose build is below the latest security build of the version and, when that update has a hotpatch,
+  below the hotpatch build too. A device that reported no build is not counted. Null = no latest security build
+  is known for the version.
+  """
+  devicesBehindCount: Int
+
+  """
+  The latest security build of the version with its revision, e.g. "26100.9974". When none is known: the base
+  build from endoflife.date, e.g. "26100".
+  """
+  currentBuild: String
+
+  """End of support of the Home and Pro editions."""
+  endOfSupportAt: Date
+  supportEnded: Boolean
+
+  """
+  End of support of the Enterprise and Education editions. A version with one end of support for every
+  edition (Windows 10 22H2) has the same date in both pairs.
+  """
+  enterpriseEndOfSupportAt: Date
+  enterpriseSupportEnded: Boolean
+}
+
+type OsVersionConnection {
+  edges: [OsVersionEdge!]!
+  pageInfo: PageInfo!
+}
+
+type OsVersionDevice {
+  machineId: String!
+  osBuild: String
+  osProductName: String
+
+  """
+  The build of the device is the latest security build of its version or above it (a preview build), or the
+  hotpatch build of that update. Null = no latest security build is known for the version, or the device
+  reported no build.
+  """
+  upToDate: Boolean
+
+  """
+  End of support of the edition of this device, by osProductName: IoT Enterprise LTSC, Enterprise LTSC,
+  Enterprise and Education, otherwise Home and Pro. Null = endoflife.date is off or cannot be read, or has no
+  date for the edition of this version.
+  """
+  endOfSupportAt: Date
+  supportEnded: Boolean
+
+  """Null = the device is no longer in the tenant."""
+  machine: Machine
+}
+
+type OsVersionDeviceConnection {
+  edges: [OsVersionDeviceEdge!]!
+  pageInfo: PageInfo!
+}
+
+type OsVersionDeviceEdge {
+  node: OsVersionDevice!
+  cursor: String!
+}
+
+type OsVersionEdge {
+  node: OsVersion!
+  cursor: String!
+}
+
+input OsVersionFilterInput {
+  """
+  Only devices of these organizations are counted. Omitted or empty = every organization; organizations
+  without devices = no version.
+  """
+  organizationIds: [String!]
+}
+
+input ResolveInsightGroupInsightsInput {
+  """Opaque id of the group, as returned by `InsightGroup.id`."""
+  id: ID!
+
+  """Opaque `Insight.id` values of the insights to resolve. At least one."""
+  insightIds: [ID!]!
+}
+
+input SnoozeInsightGroupInput {
+  id: ID!
+
+  """When the group returns to the working set. Must be in the future."""
+  until: Instant!
+}
+
+input AssignInsightGroupInput {
+  id: ID!
+
+  """Raw `User.id`, the same id the user picker returns."""
+  assigneeId: String!
+}
+
+input SendIncidentCustomerEmailInput {
+  """Opaque id of the group, as returned by `InsightGroup.id`."""
+  id: ID!
+
+  """`Mailbox.id` of one of `outboundEmailOptions.mailboxes`. Required when more than one mailbox can send."""
+  mailboxId: ID
+
+  """1 to 20 addresses, each one of `outboundEmailOptions.recipients`."""
+  to: [String!]!
+
+  """Up to 200 characters."""
+  subject: String!
+
+  """Plain text, up to 10000 characters."""
+  text: String!
+}
+
+type SendIncidentCustomerEmailPayload {
+  """
+  `eventId` of the history event that will say how it ended: insight_group.customer_email.send (sent),
+  .unconfirmed (may have been sent) or .fail (not sent, the reason is in `summary`).
+  """
+  emailId: ID!
+}
+
+type IncidentCustomerEmailDraft {
+  subject: String!
+  text: String!
+}
+
+type OutboundEmailOptions {
+  """False when an email cannot be sent."""
+  available: Boolean!
+
+  """Null when available."""
+  unavailableReason: OutboundEmailUnavailableReason
+
+  """
+  Every connected mailbox. Those that can send come first, then by Default Customer: this customer, none, another
+  customer.
+  """
+  mailboxes: [OutboundEmailMailbox!]!
+
+  """The customer's contacts that have an email address, one entry per address."""
+  recipients: [OutboundEmailRecipient!]!
+}
+
+type OutboundEmailMailbox {
+  mailbox: Mailbox!
+
+  """False: listed greyed, the reason is Mailbox.replyState."""
+  canSend: Boolean!
+
+  """True on exactly one mailbox that can send, when there is one."""
+  suggested: Boolean!
+
+  """True: this customer is the mailbox's Default Customer. False: it has none or another one."""
+  customerOwn: Boolean!
+}
+
+type OutboundEmailRecipient {
+  address: String!
+  name: String
+  title: String
+
+  """True on the first contact."""
+  suggested: Boolean!
+}
+
+enum OutboundEmailUnavailableReason {
+  """No mailbox is connected."""
+  NO_MAILBOX
+
+  """Mailboxes are connected, but none can send."""
+  MAILBOX_CANNOT_SEND
+
+  """No contact of the customer has an email address."""
+  NO_RECIPIENT
+}
+
+type IncidentMingoSummaryState {
+  status: IncidentMingoSummaryStatus!
+  summary: IncidentMingoSummary
+}
+
+enum IncidentMingoSummaryStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+type IncidentAcknowledgementLasts {
+  """How long an acknowledgement of this severity lasts, in minutes. Null: it never expires."""
+  minutes: Int
+  severity: InsightSeverity!
+}
+
+type IncidentResponseTimes {
+  """One entry per severity, most severe first."""
+  acknowledgementLasts: [IncidentAcknowledgementLasts!]!
+  source: IncidentSettingsSource!
+}
+
+type IncidentSettings {
+  """Raw `Organization.organizationId`; null for the tenant defaults."""
+  organizationId: ID
+  responseTimes: IncidentResponseTimes!
+  tickets: IncidentTicketSettings!
+}
+
+type IncidentTicketSettings {
+  """
+  The least severe incident that opens a ticket by itself. Null: tickets are never opened automatically.
+  """
+  autoTicketMinSeverity: InsightSeverity
+  source: IncidentSettingsSource!
+}
+
+type OrganizationIncidentSettingsOverview {
+  organizationId: ID!
+  responseTimes: IncidentSettingsSource!
+  tickets: IncidentSettingsSource!
+}
+
+enum IncidentSettingsSection {
+  RESPONSE_TIMES
+  TICKETS
+}
+
+"""
+OWN: the scope stores the section itself. DEFAULT: it is inherited, from the tenant defaults or the built-in defaults.
+"""
+enum IncidentSettingsSource {
+  DEFAULT
+  OWN
+}
+
+input IncidentAcknowledgementLastsInput {
+  minutes: Int
+  severity: InsightSeverity!
+}
+
+input IncidentResponseTimesInput {
+  """
+  Every severity exactly once. `minutes` within the configured range (shipped: 30, half an hour, to 10080,
+  seven days), or null for an acknowledgement that never expires.
+  """
+  acknowledgementLasts: [IncidentAcknowledgementLastsInput!]!
+}
+
+input IncidentTicketSettingsInput {
+  """Null: never open tickets automatically."""
+  autoTicketMinSeverity: InsightSeverity
+}
+
+type IncidentMingoSummary {
+  whatIsWrong: String!
+  whatToDo: String!
+  riskIfDone: String!
+  riskIfNotDone: String!
+  generatedAt: Instant!
 }
 
 type InsightConnection {
@@ -1467,7 +3490,13 @@ Every field is multi-select; leaving one out means it does not narrow anything.
 input InsightFilter {
   organizationIds: [String!]
   machineIds: [String!]
+  insightGroupIds: [String!]
   types: [InsightType!]
+
+  """
+  What opened the insight, the incident Source column. Combined with kinds, only the kinds of those sources remain.
+  """
+  sources: [InsightSource!]
 
   """
   Explicit kinds, e.g. DISK_SPACE_LOW. Combined with types, only the kinds of those types remain.
@@ -1502,6 +3531,9 @@ type InsightFilterOption {
 type InsightFilters {
   organizationIds: [InsightFilterOption!]!
   types: [InsightFilterOption!]!
+
+  """By InsightSource name. Like types, counted without the types, sources and kinds filters."""
+  sources: [InsightFilterOption!]!
   severities: [InsightFilterOption!]!
   statuses: [InsightFilterOption!]!
 
@@ -1528,6 +3560,7 @@ enum InsightKind {
   GATEKEEPER_OFF
   MEMORY_PRESSURE
   PATCHING_DISABLED
+  PROFILE_FAILED
   RDP_ENABLED
   RECENT_CRASHES
   REMOTE_LOGIN_ENABLED
@@ -1535,6 +3568,7 @@ enum InsightKind {
   SLOW_BOOT
   STALE_UPTIME
   UNSIGNED_BINARY
+  OS_UPDATE_FAILED
 }
 
 type InsightNote {
@@ -1625,6 +3659,47 @@ type InsightStatusTransition {
 enum InsightType {
   SECURITY
   IT
+}
+
+"""What opened an insight. The incident Source column; InsightType is its Category."""
+enum InsightSource {
+  """An insight check failed on the device. Shown as Check."""
+  CHECK_FAILED
+
+  """A check found unusual behavior on the device: kind UNSIGNED_BINARY. Shown as Anomaly."""
+  ANOMALY
+
+  """A Fleet policy failed on the device. Shown as Policy. No kind stands for it yet."""
+  POLICY_FAILED
+
+  """The device refused a Windows MDM profile: kind PROFILE_FAILED. Shown as MDM."""
+  PROFILE_FAILED
+
+  """An app update did not install. Shown as App update. No kind stands for it yet."""
+  APP_UPDATE_FAILED
+
+  """An operating system update did not install: kind OS_UPDATE_FAILED. Shown as OS update."""
+  OS_UPDATE_FAILED
+}
+
+"""What an incident or a finding is about."""
+type InsightAffectedEntity {
+  type: InsightAffectedType!
+
+  """
+  The raw stored id of the entity: for a DEVICE the same value as `Machine.machineId`, NOT `Machine.id`.
+  """
+  entityId: String!
+
+  """Display name, kept current when the entity is renamed. Null when the name is not known."""
+  name: String
+}
+
+"""What kind of entity an incident or a finding is about. Every finding is about a device today."""
+enum InsightAffectedType {
+  DEVICE
+  USER
+  CLOUD_TENANT
 }
 
 type InstalledAgent implements Node {
@@ -1832,6 +3907,10 @@ input LinkKnowledgeBaseTempAttachmentsInput {
   tempIds: [ID!]!
 }
 
+input LockWindowsDeviceInput {
+  machineId: String!
+}
+
 type LogConnection {
   edges: [LogEdge!]!
   pageInfo: PageInfo!
@@ -1962,6 +4041,9 @@ type Machine implements Node & AssignableTarget {
   """Whether the device is online right now; null only for a device that never reported since the migration."""
   connectivity: DeviceConnectivity
   lastSeen: Instant
+
+  """The OS update policy that names the device. Null = none."""
+  osUpdatePolicy: OsUpdatePolicy
   organizationId: String
   organization: Organization
   userId: String
@@ -2003,6 +4085,12 @@ type Machine implements Node & AssignableTarget {
   """
   packageManagers: MachinePackageManagers
 
+  """
+  One entry per package manager the device agent reported, with what the platform knows about it. [] before the
+  first report.
+  """
+  packageManagerDetails: [MachinePackageManager!]!
+
   """SOURCES column: the directories that know this machine besides the agent; [] when none, and always in OSS."""
   directorySources: [DirectorySource!]!
   """USER column: who the machine is tied to; NONE when nobody, and always in OSS."""
@@ -2016,9 +4104,349 @@ type Machine implements Node & AssignableTarget {
   read states as unreadCountsByCategory, so a row and the sidebar badge agree. 0 when none.
   """
   unreadNotificationCount: Int!
+
+  """
+  MDM details for this device. A Windows PC confirmed to be unmanaged has state UNENROLLED.
+  Null when MDM details are unavailable, including when Windows enrollment cannot be determined.
+  """
+  mdm: DeviceMdm
+
+  # Client identity, phase 1, t6 (CONTRACT.md 0.15 Appendix B, schema-identity/devices.graphqls). Only where the
+  # client identity backend flag is on.
+  "A technician's choice, else the person of the directory's primary user. Null: nobody."
+  primaryUser: MachinePrimaryUser
+  "Which of the four states the device is in."
+  use: MachineUse!
+  "Null unless use is SPARE."
+  spareSince: Instant
+}
+
+type MdmDeviceEventEdge {
+  node: MdmDeviceEvent!
+  cursor: String!
+}
+
+type MdmDeviceEventConnection {
+  edges: [MdmDeviceEventEdge!]!
+  pageInfo: PageInfo!
+}
+
+type MdmDeviceEvent {
+  id: ID!
+  type: MdmDeviceEventType!
+  at: Instant!
+  """The technician's name; null for what the PC or OpenFrame did."""
+  by: String
+  """
+  Extra facts, e.g. the BitLocker error or that the lock carried a message.
+  """
+  detail: String
+}
+
+enum MdmDeviceEventType {
+  ENROLLED
+  UNENROLLED
+  REMOVED_FROM_MDM
+  ADDED_TO_MDM
+  RECOVERY_KEY_STORED
+  RECOVERY_KEY_VIEWED
+  ENCRYPTION_FAILED
+  LOCK_SENT
+  LOCKED
+  LOCK_FAILED
+  """The PC checked in after someone typed the recovery key."""
+  UNLOCKED
+  WIPE_SENT
+  WIPED
+  WIPE_FAILED
+  """
+  removeMdmProfileFromDevice took a profile off the PC; detail names the profile.
+  """
+  PROFILE_REMOVED
+  """
+  addMdmProfileToDevice brought a profile back; detail names the profile.
+  """
+  PROFILE_ADDED
+}
+
+type MdmProfileDeviceEdge {
+  node: MdmProfileDeviceStatus!
+  cursor: String!
+}
+
+type MdmProfileConnection {
+  edges: [MdmProfileEdge!]!
+  pageInfo: PageInfo!
+  filteredCount: Int!
+  """
+  Customers assigned to any active profile in this workspace, for the Customers filter.
+  """
+  organizationIds: [String!]!
+}
+
+type MdmProfileEdge {
+  node: MdmProfile!
+  cursor: String!
+}
+
+input MdmProfileFilterInput {
+  """Match a profile assigned to any selected customer."""
+  organizationIds: [ID!]
+  """Match any selected status across the profile's assigned devices."""
+  statuses: [MdmProfileStatus!]
+}
+
+type MdmProfileDeviceConnection {
+  edges: [MdmProfileDeviceEdge!]!
+  pageInfo: PageInfo!
+  """PCs that match the filters, across all pages."""
+  filteredCount: Int!
+}
+
+type MdmProfileDeviceStatus {
+  machine: Machine!
+  status: MdmProfileStatus!
+  """The device's reason when status is FAILED."""
+  detail: String
+  """
+  What the PC answered for each LocURI of the profile, in payload order. Empty until the PC reports.
+  """
+  settings: [MdmProfileSettingResult!]!
+  updatedAt: Instant
+  """
+  The open Profile failed incident of this device and profile; null when there is none. The raw
+  Insight.insightId, not the Relay Insight.id.
+  """
+  incidentId: ID
+}
+
+"""
+The Profile failed incident a PC that refuses a profile opens. It resolves itself once the PC reports the profile
+VERIFIED.
+"""
+type MdmProfileIncidentRule {
+  createIncident: Boolean!
+  severity: MdmProfileSeverity!
+  """
+  Each new incident also files a ticket for the PC's organization, linked to the incident.
+  """
+  createTicket: Boolean!
+  """
+  The TicketStatusDefinition.id of a status of the workspace whose kind is TECH_REQUIRED or CUSTOM. Null uses the
+  workspace's Tech Required status.
+  """
+  ticketStatusId: ID
+  """
+  The raw User.id of an active technician (admin or owner) of the workspace. Null leaves the new ticket
+  unassigned.
+  """
+  ticketAssigneeId: ID
+}
+
+"""
+Rejected when ticketStatusId or ticketAssigneeId breaks the rules of MdmProfileIncidentRule.
+"""
+input MdmProfileIncidentRuleInput {
+  createIncident: Boolean!
+  severity: MdmProfileSeverity!
+  createTicket: Boolean!
+  ticketStatusId: ID
+  ticketAssigneeId: ID
+}
+
+"""What a PC answered for one setting of a profile."""
+type MdmProfileSettingResult {
+  locUri: String!
+  """
+  The SyncML status code the PC returned, e.g. 200 applied, 404 not found, 405 not allowed, 500 failed.
+  """
+  code: Int
+  """
+  VERIFIED when the PC applied it and reports the value the profile sets; FAILED when it refused it or reports
+  another value; PENDING while it has not answered.
+  """
+  status: MdmProfileStatus!
+  """The PC's reason when status is FAILED."""
+  detail: String
+  reportedAt: Instant
+}
+
+enum MdmProfileSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+type MdmProfile {
+  id: ID!
+  name: String!
+  platform: MdmPlatform!
+  """Sent to the devices as written: Windows SyncML."""
+  payload: String!
+  """The LocURIs the payload sets, in order."""
+  locUris: [String!]!
+  """Whose devices get it."""
+  scope: MdmScope!
+  """
+  Organization.organizationId values, not the Relay Organization.id. Set for SELECTED_ORGANIZATIONS, empty
+  otherwise.
+  """
+  organizationIds: [String!]!
+  """Device counts by status, without the PCs in excludedDevices."""
+  verified: Int!
+  verifying: Int!
+  pending: Int!
+  failed: Int!
+  """
+  PCs of the scope taken off with removeMdmProfileFromDevice, sorted by name. addMdmProfileToDevice brings one
+  back; a deleted device leaves the list.
+  """
+  excludedDevices: [Machine!]!
+  """What happens when a PC refuses it."""
+  incidentRule: MdmProfileIncidentRule!
+  createdAt: Instant!
+  """The raw User.id of the user who added it."""
+  createdBy: String!
+  """The user createdBy names; null once that user is gone."""
+  createdByUser: User
+}
+
+enum MdmDeviceAction {
+  LOCK
+  """
+  No command reaches a locked PC: it opens the recovery key (revealRecoveryKey) to read to the person at the PC.
+  """
+  UNLOCK
+  WIPE
+  REMOVE_FROM_MDM
+  ADD_TO_MDM
+  VIEW_RECOVERY_KEY
+}
+
+type MdmDeviceActionAvailability {
+  action: MdmDeviceAction!
+  available: Boolean!
+  """Set when available is false."""
+  unavailableReason: MdmActionUnavailableReason
+}
+
+enum MdmScope {
+  """Every organization of the workspace, including ones added later."""
+  ALL_ORGANIZATIONS
+  """Only the organizations in organizationIds."""
+  SELECTED_ORGANIZATIONS
+}
+
+"""What the MDM column shows for a PC."""
+enum MdmStatus {
+  ENROLLED
+  PENDING
+  LEAVING
+  REMOVED
+  NOT_SUPPORTED
+  OTHER_MDM
+  LOCK_PENDING
+  LOCKED
+  WIPE_PENDING
+  WIPED
+  ENROLLMENT_FAILED
+}
+
+enum MdmProfileStatus {
+  VERIFIED
+  VERIFYING
+  PENDING
+  FAILED
+}
+
+enum MdmNotSupportedReason {
+  """
+  Windows Home cannot enroll in MDM, so OpenFrame neither encrypts it nor locks or wipes it.
+  """
+  WINDOWS_HOME
+  """Windows Server is never enrolled."""
+  WINDOWS_SERVER
+}
+
+enum MdmEnrollmentState {
+  MANAGED
+  """
+  Left MDM without removeDeviceFromMdm, e.g. unenrolled on the PC itself.
+  """
+  UNENROLLED
+  """
+  The agent enrolls the PC once it is online and someone signs in to Windows.
+  """
+  PENDING
+  """
+  A technician took it out with removeDeviceFromMdm. Unenrolls at its next check-in; nothing new is
+  sent until then.
+  """
+  LEAVING
+  """
+  Unenrolled after removeDeviceFromMdm. It stays out until addDeviceToMdm brings it back.
+  """
+  REMOVED
+  """This PC can never enroll; notSupportedReason says why."""
+  NOT_SUPPORTED
+  """
+  The PC reports that another MDM manages it (otherMdmName); OpenFrame does not try to enroll it.
+  """
+  OTHER_MDM
+  """
+  Wiped. It reset itself and will not check in again. Machine.status is WIPED and the device stays in the device
+  list until it is deleted; diskEncryption keeps what the PC last reported before the wipe.
+  """
+  WIPED
+  """
+  The agent tried to enroll the PC and Windows refused; enrollmentError says why. Windows may refuse because
+  another MDM manages the PC without naming it; when the PC names it, the state is OTHER_MDM instead.
+  """
+  ENROLLMENT_FAILED
+}
+
+type MdmPlatformStatus {
+  platform: MdmPlatform!
+  """
+  True when the environment runs Windows MDM; it then covers every organization of the workspace.
+  """
+  connected: Boolean!
+  """PCs of this workspace MDM manages."""
+  enrolledDevices: Int!
+}
+
+enum MdmPlatform {
+  WINDOWS
 }
 
 type Mutation {
+  createWebhookEndpoint(input: WebhookEndpointInput!): CreateWebhookEndpointPayload!
+  updateWebhookEndpoint(id: ID!, input: WebhookEndpointInput!): WebhookEndpointPayload!
+  deleteWebhookEndpoint(id: ID!): DeleteWebhookEndpointPayload!
+  enableWebhookEndpoint(id: ID!): WebhookEndpointPayload!
+  disableWebhookEndpoint(id: ID!): WebhookEndpointPayload!
+  """The old secret keeps signing for oldSecretValidForSeconds (0 to 86400, default 86400)."""
+  rotateWebhookEndpointSecret(id: ID!, oldSecretValidForSeconds: Int): RotateWebhookEndpointSecretPayload!
+  updateWebhookSettings(input: WebhookSettingsInput!): WebhookSettingsPayload!
+  resendWebhookEvent(eventId: ID!, endpointId: ID!): ResendWebhookEventPayload!
+  """Resends the endpoint's failed deliveries of events that occurred in [from, to)."""
+  resendFailedWebhookEvents(endpointId: ID!, from: Instant!, to: Instant!): ResendFailedWebhookEventsPayload!
+  sendTestWebhook(endpointId: ID!): SendTestWebhookPayload!
+  """
+  Drops the customer's own section, so it inherits the tenant defaults again. Admins and owners only.
+  """
+  resetOrganizationIncidentSettingsSection(organizationId: ID!, section: IncidentSettingsSection!): IncidentSettings!
+  """
+  Replaces the whole response-times section. Without `organizationId` it changes the tenant defaults; with it,
+  the customer's own section, which the first update creates. Admins and owners only.
+  """
+  updateIncidentResponseTimes(input: IncidentResponseTimesInput!, organizationId: ID): IncidentSettings!
+  """
+  Replaces the whole tickets section. Without `organizationId` it changes the tenant defaults; with it,
+  the customer's own section, which the first update creates. Admins and owners only.
+  """
+  updateIncidentTicketSettings(input: IncidentTicketSettingsInput!, organizationId: ID): IncidentSettings!
   """
   Replaces what one scope stores for one check: an omitted `enabled` or a parameter left out of
   `parameters` inherits from the less specific scope again. The precedence is
@@ -2066,6 +4494,45 @@ type Mutation {
 
   """new | snoozed -> acknowledged. Clears any snooze."""
   acknowledgeInsight(input: InsightIdInput!): Insight!
+
+  """
+  new | snoozed -> acknowledged, for the whole problem. Clears any snooze. If nobody owns the group yet,
+  the caller becomes its assignee. The devices keep their own status.
+  """
+  acknowledgeInsightGroup(input: InsightGroupIdInput!): InsightGroup!
+
+  """
+  new -> snoozed until the given moment (in the future). The group returns to new when it passes.
+  Claims the group for the caller when it has no assignee.
+  """
+  snoozeInsightGroup(input: SnoozeInsightGroupInput!): InsightGroup!
+
+  """
+  Resolves every insight still open in the group (new, acknowledged, snoozed), then the group: any open
+  status -> resolved. Linked incident tickets that are still open are closed. Claims the group for the
+  caller when it has no assignee.
+  """
+  resolveInsightGroup(input: InsightGroupIdInput!): InsightGroup!
+
+  """
+  Resolves only the named insights of the group. Each must belong to the group and still be open,
+  otherwise nothing is written and the error lists every refused insight. The group moves to resolved only
+  when no insight is left open; until then its status stays as it was.
+  """
+  resolveInsightGroupInsights(input: ResolveInsightGroupInsightsInput!): InsightGroup!
+
+  """Hands the whole problem to one technician. Independent of status. Errors if the user does not exist."""
+  assignInsightGroup(input: AssignInsightGroupInput!): InsightGroup!
+
+  """Drops the group's assignee."""
+  unassignInsightGroup(input: InsightGroupIdInput!): InsightGroup!
+
+  """
+  Queues one email to the picked contacts of the group's customer. The answer only says it was queued: the result
+  appears in the incident's history a little later. Every call queues an email, so block the button while one runs.
+  ADMIN or OWNER.
+  """
+  sendIncidentCustomerEmail(input: SendIncidentCustomerEmailInput!): SendIncidentCustomerEmailPayload!
 
   """
   new -> snoozed until the given moment. Acknowledged is work in progress and cannot be put back to sleep.
@@ -2688,6 +5155,13 @@ type Mutation {
   ACCOUNT_SUSPENDED cannot be dismissed.
   """
   dismissBillingNotice(type: BillingNoticeType!, eventKey: String!): Boolean!
+
+  """
+  Send the "What's holding you back?" answer from the paywall. Up to 2000 characters; an empty text is refused.
+  Works in every blocked subscription state and never affects the checkout.
+  """
+  sendPaywallFeedback(text: String!): Boolean!
+
   """
   Buy AI tokens for the given amount in USD. The amount must be a whole number of dollars and at
   least the configured minimum; the backend converts it to a quantity at the current tiered price
@@ -2730,6 +5204,21 @@ type Mutation {
   """
   transferOwnership(input: TransferOwnershipInput!): TransferOwnershipPayload!
 
+  """
+  Gives a person a role and customers; Owner and Admin always get every customer. Needs Users and roles Manage,
+  and the grant rules: never yourself, never the Owner, an active person not above you, a role and customers
+  within yours. The person's sessions end and their API keys now wider than them are disabled.
+  Errors: GRANT_NOT_ALLOWED (extensions.reason), ROLES_NOT_ENABLED, CUSTOMER_SCOPE_NOT_ENABLED, ROLE_NOT_FOUND,
+  USER_NOT_FOUND, OPERATION_NOT_ALLOWED.
+  """
+  setUserAccess(input: SetUserAccessInput!): SetUserAccessPayload!
+
+  """
+  Sets the access new people get. Needs Users and roles Manage, and a preset within your own access.
+  Errors: ROLES_NOT_ENABLED, CUSTOMER_SCOPE_NOT_ENABLED, GRANT_NOT_ALLOWED.
+  """
+  setDefaultAccess(input: SetDefaultAccessInput!): DefaultAccess!
+
   # openframe-saas-tenant#4284 (W2)
   "W2. Edit one account: provider fields (only those in editableFields) and local fields."
   updateDirectoryUser(input: UpdateDirectoryUserInput!): DirectoryUserPayload!
@@ -2753,6 +5242,253 @@ type Mutation {
   addEmailBlockListEntry(input: AddEmailBlockListEntryInput!): EmailBlockListEntryPayload!
   removeEmailBlockListEntry(input: RemoveEmailBlockListEntryInput!): RemoveEmailBlockListEntryPayload!
   discardHeldEmail(input: DiscardHeldEmailInput!): HeldEmailPayload!
+
+  """
+  Takes OpenFrame's profiles off the PC and stops managing it. The PC turns LEAVING, unenrolls at its next
+  check-in and then stays REMOVED until addDeviceToMdm; the agent keeps working, BitLocker stays on and the recovery
+  key stays in OpenFrame.
+  """
+  removeDeviceFromMdm(machineId: String!): Machine!
+
+  """
+  Brings back a PC that removeDeviceFromMdm took out. It turns PENDING and enrolls once it is online
+  and someone signs in to Windows.
+  """
+  addDeviceToMdm(machineId: String!): Machine!
+
+  """
+  Sets which organizations' PCs in MDM must encrypt. An organization taken out decrypts nothing: BitLocker stays on
+  at its PCs and their recovery keys stay in OpenFrame; OpenFrame stops checking them.
+  """
+  updateWindowsDiskEncryption(input: UpdateWindowsDiskEncryptionInput!): WindowsDiskEncryption!
+
+  """
+  BitLocker locks the system drive and the PC restarts to the BitLocker recovery screen, which
+  shows the lock screen message of the PC's organization (organizationLockScreenMessage); it starts again only with
+  the recovery key. Open apps close without asking and unsaved work is
+  lost; nothing is erased. Runs the next time the PC is online when it is offline. Needs BitLocker on the system
+  drive and its recovery key in OpenFrame. There is no unlock command: revealRecoveryKey gives the key to read to
+  the person at the PC. Only when LOCK is available in the device's mdm.actions.
+  """
+  lockWindowsDevice(input: LockWindowsDeviceInput!): Machine!
+
+  """
+  Resets the PC to factory settings over MDM: every file, app and account is erased, the agent
+  too. Cannot be cancelled or undone. Rejected unless confirmation matches the device's name. Once the PC accepts it,
+  Machine.status turns WIPED and the device stays in the device list until it is deleted.
+  """
+  wipeWindowsDevice(input: WipeWindowsDeviceInput!): Machine!
+
+  """
+  Returns the BitLocker recovery key of the PC's system drive. Every call is recorded in the audit log and in
+  mdmDeviceEvents with the caller's name. The key is not kept anywhere else in OpenFrame and is never part of
+  Machine. A locked PC is unlocked with it: the person at the PC types it on the BitLocker recovery screen. When the
+  unlocked PC checks in, OpenFrame has BitLocker make a new recovery key; the read key stops opening the drive once
+  the new one is stored (RECOVERY_KEY_STORED). Rejected for a WIPED PC: the wipe erased the drive the key opened.
+  """
+  revealRecoveryKey(machineId: String!): RecoveryKey!
+
+  """Rejected when the payload breaks the rules of CreateMdmProfileInput."""
+  createMdmProfile(input: CreateMdmProfileInput!): MdmProfile!
+
+  """
+  Changes the profile's name, who it goes to and what happens when a PC refuses it. The payload cannot change:
+  delete the profile and add a new one.
+  """
+  updateMdmProfile(input: UpdateMdmProfileInput!): MdmProfile!
+
+  """
+  Sends the profile again to one assigned PC whose previous attempt failed.
+  """
+  retryMdmProfile(profileId: ID!, machineId: String!): MdmProfileDeviceStatus!
+
+  """
+  Sets what new profiles do when a PC refuses them. applyToExisting also sets it on every profile there is now.
+  Open incidents keep their severity and ticket. The built-in Disk encryption profile keeps its own incident.
+  """
+  updateMdmProfileIncidentDefaults(input: MdmProfileIncidentRuleInput!, applyToExisting: Boolean = false): MdmProfileIncidentRule!
+
+  """
+  Takes the profile off every device it went to. Windows removes what it added; some settings keep their last
+  value.
+  """
+  deleteMdmProfile(input: MutationDeleteInput!): MutationDeletePayload!
+
+  """
+  Sets the organization's own lock screen message; null or empty goes back to OpenFrame's fixed default text. Up to 240 characters,
+  counted as Unicode code points (an emoji counts as one, not as two UTF-16 units), line breaks included (each counts
+  as one); no other control characters. Locks sent from now on show it.
+  """
+  setOrganizationLockScreenMessage(organizationId: String!, message: String): OrganizationLockScreenMessage!
+  """
+  Takes the profile off one PC while it keeps going to the rest of its scope. Windows removes what the profile
+  added; some settings keep their last value. The PC stays out of the profile when it re-enrolls or moves to another
+  organization in scope, until addMdmProfileToDevice. Rejected when the PC is not in the profile's scope.
+  """
+  removeMdmProfileFromDevice(profileId: ID!, machineId: String!): MdmProfile!
+  """
+  Brings back a PC that removeMdmProfileFromDevice took off. The profile is sent again the next time the PC is
+  online; nothing happens when the PC has left the profile's scope since.
+  """
+  addMdmProfileToDevice(profileId: ID!, machineId: String!): MdmProfile!
+
+  # Client identity, phase 1, t6 (schema-identity/devices.graphqls).
+  """
+  Gives a device to a person. releaseMachineId names the device it replaces for the person; that one becomes a spare in
+  the same step. The same person set again by a technician changes nothing. Refusals, in this order: MACHINE_NOT_FOUND,
+  PROFILE_NOT_FOUND, PROFILE_FOLDED, PRIMARY_USER_NOT_ELIGIBLE, MACHINE_HAS_PRIMARY_USER.
+  """
+  setMachinePrimaryUser(input: SetMachinePrimaryUserInput!): MachinePrimaryUserPayload!
+
+  """
+  Takes a device from its primary user. It becomes a spare, and the directory's user does not come back. Changes nothing
+  on a device with no primary user. Refusal: MACHINE_NOT_FOUND.
+  """
+  clearMachinePrimaryUser(input: MachineIdInput!): MachinePrimaryUserPayload!
+
+  """
+  SPARE: the device waits for a person, and spareMachines offers it first. SHARED: the device is shared on purpose, has
+  no primary user, and spareMachines does not offer it. Both work on a device nobody decided on, and each turns the
+  other one over. The same use again changes nothing. Refusals: MACHINE_NOT_FOUND, and MACHINE_HAS_PRIMARY_USER on a
+  device with a primary user: clear it first.
+  """
+  setMachineUse(input: SetMachineUseInput!): MachinePrimaryUserPayload!
+
+  # Client identity, phase 1 (openframe-saas-tenant main, schema-identity/profiles.graphqls).
+  """
+  Adds a contact: a person with no account, at one customer. A typed address is never verified and never links a
+  directory account. Refusals come back in userErrors: NAME_REQUIRED, EMAIL_INVALID, EMAIL_TAKEN, PHONE_INVALID,
+  ORGANIZATION_NOT_FOUND.
+  """
+  createContact(input: CreateContactInput!): ProfilePayload!
+
+  """
+  Edits a person. An absent field is unchanged; null clears jobTitle, email or notes; a list replaces the stored list.
+  Fields outside Profile.editableFields are refused with FIELD_NOT_EDITABLE unless sent back unchanged. Other refusals:
+  PROFILE_NOT_FOUND, NAME_REQUIRED, EMAIL_INVALID, EMAIL_TAKEN, PHONE_INVALID, ORGANIZATION_NOT_FOUND,
+  CUSTOMER_REQUIRED, CUSTOMER_IN_USE.
+  """
+  updateProfile(input: UpdateProfileInput!): ProfilePayload!
+
+  "Deletes a contact. A profile with a directory link in any state is refused with NOT_A_CONTACT."
+  removeContact(input: ProfileIdInput!): RemoveContactPayload!
+
+  """
+  This is a person, on a left-out account. An account with no profile gets one and is linked to it; where its verified
+  address already belongs to a profile it is linked to that profile. On an account of a profile marked Not a person
+  the mark is taken back. The result holds at every later sync. Refusals: ACCOUNT_NOT_FOUND, ACCOUNT_ALREADY_LINKED,
+  ACCOUNT_DEPROVISIONED.
+  """
+  markAccountAsPerson(input: MarkAccountAsPersonInput!): MarkAccountAsPersonPayload!
+
+  """
+  Not a person, on a profile. The profile leaves profiles and its directory accounts show in leftOutAccounts with
+  reason NOT_A_PERSON; profile(id) still returns it with notAPerson true. A person with no directory link, or whose
+  links were all unlinked by hand, is refused with NOT_A_CONTACT. Other refusal: PROFILE_NOT_FOUND.
+  """
+  markProfileNotAPerson(input: ProfileIdInput!): ProfilePayload!
+
+  "Not the same person. The pair is never listed again. A pair that is unknown or already decided: DUPLICATE_NOT_FOUND."
+  dismissPossibleDuplicate(input: PossibleDuplicateIdInput!): PossibleDuplicatePayload!
+
+  """
+  Unlinks a directory account by hand. The link gets state UNLINKED, the sync never links that account again and it
+  shows in leftOutAccounts with reason UNLINKED. An unknown link or one already unlinked: LINKED_ACCOUNT_NOT_FOUND.
+  A link of a profile marked Not a person: NOT_A_CONTACT, the mark is taken back first.
+  """
+  unlinkDirectoryAccount(input: UnlinkDirectoryAccountInput!): ProfilePayload!
+
+  """
+  Joins two profiles of one person in one transaction: the folded profile's links, phones, address, aliases, notes and
+  customers set by hand move to the kept one, and the folded id then reads as the kept profile. Refusals:
+  JOIN_SAME_PROFILE, PROFILE_NOT_FOUND, PROFILE_FOLDED, JOIN_NOT_A_PERSON, JOIN_NO_COMMON_CUSTOMER,
+  JOIN_SAME_DIRECTORY, JOIN_BOTH_HAVE_SIGN_IN, JOIN_KEEP_MUST_HAVE_SIGN_IN, JOIN_CHANGED_MEANWHILE.
+  """
+  joinProfiles(input: JoinProfilesInput!): JoinProfilesPayload!
+
+  """
+  Refused with OS_UPDATE_POLICY_CONFLICT when another policy already names one of the devices and
+  `input.moveDevices` is false; the message names the other policy and up to 10 of the devices. Refused with
+  VALIDATION_ERROR when a setting is out of range, a device of `machineIds` is not one of
+  osUpdatePolicyAssignableDevices (the message names up to 10 of those devices) or `allAssignableDevices` matches
+  no device while `machineIds` is empty. Fails with OS_UPDATE_POLICY_CONFLICT as well when a device changed while
+  its policy was being saved: the policy is saved with a part of its devices, saving it again with
+  updateOsUpdatePolicy finishes it. `allAssignableDevices`: Add All Devices. Every device of
+  osUpdatePolicyAssignableDevices that matches its filter and search joins the policy at save, together with
+  `machineIds`; with `input.moveDevices` true the devices of other policies too. Not stored. Null = only
+  `machineIds`.
+  """
+  createOsUpdatePolicy(input: OsUpdatePolicyInput!, allAssignableDevices: OsUpdatePolicyAllAssignableDevicesInput): OsUpdatePolicy!
+
+  """
+  Replaces the policy as a whole; `machineIds` null keeps its devices as they are, a device that joined it by
+  itself meanwhile too. Refused like createOsUpdatePolicy; a device the policy already names is not checked
+  again. `allAssignableDevices`: as in createOsUpdatePolicy.
+  """
+  updateOsUpdatePolicy(id: ID!, input: OsUpdatePolicyInput!, allAssignableDevices: OsUpdatePolicyAllAssignableDevicesInput): OsUpdatePolicy!
+
+  """
+  Adds the devices to the policy; its settings and other devices are left as they are, a device it names
+  already too. Refused with OS_UPDATE_POLICY_CONFLICT when another policy names a device and with VALIDATION_ERROR
+  when a device is not one of osUpdatePolicyAssignableDevices.
+  """
+  addDevicesToOsUpdatePolicy(id: ID!, machineIds: [String!]!): OsUpdatePolicy!
+
+  """
+  Removes the devices from the policy; its settings and other devices are left as they are. A device it does
+  not name is left as it is.
+  """
+  removeDevicesFromOsUpdatePolicy(id: ID!, machineIds: [String!]!): OsUpdatePolicy!
+
+  """
+  Fails with OS_UPDATE_POLICY_CONFLICT when a device of the policy changed meanwhile: the policy stays with a
+  part of its devices, deleting it again finishes it.
+  """
+  deleteOsUpdatePolicy(id: ID!): ID!
+
+  """
+  Every Windows device no policy names joins a policy:
+  1. the policy of its product type (workstation or server) that takes its organization (`organizationIds`);
+  2. none: the policy of its product type that takes every organization;
+  3. none: a new policy made with the defaults for its product type and every organization, "Workstations"
+     (restart within 7 days, 5-minute countdown) or "Servers" (restart when the user does).
+  Several fit = the policy created first. A disabled policy is chosen as an enabled one and is turned on.
+  Not manageable devices and devices whose agent does not report the product type are left out.
+  Returns the policies the devices joined, the new ones too; empty = no device to place. Fails with
+  OS_UPDATE_POLICY_CONFLICT when a device changed meanwhile: the devices placed before it keep their policies,
+  asking again places the rest.
+  """
+  turnOnOsUpdatePolicies(organizationIds: [String!]): [OsUpdatePolicy!]!
+  updateOsUpdateSettings(input: OsUpdateSettingsInput!): OsUpdateSettings!
+
+  """
+  Sends the install command to the devices of the input, one command per device with all its updates.
+  Nothing to send → BAD_REQUEST. Unknown osUpdateId → OS_UPDATE_NOT_FOUND, unknown machineId → DEVICE_NOT_FOUND.
+  """
+  installOsUpdates(input: OsUpdateInstallInput!): OsUpdateInstallRequest!
+
+  """`installOsUpdates` for the updates in status FAILED only."""
+  retryFailedOsUpdates(input: OsUpdateInstallInput!): OsUpdateInstallRequest!
+
+  """
+  Leaves the update out of every install command until `unskipOsUpdate`. Commands already sent stay.
+  """
+  skipOsUpdate(id: ID!): OsUpdate!
+  unskipOsUpdate(id: ID!): OsUpdate!
+
+  """
+  Scan Now: the device reads its OS updates at once and sends its OS report; `deviceOsState.lastScanAt` shows
+  when it has. An offline device scans when it is back. A device that sent no Windows OS report → BAD_REQUEST,
+  unknown machineId → DEVICE_NOT_FOUND, an agent that does not know the command → CONFLICT.
+  """
+  scanDeviceOsUpdates(machineId: String!): Boolean!
+
+  """
+  Restart Now: the device restarts Windows. Online devices only: an offline one → BAD_REQUEST, the command is
+  never kept for later. A device that sent no Windows OS report → BAD_REQUEST, unknown machineId →
+  DEVICE_NOT_FOUND, an agent that does not know the command → CONFLICT.
+  """
+  restartDevice(machineId: String!): Boolean!
 }
 
 input MutationDeleteInput {
@@ -2882,6 +5618,7 @@ enum NotificationSettingGroup {
   APPROVAL_TICKET
   APPROVAL_MINGO
   INSIGHTS
+  OS_UPDATE_INSTALL_FAILED
 }
 
 type NotificationSettings {
@@ -3075,6 +5812,11 @@ type Organization implements Node & AssignableTarget {
 
   """ Logo for the organization"""
   image: OrganizationImage
+
+  """
+  Windows PCs currently enrolled in the workspace MDM and eligible for profile assignment.
+  """
+  windowsMdmEnrolledDeviceCount: Int
 }
 
 type OrganizationConnection {
@@ -3153,6 +5895,7 @@ input OrganizationSortInput {
 enum OsType {
   WINDOWS
   MAC_OS
+
 }
 
 type PackageDetails {
@@ -3278,7 +6021,10 @@ type PendingInvoice {
   """Due date for send_invoice mode, null when Stripe auto-charges."""
   dueDate: Instant
 
-  """Long-lived Stripe-hosted URL where the customer can pay."""
+  """
+  Long-lived Stripe-hosted URL where the customer can pay. Null until Stripe finalizes the invoice,
+  and for good on one that settles straight out of draft.
+  """
   hostedInvoiceUrl: String
 
   """
@@ -3286,7 +6032,10 @@ type PendingInvoice {
   """
   invoiceNumber: String
 
-  """When the invoice first appeared in our store."""
+  """
+  When Stripe created the invoice (follows a Stripe test clock). Invoices recorded before this was
+  introduced carry the time they first reached our store.
+  """
   createdAt: Instant!
 
   """When the invoice was last updated in our store."""
@@ -3299,8 +6048,12 @@ enum PriceModel {
 }
 
 type PriceTier {
-  from: Int!
-  upTo: Int
+  """
+  First quantity this rate applies to. A Long because a token tier is counted in tokens: at ten dollars a
+  million, a ten-thousand-dollar tier already stands at a billion, well past what an Int can hold.
+  """
+  from: Long!
+  upTo: Long
   unitPrice: Float!
 }
 
@@ -3327,7 +6080,14 @@ input ProductCheckoutInput {
   productName: OpenframeProduct!
   packageOptionId: String
   quantity: Int
-  payAsYouGoEnabled: Boolean = true
+
+  """
+  Whether the product is billed by the meter beyond its allowance. Leave it out and the product decides:
+  on for a metered product, off for one sold in advance. There is no default here because a single one
+  could only ever be right for one kind, and asking for the meter on a product sold in advance is
+  refused rather than quietly ignored.
+  """
+  payAsYouGoEnabled: Boolean
   enabled: Boolean = true
 }
 
@@ -3367,9 +6127,48 @@ enum PushPlatform {
 }
 
 type Query {
+  webhookEventTypes: [WebhookEventType!]!
+  webhookEndpoints: [WebhookEndpoint!]!
+  webhookEndpoint(id: ID!): WebhookEndpoint
+  """Members only, audited."""
+  webhookEndpointSecret(id: ID!): String!
+  webhookSettings: WebhookSettings!
+  """Newest first, 30 days back."""
+  webhookDeliveries(filter: WebhookDeliveryFilter, first: Int = 50, after: String): WebhookDeliveryPage!
+  webhookEvent(eventId: ID!): WebhookEvent
+  """The calling tenant's incident defaults: what every customer without its own section gets."""
+  incidentSettings: IncidentSettings!
+  """
+  The settings one customer runs with: each section is its own (source OWN) or inherited from the tenant
+  defaults (source DEFAULT). `organizationId` is the raw `Organization.organizationId`. Errors when the
+  organization does not exist.
+  """
+  organizationIncidentSettings(organizationId: ID!): IncidentSettings!
+  """
+  The customers that own at least one section, with the source of each section. Customers not listed inherit everything.
+  """
+  organizationIncidentSettingsOverview: [OrganizationIncidentSettingsOverview!]!
   """ Relay Node interface queries"""
   node(id: ID!): Node
   nodes(ids: [ID!]!): [Node]!
+  """Audit events of the tenant from the last 92 days, by time in the given `direction`. `search` finds, ignoring
+  case, the events where every word of it begins a word of one name: of the actor, its email, the person it acted
+  for, the approver or the target; the events of the devices whose name contains it; and the event with exactly that
+  id or correlation id."""
+  auditEvents(
+    filter: AuditEventFilterInput
+    search: String
+    direction: SortDirection! = DESC
+    first: Int
+    after: String
+  ): AuditEventConnection!
+
+  """One audit event with everything that was stored. Null when there is no such event in the last 92 days."""
+  auditEvent(id: ID!): AuditEventDetails
+
+  """How many events each filter value would show: every list counts the events left by the other filters and the
+  search, without the list's own filter."""
+  auditEventFilters(filter: AuditEventFilterInput, search: String): AuditEventFilters!
   remoteAccessPolicy: TenantRemoteAccessPolicy!
   organizationRemoteAccessPolicy(organizationId: String!): OrganizationRemoteAccessPolicy!
 
@@ -3467,6 +6266,32 @@ type Query {
   which the client never sees, and the text cannot go stale when the detector refreshes the insight.
   """
   insightChatPrompt(id: ID!): String!
+  """
+  A single insight group by its opaque id, as returned by `InsightGroup.id`. Errors when it does not exist.
+  """
+  insightGroup(id: ID!): InsightGroup!
+
+  """
+  A ready email to the customer about the incident, written from the saved Mingo summary. Nothing is stored and no
+  AI tokens are spent. ADMIN or OWNER.
+  """
+  incidentCustomerEmailDraft(
+    """Opaque id of the group, as returned by `InsightGroup.id`."""
+    id: ID!
+  ): IncidentCustomerEmailDraft!
+
+  """ADMIN or OWNER. organizationId: Organization.id or Organization.organizationId of the customer."""
+  outboundEmailOptions(organizationId: ID!): OutboundEmailOptions!
+
+  """
+  Cursor-paginated insight groups for the calling tenant: one open group per (customer, check), each folding
+  the findings of that check at that customer. Without `filter.statuses` only open groups are listed (NEW,
+  ACKNOWLEDGED, SNOOZED). `search` matches the incident title, the names of the affected devices and, from 3
+  characters, the start of a word in the name of the source (Check, Anomaly, Policy, MDM, App update, OS update),
+  ignoring case. Sortable fields: DETECTED_AT, LAST_DETECTED_AT, SEVERITY, STATUS, KIND, ORGANIZATION_ID, AFFECTED_COUNT
+  (default: DETECTED_AT DESC).
+  """
+  insightGroups(filter: InsightGroupFilter, sort: InsightGroupSortInput, search: String, first: Int, after: String, last: Int, before: String): InsightGroupConnection!
 
   """
   Which status an insight may move to from each status it can be in. The mutations below enforce
@@ -4092,6 +6917,68 @@ type Query {
   """
   directoryAccount(id: ID!, organizationId: ID): DirectoryAccount
 
+  # Client identity, phase 1 (openframe-saas-tenant main, schema-identity/profiles.graphqls). Only where the
+  # backend serves it: `client-identity` (frontend) needs the backend flag on.
+
+  """
+  The customer's devices that have no primary user. Spares (use SPARE) come first, then the devices nobody decided on
+  (use UNASSIGNED), each by name. Without gone and wiped devices and without shared ones (use SHARED). search matches
+  the device's names.
+  """
+  spareMachines(organizationId: ID!, search: String, first: Int, after: String): SpareMachineConnection!
+
+  """
+  One row per person: the stored profiles of the tenant. Without organizationId every profile; with it the people that
+  customer's rules claim. Deprovisioned profiles (every directory account deprovisioned or gone) are left out unless
+  filter.deprovisioned is true, which lists only them. Default order NAME ascending.
+  """
+  profiles(organizationId: ID, search: String, filter: ProfileFilterInput, orderBy: ProfileOrderInput, first: Int,
+           after: String): ProfileConnection!
+
+  "Facet counts for the Users filter menus, counted in profiles; same scope, search and filter semantics as profiles."
+  profileFilters(organizationId: ID, search: String, filter: ProfileFilterInput): ProfileFilters!
+
+  "One profile. Null when not found."
+  profile(id: ID!): Profile
+
+  """
+  The directory accounts with no profile: Microsoft 365 and Google Workspace accounts the profile rule left out (no
+  license, sign-in not allowed, or a guest), and accounts that pass the rule and wait for the next link pass (PENDING).
+  One row per account, never merged into a person. Deprovisioned accounts and OpenFrame users are never listed. Scope
+  and search as directoryUsers. Order: name ascending, whatever the case.
+  """
+  leftOutAccounts(organizationId: ID, search: String, filter: LeftOutAccountFilterInput, first: Int,
+                  after: String): LeftOutAccountConnection!
+
+  """
+  Options for the Customer and Licenses filter menus of leftOutAccounts, counted in accounts. Each block is counted under
+  the search and the other block, not under its own selection.
+  """
+  leftOutAccountFilters(organizationId: ID, search: String, filter: LeftOutAccountFilterInput): LeftOutAccountFilters!
+
+  """
+  The possible duplicates of one customer: pairs of a synced profile and a profile made by hand that may be the same
+  person, oldest first. A dismissed pair is never listed. totalCount is the count the customer's Users tab shows.
+  """
+  possibleDuplicates(organizationId: ID!, first: Int, after: String): PossibleDuplicateConnection!
+
+  """
+  The access changes, newest first. With profileId the rows of that person, with organizationId the rows that carry
+  that customer, with both the rows that meet both, with neither the whole tenant.
+  """
+  accessChanges(profileId: ID, organizationId: ID, first: Int, after: String): AccessChangeConnection!
+
+  """
+  Who else may be this person. Without search: people the Users list shows at a customer of the person who share a
+  match hint with it, Likely first, then more reasons, then by name, at most 20. With search (two characters or more):
+  the same people by name, other names, address or alias, at most 6, each with its hints if it has any. A folded id
+  is read as the kept profile.
+  """
+  joinCandidates(profileId: ID!, search: String): [JoinCandidate!]!
+
+  "What a join of the two would do. Writes nothing. A folded id is read as the kept profile."
+  joinPreview(keepId: ID!, foldId: ID!): JoinPreview!
+
   # openframe-saas-tenant#4284 (W2)
   "Groups that touch the customer: named by one of its GROUP rules, or with one of its visible users as a direct member."
   directoryGroups(organizationId: ID!, connectionId: ID, search: String,
@@ -4107,6 +6994,215 @@ type Query {
   emailBlockList(mailboxId: ID!, search: String, first: Int, after: String): EmailBlockListEntryConnection!
   heldEmails(search: String, mailboxId: ID, reason: HeldEmailReason, first: Int, after: String): HeldEmailConnection!
   heldEmailCount(mailboxId: ID): Int!
+
+  """
+  Windows MDM for this workspace. It needs no setup: the agent enrolls every eligible PC.
+  """
+  mdmPlatforms: [MdmPlatformStatus!]!
+
+  """
+  The built-in Disk encryption profile: which organizations' PCs in MDM must encrypt their system drive with
+  BitLocker, and how far they are. Its PCs: windowsDiskEncryptionDevices.
+  """
+  windowsDiskEncryption: WindowsDiskEncryption!
+
+  """
+  Configuration profiles, sorted by name. The built-in Disk encryption profile is not one of
+  them: windowsDiskEncryption.
+  """
+  mdmProfiles(platform: MdmPlatform): [MdmProfile!]!
+  """
+  Search active custom profiles by name and filter by customer and device status before paging.
+  """
+  mdmProfilesConnection(platform: MdmPlatform, search: String, filter: MdmProfileFilterInput, first: Int, after: String, last: Int, before: String): MdmProfileConnection!
+
+  """
+  What a new profile does when a PC refuses it, until the profile changes it.
+  """
+  mdmProfileIncidentDefaults: MdmProfileIncidentRule!
+  mdmProfile(id: ID!): MdmProfile
+
+  """
+  The devices a profile goes to, with each device's status, failed first. PCs taken off with
+  removeMdmProfileFromDevice are not listed: MdmProfile.excludedDevices. organizationIds takes
+  Organization.organizationId values and narrows to PCs of those organizations.
+  """
+  mdmProfileDevices(profileId: ID!, organizationIds: [String!], statuses: [MdmProfileStatus!], first: Int, after: String): MdmProfileDeviceConnection!
+
+  """
+  What happened to one device in MDM, newest first: enrollment, removal, encryption, recovery key views, lock,
+  unlock, wipe, and profiles taken off or brought back.
+  """
+  mdmDeviceEvents(machineId: String!, first: Int, after: String): MdmDeviceEventConnection!
+
+  """
+  The PCs in MDM of the organizations that must encrypt, with each PC's BitLocker state, failed first.
+  """
+  windowsDiskEncryptionDevices(organizationIds: [String!], states: [DiskEncryptionState!], first: Int, after: String): DiskEncryptionDeviceConnection!
+
+  """
+  The message a locked PC of the organization shows on the BitLocker recovery screen: its own or OpenFrame's fixed
+  default text.
+  """
+  organizationLockScreenMessage(organizationId: String!): OrganizationLockScreenMessage!
+
+  """
+  The OS update policies of the tenant of the filter. Sortable field: deviceCount. No sort, or a field the list
+  cannot sort by = the earliest created first, which also orders the policies of the same device count.
+  """
+  osUpdatePolicies(filter: OsUpdatePolicyFilterInput, sort: SortInput): [OsUpdatePolicy!]!
+
+  """
+  The options of the Type and Customer filters of `osUpdatePolicies` with the number of policies behind each.
+  The options of a field count the policies of the filter without that field, so the dropdown keeps every value
+  it can switch to.
+  """
+  osUpdatePolicyFilters(filter: OsUpdatePolicyFilterInput): OsUpdatePolicyFilters!
+
+  """Null = the tenant has no such policy."""
+  osUpdatePolicy(id: ID!): OsUpdatePolicy
+
+  """The policy that names the device. Null = no policy names it."""
+  deviceOsUpdatePolicy(machineId: String!): OsUpdatePolicy
+
+  """
+  The devices a policy can still take: the device reported its OS, the OS is Windows, it is manageable and no
+  policy names it. Filtered, paged, searched and sorted as devices.
+  `withDevicesOfOtherPolicies` true: the devices other policies name too, `Machine.osUpdatePolicy` is the policy
+  each has now. `policyId`: the policy the devices are chosen for, its own devices are left out; omitted = a new
+  policy.
+  """
+  osUpdatePolicyAssignableDevices(filter: DeviceFilterInput, first: Int, after: String, last: Int, before: String, search: String, sort: SortInput, withDevicesOfOtherPolicies: Boolean! = false, policyId: ID): DeviceConnection!
+
+  """
+  The filter options of osUpdatePolicyAssignableDevices, each with the number of those devices it leaves.
+  """
+  osUpdatePolicyAssignableDeviceFilters(filter: DeviceFilterInput, search: String, withDevicesOfOtherPolicies: Boolean! = false, policyId: ID): DeviceFilters!
+
+  """
+  How the Windows devices that reported their OS stand with the policies. `organizationIds`: only devices of
+  these organizations; omitted or empty = every organization.
+  """
+  osUpdatePolicyDeviceCounts(organizationIds: [String!]): OsUpdatePolicyDeviceCounts!
+
+  """
+  OS Auto-Update, "Turn On for All": what `turnOnOsUpdatePolicies` would do now with the Windows devices no
+  policy names. `organizationIds`: only devices of these organizations; omitted or empty = every organization.
+  """
+  osUpdatePolicyTurnOnPreview(organizationIds: [String!]): OsUpdatePolicyTurnOnPreview!
+
+  """
+  The OS update settings of the tenant. A tenant that saved none gets the defaults.
+  """
+  osUpdateSettings: OsUpdateSettings!
+
+  """What `installOsUpdates` would send now."""
+  osUpdateInstallPreview(input: OsUpdateInstallInput!): OsUpdateInstallPreview!
+
+  """What `retryFailedOsUpdates` would send now."""
+  osUpdateRetryFailedPreview(input: OsUpdateInstallInput!): OsUpdateInstallPreview!
+
+  """
+  OS and update state as the device agent last reported it. Null = the device never sent an OS report.
+  Unknown machineId → DEVICE_NOT_FOUND.
+  """
+  deviceOsState(machineId: String!): DeviceOsState
+
+  """
+  OS updates waiting on the device, newest discovered first. An empty list alone does not mean "up to date":
+  read `deviceOsState.patchState` and `scanState`. Always empty for a device we cannot manage
+  (`deviceOsState.manageability.state` NOT_MANAGEABLE). Unknown machineId → DEVICE_NOT_FOUND.
+  """
+  deviceOsPendingUpdates(machineId: String!): [DeviceOsPendingUpdate!]!
+
+  """
+  The OS updates of the device with their status on it now, one row per update: the ones still pending first,
+  the latest reported first, then the installed ones, the latest installed first. Not paged: the pending updates
+  and the ones installed within the last 90 days. A device we cannot manage has only its installed updates.
+  Not the install history: `deviceOsUpdateHistory` has every install attempt. Unknown machineId →
+  DEVICE_NOT_FOUND.
+  """
+  deviceOsUpdates(machineId: String!): [DeviceOsUpdate!]!
+
+  """
+  The updates of `deviceOsUpdates`, filtered, sorted and paged. Sortable field: date, the time of
+  `lastInstallFailedAt` of a FAILED update and of `installedAt` of the others; default date DESC. Updates that
+  have no date come last, whatever the direction. A cursor belongs to the sort it was given with. `first`:
+  1-100, default 20. Unknown machineId → DEVICE_NOT_FOUND.
+  """
+  deviceOsUpdatesConnection(machineId: String!, filter: DeviceOsUpdateFilterInput, sort: SortInput, first: Int, after: String): DeviceOsUpdateConnection!
+
+  """
+  The options of the Status filter of `deviceOsUpdatesConnection` with the number of updates behind each. The
+  options count the updates of the device without the statuses of the filter, so the dropdown keeps every status
+  it can switch to. Unknown machineId → DEVICE_NOT_FOUND.
+  """
+  deviceOsUpdateFilters(machineId: String!, filter: DeviceOsUpdateFilterInput): DeviceOsUpdateFilters!
+
+  """
+  OS updates the device installed or failed to install, newest first. Windows only: a Mac reports no history.
+  `first`: 1-100, default 20. Unknown machineId → DEVICE_NOT_FOUND.
+  """
+  deviceOsUpdateHistory(machineId: String!, first: Int, after: String): DeviceOsUpdateHistoryConnection!
+
+  """
+  OS updates the devices of the tenant reported, one row per update. Sortable fields: firstSeenAt, publishedAt;
+  updates with no publishedAt come last in both directions. No sort, or a field the list cannot sort by = the
+  latest first seen first. A cursor belongs to the sort it was given with. `first`: 1-100, default 20.
+  """
+  osUpdates(filter: OsUpdateFilterInput, sort: SortInput, first: Int, after: String): OsUpdateConnection!
+
+  """
+  The options of the Type and Severity filters of `osUpdates` with the number of updates behind each. The
+  options of a field count the updates of the filter without that field, so the dropdown keeps every value it
+  can switch to.
+  """
+  osUpdateFilters(filter: OsUpdateFilterInput): OsUpdateFilters!
+
+  """One OS update. Null = the tenant has no such update."""
+  osUpdate(id: ID!): OsUpdate
+
+  """
+  Devices the OS update is pending on or installed on, one row per device. Sortable fields: pendingSince,
+  installedAt, lastScanAt, stability (by `stability.score`); default pendingSince DESC. Devices that have no value
+  in the sort field come last, whatever the direction: by stability the ones not rated. A cursor belongs to the
+  sort it was given with. `first`: 1-100, default 20. Unknown osUpdateId → OS_UPDATE_NOT_FOUND.
+  """
+  osUpdateDevices(osUpdateId: ID!, filter: OsUpdateDeviceFilterInput, sort: SortInput, first: Int, after: String): OsUpdateOnDeviceConnection!
+
+  """
+  The options of the Status and Customer filters of `osUpdateDevices` with the number of devices behind each.
+  The options of a field count the devices of the filter without that field, so the dropdown keeps every value it
+  can switch to. Unknown osUpdateId → OS_UPDATE_NOT_FOUND.
+  """
+  osUpdateDeviceFilters(osUpdateId: ID!, filter: OsUpdateDeviceFilterInput): OsUpdateDeviceFilters!
+
+  """
+  Windows versions the devices of the tenant run, one row per version, the highest version first.
+  `first`: 1-100, default 20.
+  """
+  osVersions(filter: OsVersionFilterInput, first: Int, after: String): OsVersionConnection!
+
+  """
+  Windows devices of one OS version, by machineId. `organizationIds`: only devices of these organizations;
+  omitted or empty = every organization. `first`: 1-100, default 20. An unknown version has no devices.
+  """
+  osVersionDevices(osVersion: String!, organizationIds: [String!], first: Int, after: String): OsVersionDeviceConnection!
+  """
+  The roles you may give to a person, an invitation or an API key: never Owner, no level above your own, and
+  only Admin while the roles flag is off. Needs Users and roles Manage or API keys View.
+  """
+  grantableRoles: [Role!]!
+  """
+  The customers you may give: all of them, or the ones you have yourself.
+  Needs Users and roles Manage or API keys View.
+  """
+  grantableCustomers: Customers!
+  """
+  The access new people get when nobody chose one: invitations sent without a role, SSO first sign-in and SSO
+  join. Needs Users and roles View.
+  """
+  defaultAccess: DefaultAccess!
 }
 
 """
@@ -4136,6 +7232,19 @@ accepted is true when the action is stored or was already stored, false with use
 type RecordRemoteSessionActionPayload {
   accepted: Boolean!
   userErrors: [UserError!]!
+}
+
+type RecoveryKey {
+  machineId: String!
+  """
+  48 digits in eight groups of six, as the BitLocker recovery screen asks for them.
+  """
+  key: String!
+  """The Key ID the BitLocker recovery screen shows for this key."""
+  keyProtectorId: String
+  """The drive the key opens, e.g. C:."""
+  drive: String
+  storedAt: Instant!
 }
 
 enum RemoteAccessDecisionSource {
@@ -4480,6 +7589,24 @@ enum RemoteSessionViewerLeftReason {
   DISCONNECTED
 }
 
+input UpdateMdmProfileInput {
+  id: ID!
+  """
+  Null keeps the saved name. Rejected when another profile of the workspace has it.
+  """
+  name: String
+  scope: MdmScope!
+  """
+  Organization.organizationId values; required for SELECTED_ORGANIZATIONS. A PC in excludedDevices stays out
+  whatever the new scope.
+  """
+  organizationIds: [String!]
+  """
+  Null keeps the saved rule. A new rule applies to new incidents; open ones keep their severity and ticket.
+  """
+  incidentRule: MdmProfileIncidentRuleInput
+}
+
 """
 watchRemoteSession payload. On success session is the watched session as remoteSession returns it, viewers included;
 requestId is the first token of the watch relay id (<requestId>.w.<nonce>) and nodeId the device node the relay URL
@@ -4492,6 +7619,29 @@ type WatchRemoteSessionPayload {
   requestId: String
   nodeId: String
   userErrors: [UserError!]!
+}
+
+type WindowsDiskEncryption {
+  """The organizations whose PCs in MDM must encrypt."""
+  organizationIds: [String!]!
+  """
+  Every organization of the workspace, whether it must encrypt or not, sorted by name.
+  """
+  organizations: [DiskEncryptionOrganization!]!
+  """
+  PC counts of the organizations that must encrypt, by DiskEncryptionState. Null until OpenFrame reads the PCs'
+  encryption states.
+  """
+  encrypted: Int
+  encrypting: Int
+  verifying: Int
+  pending: Int
+  failed: Int
+  updatedAt: Instant
+  """The raw User.id of the user who last saved the organizations."""
+  updatedBy: String
+  """The user updatedBy names; null once that user is gone."""
+  updatedByUser: User
 }
 
 """
@@ -4714,12 +7864,245 @@ enum PackageManagerState {
 }
 
 """
+One package manager on one device (CU-17tkuw6a84n).
+"""
+type MachinePackageManager {
+  type: PackageManagerType!
+  """As reported by the agent: PRESENT also for a manager the platform does not run on this device."""
+  state: PackageManagerState!
+  """
+  The platform runs this manager on this device: the device supports it and the manager is enabled. False
+  until the agent reports whether it is supported.
+  """
+  managed: Boolean!
+  """
+  The platform is installing the manager: from the install order until the first agent report after the
+  install ended. False once the install failed.
+  """
+  installing: Boolean!
+  """The manager's own version. Null when not installed or not reported."""
+  version: String
+  """
+  When the version last changed on the device. Null when the manager was there before the platform first saw
+  its version.
+  """
+  versionChangedAt: Instant
+}
+
+"""
 Per-manager state reported by the agent. A manager of another OS reads as UNSUPPORTED.
 """
 type MachinePackageManagers {
   brew: PackageManagerState
   winget: PackageManagerState
   choco: PackageManagerState
+}
+
+"""All given filters must match; the values inside one list are alternatives. An id is accepted as a Relay global id
+or as the plain id."""
+input AuditEventFilterInput {
+  """Inclusive. Never earlier than 92 days ago, also when omitted."""
+  occurredFrom: Instant
+  """Inclusive."""
+  occurredTo: Instant
+  actorTypes: [AuditActorType!]
+  actorIds: [ID!]
+  """Action codes, like ticket.update."""
+  actions: [String!]
+  outcomes: [AuditOutcome!]
+  targetTypes: [String!]
+  targetIds: [ID!]
+  organizationIds: [ID!]
+  """true: the events of no customer (the tenant's own), together with those of organizationIds when given."""
+  withoutOrganization: Boolean
+  deviceIds: [ID!]
+  correlationId: String
+  """The children of this event."""
+  parentEventId: ID
+  """Every event of the chain this event started, at any depth, without the event itself."""
+  rootEventId: ID
+  """The events done inside these remote sessions and the events whose target is one of them."""
+  remoteSessionIds: [ID!]
+  """true: hides the children, a bulk action is then one row."""
+  topLevelOnly: Boolean
+}
+
+type AuditEventConnection {
+  edges: [AuditEventEdge!]!
+  pageInfo: PageInfo!
+}
+
+type AuditEventEdge {
+  node: AuditEvent!
+  cursor: String!
+}
+
+enum AuditActorType {
+  """A person of the MSP: technician, admin or owner."""
+  USER
+  """A person at a customer's device, chatting with Fae. The actor id is the device's id."""
+  END_USER
+  MINGO
+  FAE
+  API_KEY
+  """The agent on a device, acting by itself."""
+  DEVICE
+  """Nobody: a job, a schedule, an integration."""
+  SYSTEM
+  """A Flamingo employee."""
+  STAFF
+  """An account inside an integrated tool, like Fleet or MeshCentral. The actor id is the tool's own id."""
+  TOOL_ACCOUNT
+}
+
+enum AuditOutcome {
+  SUCCESS
+  """Something broke."""
+  FAILURE
+  """Someone said no: OpenFrame or an integrated tool."""
+  REFUSED
+}
+
+type AuditEvent implements Node {
+  id: ID!
+  """The stored id, shown to people; `id` is its Relay form."""
+  eventId: String!
+  occurredAt: Instant!
+  """The action's code, like ticket.update."""
+  action: String!
+  """The action's name for people, like Ticket edited. The code itself when this version does not know the action."""
+  actionLabel: String!
+  outcome: AuditOutcome!
+  """Why it failed or was refused."""
+  reason: String
+  actorType: AuditActorType!
+  actorId: String
+  """The name at the time of the event, like every name on it."""
+  actorName: String
+  actorEmail: String
+  onBehalfOfId: String
+  onBehalfOfName: String
+  approverId: String
+  approverName: String
+  """The integrated tool the action was done in or through: FLEET, MESHCENTRAL, M365 or GOOGLE."""
+  originTool: String
+  sourceIp: String
+  """The same for all events of one request."""
+  correlationId: String
+  """The event that caused this one."""
+  parentEventId: String
+  """The first event of the chain this one belongs to. Null on the event that started the chain."""
+  rootEventId: String
+  """How many events this one caused directly."""
+  childCount: Int!
+  """true: an event this one started, directly or further down its chain, failed or was refused. Always false on
+  an event that another one started."""
+  hasFailures: Boolean!
+  organizationId: String
+  """The customer's name at the time of the event, also after the customer is deleted."""
+  organizationName: String
+  """The customer as it is now; null when it no longer exists."""
+  organization: Organization
+  deviceId: String
+  """The device's name at the time of the event, also after the device is deleted."""
+  deviceName: String
+  """The device as it is now; null when it no longer exists."""
+  device: Machine
+  targetType: String
+  """The target type's name for people, like KB article. The code itself when this version does not know the
+  type."""
+  targetTypeLabel: String
+  targetId: String
+  targetName: String
+  """The remote session the action was done in; null outside a session."""
+  remoteSessionId: String
+}
+
+type AuditEventDetails implements Node {
+  id: ID!
+  """The stored id, shown to people; `id` is its Relay form."""
+  eventId: String!
+  schemaVersion: Int!
+  occurredAt: Instant!
+  """The action's code, like ticket.update."""
+  action: String!
+  """The action's name for people, like Ticket edited. The code itself when this version does not know the action."""
+  actionLabel: String!
+  outcome: AuditOutcome!
+  """Why it failed or was refused."""
+  reason: String
+  actorType: AuditActorType!
+  actorId: String
+  """The name at the time of the event, like every name on it."""
+  actorName: String
+  actorEmail: String
+  """The actor's roles at the time of the event."""
+  actorRoles: [String!]!
+  onBehalfOfId: String
+  onBehalfOfName: String
+  approverId: String
+  approverName: String
+  """The integrated tool the action was done in or through: FLEET, MESHCENTRAL, M365 or GOOGLE."""
+  originTool: String
+  sourceIp: String
+  userAgent: String
+  """The same for all events of one sign-in."""
+  sessionId: String
+  """The same for all events of one request."""
+  correlationId: String
+  """The event that caused this one."""
+  parentEventId: String
+  """The first event of the chain this one belongs to. Null on the event that started the chain."""
+  rootEventId: String
+  """How many events this one caused directly."""
+  childCount: Int!
+  """true: an event this one started, directly or further down its chain, failed or was refused. Always false on
+  an event that another one started."""
+  hasFailures: Boolean!
+  tenantId: String!
+  organizationId: String
+  """The customer's name at the time of the event, also after the customer is deleted."""
+  organizationName: String
+  """The customer as it is now; null when it no longer exists."""
+  organization: Organization
+  deviceId: String
+  """The device's name at the time of the event, also after the device is deleted."""
+  deviceName: String
+  """The device as it is now; null when it no longer exists."""
+  device: Machine
+  targetType: String
+  """The target type's name for people, like KB article. The code itself when this version does not know the
+  type."""
+  targetTypeLabel: String
+  targetId: String
+  targetName: String
+  """The remote session the action was done in; null outside a session."""
+  remoteSessionId: String
+  """What else was stored about the action, by name."""
+  details: JSON
+  """The changed fields, each with its values before and after."""
+  changes: JSON
+}
+
+type AuditEventFilters {
+  actorTypes: [AuditEventFilterOption!]!
+  """The value is the action's code, the label its name for people."""
+  actions: [AuditEventFilterOption!]!
+  outcomes: [AuditEventFilterOption!]!
+  """The value is the target type's code, the label its name for people."""
+  targetTypes: [AuditEventFilterOption!]!
+  """The label is the customer's name now, or its id when it no longer exists."""
+  organizations: [AuditEventFilterOption!]!
+  """The events of no customer, next to the customers in the same list."""
+  withoutOrganizationCount: Int!
+  """The events left by all the filters and the search."""
+  filteredCount: Int!
+}
+
+type AuditEventFilterOption {
+  value: String!
+  label: String!
+  count: Int!
 }
 
 """
@@ -4839,10 +8222,14 @@ type BillingNotice {
   eventKey: String!
   severity: BillingNoticeSeverity!
 
-  """PAYMENT_OVERDUE: total overdue, in major currency units."""
+  """
+  PAYMENT_OVERDUE: total overdue; PAYMENT_FAILED: what remains due on the invoice. In major currency units.
+  """
   amountDue: Float
 
-  """PAYMENT_OVERDUE: ISO 4217 code, lowercase as Stripe returns it."""
+  """
+  PAYMENT_OVERDUE, PAYMENT_FAILED: ISO 4217 code, lowercase as Stripe returns it.
+  """
   currency: String
 
   """PAYMENT_OVERDUE: when the account is suspended unless paid."""
@@ -4856,6 +8243,23 @@ type BillingNotice {
 
   """AUTO_TOP_UP_DISABLED: PAYMENT_FAILED or AUTHENTICATION_ABANDONED."""
   reason: AutoTopUpDisabledReason
+
+  """PAYMENT_FAILED: when the card was last declined."""
+  failedAt: Instant
+
+  """PAYMENT_FAILED: the Stripe page where the invoice is paid."""
+  paymentUrl: String
+
+  """PAYMENT_FAILED: whether the plan or AI tokens were being paid for."""
+  paymentFor: BillingNoticePaymentFor
+}
+
+"""
+What a declined payment was for: the plan keeps OpenFrame working, a token purchase the AI agents.
+"""
+enum BillingNoticePaymentFor {
+  PLAN
+  AI_TOKENS
 }
 
 """How urgent a billing notice is."""
@@ -4888,6 +8292,11 @@ enum BillingNoticeType {
   A card payment failed or 3-D Secure was not confirmed, so the system switched automatic top-up off; reason says which. Shown for seven days.
   """
   AUTO_TOP_UP_DISABLED
+
+  """
+  A card payment was declined; shown until its invoice is paid, voided or written off. A plan invoice gives way to PAYMENT_OVERDUE once the account is past due. Cannot be dismissed.
+  """
+  PAYMENT_FAILED
 }
 
 """Why automatic top-up is on but holding refills back for now."""
@@ -5245,6 +8654,7 @@ type ScriptExecution implements Node {
   initiator: User
   source: ExecutionSource!
   status: ScriptExecutionStatus!
+  failureReason: ExecutionFailureReason
   dispatchedAt: Instant!
   statusChangedAt: Instant
   finishedAt: Instant
@@ -5275,6 +8685,11 @@ input ScriptExecutionFilterInput {
   machineIds: [String!]
 
   """
+  Only executions whose executionId is one of these (exact match, raw ids such as ScheduleRun.executionId). Null or empty = no restriction.
+  """
+  executionIds: [String!]
+
+  """
   Inclusive lower bound on dispatchedAt (date-range picker start). Null = no lower bound.
   """
   dispatchedAtFrom: Instant
@@ -5296,6 +8711,15 @@ enum ScriptExecutionStatus {
   QUEUED
   RUNNING
   SUCCESS
+
+  """
+  The script ran to completion and exited with a non-zero code: the script's own outcome, not a platform failure.
+  """
+  SCRIPT_ERROR
+
+  """
+  OpenFrame could not run the script to completion; failureReason says why.
+  """
   FAILED
 }
 
@@ -6270,6 +9694,13 @@ type SubscriptionDetail {
   currentPeriodEnd: Date
 
   """
+  When the invoice for the period that just closed must be paid, while it is still unpaid. Empty when
+  nothing is outstanding — everything settled, or the invoice not issued yet — and empty for a
+  subscription Stripe charges itself, which asks nobody for anything and so has no date to meet.
+  """
+  invoiceDueDate: Date
+
+  """
   When the subscription will actually be terminated. Non-null only for PENDING_CANCELLATION / CANCELED.
   """
   cancellationEffectiveAt: Date
@@ -6278,8 +9709,12 @@ type SubscriptionDetail {
   discounts: [SubscriptionDiscount!]!
 
   """
-  Full history of the tenant's Stripe invoices, newest first. Each carries a `status`; the ones still
-  awaiting payment are those with status OPEN. Empty only when the tenant has no invoices at all.
+  This subscription's Stripe invoices, newest first, together with the ones raised on the customer
+  outside any cycle (a token purchase). Each carries a `status`; the ones still awaiting payment are
+  those with status OPEN. Empty when there are none.
+  
+  Nullable, and resolved on its own: whatever goes wrong while reading invoices must stop here rather
+  than take the subscription — its plan, its status, its usage — down with it.
   """
   pendingInvoices: [PendingInvoice!]
 
@@ -6310,12 +9745,6 @@ type SubscriptionDetail {
   a real cap: nothing beyond the free tokens may be spent.
   """
   aiSpendCapUsd: Float
-  """
-  When the invoice for the period that just closed must be paid, while it is still unpaid. Empty when
-  nothing is outstanding — everything settled, or the invoice not issued yet — and empty for a
-  subscription Stripe charges itself, which asks nobody for anything and so has no date to meet.
-  """
-  invoiceDueDate: Date
 }
 
 type SubscriptionDiscount {
@@ -6431,11 +9860,7 @@ type SubscriptionUsage {
   What the AI overage accrued so far costs, in USD. This is what aiSpendCapUsd is measured against.
   """
   aiSpendUsd: Float!
-  """
-  What those tokens are worth, priced at the rate each pack was bought at and excluding tax. Zero
-  whenever purchasedTokensRemaining is, so the two never contradict each other.
-  """
-  purchasedTokensRemainingUsd: Float!
+
   """
   Prepaid tokens still available, net of anything owed, and never below zero: a tenant that kept working
   through an automatic top-up has nothing left to spend rather than a negative amount of it. What it owes
@@ -6444,10 +9869,21 @@ type SubscriptionUsage {
   purchasedTokensRemaining: Long!
 
   """
+  What those tokens are worth, priced at the rate each pack was bought at and excluding tax. Zero
+  whenever purchasedTokensRemaining is, so the two never contradict each other.
+  """
+  purchasedTokensRemainingUsd: Float!
+
+  """
   Every purchased pack that can still be spent, oldest first (the order tokens are used in), with when it
   expires. Packs past their expiry are not listed. Remaining is per pack, before any debt is settled.
   """
   purchasedTokenPacks: [PurchasedTokenPack!]!
+
+  """
+  AI tokens granted by hand, oldest first; never part of aiTokensFree nor of the purchased figures.
+  """
+  bonusTokenGrants: [BonusTokenGrant!]!
 }
 
 """ Tag key definition (shared across all entity types)"""
@@ -7006,6 +10442,32 @@ type User implements Node {
   """Effective roles: an OWNER is an ADMIN too."""
   roles: [UserRole!]!
   image: UserImage
+
+  """When the person joined."""
+  createdAt: Instant
+
+  """
+  The person's role; null for a role that no longer exists, or when you may not see people's access (Users and roles View, or yourself).
+  """
+  role: Role
+
+  """
+  The person's customers; null when you may not see people's access (Users and roles View, or yourself).
+  """
+  customers: Customers
+
+  """Whether you may change this person's role and customers."""
+  canEdit: Boolean!
+
+  """
+  Whether you may remove this person: your own account unless you are the Owner, anyone else as canEdit.
+  """
+  canRemove: Boolean!
+
+  """
+  Why you may not change this person's role and customers; null when canEdit.
+  """
+  reason: AccessRefusal
 }
 
 enum UserStatus {
@@ -7082,6 +10544,12 @@ type Invitation implements Node {
   status: InvitationStatus!
   createdAt: Instant
   expiresAt: Instant!
+
+  """The role the invitee gets; null for a role that no longer exists."""
+  role: Role
+
+  """The customers the invitee gets."""
+  customers: Customers!
 }
 
 enum InvitationStatus {
@@ -7126,6 +10594,11 @@ type InvitationEdge {
 input InviteUsersInput {
   """1-100 addresses."""
   emails: [String!]!
+
+  """
+  The role and customers every invitee gets; omit for the tenant's default (Admin while roles are off).
+  """
+  access: AccessAssignmentInput
 }
 
 type InviteUsersPayload {
@@ -7166,6 +10639,11 @@ input UpdateUserInput {
 
 type UpdateUserPayload {
   user: User!
+}
+
+"""Rejected when an id is not an organization of the workspace."""
+input UpdateWindowsDiskEncryptionInput {
+  organizationIds: [String!]!
 }
 
 input DeleteUserInput {
@@ -7312,6 +10790,199 @@ input VulnerabilityFilterInput {
 
 type VulnerabilityFilters {
   severities: [SoftwareFilterOption!]!
+}
+
+input WipeWindowsDeviceInput {
+  machineId: String!
+  """
+  The device's name typed in full by the technician. It matches when, with leading and trailing spaces trimmed on
+  both sides, it equals the device's nickname, display name or hostname exactly, case included; the wipe is
+  rejected otherwise.
+  """
+  confirmation: String!
+}
+
+enum WebhookEndpointStatus {
+  ENABLED
+  DISABLED
+}
+
+enum WebhookDisableReason {
+  USER
+  FAILING
+  GONE
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  CLAIMED
+  DELIVERED
+  FAILED
+}
+
+type WebhookEventType {
+  name: String!
+  description: String!
+}
+
+type WebhookEndpoint {
+  id: ID!
+  url: String!
+  description: String
+  """Event type names; "*" receives every type."""
+  eventTypes: [String!]!
+  status: WebhookEndpointStatus!
+  disabledReason: WebhookDisableReason
+  disabledAt: Instant
+  createdAt: Instant!
+  updatedAt: Instant
+  lastSuccessAt: Instant
+  lastFailureAt: Instant
+  failingSince: Instant
+  """While set, deliveries carry a second signature made with the secret before the last rotation."""
+  previousSecretExpiresAt: Instant
+}
+
+input WebhookEndpointInput {
+  url: String!
+  description: String
+  eventTypes: [String!]!
+}
+
+type WebhookEndpointPayload {
+  endpoint: WebhookEndpoint
+  userErrors: [UserError!]!
+}
+
+type CreateWebhookEndpointPayload {
+  endpoint: WebhookEndpoint
+  """Shown once; webhookEndpointSecret reads it again."""
+  signingSecret: String
+  userErrors: [UserError!]!
+}
+
+type DeleteWebhookEndpointPayload {
+  deletedId: ID
+  userErrors: [UserError!]!
+}
+
+type RotateWebhookEndpointSecretPayload {
+  signingSecret: String
+  previousSecretExpiresAt: Instant
+  userErrors: [UserError!]!
+}
+
+"""One shape for the effective values, the tenant's overrides (null = default) and both bounds."""
+type WebhookSettingsValues {
+  rateLimitPerSecond: Int
+  maxConcurrent: Int
+  maxConcurrentPerEndpoint: Int
+  timeoutSeconds: Int
+  initialDelaySeconds: Long
+  multiplier: Float
+  maxDelaySeconds: Long
+  maxAttempts: Int
+  deadlineSeconds: Long
+  breakerThreshold: Int
+  autoDisableAfterSeconds: Long
+}
+
+type WebhookSettings {
+  """Off holds every delivery of the tenant; the deadline still runs."""
+  enabled: Boolean!
+  effective: WebhookSettingsValues!
+  overrides: WebhookSettingsValues!
+  minimum: WebhookSettingsValues!
+  maximum: WebhookSettingsValues!
+}
+
+"""Replaces the tenant's overrides; a null field goes back to the default."""
+input WebhookSettingsInput {
+  enabled: Boolean
+  rateLimitPerSecond: Int
+  maxConcurrent: Int
+  maxConcurrentPerEndpoint: Int
+  timeoutSeconds: Int
+  initialDelaySeconds: Long
+  multiplier: Float
+  maxDelaySeconds: Long
+  maxAttempts: Int
+  deadlineSeconds: Long
+  breakerThreshold: Int
+  autoDisableAfterSeconds: Long
+}
+
+type WebhookSettingsPayload {
+  settings: WebhookSettings
+  userErrors: [UserError!]!
+}
+
+type WebhookDelivery {
+  eventId: ID!
+  endpointId: ID!
+  eventType: String!
+  status: WebhookDeliveryStatus!
+  attempts: Int!
+  occurredAt: Instant!
+  resentAt: Instant
+  lastAttemptAt: Instant
+  nextAttemptAt: Instant
+  deliveredAt: Instant
+  lastStatusCode: Int
+  lastError: String
+}
+
+input WebhookDeliveryFilter {
+  endpointId: ID
+  status: WebhookDeliveryStatus
+  eventType: String
+  """Inclusive."""
+  from: Instant
+  """Exclusive."""
+  to: Instant
+}
+
+type WebhookDeliveryPage {
+  items: [WebhookDelivery!]!
+  nextCursor: String
+}
+
+"""One HTTP attempt, read from the attempt log (kept 30 days)."""
+type WebhookAttempt {
+  endpointId: ID!
+  attempt: Int!
+  outcome: String!
+  at: Instant!
+  statusCode: Int
+  durationMs: Long
+  error: String
+  response: String
+}
+
+type WebhookEvent {
+  eventId: ID!
+  eventType: String!
+  occurredAt: Instant!
+  """The JSON body as sent."""
+  payload: String!
+  deliveries: [WebhookDelivery!]!
+  """Null, with a field error, when the attempt log cannot be read; empty when there are no attempts."""
+  attempts: [WebhookAttempt!]
+}
+
+type ResendWebhookEventPayload {
+  resent: Boolean!
+  userErrors: [UserError!]!
+}
+
+type ResendFailedWebhookEventsPayload {
+  resentCount: Long!
+  userErrors: [UserError!]!
+}
+
+type SendTestWebhookPayload {
+  eventId: ID
+  userErrors: [UserError!]!
 }
 
 """"""
@@ -8528,6 +12199,8 @@ enum HeldEmailReason {
   FAILED_DMARC
   FORWARDED_BY_HAND
   LOOP
+  UNVERIFIED_SENDER
+  SCAN_FAILED
 }
 
 type HeldEmailResolution {
@@ -8631,6 +12304,21 @@ type MailboxStats {
   dropped: Int!
 }
 
+enum MdmActionUnavailableReason {
+  """
+  Lock needs BitLocker on the system drive and its recovery key in OpenFrame.
+  """
+  NOT_ENCRYPTED
+  """Commands can't reach a PC on the BitLocker recovery screen."""
+  LOCKED
+  """A lock or wipe is already waiting for the PC."""
+  ACTION_PENDING
+  """The PC is not in MDM."""
+  NOT_IN_MDM
+  """The PC was wiped and will not check in again."""
+  WIPED
+}
+
 input RemoveEmailBlockListEntryInput {
   id: ID!
 }
@@ -8658,7 +12346,6 @@ enum SendAsSignInOutcome {
 
 input StartSendAsSignInInput {
   mailboxId: ID!
-  returnUrl: String
 }
 
 type StartSendAsSignInPayload {
@@ -8677,4 +12364,560 @@ input UpdateMailboxInput {
 input UpdatePendingMailboxInput {
   mailboxId: ID!
   provider: MailboxProvider!
+}
+
+# Client identity, phase 1 (CONTRACT.md 0.12, sections 1 to 3): profiles, Left out, possible duplicates and Access
+# changes, as openframe-saas-tenant main serves them (52c3355a7, 2026-12-09): cut from
+# openframe/services/openframe-saas-api/src/main/resources/schema-identity/profiles.graphqls. The api service loads
+# it only where the client identity backend flag is on. Merged by hand until it is on an environment's
+# introspection.
+# The join (CONTRACT.md 0.12, t4) added from the same file at saas-tenant main 2390db3d9 (2026-12-16): joinCandidates,
+# joinPreview, joinProfiles and their types, Profile.otherNames, LinkEvidence.JOIN, AccessChangeAction.PROFILES_JOINED.
+# The primary user of a device (CONTRACT.md 0.15, t6) from openframe-saas-tenant PR 5163 (head 56b10e2f4, 2026-12-21),
+# schema-identity/devices.graphqls and profiles.graphqls: spareMachines, setMachinePrimaryUser, clearMachinePrimaryUser,
+# setMachineUse and their types, Machine.primaryUser/use/spareSince, Profile.devices, the four DEVICE_* access change
+# actions, and AccessChange.personName nullable.
+
+"machineId and releaseMachineId are Machine.machineId, personId is Profile.id."
+input SetMachinePrimaryUserInput { machineId: ID!, personId: ID!, releaseMachineId: ID }
+input MachineIdInput { machineId: ID! }
+input SetMachineUseInput { machineId: ID!, use: FreeMachineUse! }
+
+type MachinePrimaryUserPayload {
+  "Null exactly when userErrors is not empty."
+  machine: Machine
+  "The device of releaseMachineId. Null when none was sent or on an error."
+  released: Machine
+  userErrors: [UserError!]!
+}
+
+"setBy and setAt: the technician and the time. Null for DIRECTORY."
+type MachinePrimaryUser { person: Profile!, source: PrimaryUserSource!, setBy: User, setAt: Instant }
+
+"setBy and setAt: the technician and the time. Null for DIRECTORY."
+type ProfileDevice { machine: Machine!, source: PrimaryUserSource!, setBy: User, setAt: Instant }
+
+enum PrimaryUserSource { TECHNICIAN DIRECTORY JOIN }
+
+enum MachineUse {
+  "primaryUser is not null."
+  PRIMARY_USER
+  "A technician's decision: the device waits for a person."
+  SPARE
+  "A technician's decision: shared on purpose, nobody's."
+  SHARED
+  "No decision, and the directory names nobody."
+  UNASSIGNED
+}
+
+"What setMachineUse takes."
+enum FreeMachineUse { SPARE SHARED }
+
+type SpareMachineConnection { edges: [SpareMachineEdge!]!, pageInfo: CursorPageInfo!, totalCount: Int! }
+type SpareMachineEdge { cursor: String!, node: Machine! }
+
+input JoinProfilesInput { keepId: ID!, foldId: ID!, displayNameFrom: JoinSide!, jobTitleFrom: JoinSide! }
+
+"profile and foldedId are null exactly when userErrors is not empty."
+type JoinProfilesPayload { profile: Profile, foldedId: ID, userErrors: [UserError!]! }
+
+type JoinCandidate {
+  profile: Profile!
+  "Null for a profile found by search with no hint."
+  likelihood: MatchLikelihood
+  reasons: [MatchHint!]!
+}
+
+type JoinPreview {
+  keep: Profile!
+  fold: Profile!
+  keepRule: JoinKeepRule!
+  suggestedKeepId: ID
+  "Set: the join is refused for this reason."
+  blockedBy: JoinBlock
+  moves: JoinMoves!
+}
+
+type JoinMoves { directoryAccounts: Int!, devices: Int!, phones: Int!, aliases: Int!, tickets: Int! }
+
+enum MatchLikelihood { LIKELY POSSIBLE }
+enum MatchHint { SURNAME FIRST_NAME_SHORT_FORM ADDRESS_LOCAL_PART PHONE DEVICE ALIAS }
+enum JoinSide { KEPT_PROFILE OTHER_PROFILE }
+enum JoinKeepRule { TECHNICIAN_PICKS SIGN_IN_STAYS }
+enum JoinBlock { NO_COMMON_CUSTOMER SAME_DIRECTORY NOT_A_PERSON BOTH_HAVE_SIGN_IN }
+
+input ProfilePhoneInput { number: String!, type: PhoneType! }
+
+input CreateContactInput {
+  organizationId: ID!
+  displayName: String!
+  jobTitle: String
+  email: String
+  "At most 10."
+  phones: [ProfilePhoneInput!]
+  notes: String
+}
+
+input UpdateProfileInput {
+  id: ID!
+  displayName: String
+  jobTitle: String
+  email: String
+  "The full list. On a person with a live directory account every DIRECTORY phone has to be in it unchanged; the rest are stored as HAND."
+  phones: [ProfilePhoneInput!]
+  aliases: [String!]
+  notes: String
+  "The customers set by hand; replaces them. A customer that a directory rule gives is accepted and not stored."
+  organizationIds: [ID!]
+}
+
+input ProfileIdInput { id: ID! }
+
+input MarkAccountAsPersonInput { directoryAccountId: ID! }
+
+input PossibleDuplicateIdInput { id: ID! }
+
+input UnlinkDirectoryAccountInput { linkedAccountId: ID! }
+
+"profile is null exactly when userErrors is not empty."
+type ProfilePayload { profile: Profile, userErrors: [UserError!]! }
+
+"removedId is null exactly when userErrors is not empty."
+type RemoveContactPayload { removedId: ID, userErrors: [UserError!]! }
+
+"profile and leftOutAccountId are null exactly when userErrors is not empty. leftOutAccountId is the LeftOutAccount.id that left the list."
+type MarkAccountAsPersonPayload { profile: Profile, leftOutAccountId: ID, userErrors: [UserError!]! }
+
+"dismissedId is null exactly when userErrors is not empty."
+type PossibleDuplicatePayload { dismissedId: ID, userErrors: [UserError!]! }
+
+input ProfileFilterInput {
+  "True: only deprovisioned profiles."
+  deprovisioned: Boolean
+  "Customer block of the all-customers page: people any of these customers claims. An empty list is the same as no pick."
+  organizationIds: [ID!]
+  statuses: [OrgUserStatus!]
+  topAdmin: [TopAdminState!]
+  lastSignIn: [LastSignInBucket!]
+  skuIds: [String!]
+  noLicense: Boolean
+  secondFactor: [SecondFactorState!]
+}
+
+input ProfileOrderInput { field: ProfileSortField!, direction: SortDirection! }
+enum ProfileSortField { NAME }
+
+type ProfileConnection {
+  edges: [ProfileEdge!]!
+  pageInfo: CursorPageInfo!
+  totalCount: Int!
+}
+
+type ProfileEdge { cursor: String!, node: Profile! }
+
+"""
+Each block holds the options a listed profile matches, counted under the search and the other blocks and ordered by
+label. An option that no listed profile matches is not returned.
+"""
+type ProfileFilters {
+  "Never holds DEPROVISIONED: deprovisioned below is that option's count."
+  statuses: [DirectoryFilterOption!]!
+  topAdmin: [DirectoryFilterOption!]!
+  lastSignIn: [DirectoryFilterOption!]!
+  "One option per SKU (value = SKU id, label = product name) plus value NO_LICENSE."
+  licenses: [DirectoryFilterOption!]!
+  secondFactor: [DirectoryFilterOption!]!
+  "One option per active customer that claims a listed person (value = organization id), counted under the search and the other filters. Empty on a customer's own page."
+  customers: [DirectoryFilterOption!]!
+  "Deprovisioned profiles under the current search and filters."
+  deprovisioned: Int!
+  """
+  The total of leftOutAccounts under the same organizationId, search, organizationIds, skuIds and noLicense; the other
+  filters do not apply to it.
+  """
+  leftOut: Int!
+}
+
+"The fields have the names and meaning they have in ProfileFilterInput."
+input LeftOutAccountFilterInput {
+  "Accounts any of these customers claims. An empty list is the same as no pick."
+  organizationIds: [ID!]
+  skuIds: [String!]
+  noLicense: Boolean
+}
+
+type LeftOutAccountConnection {
+  edges: [LeftOutAccountEdge!]!
+  pageInfo: CursorPageInfo!
+  "Accounts, not persons."
+  totalCount: Int!
+}
+
+type LeftOutAccountEdge { cursor: String!, node: LeftOutAccount! }
+
+type LeftOutAccount {
+  "left-out: followed by the id of the directory account, so it never equals DirectoryAccount.id."
+  id: ID!
+  account: DirectoryAccount!
+  "When several apply, the first in the order of LeftOutReason."
+  reason: LeftOutReason!
+}
+
+"""
+NOT_A_PERSON: the account's profile is marked Not a person. UNLINKED: a technician unlinked the account. PENDING: the
+account passes the rule and gets a profile at the next link pass.
+"""
+enum LeftOutReason { NOT_A_PERSON UNLINKED GUEST SIGN_IN_BLOCKED NO_LICENSE PENDING }
+
+type LeftOutAccountFilters {
+  "One option per active customer (value = organization id). Empty on a customer's own page."
+  customers: [DirectoryFilterOption!]!
+  "One option per SKU (value = SKU id, label = product name) plus value NO_LICENSE."
+  licenses: [DirectoryFilterOption!]!
+}
+
+type PossibleDuplicateConnection {
+  edges: [PossibleDuplicateEdge!]!
+  pageInfo: CursorPageInfo!
+  "The listed pairs of the customer."
+  totalCount: Int!
+}
+
+type PossibleDuplicateEdge { cursor: String!, node: PossibleDuplicate! }
+
+type PossibleDuplicate {
+  id: ID!
+  syncedProfile: Profile!
+  "A contact, or a person whose directory accounts were all unlinked by hand."
+  handMadeProfile: Profile!
+  "One value per key that agrees: ADDRESS_MATCH, or NAME_MATCH and PHONE_MATCH together; a pair can carry all three."
+  reasons: [DuplicateReason!]!
+  createdAt: Instant!
+}
+
+enum DuplicateReason { ADDRESS_MATCH NAME_MATCH PHONE_MATCH }
+
+type AccessChangeConnection {
+  edges: [AccessChangeEdge!]!
+  pageInfo: CursorPageInfo!
+  totalCount: Int!
+}
+
+type AccessChangeEdge { cursor: String!, node: AccessChange! }
+
+type AccessChange {
+  id: ID!
+  at: Instant!
+  action: AccessChangeAction!
+  actorType: AccessChangeActorType!
+  "Null for SYNC and MIGRATION."
+  actor: User
+  "Null once the profile is removed; personName stays."
+  person: Profile
+  "Null for DEVICE_SPARE_SET and DEVICE_SHARED_SET: the device is in details."
+  personName: String
+  customers: [Organization!]!
+  details: [AccessChangeDetail!]!
+}
+
+type AccessChangeDetail { key: String!, value: String! }
+
+enum AccessChangeActorType { SYNC TECHNICIAN MIGRATION }
+
+enum AccessChangeAction {
+  PROFILE_CREATED
+  DIRECTORY_ACCOUNT_LINKED
+  DIRECTORY_ACCOUNT_UNLINKED
+  CONTACT_ADDED
+  PROFILE_UPDATED
+  CONTACT_REMOVED
+  ACCOUNT_MARKED_AS_PERSON
+  PROFILE_MARKED_NOT_A_PERSON
+  POSSIBLE_DUPLICATE_DISMISSED
+  PROFILES_JOINED
+  DEVICE_PRIMARY_USER_SET
+  DEVICE_PRIMARY_USER_CLEARED
+  DEVICE_SPARE_SET
+  DEVICE_SHARED_SET
+}
+
+type Profile {
+  id: ID!
+  displayName: String!
+  firstName: String
+  lastName: String
+  jobTitle: String
+  email: String
+  emailVerified: Boolean!
+  accountState: ClientAccountState!
+  "The customers the directory rules give, in rule order, then the customers set by hand; no primary."
+  customers: [Organization!]!
+  "The same customers with where each comes from. DIRECTORY: given by a rule, locked. HAND: set in OpenFrame."
+  customerLinks: [ProfileCustomer!]!
+  "The phones of the linked directory accounts, mobile before work, then the phones added by hand; the first one is the list's Phone column."
+  phones: [ProfilePhone!]!
+  aliases: [String!]!
+  "Names this person was known by before a join, other than the shown name."
+  otherNames: [String!]!
+  notes: String
+  "What updateProfile accepts a change of. Aliases, notes and phones on everyone; the rest only while no directory account is live."
+  editableFields: [ProfileField!]!
+  directoryAccounts: [DirectoryAccount!]!
+  linkedAccounts: [LinkedAccount!]!
+  createdBy: ProfileOrigin!
+  createdAt: Instant!
+  "Set while no linked directory account is live."
+  deprovisionedSince: Instant
+  "True once a technician marked the profile Not a person: it is no longer in profiles."
+  notAPerson: Boolean!
+  "The devices this person is the primary user of, by name."
+  devices: [ProfileDevice!]!
+}
+
+type ProfilePhone {
+  number: String!
+  type: PhoneType!
+  source: FieldSource!
+}
+
+enum PhoneType { MOBILE WORK HOME OTHER }
+
+"DIRECTORY: copied from a linked directory account at every sync. HAND: added in OpenFrame."
+enum FieldSource { DIRECTORY HAND }
+
+type ProfileCustomer { customer: Organization!, source: FieldSource! }
+
+enum ProfileField { DISPLAY_NAME JOB_TITLE EMAIL PHONES ALIASES NOTES }
+
+type LinkedAccount {
+  id: ID!
+  system: LinkedSystem!
+  connection: DirectoryConnection
+  "The system's stable id of the account: the Graph user id or the Google Directory user id."
+  externalKey: String!
+  signInName: String
+  matchedBy: LinkMatch!
+  evidence: LinkEvidence!
+  linkedAt: Instant!
+  state: LinkedAccountState!
+  "The technician who linked the account by hand. Null when the sync linked it."
+  linkedBy: User
+}
+
+enum ClientAccountState { CONTACT }
+"""
+SYNC: made by the directory sync. HAND: added as a contact. MIGRATION: moved from the customer record.
+TECHNICIAN_DECISION: made by This is a person on a left-out account.
+"""
+enum ProfileOrigin { SYNC HAND MIGRATION TECHNICIAN_DECISION }
+enum LinkedSystem { MICROSOFT_365 GOOGLE_WORKSPACE }
+enum LinkMatch { AUTO HAND }
+enum LinkEvidence { VERIFIED_EMAIL SYNC_CREATED TECHNICIAN_DECISION JOIN }
+"UNLINKED: unlinked by a technician; the sync never links the account again."
+enum LinkedAccountState { ACTIVE BLOCKED_IN_SYSTEM GONE UNLINKED }
+
+enum BitLockerProtector {
+  TPM
+  TPM_PIN
+  TPM_STARTUP_KEY
+  TPM_PIN_STARTUP_KEY
+  STARTUP_KEY
+  PASSWORD
+  RECOVERY_PASSWORD
+}
+
+type DiskEncryptionDeviceStatus {
+  machine: Machine!
+  state: DiskEncryptionState!
+  """The PC's reason when state is FAILED, e.g. no TPM found."""
+  error: String
+  updatedAt: Instant
+  """DiskEncryption.incidentId of this PC."""
+  incidentId: ID
+}
+
+type DiskEncryptionDeviceConnection {
+  edges: [DiskEncryptionDeviceEdge!]!
+  pageInfo: PageInfo!
+  """PCs that match the filters, across all pages."""
+  filteredCount: Int!
+}
+
+type DiskEncryptionDeviceEdge {
+  node: DiskEncryptionDeviceStatus!
+  cursor: String!
+}
+
+type OrganizationLockScreenMessage {
+  organizationId: String!
+  """The organization's own message; null when it uses the default."""
+  message: String
+  """
+  What its locked PCs show: message, or OpenFrame's fixed default text when message is null.
+  """
+  effectiveMessage: String!
+  """
+  The raw User.id of the user who last set it; null while it was never set.
+  """
+  updatedBy: String
+  """The user updatedBy names; null once that user is gone."""
+  updatedByUser: User
+  updatedAt: Instant
+}
+
+"""The parts of the product a role sets a level on."""
+enum AccessArea {
+  DEVICES
+  REMOTE_SESSIONS
+  UNATTENDED_ACCESS
+  SOFTWARE
+  INCIDENTS
+  SCRIPT_LIBRARY
+  SCRIPT_RUNS
+  MONITORING
+  TICKETS
+  TIME_ENTRIES
+  KNOWLEDGE_BASE
+  CUSTOMERS
+  CLOUD_TENANTS
+  USERS_AND_ROLES
+  API_KEYS
+  SETTINGS
+  AUDIT_LOG
+  BILLING
+  MINGO
+}
+
+"""How much a role may do on an area: NONE < VIEW < MANAGE."""
+enum AccessLevel {
+  NONE
+  VIEW
+  MANAGE
+}
+
+"""A role: what its holders may do, per area."""
+type Role {
+  """OWNER, ADMIN, TECHNICIAN, READ_ONLY, or a custom role's id."""
+  id: ID!
+  name: String!
+  description: String
+  """One of the four roles every tenant has."""
+  builtIn: Boolean!
+  """Owner and Admin: every area at Manage, never edited."""
+  locked: Boolean!
+  """The built-in role a custom role was copied from."""
+  template: ID
+  """Every area with its level, NONE included, in catalogue order."""
+  levels: [AreaLevel!]!
+  """Send it back on updateRole; null for a built-in role never edited."""
+  version: Long
+  updatedAt: Instant
+  """Who holds the role; a custom role can be deleted only when nobody does."""
+  holders: RoleHolders!
+}
+
+type AreaLevel {
+  area: AccessArea!
+  level: AccessLevel!
+}
+
+type RoleHolders {
+  """Active people."""
+  users: Int!
+  """Open invitations."""
+  invitations: Int!
+  """API keys, enabled or not."""
+  apiKeys: Int!
+}
+
+"""
+Customers in someone's access: all of them (including ones added later), or the listed ones.
+"""
+type Customers {
+  all: Boolean!
+  """The named customers when all is false; empty when all is true."""
+  items: [CustomerRef!]!
+}
+
+type CustomerRef {
+  """The customer's global id (an Organization id)."""
+  id: ID!
+  name: String!
+}
+
+"""Why the grant rules refuse a change."""
+enum AccessRefusal {
+  """You have no role that can grant access."""
+  NO_ACCESS
+  """You do not have Users and roles Manage."""
+  NO_PERMISSION
+  """Nobody changes their own access."""
+  SELF
+  """The Owner is never changed or given."""
+  OWNER
+  """Only an active person's access can be changed."""
+  NOT_ACTIVE
+  """The person has access beyond yours."""
+  ABOVE_YOUR_ACCESS
+  """The role allows more than your own role."""
+  ROLE_ABOVE_YOURS
+  """A customer you do not have yourself."""
+  CUSTOMERS_OUTSIDE_YOURS
+  """Roles below Admin are not enabled."""
+  ROLES_NOT_ENABLED
+}
+
+"""The four choices for new people's access."""
+enum AccessPreset {
+  """Admin, every customer: today's behaviour."""
+  ADMIN_ALL_CUSTOMERS
+  """Technician, every customer including ones added later. The default."""
+  TECHNICIAN_ALL_CUSTOMERS
+  """Technician with no customers until an Admin adds some."""
+  TECHNICIAN_NO_CUSTOMERS
+  """Read-only, every customer."""
+  READ_ONLY_ALL_CUSTOMERS
+}
+
+type DefaultAccess {
+  preset: AccessPreset!
+  """
+  Whether new people get it now; false while roles are off, when they get Admin.
+  """
+  applies: Boolean!
+  role: Role!
+  customers: Customers!
+}
+
+input SetDefaultAccessInput {
+  preset: AccessPreset!
+}
+
+input CustomersInput {
+  """Every customer, including ones added later."""
+  all: Boolean!
+  """
+  The customers' global ids when all is false; empty is no customers yet.
+  """
+  ids: [ID!]
+}
+
+input AccessAssignmentInput {
+  """
+  OWNER is never given; ADMIN, TECHNICIAN, READ_ONLY or a custom role's id.
+  """
+  roleId: ID!
+  """Omit for every customer."""
+  customers: CustomersInput
+}
+
+input SetUserAccessInput {
+  userId: ID!
+  roleId: ID!
+  """Omit for every customer."""
+  customers: CustomersInput
+}
+
+type SetUserAccessPayload {
+  user: User!
 }

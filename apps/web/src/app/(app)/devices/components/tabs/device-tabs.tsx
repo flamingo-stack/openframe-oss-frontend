@@ -1,5 +1,6 @@
 'use client';
 
+import { normalizeOSType } from '@flamingo-stack/openframe-frontend-core';
 import {
   AddressBookIcon,
   AlertTriangleIcon,
@@ -9,9 +10,11 @@ import {
   ClipboardListIcon,
   ComputerMouseIcon,
   FolderShieldIcon,
+  LayersIcon,
   HardDrivesIcon,
   Hierarchy02Icon,
   Menu02Icon,
+  ShieldCheckIcon,
   ShieldIcon,
   TagIcon,
   TerminalBrowserIcon,
@@ -26,17 +29,25 @@ import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/c
 import { useIncidentsGate } from '@/app/(app)/incidents/hooks/use-incidents-gate';
 import { AssignedArticlesTab } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-tab';
 import { deviceArticlesTarget } from '@/app/(app)/knowledge-base/components/assigned-articles/assigned-articles-target';
+import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
+import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
+import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
+import { usePermissionLookup } from '@/app/hooks/use-permission-gate';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
-import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { BETA_BADGE } from '@/lib/beta-badge';
+import { drawsNewForm, type FeatureFlagGate } from '@/lib/feature-flags';
 import type { DeviceDetailTab } from '@/lib/routes';
 import { useSessionRecordingsGate } from '../../hooks/use-session-recordings-gate';
 import type { Device } from '../../types/device.types';
+import { ActivityTab } from './activity-tab';
 import { AgentsTab } from './agents-tab';
 import { DeviceLogsTab } from './device-logs/device-logs-tab';
+import { deviceTabView } from './device-tab-view';
 import { DirectoryTab } from './directory-tab';
 import { DirectoryUsersTab } from './directory-users-tab';
 import { HardwareTab } from './hardware-tab';
 import { IncidentsTab } from './incidents-tab';
+import { MdmProfilesTab } from './mdm-profiles-tab';
 import { NetworkTab } from './network-tab';
 import { OsTab } from './os-tab';
 import { OverviewTab } from './overview-tab';
@@ -137,8 +148,8 @@ function GatedRemoteSessionsTab({ device }: { device: Device | null }) {
 export const DeviceDirectoryGateContext = createContext<FeatureFlagGate>('off');
 
 /**
- * The directory's users (D30). `useDeviceTabs` shows this tab only where the tenant has a directory (or, with phase 2
- * on, while the synced-connection count is out, when the directory users wait in their loading form); the machine's
+ * The directory's users (D30). `useDeviceTabs` shows this tab only where the tenant has a directory (or, on SaaS, while
+ * the flags or the synced-connection count are out, when the directory users wait in their loading form); the machine's
  * own accounts are always the Local Accounts tab.
  */
 function GatedUsersTab({ device }: { device: Device | null }) {
@@ -167,6 +178,27 @@ const DEVICE_LOGS_TAB_ID = 'device-logs' satisfies DeviceDetailTab;
 const DIRECTORY_TAB_ID = 'directory' satisfies DeviceDetailTab;
 const USERS_TAB_ID = 'users' satisfies DeviceDetailTab;
 const LOCAL_ACCOUNTS_TAB_ID = 'local-accounts' satisfies DeviceDetailTab;
+const ACTIVITY_TAB_ID = 'activity' satisfies DeviceDetailTab;
+const MDM_TAB_ID = 'mdm' satisfies DeviceDetailTab;
+/** Windows enrolls; a Mac's tab says that Apple MDM is not here yet. */
+const MDM_TAB_OS = new Set<string | undefined>(['WINDOWS', 'MACOS']);
+
+/** The audit log's gate is not on everywhere: a link to the tab keeps it, in its loading form, while the gate is read. */
+function GatedActivityTab({ device }: { device: Device | null }) {
+  return (
+    <LoadingWhen loading={useAuditLogGate() === 'loading'}>
+      <ActivityTab device={device} />
+    </LoadingWhen>
+  );
+}
+
+function TableMdmProfilesTab({ device }: { device: Device | null }) {
+  return (
+    <TableLayoutScope>
+      <MdmProfilesTab device={device} />
+    </TableLayoutScope>
+  );
+}
 
 /** Every tab, gated ones included — `useDeviceTabs` narrows it to the visible set. */
 export const ALL_DEVICE_TABS: TabItem[] = [
@@ -207,9 +239,10 @@ export const ALL_DEVICE_TABS: TabItem[] = [
     icon: ShieldIcon,
     component: SecurityTab,
   },
+  { id: MDM_TAB_ID, label: 'MDM', icon: LayersIcon, component: TableMdmProfilesTab },
   {
     id: 'agents',
-    label: 'Agents',
+    label: 'Tools',
     icon: TerminalBrowserIcon,
     component: AgentsTab,
   },
@@ -231,12 +264,7 @@ export const ALL_DEVICE_TABS: TabItem[] = [
     icon: TerminalMonitorIcon,
     component: OsTab,
   },
-  {
-    id: 'network',
-    label: 'Network',
-    icon: Hierarchy02Icon,
-    component: NetworkTab,
-  },
+  { id: 'network', label: 'Network', icon: Hierarchy02Icon, component: NetworkTab },
   {
     id: USERS_TAB_ID,
     label: 'Users',
@@ -266,7 +294,7 @@ export const ALL_DEVICE_TABS: TabItem[] = [
     label: 'Device Logs',
     icon: ClipboardListIcon,
     // Shipped behind its flag — the same stamp the sidebar puts on flagged modules.
-    badge: 'Beta',
+    badge: BETA_BADGE,
     component: DeviceLogsTab,
   },
   {
@@ -283,28 +311,56 @@ export const ALL_DEVICE_TABS: TabItem[] = [
     icon: BookBookmarkIcon,
     component: ArticlesTab,
   },
+  {
+    id: ACTIVITY_TAB_ID,
+    label: 'Activity',
+    icon: ShieldCheckIcon,
+    // The audit trail's new tab, last (design doc #56): the stamp says so until it is a familiar one.
+    badge: 'New',
+    component: GatedActivityTab,
+  },
 ];
 
 /**
  * Tabs shown for a device. Remote Sessions is gated on the session recordings
  * gate (same pattern as `getCustomerTabs`), Incidents on the Incidents page's gate.
  * Only 'off' hides a tab: while a gate is read the tab keeps its place (most
- * tenants have the feature) and its panel draws its loading form. Directory is
- * Tenant Management Phase 2's, which stage and prod run without: while the flags
- * are read it is absent and a link to it falls back to Overview, and once phase 2
- * is on it keeps its place while the synced-connection count is out. Users (the
- * directory's users) goes with it. Local Accounts, the machine's own accounts, is
- * always shown under that name.
+ * tenants have the feature) and its panel draws its loading form. MDM is the
+ * exception: it belongs to Windows devices and Macs alone, so it waits for its gate and the
+ * device's OS rather than showing on every device first. Directory is
+ * Tenant Management Phase 2's, on in every SaaS environment (`drawsNewForm`): it
+ * keeps its place while the flags are read and while the synced-connection count is
+ * out, and goes where the tenant has no directory. Users (the directory's users)
+ * goes with it. Local Accounts, the machine's own accounts, is always shown under
+ * that name. Activity is the audit log's (`useAuditLogGate`), off for most tenants:
+ * while the gate is read only a link to it (`requested`, the URL's tab) keeps it, so
+ * the strip never draws a tab that then goes. A tab whose View the person does not have
+ * is left out (`deviceTabView`); while that is read it keeps its place, as most people
+ * have it, and the page holds its panel (`ViewGate`).
  */
-export function useDeviceTabs(directoryGate: FeatureFlagGate): TabItem[] {
+export function useDeviceTabs(
+  directoryGate: FeatureFlagGate,
+  { osType, requested }: { osType?: string | null; requested?: string } = {},
+): TabItem[] {
   const recordingsGate = useSessionRecordingsGate();
   const incidentsGate = useIncidentsGate();
+  const auditGate = useAuditLogGate();
   const phase2 = useTenantManagementV2Gate();
-  const hasDirectory = phase2 === 'on' && directoryGate !== 'off';
+  const mdmGate = useWindowsMdmProfilesGate();
+  const access = usePermissionLookup();
+  const mayView = (tabId: string) => {
+    const view = deviceTabView(tabId);
+    return !view || access(view) !== 'denied';
+  };
+  const hasDirectory = drawsNewForm(phase2) && directoryGate !== 'off';
+  const hasActivity = auditGate === 'on' || (auditGate === 'loading' && requested === ACTIVITY_TAB_ID);
   return ALL_DEVICE_TABS.filter(
     tab =>
+      (tab.id !== MDM_TAB_ID || (mdmGate === 'on' && MDM_TAB_OS.has(normalizeOSType(osType ?? undefined)))) &&
       (tab.id !== REMOTE_SESSIONS_TAB_ID || recordingsGate !== 'off') &&
       (tab.id !== INCIDENTS_TAB_ID || incidentsGate !== 'off') &&
+      (tab.id !== ACTIVITY_TAB_ID || hasActivity) &&
+      mayView(tab.id) &&
       ((tab.id !== DIRECTORY_TAB_ID && tab.id !== USERS_TAB_ID) || hasDirectory),
   );
 }

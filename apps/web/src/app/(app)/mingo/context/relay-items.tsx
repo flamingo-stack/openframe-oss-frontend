@@ -56,7 +56,9 @@ import { INCIDENT_SEVERITY_LABELS, labelOf, WORKING_SET_STATUSES } from '@/app/(
 import { ROOT_FOLDER } from '@/app/(app)/knowledge-base/components/shared/folder-tree';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
+import { getFullImageUrl } from '@/lib/image-url';
 import { decodeGlobalId, rawIdOf } from '@/lib/relay-id';
+import { itemAvatars } from './item-avatar';
 import { type ContextItemsProps, MINGO_CONTEXT_PAGE_SIZE } from './items-shared';
 
 // ───────────────────────────── Device ───────────────────────────────────────
@@ -104,11 +106,17 @@ const DEVICES_LIST_QUERY = graphql`
   }
 `;
 
-export function DeviceItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function DeviceItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsDevicesListQuery>(DEVICES_LIST_QUERY, {
     filter: mingoDeviceFilter(),
     search: query || null,
-    first: MINGO_CONTEXT_PAGE_SIZE,
+    first: pageSize,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     relayItemsDevicesPaginationQuery,
@@ -154,7 +162,7 @@ export function DeviceItems({ query, selectedKeys, onToggle, atLimit }: ContextI
       onToggle={onToggle}
       atLimit={atLimit}
       hasMore={hasNext}
-      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
       emptyLabel="No devices"
     />
@@ -177,6 +185,10 @@ const ORGS_FRAGMENT = graphql`
           id
           name
           category
+          image {
+            imageUrl
+            hash
+          }
         }
       }
     }
@@ -189,10 +201,16 @@ const ORGS_LIST_QUERY = graphql`
   }
 `;
 
-export function OrganizationItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function OrganizationItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsOrgsListQuery>(ORGS_LIST_QUERY, {
     search: query || null,
-    first: MINGO_CONTEXT_PAGE_SIZE,
+    first: pageSize,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     relayItemsOrgsPaginationQuery,
@@ -216,14 +234,27 @@ export function OrganizationItems({ query, selectedKeys, onToggle, atLimit }: Co
       ),
     [data],
   );
+  const iconOf = useMemo(
+    () =>
+      itemAvatars(
+        'square',
+        new Map(
+          (data.organizations?.edges ?? []).flatMap(e =>
+            e?.node ? [[rawIdOf(e.node.id), getFullImageUrl(e.node.image?.imageUrl, e.node.image?.hash)] as const] : [],
+          ),
+        ),
+      ),
+    [data],
+  );
   return (
     <ContextItemsList
       items={items}
+      iconOf={iconOf}
       selectedKeys={selectedKeys}
       onToggle={onToggle}
       atLimit={atLimit}
       hasMore={hasNext}
-      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
       emptyLabel="No customers"
     />
@@ -256,10 +287,16 @@ const USERS_LIST_QUERY = graphql`
   }
 `;
 
-export function UserItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function UserItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsUsersListQuery>(USERS_LIST_QUERY, {
     search: query || null,
-    first: MINGO_CONTEXT_PAGE_SIZE,
+    first: pageSize,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     relayItemsUsersPaginationQuery,
@@ -267,15 +304,14 @@ export function UserItems({ query, selectedKeys, onToggle, atLimit }: ContextIte
   >(USERS_FRAGMENT, root as relayItemsUsers_query$key);
   // Raw db id: the USER context resolver, the `record://user/<id>` link and the
   // mention chip all take it.
-  const items = data.users.edges.map(({ node }) => {
-    const { rawId, name, email } = toUserSummary(node);
-    return {
-      type: OPENFRAME_RECORD_KIND.USER,
-      id: rawId,
-      label: name,
-      description: email && email !== name ? email : undefined,
-    };
-  });
+  const users = data.users.edges.map(({ node }) => toUserSummary(node));
+  const items = users.map(({ rawId, name, email }) => ({
+    type: OPENFRAME_RECORD_KIND.USER,
+    id: rawId,
+    label: name,
+    description: email && email !== name ? email : undefined,
+  }));
+  const iconOf = itemAvatars('round', new Map(users.map(({ rawId, avatarUrl }) => [rawId, avatarUrl])));
   return (
     <ContextItemsList
       items={items}
@@ -283,8 +319,9 @@ export function UserItems({ query, selectedKeys, onToggle, atLimit }: ContextIte
       onToggle={onToggle}
       atLimit={atLimit}
       hasMore={hasNext}
-      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
+      iconOf={iconOf}
       emptyLabel="No users"
     />
   );
@@ -325,10 +362,16 @@ const KB_LIST_QUERY = graphql`
   }
 `;
 
-export function KnowledgeBaseItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function KnowledgeBaseItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsKbListQuery>(KB_LIST_QUERY, {
     search: query || null,
-    first: MINGO_CONTEXT_PAGE_SIZE,
+    first: pageSize,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     relayItemsKbPaginationQuery,
@@ -360,7 +403,7 @@ export function KnowledgeBaseItems({ query, selectedKeys, onToggle, atLimit }: C
       onToggle={onToggle}
       atLimit={atLimit}
       hasMore={hasNext}
-      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
       emptyLabel="No knowledge articles"
     />
@@ -402,10 +445,16 @@ const KB_FOLDERS_LIST_QUERY = graphql`
   }
 `;
 
-export function KnowledgeBaseFolderItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function KnowledgeBaseFolderItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsKbFoldersListQuery>(KB_FOLDERS_LIST_QUERY, {
     search: query || null,
-    first: MINGO_CONTEXT_PAGE_SIZE,
+    first: pageSize,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     relayItemsKbFoldersPaginationQuery,
@@ -437,7 +486,7 @@ export function KnowledgeBaseFolderItems({ query, selectedKeys, onToggle, atLimi
       onToggle={onToggle}
       atLimit={atLimit}
       hasMore={hasNext}
-      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
       emptyLabel="No knowledge folders"
     />
@@ -477,10 +526,16 @@ const SCRIPTS_LIST_QUERY = graphql`
   }
 `;
 
-export function ScriptItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function ScriptItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsScriptsListQuery>(SCRIPTS_LIST_QUERY, {
     search: query || null,
-    first: MINGO_CONTEXT_PAGE_SIZE,
+    first: pageSize,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     relayItemsScriptsPaginationQuery,
@@ -515,7 +570,7 @@ export function ScriptItems({ query, selectedKeys, onToggle, atLimit }: ContextI
       onToggle={onToggle}
       atLimit={atLimit}
       hasMore={hasNext}
-      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
       emptyLabel="No scripts"
     />
@@ -554,10 +609,16 @@ const SCHEDULES_LIST_QUERY = graphql`
   }
 `;
 
-export function ScheduleItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function ScheduleItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsSchedulesListQuery>(SCHEDULES_LIST_QUERY, {
     search: query || null,
-    first: MINGO_CONTEXT_PAGE_SIZE,
+    first: pageSize,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     relayItemsSchedulesPaginationQuery,
@@ -592,7 +653,7 @@ export function ScheduleItems({ query, selectedKeys, onToggle, atLimit }: Contex
       onToggle={onToggle}
       atLimit={atLimit}
       hasMore={hasNext}
-      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
       emptyLabel="No script schedules"
     />
@@ -640,11 +701,17 @@ const INCIDENTS_LIST_QUERY = graphql`
   }
 `;
 
-export function IncidentItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function IncidentItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsIncidentsListQuery>(INCIDENTS_LIST_QUERY, {
     filter: INCIDENT_CONTEXT_FILTER,
     search: query || null,
-    first: MINGO_CONTEXT_PAGE_SIZE,
+    first: pageSize,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     relayItemsIncidentsPaginationQuery,
@@ -673,7 +740,7 @@ export function IncidentItems({ query, selectedKeys, onToggle, atLimit }: Contex
       onToggle={onToggle}
       atLimit={atLimit}
       hasMore={hasNext}
-      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
       emptyLabel="No incidents"
     />
@@ -713,10 +780,16 @@ const SOFTWARE_LIST_QUERY = graphql`
   }
 `;
 
-export function SoftwareItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function SoftwareItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsSoftwareListQuery>(SOFTWARE_LIST_QUERY, {
     search: query || null,
-    first: MINGO_CONTEXT_PAGE_SIZE,
+    first: pageSize,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     relayItemsSoftwarePaginationQuery,
@@ -747,7 +820,7 @@ export function SoftwareItems({ query, selectedKeys, onToggle, atLimit }: Contex
       onToggle={onToggle}
       atLimit={atLimit}
       hasMore={hasNext}
-      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
       emptyLabel="No software"
     />
@@ -786,10 +859,16 @@ const VULNERABILITIES_LIST_QUERY = graphql`
   }
 `;
 
-export function VulnerabilityItems({ query, selectedKeys, onToggle, atLimit }: ContextItemsProps) {
+export function VulnerabilityItems({
+  query,
+  selectedKeys,
+  onToggle,
+  atLimit,
+  pageSize = MINGO_CONTEXT_PAGE_SIZE,
+}: ContextItemsProps) {
   const root = useLazyLoadQuery<relayItemsVulnerabilitiesListQuery>(VULNERABILITIES_LIST_QUERY, {
     search: query || null,
-    first: MINGO_CONTEXT_PAGE_SIZE,
+    first: pageSize,
   });
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     relayItemsVulnerabilitiesPaginationQuery,
@@ -817,7 +896,7 @@ export function VulnerabilityItems({ query, selectedKeys, onToggle, atLimit }: C
       onToggle={onToggle}
       atLimit={atLimit}
       hasMore={hasNext}
-      onLoadMore={() => loadNext(MINGO_CONTEXT_PAGE_SIZE)}
+      onLoadMore={() => loadNext(pageSize)}
       loadingMore={isLoadingNext}
       emptyLabel="No vulnerabilities"
     />

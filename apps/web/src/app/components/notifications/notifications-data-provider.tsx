@@ -12,7 +12,7 @@ import {
   type RenderNotificationTile,
   useNotifications,
 } from '@flamingo-stack/openframe-frontend-core';
-import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
+import type { ChatApprovalOptions } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useLocalStorage } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useNatsJsonSubscription, useOptionalNats } from '@flamingo-stack/openframe-frontend-core/nats';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -42,6 +42,7 @@ import type { notificationsDrawerRelay_query$key as NotificationsDrawerFragmentK
 import type { notificationsDrawerRelayPaginationQuery as NotificationsDrawerPaginationQueryType } from '@/__generated__/notificationsDrawerRelayPaginationQuery.graphql';
 import type { notificationsDrawerRelayQuery as NotificationsDrawerRelayQueryType } from '@/__generated__/notificationsDrawerRelayQuery.graphql';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
+import { ContentErrorBoundary, drawNothing, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
 import { NotificationReadStatus, type NotificationSeverity } from '@/generated/schema-enums';
 import { cancelPendingPushMutation } from '@/graphql/notifications/cancel-pending-push-mutation';
@@ -307,7 +308,7 @@ function NavigationTileWrapper({ notification, helpers, children }: NavigationTi
 interface ApprovalTileWithNavigationProps {
   notification: Notification;
   helpers: TileHelpers;
-  onDecide: (approvalRequestId: string, approve: boolean) => Promise<void>;
+  onDecide: (approvalRequestId: string, approve: boolean, options?: ChatApprovalOptions) => Promise<void>;
 }
 
 function ApprovalTileWithNavigation({ notification, helpers, onDecide }: ApprovalTileWithNavigationProps) {
@@ -315,7 +316,7 @@ function ApprovalTileWithNavigation({ notification, helpers, onDecide }: Approva
     <NavigationTileWrapper notification={notification} helpers={helpers}>
       <ApprovalRequestNotificationTile
         notification={notification}
-        onApprove={approvalRequestId => onDecide(approvalRequestId, true)}
+        onApprove={(approvalRequestId, options) => onDecide(approvalRequestId, true, options)}
         onReject={approvalRequestId => onDecide(approvalRequestId, false)}
         onComplete={helpers.onComplete}
         onSettle={helpers.onSettle}
@@ -382,11 +383,11 @@ function NotificationsDataInner({
     router.push(NOTIFICATIONS_HISTORY_HREF);
   }, [router]);
 
-  const approveRequest = useApproveRequest();
+  const approveRequest = useApproveRequest({ fromTile: true });
 
   const decideApproval = useCallback(
-    async (approvalRequestId: string, approve: boolean) => {
-      if (!(await approveRequest(approvalRequestId, approve))) throw new Error('approval request failed');
+    async (approvalRequestId: string, approve: boolean, options?: ChatApprovalOptions) => {
+      if (!(await approveRequest(approvalRequestId, approve, options))) throw new Error('approval request failed');
     },
     [approveRequest],
   );
@@ -431,11 +432,11 @@ function NotificationsDataInner({
     >
       {enabled && (
         <>
-          <ErrorBoundary fallback={null}>
+          <ContentErrorBoundary label="NotificationsDrawer" fallback={drawNothing}>
             <HydratorBoundary>
               <NotificationsDrawerHydrator onPaginationChange={setPagination} />
             </HydratorBoundary>
-          </ErrorBoundary>
+          </ContentErrorBoundary>
           <NotificationsLiveBridge userId={userId} />
           <EntityViewAutoReader autoMarkRead={autoMarkRead} />
           <NotificationPopups className={POPUP_OFFSET_CLASS} />
@@ -525,11 +526,12 @@ interface NotificationsDrawerHydratorProps {
 
 function NotificationsDrawerHydrator({ onPaginationChange }: NotificationsDrawerHydratorProps) {
   const { setNotifications } = useNotifications();
+  const retryKey = useRetryKey();
 
   const queryData = useLazyLoadQuery<NotificationsDrawerRelayQueryType>(
     notificationsDrawerRelayQuery,
     { first: DRAWER_PAGE_SIZE, after: null },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     NotificationsDrawerPaginationQueryType,

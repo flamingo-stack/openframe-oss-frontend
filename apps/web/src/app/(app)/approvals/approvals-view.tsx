@@ -1,6 +1,7 @@
 'use client';
 
 import { PageLayout } from '@flamingo-stack/openframe-frontend-core';
+import type { ChatApprovalOptions } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { NotificationTile } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { ShieldCheckIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { NoData } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -52,7 +53,7 @@ interface ApprovalListProps {
   cards: ApprovalCard[];
   status: SourceStatus;
   totals: ApprovalTotals;
-  onDecide: (card: ApprovalCard, approve: boolean) => Promise<void>;
+  onDecide: (card: ApprovalCard, approve: boolean, options?: ChatApprovalOptions) => Promise<void>;
   onComplete: (card: ApprovalCard) => void;
 }
 
@@ -112,7 +113,7 @@ interface ApprovalSectionProps {
   cards: ApprovalCard[];
   /** The server's count of the section while pages of it are not loaded yet. */
   total: number | null;
-  onDecide: (card: ApprovalCard, approve: boolean) => Promise<void>;
+  onDecide: (card: ApprovalCard, approve: boolean, options?: ChatApprovalOptions) => Promise<void>;
   onComplete: (card: ApprovalCard) => void;
 }
 

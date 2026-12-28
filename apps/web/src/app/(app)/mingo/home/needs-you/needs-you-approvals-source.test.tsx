@@ -134,7 +134,7 @@ describe('NeedsYouApprovalsSource', () => {
     const rows = rowsOf(await render());
 
     expect(rows?.map(row => row.key)).toEqual(['approval:ar-1', 'approval:ar-2']);
-    expect(rows?.map(row => row.href)).toEqual([routes.approvals, routes.tickets.dialog('t-1')]);
+    expect(rows?.map(row => row.href)).toEqual([routes.approvals, routes.tickets.dialog('t-1', { tab: 'chat' })]);
   });
 
   it('lists a request once when the viewer has its notification too', async () => {

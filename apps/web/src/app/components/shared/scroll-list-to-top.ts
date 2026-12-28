@@ -1,9 +1,8 @@
 /**
  * Returns a list to its first row, after its sort or its filters change.
  *
- * A grid table that is its page's scroll area (`maxHeight="fill"`) scrolls inside itself, so scrolling the page does
- * nothing there: the list's own scroll area is the nearest scrolling ancestor of the table's body. Card rows, and a
- * grid table at its natural height, scroll with the page (`<main>`).
+ * A table is as tall as its rows, so its scroll area is the nearest scrolling ancestor of the table's body: the page's
+ * `<main>`, or the panel the list is drawn in. Card rows scroll with the page.
  *
  * `list`: an element around the table (the page's content column).
  */

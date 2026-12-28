@@ -73,6 +73,19 @@ export interface FileTransferProgress {
   bytesTransferred: number;
   totalBytes: number;
   type?: 'upload' | 'download';
+  /**
+   * Uploads only. `preparing`: the file is still hashed, nothing sent yet. `done`: the device has the
+   * whole file (the agent's `uploaddone`, or a hash match), reported once per upload; a plain 100%
+   * only says the last chunk was acknowledged. Absent: the file is going out.
+   */
+  phase?: 'preparing' | 'done';
+}
+
+/** An upload that ended without the device having the file: the agent refused it, or the tunnel dropped. */
+export interface FileTransferFailure {
+  file: string;
+  type: 'upload';
+  error: Error;
 }
 
 export interface BinaryHeader {
@@ -97,6 +110,8 @@ export interface FileManagerOptions {
   onStateChange?: (state: FileConnectionState) => void;
   onDirectoryChange?: (files: FileEntry[]) => void;
   onTransferProgress?: (progress: FileTransferProgress) => void;
+  /** One upload's end, so the UI can clear its card; `onError` stays for the file manager as a whole. */
+  onTransferError?: (failure: FileTransferFailure) => void;
   onServerCancelDownload?: (fileName: string, reason?: string) => void;
   onError?: (error: Error) => void;
   onSearchStart?: () => void;

@@ -24,6 +24,26 @@ export function withSelected<T extends { readonly value: string }>(
   return [...options, ...selected.filter(value => !offered.has(value)).map(atZero)];
 }
 
+/**
+ * A funnel's options with every value of the list's whole scope (`scope`, the same facet counted with nothing picked)
+ * the answer left out appended at zero. A server facet counts under the other funnels' picks, so a pick that matches
+ * nothing empties every other funnel, and a funnel with no options draws none (CU-17tkuw6erma). `options` keeps its
+ * order and counts; no scope yet, or a failed one, offers `options` alone.
+ */
+export function withScope<T extends { readonly value: string; readonly count: number }>(
+  options: readonly T[],
+  scope: readonly NoInfer<T>[] | null | undefined,
+): T[] {
+  const offered = new Set(options.map(option => option.value));
+  const added: T[] = [];
+  for (const row of scope ?? []) {
+    if (offered.has(row.value)) continue;
+    offered.add(row.value);
+    added.push({ ...row, count: 0 });
+  }
+  return [...options, ...added];
+}
+
 type LabelledFacet = ReadonlyArray<Pick<FacetRow, 'value' | 'label'>>;
 
 type SeenLabels = ReadonlyMap<string, ReadonlyMap<string, string>>;

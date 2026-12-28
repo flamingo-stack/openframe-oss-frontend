@@ -25,8 +25,8 @@ These files carry the Firebase **API key + project IDs**, so they are **gitignor
 (`google-services.json` in `android/.gitignore`) and must NOT be committed — the repo may
 be public. Supply them at build/CI time (secret store / CI artifact, or drop in locally
 for a device build). A `google-services.json` is a client identifier bundle (no private
-key), but it's kept out of version control as a precaution; a missing file only disables
-push for that flavor.
+key), but it's kept out of version control as a precaution; with no file at all, push is
+off; once one flavor has a file, a flavor without one does not build (below).
 
 The `com.google.gms.google-services` plugin is applied **conditionally** in
 `app/build.gradle`: only when a `google-services.json` exists at the module root or in one
@@ -37,9 +37,9 @@ before the files land; once a flavor's file is added, building **that** flavor c
 ## Release signing (secrets — NOT committed)
 
 The `release` buildType signs only when all of these are supplied via
-`android/gradle.properties`, `~/.gradle/gradle.properties`, or environment variables
-(env wins over gradle props). When any are missing, `release` builds fall back to the
-default (debug-key / unsigned) path so debug/CI builds keep working:
+`~/.gradle/gradle.properties` or environment variables (env wins over gradle props).
+**Never put them in `android/gradle.properties`: that file is committed.** When any are
+missing, the `release` build is left unsigned:
 
 | gradle property          | env var                   | meaning                    |
 |--------------------------|---------------------------|----------------------------|
@@ -48,10 +48,10 @@ default (debug-key / unsigned) path so debug/CI builds keep working:
 | `ANDROID_UPLOAD_KEY_ALIAS`    | `ANDROID_UPLOAD_KEY_ALIAS`     | signing key alias          |
 | `ANDROID_UPLOAD_KEY_PASSWORD` | `ANDROID_UPLOAD_KEY_PASSWORD`  | key password               |
 
-The keystore file itself and any `gradle.properties` carrying these values are gitignored
-(`*.jks`, `*.keystore`, `keystore.properties`, `signing.properties`). No keystore is
-committed or generated here — create one with `keytool` and point `ANDROID_UPLOAD_STORE_FILE`
-at it.
+`android/.gitignore` covers the keystore file and separate property files (`*.jks`,
+`*.keystore`, `keystore.properties`, `signing.properties`), not `gradle.properties`. No
+keystore is committed or generated here — create one with `keytool` and point
+`ANDROID_UPLOAD_STORE_FILE` at it.
 
 Example (build a signed release AAB for stage):
 

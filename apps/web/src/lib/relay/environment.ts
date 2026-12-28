@@ -2,8 +2,10 @@
 
 import type { CacheConfig, FetchFunction, IEnvironment, RequestParameters } from 'relay-runtime';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
+import { nameRefusedPermissions } from '../access';
 import { REQUEST_TIMEOUT_MS } from '../api-client';
 import { clientIdentityHeaders } from '../client-identity';
+import { BailoutToClientRenderError } from '../client-render-bailout';
 import { isOnline, subscribeConnectivity } from '../connectivity';
 import { forceLogout } from '../force-logout';
 import { API_GRAPHQL_PATH, graphqlPath } from '../graphql-router';
@@ -278,35 +280,6 @@ async function executeFetchWithRetry(
 }
 
 /**
- * "Render this subtree on the client instead" — Next's own signal, not an error.
- *
- * A plain `Error` here works but is REPORTED: React recovers by client-rendering
- * the boundary, then Next surfaces it as a `Recoverable Error` in the dev overlay
- * on every single load, and logs it server-side per request. Neither is a real
- * failure — a server render with no session was never going to produce data.
- *
- * `digest === 'BAILOUT_TO_CLIENT_SIDE_RENDERING'` is the contract Next checks to
- * treat a throw as an intentional bail-out; it is exactly how `next/dynamic` with
- * `ssr: false` opts a component out of SSR. Both ends honor it:
- *   - `next/dist/client/react-client-callbacks/on-recoverable-error.js`
- *     — `if (isBailoutToCSRError(cause)) return;` → no overlay, no client report
- *   - `next/dist/server/app-render/create-error-handler.js`
- *     — returns the digest before logging, and `isRelevantError` excludes it
- *
- * The digest string is replicated rather than deep-imported from
- * `next/dist/shared/lib/lazy-dynamic/bailout-to-csr`, whose path is internal.
- * If a future Next were to change the string, this degrades LOUDLY — back to a
- * visible recoverable error — rather than silently swallowing a real failure.
- */
-class BailoutToClientRenderError extends Error {
-  readonly digest = 'BAILOUT_TO_CLIENT_SIDE_RENDERING';
-
-  constructor() {
-    super('Bail out to client-side rendering: Relay query has no session during server render');
-  }
-}
-
-/**
  * Whether this request skips the subscription gate — see `subscription-gate.ts`
  * for what qualifies and why.
  */
@@ -454,6 +427,7 @@ const fetchRelay: FetchFunction = async (request, variables, cacheConfig, upload
   if (json.errors) {
     console.error('[Relay] GraphQL errors:', json.errors);
     detectTrialExpiredFromGraphqlErrors(json.errors);
+    nameRefusedPermissions(json.errors);
 
     // The gate can only be shut by an answer, and this response IS one — from a
     // request that was already in flight when the trial lapsed, or one that
@@ -516,6 +490,9 @@ const fetchRelay: FetchFunction = async (request, variables, cacheConfig, upload
  * - `DirectoryLicense` — the `id` is the provider's SKU id, which every customer
  *   tenant on that provider shares. Merged, one tenant's seat counts would show
  *   on another's licence row.
+ * - `CustomerRef` — a customer named in someone's access, and its `id` IS that
+ *   customer's `Organization.id`. Merged, it would turn the `Organization`
+ *   record the rest of the app reads into a `CustomerRef`.
  *
  * Returning `undefined` stores each list entry under a parent-scoped client id
  * (by field + index) instead, so colliding backend ids no longer merge. Safe
@@ -532,6 +509,7 @@ const UNNORMALIZED_TYPES = new Set([
   'DirectoryRuleValue',
   'DirectoryGroupRef',
   'DirectoryLicense',
+  'CustomerRef',
 ]);
 
 function resolveDataId(value: { readonly id?: unknown }, typeName: string): string | undefined {

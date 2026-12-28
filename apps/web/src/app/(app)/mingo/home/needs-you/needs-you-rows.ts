@@ -1,4 +1,6 @@
 import { getApprovalMeta, type Notification } from '@flamingo-stack/openframe-frontend-core';
+import { incidentSeverityVariant } from '@/app/(app)/incidents/components/incident-tags';
+import { INCIDENT_SEVERITY_LABELS, labelOf } from '@/app/(app)/incidents/utils/incident-labels';
 import type { IncidentRow } from '@/app/(app)/incidents/utils/incident-transform';
 import type { Dialog } from '@/app/(app)/tickets/types/dialog.types';
 import { getTicketDeviceName } from '@/app/(app)/tickets/utils/ticket-device-name';
@@ -11,7 +13,7 @@ import { routes } from '@/lib/routes';
 
 /**
  * "Needs you" on Mingo's home and the dashboard: a queue of what waits for a person, composed
- * on the client from three existing contracts — pending approvals, NEW critical incidents and
+ * on the client from three existing contracts — pending approvals, NEW incidents and
  * tickets the end user escalated; there is no combined feed — over one quick action per category. This module is the block's logic as plain data:
  * what each row says and when it started needing someone, the queue's order, the counts, and
  * when the block loads, hides or reports a failure.
@@ -44,8 +46,11 @@ export const NEEDS_YOU_CANDIDATES = 5;
 /** What a row is about — it picks the row's icon. */
 export type NeedsYouEntity = 'approval' | 'incident' | 'ticket';
 
-/** The status tag's look: `critical` red filled, `warning` the attention tint. */
-export type NeedsYouTone = 'critical' | 'warning';
+/**
+ * The status tag's look: `warning` the attention tint (approvals, tickets); an incident's is its
+ * severity's, as the incidents list draws it (`critical` red filled, `error`, `grey`).
+ */
+export type NeedsYouTone = 'critical' | 'error' | 'warning' | 'grey';
 
 export interface NeedsYouRow {
   /** Unique on the card. */
@@ -120,8 +125,21 @@ export type NeedsYouView =
       failures: NeedsYouFailure[];
     };
 
-/** Whether the user dismissed this row after it last started needing them. */
+/**
+ * Whether acting on a row (opening it, asking Mingo) takes it out of the queue. An incident's is
+ * its status: it stays while it is NEW, and its source drops it once someone acknowledges or
+ * resolves it, so a look at it does not hide an incident nobody has handled.
+ */
+export function canDismiss(row: NeedsYouRow): boolean {
+  return row.entity !== 'incident';
+}
+
+/**
+ * Whether the user dismissed this row after it last started needing them. Never an incident
+ * (`canDismiss`), even one this device stored as dismissed before that rule.
+ */
 export function isDismissed(row: NeedsYouRow, dismissed: NeedsYouDismissed): boolean {
+  if (!canDismiss(row)) return false;
   const at = dismissed[row.key];
   return at !== undefined && row.at <= at;
 }
@@ -235,7 +253,7 @@ export function categoryHref(
   { techRequiredStatusIds }: { techRequiredStatusIds: readonly string[] },
 ): string {
   const href: Record<NeedsYouCategory, string> = {
-    incidents: routes.incidents.filtered({ severity: ['CRITICAL'], status: ['NEW'] }),
+    incidents: routes.incidents.filtered({ status: ['NEW'] }),
     approvals: routes.approvals,
     tickets:
       techRequiredStatusIds.length > 0
@@ -296,15 +314,21 @@ export function approvalRow(
   };
 }
 
-/** A NEW incident of CRITICAL severity. */
-export function criticalIncidentRow(incident: IncidentRow): NeedsYouRow {
+/** An incident's tone: its severity's tag variant, the incidents list's own (`incident-tags.tsx`). */
+function severityTone(severity: string): NeedsYouTone {
+  const variant = incidentSeverityVariant(severity);
+  return variant === 'critical' || variant === 'error' || variant === 'warning' ? variant : 'grey';
+}
+
+/** A NEW incident, of any severity: its tag is the severity, drawn as the incidents list draws it. */
+export function newIncidentRow(incident: IncidentRow): NeedsYouRow {
   return {
     key: `incident:${incident.id}`,
     entity: 'incident',
     name: incident.title,
     detail: joinDetail(incident.deviceName, incident.organizationName),
-    reason: 'Critical',
-    tone: 'critical',
+    reason: labelOf(INCIDENT_SEVERITY_LABELS, incident.severity),
+    tone: severityTone(incident.severity),
     href: routes.incidents.details(incident.id),
     at: epochOf(incident.detectedAt),
     subjects: [`insight:${incident.id}`],

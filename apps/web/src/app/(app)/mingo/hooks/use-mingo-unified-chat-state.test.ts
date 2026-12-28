@@ -1,8 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { MDM_PROFILE_CONTEXT_KIND } from '../context/context-types';
 import { useMingoContextStore } from '../stores/mingo-context-store';
 import type { MingoDialogRow } from '../stores/mingo-dialog-rows-store';
-import { awaitsOwnReply, snapshotSendContext } from './use-mingo-unified-chat-state';
+import { awaitsOwnReply, playbookInputOf, snapshotSendContext } from './use-mingo-unified-chat-state';
+
+vi.mock('@/lib/app-mode', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  isSaasTenantMode: () => true,
+}));
 
 vi.mock('../models/use-mingo-model-pricing', () => ({ useMingoModelPricing: vi.fn() }));
 
@@ -15,7 +22,58 @@ describe('snapshotSendContext', () => {
   afterEach(() => {
     window.history.replaceState(null, '', '/');
     useMingoContextStore.setState({ openView: null, recentViews: [] });
-    useMingoSheetStore.setState({ lastPage: null });
+    useMingoSheetStore.setState({ lastPage: null, openerDialogId: null });
+    useFeatureFlagsStore.getState().reset();
+  });
+
+  it('omits saved profile context until Windows MDM profiles are enabled', () => {
+    const profile = { type: MDM_PROFILE_CONTEXT_KIND, id: 'profile-1', label: 'Camera' } as const;
+    const device = { type: 'DEVICE' as const, id: 'device-1', label: 'PC' };
+    window.history.replaceState(null, '', '/monitoring/profiles/details/?id=profile-1');
+    useMingoContextStore.setState({ openView: profile, recentViews: [profile, device] });
+
+    expect(snapshotSendContext({ contextItems: [profile, device] })).toMatchObject({
+      currentList: { module: 'POLICIES' },
+      contextItems: [device],
+      openView: undefined,
+      recentViews: [{ type: 'DEVICE', id: 'device-1' }],
+    });
+
+    useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]);
+    expect(snapshotSendContext({ contextItems: [profile] })).toMatchObject({
+      contextItems: [profile],
+      openView: { type: MDM_PROFILE_CONTEXT_KIND, id: 'profile-1' },
+    });
+  });
+
+  it('only carries the profile as the opener for its own chat with MDM enabled', () => {
+    const profile = {
+      type: MDM_PROFILE_CONTEXT_KIND,
+      id: 'profile-1',
+      label: 'Camera',
+      page: { path: '/monitoring/profiles/details', id: 'profile-1' },
+    } as const;
+    window.history.replaceState(null, '', '/mingo/chat/?id=d-1');
+    useMingoSheetStore.setState({ lastPage: '/monitoring/profiles/details/?id=profile-1', openerDialogId: 'd-1' });
+    useMingoContextStore.setState({ openView: null, recentViews: [profile] });
+
+    expect(snapshotSendContext(undefined, 'd-1')).toMatchObject({
+      currentList: { module: 'POLICIES' },
+      openView: undefined,
+      recentViews: [],
+    });
+
+    useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: true }]);
+    expect(snapshotSendContext(undefined, 'd-1')).toMatchObject({
+      currentPage: { kind: 'ENTITY' },
+      openView: { type: MDM_PROFILE_CONTEXT_KIND, id: 'profile-1' },
+      recentViews: [],
+    });
+    expect(snapshotSendContext(undefined, 'd-2')).toMatchObject({
+      currentPage: { kind: 'OTHER' },
+      openView: undefined,
+      recentViews: [{ type: MDM_PROFILE_CONTEXT_KIND, id: 'profile-1' }],
+    });
   });
 
   it('carries the page on screen and the filters in its URL', () => {
@@ -32,6 +90,44 @@ describe('snapshotSendContext', () => {
     useMingoSheetStore.setState({ lastPage: '/settings/?tab=api-keys' });
 
     expect(snapshotSendContext().currentPage).toEqual({ kind: 'SETTINGS', title: 'Settings', section: 'api-keys' });
+  });
+
+  describe("on a chat page opened from an incident's page", () => {
+    const INCIDENT = {
+      type: 'INSIGHT' as const,
+      id: 'ins-1',
+      label: 'Disk full',
+      page: { path: '/incidents/details', id: 'i-1' },
+    };
+    const SCRIPT = { type: 'SCRIPT' as const, id: 's-1', label: 'Cleanup' };
+    const onChat = (dialogId: string) => {
+      window.history.replaceState(null, '', `/mingo/chat/?id=${dialogId}`);
+      useMingoContextStore.setState({ openView: null, recentViews: [INCIDENT, SCRIPT] });
+      useMingoSheetStore.setState({ lastPage: '/incidents/details/?id=i-1', openerDialogId: 'd-1' });
+    };
+
+    it('carries the incident as the current view, for the chat it was opened with, and not as a recent one too', () => {
+      onChat('d-1');
+      expect(snapshotSendContext(undefined, 'd-1')).toMatchObject({
+        currentPage: { kind: 'ENTITY', title: 'Incident: Disk full' },
+        openView: { type: 'INSIGHT', id: 'ins-1' },
+        recentViews: [{ type: 'SCRIPT', id: 's-1' }],
+      });
+    });
+
+    it('carries no record and no ENTITY for another chat opened there, nor once the incident was taken out', () => {
+      onChat('d-2');
+      expect(snapshotSendContext(undefined, 'd-2')).toMatchObject({
+        currentPage: { kind: 'OTHER', title: 'Incidents' },
+        openView: undefined,
+      });
+      onChat('d-1');
+      useMingoContextStore.getState().removeView({ type: 'INSIGHT', id: 'ins-1' });
+      expect(snapshotSendContext(undefined, 'd-1')).toMatchObject({
+        currentPage: { kind: 'OTHER', title: 'Incidents' },
+        openView: undefined,
+      });
+    });
   });
 
   it("on a phone, carries from Mingo's home the page the chat list was opened over", () => {
@@ -86,5 +182,35 @@ describe('awaitsOwnReply', () => {
     expect(awaitsOwnReply(others, 'u-1')).toBe(false);
     expect(awaitsOwnReply(new Map([['d-1', row({ ownerUserId: 'u-1' })]]), 'u-1')).toBe(false);
     expect(awaitsOwnReply(new Map([['d-1', row({ streaming: true })]]), undefined)).toBe(false);
+  });
+});
+
+describe('playbookInputOf', () => {
+  const ref = '/move-device [Front desk](record://device/machine-1)';
+
+  it("sends a form's answers whether or not the playbooks flag is on: without them the form is asked again", () => {
+    useFeatureFlagsStore.setState({ flags: { 'mingo-playbooks': false }, isLoaded: true });
+    expect(playbookInputOf({ ref, inputs: { customer: '[Acme](record://organization/org-1)' } })).toEqual({
+      ref,
+      inputs: [{ name: 'customer', value: '[Acme](record://organization/org-1)' }],
+    });
+  });
+
+  it('names the playbook of a chip only while the flag is on', () => {
+    useFeatureFlagsStore.setState({ flags: { 'mingo-playbooks': false }, isLoaded: true });
+    expect(playbookInputOf({ ref })).toBeUndefined();
+    useFeatureFlagsStore.setState({ flags: { 'mingo-playbooks': true }, isLoaded: true });
+    expect(playbookInputOf({ ref })).toEqual({ ref });
+  });
+
+  it("keeps a chip's answers back while the flag is off", () => {
+    const chip = { ref, start: 'chip' as const, inputs: { device: '[PC](record://device/machine-1)' } };
+    useFeatureFlagsStore.setState({ flags: { 'mingo-playbooks': false }, isLoaded: true });
+    expect(playbookInputOf(chip)).toBeUndefined();
+    useFeatureFlagsStore.setState({ flags: { 'mingo-playbooks': true }, isLoaded: true });
+    expect(playbookInputOf(chip)).toEqual({
+      ref,
+      inputs: [{ name: 'device', value: '[PC](record://device/machine-1)' }],
+    });
   });
 });

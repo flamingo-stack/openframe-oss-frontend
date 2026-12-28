@@ -9,9 +9,9 @@ import {
   Button,
   Tag,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { graphql, useFragment } from 'react-relay';
 import type { tenantConsentIssues_connection$key } from '@/__generated__/tenantConsentIssues_connection.graphql';
-import { useCopyToClipboard } from '@/app/hooks/use-copy-to-clipboard';
 import { useIsDesktopShell } from '@/app/hooks/use-is-desktop-shell';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
 import {

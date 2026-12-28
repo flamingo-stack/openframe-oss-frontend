@@ -40,6 +40,8 @@ export interface UserRow {
   licenses?: readonly string[];
 }
 
+const lastSignInLine = (row: UserRow) => `Last sign-in: ${row.lastSignIn ?? 'Never'}`;
+
 /** The provider marks in front of a name: which console the account lives in (brief). */
 export function ProviderMarks({ providers }: { providers: readonly string[] }) {
   return (
@@ -97,12 +99,20 @@ export function UserGridCell({ row }: { row: UserRow }) {
  * "Microsoft 365 E3 +3" (Figma 733:98943): the first name, the rest counted. A row's customers, devices, licences or
  * groups.
  */
-export function FirstPlusCountCell({ names }: { names: readonly string[] | undefined }) {
+export function FirstPlusCountCell({
+  names,
+  tone,
+}: {
+  names: readonly string[] | undefined;
+  tone?: 'primary' | 'secondary';
+}) {
   const loading = useLoadingScope();
   const { first, more } = firstAndCount(names ?? []);
   return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
-      <TruncateText loading={loading}>{first}</TruncateText>
+    <div className="flex w-full min-w-0 items-center gap-[var(--spacing-system-xxs)]">
+      <TruncateText loading={loading} tone={tone}>
+        {first}
+      </TruncateText>
       {more > 0 && <span className="shrink-0 text-ods-text-secondary text-h4">+{more}</span>}
     </div>
   );
@@ -167,7 +177,7 @@ export function StatusCell({ row }: { row: UserRow }) {
       {/* A phone shows the tag alone (Figma 907:31981). */}
       <div className="hidden w-full min-w-0 content-md:block">
         <TruncateText variant="h6" tone="secondary" loading={loading}>
-          {`Last sign-in: ${row.lastSignIn ?? 'Never'}`}
+          {lastSignInLine(row)}
         </TruncateText>
       </div>
     </div>
@@ -185,7 +195,7 @@ export function StatusGridCell({ row }: { row: UserRow }) {
         </FloatingTooltip>
       }
       // While the row is read there is no sign-in to print: the tag's own skeleton is the cell.
-      secondary={loading ? undefined : `Last sign-in: ${row.lastSignIn ?? 'Never'}`}
+      secondary={loading ? undefined : lastSignInLine(row)}
     />
   );
 }

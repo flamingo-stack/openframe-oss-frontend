@@ -7,20 +7,18 @@ import {
   type BoardTicket,
   type BoardTicketActivity,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { Filter02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  Button,
-  CheckboxBlock,
   PageError,
   PageLayout,
   type TakeOverTicketSelection,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HeldEmailsNotice } from '@/app/(app)/settings/email-to-ticket/components/held/held-emails-notice';
+import { useApprovalFailureToast } from '@/app/components/approvals/use-approval-failure-toast';
 import { NO_ITEMS } from '@/app/components/shared';
+import { FilterButton } from '@/app/components/shared/filter-button';
 import { useNow } from '@/app/hooks/use-now';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { EMPTY_VALUE } from '@/lib/empty-value';
@@ -42,15 +40,13 @@ import type { Dialog, TicketActivityFilter } from '../types/dialog.types';
 import { hasActiveAiDialog } from '../utils/ai-dialog';
 import { resolveBoardActivity } from '../utils/board-activity';
 import { resolveBoardStatusFilter } from '../utils/board-status-filter';
+import { countModalFilters } from '../utils/count-modal-filters';
 import { dialogsQueryKeys, ticketsQueryKeys } from '../utils/query-keys';
 import { isStatusLockedByPendingApproval, STATUS_LOCKED_BY_APPROVAL_REASON } from '../utils/status-lock';
 import { getTicketDeviceName } from '../utils/ticket-device-name';
-import { ActivityFilter } from './activity-filter';
-import { AssigneeFilter } from './assignee-filter';
 import { BoardAssigneePicker } from './board-assignee-picker';
 import { BoardColumnSubscriber, type BoardColumnUpdate } from './board-column-subscriber';
 import { type CachedBoardColumn, usePlaceholderBoardColumns, writeCachedBoardColumns } from './board-columns-cache';
-import { OrganizationFilter } from './organization-filter';
 import { ReopenTicketModal, type ReopenTicketSelection, type ReopenTicketTarget } from './reopen-ticket-modal';
 import { type StatusOption, StatusFilter } from './status-autocomplete';
 import { TakeOverTicketModal, type TakeOverTicketTarget } from './take-over-ticket-modal';
@@ -131,17 +127,13 @@ function toLaneDefinition(status: TicketStatusDefinition): CachedBoardColumn {
 interface TicketsBoardProps {
   selector?: ReactNode;
   organizationIds?: string[];
-  onOrganizationIdsChange?: (ids: string[]) => void;
   assigneeIds?: string[];
-  onAssigneeIdsChange?: (ids: string[]) => void;
   tagIds?: string[];
   onTagIdsChange?: (ids: string[]) => void;
   /** Only tickets with unread client-chat messages (the card badge). */
   unreadOnly?: boolean;
-  onUnreadOnlyChange?: (value: boolean) => void;
   /** Server-side activity filter (active / stale / awaiting client); OR within the list. */
   activity?: TicketActivityFilter[];
-  onActivityChange?: (values: TicketActivityFilter[]) => void;
   /**
    * `?status=` (status ids, shared with the table): the lanes the board shows. Its control
    * appears only while it is applied — the lanes themselves are the statuses — so a link
@@ -150,7 +142,7 @@ interface TicketsBoardProps {
   statusIds?: string[];
   onStatusIdsChange?: (ids: string[]) => void;
   /**
-   * Applies organization+assignee+new-messages+activity filters atomically (mobile filter
+   * Applies organization+assignee+new-messages+activity filters atomically (the filter
    * modal), plus `status` while a status filter is applied (the modal's Status section).
    */
   onFiltersChange?: (filters: {
@@ -279,15 +271,11 @@ function dialogToBoardTicket(
 export function TicketsBoard({
   selector,
   organizationIds,
-  onOrganizationIdsChange,
   assigneeIds,
-  onAssigneeIdsChange,
   tagIds,
   onTagIdsChange,
   unreadOnly,
-  onUnreadOnlyChange,
   activity,
-  onActivityChange,
   statusIds,
   onStatusIdsChange,
   onFiltersChange,
@@ -295,7 +283,7 @@ export function TicketsBoard({
   onSearchChange,
 }: TicketsBoardProps) {
   const debouncedSearch = useDebounce(search, 300);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // Keeps staleness labels ticking between the 15s column polls.
   const now = useNow(60_000);
 
@@ -306,6 +294,7 @@ export function TicketsBoard({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { handleApproveRequest, handleRejectRequest } = useApprovalRequests();
+  const approvalFailureToast = useApprovalFailureToast();
 
   const handleApprovalAction = useCallback(
     async (ticketId: string, requestId: string | undefined, approve: boolean) => {
@@ -330,14 +319,11 @@ export function TicketsBoard({
         });
         queryClient.invalidateQueries({ queryKey: ticketsQueryKeys.detail(ticketId) });
       } catch (error) {
-        toast({
-          title: 'Error',
-          description: error instanceof Error ? error.message : 'Failed to update approval request',
-          variant: 'destructive',
-        });
+        const fallback = 'Failed to update approval request';
+        toast(approvalFailureToast({ approve, error, title: 'Error', fallback }));
       }
     },
-    [handleApproveRequest, handleRejectRequest, toast, queryClient],
+    [handleApproveRequest, handleRejectRequest, approvalFailureToast, toast, queryClient],
   );
 
   const [columnUpdates, setColumnUpdates] = useState<Record<string, BoardColumnUpdate>>({});
@@ -395,6 +381,7 @@ export function TicketsBoard({
     dialog: ticketsActionsDialog,
     canArchiveResolved,
     openArchiveResolvedConfirm,
+    manageTickets,
   } = useTicketsActions({
     isLoading: statusesLoading,
     filter: archiveFilter,
@@ -465,6 +452,8 @@ export function TicketsBoard({
         isLoadingMore: state?.isLoadingMore,
         allowedFromColumns: transitionRules ? (allowedFromByStatusId[status.id] ?? NO_ITEMS) : undefined,
         archivable: status.kind === 'RESOLVED' && canArchiveResolved,
+        // Moving a card is a status change: without Manage on Tickets no card lifts (RBAC). The lane has no reason slot.
+        dragDisabled: !manageTickets.met,
       };
     });
   }, [
@@ -478,6 +467,7 @@ export function TicketsBoard({
     allowedFromByStatusId,
     isLoading,
     canArchiveResolved,
+    manageTickets.met,
     isUserDeleted,
     now,
     boardResetNonce,
@@ -641,11 +631,14 @@ export function TicketsBoard({
   // assign control at all - assignment stays on the dialog page. Everything
   // else gets the plain picker: outside AI Handling the AI is already stopped
   // (`hasActiveAiDialog`), so assigning is a one-click change, not a take-over.
-  const renderAssignSlot = useCallback((ticket: BoardTicket) => {
-    // The board hands back the card object it was given, so the flag is there.
-    if ('hideAssign' in ticket && ticket.hideAssign === true) return null;
-    return <BoardAssigneePicker ticket={ticket} />;
-  }, []);
+  const renderAssignSlot = useCallback(
+    (ticket: BoardTicket) => {
+      // The board hands back the card object it was given, so the flag is there.
+      if ('hideAssign' in ticket && ticket.hideAssign === true) return null;
+      return <BoardAssigneePicker ticket={ticket} requires={manageTickets} />;
+    },
+    [manageTickets],
+  );
 
   const handleChange = useCallback(
     (change: BoardChange) => {
@@ -752,62 +745,36 @@ export function TicketsBoard({
                 tagIds={tagIds ?? []}
                 onTagIdsChange={ids => onTagIdsChange?.(ids)}
                 filterButton={
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="content-md:hidden"
-                    onClick={() => setMobileFiltersOpen(true)}
-                    aria-label="Open filters"
-                    leftIcon={<Filter02Icon className="text-ods-text-primary" />}
+                  <FilterButton
+                    activeCount={countModalFilters({
+                      organizationIds,
+                      assigneeIds,
+                      unreadOnly,
+                      activity,
+                      status: activeStatusIds,
+                    })}
+                    onClick={() => setFiltersOpen(true)}
                   />
                 }
               />
             </div>
-            {/* Mobile keeps these filters in the modal next to the search input.
-                Tablet lays them out two per row, desktop four (the mock's grid) —
-                five while an applied status filter leads the row. */}
-            <div
-              className={cn(
-                'hidden gap-[var(--spacing-system-l)] content-md:grid content-md:grid-cols-2',
-                statusFilterActive ? 'content-lg:grid-cols-5' : 'content-lg:grid-cols-4',
-              )}
-            >
-              {statusFilterActive && (
+            {/* The other filters live in the modal behind the button beside the search. An applied
+                status filter stays in sight: it removes lanes, which would otherwise vanish unexplained. */}
+            {statusFilterActive && (
+              <div className="hidden gap-[var(--spacing-system-l)] content-md:grid content-md:grid-cols-2 content-lg:grid-cols-4">
                 <StatusFilter
                   options={statusFilterOptions}
                   value={activeStatusIds}
                   onChange={ids => onStatusIdsChange?.(ids)}
-                  className="col-span-1"
                 />
-              )}
-              <OrganizationFilter
-                value={organizationIds ?? []}
-                onChange={ids => onOrganizationIdsChange?.(ids)}
-                className="col-span-1"
-              />
-              <AssigneeFilter
-                value={assigneeIds ?? []}
-                onChange={ids => onAssigneeIdsChange?.(ids)}
-                className="col-span-1"
-              />
-              <ActivityFilter
-                value={activity ?? []}
-                onChange={values => onActivityChange?.(values)}
-                className="col-span-1"
-              />
-              <CheckboxBlock
-                checked={unreadOnly ?? false}
-                onCheckedChange={checked => onUnreadOnlyChange?.(checked)}
-                label="New Messages Only"
-                className="col-span-1"
-              />
-            </div>
+              </div>
+            )}
           </div>
         )}
 
         <TicketsFilterModal
-          isOpen={mobileFiltersOpen}
-          onClose={() => setMobileFiltersOpen(false)}
+          isOpen={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
           organizationIds={organizationIds ?? []}
           assigneeIds={assigneeIds ?? []}
           unreadOnly={unreadOnly ?? false}
