@@ -38,14 +38,14 @@ export function isAddedByHand(source: string): boolean {
   return source === FieldSource.HAND;
 }
 
-// TODO(CONTRACT.md O7, design): whether a Left out row shows its reason, and the words for PENDING.
+// Figma "IAM" 1.4 and 1.5; no frame has Sign-in blocked.
 const LEFT_OUT_REASONS = {
-  [LeftOutReason.NOT_A_PERSON]: 'Marked not a person',
-  [LeftOutReason.UNLINKED]: 'Unlinked by hand',
-  [LeftOutReason.GUEST]: 'Guest account',
+  [LeftOutReason.NOT_A_PERSON]: 'Not a person',
+  [LeftOutReason.UNLINKED]: 'Unlinked',
+  [LeftOutReason.GUEST]: 'Guest',
   [LeftOutReason.SIGN_IN_BLOCKED]: 'Sign-in blocked',
   [LeftOutReason.NO_LICENSE]: 'No licence',
-  [LeftOutReason.PENDING]: 'Gets a profile at the next sync',
+  [LeftOutReason.PENDING]: 'Pending',
 } satisfies Record<LeftOutReason, string>;
 
 /** Why a directory account has no profile: one reason per row, the first that applies. */
@@ -100,7 +100,7 @@ export const LEFT_OUT_TAG = { label: 'Left out', variant: 'grey' } as const sati
 export const NOT_A_PERSON_TAG = {
   label: 'Not a person',
   variant: 'grey',
-  tooltip: 'Off the Users list: its accounts are under Left out. This is a person on one of them takes it back.',
+  tooltip: 'Off the Users list: its accounts are under Left out. Mark as a Person on one of them takes it back.',
 } as const satisfies { label: string; variant: TagVariant; tooltip: string };
 
 /** A person with no directory account: a contact, added by hand or moved from the customer record. */

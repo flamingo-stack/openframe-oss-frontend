@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setTableGridFlag } from '@/app/components/shared/table-layout-scope.fixtures';
+import { gridColumns, setTableGridFlag } from '@/app/components/shared/table-layout-scope.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
 const toast = vi.hoisted(() => vi.fn());
@@ -54,6 +54,7 @@ let root: Root;
 
 const DANA = synced('p-dana', 'Dana Reyes', { phones: [{ number: '+1 312 555 0142', type: 'MOBILE' }] });
 const SECOND = contact('p-second', 'Dana Reyes', { jobTitle: 'Accountant' });
+const SUGGESTIONS_ASKED = { personId: DANA.id, search: null, list: true };
 
 function answer(name: string, variables: Record<string, unknown>) {
   const joined = server.answer(name, variables);
@@ -166,10 +167,11 @@ describe('the suggested profiles (4.1)', () => {
       expect(text()).toContain(own);
     }
     expect(text()).toContain('Found at Northwind Logistics');
-    expect(text()).toContain('Accountant · p-second@northwind.test · Added by hand');
+    expect(gridColumns(container)).toEqual(['profile', 'match', 'why']);
     expect(text()).toContain('Likely');
     expect(text()).toContain('Same phone, same surname');
-    expect(sent('joinCandidatesTableQuery')).toEqual([{ personId: DANA.id, search: null }]);
+    // The table and the line under the title read one answer.
+    expect(sent('joinCandidatesTableQuery')).toEqual([SUGGESTIONS_ASKED]);
   });
 
   // The list takes most of the page: left out of the loading form, it would push the page down when the person lands.
@@ -201,6 +203,10 @@ describe('the suggested profiles (4.1)', () => {
 
     expect(text()).toContain('No suggestions. Search for a profile below.');
     expect(text()).toContain('Someone else at Northwind Logistics?');
+    expect(text()).toContain(
+      'If Dana Reyes has a second profile at Northwind Logistics, pick it, and the two become one user.',
+    );
+    expect(text()).not.toContain('may have a second profile');
   });
 
   it('keeps the page and the search when the matches fail to load', async () => {
@@ -214,12 +220,38 @@ describe('the suggested profiles (4.1)', () => {
     await press(button('Retry'));
     expect(text()).toContain('Same phone, same surname');
   });
+
+  it('says there is no match in both places when a retry finds none', async () => {
+    hintsFail = true;
+    await open();
+    expect(text()).toContain('Dana Reyes may have a second profile at Northwind Logistics.');
+
+    hintsFail = false;
+    hints = [];
+    requests = [];
+    await press(button('Retry'));
+    expect(text()).toContain('No suggestions. Search for a profile below.');
+    expect(text()).toContain('If Dana Reyes has a second profile at Northwind Logistics, pick it');
+    expect(sent('joinCandidatesTableQuery')).toEqual([SUGGESTIONS_ASKED]);
+  });
 });
 
 describe('Someone else? (4.5)', () => {
-  it('searches from two characters, and lists a person with no shared detail with no likelihood', async () => {
+  it('searches from two characters, and says who each person found is', async () => {
     hints = [];
-    found = [{ person: contact('p-omar', 'Omar Haddad'), likelihood: null, reasons: [] }];
+    found = [
+      {
+        person: contact('p-omar', 'Omar Haddad', {
+          jobTitle: 'Warehouse Lead',
+          phones: [
+            { number: '+1 312 555 0199', type: 'MOBILE' },
+            { number: '+1 312 555 0100', type: 'WORK' },
+          ],
+        }),
+        likelihood: null,
+        reasons: [],
+      },
+    ];
     await open();
 
     await search('o');
@@ -227,11 +259,22 @@ describe('Someone else? (4.5)', () => {
     expect(sent('joinCandidatesTableQuery')).toHaveLength(1);
 
     await search(' om ');
-    expect(sent('joinCandidatesTableQuery').at(-1)).toEqual({ personId: DANA.id, search: 'om' });
-    expect(text()).toContain('Omar Haddad');
-    expect(text()).not.toContain('Likely');
-    expect(text()).not.toContain('Possible');
+    expect(sent('joinCandidatesTableQuery').at(-1)).toEqual({ ...SUGGESTIONS_ASKED, search: 'om' });
+    expect(gridColumns(container)).toEqual(['profile', 'email', 'phone', 'jobTitle']);
+    for (const shown of ['Omar Haddad', 'p-omar@northwind.test', '+1 312 555 0199', 'Warehouse Lead']) {
+      expect(text()).toContain(shown);
+    }
+    expect(text()).not.toContain('+1 312 555 0100');
     expect(byLabel('Join Profiles: Omar Haddad')).toBeTruthy();
+  });
+
+  it('dashes what the API does not know of a person', async () => {
+    hints = [];
+    found = [{ person: contact('p-omar', 'Omar Haddad', { email: null }), likelihood: null, reasons: [] }];
+    await open();
+    await search('omar');
+
+    expect(text().match(/—/g)).toHaveLength(3);
   });
 
   it('says so when no one matches', async () => {
@@ -260,7 +303,7 @@ describe('Join Profiles on a row (4.2)', () => {
     server.people['p-old'] = DANA;
     await open('p-old');
 
-    expect(sent('joinCandidatesTableQuery')).toEqual([{ personId: DANA.id, search: null }]);
+    expect(sent('joinCandidatesTableQuery')).toEqual([SUGGESTIONS_ASKED]);
   });
 });
 

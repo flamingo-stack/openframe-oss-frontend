@@ -26,7 +26,8 @@ import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
 import { phoneTypeLabel } from '../../utils/profile-presentation';
 import { DETAIL_CARD_CLASSES, DetailCell, RowDivider } from '../user-detail/detail-card';
-import { JoinCandidates } from './join-candidates-table';
+import { SEARCH_LAYOUT, SUGGESTIONS_LAYOUT } from './join-candidates-columns';
+import { JoinCandidates, useSuggestions } from './join-candidates-table';
 import { candidateSearch } from './join-presentation';
 import { JoinProfilesModal } from './join-profiles-modal';
 import { customersText, liveSystems } from './join-texts';
@@ -84,7 +85,7 @@ function PersonReader({ id }: { id: string }) {
         backButton={{ label: 'Back', onClick: handleBack }}
         loading
       >
-        <LinkAccountsBody id={id} person={null} onJoin={LOADING_NOOP} />
+        <LinkAccountsBody id={id} person={null} onJoin={LOADING_NOOP} onRetry={LOADING_NOOP} />
       </PageLayout>
     );
   }
@@ -170,11 +171,14 @@ function LinkAccountsBody({
   id,
   person,
   onJoin,
+  onRetry,
 }: {
   id: string;
   /** Null while it is read. */
   person: Person | null;
   onJoin: (profileId: string) => void;
+  /** Ran with the suggestions' Retry. */
+  onRetry: () => void;
 }) {
   const customer = customersText(person?.customers ?? []);
   return (
@@ -187,9 +191,11 @@ function LinkAccountsBody({
         <JoinCandidates
           personId={id}
           search={null}
+          layout={SUGGESTIONS_LAYOUT}
           empty={<NoSuggestions />}
           errorMessage="Couldn't read who else may be this person."
           onJoin={onJoin}
+          onRetry={onRetry}
         />
       </section>
       <CandidateSearch personId={id} customer={customer} disabled={!person} onJoin={onJoin} />
@@ -202,6 +208,7 @@ function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
   const [joiningId, setJoiningId] = useState<string | null>(null);
   // A folded id reads as the kept profile (CONTRACT.md 0.12 §1): the page acts on the id `profile` returned.
   const { id: personId, displayName: name } = person;
+  const suggestions = useSuggestions(personId);
   const personHref = routes.users.details(personId);
   const handleBack = useSafeBack(personHref);
   useColumnParents([{ label: name, href: personHref }], { current: LINK_ACCOUNTS_TITLE });
@@ -211,10 +218,14 @@ function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
   return (
     <PageLayout
       title={`${LINK_ACCOUNTS_TITLE} for ${name}`}
-      subtitle={`${name} may have a second profile${at}. Pick it, and the two become one user.`}
+      subtitle={
+        suggestions.none
+          ? `If ${name} has a second profile${at}, pick it, and the two become one user.`
+          : `${name} may have a second profile${at}. Pick it, and the two become one user.`
+      }
       backButton={{ label: 'Back', onClick: handleBack }}
     >
-      <LinkAccountsBody id={personId} person={person} onJoin={setJoiningId} />
+      <LinkAccountsBody id={personId} person={person} onJoin={setJoiningId} onRetry={suggestions.retry} />
       {joiningId && (
         <JoinProfilesModal
           firstId={personId}
@@ -267,6 +278,7 @@ function CandidateSearch({
         <JoinCandidates
           personId={personId}
           search={search}
+          layout={SEARCH_LAYOUT}
           empty={
             <p className="text-ods-text-secondary text-h6">{`No one ${customer ? `at ${customer} ` : ''}matches.`}</p>
           }

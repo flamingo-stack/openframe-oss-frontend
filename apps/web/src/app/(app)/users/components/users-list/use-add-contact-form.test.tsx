@@ -6,10 +6,11 @@ import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { commit, toast, markListChanged } = vi.hoisted(() => ({
+const { commit, toast, markListChanged, push } = vi.hoisted(() => ({
   commit: vi.fn(),
   toast: vi.fn(),
   markListChanged: vi.fn(),
+  push: vi.fn(),
 }));
 
 vi.mock('react-relay', async importOriginal => ({
@@ -21,6 +22,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast }),
 }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/lib/list-refresh', () => ({ markListChanged }));
 
 import { useAddContactForm } from './use-add-contact-form';
@@ -51,6 +53,7 @@ describe('useAddContactForm', () => {
     commit.mockReset();
     toast.mockReset();
     markListChanged.mockReset();
+    push.mockReset();
     onAdded.mockReset();
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -85,17 +88,20 @@ describe('useAddContactForm', () => {
     expect(hook?.form.getFieldState('customerId').error?.message).toBe('Pick a customer.');
   });
 
-  it('marks the Users list changed and closes once the contact is added', async () => {
+  it("closes the window, marks the Users list changed and opens the contact's page once the contact is added", async () => {
     act(() => root.render(<Harness organizationId="org-1" />));
     act(() => hook?.form.setValue('name', 'Sam Okafor'));
     await add();
-    act(() =>
-      commit.mock.calls[0]?.[0].onCompleted({
-        createContact: { profile: { id: 'profile-9', displayName: 'Sam Okafor' }, userErrors: [] },
-      }),
-    );
+    const profile = { id: 'profile-9', displayName: 'Sam Okafor', customers: [{ name: 'Acme Corp' }] };
+    act(() => commit.mock.calls[0]?.[0].onCompleted({ createContact: { profile, userErrors: [] } }));
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
     expect(onAdded).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledExactlyOnceWith('/users/details?id=profile-9');
+    expect(toast).toHaveBeenCalledWith({
+      title: 'Contact added',
+      description: 'Sam Okafor is now a contact at Acme Corp.',
+      variant: 'success',
+    });
   });
 
   it('keeps the window open with the refusal at its field', async () => {
@@ -111,5 +117,6 @@ describe('useAddContactForm', () => {
     expect(hook?.form.getFieldState('email').error?.message).toBe('This address already belongs to another person.');
     expect(onAdded).not.toHaveBeenCalled();
     expect(markListChanged).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 });

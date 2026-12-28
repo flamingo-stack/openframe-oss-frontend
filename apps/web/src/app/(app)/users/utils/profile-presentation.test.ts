@@ -50,7 +50,7 @@ describe('labels', () => {
   it('names phone types and left-out reasons, raw value when unknown', () => {
     expect(phoneTypeLabel('MOBILE')).toBe('Mobile');
     expect(phoneTypeLabel('FAX')).toBe('FAX');
-    expect(leftOutReasonLabel('GUEST')).toBe('Guest account');
+    expect(leftOutReasonLabel('GUEST')).toBe('Guest');
     expect(leftOutReasonLabel('SHARED_MAILBOX')).toBe('SHARED_MAILBOX');
   });
 
