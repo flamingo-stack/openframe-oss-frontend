@@ -1,15 +1,20 @@
 'use client';
 
 /**
- * Where a content record opens in OpenFrame: the lib's one embedder composer (`makeEmbedderComposeContentUrl`) with the
- * pages this app has for the hub's content. A record OpenFrame has a page for (a release or an onboarding guide, a
- * product doc in the Knowledge Base, the roadmap and delivery lists filtered to an item, the tickets list with a ticket
- * open, an FAQ at its question, the trust center; a security story while the `opensec` flag is on) opens there, relative, so it soft-navigates; every other record opens
- * the address the server answers, on the content hub, in a new tab.
+ * Where the hub's content opens in OpenFrame: the pages this app has for it, named ONCE (`openframePages`), for the two
+ * questions a link asks.
  *
- * Both `mode: 'host'` runtimes register it, through `useOpenframeContentUrl`: `HelpCenterRuntimeProvider` (the `/help-center` subtree) and
- * `OpenframeChatRuntimeProvider` (the app-wide chat), so a page card, a chat card, a chip and a search result of one
- * record land on one page.
+ *  - `composeContentUrl`, a RECORD: one this app has a page for (a release or an onboarding guide, a product doc in the
+ *    Knowledge Base, the roadmap and delivery lists filtered to an item, the tickets list with a ticket open, an FAQ at
+ *    its question, the trust center) opens there, relative, so it soft-navigates; every other record opens the address
+ *    the server answers, on the content hub, in a new tab.
+ *  - `ownPage`, an ADDRESS: a page that is the same on our sites and here (a legal document, the trust center, the
+ *    roadmap, the docs) opens here too, whoever wrote it: a cited website page, a link in an answer or in a document. The
+ *    lib's link decision asks it for every link (`navigation.ownPage`).
+ *
+ * Both `mode: 'host'` runtimes take them from `useOpenframeContentLinks`: `HelpCenterRuntimeProvider` (the `/help-center`
+ * subtree) and `OpenframeChatRuntimeProvider` (the app-wide chat), so a page card, a chat card, a chip, a search result
+ * and a written link of one page land on one page.
  *
  * The detail routes are query-param routes (`?slug=`): guide and release slugs are CMS content, so `output: 'export'`
  * cannot prerender a `[slug]` segment, and the native shell answers every unprerendered path with the root
@@ -20,42 +25,74 @@
  */
 
 import { getPlatformCanonicalUrl } from '@flamingo-stack/openframe-frontend-core/platform-domains';
-import { type ComposeContentUrl, makeEmbedderComposeContentUrl } from '@flamingo-stack/openframe-frontend-core/utils';
+import {
+  type ComposeContentUrl,
+  type EmbedderContentRoutes,
+  makeEmbedderComposeContentUrl,
+  sharedPageHref,
+} from '@flamingo-stack/openframe-frontend-core/utils';
+import { useMemo } from 'react';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { isBillingHidden } from '@/lib/billing-visibility';
+import { isMobileShell } from '@/lib/platform';
 import { routes } from '@/lib/routes';
 import { KNOWLEDGE_BASE_ROUTE } from './endpoints';
-
-type EmbedderOptions = Parameters<typeof makeEmbedderComposeContentUrl>[0];
-
-// The content hub, for a record whose row names no address of its own.
-const contentOrigin = getPlatformCanonicalUrl('flamingo');
-
-const HOSTED_ROUTES: EmbedderOptions['routes'] = {
-  onboardingGuide: routes.helpCenter.onboardingGuide,
-  release: routes.helpCenter.release,
-  knowledgeBase: KNOWLEDGE_BASE_ROUTE,
-  roadmap: routes.helpCenter.roadmap,
-  delivery: routes.helpCenter.bugFixesAndEnhancements,
-  faqs: routes.helpCenter.faqs,
-  tickets: routes.helpCenter.tickets,
-  trustCenter: routes.helpCenter.trustCenter,
-};
-
-export const composeOpenframeInAppContentUrl: ComposeContentUrl = makeEmbedderComposeContentUrl({
-  contentOrigin,
-  routes: HOSTED_ROUTES,
-});
-
-/** The same, where this workspace has the security stories too. */
-export const composeOpenframeInAppContentUrlWithStories: ComposeContentUrl = makeEmbedderComposeContentUrl({
-  contentOrigin,
-  routes: { ...HOSTED_ROUTES, securityStory: routes.helpCenter.securityStory },
-});
+import { shownLegalDocumentTypes } from './legal-documents';
 
 /**
- * The composer for this workspace. A link in a chat's answer needs an address before the flags answer too: a story then
+ * The pages this app has. A page this build answers with a 404 is not one of them: the phone apps have neither the
+ * Payment Terms nor the downloads page, and a workspace without the `opensec` flag has no security stories. Their links
+ * open the website, which has all of them.
+ */
+function openframePages(hasOpensec: boolean): EmbedderContentRoutes {
+  const pages = routes.helpCenter;
+  const legalDocuments = shownLegalDocumentTypes(isBillingHidden());
+  return {
+    onboardingGuides: pages.onboardingGuides,
+    onboardingGuide: pages.onboardingGuide,
+    releases: pages.releases,
+    release: pages.release,
+    knowledgeBase: KNOWLEDGE_BASE_ROUTE,
+    roadmap: pages.roadmap,
+    delivery: pages.bugFixesAndEnhancements,
+    faqs: pages.faqs,
+    tickets: pages.tickets,
+    trustCenter: pages.trustCenter,
+    legalDocument: docType => (legalDocuments.includes(docType) ? pages.legal(docType) : null),
+    ...(isMobileShell() ? {} : { downloads: routes.settings.downloadApps }),
+    ...(hasOpensec
+      ? {
+          securityStories: pages.securityStories,
+          securityStory: pages.securityStory,
+          securityCve: pages.securityCve,
+        }
+      : {}),
+  };
+}
+
+export interface OpenframeContentLinks {
+  composeContentUrl: ComposeContentUrl;
+  /** This app's own address of the page an address names, or null: it has none (see the file header). */
+  ownPage: (href: string) => string | null;
+}
+
+export function openframeContentLinks({ hasOpensec }: { hasOpensec: boolean }): OpenframeContentLinks {
+  const pages = openframePages(hasOpensec);
+  return {
+    // The content hub, for a record whose row names no address of its own.
+    composeContentUrl: makeEmbedderComposeContentUrl({
+      contentOrigin: getPlatformCanonicalUrl('flamingo'),
+      routes: pages,
+    }),
+    ownPage: href => sharedPageHref(href, pages),
+  };
+}
+
+/**
+ * The links of this workspace. A link in a chat's answer needs an address before the flags answer too: a story then
  * opens on its own site, which has the same story. The in-app address would be a 404 on a workspace without the pages.
  */
-export function useOpenframeContentUrl(): ComposeContentUrl {
-  return useFeatureFlag('opensec') ? composeOpenframeInAppContentUrlWithStories : composeOpenframeInAppContentUrl;
+export function useOpenframeContentLinks(): OpenframeContentLinks {
+  const hasOpensec = useFeatureFlag('opensec');
+  return useMemo(() => openframeContentLinks({ hasOpensec }), [hasOpensec]);
 }

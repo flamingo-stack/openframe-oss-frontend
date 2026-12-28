@@ -4,6 +4,7 @@
  * to reach the viewer (contract 3.4): a composer hands back `/help-center/knowledge-base/<tree path>` and the navigator
  * registered at that route is what finds the node. Mounted through the app's own layout, so what is proven is what runs.
  */
+import { executeNavigationImperative, navLinkTarget } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useDocumentTree, useDocNavigation } from '@flamingo-stack/openframe-frontend-core/components/docs';
 import {
   type AssistantRuntime,
@@ -93,9 +94,15 @@ async function mountNavigation(viewer: ReactNode = <Viewer />) {
       </AppGroupLayout>,
     );
   });
-  const { navigate, decideNewTab } = seen.runtime?.navigation ?? {};
-  if (!navigate || !decideNewTab) throw new Error('no navigation');
-  return { navigate, isNewTab: (href: string) => decideNewTab({ href }) };
+  const { runtime } = seen;
+  const navigate = runtime?.navigation.navigate;
+  if (!runtime || !navigate) throw new Error('no navigation');
+  return {
+    navigate,
+    /** A link as the lib follows it: its one decision, then this app's navigation. */
+    follow: (href: string) => executeNavigationImperative({ runtime, href }),
+    isNewTab: (href: string) => navLinkTarget(runtime, href).isNewTab,
+  };
 }
 
 const mount = async (viewer?: ReactNode) => (await mountNavigation(viewer)).navigate;
@@ -191,42 +198,60 @@ describe('OpenframeChatRuntimeProvider navigate', () => {
     expect(mocks.selectNode).not.toHaveBeenCalled();
   });
 
-  describe('a link to opensec.ai', () => {
+  describe('a link to a page this app has too', () => {
     const STORY = 'https://www.opensec.ai/stories/nemesis-iis';
     const CVE = 'https://www.opensec.ai/cves/CVE-2026-14457';
     const withFlag = (opensec: boolean) => useFeatureFlagsStore.setState({ isLoaded: true, flags: { opensec } });
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
 
+    beforeEach(() => open.mockClear());
     afterEach(() => useFeatureFlagsStore.setState({ isLoaded: false, flags: {} }));
+
+    it.each([
+      ['https://www.flamingo.run/payment-terms#3-plans', '/help-center/legal/payment#3-plans'],
+      ['https://www.flamingo.run/trust-center', '/help-center/trust-center'],
+      ['https://www.flamingo.run/roadmap-and-releases?tab=delivery', '/help-center/bug-fixes-and-enhancements'],
+    ])('opens %s in the app, in this tab', async (href, expected) => {
+      const { follow, isNewTab } = await mountNavigation();
+
+      expect(isNewTab(href)).toBe(false);
+      follow(href);
+      expect(mocks.push.mock.calls).toEqual([[expected]]);
+      expect(open).not.toHaveBeenCalled();
+    });
 
     it('opens a story and a CVE in the app, in this tab', async () => {
       withFlag(true);
-      const { navigate, isNewTab } = await mountNavigation();
+      const { follow, isNewTab } = await mountNavigation();
 
       expect([STORY, CVE].map(isNewTab)).toEqual([false, false]);
-      expect(navigate({ href: STORY })).toBe(true);
-      expect(navigate({ href: CVE })).toBe(true);
+      follow(STORY);
+      follow(CVE);
       expect(mocks.push.mock.calls).toEqual([
         ['/help-center/stories/detail?slug=nemesis-iis'],
         ['/help-center/stories/cve?id=CVE-2026-14457'],
       ]);
     });
 
-    it("keeps OpenSec's other pages on its own site", async () => {
+    it('keeps a page it has not on its own site, in a new tab', async () => {
       withFlag(true);
-      const { navigate, isNewTab } = await mountNavigation();
-      const developers = 'https://www.opensec.ai/developers';
+      const { follow, isNewTab } = await mountNavigation();
 
-      expect(isNewTab(developers)).toBe(true);
-      expect(navigate({ href: developers })).toBe(false);
+      for (const href of ['https://www.opensec.ai/developers', 'https://www.flamingo.run/pricing']) {
+        expect(isNewTab(href)).toBe(true);
+        follow(href);
+        expect(open).toHaveBeenLastCalledWith(href, '_blank', expect.any(String));
+      }
       expect(mocks.push).not.toHaveBeenCalled();
     });
 
-    it('opens on its own site in a workspace without the pages', async () => {
+    it('opens a story on its own site in a workspace without the pages', async () => {
       withFlag(false);
-      const { navigate, isNewTab } = await mountNavigation();
+      const { follow, isNewTab } = await mountNavigation();
 
       expect(isNewTab(STORY)).toBe(true);
-      expect(navigate({ href: STORY })).toBe(false);
+      follow(STORY);
+      expect(open).toHaveBeenCalledWith(STORY, '_blank', expect.any(String));
       expect(mocks.push).not.toHaveBeenCalled();
     });
   });

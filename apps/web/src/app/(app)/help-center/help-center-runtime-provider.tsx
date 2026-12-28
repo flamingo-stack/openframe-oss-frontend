@@ -24,7 +24,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/contexts';
 import { type ReactNode, useContext, useMemo } from 'react';
 import { CONTENT_ENDPOINTS } from './endpoints';
-import { useOpenframeContentUrl } from './help-center-content-href';
+import { useOpenframeContentLinks } from './help-center-content-href';
 
 // NOTE: the lib `PageShell`'s padding is overridden with OpenFrame's host grid
 // spacing via the `--page-shell-*` CSS vars set on the section wrapper in
@@ -37,7 +37,7 @@ import { useOpenframeContentUrl } from './help-center-content-href';
 
 export function HelpCenterRuntimeProvider({ children }: { children: ReactNode }) {
   const parent = useContext(ChatRuntimeContext);
-  const composeContentUrl = useOpenframeContentUrl();
+  const { composeContentUrl } = useOpenframeContentLinks();
 
   const runtime = useMemo<ChatRuntime>(
     () => ({

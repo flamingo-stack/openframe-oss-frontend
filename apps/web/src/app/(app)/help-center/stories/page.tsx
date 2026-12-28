@@ -6,7 +6,7 @@ import { routes } from '@/lib/routes';
 import { EP, HELP_CENTER_BASE } from '../endpoints';
 import { useOpensecGate } from './use-opensec-gate';
 
-/** OpenSec's security stories: the lib's list page. A card opens the in-app story (`useOpenframeContentUrl`). */
+/** OpenSec's security stories: the lib's list page. A card opens the in-app story (`useOpenframeContentLinks`). */
 export default function SecurityStoriesRoute() {
   const gate = useOpensecGate();
   return (

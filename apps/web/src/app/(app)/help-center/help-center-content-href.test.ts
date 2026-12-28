@@ -18,10 +18,10 @@ import {
 import { platformOfUrl } from '@flamingo-stack/openframe-frontend-core/platform-domains';
 import { describe, expect, it } from 'vitest';
 import { KNOWLEDGE_BASE_ROUTE } from './endpoints';
-import {
-  composeOpenframeInAppContentUrl,
-  composeOpenframeInAppContentUrlWithStories,
-} from './help-center-content-href';
+import { openframeContentLinks } from './help-center-content-href';
+
+const { composeContentUrl: composeOpenframeInAppContentUrl } = openframeContentLinks({ hasOpensec: false });
+const { composeContentUrl: composeOpenframeInAppContentUrlWithStories } = openframeContentLinks({ hasOpensec: true });
 
 const href = (input: Parameters<typeof composeOpenframeInAppContentUrl>[0]) =>
   composeOpenframeInAppContentUrl(input).href;
