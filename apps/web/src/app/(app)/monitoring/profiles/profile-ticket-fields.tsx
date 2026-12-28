@@ -68,6 +68,8 @@ export function ProfileTicketFields<T extends TicketRule>({
         labelVariant="large"
         placeholder="Select Assignee"
         options={assignees.options}
+        selectedOptions={assignees.selectedOptions}
+        noOptionsText={assignees.noOptionsText}
         value={rule.ticketAssigneeId && rawIdOfType('User', rule.ticketAssigneeId)}
         onChange={id => onChange({ ...rule, ticketAssigneeId: id ? ensureGlobalIdForType('User', id) : null })}
         onSearchChange={assignees.onSearchChange}

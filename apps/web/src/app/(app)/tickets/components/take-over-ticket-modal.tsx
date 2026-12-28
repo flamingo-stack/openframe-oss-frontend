@@ -8,7 +8,7 @@ import {
 import { useMemo, useState } from 'react';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { useAuthStore } from '@/stores';
-import { useAssigneeOptions } from '../hooks/use-assignee-options';
+import { type TicketAssigneeFields, useRequiredAssigneeField } from '../hooks/use-required-assignee-field';
 import { useTakeOverTicket } from '../hooks/use-take-over-ticket';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
 import type { Dialog } from '../types/dialog.types';
@@ -21,10 +21,8 @@ import { formatTicketRef } from '../utils/ticket-ref';
  * Built from the ticket's `Dialog` at each trigger site.
  */
 export interface TakeOverTicketTarget {
-  ticket: Pick<
-    Dialog,
-    'id' | 'ticketNumber' | 'title' | 'dialogId' | 'assignedTo' | 'availableTransitions' | 'currentMode'
-  >;
+  ticket: Pick<Dialog, 'id' | 'ticketNumber' | 'title' | 'dialogId' | 'availableTransitions' | 'currentMode'> &
+    TicketAssigneeFields;
   /** Pre-selected status (e.g. the transition the user just picked); defaults to the first custom status. */
   initialStatusId?: string;
   /** Pre-selected assignee (e.g. the user picked in an assign dropdown); defaults to the ticket's current assignee, then the signed-in user. */
@@ -62,7 +60,7 @@ export function TakeOverTicketModal({ target, onClose, onSuccess }: TakeOverTick
 
   const currentUserId = useAuthStore(state => state.user?.id);
   const initialAssigneeId = shown?.initialAssigneeId ?? ticket?.assignedTo ?? currentUserId ?? null;
-  const assigneeOptions = useAssigneeOptions({
+  const assigneeField = useRequiredAssigneeField(ticket, {
     enabled: target !== null,
     selectedIds: [initialAssigneeId],
     selfFirst: true,
@@ -116,9 +114,7 @@ export function TakeOverTicketModal({ target, onClose, onSuccess }: TakeOverTick
       onClose={onClose}
       ticketRef={ticket ? formatTicketRef(ticket) : ''}
       statusOptions={statusOptions}
-      assigneeOptions={assigneeOptions.options}
-      assigneesLoading={assigneeOptions.isLoading}
-      onAssigneeSearchChange={assigneeOptions.onSearchChange}
+      {...assigneeField}
       initialStatusId={shown?.initialStatusId ?? null}
       initialAssigneeId={initialAssigneeId}
       isPending={takeOver.isPending}

@@ -18,12 +18,16 @@ export function AssigneeFilter({ value, onChange, className }: AssigneeFilterPro
     options: sortedOptions,
     isLoading,
     onSearchChange,
+    selectedOptions,
+    noOptionsText,
   } = useAssigneeOptions({ selectedIds: value, selfFirst: true });
 
   return (
     <Autocomplete
       multiple
       options={sortedOptions}
+      selectedOptions={selectedOptions}
+      noOptionsText={noOptionsText}
       value={value}
       onChange={onChange}
       placeholder="Show All Employees"

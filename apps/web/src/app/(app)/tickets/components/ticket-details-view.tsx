@@ -655,7 +655,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     {
       id: 'assigned',
       label: 'Assigned',
-      value: ticketAssigneeValue(assigneeProps, manageTickets),
+      value: ticketAssigneeValue(assigneeProps, manageTickets, assigneeOptions.requires),
     },
     {
       id: 'created',

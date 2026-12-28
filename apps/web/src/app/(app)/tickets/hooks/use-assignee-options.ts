@@ -5,8 +5,11 @@ import { useState } from 'react';
 import { graphql } from 'react-relay';
 import type { useAssigneeOptionsQuery } from '@/__generated__/useAssigneeOptionsQuery.graphql';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
-import { useUsersById } from '@/app/hooks/use-users-by-id';
+import { nameWithoutAccess, type PeopleAccess, usePeopleAccess } from '@/app/hooks/use-people-access';
+import { useUsersByIdWith } from '@/app/hooks/use-users-by-id';
 import { toUserSummary, type UserSummary } from '@/graphql/users/user-summary-fields';
+import { getFullImageUrl } from '@/lib/image-url';
+import { rawIdOfType } from '@/lib/relay-id';
 import { useAuthStore } from '@/stores';
 import type { AutocompleteOption, AvatarOption } from './use-ticket-options';
 
@@ -34,6 +37,18 @@ function toOption({ name, rawId, avatarUrl }: UserSummary): AvatarOption {
   return { label: name, value: rawId, imageUrl: avatarUrl };
 }
 
+type SignedInUser = ReturnType<typeof useAuthStore.getState>['user'];
+
+/** A person as an option where the people list is refused: oneself by name, anyone else "Hidden". */
+export function unlistedOption(rawId: string, signedIn: SignedInUser): AvatarOption {
+  const image = signedIn?.id === rawId ? signedIn.image : undefined;
+  return {
+    label: nameWithoutAccess(rawId, signedIn),
+    value: rawId,
+    imageUrl: getFullImageUrl(image?.imageUrl, image?.hash),
+  };
+}
+
 /** Move the signed-in user to the top of an assignee option list (self-assign shortcut). */
 export function sortSelfFirst<T extends AutocompleteOption>(options: T[], currentUserId: string | undefined): T[] {
   const idx = currentUserId ? options.findIndex(o => o.value === currentUserId) : -1;
@@ -41,13 +56,18 @@ export function sortSelfFirst<T extends AutocompleteOption>(options: T[], curren
   return [options[idx], ...options.slice(0, idx), ...options.slice(idx + 1)];
 }
 
-interface AssigneeOptionsArgs {
+export interface AssigneeOptionsArgs {
   /**
    * Users already selected (raw or global ids): listed even when the page or the
    * search does not contain them, so a selection never loses its label. Asked for
    * apart from the page, so changing the selection does not ask for the page again.
    */
   selectedIds?: readonly (string | null | undefined)[];
+  /**
+   * A selected person the host can name itself, from the record it shows (a ticket's own assignee): their name in
+   * `selectedOptions`, where the people list is refused.
+   */
+  known?: AvatarOption | null;
   enabled?: boolean;
   /** Puts the signed-in user first when the page contains them (self-assign shortcut). */
   selfFirst?: boolean;
@@ -62,23 +82,38 @@ interface AssigneeOptionsArgs {
  * Hand `onSearchChange` to the picker's search input. Never suspends or throws
  * (see useNonSuspendingQuery): the previous options stay on screen, with
  * `isLoading`, until the next answer lands, and a failed request leaves them.
+ *
+ * Without View on Users and roles (RBAC) the backend refuses the list, so nothing is asked, `options` is empty and
+ * `requires` says why. A picker that takes a requirement is drawn disabled with it. A form field stays open, so that a
+ * stored person can still be cleared: it says `noOptionsText` in its list and names them from `selectedOptions`.
  */
-export function useAssigneeOptions({
-  selectedIds = [],
-  enabled = true,
-  selfFirst = false,
-  pageSize = ASSIGNEE_OPTIONS_PAGE_SIZE,
-}: AssigneeOptionsArgs = {}) {
+export function useAssigneeOptions(args: AssigneeOptionsArgs = {}) {
+  return useAssigneeOptionsWith(usePeopleAccess(), args);
+}
+
+/** `useAssigneeOptions` for a picker drawn many times over: its host reads the access to people once (the board). */
+export function useAssigneeOptionsWith(
+  { gate, requires }: PeopleAccess,
+  {
+    selectedIds = [],
+    known = null,
+    enabled = true,
+    selfFirst = false,
+    pageSize = ASSIGNEE_OPTIONS_PAGE_SIZE,
+  }: AssigneeOptionsArgs = {},
+) {
   const currentUserId = useAuthStore(state => state.user?.id);
+  // Only to name them where nobody can be read: a picker per card must not follow the whole user record.
+  const signedIn = useAuthStore(state => (gate === 'denied' ? state.user : null));
   const [input, setInput] = useState('');
   const search = useDebounce(input, 300).trim();
 
   const page = useNonSuspendingQuery<useAssigneeOptionsQuery>(
     assigneeOptionsQuery,
     { search: search || null, first: pageSize, list: true },
-    enabled,
+    enabled && gate === 'allowed',
   );
-  const selected = useUsersById(enabled ? selectedIds : []);
+  const selected = useUsersByIdWith(gate, enabled ? selectedIds : []);
 
   const pageOptions = (page.data.users?.edges ?? [])
     .map(({ node }) => toUserSummary(node))
@@ -91,9 +126,26 @@ export function useAssigneeOptions({
     .filter(option => !pageOptions.some(o => o.value === option.value));
   const options = [...missing, ...pageOptions];
 
+  if (gate === 'denied') {
+    return {
+      options: [],
+      isLoading: false,
+      onSearchChange: setInput,
+      requires,
+      noOptionsText: requires.reason,
+      selectedOptions: selectedIds
+        .filter((id): id is string => !!id)
+        .map(id => rawIdOfType('User', id))
+        .map(id => (known?.value === id ? known : unlistedOption(id, signedIn))),
+    };
+  }
+
   return {
     options: selfFirst ? sortSelfFirst(options, currentUserId) : options,
-    isLoading: enabled && (page.isLoading || selected.isLoading || input.trim() !== search),
+    isLoading: enabled && (gate === 'loading' || page.isLoading || selected.isLoading || input.trim() !== search),
     onSearchChange: setInput,
+    requires,
+    noOptionsText: undefined,
+    selectedOptions: undefined,
   };
 }

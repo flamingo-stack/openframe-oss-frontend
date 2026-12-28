@@ -2,7 +2,8 @@
  * A ticket's page for a role without Manage on Tickets (RBAC, CU-17tkuw6b73x): the page stays readable, and each change
  * on it is drawn disabled with the reason: Edit, Archive and Unarchive in the header, the status, the assignee picker,
  * the notes, the composer, attachments and tags, the direct-chat offer, and the client chat's ask and
- * suggestion cards. Track Time needs Manage on Time entries instead. Over the real page view, with the reads mocked.
+ * suggestion cards. Track Time needs Manage on Time entries instead, and the assignee picker View on Users and roles as
+ * well. Over the real page view, with the reads mocked.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -99,7 +100,13 @@ vi.mock('../hooks/use-ticket-notes', () => ({
   useUpdateTicketNote: idleMutation,
 }));
 vi.mock('../hooks/use-assign-ticket', () => ({ useAssignTicket: idleMutation }));
-vi.mock('../hooks/use-assignee-options', () => ({ useAssigneeOptions: () => ({ options: [], isLoading: false }) }));
+vi.mock('../hooks/use-assignee-options', () => ({
+  useAssigneeOptions: () => ({
+    options: [],
+    isLoading: false,
+    requires: { met: !access.missing.has('USERS_AND_ROLES_VIEW'), reason: 'Needs USERS_AND_ROLES_VIEW' },
+  }),
+}));
 vi.mock('../hooks/use-direct-chat', () => ({
   useDirectChat: () => ({ isDirectMode: false, isStartingDirectChat: false, startDirectChat: () => {} }),
 }));
@@ -322,6 +329,19 @@ describe('a ticket for a role without Manage on Tickets (RBAC)', () => {
     expect(drawn('Change status')).toBe('open');
     expect(drawn('Add Note')).toBe('open');
     expect(menuRows('Note actions')).toEqual({ Edit: false, Delete: false });
+  });
+
+  it('disables only the assignee picker without View on Users and roles, and names the assignee beside it', () => {
+    access.missing = new Set(['USERS_AND_ROLES_VIEW']);
+    render();
+    const closed = [...container.querySelectorAll('fieldset[disabled]')];
+    expect(closed.length).toBeGreaterThan(0);
+    for (const fieldset of closed) {
+      expect(fieldset.querySelector('button[aria-label="Change assignee"]')).not.toBeNull();
+      expect(fieldset.closest('span[tabindex="0"]')?.parentElement?.textContent).toContain('Maya Chen');
+    }
+    expect(drawn('Edit Ticket')).toBe('open');
+    expect(drawn('Change status')).toBe('open');
   });
 
   it.each([
