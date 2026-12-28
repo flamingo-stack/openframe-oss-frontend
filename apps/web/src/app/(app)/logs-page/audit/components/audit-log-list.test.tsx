@@ -396,7 +396,7 @@ describe('the audit list', () => {
     openAt('?auditTime=7d');
     await render(<AuditLogList />);
     expect(container.textContent).toContain('Time: Last 7 days');
-    const remove = [...container.querySelectorAll('button[aria-label="Remove"]')].find(element =>
+    const remove = [...container.querySelectorAll('button[aria-label^="Remove "]')].find(element =>
       element.parentElement?.textContent?.includes('Time:'),
     );
     requests = [];
