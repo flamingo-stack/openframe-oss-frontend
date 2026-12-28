@@ -1,6 +1,7 @@
 import { formatFileSize } from '@flamingo-stack/openframe-frontend-core/utils';
 import { BRAND_ICONS, type BrandIconKey, MAX_ICON_BYTES, MAX_ICON_MB, MAX_ICON_SIZE } from '../types/branding';
 import { hasTransparency, isMostlySolid, losesDetails } from './icon-pixels';
+import { isWholePng } from './whole-png';
 
 /** `warnings`: the icon is accepted, and this is what the person should know before saving it. */
 export type BrandIconCheck = { ok: true; warnings: string[] } | { ok: false; reason: string };
@@ -13,12 +14,14 @@ interface IconPixels {
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 /** Signature (8), then the first chunk: length (4), `IHDR` (4), width (4), height (4). */
 const PNG_HEADER_BYTES = 24;
-const UNREADABLE = 'This file could not be read as a PNG image';
+/** Also what a damaged file is refused with. */
+export const UNREADABLE = 'This file could not be read as a PNG image';
 
 /**
  * Checks an icon before it is staged, by the rules the API refuses an upload for (saas-lib `BrandingIconValidator`) and
  * Fae's own size limit. The type is the file's first bytes, not its name, and the size is the header's, so a huge
- * picture is refused before it is decoded. `readPixels` is the decode, a parameter for the tests (jsdom has no canvas).
+ * picture is refused before it is decoded. A damaged file is found in the file itself (`isWholePng`). `readPixels` is
+ * the decode, a parameter for the tests (jsdom has no canvas).
  */
 export async function checkBrandIcon(
   key: BrandIconKey,
@@ -27,7 +30,7 @@ export async function checkBrandIcon(
 ): Promise<BrandIconCheck> {
   const refuse = (reason: string): BrandIconCheck => ({ ok: false, reason });
 
-  const header = await readHeader(file);
+  const header = await readBytes(file, PNG_HEADER_BYTES);
   if (!header) return refuse(UNREADABLE);
   if (!PNG_SIGNATURE.every((byte, i) => header[i] === byte)) {
     return refuse('Use a PNG image. JPEG and other formats have no transparency.');
@@ -47,6 +50,8 @@ export async function checkBrandIcon(
     return refuse(`Use at most ${MAX_ICON_SIZE} × ${MAX_ICON_SIZE} px. This image is ${width} × ${height} px.`);
   }
 
+  const bytes = await readBytes(file);
+  if (!bytes || !isWholePng(bytes)) return refuse(UNREADABLE);
   let pixels: IconPixels;
   try {
     pixels = await readPixels(file);
@@ -69,9 +74,9 @@ export async function checkBrandIcon(
 }
 
 /** `null` when the file cannot be read: moved or deleted after it was picked, or a cloud file that is not downloaded. */
-async function readHeader(file: File): Promise<Uint8Array<ArrayBuffer> | null> {
+async function readBytes(file: File, end = file.size): Promise<Uint8Array<ArrayBuffer> | null> {
   try {
-    return new Uint8Array(await file.slice(0, PNG_HEADER_BYTES).arrayBuffer());
+    return new Uint8Array(await file.slice(0, end).arrayBuffer());
   } catch {
     return null;
   }

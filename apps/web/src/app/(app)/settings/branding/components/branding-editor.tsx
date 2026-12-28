@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { Controller } from 'react-hook-form';
 import type { ClientView } from '../../ai-settings/types/ai-settings';
 import type { BrandingDraft } from '../hooks/use-branding-draft';
-import { BRANDING_FORM_ID, PRODUCT_NAME_MAX } from '../types/branding-form';
+import { BRANDING_FORM_ID, cleanProductName, PRODUCT_NAME_MAX } from '../types/branding-form';
 import { BrandColorField } from './brand-color-field';
 import { BrandIconField } from './brand-icon-field';
 import { BrandingNotice } from './branding-notice';
@@ -67,7 +67,7 @@ export function BrandingEditor({ draft, view }: BrandingEditorProps) {
                   invalid={fieldState.invalid}
                   aria-invalid={fieldState.invalid}
                   aria-describedby={PRODUCT_NAME_NOTES_ID}
-                  endAdornment={`${field.value.trim().length}/${PRODUCT_NAME_MAX}`}
+                  endAdornment={`${cleanProductName(field.value).length}/${PRODUCT_NAME_MAX}`}
                 />
                 <FieldNotes
                   id={PRODUCT_NAME_NOTES_ID}
