@@ -227,6 +227,8 @@ const NAV_MODULES = {
   },
   profiles: {
     label: 'Configuration Profiles',
+    // The whole name does not fit beside the Beta stamp in the 200px column.
+    sectionedLabel: 'MDM Profiles',
     icon: Settings02Icon,
     path: routes.monitoring.profiles,
     prefixes: ['/monitoring/profiles'],
@@ -694,10 +696,10 @@ export function sectionedNavigationLoadingRows() {
 const SECTIONED_LABELS: Partial<Record<NavModuleId, string>> = { schedules: 'Scheduled Scripts' };
 
 /**
- * The entries the sectioned navigation stamps "Beta". Its own list, not each module's `beta`: the design draws no
- * stamp on the modules the older sidebars stamp (Incidents, Software, Users, Cloud Tenants).
+ * The entries the sectioned navigation stamps "Beta". Its own list, not each module's `beta`, which the older sidebars
+ * read: Software, Users and Cloud Tenants are stamped there and not here.
  */
-const SECTIONED_BETA: ReadonlySet<NavModuleId> = new Set(['mingo-memory', 'checks']);
+const SECTIONED_BETA: ReadonlySet<NavModuleId> = new Set(['mingo-memory', 'incidents', 'checks', 'profiles']);
 
 /** A module's name as Manhattan v2's right navigation shows it (the page column's title too). */
 export function navModuleSectionedLabel(id: NavModuleId): string {

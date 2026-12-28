@@ -218,6 +218,7 @@ export const ALL_DEVICE_TABS: TabItem[] = [
     id: INCIDENTS_TAB_ID,
     label: 'Incidents',
     icon: AlertTriangleIcon,
+    badge: BETA_BADGE,
     component: GatedIncidentsTab,
   },
   {
@@ -239,7 +240,7 @@ export const ALL_DEVICE_TABS: TabItem[] = [
     icon: ShieldIcon,
     component: SecurityTab,
   },
-  { id: MDM_TAB_ID, label: 'MDM', icon: LayersIcon, component: TableMdmProfilesTab },
+  { id: MDM_TAB_ID, label: 'MDM', icon: LayersIcon, badge: BETA_BADGE, component: TableMdmProfilesTab },
   {
     id: 'agents',
     label: 'Tools',
