@@ -49,11 +49,12 @@ function render(requires?: { met: boolean; reason: string }) {
 
 describe('CustomerDefaultToggle', () => {
   it('without Settings Manage: the box and Edit Default are disabled, the reason on the row', () => {
+    person.me = everythingBut('SETTINGS_MANAGE');
     const { container, box, edit, onCheckedChange } = render({ met: false, reason: 'Needs Manage on Settings' });
     expect(box.disabled).toBe(true);
     expect(edit.disabled).toBe(true);
     // The disabled controls take no pointer: the reason is read from the focusable box around the row.
-    expect(container.firstElementChild?.getAttribute('tabindex')).toBe('0');
+    expect([...container.querySelectorAll('[tabindex="0"]')]).toEqual([container.firstElementChild]);
     box.click();
     edit.click();
     expect(onCheckedChange).not.toHaveBeenCalled();
@@ -81,8 +82,11 @@ describe('CustomerDefaultToggle', () => {
     );
 
     // The row is a label: a click on the disabled button lands on the box around it, and must not toggle the row.
-    act(() => reason?.click());
-    expect(onCheckedChange).not.toHaveBeenCalled();
+    // jsdom takes a focusable box for a control and never passes its click on to the label, so what is checked is that
+    // the click is cancelled.
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    act(() => void reason?.dispatchEvent(click));
+    expect(click.defaultPrevented).toBe(true);
     expect(router.push).not.toHaveBeenCalled();
     act(() => box.click());
     expect(onCheckedChange).toHaveBeenCalledExactlyOnceWith(false);

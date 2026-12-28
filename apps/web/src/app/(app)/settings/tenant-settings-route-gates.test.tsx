@@ -113,6 +113,7 @@ describe.each(PAGES)('$name', ({ page, path, view, area }) => {
 
   it('opens with its View', () => {
     expect(open(page, [view])).toBe('the page');
+    expect(open(page, [view], '?edit=false')).toBe('the page');
   });
 
   it('opens its edit form by link only with Manage on Settings', () => {

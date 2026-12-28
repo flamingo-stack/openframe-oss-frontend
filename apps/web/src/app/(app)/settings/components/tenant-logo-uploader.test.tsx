@@ -11,6 +11,7 @@ import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtur
 import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import { everythingBut, limitedTo, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 const person = vi.hoisted((): TestPerson => ({ me: null }));
 const upload = vi.hoisted(() => ({
@@ -38,6 +39,7 @@ import { EditOrganizationModal } from './edit-organization-modal';
 const LOGO = { imageUrl: 'https://images.test/logo.png', hash: '1' };
 const ROLES = { roles: true, 'roles-customer-scope': true };
 const REASON = 'Needs access to every customer';
+const MB = 1024 * 1024;
 
 const saveOrganization = vi.fn(async () => undefined);
 
@@ -80,13 +82,13 @@ const button = (name: string) =>
     element => element.getAttribute('aria-label') === name || element.textContent?.trim() === name,
   );
 const textFields = () => [...document.querySelectorAll<HTMLInputElement>('input:not([type="file"])')];
-const png = () => new File(['x'], 'logo.png', { type: 'image/png' });
+const png = (size = 1) => new File([new Uint8Array(size)], 'logo.png', { type: 'image/png' });
 
-async function drop() {
+async function drop(file = png()) {
   const zone = fileInput()?.nextElementSibling;
   if (!zone) throw new Error('no logo field');
   const event = new Event('drop', { bubbles: true, cancelable: true });
-  Object.defineProperty(event, 'dataTransfer', { value: { files: [png()] } });
+  Object.defineProperty(event, 'dataTransfer', { value: { files: [file] } });
   await act(async () => void zone.dispatchEvent(event));
   await settle();
 }
@@ -142,12 +144,22 @@ describe.each(Object.keys(PLACES) as Place[])('the logo on %s', place => {
     ['with every customer', () => void (person.me = { ...everythingBut(), customers: { all: true, items: [] } })],
     ['limited, the customer scope off', () => answerFeatureFlags({ roles: true, 'roles-customer-scope': false })],
     ['limited, roles off', () => answerFeatureFlags({ roles: false, 'roles-customer-scope': true })],
+    ['not known yet whether limited', () => useFeatureFlagsStore.getState().reset()],
   ])('%s: takes a dropped file, with no reason on it', async (_name, change) => {
     change();
     await open(place);
     expect(fileInput()?.disabled).toBe(false);
     expect(reason()).toBeNull();
     await drop();
+    expect(upload.uploadWithAuth).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes a file of up to 5 MB', async () => {
+    person.me = everythingBut();
+    await open(place);
+    await drop(png(5 * MB + 1));
+    expect(upload.uploadWithAuth).not.toHaveBeenCalled();
+    await drop(png(5 * MB));
     expect(upload.uploadWithAuth).toHaveBeenCalledTimes(1);
   });
 });

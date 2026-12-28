@@ -171,3 +171,11 @@ it('limited and only looking, or visiting as a super user: no actions at all, as
   expect(addButtons()).toEqual([]);
   expect(menuTrigger('Helpdesk')).toBeNull();
 });
+
+it('visiting as a super user, with every customer: a row opens nothing', async () => {
+  person.me = everythingBut();
+  useAuthStore.setState({ user: { id: 'me', email: 'me@acme.test', isSuperUser: true } as never });
+  await open();
+  act(() => cell('Helpdesk')?.click());
+  expect(dialog()).toBeNull();
+});

@@ -12,6 +12,7 @@ import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtur
 import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import { everythingBut, limitedTo, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import type { MailboxSettingsFormData } from './mailbox-defaults';
 
 const person = vi.hoisted((): TestPerson => ({ me: null }));
@@ -101,6 +102,7 @@ describe('Default Customer', () => {
   it.each([
     ['with every customer', () => void (person.me = everythingBut())],
     ['limited, the customer scope off', () => answerFeatureFlags({ roles: true, 'roles-customer-scope': false })],
+    ['not known yet whether limited', () => useFeatureFlagsStore.getState().reset()],
   ])('%s: can be cleared', async (_name, change) => {
     change();
     mount(<Form />);

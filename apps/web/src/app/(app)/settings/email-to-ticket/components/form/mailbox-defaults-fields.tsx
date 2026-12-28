@@ -36,7 +36,7 @@ interface MailboxDefaultsFieldsProps {
  * another of theirs but not clear it (RBAC customer scope, CU-17tkuw6b742): the backend refuses that save.
  */
 export function MailboxDefaultsFields({ control, setValue, disabled = false, stored }: MailboxDefaultsFieldsProps) {
-  const mayCoverEveryCustomer = useCustomerLimit() === 'every';
+  const mayCoverEveryCustomer = useCustomerLimit() !== 'limited';
   const [customerSearch, setCustomerSearch] = useState('');
   const debouncedCustomerSearch = useDebounce(customerSearch, 300);
   const customerOptions = useOrganizationOptions(debouncedCustomerSearch, !disabled);
