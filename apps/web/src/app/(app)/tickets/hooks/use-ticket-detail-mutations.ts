@@ -6,6 +6,7 @@ import { apiClient } from '@/lib/api-client';
 import type { UploadSource } from '@/lib/native-files';
 import { API_ENDPOINTS } from '../constants';
 import { DELETE_TICKET_ATTACHMENT, UPDATE_TICKET_MUTATION } from '../queries/ticket-queries';
+import { RequesterRefusedError, ticketWriteError } from '../requester/use-ticket-requester';
 import type { Ticket, TicketPayload, UpdateTicketInput } from '../types/ticket.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
@@ -24,7 +25,7 @@ async function updateTicket(input: UpdateTicketInput): Promise<Ticket | null> {
     variables: { input },
   });
   const payload = extractGraphQlData(response).updateTicket;
-  if (payload.userErrors?.length) throw new Error(payload.userErrors[0].message);
+  if (payload.userErrors?.length) throw ticketWriteError(payload.userErrors[0]);
   return payload.ticket;
 }
 
@@ -47,6 +48,31 @@ export function useSetTicketTags(ticketId: string) {
       toast({
         title: 'Error',
         description: err instanceof Error ? err.message : 'Failed to update tags',
+        variant: 'destructive',
+      }),
+  });
+}
+
+/**
+ * Sets who raised the ticket (client identity, A5), by raw profile id. Every ticket read goes stale, as after the edit
+ * form's Save: the lists show the requester too. Pending until the ticket is read again, so the page does not offer to
+ * set the requester a second time.
+ */
+export function useSetTicketRequester(ticketId: string) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (requesterId: string) => updateTicket({ id: ticketId, requesterId }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ticketsQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: dialogsQueryKeys.all }),
+      ]),
+    onError: err =>
+      toast({
+        title: 'Could not set the requester',
+        // The person exists by now, so adding them again is refused: any other failure says where to pick them.
+        description: err instanceof RequesterRefusedError ? err.message : 'Pick the person on Edit Ticket.',
         variant: 'destructive',
       }),
   });

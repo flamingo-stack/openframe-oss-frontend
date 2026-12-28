@@ -14,12 +14,6 @@ import type {
 /** What a ticket with no requester reads (F127): the device and the customer stay in Ticket Details, as today. */
 export const REQUESTER_UNKNOWN = 'Requester unknown';
 
-/** Who linked the requester to the ticket, on the ticket page: a technician's pick, or the email the ticket came from. */
-const LINKED_BY: Record<RequesterSource, string> = {
-  TECHNICIAN_PICK: 'Technician',
-  EMAIL_SENDER: 'Email',
-};
-
 const HOW_WE_KNOW: Record<RequesterSource, string> = {
   TECHNICIAN_PICK: 'Picked by a technician',
   EMAIL_SENDER: 'Matched from the email sender',
@@ -27,8 +21,7 @@ const HOW_WE_KNOW: Record<RequesterSource, string> = {
 
 /**
  * The line under a name in a list's Requester column (F78): picked by a technician, or matched from the email sender.
- * Longer than the ticket page's "Linked By": "Technician" alone under a name reads as the person's role. Null when the
- * ticket has none.
+ * Longer than under a "How We Know" caption, which it has none of. Null when the ticket has none.
  */
 export function howWeKnowLabel(source: RequesterSource | null | undefined): string | null {
   return source ? (HOW_WE_KNOW[source] ?? null) : null;
@@ -39,7 +32,7 @@ const HOW_WE_KNOW_SHORT: Record<RequesterSource, string> = {
   EMAIL_SENDER: 'Email sender',
 };
 
-/** How We Know as a column of its own, on the person's page (Figma IAM, 3.3). */
+/** Under its own "How We Know" caption: on the ticket page and the person's Tickets tab (Figma IAM, 8.3 and 3.3). */
 export function howWeKnowShortLabel(source: RequesterSource | null | undefined): string | null {
   return source ? (HOW_WE_KNOW_SHORT[source] ?? null) : null;
 }
@@ -58,7 +51,7 @@ export function isRemovedContact(person: Pick<TicketRequesterPerson, 'profileId'
 }
 
 /**
- * The Requester section's rows (Figma 8.3): name, job title, email, each phone by its type, who linked them, and the
+ * The Requester section's rows (Figma 8.3): name, job title, email, each phone by its type, how we know them, and the
  * numbers of the person's other open tickets. Last sign-in waits for Phase 2 (the spec keeps it empty until then), so it has no row.
  */
 export function requesterRows(
@@ -95,8 +88,8 @@ export function requesterRows(
       value: { text: phone.number, href: `tel:${phone.number.replace(/[^\d+]/g, '')}` },
     });
   });
-  const linkedBy = requester.requesterSource && LINKED_BY[requester.requesterSource];
-  if (linkedBy) rows.push({ id: 'requester-source', label: 'Linked By', value: { text: linkedBy } });
+  const howWeKnow = howWeKnowShortLabel(requester.requesterSource);
+  if (howWeKnow) rows.push({ id: 'requester-source', label: 'How We Know', value: { text: howWeKnow } });
   if (removed) rows.push({ id: 'requester-removed', label: 'Profile', value: { text: 'Contact removed' } });
   if (alsoOpen && alsoOpen.tickets.length > 0) {
     alsoOpen.tickets.forEach((ticket, index) => {
