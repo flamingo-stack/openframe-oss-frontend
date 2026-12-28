@@ -29,7 +29,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
 vi.mock('@/lib/list-refresh', () => ({ markListChanged }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ safeBackOrReplace }));
 
-import { contactRecord } from './__tests__/profile-edit-fixtures';
+import { contactRecord, syncedRecord } from './__tests__/profile-edit-fixtures';
 import type { ProfileEditRecord } from './profile-edit-form';
 import { useProfileEditForm } from './use-profile-edit-form';
 
@@ -115,6 +115,19 @@ describe('useProfileEditForm, Save', () => {
     );
     expect(markListChanged).not.toHaveBeenCalled();
     expect(safeBackOrReplace).not.toHaveBeenCalled();
+  });
+
+  it("names the person's directory when the backend refuses a field it owns", async () => {
+    act(() => root.render(<Harness record={syncedRecord()} />));
+    act(() => hook?.form.setValue('notes', 'Front desk', { shouldDirty: true }));
+    await act(async () => hook?.handleSave());
+    await vi.waitFor(() => expect(commit).toHaveBeenCalledTimes(1));
+    act(() =>
+      commit.mock.calls[0]?.[0].onCompleted({
+        updateProfile: { profile: null, userErrors: [{ code: 'FIELD_NOT_EDITABLE', message: '', field: 'notes' }] },
+      }),
+    );
+    expect(hook?.form.getFieldState('notes').error?.message).toBe('This comes from Microsoft 365. Change it there.');
   });
 
   it('refuses to save a contact left with no customer before anything is sent', async () => {
