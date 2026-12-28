@@ -1,9 +1,10 @@
 'use client';
 
-import { Button, ImageUploader, Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { BRAND_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
 import { useState } from 'react';
 import { useTenantLogoUpload } from '@/app/(app)/onboarding/hooks/use-tenant-logo-upload';
+import { TenantLogoUploader } from '@/app/(app)/settings/components/tenant-logo-uploader';
 import { useTenantInfo, useUpdateTenantInfo } from '@/app/(app)/settings/hooks/use-tenant-info';
 import { getFullImageUrl } from '@/lib/image-url';
 import { SetupHeading } from '../components/setup-heading';
@@ -95,13 +96,11 @@ export function OrganizationStep({
             placeholder="flamingo.cx"
           />
         </div>
-        <ImageUploader
+        <TenantLogoUploader
           value={getFullImageUrl(logo.imageUrl, logo.imageHash)}
           onChange={logo.upload}
           onRemove={logo.remove}
           loading={logo.isBusy}
-          objectFit="cover"
-          maxSize={5 * 1024 * 1024}
           label="Upload Logo"
           description="(Click Here or Drag and Drop)"
           alt={name || 'Organization logo'}

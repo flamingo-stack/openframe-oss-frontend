@@ -2,10 +2,15 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { Send01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useDataTable, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  useDataTable,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { webhooksTableQuery as WebhooksQueryType } from '@/__generated__/webhooksTableQuery.graphql';
+import { isUnmet } from '@/app/components/access/requirement-tooltip';
 import { useRetryKey } from '@/app/components/shared';
 import { EmptyState } from '@/app/components/shared/empty-state';
 import { LiveTable } from '@/app/components/shared/live-table';
@@ -39,7 +44,10 @@ const SKELETON_ROWS = 5;
 const STORAGE_KEY = 'settings-webhooks';
 
 interface WebhooksTableProps {
+  /** The row's actions are drawn. */
   canManage: boolean;
+  /** What they need besides (`useWebhooksAccess`): unmet, the menu says why and the row opens nothing. */
+  requires: ActionRequirement;
   onOpen: OpenWebhookDialog;
 }
 
@@ -69,7 +77,7 @@ function LoadingWebhooks({ canManage }: Pick<WebhooksTableProps, 'canManage'>) {
   );
 }
 
-function LiveWebhooks({ canManage, onOpen }: WebhooksTableProps) {
+function LiveWebhooks({ canManage, requires, onOpen }: WebhooksTableProps) {
   const retryKey = useRetryKey();
   const data = useLazyLoadQuery<WebhooksQueryType>(webhooksTableQuery, NO_VARIABLES, {
     fetchPolicy: 'store-and-network',
@@ -90,7 +98,9 @@ function LiveWebhooks({ canManage, onOpen }: WebhooksTableProps) {
   const rows = useMemo(() => data.webhookEndpoints.map(toWebhookRow), [data.webhookEndpoints]);
   const columns = webhookColumns(
     canManage
-      ? webhook => <WebhookRowMenu webhook={webhook} delivery={delivery} onOpen={onOpen} onEnable={enable} />
+      ? webhook => (
+          <WebhookRowMenu webhook={webhook} delivery={delivery} requires={requires} onOpen={onOpen} onEnable={enable} />
+        )
       : null,
   );
   const table = useDataTable<WebhookRow>({ data: rows, columns, getRowId: row => row.id, enableSorting: false });
@@ -110,7 +120,7 @@ function LiveWebhooks({ canManage, onOpen }: WebhooksTableProps) {
       skeletonRows={SKELETON_ROWS}
       itemName="webhook"
       refresh={refresh}
-      onRowClick={canManage ? webhook => onOpen({ kind: 'edit', webhook, delivery }) : undefined}
+      onRowClick={canManage && !isUnmet(requires) ? webhook => onOpen({ kind: 'edit', webhook, delivery }) : undefined}
       {...grid}
     />
   );

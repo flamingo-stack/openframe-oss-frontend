@@ -2,9 +2,9 @@
 
 import { Button, Input } from '@flamingo-stack/openframe-frontend-core';
 import { CheckCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { ImageUploader } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCallback, useState } from 'react';
 import { getFullImageUrl } from '@/lib/image-url';
+import { TenantLogoUploader } from '../../settings/components/tenant-logo-uploader';
 import { useTenantInfo, useUpdateTenantInfo } from '../../settings/hooks/use-tenant-info';
 import { useTenantLogoUpload } from '../hooks/use-tenant-logo-upload';
 import { useStepActionState } from '../use-step-action-state';
@@ -87,15 +87,13 @@ export function MspSetupStep({
         </div>
 
         <div className="w-full min-w-0 flex-1 self-stretch">
-          <ImageUploader
+          <TenantLogoUploader
             fieldLabel="Organization Logo"
             labelVariant="large"
             value={displayImageUrl}
             onChange={logo.upload}
             onRemove={logo.remove}
             loading={logo.isBusy}
-            objectFit="cover"
-            maxSize={5 * 1024 * 1024}
             label="Upload organization logo"
             description="Click to upload or drag and drop"
             alt={name || 'Organization logo'}
