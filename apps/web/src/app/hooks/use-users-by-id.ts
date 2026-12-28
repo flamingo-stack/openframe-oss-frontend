@@ -3,7 +3,7 @@
 import { graphql } from 'react-relay';
 import type { useUsersByIdQuery } from '@/__generated__/useUsersByIdQuery.graphql';
 import { toUserSummary, type UserSummary } from '@/graphql/users/user-summary-fields';
-import { rawIdOf, toGlobalId } from '@/lib/relay-id';
+import { rawIdOfType, toGlobalId } from '@/lib/relay-id';
 import { useNonSuspendingQuery } from './use-non-suspending-query';
 import { usePeopleAccess } from './use-people-access';
 import type { PermissionGate } from './use-permission-gate';
@@ -38,7 +38,7 @@ export function useUsersById(userIds: readonly (string | null | undefined)[]) {
 
 /** `useUsersById` for a host that has read the access to people itself (`usePeopleAccess`). */
 export function useUsersByIdWith(gate: PermissionGate, userIds: readonly (string | null | undefined)[]) {
-  const ids = [...new Set(userIds.filter((id): id is string => !!id).map(rawIdOf))].sort();
+  const ids = [...new Set(userIds.filter((id): id is string => !!id).map(id => rawIdOfType('User', id)))].sort();
   const { data, isLoading } = useNonSuspendingQuery<useUsersByIdQuery>(
     usersByIdQuery,
     { ids: ids.map(id => toGlobalId('User', id)), list: true },

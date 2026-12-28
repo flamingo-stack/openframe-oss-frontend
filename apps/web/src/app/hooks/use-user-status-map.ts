@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { rawIdOf } from '@/lib/relay-id';
+import { rawIdOfType } from '@/lib/relay-id';
 import { useUsersById } from './use-users-by-id';
 
 /**
@@ -23,7 +23,7 @@ export function useUserStatusMap(userIds: readonly (string | null | undefined)[]
   // on this function, so a new identity per answer would rebuild every card.
   const isUserDeleted = useMemo(() => {
     const deleted = new Set(deletedKey ? deletedKey.split(',') : []);
-    return (id?: string | null): boolean => !!id && deleted.has(rawIdOf(id));
+    return (id?: string | null): boolean => !!id && deleted.has(rawIdOfType('User', id));
   }, [deletedKey]);
 
   return { isUserDeleted };

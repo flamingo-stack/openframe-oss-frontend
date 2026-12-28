@@ -8,7 +8,7 @@ import { act, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtures';
 import { unmountAll } from '@/app/components/shared/live-table.fixtures';
-import { asked, mountWithPeople, settle } from '@/app/hooks/people-access.fixtures';
+import { asked, COLON_DECODING_ID, mountWithPeople, settle } from '@/app/hooks/people-access.fixtures';
 import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import { toGlobalId } from '@/lib/relay-id';
@@ -141,6 +141,11 @@ describe("the profile page's Ticket line", () => {
     expect(text()).toContain(`On · ${name}`);
     expect(text()).not.toContain('Unassigned');
     expect(asked).toEqual([]);
+  });
+
+  it('names an assignee whose raw id reads as a global id', async () => {
+    await mountWithPeople(<ProfileMetadata profile={profile(COLON_DECODING_ID)} />);
+    expect(text()).toContain('On · Kai Novak');
   });
 
   it('still says "Unassigned" about a rule with no assignee', async () => {
