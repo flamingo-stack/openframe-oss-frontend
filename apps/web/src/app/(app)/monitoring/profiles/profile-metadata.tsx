@@ -9,6 +9,7 @@ import { pluralNoun } from '@/lib/pluralize';
 import { rawIdOfType } from '@/lib/relay-id';
 import { DetailPanel } from './detail-panel';
 import { DetailRow } from './detail-row';
+import { DetailText } from './detail-text';
 import { ProfileAddedValue } from './profile-added-value';
 import {
   findTicketStatus,
@@ -53,17 +54,14 @@ export function ProfileMetadata({ profile }: { profile: Profile | null }) {
     <DetailPanel>
       <DetailRow>
         <InfoCell value={profile && (hydrated ? <ProfileAddedValue profile={profile} /> : EMPTY_VALUE)} label="Added" />
-        <InfoCell value="Windows SyncML (.xml)" label="Format" />
+        <InfoCell value={profile && <DetailText>Windows SyncML (.xml)</DetailText>} label="Format" />
         <InfoCell
           value={profile && settings.join(', ')}
           label={profile ? pluralNoun(settings.length, 'Setting') : 'Settings'}
         />
       </DetailRow>
       <div className="border-b border-ods-border px-[var(--spacing-system-m)] py-[var(--spacing-system-s)]">
-        <InfoCell
-          value={profile && <span className="break-all">{profile.locUris.join(', ')}</span>}
-          label="Path on the device"
-        />
+        <InfoCell value={profile && <DetailText>{profile.locUris.join(', ')}</DetailText>} label="Path on the device" />
       </div>
       <DetailRow>
         <InfoCell value={profile && profileIncidentSummary(profile.incidentRule)} label="Incident" />

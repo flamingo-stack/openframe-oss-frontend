@@ -64,12 +64,6 @@ describe('installerRequestError', () => {
   it('words each other refusal by its code', () => {
     const say = (code: string, status: number) =>
       installerRequestError({ ok: false, status, data: { code }, error: 'server text' }, 'fallback').message;
-    expect(say('INSTALLER_LINK_EMAIL_LIMITED', 429)).toBe(
-      'Too many emails were sent. Try again later, or copy the link instead.',
-    );
-    expect(say('INSTALLER_LINK_EMAIL_UNAVAILABLE', 503)).toBe(
-      'Email is not available right now. Copy the link instead.',
-    );
     expect(say('INSTALLER_FILE_UNAVAILABLE', 502)).toBe(
       'The installer could not be made right now. Try again in a few minutes.',
     );

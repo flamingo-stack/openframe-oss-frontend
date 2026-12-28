@@ -1,6 +1,6 @@
 'use client';
 
-import { InfoCard, type InfoCardData, Tag } from '@flamingo-stack/openframe-frontend-core';
+import { InfoCard, type InfoCardData, normalizeOSType, Tag } from '@flamingo-stack/openframe-frontend-core';
 import { ToolBadge } from '@flamingo-stack/openframe-frontend-core/components';
 import { isArchiveLifecycle } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { TerminalBrowserIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
@@ -15,6 +15,13 @@ import { EMPTY_CARD } from '@/app/components/shared/info-card-loading';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { formatDateTime } from '@/lib/format-date';
 import { useDevicePackageManagers } from '../../hooks/device-package-managers';
+import { useWindowsMdmGate } from '../../mdm/hooks/use-windows-mdm-gate';
+import {
+  MAC_OS_MDM_NOTICE,
+  type MdmMenuSource,
+  type MdmNotEnrolledNotice,
+  mdmNotice,
+} from '../../mdm/utils/mdm-presentation';
 import type { Device, InstalledAgent, ToolConnection } from '../../types/device.types';
 import { getAgentFooter } from '../../utils/agent-footer';
 import { packageManagerCards } from '../../utils/package-manager-cards';
@@ -26,10 +33,12 @@ import {
 } from '../../utils/tool-connection-status';
 import { packageManagerCardData } from './package-manager-card';
 import { TabEmptyState } from './tab-empty-state';
-import { getAgentStatusTag, InstalledStatus, TOOL_ROW_LABELS } from './tool-card-rows';
+import { getAgentStatusTag, InstalledStatus, mdmNotSupportedRow, TOOL_ROW_LABELS } from './tool-card-rows';
 
 interface AgentsTabProps {
   device: Device;
+  /** A Windows PC's MDM state as the page reads it; null off Windows, not read yet or with Windows MDM off. */
+  mdm?: MdmMenuSource | null;
 }
 
 const agentTypeToToolType: Record<string, string> = {
@@ -227,9 +236,14 @@ function combineAgents(device: Device): CombinedAgent[] {
 /**
  * The rows and footer one agent-installed tool's card shows. An OpenFrame app's Tool row is its name alone (Figma has no
  * mark there); an integrated tool's carries its mark. On an archived device a tool with no live status says nothing
- * about being installed: the device is being torn down.
+ * about being installed: the device is being torn down. `notEnrolled` closes the Fleet card with why its device cannot
+ * be in MDM: Fleet is the tool that enrolls it.
  */
-function agentCardData(agent: CombinedAgent, archived: boolean): InfoCardData {
+function agentCardData(
+  agent: CombinedAgent,
+  archived: boolean,
+  notEnrolled: MdmNotEnrolledNotice | null,
+): InfoCardData {
   const toolType = normalizeToolTypeWithFallback(agent.toolType);
   const statusConfig = getAgentStatusTag(agent.status);
   // A placeholder shows its pending status whatever the agent: openframe-chat
@@ -271,14 +285,17 @@ function agentCardData(agent: CombinedAgent, archived: boolean): InfoCardData {
   const updated = formatRelative(agent.updatedAt) ?? (showStatusBlock ? formatRelative(agent.lastFetched) : undefined);
   if (updated) items.push({ label: TOOL_ROW_LABELS.updated, value: updated });
 
+  if (notEnrolled && agent.toolType === 'FLEET_MDM') items.push(mdmNotSupportedRow(notEnrolled.hint));
+
   // The cast is what the loose `any[]` used to be, now confined to the
   // one boundary that needs it: InfoCard's props model `value` as a
   // string, and these rows are Tags and badges.
   return { items: items as InfoCardData['items'], footer: getAgentFooter(agent.toolType) };
 }
 
-export function AgentsTab({ device }: AgentsTabProps) {
+export function AgentsTab({ device, mdm = null }: AgentsTabProps) {
   const loading = useLoadingScope();
+  const mdmGate = useWindowsMdmGate();
   // The tab's own read, outside the device poll. Not read yet, refused by an older backend, or failed before its first
   // answer: no section. A failed refetch keeps the last answer.
   const { data: packageManagers } = useDevicePackageManagers(device?.machineId);
@@ -305,6 +322,8 @@ export function AgentsTab({ device }: AgentsTabProps) {
   const archived = isArchiveLifecycle(device);
   const agents = combineAgents(device);
   const managers = packageManagerCards(packageManagers);
+  const isMac = normalizeOSType(device.osType) === 'MACOS';
+  const notEnrolled = mdmGate !== 'on' ? null : isMac ? MAC_OS_MDM_NOTICE : mdm && mdmNotice(mdm);
   if (agents.length === 0 && managers.length === 0) {
     return (
       <TabEmptyState
@@ -327,7 +346,7 @@ export function AgentsTab({ device }: AgentsTabProps) {
           {section.agents.map((agent, idx) => (
             <InfoCard
               key={`${agent.agentType}-${agent.agentToolId || idx}`}
-              data={agentCardData(agent, archived)}
+              data={agentCardData(agent, archived, notEnrolled)}
               className="h-full"
               data-loading-item
             />

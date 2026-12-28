@@ -1,18 +1,25 @@
 'use client';
 
+import type { ActionRequirement } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { graphql, useFragment } from 'react-relay';
 import type {
   osUpdateNotices_osUpdate$data,
   osUpdateNotices_osUpdate$key,
 } from '@/__generated__/osUpdateNotices_osUpdate.graphql';
+import { parseInstant } from '@/lib/graphql-scalars';
 import { pluralize } from '@/lib/pluralize';
 import { OsNotice } from '../shared/os-notice';
 import { WORSE_THAN_SCORE } from '../shared/os-update-stability';
+import { exploitedNotice } from './exploited-notice';
 
 const osUpdateNoticesFragment = graphql`
   fragment osUpdateNotices_osUpdate on OsUpdate {
     skippedAt
+    skippedByUser {
+      firstName
+      lastName
+    }
     exploited
     pendingDeviceCount
     stability {
@@ -33,31 +40,43 @@ const TOGETHER_NAMED = 2;
 
 interface OsUpdateNoticesProps {
   update: osUpdateNotices_osUpdate$key;
+  /** Of the devices without the update in effect, those that only wait for a restart. */
+  restartPendingCount: number;
   onAllow: () => void;
   onSkip: () => void;
   /** Skip or Allow is on its way. */
   busy: boolean;
   onUpdateAll: () => void;
+  /** What Allow, Skip and Update All need: Manage on Software (RBAC). */
+  requires: ActionRequirement;
 }
 
 /**
  * The notices under the title (designs U2, U2c): the update is skipped; or its devices became unstable after it, and a
  * vulnerability it fixes is being exploited, each its own notice.
  */
-export function OsUpdateNotices({ update: ref, onAllow, onSkip, busy, onUpdateAll }: OsUpdateNoticesProps) {
+export function OsUpdateNotices({
+  update: ref,
+  restartPendingCount,
+  onAllow,
+  onSkip,
+  busy,
+  onUpdateAll,
+  requires,
+}: OsUpdateNoticesProps) {
   const update = useFragment(osUpdateNoticesFragment, ref);
   const notInstalled = update.pendingDeviceCount;
   if (update.skippedAt) {
     return (
       <OsNotice
         tone="info"
-        title={`Skipped ${formatRelativeTime(update.skippedAt).toLowerCase()}`}
+        title={skippedTitle(update)}
         description={`OpenFrame won't install it on the ${pluralize(notInstalled, 'device')} that ${dont(notInstalled)} have it, and won't remove it where it's installed. A device without a policy may still get it from Windows itself.`}
-        actions={[{ label: 'Allow This Update', onClick: onAllow, disabled: busy }]}
+        actions={[{ label: 'Allow This Update', onClick: onAllow, disabled: busy, requires }]}
       />
     );
   }
-  const exploited = update.exploited && notInstalled > 0;
+  const exploited = update.exploited ? exploitedNotice(notInstalled, restartPendingCount) : null;
   if (!update.stability.problem && !exploited) return null;
   return (
     <>
@@ -66,19 +85,26 @@ export function OsUpdateNotices({ update: ref, onAllow, onSkip, busy, onUpdateAl
           tone="warning"
           title={unstableTitle(update.stability)}
           description={<UnstableDescription update={update} />}
-          actions={notInstalled > 0 ? [{ label: 'Skip This Update', onClick: onSkip, disabled: busy }] : []}
+          actions={notInstalled > 0 ? [{ label: 'Skip This Update', onClick: onSkip, disabled: busy, requires }] : []}
         />
       )}
       {exploited && (
         <OsNotice
           tone="warning"
           title="A vulnerability this update fixes is being exploited"
-          description={`It is missing on ${pluralize(notInstalled, 'device')}. Devices in an auto-update policy install it when their policy says, like any other update; run "Update All" to install it now.`}
-          actions={[{ label: 'Update All', primary: true, onClick: onUpdateAll }]}
+          description={exploited.description}
+          actions={exploited.canInstall ? [{ label: 'Update All', primary: true, onClick: onUpdateAll, requires }] : []}
         />
       )}
     </>
   );
+}
+
+/** "Skipped by Kai Novak just now"; without the name when the user is gone or gave none. */
+function skippedTitle({ skippedAt, skippedByUser }: osUpdateNotices_osUpdate$data): string {
+  const name = [skippedByUser?.firstName, skippedByUser?.lastName].filter(Boolean).join(' ');
+  const when = skippedAt ? parseInstant(skippedAt) : null;
+  return ['Skipped', name && `by ${name}`, when && formatRelativeTime(when).toLowerCase()].filter(Boolean).join(' ');
 }
 
 function dont(count: number): string {

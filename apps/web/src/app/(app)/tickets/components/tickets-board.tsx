@@ -16,7 +16,9 @@ import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/h
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HeldEmailsNotice } from '@/app/(app)/settings/email-to-ticket/components/held/held-emails-notice';
+import { useApprovalFailureToast } from '@/app/components/approvals/use-approval-failure-toast';
 import { NO_ITEMS } from '@/app/components/shared';
+import { FilterButton } from '@/app/components/shared/filter-button';
 import { useNow } from '@/app/hooks/use-now';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { EMPTY_VALUE } from '@/lib/empty-value';
@@ -38,6 +40,7 @@ import type { Dialog, TicketActivityFilter } from '../types/dialog.types';
 import { hasActiveAiDialog } from '../utils/ai-dialog';
 import { resolveBoardActivity } from '../utils/board-activity';
 import { resolveBoardStatusFilter } from '../utils/board-status-filter';
+import { countModalFilters } from '../utils/count-modal-filters';
 import { dialogsQueryKeys, ticketsQueryKeys } from '../utils/query-keys';
 import { isStatusLockedByPendingApproval, STATUS_LOCKED_BY_APPROVAL_REASON } from '../utils/status-lock';
 import { getTicketDeviceName } from '../utils/ticket-device-name';
@@ -49,7 +52,6 @@ import { type StatusOption, StatusFilter } from './status-autocomplete';
 import { TakeOverTicketModal, type TakeOverTicketTarget } from './take-over-ticket-modal';
 import { TicketTagFilter } from './ticket-tag-filter';
 import { TicketsEmptyState } from './tickets-empty-state';
-import { countModalFilters, TicketsFilterButton } from './tickets-filter-button';
 import { TicketsFilterModal } from './tickets-filter-modal';
 
 /** How long a CONFIRMED take-over drop may keep standing in for the refetched
@@ -292,6 +294,7 @@ export function TicketsBoard({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { handleApproveRequest, handleRejectRequest } = useApprovalRequests();
+  const approvalFailureToast = useApprovalFailureToast();
 
   const handleApprovalAction = useCallback(
     async (ticketId: string, requestId: string | undefined, approve: boolean) => {
@@ -316,14 +319,11 @@ export function TicketsBoard({
         });
         queryClient.invalidateQueries({ queryKey: ticketsQueryKeys.detail(ticketId) });
       } catch (error) {
-        toast({
-          title: 'Error',
-          description: error instanceof Error ? error.message : 'Failed to update approval request',
-          variant: 'destructive',
-        });
+        const fallback = 'Failed to update approval request';
+        approvalFailureToast({ approve, error, title: 'Error', fallback });
       }
     },
-    [handleApproveRequest, handleRejectRequest, toast, queryClient],
+    [handleApproveRequest, handleRejectRequest, approvalFailureToast, toast, queryClient],
   );
 
   const [columnUpdates, setColumnUpdates] = useState<Record<string, BoardColumnUpdate>>({});
@@ -381,6 +381,7 @@ export function TicketsBoard({
     dialog: ticketsActionsDialog,
     canArchiveResolved,
     openArchiveResolvedConfirm,
+    manageTickets,
   } = useTicketsActions({
     isLoading: statusesLoading,
     filter: archiveFilter,
@@ -451,6 +452,8 @@ export function TicketsBoard({
         isLoadingMore: state?.isLoadingMore,
         allowedFromColumns: transitionRules ? (allowedFromByStatusId[status.id] ?? NO_ITEMS) : undefined,
         archivable: status.kind === 'RESOLVED' && canArchiveResolved,
+        // Moving a card is a status change: without Manage on Tickets no card lifts (RBAC). The lane has no reason slot.
+        dragDisabled: !manageTickets.met,
       };
     });
   }, [
@@ -464,6 +467,7 @@ export function TicketsBoard({
     allowedFromByStatusId,
     isLoading,
     canArchiveResolved,
+    manageTickets.met,
     isUserDeleted,
     now,
     boardResetNonce,
@@ -627,11 +631,14 @@ export function TicketsBoard({
   // assign control at all - assignment stays on the dialog page. Everything
   // else gets the plain picker: outside AI Handling the AI is already stopped
   // (`hasActiveAiDialog`), so assigning is a one-click change, not a take-over.
-  const renderAssignSlot = useCallback((ticket: BoardTicket) => {
-    // The board hands back the card object it was given, so the flag is there.
-    if ('hideAssign' in ticket && ticket.hideAssign === true) return null;
-    return <BoardAssigneePicker ticket={ticket} />;
-  }, []);
+  const renderAssignSlot = useCallback(
+    (ticket: BoardTicket) => {
+      // The board hands back the card object it was given, so the flag is there.
+      if ('hideAssign' in ticket && ticket.hideAssign === true) return null;
+      return <BoardAssigneePicker ticket={ticket} requires={manageTickets} />;
+    },
+    [manageTickets],
+  );
 
   const handleChange = useCallback(
     (change: BoardChange) => {
@@ -738,7 +745,7 @@ export function TicketsBoard({
                 tagIds={tagIds ?? []}
                 onTagIdsChange={ids => onTagIdsChange?.(ids)}
                 filterButton={
-                  <TicketsFilterButton
+                  <FilterButton
                     activeCount={countModalFilters({
                       organizationIds,
                       assigneeIds,

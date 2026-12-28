@@ -1,6 +1,6 @@
 /**
  * The incidents table draws the grid table only where the server serves `data-table-grid` as on: on the Incidents page
- * (where it fills the page's height) and in a device's Incidents tab (where the page scrolls). Where the flag is off,
+ * and in a device's Incidents tab, as tall as its rows in both (the page scrolls). Where the flag is off,
  * or has no value, it keeps its card rows; while the flags are out it reads nothing and draws card loading rows.
  *
  * The table owns its columns, so it is drawn for real over one incident.
@@ -11,6 +11,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
+// RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: () => ({ met: true, reason: '' }),
+}));
 const env = vi.hoisted(() => ({ queries: 0, mingoControlsRenders: 0, recreateMingoControls: false }));
 
 /** One incident, as the table's query selects it. */
@@ -201,12 +206,12 @@ describe('the incidents table and the table flag', () => {
       expect(button('Fix with Mingo').disabled).toBe(false);
     });
 
-    it('draws the grid table where the flag is on: it fills the page, with the gear in its header', () => {
+    it('draws the grid table where the flag is on: it is as tall as its rows, with the gear in its header', () => {
       flag(true);
       const markup = render(<IncidentsTable tab="current" />);
       expect(markup).toContain('data-grid-root');
       expect(markup).toContain('data-grid-settings-cell');
-      expect(markup).toContain('--data-table-max-height');
+      expect(markup).not.toContain('--data-table-max-height');
       expect(markup.indexOf('data-grid-meta')).toBeLessThan(markup.indexOf('data-grid-header'));
       expect(gridColumns(markup)).toEqual(['type', 'organizationId', 'severity', 'status', 'assigneeId']);
       // Incident 400, Device 320, Severity 140, Status 240, Assigned 240, then the menu, Mingo and open, 56 each.

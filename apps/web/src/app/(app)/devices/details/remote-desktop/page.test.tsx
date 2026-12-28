@@ -16,8 +16,15 @@ import { routes } from '@/lib/routes';
 
 const page = vi.hoisted(() => ({
   gate: 'off' as 'off' | 'on' | 'loading',
+  approval: 'awaiting' as 'awaiting' | 'idle',
+  subscriptionOpen: true,
+  /** In a loading scope: not known yet whether this person may open the page (`RemoteToolsGate`). */
+  waiting: false,
+  requestAccess: vi.fn(),
   phone: false,
   deviceLoading: false,
+  /** The device is out of a limited person's reach. */
+  deviceMissing: false,
   fullscreen: false,
   autoHideToolbar: false,
   endSession: vi.fn(),
@@ -99,7 +106,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', () => ({
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({
   LIVE_PULSE_CLASS: '',
   LoadingWhen: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  useLoadingScope: () => false,
+  useLoadingScope: () => page.waiting,
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
   useLocalStorage: <T,>(key: string, initial: T) => [
@@ -121,23 +128,29 @@ const DEVICE = {
   organization: 'Acme',
   toolConnections: [{ toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' }],
 };
+// The page of a device out of a limited person's reach (RBAC customer scope): its own parts are not under test here.
+vi.mock('@/app/(app)/devices/components/device-missing-page', () => ({
+  DeviceMissingPage: ({ title }: { title: string }) => <p>{`${title}: device not found`}</p>,
+}));
 vi.mock('@/app/(app)/devices/hooks/use-device-details', () => ({
   useDeviceDetails: () =>
     page.deviceLoading
       ? { deviceDetails: null, isLoading: true, error: null }
-      : { deviceDetails: DEVICE, isLoading: false, error: null },
+      : page.deviceMissing
+        ? { deviceDetails: null, isLoading: false, error: 'Access denied', missing: true }
+        : { deviceDetails: DEVICE, isLoading: false, error: null },
 }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => page.gate,
 }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval', () => ({
-  // Waiting for the end user: the gate draws its own page and sends nothing.
+  // Waiting for the end user: the gate draws its own page and sends nothing. Idle: nothing was asked yet.
   useRemoteAccessApproval: () => ({
-    state: 'awaiting',
+    state: page.approval,
     request: null,
     errorCode: null,
     error: null,
-    requestAccess: () => {},
+    requestAccess: page.requestAccess,
     cancel: () => {},
     reset: () => {},
   }),
@@ -179,6 +192,9 @@ vi.mock('@/app/(app)/devices/hooks/use-remote-session-chat', () => ({
     markRead: () => {},
   }),
   useRemoteSessionDialogId: () => null,
+}));
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({
+  useSubscriptionOpen: () => page.subscriptionOpen,
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
@@ -230,8 +246,13 @@ let root: Root;
 
 beforeEach(() => {
   page.gate = 'off';
+  page.approval = 'awaiting';
+  page.subscriptionOpen = true;
+  page.waiting = false;
+  page.requestAccess.mockClear();
   page.phone = false;
   page.deviceLoading = false;
+  page.deviceMissing = false;
   page.fullscreen = false;
   page.autoHideToolbar = false;
   page.ended = null;
@@ -270,6 +291,12 @@ const LEVELS = [
   { label: 'Acme', href: routes.customers.details('org-1') },
   { label: 'flamingo-mac', href: routes.devices.details('machine-1') },
 ];
+
+it("a device out of a limited person's reach is not there, and nothing connects to it (CU-17tkuw6b742)", () => {
+  page.deviceMissing = true;
+  render();
+  expect(container.textContent).toBe('Remote Desktop: device not found');
+});
 
 describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
   it('the session: the customer and the device above Remote Desktop', () => {
@@ -320,6 +347,44 @@ describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
     page.phone = true;
     render();
     expect(readCrumbs(container)).toEqual({ title: 'Remote Desktop', titleLoading: false, parents: LEVELS });
+  });
+});
+
+describe('RemoteDesktopPage access request', () => {
+  it('asks for access only once the subscription answered open: a locked workspace never prompts the end user', () => {
+    page.gate = 'on';
+    page.approval = 'idle';
+    page.subscriptionOpen = false;
+    render();
+    expect(page.requestAccess).not.toHaveBeenCalled();
+
+    page.subscriptionOpen = true;
+    render();
+    expect(page.requestAccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks nobody in a loading scope (RBAC): a role that may not connect never prompts the end user', () => {
+    page.gate = 'on';
+    page.approval = 'idle';
+    page.waiting = true;
+    render();
+    expect(page.requestAccess).not.toHaveBeenCalled();
+
+    page.waiting = false;
+    render();
+    expect(page.requestAccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('mounts no session in a loading scope, the approval flow off too', () => {
+    page.waiting = true;
+    render();
+    leaveByCrumb(container);
+    expect(page.endSession).not.toHaveBeenCalled();
+
+    page.waiting = false;
+    render();
+    leaveByCrumb(container);
+    expect(page.endSession).toHaveBeenCalledOnce();
   });
 });
 

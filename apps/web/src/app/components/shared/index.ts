@@ -1,4 +1,4 @@
-export { ContentErrorBoundary, useRetryKey } from './content-error-boundary';
+export { ContentErrorBoundary, drawNothing, rethrow, useRetryKey } from './content-error-boundary';
 export { CVE_SEVERITY, CVE_SEVERITY_BANDS, cveSeverityRank, resolveCveSeverity } from './cve/cve-severity';
 export { CveSeverityTag } from './cve/cve-severity-tag';
 export { CustomerInfoCell, type CustomerInfoCellProps } from './customer-info-cell';
@@ -22,10 +22,12 @@ export { PolicyValueCard, type PolicyValueCardProps } from './policy-value-card'
 export { QueryIsland } from './query-island';
 export { formatQueryInterval, QueriesTable, type QueriesTableProps } from './queries-table/queries-table';
 export type { QueryTableAction, QueryTableRow } from './queries-table/query-table-row';
+export { RecordLoadError } from './record-load-error';
 export { SectionLoadError, type SectionLoadErrorProps } from './section-load-error';
 export { type SelectableTag, SelectableTagsRow } from './selectable-tags-row';
 export { liveColumnMeta, type TableSkeletonColumn } from './table-column-layout';
 export { TagFilterBar } from './tag-filter-bar';
 export { TitleLines, type TitleLinesProps } from './title-lines';
+export { useTitleSkeletonLines } from './use-title-skeleton-lines';
 export { ValueText } from './value-text';
 export * from './tags';

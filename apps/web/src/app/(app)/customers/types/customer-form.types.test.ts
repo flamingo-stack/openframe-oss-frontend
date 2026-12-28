@@ -10,7 +10,7 @@ import {
   CONTACT_EMAIL_ERROR,
   CONTACT_NAME_MAX,
   contactRowSchema,
-  CUSTOMER_FORM_CREATE_DEFAULTS,
+  CUSTOMER_FORM_DEFAULT_VALUES,
   customerFormSchema,
   EMPTY_CONTACT_ROW,
 } from './customer-form.types';
@@ -35,7 +35,7 @@ describe('contactRowSchema', () => {
 
   it('rejects a malformed email with the toast copy on the email path', () => {
     const result = customerFormSchema.safeParse({
-      ...CUSTOMER_FORM_CREATE_DEFAULTS,
+      ...CUSTOMER_FORM_DEFAULT_VALUES,
       name: 'Acme',
       contacts: [{ ...EMPTY_CONTACT_ROW, email: 'john at company dot com' }],
     });

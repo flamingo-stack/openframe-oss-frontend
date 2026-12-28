@@ -1,5 +1,6 @@
 /**
- * The chat's reads try again after a failure, as they did under react-query; commands and dead sessions do not.
+ * The chat's reads try again after a failure, as they did under react-query; commands, dead sessions and a chat the
+ * role may not read do not.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,5 +43,14 @@ describe('retryingRead', () => {
     const paused = vi.fn().mockRejectedValue(new Error('401'));
     await expect(retryingRead(paused)()).rejects.toThrow('401');
     expect(paused).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not try again once the backend refused the read', async () => {
+    const refusal = Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' });
+    const read = vi.fn().mockRejectedValue(refusal);
+    const failure = retryingRead(read)().catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(1000 + 2000 + 4000);
+    expect(await failure).toBe(refusal);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

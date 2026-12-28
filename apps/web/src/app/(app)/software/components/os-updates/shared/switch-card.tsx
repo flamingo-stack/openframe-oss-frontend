@@ -1,8 +1,9 @@
 'use client';
 
-import { Switch } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { type ActionRequirement, Switch } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useId } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 
 interface SwitchCardProps {
   label: string;
@@ -10,6 +11,8 @@ interface SwitchCardProps {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** What changing the setting needs (RBAC): unmet, the switch is disabled and says why. */
+  requires?: ActionRequirement;
   loading?: boolean;
   className?: string;
 }
@@ -21,6 +24,7 @@ export function SwitchCard({
   checked,
   onCheckedChange,
   disabled,
+  requires,
   loading,
   className,
 }: SwitchCardProps) {
@@ -32,7 +36,15 @@ export function SwitchCard({
         className,
       )}
     >
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} loading={loading} />
+      <RequirementTooltip requires={requires}>
+        <Switch
+          id={id}
+          checked={checked}
+          onCheckedChange={onCheckedChange}
+          disabled={disabled || isUnmet(requires)}
+          loading={loading}
+        />
+      </RequirementTooltip>
       <div className="flex min-w-0 flex-1 flex-col gap-[var(--spacing-system-xxs)]">
         <label htmlFor={id} className="text-ods-text-primary text-h4">
           {label}

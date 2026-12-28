@@ -1,15 +1,15 @@
 'use client';
 
-import { LoadError } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useReducer, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { deviceOsUpdatesQuery as DeviceOsUpdatesQueryType } from '@/__generated__/deviceOsUpdatesQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { OsPlatform } from '@/generated/schema-enums';
 import { type DeviceOsUpdatesTarget, DeviceOsUpdatesSections } from './device-os-updates-sections';
-import { deviceOsUnderWay, useDeviceOsUpdatesRefresh } from './use-device-os-updates-refresh';
+import { deviceOsUnderWay, NO_REFRESH, useDeviceOsUpdatesRefresh } from './use-device-os-updates-refresh';
 
 const deviceOsUpdatesQuery = graphql`
   query deviceOsUpdatesQuery($machineId: String!) {
@@ -31,17 +31,12 @@ const NOOP = () => {};
  * offers a retry here and leaves the OS cards above it alone. A device that sent no Windows OS report draws nothing.
  */
 export function DeviceOsUpdates(props: DeviceOsUpdatesTarget) {
-  const [retryKey, setRetryKey] = useState(0);
-  if (useLoadingScope()) return <DeviceOsUpdatesSections query={null} onChanged={NOOP} {...props} />;
+  if (useLoadingScope())
+    return <DeviceOsUpdatesSections query={null} refresh={NO_REFRESH} onChanged={NOOP} {...props} />;
   return (
-    <ErrorBoundary
-      key={retryKey}
-      fallback={
-        <LoadError message="Couldn't load the device's OS updates." onRetry={() => setRetryKey(key => key + 1)} />
-      }
-    >
+    <ContentErrorBoundary label="DeviceOsUpdates" message="Couldn't load the device's OS updates.">
       <DeviceOsUpdatesBoundary {...props} />
-    </ErrorBoundary>
+    </ContentErrorBoundary>
   );
 }
 
@@ -55,7 +50,8 @@ function DeviceOsUpdatesBoundary(props: DeviceOsUpdatesTarget) {
 }
 
 function DeviceOsUpdatesReader(props: DeviceOsUpdatesTarget) {
-  if (useLoadingScope()) return <DeviceOsUpdatesSections query={null} onChanged={NOOP} {...props} />;
+  if (useLoadingScope())
+    return <DeviceOsUpdatesSections query={null} refresh={NO_REFRESH} onChanged={NOOP} {...props} />;
   return <DeviceOsUpdatesQuery {...props} />;
 }
 
@@ -64,20 +60,29 @@ function DeviceOsUpdatesQuery(props: DeviceOsUpdatesTarget) {
   // the device carries it out.
   const [revision, refresh] = useReducer((value: number) => value + 1, 0);
   const [commandSentAt, setCommandSentAt] = useState<number | null>(null);
-  const data = useLazyLoadQuery<DeviceOsUpdatesQueryType>(
-    deviceOsUpdatesQuery,
-    { machineId: props.machineId },
-    { fetchPolicy: 'store-and-network', fetchKey: revision },
-  );
+  const retryKey = useRetryKey();
+  const variables = { machineId: props.machineId };
+  const data = useLazyLoadQuery<DeviceOsUpdatesQueryType>(deviceOsUpdatesQuery, variables, {
+    fetchPolicy: 'store-and-network',
+    fetchKey: `${retryKey}:${revision}`,
+  });
   const underWay = deviceOsUnderWay({
     statuses: (data.deviceOsUpdates ?? []).map(update => update.status),
     rebootPending: data.deviceOsState?.rebootPending,
   });
-  useDeviceOsUpdatesRefresh(deviceOsUpdatesQuery, props.machineId, underWay, commandSentAt);
+  const refetch = useRefetchPage<DeviceOsUpdatesQueryType>(deviceOsUpdatesQuery, variables);
+  useDeviceOsUpdatesRefresh(refetch, { underWay, commandSentAt });
   const changed = () => {
     refresh();
     setCommandSentAt(Date.now());
   };
   if (data.deviceOsState?.platform !== OsPlatform.WINDOWS) return null;
-  return <DeviceOsUpdatesSections query={data} onChanged={changed} {...props} />;
+  return (
+    <DeviceOsUpdatesSections
+      query={data}
+      refresh={{ revision, underWay, commandSentAt }}
+      onChanged={changed}
+      {...props}
+    />
+  );
 }

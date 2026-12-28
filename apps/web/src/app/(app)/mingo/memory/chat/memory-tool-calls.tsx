@@ -150,14 +150,21 @@ function RememberDetails({ call }: { call: ChatToolCallView }) {
   );
 }
 
-/** How many saved facts a forget call proposed, and once it ran, how many it forgot. */
+/** How many saved facts a forget call proposed. */
 function forgetProposedCount(args: Record<string, unknown> | undefined): number {
   if (Array.isArray(args?.entries)) return args.entries.length;
   return text(args?.factId) ? 1 : 0;
 }
 
+/** How many facts a forget call forgot: the approver may have unticked some. Undefined until it ran. */
+function forgottenCountOf(call: ChatToolCallView): number | undefined {
+  const forgotten = call.success === true ? resultObject(call.result)?.forgottenCount : undefined;
+  return typeof forgotten === 'number' ? forgotten : undefined;
+}
+
 function ForgetDetails({ call }: { call: ChatToolCallView }) {
   const proposed = forgetProposedCount(call.arguments);
+  const forgotten = forgottenCountOf(call);
   const outcome = resultObject(call.result);
   const outcomeText = outcome ? text(outcome.text) : call.result;
   return (
@@ -165,9 +172,7 @@ function ForgetDetails({ call }: { call: ChatToolCallView }) {
       <DetailRow label="Proposed">{plural(proposed, 'saved fact')}</DetailRow>
       {call.success === true && (
         <DetailRow label="Forgotten">
-          {outcome && typeof outcome.forgottenCount === 'number'
-            ? plural(outcome.forgottenCount, 'fact')
-            : (outcomeText ?? 'Done')}
+          {forgotten !== undefined ? plural(forgotten, 'fact') : (outcomeText ?? 'Done')}
         </DetailRow>
       )}
       {call.success === false && call.result && <DetailRow label="Not forgotten">{call.result}</DetailRow>}
@@ -288,7 +293,12 @@ function summaryOf(call: ChatToolCallView): string | undefined {
     }
     case FORGET_MEMORY_TOOL: {
       const proposed = forgetProposedCount(call.arguments);
-      return proposed > 0 ? `Forget ${plural(proposed, 'saved fact')}` : undefined;
+      if (proposed === 0) return undefined;
+      const forgotten = forgottenCountOf(call);
+      if (forgotten === undefined) return `Forget ${plural(proposed, 'saved fact')}`;
+      return forgotten < proposed
+        ? `Forgot ${formatCount(forgotten)} of ${plural(proposed, 'saved fact')}`
+        : `Forgot ${plural(forgotten, 'saved fact')}`;
     }
     case READ_MEMORY_FACTS_TOOL: {
       const result = readMemoryTopic(call.result);

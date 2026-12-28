@@ -5,6 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApprovalRulesPanel } from './approval-rules-panel';
 
 const api = vi.hoisted(() => ({ graphql: vi.fn(), toast: vi.fn() }));
+/** The permissions the role lacks (RBAC): none unless a test takes one away. */
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 
 vi.mock(import('../api/memory-api'), async importOriginal => ({
   ...(await importOriginal()),
@@ -52,6 +57,7 @@ function disableButton() {
 describe('ApprovalRulesPanel', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    denied.clear();
     api.graphql.mockResolvedValue({ toolApprovalRules: [rule] });
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     container = document.createElement('div');
@@ -126,5 +132,17 @@ describe('ApprovalRulesPanel', () => {
       expect.objectContaining({ title: "Couldn't disable the approval rule", description: message }),
     );
     expect(disableButton()).not.toBeNull();
+  });
+
+  it('draws Disable disabled with the reason without Manage on Mingo, and sends nothing', async () => {
+    denied.add('MINGO_MANAGE');
+    await renderPanel();
+
+    const button = disableButton();
+    expect(button?.disabled).toBe(true);
+    await act(async () => button?.click());
+    expect(api.graphql).toHaveBeenCalledTimes(1);
+    act(() => (button?.parentElement as HTMLElement).focus());
+    expect(document.body.textContent).toContain('Needs MINGO_MANAGE');
   });
 });

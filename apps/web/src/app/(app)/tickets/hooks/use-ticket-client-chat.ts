@@ -32,6 +32,7 @@ import {
   type SupportedModelsByProvider,
   getModelLabelByName,
 } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
+import { useApprovalFailureToast } from '@/app/components/approvals/use-approval-failure-toast';
 import type { AiModel } from '@/app/hooks/use-ai-model';
 import { DISPLAY_APPROVAL_TYPES } from '@/lib/chat-approval-tiers';
 import { isSendMessageRefusal, SEND_UNKNOWN_OUTCOME_TOAST, sendMessageRefusalToast } from '@/lib/chat-message-limit';
@@ -123,6 +124,8 @@ interface UseTicketClientChatOptions {
    * out as a reply by email (`sendTicketReply`) instead of a chat message.
    */
   email: TicketChatEmail;
+  /** The person may not reply to the client (no Manage on Tickets, RBAC). */
+  readOnly?: boolean;
 }
 
 export function useTicketClientChat({
@@ -133,8 +136,10 @@ export function useTicketClientChat({
   modelsByProvider,
   onTicketChanged,
   email,
+  readOnly = false,
 }: UseTicketClientChatOptions): UnifiedChatState {
   const { toast } = useToast();
+  const approvalFailureToast = useApprovalFailureToast();
   const { getWsUrl, onBeforeReconnect } = useNatsAppConfig();
   const publisher = useEmailReplyPublisher();
   // Read at send time, so the transport (and the live tail under it) is not rebuilt when the composer's channel moves.
@@ -233,10 +238,11 @@ export function useTicketClientChat({
       modelProvider: baselineModel?.provider ?? null,
       modelLabel: baselineModel?.displayName ?? null,
       onActionError: (action, error) =>
-        toast({
+        approvalFailureToast({
+          approve: action === 'approve',
+          error,
           title: action === 'approve' ? 'Approval Failed' : 'Rejection Failed',
-          description: error instanceof Error ? error.message : 'Unable to resolve request',
-          variant: 'destructive',
+          fallback: 'Unable to resolve request',
           duration: 5000,
         }),
       debug: () => featureFlags.debugNatsChunks.enabled(),
@@ -246,9 +252,10 @@ export function useTicketClientChat({
   useEffect(() => {
     reloadThread.current = chat.reloadHistory;
   });
-  // An ask card's answer and a suggestion's prompt are sends of the engine too, so on email they would reach the
-  // requester as a reply by email. The lib has no read-only form for them: without its action an ask card is locked
-  // under its "already answered" hint, and a suggestion chip is still drawn but does nothing.
-  if (!email.replyRoute) return chat;
+  // An ask card's answer and a suggestion's prompt are sends of the engine too: on email they would reach the requester
+  // as a reply by email, and a person who may not reply may not send them. The lib has no read-only form for them:
+  // without its action an ask card is locked under its "already answered" hint, and a suggestion chip is still drawn
+  // but does nothing.
+  if (!email.replyRoute && !readOnly) return chat;
   return { ...chat, actions: { ...chat.actions, selectAsk: undefined, pickSuggestion: undefined } };
 }

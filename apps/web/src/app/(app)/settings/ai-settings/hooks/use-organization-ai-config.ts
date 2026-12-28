@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 import type { AgentAiConfigInput, AIProvider, AiQuickAction, AnswerStyle } from '../types/ai-settings';
 import { type GraphqlResponse, type MutationPayloadGql, throwOnErrors } from './chat-graphql';
@@ -103,14 +104,7 @@ export function useOrganizationClientAiConfig(organizationId: string, { enabled 
         GraphqlResponse<{ organizationClientAiConfig: OrganizationClientAiConfig | null }>
       >('/chat/graphql', { query: GET_ORGANIZATION_CLIENT_AI_CONFIG_QUERY, variables: { organizationId } });
 
-      if (!response.ok || !response.data) {
-        throw new Error(response.error || 'Failed to load customer AI configuration');
-      }
-      if (response.data.errors?.length) {
-        throw new Error(response.data.errors.map(e => e.message).join(', '));
-      }
-
-      const raw = response.data.data?.organizationClientAiConfig;
+      const raw = extractGraphQlData(response).organizationClientAiConfig;
       if (!raw) {
         throw new Error('Failed to load customer AI configuration');
       }

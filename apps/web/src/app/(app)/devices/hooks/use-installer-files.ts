@@ -86,39 +86,23 @@ export function useDownloadInstaller({ onUnavailable }: InstallerFileCallbacks) 
 
 interface CreateInstallerLinkInput {
   organizationId: string;
-  /** Emails the link to this address as well. */
-  email?: string;
-}
-
-interface InstallerLink {
-  /** The public download page, `https://<tenant>/install/?token=<token>`. */
-  link: string;
-  emailed: boolean;
 }
 
 /**
- * Send to Client: every call makes a new link (a new install code), and emails it when given an address. A failed
- * email says so here; a link made for copying is the copy's to report, which names the backend's reason too.
+ * Send to Client: every call makes a new link (a new install code) to the public download page,
+ * `https://<tenant>/install/?token=<token>`. A failure is the caller's to report: the copy or the email it was for.
  */
 export function useCreateInstallerLink({ onUnavailable }: InstallerFileCallbacks) {
-  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ organizationId, email }: CreateInstallerLinkInput) => {
-      const response = await apiClient.post<InstallerLink>(
-        '/api/installer/links',
-        email ? { organizationId, email } : { organizationId },
-      );
+    mutationFn: async ({ organizationId }: CreateInstallerLinkInput) => {
+      const response = await apiClient.post<{ link: string }>('/api/installer/links', { organizationId });
       if (!response.ok || !response.data?.link) throw installerRequestError(response, 'Could not make the link.');
-      return response.data;
+      return response.data.link;
     },
-    onSuccess: ({ emailed }, { email }) => {
-      if (emailed && email) toast({ title: 'Link sent', description: `Sent to ${email}`, variant: 'success' });
-    },
-    onError: (error, { email }) => {
+    onError: error => {
       if (isInstallerNotAvailable(error)) onUnavailable();
-      if (email) toast({ title: 'Email not sent', description: error.message, variant: 'destructive' });
     },
     onSettled: (_link, _error, { organizationId }) =>
       queryClient.invalidateQueries({ queryKey: deviceQueryKeys.installerActiveFiles(organizationId) }),

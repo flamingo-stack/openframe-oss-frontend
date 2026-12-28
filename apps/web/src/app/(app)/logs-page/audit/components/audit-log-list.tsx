@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  DataTable,
   type DataTableFilters,
   type FilterGroup,
   FilterModal,
@@ -11,6 +12,7 @@ import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { forwardRef, type ReactNode, useImperativeHandle, useState } from 'react';
 import type { auditRow_event$key } from '@/__generated__/auditRow_event.graphql';
 import { ContentErrorBoundary } from '@/app/components/shared';
+import { NO_CUSTOMER } from '@/lib/customer-params';
 import {
   AUDIT_COLUMN_TITLES,
   AUDIT_SEARCH_PLACEHOLDER,
@@ -19,7 +21,6 @@ import {
   auditPickerBounds,
   hasAuditNarrowing,
   listsChainStartersOnly,
-  NO_CUSTOMER,
   noCustomerLabel,
 } from '../lib/audit-filters';
 import { auditListColumns, type AuditListPlace } from '../lib/audit-place';
@@ -138,7 +139,8 @@ export const AuditLogList = forwardRef<AuditLogListRef, AuditLogListProps>(funct
   }));
 
   return (
-    <div
+    // The search and filters pin with the column header under them while the page scrolls.
+    <DataTable.Frame
       className={cn(
         place?.hideWhenEmpty && empty ? 'hidden' : 'flex',
         'flex-col gap-[var(--spacing-system-m)]',
@@ -147,26 +149,28 @@ export const AuditLogList = forwardRef<AuditLogListRef, AuditLogListProps>(funct
     >
       {header}
       {toolbar && (
-        <AuditLogToolbar
-          chips={auditChips(selections, time, customRange, labelOf)}
-          searchInput={state.searchInput}
-          onSearchChange={state.setSearchInput}
-          onChipRemove={state.removeChip}
-          onClearAll={state.clearAll}
-          canClear={hasAuditNarrowing(selections, search, time, customRange) || state.searchInput !== ''}
-          onOpenFilters={() => setSheetOpen(true)}
-          placeholder={place?.searchPlaceholder ?? AUDIT_SEARCH_PLACEHOLDER}
-          timeFilter={
-            <AuditTimeSelect
-              time={time}
-              onTimeChange={state.changeTime}
-              customRange={customRange}
-              onCustomRangeChange={state.changeCustomRange}
-              pickerBounds={auditPickerBounds(state.anchorAt)}
-            />
-          }
-          disabled={scoped}
-        />
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-m)] py-[var(--spacing-system-m)]">
+          <AuditLogToolbar
+            chips={auditChips(selections, time, customRange, labelOf)}
+            searchInput={state.searchInput}
+            onSearchChange={state.setSearchInput}
+            onChipRemove={state.removeChip}
+            onClearAll={state.clearAll}
+            canClear={hasAuditNarrowing(selections, search, time, customRange) || state.searchInput !== ''}
+            onOpenFilters={() => setSheetOpen(true)}
+            placeholder={place?.searchPlaceholder ?? AUDIT_SEARCH_PLACEHOLDER}
+            timeFilter={
+              <AuditTimeSelect
+                time={time}
+                onTimeChange={state.changeTime}
+                customRange={customRange}
+                onCustomRangeChange={state.changeCustomRange}
+                pickerBounds={auditPickerBounds(state.anchorAt)}
+              />
+            }
+            disabled={scoped}
+          />
+        </DataTable.Frame.Toolbar>
       )}
       {/* A place lists every event of its thing, child events too: there is no chain-starters-only view to explain. */}
       {!place && listsChainStartersOnly(selections, search) && (
@@ -201,6 +205,6 @@ export const AuditLogList = forwardRef<AuditLogListRef, AuditLogListProps>(funct
         onFilterChange={applySheet}
         currentFilters={{ ...selections }}
       />
-    </div>
+    </DataTable.Frame>
   );
 });

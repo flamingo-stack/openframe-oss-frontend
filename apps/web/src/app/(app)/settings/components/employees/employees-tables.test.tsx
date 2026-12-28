@@ -20,6 +20,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import {
   answerTableFlag,
   gridHeaderColumns,
@@ -42,10 +43,30 @@ const seen = vi.hoisted(() => ({ columns: [] as SeenColumn[] }));
 /** The URL the pager and the auto-refresh read: an empty one, so the listing reads its first page. */
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {} }));
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
   usePathname: () => '/settings',
   useSearchParams: () => new URLSearchParams(),
+}));
+/** The signed-in person's Users and roles Manage (RBAC): met unless a test takes it away. */
+const access = vi.hoisted(() => ({
+  manage: true,
+  asked: [] as string[],
+  /** Whether roles are drawn: off is the page of before RBAC. */
+  roles: 'off' as 'off' | 'on' | 'loading',
+}));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useRolesGate: () => access.roles,
+  useCustomerScopeGate: () => access.roles,
+  usePermissionRequirement: (permission: string) => {
+    access.asked.push(permission);
+    return { met: access.manage, reason: 'Needs Manage on Users and roles' };
+  },
 }));
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
@@ -63,59 +84,28 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOri
 
 // Vitest runs no Relay Babel transform, so the tags resolve to their compiled artifacts, as the transform makes them.
 vi.mock('react-relay', async importOriginal => {
-  const load = async (modules: Promise<{ default: unknown }>[]) => (await Promise.all(modules)).map(m => m.default);
-  const loaded = await load([
-    import('@/__generated__/usersListTableQuery.graphql'),
-    import('@/__generated__/usersTable_user.graphql'),
-    import('@/__generated__/employeeUserCell_user.graphql'),
-    import('@/__generated__/employeeRolesCell_user.graphql'),
-    import('@/__generated__/employeeStatusCell_user.graphql'),
-    import('@/__generated__/userSummaryFields_user.graphql'),
-    import('@/__generated__/employeeFilters_userFilters.graphql'),
-    import('@/__generated__/invitationsListTableQuery.graphql'),
-    import('@/__generated__/invitationsTable_invitation.graphql'),
-    import('@/__generated__/invitationEmailCell_invitation.graphql'),
-    import('@/__generated__/invitationRolesCell_invitation.graphql'),
-    import('@/__generated__/invitationStatusCell_invitation.graphql'),
-    import('@/__generated__/invitationActionsCell_invitation.graphql'),
-    import('@/__generated__/invitationDialog_invitation.graphql'),
-    import('@/__generated__/employeeFilters_invitationFilters.graphql'),
-  ]);
-  const names = [
-    'usersListTableQuery',
-    'usersTable_user',
-    'employeeUserCell_user',
-    'employeeRolesCell_user',
-    'employeeStatusCell_user',
-    'userSummaryFields_user',
-    'employeeFilters_userFilters',
-    'invitationsListTableQuery',
-    'invitationsTable_invitation',
-    'invitationEmailCell_invitation',
-    'invitationRolesCell_invitation',
-    'invitationStatusCell_invitation',
-    'invitationActionsCell_invitation',
-    'invitationDialog_invitation',
-    'employeeFilters_invitationFilters',
-  ];
-  const artifacts = Object.fromEntries(names.map((name, index) => [name, loaded[index]]));
-  const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
-  return {
-    // CommonJS: the provider is only on `default`.
-    ...actual.default,
-    ...actual,
-    graphql: (strings: TemplateStringsArray) => {
-      const name = /(?:fragment|query|mutation)\s+(\w+)/.exec(strings.join(''))?.[1] ?? '';
-      return artifacts[name] ?? {};
-    },
-  };
+  const { withArtifacts } = await import('@/app/hooks/relay-artifacts.fixtures');
+  return withArtifacts(await importOriginal<object>());
 });
 
+import { formatDate } from '@/lib/format-date';
 import { markListChanged } from '@/lib/list-refresh';
 import { NO_EMPLOYEE_SELECTIONS } from './employee-filters';
 import { INVITATIONS_PAGE_SIZE, USERS_PAGE_SIZE } from './employees-columns';
 import { InvitationsListTable } from './invitations-list-table';
 import { UsersListTable } from './users-list-table';
+
+/** What RBAC adds to a person and an invitation. */
+const TECHNICIAN = { __typename: 'Role', id: 'TECHNICIAN', name: 'Technician', description: null, locked: false };
+const EVERY_CUSTOMER = { all: true, items: [] };
+const PERSON_ACCESS = {
+  createdAt: '2026-03-14T09:00:00Z',
+  role: TECHNICIAN,
+  customers: EVERY_CUSTOMER,
+  canEdit: true,
+  canRemove: true,
+  reason: null,
+};
 
 const USERS = {
   users: {
@@ -132,6 +122,7 @@ const USERS = {
           status: 'ACTIVE',
           image: null,
           roles: ['ADMIN'],
+          ...PERSON_ACCESS,
         },
       },
       {
@@ -145,6 +136,7 @@ const USERS = {
           status: 'ACTIVE',
           image: null,
           roles: ['TECHNICIAN'],
+          ...PERSON_ACCESS,
         },
       },
     ],
@@ -159,7 +151,15 @@ const INVITATIONS = {
     edges: [
       {
         cursor: 'c-1',
-        node: { __typename: 'Invitation', id: 'inv-1', email: 'new.hire@acme.io', status: 'PENDING', roles: ['ADMIN'] },
+        node: {
+          __typename: 'Invitation',
+          id: 'inv-1',
+          email: 'new.hire@acme.io',
+          status: 'PENDING',
+          roles: ['ADMIN'],
+          role: TECHNICIAN,
+          customers: EVERY_CUSTOMER,
+        },
       },
     ],
     pageInfo: { startCursor: 'c-1', endCursor: 'c-1', hasNextPage: false, hasPreviousPage: false },
@@ -197,7 +197,6 @@ const LISTING_PROPS = {
   selections: NO_EMPLOYEE_SELECTIONS,
   onSelectionsChange: () => {},
   isPending: false,
-  stickyHeaderOffset: '0px',
 };
 
 /** The users listing under the pager its page owns, on the first page. */
@@ -227,6 +226,9 @@ beforeEach(() => {
   stubLayoutApis();
   seen.columns = [];
   requests = [];
+  access.manage = true;
+  access.asked = [];
+  access.roles = 'off';
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -235,6 +237,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  document.body.innerHTML = '';
   answerTableFlag('loading');
   window.localStorage.clear();
 });
@@ -269,7 +272,7 @@ describe('UsersListTable', () => {
     expect(gridHeaderColumns(container)).toEqual(['user', 'roles', 'status']);
     expect(container.textContent).toContain('Maya Chen');
     expect(container.textContent).toContain('maya@acme.io');
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(gridSettingsGear(container)).not.toBeNull();
     // The grid's bare button: the action column is its frame.
     expect(openButton()?.className).toContain('border-0');
@@ -285,7 +288,7 @@ describe('UsersListTable', () => {
     );
 
     expect(gridRoot(container)).not.toBeNull();
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(gridSettingsGear(container)).not.toBeNull();
     expect(container.textContent).not.toContain('Maya Chen');
   });
@@ -308,6 +311,73 @@ describe('UsersListTable', () => {
       ['status', 'w-1/3', 'md', undefined],
       ['open', 'w-12 shrink-0 flex-none', 'md', 'right'],
     ]);
+  });
+
+  it('roles drawn: the customers between the role and the status, and the row menu before the open button', async () => {
+    access.roles = 'on';
+    answerTableFlag('on');
+    await users();
+
+    expect(gridHeaderColumns(container)).toEqual(['user', 'roles', 'customers', 'status']);
+    expect(gridActions()).toEqual([
+      ['actions', 56],
+      ['open', 56],
+    ]);
+    expect(container.textContent).toContain('Technician');
+    expect(container.textContent).toContain(`Joined ${formatDate(PERSON_ACCESS.createdAt)}`);
+  });
+
+  it('roles drawn, card rows: the customers column hides below md, where they stand under the role', async () => {
+    access.roles = 'on';
+    answerTableFlag('off');
+    await users();
+
+    expect(seen.columns.map(({ id, meta }) => [id, meta?.hideAt])).toEqual([
+      ['user', undefined],
+      ['roles', undefined],
+      ['customers', 'md'],
+      ['status', 'md'],
+      ['actions', 'md'],
+      ['open', 'md'],
+    ]);
+  });
+
+  it('a colleague with none of their customers: "None of your customers" to a person limited to some, else "No customers"', async () => {
+    const [{ node }] = USERS.users.edges;
+    const { customers: stored } = node;
+    node.customers = { all: false, items: [] };
+    access.roles = 'on';
+    answerTableFlag('on');
+    await users();
+    expect(container.textContent).toContain('No customers');
+
+    customers.limit = 'limited';
+    await users();
+    expect(container.textContent).toContain('None of your customers');
+    expect(container.textContent).not.toContain('No customers');
+    customers.limit = 'every';
+    node.customers = stored;
+  });
+
+  it('roles not answered: loading rows, nothing read', async () => {
+    access.roles = 'loading';
+    answerTableFlag('on');
+    await users();
+
+    expect(container.textContent).not.toContain('Maya Chen');
+    expect(requests).toEqual([]);
+  });
+
+  it('reads its page again when a person changed (their access, a deletion), the rows staying', async () => {
+    answerTableFlag('on');
+    await users();
+    const before = requests.length;
+
+    act(() => markListChanged('users'));
+    expect(container.textContent).toContain('Maya Chen');
+    await settle();
+
+    expect(requests).toHaveLength(before + 1);
   });
 });
 
@@ -345,7 +415,7 @@ describe('InvitationsListTable', () => {
     expect(gridRoot(container)).not.toBeNull();
     expect(gridHeaderColumns(container)).toEqual(['user', 'roles', 'status']);
     expect(container.textContent).toContain('new.hire@acme.io');
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(gridSettingsGear(container)).not.toBeNull();
     expect(gridActions()).toEqual([['actions', 56]]);
     expect(container.querySelector('button[aria-label="More actions"]')).not.toBeNull();
@@ -360,7 +430,7 @@ describe('InvitationsListTable', () => {
     );
 
     expect(gridRoot(container)).not.toBeNull();
-    expect(gridViewport(container)).not.toBeNull();
+    expect(gridViewport(container)).toBeNull();
     expect(container.textContent).not.toContain('new.hire@acme.io');
   });
 
@@ -370,6 +440,37 @@ describe('InvitationsListTable', () => {
 
     expect(container.textContent).not.toContain('new.hire@acme.io');
     expect(hasGridMarkup(container)).toBe(false);
+  });
+
+  describe('Users and roles Manage (RBAC)', () => {
+    /** Opens the row's menu: its rows, as each reads, with whether it is disabled. */
+    function rowMenu(): Array<[string, boolean]> {
+      const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="More actions"]');
+      if (!trigger) throw new Error('no row menu');
+      act(() => {
+        trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }));
+      });
+      return Array.from(document.querySelectorAll('[role="menuitem"]')).map(item => [
+        item.textContent ?? '',
+        item.getAttribute('aria-disabled') === 'true',
+      ]);
+    }
+
+    it('with it: Revoke acts', async () => {
+      answerTableFlag('on');
+      await invitations();
+
+      expect(access.asked).toContain('USERS_AND_ROLES_MANAGE');
+      expect(rowMenu()).toEqual([['Revoke', false]]);
+    });
+
+    it('without it: Revoke is disabled with the reason', async () => {
+      access.manage = false;
+      answerTableFlag('on');
+      await invitations();
+
+      expect(rowMenu()).toEqual([['RevokeNeeds Manage on Users and roles', true]]);
+    });
   });
 
   it("keeps the card layout's columns: the row menu still hides below md", async () => {

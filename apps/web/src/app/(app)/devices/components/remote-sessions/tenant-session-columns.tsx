@@ -2,6 +2,7 @@
 
 import { MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   type ColumnDef,
   DataTable,
   type DateRange,
@@ -148,6 +149,8 @@ export interface TenantSessionColumnsOptions {
   liveRows: LiveRows | null;
   onOpen: (row: TenantSessionRow) => void;
   onDelete: (row: TenantSessionRow) => void;
+  /** What deleting a session needs (the device tab's own option). */
+  deleteRequires?: ActionRequirement;
   /** The table's layout (the device tab's own option): `grid` gives Delete and Open a column each. Default `cards`. */
   layout?: TableLayout;
 }
@@ -162,7 +165,7 @@ function DeviceCell({ row }: { row: TenantSessionRow }) {
   return (
     <div className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
       <MonitorIcon className="h-6 w-6 shrink-0 text-ods-text-secondary" />
-      <div className="flex min-w-0 flex-col justify-center">
+      <div className="flex min-w-0 flex-1 flex-col justify-center">
         <TruncateText tone={isRecordingGone(row) ? 'secondary' : 'primary'}>{name}</TruncateText>
         {(loading || (hostname && hostname !== name)) && (
           <TruncateText variant="h6" tone="secondary">
@@ -238,6 +241,7 @@ export function tenantSessionColumns({
   liveRows,
   onOpen,
   onDelete,
+  deleteRequires,
   layout = 'cards',
 }: TenantSessionColumnsOptions): ColumnDef<TenantSessionRow>[] {
   const shared = remoteSessionColumns<TenantSessionRow>({
@@ -247,6 +251,7 @@ export function tenantSessionColumns({
     liveRows,
     onOpen,
     onDelete,
+    deleteRequires,
     layout,
   });
   const pick = (id: string): ColumnDef<TenantSessionRow> => {

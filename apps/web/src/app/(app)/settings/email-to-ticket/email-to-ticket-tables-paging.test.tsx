@@ -21,16 +21,31 @@ import { useForm } from 'react-hook-form';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {}, back: () => {} }));
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 // The page's own router. The core library's hooks (the URL params, the pager, the auto-refresh) read and write the
 // document's location through the library's navigation shim, so a test puts the URL there (`openAt`) and reads it back.
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+/** The signed-in person's permissions (RBAC): all held unless a test takes some away. */
+const access = vi.hoisted(() => ({ missing: new Set<string>() }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionGate: (permission: string) => (access.missing.has(permission) ? 'denied' : 'allowed'),
+  usePermissionRequirement: (permission: string) => ({
+    met: !access.missing.has(permission),
+    reason: `Needs ${permission}`,
+  }),
 }));
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
@@ -197,6 +212,7 @@ beforeEach(() => {
   stubLayoutApis();
   answerTableFlag('off');
   requests = [];
+  access.missing = new Set();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -292,6 +308,66 @@ describe('the Mailboxes list', () => {
       ANSWERS.mailboxesTableQuery = answer;
     }
   });
+});
+
+describe('the Mailboxes list and RBAC (mailboxes belong to Tickets)', () => {
+  const PATH = '/settings/email-to-ticket';
+  /** Connect mailbox: a link, drawn disabled with `aria-disabled`. */
+  const connect = () =>
+    [...container.querySelectorAll('a')].find(link => link.textContent?.trim() === 'Connect mailbox') ?? null;
+
+  it('with Tickets Manage: Connect mailbox leads to the new mailbox page', async () => {
+    openAt(PATH);
+    await render(<MailboxesView />);
+
+    expect(connect()?.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('with Tickets View only: the list is read, Connect mailbox is disabled', async () => {
+    access.missing = new Set(['TICKETS_MANAGE']);
+    openAt(PATH);
+    await render(<MailboxesView />);
+
+    expect(container.textContent).toContain('support-1@acme.test');
+    expect(connect()?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('for a person limited to some customers Connect mailbox is disabled: a new mailbox is for every customer', async () => {
+    customers.limit = 'limited';
+    openAt(PATH);
+    await render(<MailboxesView />);
+    customers.limit = 'every';
+
+    expect(container.textContent).toContain('support-1@acme.test');
+    expect(connect()?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it.each([
+    ['limited to some customers', 'limited', [], ['true', 'true']],
+    ['with every customer', 'every', [], [null, null]],
+    // The list's own button is as it was before the customer scope: only the page's action follows the role.
+    ['with every customer and Tickets View only', 'every', ['TICKETS_MANAGE'], ['true', null]],
+  ] as const)(
+    'with no mailbox yet, both Connect mailbox buttons for a person %s',
+    async (_who, limit, missing, both) => {
+      access.missing = new Set(missing);
+      const answer = ANSWERS.mailboxesTableQuery;
+      ANSWERS.mailboxesTableQuery = {
+        mailboxes: { filteredCount: 0, edges: [], pageInfo: { ...PAGE_INFO, hasNextPage: false } },
+      };
+      customers.limit = limit;
+      try {
+        openAt(PATH);
+        await render(<MailboxesView />);
+        expect(container.textContent).toContain('No mailboxes connected yet');
+        const links = [...container.querySelectorAll('a')].filter(a => a.textContent?.trim() === 'Connect mailbox');
+        expect(links.map(link => link.getAttribute('aria-disabled'))).toEqual(both);
+      } finally {
+        ANSWERS.mailboxesTableQuery = answer;
+        customers.limit = 'every';
+      }
+    },
+  );
 });
 
 describe("a mailbox's Block list", () => {

@@ -4,11 +4,20 @@ import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/compone
 import { TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Autocomplete, Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCallback, useMemo } from 'react';
-import type { tagsEditor_keySuggestions$key as KeySuggestionsFragmentKey } from '@/__generated__/tagsEditor_keySuggestions.graphql';
-import { noop } from '../no-next-page';
+import { graphql, useFragment } from 'react-relay';
+import type { tagRow_query$key } from '@/__generated__/tagRow_query.graphql';
+import { ContentErrorBoundary } from '../content-error-boundary';
+import { NO_ITEMS, noop } from '../no-next-page';
 import { TagValueAutocomplete } from './tag-value-autocomplete';
+import { TagValuesField } from './tag-values-field';
 import type { TagEntry } from './types';
 import { useTagKeySuggestions } from './use-tag-key-suggestions';
+
+const tagRowFragment = graphql`
+  fragment tagRow_query on Query @argumentDefinitions(limit: { type: "Int" }) {
+    ...useTagKeySuggestions_query @arguments(limit: $limit)
+  }
+`;
 
 /** Tag keys/values: alphanumeric, underscores, hyphens. Must start with a letter or digit. */
 export const TAG_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
@@ -38,7 +47,7 @@ interface TagRowProps {
   onChange: (tag: TagEntry) => void;
   onDelete: () => void;
   existingKeys: string[];
-  keySuggestionsRef: KeySuggestionsFragmentKey;
+  queryRef: tagRow_query$key;
   isFirst?: boolean;
 }
 
@@ -73,8 +82,35 @@ interface TagValuesProps extends DisabledTagValuesProps {
   focusRef: (el: HTMLDivElement | null) => void;
 }
 
-/** The key's values, with their own boundary: in its scope the reader draws the field disabled. */
+/**
+ * The key's values, with their own boundaries: in the loading scope the reader draws the field disabled, and with the
+ * suggestions failed it is the same field with none, since a value can be typed without them.
+ */
 function TagValues(props: TagValuesProps) {
+  const { values, onChange, error, label, className, focusRef } = props;
+  return (
+    <ContentErrorBoundary
+      label="TagValues"
+      resetKey={props.tagKey}
+      fallback={() => (
+        <div ref={focusRef}>
+          <TagValuesField
+            options={NO_ITEMS}
+            values={values}
+            onChange={onChange}
+            error={error}
+            label={label}
+            className={className}
+          />
+        </div>
+      )}
+    >
+      <TagValuesBoundary {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+function TagValuesBoundary(props: TagValuesProps) {
   return (
     <LoadingSuspense label="Loading tag values" className="contents">
       <TagValuesReader {...props} />
@@ -98,13 +134,14 @@ function TagValuesReader({ tagKey, values, onChange, error, label, className, fo
   );
 }
 
-export function TagRow({ tag, onChange, onDelete, existingKeys, keySuggestionsRef, isFirst }: TagRowProps) {
+export function TagRow({ tag, onChange, onDelete, existingKeys, queryRef, isFirst }: TagRowProps) {
+  const queryData = useFragment(tagRowFragment, queryRef);
   const {
     options: keyOptions,
     isRefetching: isKeyRefetching,
     handleInputChange: handleKeyInputChange,
     resetInput: resetKeyInput,
-  } = useTagKeySuggestions(tag.key, keySuggestionsRef);
+  } = useTagKeySuggestions(tag.key, queryData);
 
   const focusInputOnMount = useCallback((el: HTMLDivElement | null) => {
     el?.querySelector('input')?.focus();

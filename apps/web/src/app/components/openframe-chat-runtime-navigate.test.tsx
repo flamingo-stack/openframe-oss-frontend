@@ -5,13 +5,20 @@
  * registered at that route is what finds the node. Mounted through the app's own layout, so what is proven is what runs.
  */
 import { useDocumentTree, useDocNavigation } from '@flamingo-stack/openframe-frontend-core/components/docs';
-import { type ChatRuntime, ChatRuntimeContext } from '@flamingo-stack/openframe-frontend-core/contexts';
+import {
+  type AssistantRuntime,
+  AssistantRuntimeContext,
+  type ChatRuntime,
+  ChatRuntimeContext,
+} from '@flamingo-stack/openframe-frontend-core/contexts';
 import { act, type ReactNode, useContext, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ push: vi.fn(), selectNode: vi.fn() }));
 
+import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { useManhattanCentreStore } from './manhattan-shell/manhattan-centre-store';
 
 vi.mock('next/navigation', async importOriginal => ({
@@ -70,7 +77,7 @@ function Probe({ onRuntime }: { onRuntime: (runtime: ChatRuntime | null) => void
 
 let root: Root | null = null;
 
-async function mount(viewer: ReactNode = <Viewer />) {
+async function mountNavigation(viewer: ReactNode = <Viewer />) {
   const { default: AppGroupLayout } = await import('../(app)/layout');
   const seen: { runtime: ChatRuntime | null } = { runtime: null };
   root = createRoot(document.createElement('div'));
@@ -86,10 +93,12 @@ async function mount(viewer: ReactNode = <Viewer />) {
       </AppGroupLayout>,
     );
   });
-  const navigate = seen.runtime?.navigation.navigate;
-  if (!navigate) throw new Error('no navigate');
-  return navigate;
+  const { navigate, decideNewTab } = seen.runtime?.navigation ?? {};
+  if (!navigate || !decideNewTab) throw new Error('no navigation');
+  return { navigate, isNewTab: (href: string) => decideNewTab({ href }) };
 }
+
+const mount = async (viewer?: ReactNode) => (await mountNavigation(viewer)).navigate;
 
 beforeEach(() => {
   mocks.push.mockReset();
@@ -180,5 +189,75 @@ describe('OpenframeChatRuntimeProvider navigate', () => {
     expect(navigate({ href: 'https://www.flamingo.run/blog/openframe-vs-atera', path: null })).toBe(false);
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.selectNode).not.toHaveBeenCalled();
+  });
+
+  describe('a link to opensec.ai', () => {
+    const STORY = 'https://www.opensec.ai/stories/nemesis-iis';
+    const CVE = 'https://www.opensec.ai/cves/CVE-2026-14457';
+    const withFlag = (opensec: boolean) => useFeatureFlagsStore.setState({ isLoaded: true, flags: { opensec } });
+
+    afterEach(() => useFeatureFlagsStore.setState({ isLoaded: false, flags: {} }));
+
+    it('opens a story and a CVE in the app, in this tab', async () => {
+      withFlag(true);
+      const { navigate, isNewTab } = await mountNavigation();
+
+      expect([STORY, CVE].map(isNewTab)).toEqual([false, false]);
+      expect(navigate({ href: STORY })).toBe(true);
+      expect(navigate({ href: CVE })).toBe(true);
+      expect(mocks.push.mock.calls).toEqual([
+        ['/help-center/stories/detail?slug=nemesis-iis'],
+        ['/help-center/stories/cve?id=CVE-2026-14457'],
+      ]);
+    });
+
+    it("keeps OpenSec's other pages on its own site", async () => {
+      withFlag(true);
+      const { navigate, isNewTab } = await mountNavigation();
+      const developers = 'https://www.opensec.ai/developers';
+
+      expect(isNewTab(developers)).toBe(true);
+      expect(navigate({ href: developers })).toBe(false);
+      expect(mocks.push).not.toHaveBeenCalled();
+    });
+
+    it('opens on its own site in a workspace without the pages', async () => {
+      withFlag(false);
+      const { navigate, isNewTab } = await mountNavigation();
+
+      expect(isNewTab(STORY)).toBe(true);
+      expect(navigate({ href: STORY })).toBe(false);
+      expect(mocks.push).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('OpenframeChatRuntimeProvider open', () => {
+  /** What the launcher holds after a page's "ask" surface opened the chat. */
+  async function asked(request: Parameters<NonNullable<AssistantRuntime['open']>>[0]) {
+    const seen: { assistant: AssistantRuntime | null } = { assistant: null };
+    function AssistantProbe() {
+      const assistant = useContext(AssistantRuntimeContext);
+      useEffect(() => {
+        seen.assistant = assistant;
+      });
+      return null;
+    }
+    await mount(<AssistantProbe />);
+    useMingoLauncherStore.setState({ dockRequest: null });
+    seen.assistant?.open?.(request);
+    return useMingoLauncherStore.getState().dockRequest;
+  }
+
+  it('sends a Help Center question with the playbook it starts', async () => {
+    const prompt = 'Where is my data hosted?';
+    const playbook = { ref: '/faqs where-is-my-data-hosted', start: 'chip' } as const;
+    expect(await asked({ prompt, playbook })).toEqual({ kind: 'prompt', prompt, playbook });
+  });
+
+  it('sends a plain question alone, and only opens the chat with none', async () => {
+    expect(await asked({ prompt: 'How do I start?' })).toEqual({ kind: 'prompt', prompt: 'How do I start?' });
+    await act(async () => root?.unmount());
+    expect(await asked({})).toEqual({ kind: 'newChat' });
   });
 });

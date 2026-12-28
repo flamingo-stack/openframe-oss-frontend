@@ -9,7 +9,7 @@ import { IncidentAssignedTickets } from '../components/incident-assigned-tickets
 import { IncidentMingoSummary } from '../components/incident-mingo-summary';
 import { SnoozeIncidentModal } from '../components/snooze-incident-modal';
 import { IncidentGroupDetailsPanel } from './incident-group-details-panel';
-import { IncidentGroupHeader, IncidentGroupTitleBlock } from './incident-group-header';
+import { IncidentGroupHeader } from './incident-group-header';
 import { IncidentGroupStateLine } from './incident-group-state-line';
 import { IncidentGroupTabs } from './incident-group-tabs';
 import type { IncidentGroup } from './insight-group-fields';
@@ -74,12 +74,23 @@ export function IncidentGroupDetailsView({ groupId }: IncidentGroupDetailsViewPr
     setResolveTarget({ id: group.id, title: group.title, insightGroupId: group.insightGroupId, insightIds });
   };
 
+  const header = (
+    <IncidentGroupHeader
+      groupId={groupId}
+      actions={actions}
+      onResolve={group => openResolve(group)}
+      onReportDownloaded={refreshActivity}
+      onCustomerEmailQueued={refreshActivity}
+    />
+  );
+
   if (useLoadingScope()) {
     return (
       <DetailsFrame
-        header={<IncidentGroupTitleBlock actions={[]} loading />}
+        header={header}
         body={
           <>
+            <IncidentMingoSummary incidentId={groupId} grouped />
             <IncidentGroupDetailsPanel groupId={groupId} onAssignmentChanged={refreshActivity} />
             <IncidentGroupTabs groupId={groupId} onResolve={openResolve} />
           </>
@@ -90,15 +101,7 @@ export function IncidentGroupDetailsView({ groupId }: IncidentGroupDetailsViewPr
 
   return (
     <DetailsFrame
-      header={
-        <IncidentGroupHeader
-          groupId={groupId}
-          actions={actions}
-          onResolve={group => openResolve(group)}
-          onReportDownloaded={refreshActivity}
-          onCustomerEmailQueued={refreshActivity}
-        />
-      }
+      header={header}
       body={
         <>
           <IncidentMingoSummary incidentId={groupId} grouped />

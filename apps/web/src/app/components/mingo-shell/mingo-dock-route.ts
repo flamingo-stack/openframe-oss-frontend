@@ -38,7 +38,7 @@ export type ComposerRoute = 'home' | 'chat' | 'full-width' | 'page';
 const MINGO_CHAT_PATH = '/mingo/chat';
 
 /** `trailingSlash: true` puts a slash after every path; compare without it. */
-function withoutTrailingSlash(pathname: string): string {
+export function withoutTrailingSlash(pathname: string): string {
   const trimmed = pathname.replace(/\/+$/, '');
   return trimmed === '' ? '/' : trimmed;
 }

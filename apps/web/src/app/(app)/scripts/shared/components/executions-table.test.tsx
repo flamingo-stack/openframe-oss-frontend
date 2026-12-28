@@ -92,7 +92,6 @@ function loadedExecutionColumn(tableLayout: TableLayout) {
         search=""
         dateFilter={DATE_FILTER}
         emptyState={{ title: 'No executions' }}
-        stickyHeaderOffset=""
         mobileFilterOpen={false}
         onMobileFilterClose={vi.fn()}
         tableLayout={tableLayout}
@@ -143,7 +142,6 @@ describe('the executions list and the table flag', () => {
     expect(on.loading?.layout).toBe('grid');
     expect(on.loading?.settings).toEqual(SETTINGS);
     // One section of a longer page: the page scrolls, the table takes no height of its own.
-    expect(on.loading?.maxHeight).toBeUndefined();
 
     serve(false);
     expect(render({ held: true }).loading?.layout).toBe('cards');
@@ -202,6 +200,28 @@ describe('the executions list and the table flag', () => {
     expect(actions.map(column => column.id)).toEqual(['actions', 'open']);
     expect(columns.slice(-2)).toEqual(actions);
     for (const column of actions) expect(column.size).toBe(GRID_ACTION_COLUMN_SIZE);
+  });
+});
+
+describe('a list with columns of its own (`clientSearch`, the software action log)', () => {
+  beforeAll(() => vi.stubGlobal('ResizeObserver', IdleResizeObserver));
+  afterAll(() => vi.unstubAllGlobals());
+
+  it('draws its own loading form while the page is held, never the script executions’ columns', () => {
+    container = document.createElement('div');
+    root = createRoot(container);
+    env.loadingTable = null;
+    act(() =>
+      root.render(
+        <LoadingWhen loading>
+          <ExecutionsTabShell clientSearch>{() => <p>the log’s own loading rows</p>}</ExecutionsTabShell>
+        </LoadingWhen>,
+      ),
+    );
+
+    expect(container.textContent).toContain('the log’s own loading rows');
+    expect(env.loadingTable).toBeNull();
+    act(() => root.unmount());
   });
 });
 

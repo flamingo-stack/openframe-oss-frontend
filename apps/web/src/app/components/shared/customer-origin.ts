@@ -2,21 +2,30 @@
 
 import { useState } from 'react';
 import { entryUrl, type HistoryEntryLike, historyEntries, pathOf } from '@/lib/history-entries';
-import { routes } from '@/lib/routes';
+import { GROUP_CUSTOMER_PARAM, routes, TRASH_CUSTOMER_PARAM } from '@/lib/routes';
 
 /** The customer whose page the record was opened over; `customerId: null` when it was opened over any other page. */
 export interface CustomerOrigin {
   customerId: string | null;
 }
 
-/** The pages that are one customer's, each with the param that names the customer. */
-const CUSTOMER_PAGES: ReadonlyArray<{ path: string; param: string }> = [
-  { path: routes.customers.details(''), param: 'id' },
-  { path: routes.devices.trash(), param: 'organizationId' },
-  { path: routes.customers.group(''), param: 'customerId' },
-].map(({ path, param }) => ({ path: path.split('?')[0], param }));
+/** A param that names the customer: the customer's own page's `?id=`, or one `routes.ts` writes on another page. */
+type CustomerParam = 'id' | typeof TRASH_CUSTOMER_PARAM | typeof GROUP_CUSTOMER_PARAM;
 
-/** The customer whose page this is (its details, its Trash, one of its groups); `null` for any other page. */
+/**
+ * The pages that are one customer's, each with the param that names the customer. A new page of one customer's goes
+ * here, or a record opened over it shows no customer level (docs/agents/breadcrumbs.md).
+ */
+const CUSTOMER_PAGES: ReadonlyArray<{ path: string; param: CustomerParam }> = (
+  [
+    { path: routes.customers.details(''), param: 'id' },
+    { path: routes.devices.trash(), param: TRASH_CUSTOMER_PARAM },
+    { path: routes.customers.group(''), param: GROUP_CUSTOMER_PARAM },
+    { path: routes.customers.duplicates(''), param: 'id' },
+  ] as const
+).map(({ path, param }) => ({ path: path.split('?')[0], param }));
+
+/** The customer whose page this is (its details, its Trash, one of its groups, its duplicates); `null` otherwise. */
 function customerOf(url: URL): string | null {
   const page = CUSTOMER_PAGES.find(({ path }) => path === pathOf(url));
   return page ? url.searchParams.get(page.param) || null : null;

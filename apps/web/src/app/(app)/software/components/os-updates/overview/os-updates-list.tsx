@@ -5,11 +5,12 @@ import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { osUpdatesListQuery as OsUpdatesListQueryType } from '@/__generated__/osUpdatesListQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
-import { useRevealHeld, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
+import { useRevealHeld, useRevealPart } from '@/app/components/shared/reveal-together';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import type { SoftwareListFrameRenderProps } from '../../shared/software-list-frame';
+import { RevealErrorBoundary } from '../shared/reveal-error-boundary';
 import { OsUpdatesFilterModal } from './os-updates-filter-modal';
 import { NO_OS_UPDATES_FILTER_OPTIONS, toOsUpdatesFilterOptions } from './os-updates-filter-options';
 import { osUpdatesListVariables } from './os-updates-list-variables';
@@ -59,13 +60,20 @@ interface OsUpdatesListProps {
   organizationIds: readonly string[];
 }
 
-/** The OS updates list with its own boundaries: a stale cursor in the URL drops back to the first page. */
+/** The OS updates list with its own boundaries: a failed read leaves the rest of the page in place, a stale cursor in the URL drops back to
+ * the first page. */
 export function OsUpdatesList(props: OsUpdatesListProps) {
-  useRevealWait(OS_UPDATES_REVEAL, true);
+  const variables = osUpdatesListVariables(props.list, props.organizationIds);
   return (
-    <StaleCursorBoundary cursor={readCursor(props.list.pageVariables)} onStaleCursor={props.list.pager.dropCursor}>
-      <OsUpdatesListLoading {...props} />
-    </StaleCursorBoundary>
+    <RevealErrorBoundary
+      revealId={OS_UPDATES_REVEAL}
+      message="Couldn't load the OS updates."
+      resetKey={JSON.stringify(variables)}
+    >
+      <StaleCursorBoundary cursor={readCursor(props.list.pageVariables)} onStaleCursor={props.list.pager.dropCursor}>
+        <OsUpdatesListLoading {...props} />
+      </StaleCursorBoundary>
+    </RevealErrorBoundary>
   );
 }
 
@@ -87,6 +95,7 @@ function OsUpdatesListReader(props: OsUpdatesListProps) {
         totalCount={0}
         filterOptions={NO_OS_UPDATES_FILTER_OPTIONS}
         list={props.list}
+        customersPicked={props.organizationIds.length > 0}
         paged={controls}
       />
     );
@@ -125,6 +134,7 @@ function OsUpdatesListQuery({ list, organizationIds }: OsUpdatesListProps) {
           totalCount={data.total.filteredCount}
           filterOptions={filterOptions}
           list={list}
+          customersPicked={organizationIds.length > 0}
           paged={paged}
         />
       </LoadingWhen>

@@ -54,6 +54,7 @@ vi.mock('../hooks/use-tickets-actions', () => ({
     dialog: null,
     canArchiveResolved: false,
     openArchiveResolvedConfirm: vi.fn(),
+    manageTickets: { met: true, reason: 'Needs Manage on Tickets' },
   }),
   emphasizeNewTicketAction: (actions: unknown[]) => actions,
 }));

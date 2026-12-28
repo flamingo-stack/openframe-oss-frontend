@@ -9,9 +9,10 @@ import { oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
 import { usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
-import { affectedColumns, type AffectedIncidentMember, COLUMNS_LAYOUT } from './incident-group-affected-columns';
-import { gridActionsTrigger } from './incident-group-menu-items';
+import { gridActionsTrigger } from '../components/grid-actions-trigger';
+import { affectedColumns, COLUMNS_LAYOUT } from './incident-group-affected-columns';
 import { type MemberStatusFilter, memberStatusOptions } from './incident-member-labels';
 import { type IncidentGroupMember, isDeviceMember, isOpenMember, memberDeviceId } from './insight-group-member-fields';
 
@@ -22,7 +23,7 @@ export const AFFECTED_TABLE_KEY = 'incident-affected';
 
 /** One answer of the tab's operation, whichever operation it was. */
 interface AffectedPageAnswer {
-  rows: AffectedIncidentMember[];
+  rows: IncidentGroupMember[];
   pageInfo: CursorPageInfo;
   /** The Status funnel's counts and the range's total. */
   facets: {
@@ -61,6 +62,7 @@ export function AffectedTableView({
   // With `incident-affected` a row may be a user or a cloud tenant: the table stops calling them devices.
   const noun = affected ? 'item' : 'device';
   const tableGrid = useTableGrid(AFFECTED_TABLE_KEY);
+  const resolveRequires = usePermissionRequirement('INCIDENTS_MANAGE');
   const { rows, pageInfo, facets, refetch } = page;
   const paged = usePagedTable({ pager, pageInfo, rowCount: rows.length, prefix: AFFECTED_PREFIX, refetch, isPending });
 
@@ -77,6 +79,7 @@ export function AffectedTableView({
                 id: 'resolve',
                 label: `Resolve This ${kind}…`,
                 icon: <CheckCircleIcon className="size-6 text-ods-text-secondary" />,
+                requires: resolveRequires,
                 onClick: () => onResolveDevice(member),
               },
             ]
@@ -103,7 +106,7 @@ export function AffectedTableView({
     },
   });
   const columnFilters = chosen.length > 0 ? [{ id: COLUMNS_LAYOUT.status.id, value: chosen }] : [];
-  const table = useDataTable<AffectedIncidentMember>({
+  const table = useDataTable<IncidentGroupMember>({
     data: rows,
     columns,
     getRowId: member => member.id,
@@ -123,7 +126,6 @@ export function AffectedTableView({
       {...tableGrid}
       table={table}
       pageSize={AFFECTED_PAGE_SIZE}
-      stickyHeader={false}
       itemName={noun}
       totalCount={facets.filteredCount ?? undefined}
       isPending={isPending}

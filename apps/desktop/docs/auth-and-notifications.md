@@ -217,6 +217,7 @@ spends them itself.
 | Method | Notes |
 |---|---|
 | `start` | OAuth in the user's default browser. The shell reads the callback and resolves with its outcome, never its ticket (`LoginOutcome` in `lib.rs`): `session` with the access token, after redeeming the session ticket at the shared host's `/oauth/dev-exchange` itself; `signup`, keeping the signup ticket; or `error` with its code. It holds the session back until the page stores it, because `completeShellLogin` resolves the tenant first and may give up. A newer `start` drops what an older one held. |
+| `cancel` | Desktop only. Ends the waiting `start` with `USER_CANCELED`; returns whether one was waiting. |
 | `pendingSignup` / `completeSignup` | Desktop only. The signup screen's two calls, made by the shell with the signup ticket it holds: who the identity is (`/sas/oauth/login/sso/pending`), then the organization (`POST /oauth/login/sso/complete`), whose session ticket it redeems as `start` does. `completeSignup` rejects with the gateway's own sentence (a taken domain), the ticket kept for the retry, or with null. |
 | `get` / `set` / `clearTokens` | `set` takes the access token alone and commits the session the shell holds for it, once; any other write is refused. The page has no other session to write: the shell redeems every ticket. |
 | `refreshTokens` | Optional. Its presence means "the shell owns refresh", and the webview stops calling the refresh endpoint entirely. Takes `{ rejectedAccessToken }`, the bearer the gateway refused. Resolves with the tokens (empty = session over, the webview logs out); rejects on any transient failure, which the webview treats as "keep the session, fail this request". |
@@ -410,17 +411,18 @@ reaches the old tenant's gateway.
 - The click payload is the envelope narrowed to its routing fields, in the
   envelope's own shape: top-level `type` and `category` plus `attributes` with
   `ticketId`, `dialogId`, `insightId`, `recordingId`, `deviceId`,
-  `connectionId`, `mailboxId`, `approvalRequestId` and `link` — what the
-  frontend's mapping (`resolveNatsNotificationAction`) reads, plus the id the
-  action buttons need.
-  `link` is an announcement's page (an https URL of up to 1,024 characters), which
-  the webview opens in the system browser, or in the app when it is on the tenant's
-  own origin. A click with a link also carries the top-level `notificationId`: no
-  arrival reads an announcement, so the webview reads it when the click opens the
-  link. The rest of `attributes` can be arbitrarily large, and the payload has
-  to fit inside a Windows activation URI. `src-tauri/src/notification-click.json`
-  holds the cases both sides are tested against, so a field the mapping starts
-  reading cannot be left out of the payload.
+  `connectionId`, `mailboxId`, `approvalRequestId`, `machineId`, `destination`,
+  `organizationId` and `link` — what the frontend's mapping
+  (`resolveNatsNotificationAction`) reads, plus the id the action buttons need.
+  `link` is an announcement's page (an https URL of up to 1,024 characters),
+  which the webview opens in the system browser, or in the app when it is on the
+  tenant's own origin. A click with a link also carries the top-level
+  `notificationId`: no arrival reads an announcement, so the webview reads it
+  when the click opens the link. The rest of `attributes` can be arbitrarily
+  large, and the payload has to fit inside a Windows activation URI.
+  `src-tauri/src/notification-click.json` holds the cases both sides are tested
+  against, so a field the mapping starts reading cannot be left out of the
+  payload.
 - Every logout path tears the subscription down — including a session death the
   shell detects itself, which the webview may not notice for hours while idle in
   the tray. Otherwise the previous user's notification content would keep
@@ -456,12 +458,11 @@ cold-starts the app, went nowhere.
 > `addNotificationRequest` fail with `UNErrorDomain error 1`
 > (`UNErrorCodeNotificationsNotAllowed`), which reads in the log as
 > "authorization failed" followed by "request rejected" for each notification —
-> the plane is otherwise working, envelopes arrive and are dispatched. Signing the
-> bundle with any real identity fixes it:
-> `codesign --force --sign "Apple Development: …" "path/to/OpenFrame Console.app"`, after
-> which `codesign -dv` shows `Identifier=com.openframe.console`. Every fresh build
-> needs it again — signing runs against the produced artifact, which is why it is
-> not in the Makefile.
+> the plane is otherwise working, envelopes arrive and are dispatched. Signing
+> the bundle with any real identity fixes it:
+> `codesign --force --sign "Apple Development: …" "path/to/OpenFrame Console.app"`,
+> after which `codesign -dv` shows `Identifier=com.openframe.console`. Every local
+> build needs it again; only `release.yml` signs.
 
 A cold-start click fires long before the webview's listener mounts, so all paths
 funnel through a stash: the payload is parked until the webview signals readiness,

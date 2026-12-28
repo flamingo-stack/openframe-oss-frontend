@@ -1,7 +1,11 @@
 'use client';
 
 import { skipToken, useQuery } from '@tanstack/react-query';
+import { extractGraphQlData, type GraphQlResponse } from '@/app/(app)/tickets/utils/graphql';
+import { CUSTOMER_RECORD } from '@/app/components/shared/page-records';
+import { useIsRecordMissing } from '@/app/hooks/use-is-record-missing';
 import { apiClient } from '@/lib/api-client';
+import { MissingRecordError } from '@/lib/missing-record';
 import { queryState } from '@/lib/query-state';
 import { GET_ORGANIZATION_BY_ORGANIZATION_ID_QUERY } from '../queries/customers-queries';
 import { type CustomerDetails, mapOrganization, type OrganizationNode } from '../utils/map-organization';
@@ -13,10 +17,7 @@ export const customerDetailsQueryKeys = {
   detail: (id: string) => ['organization-detail', id] as const,
 };
 
-interface OrganizationDetailsResponse {
-  data?: { organizationByOrganizationId?: OrganizationNode | null };
-  errors?: Array<{ message?: string }>;
-}
+type OrganizationDetailsResponse = GraphQlResponse<{ organizationByOrganizationId?: OrganizationNode | null }>;
 
 async function fetchCustomer(id: string): Promise<CustomerDetails> {
   const response = await apiClient.post<OrganizationDetailsResponse>('/api/graphql', {
@@ -24,22 +25,15 @@ async function fetchCustomer(id: string): Promise<CustomerDetails> {
     variables: { organizationId: id },
   });
 
-  if (!response.ok) {
-    throw new Error(response.error || `Request failed with status ${response.status}`);
-  }
-
   // A GraphQL error can arrive next to a partial record (a non-null field nulled
   // out along with its parent). Seeding the edit form from that partial record
   // and saving would overwrite the real customer with blanks — so an error is a
-  // load failure, never a record.
-  const graphqlResponse = response.data;
-  if (graphqlResponse?.errors && graphqlResponse.errors.length > 0) {
-    throw new Error(graphqlResponse.errors[0].message || 'GraphQL error occurred');
-  }
-
-  const org = graphqlResponse?.data?.organizationByOrganizationId;
+  // load failure, never a record (`extractGraphQlData` throws on any). The error
+  // keeps the backend's code, so a customer outside the person's scope is refused
+  // once and said at once, not asked for three more times.
+  const org = extractGraphQlData(response).organizationByOrganizationId;
   if (!org) {
-    throw new Error('Customer not found');
+    throw new MissingRecordError('Customer not found');
   }
 
   return mapOrganization(org);
@@ -51,11 +45,15 @@ export function useCustomerDetails(id?: string | null) {
     queryFn: id ? () => fetchCustomer(id) : skipToken,
   });
 
+  // `gate: 'closed'` when there is no id: the query will never run, so it must
+  // report idle rather than "loading forever".
+  const state = queryState(query, id ? 'open' : 'closed');
+
   return {
     organization: query.data ?? null,
-    // `gate: 'closed'` when there is no id: the query will never run, so it must
-    // report idle rather than "loading forever".
-    ...queryState(query, id ? 'open' : 'closed'),
+    ...state,
+    /** `error` is a customer out of a limited person's reach: the pages say it is not there. */
+    missing: useIsRecordMissing()(state.error && query.error, CUSTOMER_RECORD),
     refetch: query.refetch,
   };
 }

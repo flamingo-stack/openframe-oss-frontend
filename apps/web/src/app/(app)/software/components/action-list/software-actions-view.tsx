@@ -2,34 +2,45 @@
 
 import { SOFTWARE_ACTION_COPY } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { PlusCircleIcon, Refresh02HrIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { LoadingWhen, type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  DataTable,
+  LoadingWhen,
+  type PageActionButton,
+  PageLayout,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import type { SoftwareActionFilterInput } from '@/__generated__/softwareActionsTableQuery.graphql';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { SOFTWARE_SECTIONS } from '../shared/software-sections';
 import { SOFTWARE_ACTIONS_PAGE_SIZE } from './software-actions-columns';
 import { type SoftwareActionSelections, SoftwareActionsTable } from './software-actions-table';
 
-const PAGE_ACTIONS: PageActionButton[] = [
-  {
-    label: SOFTWARE_ACTION_COPY.UPDATE.formTitle,
-    variant: 'outline',
-    href: routes.software.update,
-    icon: <Refresh02HrIcon size={24} className="text-ods-text-secondary" />,
-  },
-  {
-    label: SOFTWARE_ACTION_COPY.INSTALL.formTitle,
-    variant: 'outline',
-    href: routes.software.install,
-    icon: <PlusCircleIcon size={24} className="text-ods-text-secondary" />,
-  },
-];
+/** Update and Install Software: entries to forms that write a draft bundle on mount, so they need Manage (RBAC). */
+function pageActions(requires: ActionRequirement): PageActionButton[] {
+  return [
+    {
+      label: SOFTWARE_ACTION_COPY.UPDATE.formTitle,
+      variant: 'outline',
+      href: routes.software.update,
+      icon: <Refresh02HrIcon size={24} className="text-ods-text-secondary" />,
+      requires,
+    },
+    {
+      label: SOFTWARE_ACTION_COPY.INSTALL.formTitle,
+      variant: 'outline',
+      href: routes.software.install,
+      icon: <PlusCircleIcon size={24} className="text-ods-text-secondary" />,
+      requires,
+    },
+  ];
+}
 
 /**
  * The funnels' selection as `softwareActions(filter:)` takes it — null when
@@ -81,7 +92,7 @@ export function SoftwareActionsView({ loading = false }: { loading?: boolean }) 
   );
 
   const [isEmpty, setIsEmpty] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
+  const manageRequires = usePermissionRequirement('SOFTWARE_MANAGE');
 
   // Memoized for its identity, not for speed: `useDeferredQuery` tells a pending
   // refetch by comparing references.
@@ -109,7 +120,6 @@ export function SoftwareActionsView({ loading = false }: { loading?: boolean }) 
       onSelectionsChange={next => setParams(next)}
       isPending={isPending}
       onEmptyChange={setIsEmpty}
-      stickyHeaderOffset={stickyHeaderOffset}
       pager={pager}
       pageVariables={deferredPage}
     />
@@ -118,11 +128,10 @@ export function SoftwareActionsView({ loading = false }: { loading?: boolean }) 
   return (
     // No page padding here: it lives in `SoftwarePageShell`, around the error
     // boundary, so a thrown query keeps the title indented.
-    <PageLayout title={SOFTWARE_SECTIONS.actions.label} actions={PAGE_ACTIONS}>
-      <div className="flex flex-col" style={containerStyle}>
+    <PageLayout title={SOFTWARE_SECTIONS.actions.label} actions={pageActions(manageRequires)}>
+      <DataTable.Frame className="flex flex-col">
         {!isEmpty && (
           <SearchToolbar
-            toolbarRef={toolbarRef}
             placeholder="Search for Update"
             value={searchInput}
             onChange={setSearchInput}
@@ -133,7 +142,7 @@ export function SoftwareActionsView({ loading = false }: { loading?: boolean }) 
         {/* The rows before they answer, the same for a query in flight (the table's own boundary) and for the flag's
             own window: the table itself, in a loading scope, where it draws its own loading state and does not fetch. */}
         <LoadingWhen loading={loading}>{rows}</LoadingWhen>
-      </div>
+      </DataTable.Frame>
     </PageLayout>
   );
 }

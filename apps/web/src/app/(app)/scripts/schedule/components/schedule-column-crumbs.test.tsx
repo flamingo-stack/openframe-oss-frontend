@@ -11,6 +11,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import { routes } from '@/lib/routes';
 
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
+// RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: () => ({ met: true, reason: '' }),
+}));
 const relay = vi.hoisted(() => ({
   data: {} as Record<string, unknown>,
   /** Thrown by the read instead of answering: a request that failed. */
@@ -69,11 +77,14 @@ vi.mock('react-relay', () => ({
   },
   usePaginationFragment: () => ({ data: {}, loadNext: () => {}, hasNext: false, isLoadingNext: false }),
 }));
+// Which tabs the strip has is not what this is about: the trigger never lands.
+vi.mock('@/app/hooks/use-non-suspending-query', () => ({ useNonSuspendingQuery: () => ({ data: {} }) }));
 vi.mock('@/app/components/shared', async () => ({
   // The real boundary: the route's failed reads land in it.
   ContentErrorBoundary: (await import('@/app/components/shared/content-error-boundary')).ContentErrorBoundary,
   NO_ITEMS: [],
   noop: () => {},
+  RecordLoadError: (await import('@/app/components/shared/record-load-error')).RecordLoadError,
   // The real key: the boundary bumps it on Try Again.
   useRetryKey: (await import('@/app/components/shared/content-error-boundary')).useRetryKey,
 }));

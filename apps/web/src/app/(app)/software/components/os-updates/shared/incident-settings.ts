@@ -1,6 +1,7 @@
 import { graphql, readInlineData } from 'react-relay';
 import type { incidentSettings_settings$key } from '@/__generated__/incidentSettings_settings.graphql';
 import { OsUpdateIncidentSeverity } from '@/generated/schema-enums';
+import { rawIdOfType } from '@/lib/relay-id';
 
 /**
  * What happens when an update goes wrong, as a policy and the tenant's defaults for new policies both store it.
@@ -21,7 +22,7 @@ export interface IncidentSettings {
   /** Null while no incident is made: the API reads it only then. */
   severity: OsUpdateIncidentSeverity | null;
   createTicket: boolean;
-  /** No control sets these two yet: they are restated as stored, so a save keeps what the API set. */
+  /** Null = the workspace's default status, and nobody. */
   ticketStatusId: string | null;
   ticketAssigneeId: string | null;
 }
@@ -47,15 +48,18 @@ export function readIncidentSettings(ref: incidentSettings_settings$key): Incide
 
 /**
  * `OsUpdateIncidentSettingsInput` as the API accepts it: a severity only with an incident (and then one is required),
- * a ticket only with an incident.
+ * a ticket only with an incident. The ticket's status and assignee go only with a ticket (the API checks both even when
+ * it opens none, so a status deleted since would refuse every later save), as raw ids, which is what this API stores.
  */
 export function incidentSettingsInput(settings: IncidentSettings) {
+  const createTicket = settings.createIncident && settings.createTicket;
+  const { ticketStatusId, ticketAssigneeId } = settings;
   return {
     createIncident: settings.createIncident,
     severity: settings.createIncident ? (settings.severity ?? DEFAULT_INCIDENT_SEVERITY) : null,
-    createTicket: settings.createIncident && settings.createTicket,
-    ticketStatusId: settings.ticketStatusId,
-    ticketAssigneeId: settings.ticketAssigneeId,
+    createTicket,
+    ticketStatusId: createTicket && ticketStatusId ? rawIdOfType('TicketStatusDefinition', ticketStatusId) : null,
+    ticketAssigneeId: createTicket && ticketAssigneeId ? rawIdOfType('User', ticketAssigneeId) : null,
   };
 }
 
@@ -64,7 +68,7 @@ export const INCIDENT_COPY = {
   createIncident: {
     label: 'Create an incident',
     description:
-      "A device opens a Policy failed incident when an update fails twice, or when an exploited update isn't in effect 24 hours after it was due. The incident closes by itself once the cause is gone. Off: you get an Update failed or Exploited update overdue notification instead.",
+      'A device opens a Policy failed incident when an update fails twice. The incident closes by itself once the cause is gone. Off: you get an Update failed notification instead.',
   },
   createTicket: {
     label: 'Create a ticket',

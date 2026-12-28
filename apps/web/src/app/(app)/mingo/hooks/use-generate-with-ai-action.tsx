@@ -1,7 +1,11 @@
 'use client';
 
 import { AgentMark } from '@flamingo-stack/openframe-frontend-core/components';
-import type { SplitButtonIconAction } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  type SplitButtonIconAction,
+  unmetRequirement,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { DialogIntent } from '../../tickets/constants';
 import { useMingoLauncherStore } from '../stores/mingo-launcher-store';
 
@@ -11,8 +15,12 @@ import { useMingoLauncherStore } from '../stores/mingo-launcher-store';
  * through creating that entity. Inert while no chat is mounted to receive it
  * (a locked workspace), like every other Mingo launcher. Mingo's mark is its
  * identity's (`AgentMark`), as every Mingo icon is.
+ *
+ * `requires` is the create button's own requirement (RBAC: Manage on the entity's area). The button's `requires`
+ * disables only its main half, and Mingo would go on to create the entity for someone who may not, so unmet, this half
+ * is inert too; the button's tooltip already says why.
  */
-export function useGenerateWithAiAction(intent: DialogIntent): SplitButtonIconAction {
+export function useGenerateWithAiAction(intent: DialogIntent, requires?: ActionRequirement): SplitButtonIconAction {
   const canOpenMingo = useMingoLauncherStore(state => state.dockMounted);
   const startIntentChat = useMingoLauncherStore(state => state.startIntentChat);
 
@@ -22,6 +30,6 @@ export function useGenerateWithAiAction(intent: DialogIntent): SplitButtonIconAc
     icon: <AgentMark agent="mingo" className="h-6 w-6" color="currentColor" />,
     'aria-label': 'Generate with AI',
     onClick: () => startIntentChat(intent),
-    disabled: !canOpenMingo,
+    disabled: !canOpenMingo || unmetRequirement(requires) !== undefined,
   };
 }

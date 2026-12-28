@@ -1,6 +1,7 @@
 'use client';
 
 import { useOptionalNotifications } from '@flamingo-stack/openframe-frontend-core';
+import { LoadingStatus } from '@flamingo-stack/openframe-frontend-core/components';
 import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { AppLayout as CoreAppLayout } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { TicketLiveProvider } from '@flamingo-stack/openframe-frontend-core/components/tickets';
@@ -11,17 +12,21 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MingoChatProvider } from '@/app/(app)/mingo/providers/mingo-chat-provider';
 import { countCompleted, USER_ONBOARDING_STEPS } from '@/app/(app)/onboarding/onboarding-steps';
+import { useSetupDone } from '@/app/(app)/setup/hooks/use-setup-done';
 import { useSetupPending } from '@/app/(app)/setup/hooks/use-setup-pending';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { useSessionNeverResolved } from '@/app/(auth)/auth/hooks/use-session-never-resolved';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useLogoutConfirmStore } from '@/app/(auth)/auth/stores/logout-confirm-store';
 import { DesktopUpdateModal } from '@/app/components/desktop-update-modal';
+import { ContentErrorBoundary, drawNothing } from '@/app/components/shared/content-error-boundary';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
 import { LogoutConfirmModal } from '@/app/components/shared/logout-confirm-modal';
 import { SidebarUpdateButton } from '@/app/components/sidebar-update-button';
+import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
+import { useChromeLoading } from '@/app/hooks/use-chrome-loading';
 import { FAIL_OPEN_AFTER_MS, useFailOpen } from '@/app/hooks/use-fail-open';
-import { useFeatureFlag, useFeatureFlagGate, useFeatureFlagsReady } from '@/app/hooks/use-feature-flag';
+import { useFeatureFlag, useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useNavigationFlags } from '@/app/hooks/use-navigation-flags';
 import { BillingNoticeType } from '@/generated/schema-enums';
 import { isBillingHidden, isBillingReadOnly } from '@/lib/billing-visibility';
@@ -30,6 +35,7 @@ import { useNativeBackDismissible } from '@/lib/native-back';
 import { isAppShell } from '@/lib/platform';
 import { MANAGE_AI_BALANCE_ACTION, routes } from '@/lib/routes';
 import { useSessionHealthStore } from '@/lib/session-health';
+import { signedInName } from '@/lib/signed-in-person';
 import { useOnboardingStore } from '@/stores/onboarding-store';
 import { isAuthOnlyMode, isOssTenantMode, isSaasTenantMode } from '../../lib/app-mode';
 import {
@@ -46,6 +52,7 @@ import {
   MANHATTAN_END_SIDEBAR_CLASS,
   SIDEBAR_RESIZE,
 } from '../../lib/navigation-sidebar-state';
+import { CustomerAccessWatcher } from './access/customer-access-watcher';
 import { AnnouncementBarSeed } from './announcement-bar-seed';
 import { AnnouncementSlot } from './announcement-slot';
 import {
@@ -150,8 +157,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   const { isReady: sessionResolved, isAuthenticated } = useAuthSession();
   const sessionReady = sessionResolved && isAuthenticated;
 
-  const userFirstName = useAuthStore(state => state.user?.firstName);
-  const userLastName = useAuthStore(state => state.user?.lastName);
+  const displayName = useAuthStore(state => signedInName(state.user));
   const userEmail = useAuthStore(state => state.user?.email);
   const userRole = useAuthStore(state => state.user?.role);
   const userImageUrl = useAuthStore(state => state.user?.image?.imageUrl);
@@ -251,7 +257,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // which case the lock screen takes `<main>` inside the usual (disabled) chrome.
   // Bare while the flag is read too: the route exists only for v2, and the chrome's
   // skeleton around it was a whole app that never came.
-  const bareChrome = onboardingV2 !== 'off' && !showLockContent && isBareChromeRoute(pathname);
+  const onWizard = onboardingV2 !== 'off' && !showLockContent && isBareChromeRoute(pathname);
   // The landing pages (the dashboard, Mingo's home) wait for the same answer the
   // redirect acts on, so a session bound for `/setup` never sees a frame of it.
   // Bounded like the chrome's own wait: a progress request that never settles
@@ -261,6 +267,11 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
     holdsDashboard(pathname, onboardingV2, setupPending, showLockContent),
     FAIL_OPEN_AFTER_MS,
   );
+  // A held landing page draws its skeleton only for a user this device knows is past the setup. Anyone else may be
+  // on the way to the wizard, so the screen stays empty until the answer: no Start Work before it (CU-17tkuw6gbbk).
+  // The server's HTML holds the skeleton for everyone; there the `<head>` mark hides it (`setupUnknownSeedScript`).
+  const awaitingSetup = useSetupDone() === false && dashboardHeld;
+  const bareChrome = onWizard || awaitingSetup;
   // Every flag this shell's CHROME depends on, read reactively in one place:
   // the sidebar memo below and the header props both consume these, and a
   // `featureFlags.*` snapshot taken before the flags query answers would leave
@@ -291,9 +302,18 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
    * subscription — so they need a build that can do it: the mobile builds hide
    * every payment surface (App Store Guideline 3.1.1) and the desktop build
    * shows billing read-only — see `billing-visibility.ts`. Neither page these
-   * bars would send you to has a top-up or a checkout on them.
+   * bars would send you to has a top-up or a checkout on them. And only for
+   * someone who may see billing (`useBillingAccessGate`): to anyone else the
+   * backend strips the money and refuses the notices, and the bars are not theirs.
    */
-  const showBillingBars = billingsEnabled && !isBillingHidden() && !isBillingReadOnly() && sessionReady && !isLocked;
+  const billingAccess = useBillingAccessGate();
+  const showBillingBars =
+    billingsEnabled &&
+    billingAccess === 'allowed' &&
+    !isBillingHidden() &&
+    !isBillingReadOnly() &&
+    sessionReady &&
+    !isLocked;
   /**
    * Devices on an OpenFrame client too old to update itself (the server's verdict). Their bar fills the `topBar`
    * slot only after the hub announcement: it is reported here whether the announcement shows.
@@ -358,10 +378,9 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // no Initial Setup card), so it never waits for the progress. It loads it only for
   // onboarding v2: the `/setup` redirect and the Getting Started tour read it.
   const withOnboarding = !mingoShell;
-  const loadsOnboardingProgress = withOnboarding || onboardingV2 === 'on';
-  const flagsReady = useFeatureFlagsReady();
-  const chromeIncomplete = !flagsReady || (withOnboarding && sessionReady && !isLocked && !onboardingLoaded);
-  const chromeLoading = useFailOpen(chromeIncomplete, FAIL_OPEN_AFTER_MS);
+  // Asked for beside the flags, not after them: a held landing page waits for both.
+  const loadsOnboardingProgress = withOnboarding || onboardingV2 !== 'off';
+  const chromeLoading = useChromeLoading(withOnboarding && sessionReady && !isLocked && !onboardingLoaded);
 
   const userDone = countCompleted(USER_ONBOARDING_STEPS, userProgress?.completedSteps ?? []);
   const userRemaining = USER_ONBOARDING_STEPS.length - userDone;
@@ -750,11 +769,6 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
     topBar = <AnnouncementBarSeed />;
   }
 
-  const displayName = useMemo(
-    () => `${userFirstName || ''} ${userLastName || ''}`.trim(),
-    [userFirstName, userLastName],
-  );
-
   const avatarUrl = useMemo(() => getFullImageUrl(userImageUrl, userImageHash), [userImageUrl, userImageHash]);
 
   // The phone top bar's Mingo button, on every page: a phone has no composer under its
@@ -910,10 +924,11 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
       {sessionReady && !isLocked && (
         // Two boundaries, two different failures, both of them real here.
         //
-        // ErrorBoundary: a trial-expired GraphQL error makes the query return null data,
-        // which Relay surfaces as a thrown error. Unbounded it reaches Next's root and
+        // ContentErrorBoundary: a trial-expired GraphQL error makes the query return null
+        // data, which Relay surfaces as a thrown error. Unbounded it reaches Next's root and
         // shows the full-page "couldn't load" screen instead of degrading silently (the
-        // subscription lock UI handles the messaging).
+        // subscription lock UI handles the messaging). Its key also makes every mount of the
+        // hydrator read under its own (`useRetryKey`), as the ones further down do.
         //
         // Suspense: `UnreadCountsHydrator` runs `useLazyLoadQuery` (store-and-network) and
         // nothing else in the app fetches `unreadCountsByCategory`, so on a cold store it
@@ -921,11 +936,11 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
         // and the root layout's are gone as vestigial RSC-era wrappers — so without it the
         // wait for a decorative badge count is served by Next's root and holds the whole
         // app. `null` because there is nothing to draw: the count simply appears.
-        <ErrorBoundary fallback={null}>
+        <ContentErrorBoundary label="UnreadCounts" fallback={drawNothing}>
           <HydratorBoundary>
             <UnreadCountsHydrator onChange={setUnreadCounts} />
           </HydratorBoundary>
-        </ErrorBoundary>
+        </ContentErrorBoundary>
       )}
       {/* BOTH providers below are mounted UNCONDITIONALLY and told what to do
           through `enabled`. That is a rule, not a style: their answer
@@ -968,7 +983,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
             >
               {centre =>
                 bareChrome ? (
-                  <BareAppShell>{pageContent}</BareAppShell>
+                  <BareAppShell>{awaitingSetup ? <LoadingStatus label="Loading" /> : pageContent}</BareAppShell>
                 ) : (
                   <CoreAppLayout
                     // Hook for the native-shell safe-area CSS in globals.css: the layout
@@ -1089,8 +1104,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
           + coach-mark (shows only when a page was reached from an onboarding step
           via the `setupHint` query param). Gated on the session so the queries
           never fire before `/me` has answered, and on the lock because a locked
-          workspace shows no onboarding — and its request would be held by the
-          subscription gate rather than answered (see `chromeLoading`). */}
+          workspace shows no onboarding — and the gateway refuses its request (which
+          does not wait for the subscription, see `fetchOnboardingProgress`). */}
       {sessionReady && !isLocked && (
         <>
           {loadsOnboardingProgress && <OnboardingProgressHydrator />}
@@ -1102,11 +1117,14 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
       )}
       {/* Reports what the billing banners above need. Suspends, so it sits in
           its own boundary and renders nothing either way — a shell that waited
-          on it would hold the whole app for a banner. */}
+          on it would hold the whole app for a banner, and one that failed with
+          it would replace the whole app. */}
       {showBillingBars && (
-        <HydratorBoundary>
-          <BillingBarsHydrator onResolved={setBillingBars} />
-        </HydratorBoundary>
+        <ContentErrorBoundary label="BillingBars" fallback={drawNothing}>
+          <HydratorBoundary>
+            <BillingBarsHydrator onResolved={setBillingBars} />
+          </HydratorBoundary>
+        </ContentErrorBoundary>
       )}
       {/* The notices are read from another service: a failure costs their bars, nothing else. */}
       {showBillingBars && (
@@ -1183,6 +1201,7 @@ function AppLayoutInner({ children, mainClassName }: { children: React.ReactNode
           <PresenceHeartbeat />
           <BiometricEnrollPrompt />
           <SessionHealthWatcher />
+          <CustomerAccessWatcher />
         </>
       )}
       {/* Logout confirmation modal — opened from the nav user menu, the Settings

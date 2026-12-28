@@ -17,9 +17,11 @@
 import type { DeviceFilterInput } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { fetchQuery } from 'relay-runtime';
 import type { devicesPageRelayQuery as DevicesPageRelayQueryType } from '@/__generated__/devicesPageRelayQuery.graphql';
+import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
 import { devicesPageRelayQuery } from '@/graphql/devices/devices-page-relay';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { apiClient } from '@/lib/api-client';
+import { MissingRecordError } from '@/lib/missing-record';
 import { getRelayEnvironment } from '@/lib/relay/environment';
 import type { Device, DeviceGraphQlNode, GraphQlResponse } from '../types/device.types';
 import { readMachineEdges } from '../utils/read-machine';
@@ -87,24 +89,11 @@ interface DeviceOrganizationCountsResponse {
 /**
  * Turns any device request failure — transport, empty body, GraphQL `errors` —
  * into a single thrown `Error`, so every device hook surfaces failures the same
- * way instead of each re-deriving its own message.
+ * way instead of each re-deriving its own message. The error keeps the backend's
+ * code, so a refused read is not asked again.
  */
 async function postDeviceQuery<T>(query: string, variables: Record<string, unknown>): Promise<T> {
-  const response = await apiClient.post<GraphQlResponse<T>>('/api/graphql', { query, variables });
-
-  if (!response.ok) {
-    throw new Error(response.error || `Request failed with status ${response.status}`);
-  }
-
-  const body = response.data;
-  if (body?.errors && body.errors.length > 0) {
-    throw new Error(body.errors[0].message || 'GraphQL error occurred');
-  }
-  if (!body?.data) {
-    throw new Error('No data received from server');
-  }
-
-  return body.data;
+  return extractGraphQlData(await apiClient.post<GraphQlResponse<T>>('/api/graphql', { query, variables }));
 }
 
 /**
@@ -210,7 +199,7 @@ export async function fetchDeviceOrganizationCounts(filter: DeviceFilterInput = 
 export async function fetchDeviceNode(machineId: string): Promise<DeviceGraphQlNode> {
   const data = await postDeviceQuery<{ device: DeviceGraphQlNode | null }>(GET_DEVICE_QUERY, { machineId });
   if (!data.device) {
-    throw new Error('Device not found');
+    throw new MissingRecordError('Device not found');
   }
   return data.device;
 }

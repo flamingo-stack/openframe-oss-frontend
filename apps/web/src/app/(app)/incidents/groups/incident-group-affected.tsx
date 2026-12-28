@@ -10,15 +10,12 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useMemo } from 'react';
-import { graphql, readInlineData, useLazyLoadQuery } from 'react-relay';
-import type { incidentGroupAffected_attackTechnique$key } from '@/__generated__/incidentGroupAffected_attackTechnique.graphql';
+import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { incidentGroupAffectedEntitiesQuery as EntitiesQueryType } from '@/__generated__/incidentGroupAffectedEntitiesQuery.graphql';
 import type {
   incidentGroupAffectedQuery as AffectedQueryType,
   InsightFilter,
 } from '@/__generated__/incidentGroupAffectedQuery.graphql';
-import type { insightGroupMemberFields_affected$key } from '@/__generated__/insightGroupMemberFields_affected.graphql';
-import type { insightGroupMemberFields_insight$key } from '@/__generated__/insightGroupMemberFields_insight.graphql';
 import { LiveTable } from '@/app/components/shared/live-table';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { TableLayoutScope, useTableGrid } from '@/app/components/shared/table-layout-scope';
@@ -26,9 +23,10 @@ import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { PAGED_LISTS } from '@/lib/paged-lists';
+import { pendingRowActions } from '../components/pending-row-actions';
 import { useIncidentAffected } from '../hooks/use-incidents-gate';
 import { useInsightsFetchKey } from '../hooks/use-insights-fetch-key';
-import { affectedColumns, type AffectedIncidentMember } from './incident-group-affected-columns';
+import { affectedColumns } from './incident-group-affected-columns';
 import {
   AFFECTED_PAGE_SIZE,
   AFFECTED_PREFIX,
@@ -38,24 +36,6 @@ import {
 } from './incident-group-affected-table-view';
 import { isMemberStatusFilter, MEMBER_STATUS_FILTERS, type MemberStatusFilter } from './incident-member-labels';
 import { type IncidentGroupMember, toIncidentGroupMember } from './insight-group-member-fields';
-
-const attackTechniqueFragment = graphql`
-  fragment incidentGroupAffected_attackTechnique on Insight @inline {
-    attackTechnique {
-      id
-      name
-      url
-    }
-  }
-`;
-
-function toAffectedMember(
-  node: insightGroupMemberFields_insight$key & incidentGroupAffected_attackTechnique$key,
-  affectedRef?: insightGroupMemberFields_affected$key,
-): AffectedIncidentMember {
-  const { attackTechnique } = readInlineData(attackTechniqueFragment, node);
-  return { ...toIncidentGroupMember(node, affectedRef), attackTechnique };
-}
 
 /**
  * One page of an incident's devices, the device that opened it first. The facets ride the same operation: the Status
@@ -74,7 +54,6 @@ const incidentGroupAffectedQuery = graphql`
       edges {
         node {
           ...insightGroupMemberFields_insight
-          ...incidentGroupAffected_attackTechnique
         }
       }
       pageInfo {
@@ -117,7 +96,6 @@ const incidentGroupAffectedEntitiesQuery = graphql`
         node {
           ...insightGroupMemberFields_insight
           ...insightGroupMemberFields_affected
-          ...incidentGroupAffected_attackTechnique
         }
       }
       pageInfo {
@@ -149,9 +127,8 @@ interface IncidentGroupAffectedProps {
 
 /**
  * The Affected tab: the incident's devices, one page at a time, each with its own state (Open, Cleared, Resolved,
- * Archived), the threshold it was measured against, the ATT&CK technique saved on its finding and when it joined.
- * Status narrows to Open or Resolved. With `incident-affected` each row is named by what its finding is about, and only
- * a device opens the device page.
+ * Archived), the threshold it was measured against and when it joined. Status narrows to Open or Resolved. With
+ * `incident-affected` each row is named by what its finding is about, and only a device opens the device page.
  */
 export function IncidentGroupAffected(props: IncidentGroupAffectedProps) {
   return (
@@ -221,9 +198,12 @@ function AffectedTableReader(props: AffectedTableProps) {
     return (
       <LiveTable
         {...tableGrid}
-        columns={affectedColumns({ statusOptions: null, affected: props.affected, renderActions: () => null })}
+        columns={affectedColumns({
+          statusOptions: null,
+          affected: props.affected,
+          renderActions: pendingRowActions('Device actions'),
+        })}
         pageSize={AFFECTED_PAGE_SIZE}
-        stickyHeader={false}
         itemName="device"
         {...controls}
       />
@@ -242,7 +222,7 @@ function MembersPage({ filter, pageVariables, ...props }: AffectedTableProps) {
   });
   const refetch = useRefetchPage<AffectedQueryType>(incidentGroupAffectedQuery, variables);
   const { edges, pageInfo } = data.insights;
-  const rows = useMemo(() => edges.map(({ node }) => toAffectedMember(node)), [edges]);
+  const rows = useMemo(() => edges.map(edge => toIncidentGroupMember(edge.node)), [edges]);
   const { statuses, filteredCount } = data.insightFilters;
   return <AffectedTableView {...props} page={{ rows, pageInfo, facets: { statuses, filteredCount }, refetch }} />;
 }
@@ -257,7 +237,7 @@ function EntitiesPage({ filter, pageVariables, ...props }: AffectedTableProps) {
   });
   const refetch = useRefetchPage<EntitiesQueryType>(incidentGroupAffectedEntitiesQuery, variables);
   const { edges, pageInfo } = data.insights;
-  const rows = useMemo(() => edges.map(({ node }) => toAffectedMember(node, node)), [edges]);
+  const rows = useMemo(() => edges.map(edge => toIncidentGroupMember(edge.node, edge.node)), [edges]);
   const { statuses, filteredCount } = data.insightFilters;
   return <AffectedTableView {...props} page={{ rows, pageInfo, facets: { statuses, filteredCount }, refetch }} />;
 }

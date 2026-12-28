@@ -52,6 +52,9 @@ interface ApiRequestOptions extends Omit<RequestInit, 'headers'> {
  */
 export const REQUEST_TIMEOUT_MS = 30_000;
 
+/** What `error` says when the answer carries no reason of its own (a proxy's page, an empty body). */
+export const requestFailedMessage = (status: number) => `Request failed with status ${status}`;
+
 interface ApiResponse<T = unknown> {
   data?: T;
   headers?: Headers;
@@ -69,7 +72,9 @@ interface ApiResponse<T = unknown> {
  */
 export const AUTH_UNAVAILABLE_MESSAGE = 'Authentication temporarily unavailable';
 
+import { noteAccessRefused, permissionDeniedMessage } from './access';
 import { clientIdentityHeaders } from './client-identity';
+import { BailoutToClientRenderError } from './client-render-bailout';
 import { isOnline } from './connectivity';
 import { forceLogout } from './force-logout';
 import { graphqlPath } from './graphql-router';
@@ -126,6 +131,19 @@ function isGatewayUrl(url: string): boolean {
 
 /** `/tools/{toolId}/*` on the gateway, relative or absolute (the Fleet client sends the latter). */
 const TOOL_PROXY_PATH = /^(?:https?:\/\/[^/]+)?\/tools\//;
+
+const ME_PATH = '/api/me';
+
+/**
+ * A REST 403 from a permission check: `{ code: 'FORBIDDEN', message, timestamp, permission }`, `permission` only when
+ * one catalogue permission applies. `null` for any other 403 (a WAF block, a grant refusal, which carries `reason`).
+ */
+function readRefusal(body: unknown): { permission: string | null } | null {
+  const refusal = body as { code?: unknown; permission?: unknown } | null | undefined;
+  const permission = typeof refusal?.permission === 'string' && refusal.permission ? refusal.permission : null;
+  if (refusal?.code !== 'FORBIDDEN' && !permission) return null;
+  return { permission };
+}
 
 class ApiClient {
   /**
@@ -199,6 +217,11 @@ class ApiClient {
       headers = {},
       ...fetchOptions
     } = options;
+
+    // Nothing goes out during a server render: the Node process has no user session, so the gateway would refuse it. Only
+    // a suspending query (`useSuspenseQuery`) asks there; the throw settles its boundary, the server sends the page's own
+    // loading form and the browser reads. Relay's network layer does the same.
+    if (typeof window === 'undefined') throw new BailoutToClientRenderError();
 
     const url = this.buildUrl(path);
     const toGateway = isGatewayUrl(url);
@@ -361,10 +384,18 @@ class ApiClient {
       if (!response.ok) {
         const errorData = data as { message?: string; error?: string; detail?: string } | undefined;
         errorMessage =
-          errorData?.message ||
-          errorData?.error ||
-          errorData?.detail ||
-          `Request failed with status ${response.status}`;
+          errorData?.message || errorData?.error || errorData?.detail || requestFailedMessage(response.status);
+      }
+
+      // A refused permission check (RBAC): the message names the permission the backend did, and the session asks
+      // `/me` again (`noteAccessRefused`). Never a sign-out: only a 401 is one. Not for `/me` itself, whose own 403
+      // would only ask it again, nor for the tool proxies, whose 403 is the tool's.
+      if (response.status === 403 && toGateway && path !== ME_PATH && !TOOL_PROXY_PATH.test(url)) {
+        const refusal = readRefusal(data);
+        if (refusal) {
+          if (refusal.permission) errorMessage = permissionDeniedMessage(refusal.permission);
+          noteAccessRefused(refusal.permission);
+        }
       }
 
       return {
@@ -440,7 +471,7 @@ class ApiClient {
 
   me<T = unknown>() {
     // Bootstrap call: this is what opens the session latch.
-    return this.request<T>('/api/me', { skipSessionGate: true });
+    return this.request<T>(ME_PATH, { skipSessionGate: true });
   }
 }
 

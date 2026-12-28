@@ -18,6 +18,7 @@ import {
   NotesSection,
   useRetryKey,
 } from '@/app/components/shared';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { addInsightNoteMutation } from '@/graphql/insights/add-insight-note-mutation';
 import { deleteInsightNoteMutation } from '@/graphql/insights/delete-insight-note-mutation';
 import { incidentNotesRelayFragment, incidentNotesRelayQuery } from '@/graphql/insights/incident-notes-relay';
@@ -35,6 +36,7 @@ interface IncidentNotesProps {
 function IncidentNotesContent({ incidentId }: IncidentNotesProps) {
   const { toast } = useToast();
   const currentUserId = useAuthStore(state => state.user?.id);
+  const requires = usePermissionRequirement('INCIDENTS_MANAGE');
 
   const retryKey = useRetryKey();
   const queryData = useLazyLoadQuery<NotesQueryType>(
@@ -112,6 +114,7 @@ function IncidentNotesContent({ incidentId }: IncidentNotesProps) {
         onAddNote={handleAdd}
         onEditNote={handleEdit}
         onDeleteNote={handleDelete}
+        requires={requires}
       />
       {hasNext && (
         <Button

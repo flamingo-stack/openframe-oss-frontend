@@ -14,7 +14,16 @@ import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';
 
 const device = vi.hoisted(() => ({
-  state: { deviceDetails: null as unknown, isLoading: false, error: null as string | null },
+  state: { deviceDetails: null, isLoading: false, error: null } as {
+    deviceDetails: unknown;
+    isLoading: boolean;
+    error: string | null;
+    missing?: boolean;
+  },
+  /** In a loading scope: not known yet whether this person may open the page (`RemoteToolsGate`). */
+  waiting: false,
+  /** The agent the file manager was told to connect to, per render. */
+  agents: [] as string[],
 }));
 
 type Back = { label?: string; onClick: () => void } | undefined;
@@ -31,7 +40,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({
   LoadError: () => null,
   LoadingWhen: ({ children }: { children?: ReactNode }) => <>{children}</>,
   PageLayout: PageLayoutMock,
-  useLoadingScope: () => false,
+  useLoadingScope: () => device.waiting,
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui/file-manager', () => ({ FileManager: () => null }));
 vi.mock('@flamingo-stack/openframe-frontend-core/chat-protocol', () => ({
@@ -47,22 +56,29 @@ vi.mock('@/app/(app)/devices/utils/device-action-utils', () => ({
     connections?.find(connection => connection.toolType === type),
 }));
 vi.mock('@/app/(app)/devices/hooks/use-mesh-file-manager', () => ({
-  useMeshFileManager: () => ({
-    files: [],
-    currentPath: '',
-    selectedFiles: [],
-    connectionState: 'connecting',
-    loading: false,
-    isSearching: false,
-    isSearchActive: () => false,
-    uploadProgress: null,
-    downloadProgress: null,
-    clipboard: null,
-  }),
+  useMeshFileManager: ({ meshcentralAgentId }: { meshcentralAgentId: string }) => {
+    device.agents.push(meshcentralAgentId);
+    return {
+      files: [],
+      currentPath: '',
+      selectedFiles: [],
+      connectionState: 'connecting',
+      loading: false,
+      isSearching: false,
+      isSearchActive: () => false,
+      uploadProgress: null,
+      downloadProgress: null,
+      clipboard: null,
+    };
+  },
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
+// The page of a device out of a limited person's reach (RBAC customer scope): its own parts are not under test here.
+vi.mock('@/app/(app)/devices/components/device-missing-page', () => ({
+  DeviceMissingPage: ({ title }: { title: string }) => <p>{`${title}: device not found`}</p>,
+}));
 vi.mock('./components/delete-confirmation-modal', () => ({ DeleteConfirmationModal: () => null }));
 vi.mock('./components/file-transfer-status', () => ({ FileTransferStatus: () => null }));
 vi.mock('./components/new-folder-modal', () => ({ NewFolderModal: () => null }));
@@ -82,6 +98,8 @@ let root: Root;
 
 beforeEach(() => {
   device.state = { deviceDetails: null, isLoading: false, error: null };
+  device.waiting = false;
+  device.agents = [];
   historyOf('/customers/details/?id=org-1', '/devices/details/?id=machine-1', routes.devices.fileManager('machine-1'));
   container = document.createElement('div');
   document.body.append(container);
@@ -103,6 +121,12 @@ function render() {
     ),
   );
 }
+
+it("a device out of a limited person's reach is not there, and nothing connects to it (CU-17tkuw6b742)", () => {
+  device.state = { deviceDetails: null, isLoading: false, error: 'Access denied', missing: true };
+  render();
+  expect(container.textContent).toBe('File Manager: device not found');
+});
 
 describe('FileManagerPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
   it('the file manager: the customer and the device above File Manager', () => {
@@ -142,5 +166,19 @@ describe('FileManagerPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
     device.state.error = 'Device not found';
     render();
     expect(readCrumbs(container)).toEqual({ title: 'File Manager', titleLoading: false, parents: [] });
+  });
+});
+
+describe('FileManagerPage before it is known who may open it (RBAC, CU-17tkuw6b73x)', () => {
+  it('connects to no agent in a loading scope, the device already read, and connects after it', () => {
+    device.state.deviceDetails = { nickname: null, hostname: 'flamingo-mac', ...CUSTOMER, toolConnections: [LIVE] };
+    device.waiting = true;
+    render();
+    expect(device.agents.length).toBeGreaterThan(0);
+    expect(new Set(device.agents)).toEqual(new Set(['']));
+
+    device.waiting = false;
+    render();
+    expect(device.agents.at(-1)).toBe('node//agent-1');
   });
 });

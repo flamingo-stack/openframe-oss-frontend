@@ -38,17 +38,17 @@ describe('TableLayoutScope', () => {
   it('leaves a table with no scope above on card rows, whatever the flag says', () => {
     setTableGridFlag('on');
     mount(<Table />);
-    expect(seen?.grid).toEqual({ layout: 'cards', maxHeight: undefined, settings: undefined });
+    expect(seen?.grid).toEqual({ layout: 'cards', settings: undefined });
   });
 
-  it('keeps card rows while the flag is off, with no height and no settings', () => {
+  it('keeps card rows while the flag is off, with no settings', () => {
     setTableGridFlag('off');
     mount(
-      <TableLayoutScope fill>
+      <TableLayoutScope>
         <Table />
       </TableLayoutScope>,
     );
-    expect(seen?.grid).toEqual({ layout: 'cards', maxHeight: undefined, settings: undefined });
+    expect(seen?.grid).toEqual({ layout: 'cards', settings: undefined });
     expect(seen?.loading).toBe(false);
   });
 
@@ -59,24 +59,13 @@ describe('TableLayoutScope', () => {
         <Table storageKey="software" />
       </TableLayoutScope>,
     );
-    // A section of a longer page: the page scrolls, not the table.
-    expect(seen?.grid).toEqual({ layout: 'grid', maxHeight: undefined, settings: { storageKey: 'software' } });
-  });
-
-  it('makes a list page’s table the page’s scroll area', () => {
-    setTableGridFlag('on');
-    mount(
-      <TableLayoutScope fill>
-        <Table />
-      </TableLayoutScope>,
-    );
-    expect(seen?.grid.maxHeight).toBe('fill');
+    expect(seen?.grid).toEqual({ layout: 'grid', settings: { storageKey: 'software' } });
   });
 
   it('holds its content in a loading scope until the flag answers, so no table draws a guessed layout', () => {
     setTableGridFlag('loading');
     mount(
-      <TableLayoutScope fill>
+      <TableLayoutScope>
         <Table />
       </TableLayoutScope>,
     );

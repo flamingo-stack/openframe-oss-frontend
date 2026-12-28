@@ -22,21 +22,16 @@ export const ASSIGNED_DEVICES_TABLE_SETTINGS: DataTableSettings = { storageKey: 
 
 /**
  * What a devices panel's table takes for its layout, in the loaded panel and in its loading form alike (they are the
- * same table: a loading table of another height or under another key would jump when the rows arrive).
+ * same table: a loading table under another key would jump when the rows arrive).
  *
- * The grid table is the page's scroll area (`fill`: it takes the height under the toolbar) where the panel IS the
- * page. Embedded in a tab of a longer page it keeps its natural height and the page scrolls. The card rows take
- * neither option.
+ * The card rows do not take the settings.
  */
 export function devicesTableGridProps({
   tableLayout,
-  embedded,
   tableSettings,
 }: {
   tableLayout?: TableLayout;
-  embedded?: boolean;
   tableSettings?: DataTableSettings;
-}): { tableMaxHeight: 'fill' | undefined; tableSettings: DataTableSettings | undefined } {
-  if (tableLayout !== 'grid') return { tableMaxHeight: undefined, tableSettings: undefined };
-  return { tableMaxHeight: embedded ? undefined : 'fill', tableSettings: tableSettings ?? DEVICES_TABLE_SETTINGS };
+}): { tableSettings: DataTableSettings | undefined } {
+  return { tableSettings: tableLayout === 'grid' ? (tableSettings ?? DEVICES_TABLE_SETTINGS) : undefined };
 }

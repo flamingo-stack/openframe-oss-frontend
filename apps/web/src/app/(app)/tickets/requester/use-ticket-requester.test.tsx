@@ -1,7 +1,6 @@
 /**
- * The requester's reads and writes against the ai-agent (17tkuw6e7w3): the rows' requesters are one `nodes` read by the
- * page's global ticket ids and only with the gate on; the Requester column is there only with the gate on; a refusal
- * keeps its code (A8); New ticket sends `requesterId` only with the gate on, where the ai-agent's schema has it.
+ * The requester's reads against the ai-agent (17tkuw6e7w3): the rows' requesters are one `nodes` read by the page's
+ * global ticket ids and only with the gate on; the Requester column is there only with the gate on. New ticket sends `requesterId` only with the gate on, where the ai-agent's schema has it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ReactNode, useState } from 'react';
@@ -11,7 +10,7 @@ import { useCreateTicket } from '../hooks/use-create-ticket';
 import type { Dialog } from '../types/dialog.types';
 import { rowRequesterLines } from './requester-cells';
 import { useRequesterColumn } from './use-requester-column';
-import { RequesterRefusedError, useChangeTicketRequester, useTicketRowRequesters } from './use-ticket-requester';
+import { RequesterRefusedError, useRequesterOpenTickets, useTicketRowRequesters } from './use-ticket-requester';
 
 const spies = vi.hoisted(() => ({ post: vi.fn(), toast: vi.fn() }));
 const gate = vi.hoisted(() => ({ value: 'on' as 'on' | 'off' | 'loading' }));
@@ -144,6 +143,65 @@ describe('useTicketRowRequesters', () => {
   });
 });
 
+describe('useRequesterOpenTickets', () => {
+  const STATUSES = {
+    ok: true,
+    data: {
+      data: {
+        ticketStatuses: [
+          { id: 's-open', name: 'AI Assistance', kind: 'AI_ASSISTANCE', isSystem: true, position: 'a' },
+          { id: 's-done', name: 'Resolved', kind: 'RESOLVED', isSystem: true, position: 'b' },
+        ],
+      },
+    },
+  };
+  const TICKETS = { ok: true, data: { data: { tickets: { edges: [], filteredCount: 2 } } } };
+
+  /** Each read answers when the test says so. */
+  function heldReads() {
+    const answer = { statuses: (_: unknown) => {}, tickets: (_: unknown) => {} };
+    spies.post.mockImplementation(
+      (_url: string, body: { query: string }) =>
+        new Promise(resolve => {
+          answer[body.query.includes('ticketStatuses') ? 'statuses' : 'tickets'] = resolve;
+        }),
+    );
+    return answer;
+  }
+
+  it('is loading from the first render until the count lands, the statuses read included', async () => {
+    const answer = heldReads();
+    const result = await renderHook(() => useRequesterOpenTickets('p-1', { enabled: true }));
+    await settle();
+    expect(result.current).toEqual({ data: undefined, isLoading: true });
+
+    answer.statuses(STATUSES);
+    await settle();
+    expect(result.current).toEqual({ data: undefined, isLoading: true });
+
+    answer.tickets(TICKETS);
+    await settle();
+    expect(result.current).toEqual({ data: { tickets: [], filteredCount: 2 }, isLoading: false });
+    expect(bodies('statusIds')[0].variables.statusIds).toEqual(['s-open']);
+  });
+
+  it('stops loading, with no count, when the statuses cannot be read', async () => {
+    spies.post.mockResolvedValue({ ok: false, status: 500, error: 'down' });
+    const result = await renderHook(() => useRequesterOpenTickets('p-1', { enabled: true }));
+    await settle();
+
+    expect(result.current).toEqual({ data: undefined, isLoading: false });
+  });
+
+  it('reads nothing, and is not loading, without a person', async () => {
+    const result = await renderHook(() => useRequesterOpenTickets(null, { enabled: true }));
+    await settle();
+
+    expect(result.current).toEqual({ data: undefined, isLoading: false });
+    expect(spies.post).not.toHaveBeenCalled();
+  });
+});
+
 describe('useRequesterColumn', () => {
   const ROWS = [{ id: 't-1' } as Dialog];
 
@@ -156,12 +214,12 @@ describe('useRequesterColumn', () => {
     expect(spies.post).not.toHaveBeenCalled();
   });
 
-  it('is the REQUESTER column, read nothing yet, while the gate has not answered', async () => {
+  it('is no column, and reads nothing, while the gate has not answered: where it is off it would go again', async () => {
     gate.value = 'loading';
     const result = await renderHook(() => useRequesterColumn(ROWS));
     await settle();
 
-    expect(result.current?.id).toBe('requester');
+    expect(result.current).toBeNull();
     expect(spies.post).not.toHaveBeenCalled();
   });
 
@@ -182,37 +240,6 @@ describe('useRequesterColumn', () => {
       }),
     ).toEqual({ name: 'Priya Raman', source: 'Picked by a technician' });
     expect(rowRequesterLines(undefined)).toEqual({ name: 'Requester unknown', source: null });
-  });
-});
-
-describe('useChangeTicketRequester', () => {
-  it('sets the person through updateTicket and keeps a refusal’s code (A8)', async () => {
-    spies.post.mockResolvedValue({
-      ok: true,
-      data: {
-        data: {
-          updateTicket: {
-            ticket: null,
-            userErrors: [
-              { code: 'TICKET_REQUESTER_OTHER_CUSTOMER', field: ['requesterId'], message: 'Pick a person.' },
-            ],
-          },
-        },
-      },
-    });
-    const result = await renderHook(() => useChangeTicketRequester('t-1'));
-    await act(async () => {
-      await result.current.mutateAsync('p-9').catch(() => {});
-    });
-    await settle();
-
-    const [body] = bodies('SetTicketRequester');
-    expect(body.variables.input).toEqual({ id: 't-1', requesterId: 'p-9' });
-    expect(result.current.error).toBeInstanceOf(RequesterRefusedError);
-    expect((result.current.error as RequesterRefusedError).code).toBe('TICKET_REQUESTER_OTHER_CUSTOMER');
-    expect(result.current.error?.message).toBe(
-      "This person is not at the ticket's customer. Pick a person at this customer.",
-    );
   });
 });
 
@@ -254,7 +281,7 @@ describe('useCreateTicket and the requester', () => {
     expect(bodies('CreateTicket')[0].variables.input).toEqual({ title: 'Printer', requesterId: 'p-1' });
   });
 
-  it('keeps a requester refusal’s code, for the form to say at the field', async () => {
+  it('tells a requester refusal apart, for the form to say at the field', async () => {
     spies.post.mockResolvedValue({
       ok: true,
       data: {
@@ -273,6 +300,6 @@ describe('useCreateTicket and the requester', () => {
     });
 
     expect(thrown).toBeInstanceOf(RequesterRefusedError);
-    expect((thrown as RequesterRefusedError).code).toBe('TICKET_REQUESTER_NOT_ELIGIBLE');
+    expect((thrown as Error).message).toBe("This person can't be a requester: they are deprovisioned or in Left out.");
   });
 });

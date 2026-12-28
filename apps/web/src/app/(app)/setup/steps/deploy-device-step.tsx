@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RegistrationSecretError } from '@/app/(app)/devices/components/registration-secret-error';
 import { useDeviceOrganizations } from '@/app/(app)/devices/hooks/use-device-organizations';
 import { secretUnavailableToast, useInstallCommand } from '@/app/(app)/devices/hooks/use-install-command';
+import { ContentErrorBoundary } from '@/app/components/shared/content-error-boundary';
 import { noop } from '@/app/components/shared/no-next-page';
 import { OsPlatformSelector } from '@/app/components/shared/os-platform-selector';
 import { useNow } from '@/app/hooks/use-now';
@@ -121,7 +122,10 @@ type PrimaryAction = 'none' | 'deploy' | 'continue';
  *
  * The step waits for its own reads: the organizations and the enrollment both
  * suspend on first read, and without a boundary here the wait reached the
- * page's, whose fallback is the welcome screen.
+ * page's, whose fallback is the welcome screen. Its error boundary sits under
+ * the heading and mounts with the step, so each visit reads the first device
+ * under a new retry key (`useRetryKey`); it covers the step's other reads too
+ * (the customers and the install command), hence its wording.
  */
 export function DeployDeviceStep(props: DeployDeviceStepProps) {
   return (
@@ -130,7 +134,9 @@ export function DeployDeviceStep(props: DeployDeviceStepProps) {
         title="Deploy First Device"
         subtitle="Run one command on a machine to connect it to OpenFrame and start monitoring."
       />
-      <DeployDeviceSection {...props} />
+      <ContentErrorBoundary message="Couldn't load this step.">
+        <DeployDeviceSection {...props} />
+      </ContentErrorBoundary>
     </>
   );
 }

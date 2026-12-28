@@ -4,6 +4,7 @@ import {
   type MdmMenuSource,
   mdmCardStatus,
   mdmCommandsBlockedReason,
+  mdmDeletionWarning,
   mdmMenuItems,
   mdmNotice,
 } from './mdm-presentation';
@@ -42,7 +43,7 @@ describe('mdmMenuItems', () => {
     ...overrides,
   });
 
-  it('offers Lock and Wipe in that order whatever order the actions come in, and nothing else', () => {
+  it('offers Lock, View Recovery Key and Wipe in that order whatever order the actions come in, and nothing else', () => {
     const items = mdmMenuItems(
       source({
         actions: [
@@ -59,6 +60,7 @@ describe('mdmMenuItems', () => {
     );
     expect(items).toEqual([
       { action: 'LOCK', label: 'Lock Device', disabled: false, description: undefined },
+      { action: 'VIEW_RECOVERY_KEY', label: 'View Recovery Key', disabled: false, description: undefined },
       { action: 'WIPE', label: 'Wipe Device', disabled: false, description: undefined },
     ]);
   });
@@ -82,6 +84,47 @@ describe('mdmMenuItems', () => {
       description: "Lock needs BitLocker.\nThis device isn't encrypted yet.",
     });
     expect(items[1]).toMatchObject({ disabled: false, description: undefined });
+  });
+
+  it.each([
+    ['no key is stored', 'ENROLLED', null, 'NOT_ENCRYPTED', 'OpenFrame has no recovery key for this device.'],
+    ['the PC was wiped', 'WIPED', null, 'WIPED', 'No longer available after a wipe.'],
+    ['the PC is a server', 'NOT_SUPPORTED', 'WINDOWS_SERVER', 'NOT_ENCRYPTED', 'Not available on Windows Server.'],
+  ])(
+    'greys View Recovery Key with a reason of its own where %s',
+    (_case, status, notSupportedReason, reason, caption) => {
+      const items = mdmMenuItems(
+        source({
+          status,
+          notSupportedReason,
+          actions: [{ action: 'VIEW_RECOVERY_KEY', available: false, unavailableReason: reason }],
+        }),
+        NAME,
+      );
+      expect(items).toEqual([
+        { action: 'VIEW_RECOVERY_KEY', label: 'View Recovery Key', disabled: true, description: caption },
+      ]);
+    },
+  );
+
+  it('leaves View Recovery Key enabled beside How to Unlock on a locked PC', () => {
+    const items = mdmMenuItems(
+      source({
+        status: 'LOCKED',
+        actions: [
+          { action: 'LOCK', available: false, unavailableReason: 'LOCKED' },
+          { action: 'UNLOCK', available: true },
+          { action: 'WIPE', available: false, unavailableReason: 'LOCKED' },
+          { action: 'VIEW_RECOVERY_KEY', available: true },
+        ],
+      }),
+      NAME,
+    );
+    expect(items.map(item => [item.label, item.disabled])).toEqual([
+      ['How to Unlock', false],
+      ['View Recovery Key', false],
+      ['Wipe Device', true],
+    ]);
   });
 
   it('puts How to Unlock in place of Lock on a locked PC, and Wipe cannot reach it', () => {
@@ -196,6 +239,54 @@ describe('mdmCommandsBlockedReason', () => {
   });
 });
 
+describe('mdmDeletionWarning', () => {
+  const pc = (status: string | null, keyStored: boolean) => ({
+    status,
+    actions: [
+      { action: 'WIPE', available: true },
+      { action: 'VIEW_RECOVERY_KEY', available: keyStored },
+    ],
+  });
+  const LEAVES = 'The PC also leaves MDM.';
+  const KEY = 'BitLocker recovery key is deleted from OpenFrame.';
+  const SAVE = 'Save the key first: the drive stays encrypted.';
+
+  it.each(['ENROLLED', 'LOCK_PENDING', 'LOCKED'])('Delete Device says all three on a PC in MDM (%s)', status => {
+    expect(mdmDeletionWarning(pc(status, true), 'DELETE')).toBe(
+      `${LEAVES} Its data isn't erased, but its ${KEY} ${SAVE}`,
+    );
+  });
+
+  it('leaves the key out where OpenFrame holds none', () => {
+    expect(mdmDeletionWarning(pc('ENROLLED', false), 'DELETE')).toBe(`${LEAVES} Its data isn't erased.`);
+    expect(mdmDeletionWarning({ status: 'ENROLLED', actions: [] }, 'DELETE')).toBe(`${LEAVES} Its data isn't erased.`);
+  });
+
+  it('promises nothing about the data or the drive while a wipe is on its way', () => {
+    expect(mdmDeletionWarning(pc('WIPE_PENDING', true), 'DELETE')).toBe(`${LEAVES} Its ${KEY} Save the key first.`);
+    expect(mdmDeletionWarning(pc('WIPE_PENDING', false), 'DELETE')).toBe(LEAVES);
+    expect(mdmDeletionWarning(pc('WIPE_PENDING', true), 'FORCE_DELETE')).toBe(`Its ${KEY} Save the key first.`);
+  });
+
+  it.each(['PENDING', 'ENROLLMENT_FAILED', 'NOT_SUPPORTED', 'OTHER_MDM', 'LEAVING', 'REMOVED', 'SUSPENDED', null])(
+    'a PC not in MDM (%s) only loses a key OpenFrame still holds',
+    status => {
+      expect(mdmDeletionWarning(pc(status, false), 'DELETE')).toBeNull();
+      expect(mdmDeletionWarning(pc(status, true), 'DELETE')).toBe(`Its ${KEY} ${SAVE}`);
+    },
+  );
+
+  it('has nothing to add on a wiped PC, whose key the backend no longer gives', () => {
+    expect(mdmDeletionWarning(pc('WIPED', false), 'DELETE')).toBeNull();
+    expect(mdmDeletionWarning(pc('WIPED', false), 'FORCE_DELETE')).toBeNull();
+  });
+
+  it('Force Delete warns about the key alone', () => {
+    expect(mdmDeletionWarning(pc('LOCKED', true), 'FORCE_DELETE')).toBe(`Its ${KEY} ${SAVE}`);
+    expect(mdmDeletionWarning(pc('ENROLLED', false), 'FORCE_DELETE')).toBeNull();
+  });
+});
+
 describe('mdmNotice', () => {
   const notice = (status: string, notSupportedReason: string | null = null, otherMdmName: string | null = null) =>
     mdmNotice({ status, notSupportedReason, otherMdmName });
@@ -204,18 +295,23 @@ describe('mdmNotice', () => {
     expect(notice('NOT_SUPPORTED', 'WINDOWS_HOME')).toEqual({
       title: "Windows Home can't enroll in MDM",
       body: 'Profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.',
+      hint: "Windows Home can't enroll in MDM: profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.",
     });
     expect(notice('NOT_SUPPORTED', 'WINDOWS_SERVER')).toEqual({
       title: "Windows Server can't enroll in MDM",
       body: "Profiles, disk encryption, Lock and Wipe aren't available.",
+      hint: "Windows Server can't enroll in MDM: profiles, disk encryption, Lock and Wipe aren't available.",
     });
     expect(notice('NOT_SUPPORTED', 'WINDOWS_IOT')).toBeNull();
   });
 
   it('names the other MDM', () => {
+    const body =
+      "Microsoft Intune manages this device, so OpenFrame doesn't enroll it: profiles, Lock and Wipe aren't available.";
     expect(notice('OTHER_MDM', null, 'Microsoft Intune')).toEqual({
       title: 'Another MDM manages this device',
-      body: "Microsoft Intune manages this device, so OpenFrame doesn't enroll it: profiles, Lock and Wipe aren't available.",
+      body,
+      hint: body,
     });
     expect(notice('OTHER_MDM')?.body).toMatch(/^Another MDM manages this device, so/);
   });
@@ -226,6 +322,10 @@ describe('mdmNotice', () => {
   });
 
   it('has the Mac its own', () => {
-    expect(MAC_OS_MDM_NOTICE.title).toBe("macOS can't enroll in MDM yet");
+    expect(MAC_OS_MDM_NOTICE).toEqual({
+      title: "macOS can't enroll in MDM yet",
+      body: "Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
+      hint: "macOS can't enroll in MDM yet. Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
+    });
   });
 });

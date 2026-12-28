@@ -2,8 +2,10 @@ import { resolveNavigationActive } from '@flamingo-stack/openframe-frontend-core
 import type { NavigationSidebarItem } from '@flamingo-stack/openframe-frontend-core/types/navigation';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { areaOfPage } from '@/app/components/access/page-area.fixtures';
 import type { UnreadCountsByCategory } from '@/app/components/notifications/unread-counts-hydrator';
 import { NotificationCategory } from '@/generated/schema-enums';
+import { ACCESS_AREAS } from './access';
 import {
   getGroupedNavigationItems,
   getNavigationItems,
@@ -13,6 +15,7 @@ import {
   type OnboardingNavState,
   sectionedNavigationLoadingRows,
 } from './navigation-config';
+import { routes } from './routes';
 
 type AppMode = 'oss-tenant' | 'saas-tenant' | 'saas-shared';
 
@@ -28,7 +31,7 @@ const ALL_UNREAD: UnreadCountsByCategory = Object.fromEntries(
   Object.values(NotificationCategory).map((category, index) => [category, index + 1]),
 );
 
-type ExistingFlags = Omit<NavigationFlags, 'windowsMdmProfiles'>;
+type ExistingFlags = Omit<NavigationFlags, 'windowsMdmProfiles' | 'mingoMemory'>;
 
 const FLAG_COMBOS: ExistingFlags[] = [false, true].flatMap(insights =>
   [false, true].flatMap(softwareManagement =>
@@ -89,7 +92,7 @@ describe('flat navigation (classic shell)', () => {
           const key = `${mode} | ${flagsLabel(flags)} | onboarding:${onboarding ? 'in-progress' : 'none'}`;
           output[key] = getNavigationItems(
             '/devices',
-            { ...flags, windowsMdmProfiles: true },
+            { ...flags, windowsMdmProfiles: true, mingoMemory: true },
             ALL_UNREAD,
             onboarding,
           ).map(describeItem);
@@ -108,6 +111,7 @@ describe('flat navigation (classic shell)', () => {
       softwareManagement: true,
       tenantManagement: true,
       tenantManagementV2: true,
+      mingoMemory: true,
     };
     const pathnames = [
       '/',
@@ -167,6 +171,7 @@ describe('flat navigation (classic shell)', () => {
       softwareManagement: true,
       tenantManagement: true,
       tenantManagementV2: true,
+      mingoMemory: true,
     };
     expect(getNavigationItems('/devices', allOn, ALL_UNREAD, { inProgress: true, remaining: 2 })).toEqual([]);
   });
@@ -179,6 +184,7 @@ const ALL_ON: NavigationFlags = {
   softwareManagement: true,
   tenantManagement: true,
   tenantManagementV2: true,
+  mingoMemory: true,
 };
 const ALL_OFF: NavigationFlags = {
   insights: false,
@@ -187,6 +193,7 @@ const ALL_OFF: NavigationFlags = {
   softwareManagement: false,
   tenantManagement: false,
   tenantManagementV2: false,
+  mingoMemory: false,
 };
 
 /** `group: child, child` per top-level entry; a leaf is its id alone, `[secondary]` marks the bottom block. */
@@ -248,11 +255,10 @@ describe('grouped navigation (Mingo-first shell)', () => {
       setAppMode(mode);
       const saas = mode === 'saas-tenant';
       for (const flags of FLAG_COMBOS) {
-        const grouped = getGroupedNavigationItems({ ...flags, windowsMdmProfiles: true }).flatMap(item => [
-          item,
-          ...(item.children ?? []),
-        ]);
-        const flat = getNavigationItems('/', { ...flags, windowsMdmProfiles: true });
+        const grouped = getGroupedNavigationItems({ ...flags, windowsMdmProfiles: true, mingoMemory: true }).flatMap(
+          item => [item, ...(item.children ?? [])],
+        );
+        const flat = getNavigationItems('/', { ...flags, windowsMdmProfiles: true, mingoMemory: true });
         const has = (items: NavigationSidebarItem[], id: string) => items.some(item => item.id === id);
         const context = `${mode} ${flagsLabel(flags)}`;
 
@@ -397,15 +403,16 @@ describe('grouped navigation (Mingo-first shell)', () => {
 });
 
 describe('sectioned navigation (Manhattan v2 shell)', () => {
-  it('lists the five sections and the bottom three, with their names', () => {
+  it('lists the six sections, Mingo first, and the bottom three, with their names', () => {
     setAppMode('saas-tenant');
     const items = getSectionedNavigationItems(ALL_ON);
     expect(items.map(item => [item.id, item.label, (item.children ?? []).map(child => child.label)])).toEqual([
+      ['mingo', 'Mingo', ['Memory', 'Customization', 'Settings']],
       ['service-desk', 'Service Desk', ['Tickets', 'Worktime']],
       ['monitoring', 'Monitoring', ['Incidents', 'Checks', 'Logs']],
       ['assets', 'Assets', ['Devices', 'Software']],
       ['directory', 'Directory', ['Customers', 'Users', 'Cloud Tenants']],
-      ['automation', 'Automation', ['Scripts', 'Scheduled Scripts', 'Policies', 'Configuration Profiles', 'Queries']],
+      ['automation', 'Automation', ['Scripts', 'Scheduled Scripts', 'Policies', 'MDM Profiles', 'Queries']],
       ['knowledge-base', 'Knowledge Base', []],
       ['help-center', 'Help Center', []],
       ['settings', 'Settings', []],
@@ -425,6 +432,8 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     };
     const items = getSectionedNavigationItems(ALL_ON);
     expect(items.map(item => [item.id, iconOf(item), (item.children ?? []).map(iconOf)])).toEqual([
+      // The prototype's (design doc #101): Mingo's mark, the brain, the palette, the sliders.
+      ['mingo', 'MingoIcon@20', ['BrainIcon@20', 'ColorPaletteIcon@20', 'SlidersIcon@20']],
       ['service-desk', 'HeadsetIcon@20', ['TagIcon@20', 'ClockHistoryIcon@20']],
       ['monitoring', 'ActivityIcon@20', ['AlertTriangleIcon@20', 'ListCheckIcon@20', 'ClipboardListIcon@20']],
       ['assets', 'LayersIcon@20', ['MonitorIcon@20', 'Parcel02Icon@20']],
@@ -456,11 +465,16 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     expect(((integrations?.icon as ReactElement).type as { name?: string }).name).toBe('CodingForkIcon');
   });
 
-  it('has no Dashboard, no Needs approval and no Beta stamps', () => {
+  it('has no Dashboard and no Needs approval, and stamps Memory, Incidents, Checks and MDM Profiles Beta', () => {
     setAppMode('saas-tenant');
     const all = getSectionedNavigationItems(ALL_ON).flatMap(item => [item, ...(item.children ?? [])]);
     expect(all.map(item => item.id)).not.toContain('dashboard');
-    expect(all.some(item => item.badge)).toBe(false);
+    expect(all.filter(item => item.badge).map(item => [item.id, item.badge])).toEqual([
+      ['mingo-memory', 'Beta'],
+      ['incidents', 'Beta'],
+      ['checks', 'Beta'],
+      ['profiles', 'Beta'],
+    ]);
   });
 
   it('applies the same gates as the other shells', () => {
@@ -472,6 +486,7 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
       softwareManagement: false,
       tenantManagement: false,
       tenantManagementV2: false,
+      mingoMemory: false,
     });
     const ids = off.flatMap(item => [item.id, ...(item.children ?? []).map(child => child.id)]);
     expect(ids).not.toContain('incidents');
@@ -489,8 +504,97 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     expect(rows.sections).toEqual(
       loaded.filter(item => item.children).map(item => ({ id: item.id, rows: item.children?.length ?? 0 })),
     );
-    expect(rows.sections.map(section => section.rows)).toEqual([2, 3, 2, 3, 5]);
+    expect(rows.sections.map(section => section.rows)).toEqual([3, 2, 3, 2, 3, 5]);
     expect(rows.secondary).toBe(loaded.filter(item => item.section === 'secondary').length);
+  });
+
+  // CU-17tkuw6h6en: an entry is lit on its page whatever the page's query (its tab, its edit form).
+  it("lights Mingo's Memory, Customization and Settings on their pages, on any tab and in the edit form", () => {
+    setAppMode('saas-tenant');
+    const items = getSectionedNavigationItems(ALL_ON);
+    const activeAt = (currentPath: string) => {
+      const { activeId, groupId } = resolveNavigationActive(items, { currentPath, includeChildren: true });
+      return groupId ? `${groupId}/${activeId}` : (activeId ?? '');
+    };
+    expect(
+      Object.fromEntries(
+        [
+          routes.mingo.customization(),
+          `${routes.mingo.customization()}/`,
+          routes.mingo.customization({ tab: 'fae' }),
+          routes.mingo.customization({ tab: 'fae', edit: true }),
+          routes.mingo.customization({ edit: true }),
+          routes.mingo.settings(),
+          routes.mingo.settings({ edit: true }),
+          routes.mingo.home,
+          routes.mingo.chat('d-1'),
+          routes.mingo.memory(),
+          routes.mingo.memory({ tab: 'notes', entry: 'e-1' }),
+          routes.mingo.archive,
+          routes.settings.root(),
+        ].map(path => [path, activeAt(path)]),
+      ),
+    ).toEqual({
+      '/mingo/customization': 'mingo/mingo-customization',
+      '/mingo/customization/': 'mingo/mingo-customization',
+      '/mingo/customization?tab=fae': 'mingo/mingo-customization',
+      '/mingo/customization?tab=fae&edit=true': 'mingo/mingo-customization',
+      '/mingo/customization?edit=true': 'mingo/mingo-customization',
+      '/mingo/settings': 'mingo/mingo-settings',
+      '/mingo/settings?edit=true': 'mingo/mingo-settings',
+      '/mingo/memory': 'mingo/mingo-memory',
+      '/mingo/memory?tab=notes&entry=e-1': 'mingo/mingo-memory',
+      // Start Work, a chat and the archive are no entry of the section; the workspace's Settings stays its own.
+      '/mingo': '',
+      '/mingo/chat?id=d-1': '',
+      '/mingo/archive': '',
+      '/settings': 'settings',
+    });
+  });
+
+  it('shows Memory only on the SaaS tenant with its flag on; the two settings pages stay without it', () => {
+    const mingoSection = (flags: NavigationFlags) =>
+      getSectionedNavigationItems(flags)
+        .find(item => item.id === 'mingo')
+        ?.children?.map(child => child.id);
+
+    setAppMode('saas-tenant');
+    expect(mingoSection(ALL_ON)).toEqual(['mingo-memory', 'mingo-customization', 'mingo-settings']);
+    expect(mingoSection({ ...ALL_ON, mingoMemory: false })).toEqual(['mingo-customization', 'mingo-settings']);
+
+    setAppMode('oss-tenant');
+    expect(mingoSection(ALL_ON)).toBeUndefined();
+  });
+
+  it('has no Mingo section for an OSS tenant, loaded or loading: its pages are a SaaS tenant’s', () => {
+    setAppMode('oss-tenant');
+    const ids = getSectionedNavigationItems(ALL_ON).flatMap(item => [item.id, ...(item.children ?? []).map(c => c.id)]);
+    expect(ids).not.toContain('mingo');
+    expect(ids).not.toContain('mingo-memory');
+    expect(ids).not.toContain('mingo-customization');
+    expect(ids).not.toContain('mingo-settings');
+    // The placeholder keeps the loaded shape: no empty Mingo section either.
+    const loaded = getSectionedNavigationItems(ALL_ON).filter(item => item.children);
+    const rows = sectionedNavigationLoadingRows();
+    expect(rows.sections).toEqual(loaded.map(item => ({ id: item.id, rows: item.children?.length ?? 0 })));
+    expect(rows.primary).toBe(loaded.length);
+  });
+
+  it("keeps Mingo's pages out of the classic and the grouped sidebars", () => {
+    for (const mode of ['oss-tenant', 'saas-tenant'] as const) {
+      setAppMode(mode);
+      const flat = getNavigationItems(routes.mingo.customization(), ALL_ON).map(item => item.id);
+      const grouped = getGroupedNavigationItems(ALL_ON).flatMap(item => [
+        item.id,
+        ...(item.children ?? []).map(child => child.id),
+      ]);
+      for (const ids of [flat, grouped]) {
+        expect(
+          ids.filter(id => id.startsWith('mingo')),
+          mode,
+        ).toEqual([]);
+      }
+    }
   });
 
   it("Directory's Users is the directory users page; Settings → Employees lights Settings", () => {
@@ -500,5 +604,122 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     expect(resolveNavigationActive(items, { currentPath: '/settings/employees', includeChildren: true }).activeId).toBe(
       'settings',
     );
+  });
+});
+
+/**
+ * RBAC (CU-17tkuw6b73x): with roles on, an entry the person has no View on is left out of every sidebar; with roles off
+ * (`permissions` absent) every entry shows as before. Dashboard, Logs, Help Center and Settings need no permission.
+ */
+describe('navigation by permission', () => {
+  /** The entries, not the groups or sections that hold them. */
+  const ids = (items: NavigationSidebarItem[]) =>
+    items.flatMap(item => (item.children ? item.children.map(child => child.id) : [item.id]));
+  const every = (flags: NavigationFlags) => [
+    ...ids(getNavigationItems('/', flags)),
+    ...ids(getGroupedNavigationItems(flags)),
+    ...ids(getSectionedNavigationItems(flags)),
+  ];
+
+  it('leaves out each entry whose View the person lacks, in all three sidebars', () => {
+    setAppMode('saas-tenant');
+    const allowed = every({ ...ALL_ON, permissions: new Set(['TICKETS_VIEW', 'KNOWLEDGE_BASE_VIEW']) });
+    expect(allowed).toEqual(expect.arrayContaining(['tickets', 'knowledge-base', 'logs', 'settings', 'dashboard']));
+    for (const hidden of [
+      'incidents',
+      'organizations',
+      'devices',
+      'scripts',
+      'schedules',
+      'monitoring',
+      'policies',
+      'queries',
+      'profiles',
+      'checks',
+      'software',
+      'users',
+      'worktime',
+      'integrations',
+      'mingo-memory',
+      'mingo-customization',
+      'mingo-settings',
+    ]) {
+      expect(allowed).not.toContain(hidden);
+    }
+  });
+
+  it('names the permission each entry needs', () => {
+    setAppMode('saas-tenant');
+    const shownWith = (permission: string) =>
+      new Set(every({ ...ALL_ON, permissions: new Set([permission]) })).difference(
+        new Set(every({ ...ALL_ON, permissions: new Set() })),
+      );
+    expect([...shownWith('DEVICES_VIEW')].sort()).toEqual(['devices', 'profiles']);
+    expect([...shownWith('MONITORING_VIEW')].sort()).toEqual(['checks', 'monitoring', 'policies', 'queries']);
+    expect([...shownWith('SCRIPT_LIBRARY_VIEW')]).toEqual(['scripts']);
+    expect([...shownWith('SCRIPT_RUNS_VIEW')]).toEqual(['schedules']);
+    expect([...shownWith('CLOUD_TENANTS_VIEW')]).toEqual(['integrations']);
+    // The directory's users are the customers' people, which the backend reads under Customers.
+    expect([...shownWith('CUSTOMERS_VIEW')].sort()).toEqual(['organizations', 'users']);
+    expect([...shownWith('INCIDENTS_VIEW')]).toEqual(['incidents']);
+    expect([...shownWith('SOFTWARE_VIEW')]).toEqual(['software']);
+    expect([...shownWith('TIME_ENTRIES_VIEW')]).toEqual(['worktime']);
+    expect([...shownWith('MINGO_VIEW')]).toEqual(['mingo-memory']);
+    expect([...shownWith('SETTINGS_VIEW')].sort()).toEqual(['mingo-customization', 'mingo-settings']);
+  });
+
+  it('names the permission its page asks for', () => {
+    setAppMode('saas-tenant');
+    const pages = (permissions: ReadonlySet<string>) =>
+      [
+        ...getNavigationItems('/', { ...ALL_ON, permissions }),
+        ...getGroupedNavigationItems({ ...ALL_ON, permissions }),
+        ...getSectionedNavigationItems({ ...ALL_ON, permissions }),
+      ].flatMap(item => (item.children ?? [item]).flatMap(({ path }) => path ?? []));
+    const open = new Set(pages(new Set()));
+    const checked = new Set<string>();
+    for (const area of ACCESS_AREAS) {
+      const view = `${area}_VIEW`;
+      for (const path of new Set(pages(new Set([view])))) {
+        // Monitoring's page gates each of its tabs itself (`monitoring/page-access.test.tsx`).
+        if (open.has(path) || path.split('?')[0] === routes.monitoring.root()) continue;
+        expect([path, areaOfPage(path)]).toEqual([path, view]);
+        checked.add(path);
+      }
+    }
+    expect(checked.size).toBeGreaterThan(12);
+  });
+
+  it('has no Mingo section without View on Settings: both of its pages read the settings', () => {
+    setAppMode('saas-tenant');
+    const sections = (permissions: string[]) =>
+      getSectionedNavigationItems({ ...ALL_ON, permissions: new Set(permissions) }).map(item => item.label);
+    expect(sections(['TICKETS_VIEW'])).not.toContain('Mingo');
+    expect(sections(['TICKETS_VIEW', 'SETTINGS_VIEW'])).toContain('Mingo');
+  });
+
+  it('drops a group none of whose children are left', () => {
+    setAppMode('saas-tenant');
+    expect(outline(getGroupedNavigationItems({ ...ALL_ON, permissions: new Set(['TICKETS_VIEW']) }))).toEqual([
+      'service-desk: tickets',
+      'monitor: logs',
+    ]);
+  });
+
+  it('leaves out Policies and Queries for a role outside the Owner and Admins, which Fleet refuses whatever it holds', () => {
+    setAppMode('saas-tenant');
+    const views = new Set(['MONITORING_VIEW', 'DEVICES_VIEW']);
+    const notAdmin = every({ ...ALL_ON, permissions: views, adminRole: false });
+    expect(notAdmin).toEqual(expect.arrayContaining(['monitoring', 'checks', 'profiles']));
+    expect(notAdmin).not.toContain('policies');
+    expect(notAdmin).not.toContain('queries');
+    // Unknown (the role not answered yet) and an Owner or Admin keep them.
+    expect(every({ ...ALL_ON, permissions: views, adminRole: true })).toEqual(every({ ...ALL_ON, permissions: views }));
+  });
+
+  it('shows every entry with roles off, as before', () => {
+    setAppMode('saas-tenant');
+    expect(every({ ...ALL_ON })).toEqual(every(ALL_ON));
+    expect(outline(getGroupedNavigationItems(ALL_ON))).toContain('knowledge-base');
   });
 });

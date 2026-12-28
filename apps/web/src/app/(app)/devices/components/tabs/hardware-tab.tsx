@@ -8,6 +8,7 @@ import { EMPTY_CARD, labelsOf } from '@/app/components/shared/info-card-loading'
 import { formatDateTimeOnDevice } from '@/lib/format-date';
 import type { Device } from '../../types/device.types';
 import { type DeviceInfoRow, deviceInfoItems, hasDeviceInfo } from '../../utils/device-info-rows';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -170,6 +171,9 @@ export function HardwareTab({ device }: HardwareTabProps) {
 
   const hasAnyData = hasSystem || hasBoot || hasCpu || hasMemory || hasFleetStorage || batteries.length > 0;
   if (!loading && !hasAnyData) {
+    if (device?.sources?.fleet === 'skipped-no-access') {
+      return <TabAdminOnlyEmptyState icon={<HardDrivesIcon />} />;
+    }
     if (device?.sources?.fleet === 'skipped-unsupported') {
       return <TabUnsupportedEmptyState icon={<HardDrivesIcon />} />;
     }

@@ -2,22 +2,29 @@
 
 import { Tag, TruncateText, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useFragment } from 'react-relay';
-import type { deviceUpdateStatusCell_update$key } from '@/__generated__/deviceUpdateStatusCell_update.graphql';
+import type {
+  deviceUpdateStatusCell_update$data,
+  deviceUpdateStatusCell_update$key,
+} from '@/__generated__/deviceUpdateStatusCell_update.graphql';
 import { OsUpdateOnDeviceStatus } from '@/generated/schema-enums';
-import { deviceStatusNote, deviceStatusTag } from '../shared/os-update-presentation';
+import { deviceStatusNote, deviceStatusTag, isSkippedOn } from '../shared/os-update-presentation';
 
 const deviceUpdateStatusCellFragment = graphql`
   fragment deviceUpdateStatusCell_update on DeviceOsUpdate {
     status
     lastInstallErrorCode
+    failedInstallCount
+    osUpdate {
+      skippedAt
+    }
   }
 `;
 
 /** The note beside a status: the update page's (why it failed), or that it waits because no policy installs it. */
-function statusNote(status: string, errorCode: string | null | undefined, hasPolicy: boolean): string | null {
-  const note = deviceStatusNote(status, errorCode, null);
+function statusNote(update: deviceUpdateStatusCell_update$data, hasPolicy: boolean): string | null {
+  const note = deviceStatusNote(update);
   if (note) return note;
-  return status === OsUpdateOnDeviceStatus.NOT_INSTALLED && !hasPolicy ? 'No policy' : null;
+  return update.status === OsUpdateOnDeviceStatus.NOT_INSTALLED && !hasPolicy ? 'No policy' : null;
 }
 
 interface DeviceUpdateStatusCellProps {
@@ -31,10 +38,11 @@ export function DeviceUpdateStatusCell({ update: ref, hasPolicy }: DeviceUpdateS
   // A row still being read (a loading scope) has no fragment to read: the cell draws its loading form.
   const update = useFragment(deviceUpdateStatusCellFragment, useLoadingScope() ? null : ref);
   if (!update) return <Tag label="" size="compact" />;
-  const tag = deviceStatusTag(update.status);
+  const skipped = Boolean(update.osUpdate?.skippedAt);
+  const tag = deviceStatusTag(update.status, skipped);
   // Installed is the row's plain word, not a tag (design D1); the word is the status map's.
   if (update.status === OsUpdateOnDeviceStatus.INSTALLED) return <span>{tag.label}</span>;
-  const note = statusNote(update.status, update.lastInstallErrorCode, hasPolicy);
+  const note = isSkippedOn(update.status, skipped) ? null : statusNote(update, hasPolicy);
   return (
     <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
       <Tag label={tag.label} variant={tag.variant} size="compact" />

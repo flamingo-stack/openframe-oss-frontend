@@ -13,7 +13,10 @@ import {
  */
 
 /** The part of a place's list filter the place fixes: its own events. */
-export type AuditPlaceFilter = Pick<AuditEventFilterInput, 'deviceIds' | 'targetTypes' | 'targetIds'>;
+export type AuditPlaceFilter = Pick<
+  AuditEventFilterInput,
+  'deviceIds' | 'targetTypes' | 'targetIds' | 'remoteSessionIds'
+>;
 
 export interface AuditListPlace {
   /** Carried by every read of the list: its rows and its funnels' counts alike. */
@@ -50,18 +53,16 @@ export function deviceAuditNote(deviceName: string): string {
   return `Everything done to ${deviceName} or from it: technicians, the person at the customer, Mingo, the agent, and this device's results of bulk runs.`;
 }
 
-/** The target type of a remote session's events (start, end, the recording played, downloaded, kept, released). */
-export const REMOTE_SESSION_TARGET_TYPE = 'REMOTE_SESSION';
-
 /**
- * A recording's Audit Log section: the events of its session, by the session as their target (`targetIds` holds the
- * session id). Actor, Action and Outcome: the target is always this session, the customer always the device's. With
- * no search and no Time control (a session is short, the default window covers it). Left out while the session has
- * no events, unless it is past the retention (`keepWhenEmpty`), where the section says why it is empty.
+ * A recording's Audit Log section: the events of its session, both those about the session (its start and end, the
+ * recording played, downloaded, kept, released) and those done inside it on the device (`remoteSessionIds` matches
+ * either). Actor, Action and Outcome, as designed: the customer is always the device's. With no search and no Time
+ * control (a session is short, the default window covers it). Left out while the session has no events, unless it is
+ * past the retention (`keepWhenEmpty`), where the section says why it is empty.
  */
 export function sessionAuditPlace(sessionId: string, { keepWhenEmpty }: { keepWhenEmpty: boolean }): AuditListPlace {
   return {
-    filter: { targetTypes: [REMOTE_SESSION_TARGET_TYPE], targetIds: [sessionId] },
+    filter: { remoteSessionIds: [sessionId] },
     columns: ['actor', 'action', 'outcome'],
     toolbar: false,
     hideWhenEmpty: !keepWhenEmpty,

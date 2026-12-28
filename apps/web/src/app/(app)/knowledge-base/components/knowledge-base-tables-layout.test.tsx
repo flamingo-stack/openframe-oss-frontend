@@ -117,12 +117,17 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('@/app/(app)/mingo/stores/mingo-created-entities-store', () => ({ useMingoCreatedEpoch: () => 0 }));
+// The row menus need Manage on the knowledge base (RBAC): met unless a test takes it away, so the tables draw as
+// without it.
+const manage = vi.hoisted(() => ({ met: true }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: () => ({ met: manage.met, reason: 'Needs Manage on Knowledge base' }),
+}));
 // The row dialogs read their own data and open only on a click.
 vi.mock('./item-list/knowledge-base-item-dialogs', () => ({ KnowledgeBaseItemDialogs: () => null }));
 vi.mock('./dialogs/unarchive-article-modal', () => ({ UnarchiveArticleModal: () => null }));
 
 const noop = () => {};
-const OFFSET = 'top-[72px]';
 const ROOT = { parentId: null, search: '', tagIds: [] };
 const CUSTOMER = { targetType: 'ORGANIZATION', targetId: 'T3JnYW5pemF0aW9uOm9yZy0x' } as const;
 
@@ -133,13 +138,7 @@ const FIRST_PAGE = {
 };
 
 const items = (listing: { parentId: string | null; search: string; tagIds: string[] } = ROOT) => (
-  <KnowledgeBaseItemsTable
-    {...FIRST_PAGE}
-    listing={listing}
-    isPending={false}
-    onEmptyChange={noop}
-    stickyHeaderOffset={OFFSET}
-  />
+  <KnowledgeBaseItemsTable {...FIRST_PAGE} listing={listing} isPending={false} onEmptyChange={noop} />
 );
 const assigned = () => (
   <AssignedArticlesTable
@@ -149,18 +148,16 @@ const assigned = () => (
     isPending={false}
     onChanged={noop}
     onEmptyChange={noop}
-    stickyHeaderOffset={OFFSET}
   />
 );
-const archive = () => (
-  <ArchivedArticlesTable {...FIRST_PAGE} search="" tagIds={[]} isPending={false} stickyHeaderOffset={OFFSET} />
-);
+const archive = () => <ArchivedArticlesTable {...FIRST_PAGE} search="" tagIds={[]} isPending={false} />;
 
 beforeAll(stubTableBrowserApis);
 afterEach(() => {
   unmountAll();
   window.localStorage.clear();
   setTableGridFlag('loading');
+  manage.met = true;
 });
 
 describe('knowledge base tables, card rows (the flag off)', () => {
@@ -206,14 +203,14 @@ const rowButtons = (scope: ParentNode) => scope.querySelectorAll('[data-grid-bod
 const SUMMARY = ARTICLE.summary;
 
 describe('knowledge base tables, the grid (the flag on)', () => {
-  it('a level’s items: an article’s summary under its name, the time under the day, the menu and the open action in every row, the page’s scroll area', () => {
+  it('a level’s items: an article’s summary under its name, the time under the day, the menu and the open action in every row, as tall as its rows', () => {
     setTableGridFlag('on');
     const { container } = mount(items());
 
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['name', 'created']);
     expect(settingsGear(container)).not.toBeNull();
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     expect(handBuiltStacks(container)).toHaveLength(0);
     expect(metaRow(container)?.textContent).toContain('3');
 
@@ -276,12 +273,12 @@ describe('knowledge base tables, the grid (the flag on)', () => {
     expect(rowButtons(container)).toHaveLength(6);
   });
 
-  it('the archive: the grid as the page’s scroll area, with its own date column', () => {
+  it('the archive: the grid as tall as its rows, with its own date column', () => {
     setTableGridFlag('on');
     const { container } = mount(archive());
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['name', 'archived']);
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     expect(handBuiltStacks(container)).toHaveLength(0);
     expect(gridBodyText(container)).toContain('Old printer guide');
     expect(gridBodyText(container)).toContain('ARCHIVED');
@@ -329,5 +326,32 @@ describe('knowledge base tables, the grid (the flag on)', () => {
     act(() => setTableGridFlag('on'));
     expect(gridRoot(container)).not.toBeNull();
     expect(gridBodyText(container)).toContain(row);
+  });
+});
+
+describe('knowledge base tables, without Manage on the knowledge base (RBAC, CU-17tkuw6b73x)', () => {
+  /** Opens the first row's ⋯ menu the way a keyboard does, and returns its rows. */
+  function firstRowMenu(container: HTMLElement): Element[] {
+    const trigger = container.querySelector<HTMLButtonElement>('[data-grid-body] button[aria-haspopup="menu"]');
+    act(() => {
+      trigger?.focus();
+      trigger?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    return [...document.querySelectorAll('[role="menuitem"]')];
+  }
+
+  it.each([
+    ['a level’s items', items, ['Rename', 'Move folder', 'Delete']],
+    ['the Assigned Articles tab', assigned, ['Unassign']],
+    ['the archive', archive, ['Unarchive']],
+  ])('%s: every row of the row menu is disabled with the reason', (_name, table, labels) => {
+    manage.met = false;
+    setTableGridFlag('on');
+    const rows = firstRowMenu(mount(table()).container);
+    expect(rows).toHaveLength(labels.length);
+    rows.forEach((row, index) => {
+      expect(row.textContent).toBe(`${labels[index]}Needs Manage on Knowledge base`);
+      expect(row.getAttribute('aria-disabled')).toBe('true');
+    });
   });
 });

@@ -228,6 +228,9 @@ export default defineConfig([
     //  - `use-refresh-profile` (the user page) reads the person again after a decision
     //    another technician made first: it spreads the page's own fragment so the store
     //    answers every part of the page, renders nothing, and `ProfilePage` reads it.
+    //  - `use-device-mdm-menu` (the device and ticket pages) polls the device's MDM state: it
+    //    spreads the MDM tab banner's step so a new status never stands over an old lock or
+    //    wipe in the store; `readMdmTabBanner` reads it, in `use-mdm-tab-banner`.
     //
     // Everywhere else the rule stays on, which is where it earns its place: a
     // component-owned fragment spread far from the component that reads it is how
@@ -246,6 +249,7 @@ export default defineConfig([
       'src/app/(app)/incidents/components/incidents-table.tsx',
       'src/app/(app)/devices/hooks/use-devices.ts',
       'src/app/(app)/devices/hooks/v1/use-devices-v1.ts',
+      'src/app/(app)/devices/mdm/hooks/use-device-mdm-menu.tsx',
       'src/app/(app)/users/components/profile-detail/use-refresh-profile.ts',
     ],
     rules: { 'relay/must-colocate-fragment-spreads': 'off' },
@@ -292,7 +296,7 @@ export default defineConfig([
 
   {
     // The pre-paint seeds (the sidebar's, the super user strip's, the sign-up email's, where the sign-up began, the
-    // announcement's) are strings the root layout inlines into `<head>`; their tests run those strings the way the
+    // announcement's, the setup's) are strings the root layout inlines into `<head>`; their tests run those strings the way the
     // browser does.
     // `no-new-func` assumes the source is untrusted or dynamic; here it is our own constant.
     name: 'openframe-frontend/inline-head-script-test',
@@ -302,6 +306,7 @@ export default defineConfig([
       'src/lib/signup-email-seed.test.ts',
       'src/lib/signup-started-in.test.ts',
       'src/lib/announcement-cache.test.ts',
+      'src/app/(app)/setup/lib/setup-done.test.tsx',
     ],
     rules: { 'no-new-func': 'off' },
   },
@@ -552,6 +557,16 @@ export default defineConfig([
   },
 
   {
+    // A `store-and-network` read composes its boundary's key, or a visit cut short leaves its answer to the next one
+    // (react-relay 20.1.1; see the rule's header). Not autofixable (the boundary is the other half), so a warning.
+    name: 'openframe-frontend/relay-visit-key',
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: NOT_APP_SOURCE,
+    plugins: { openframe: openframeRules },
+    rules: { 'openframe/relay-visit-key': 'warn' },
+  },
+
+  {
     // A component takes at most 10 props and a component or hook runs at most 3 effects of its own (hub rules SIZE-001
     // and SRP-001): past that it is several components or several concerns. See the rule's header for what counts.
     name: 'openframe-frontend/component-shape',
@@ -581,6 +596,15 @@ export default defineConfig([
     name: 'openframe-frontend/a11y-backlog',
     files: A11Y_BACKLOG,
     rules: Object.fromEntries(Object.keys(A11Y_RECOMMENDED).map(rule => [rule, 'off'])),
+  },
+
+  {
+    // The reason on a control drawn disabled for a missing permission (RBAC): a disabled button takes no pointer and no
+    // focus, so the tooltip's trigger is a focusable box around it, as the core lib's PageActions draws an unmet
+    // requirement. The box is the one place the reason can be read from by keyboard.
+    name: 'openframe-frontend/requirement-tooltip-focus-box',
+    files: ['src/app/components/access/requirement-tooltip.tsx'],
+    rules: { 'jsx-a11y/no-noninteractive-tabindex': 'off' },
   },
 
   ...prettierCompat,

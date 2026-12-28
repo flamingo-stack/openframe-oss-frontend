@@ -15,6 +15,8 @@ interface InstallerFilePanelProps {
   organizationId: string;
   customerName: string;
   platform: InstallerPlatform;
+  /** Whether Send to Client is offered (`installer-file-send-to-client`). */
+  canSend: boolean;
 }
 
 /**
@@ -22,7 +24,7 @@ interface InstallerFilePanelProps {
  * Revoke All Files. Once the backend refuses because the tenant's name looks like a brand, both actions stay off while
  * the panel is shown and say why: the refusal is the tenant's, so every other customer gets it too.
  */
-export function InstallerFilePanel({ organizationId, customerName, platform }: InstallerFilePanelProps) {
+export function InstallerFilePanel({ organizationId, customerName, platform, canSend }: InstallerFilePanelProps) {
   const [unavailable, setUnavailable] = useState(false);
   const [sending, setSending] = useState(false);
   const markUnavailable = () => setUnavailable(true);
@@ -47,15 +49,17 @@ export function InstallerFilePanel({ organizationId, customerName, platform }: I
             Download Installer
           </Button>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          leftIcon={<Send01Icon className="h-5 w-5" />}
-          disabled={noCustomer || unavailable}
-          onClick={() => setSending(true)}
-        >
-          Send to Client
-        </Button>
+        {canSend && (
+          <Button
+            type="button"
+            variant="outline"
+            leftIcon={<Send01Icon className="h-5 w-5" />}
+            disabled={noCustomer || unavailable}
+            onClick={() => setSending(true)}
+          >
+            Send to Client
+          </Button>
+        )}
       </div>
       {unavailable ? (
         <p role="alert" className="text-ods-error text-h6">
@@ -63,7 +67,8 @@ export function InstallerFilePanel({ organizationId, customerName, platform }: I
         </p>
       ) : (
         <p className="text-ods-text-secondary text-h6">
-          Anyone with this file or link can add devices to {customerName} until you click Revoke All Files.
+          Anyone with this {canSend ? 'file or link' : 'file'} can add devices to {customerName} until you click Revoke
+          All Files.
         </p>
       )}
       <RevokeAllFiles organizationId={organizationId} customerName={customerName} />

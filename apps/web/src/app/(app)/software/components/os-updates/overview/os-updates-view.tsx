@@ -10,6 +10,7 @@ import { useReducer, useState } from 'react';
 import { OrganizationFilter } from '@/app/(app)/tickets/components/organization-filter';
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
 import { RevealTogether } from '@/app/components/shared/reveal-together';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { SoftwareListFrame } from '../../shared/software-list-frame';
 import { SOFTWARE_SECTIONS } from '../../shared/software-sections';
@@ -33,11 +34,13 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
   const [revision, bump] = useReducer((value: number) => value + 1, 0);
   const [installMode, setInstallMode] = useState<InstallMode | null>(null);
   const modals = useAutoUpdateModals(bump);
+  // RBAC: retrying and sending OS updates need Manage on Software.
+  const manageRequires = usePermissionRequirement('SOFTWARE_MANAGE');
 
   return (
     <PageLayout
       title={SOFTWARE_SECTIONS.os.label}
-      subtitle="Windows updates and Windows versions on your devices."
+      subtitle="Windows updates and versions on your devices."
       actions={[
         {
           label: 'Settings',
@@ -46,7 +49,8 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
           icon: <Settings02Icon size={24} className="text-ods-text-secondary" />,
         },
       ]}
-      actionsVariant="primary-buttons"
+      // `menu-primary`, not `primary-buttons`: that variant draws no selector, and the customer filter is one.
+      actionsVariant="menu-primary"
       selector={<OrganizationFilter value={customers} onChange={setCustomers} className="min-w-[240px]" />}
       contentClassName="flex flex-col gap-[var(--spacing-system-l)]"
     >
@@ -73,12 +77,14 @@ export function OsUpdatesView({ loading = false }: { loading?: boolean }) {
                   disabled={loading}
                   onClick={() => setInstallMode('retry')}
                   icon={<Refresh02HrIcon className="text-ods-text-secondary" />}
+                  requires={manageRequires}
                 />
                 <ResponsiveActionButton
                   label="Update All"
                   disabled={loading}
                   onClick={() => setInstallMode('install')}
                   icon={<Rocket01Icon className="text-ods-text-secondary" />}
+                  requires={manageRequires}
                 />
               </>
             ),

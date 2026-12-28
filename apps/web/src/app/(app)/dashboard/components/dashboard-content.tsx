@@ -6,13 +6,17 @@ import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ReactNode } from 'react';
 import { InitialSetupCard } from '@/app/(app)/onboarding/components/initial-setup-card';
 import { useInitialSetupActive } from '@/app/(app)/onboarding/hooks/use-initial-setup-active';
+import { EmptyState } from '@/app/components/shared/empty-state';
 import { RevealTogether, useRevealPart } from '@/app/components/shared/reveal-together';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { usePermissionLookup } from '@/app/hooks/use-permission-gate';
+import type { Permission } from '@/lib/access';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { CustomersOverview, CustomersOverviewSection } from './customers-overview';
 import { DevicesOverview, DevicesOverviewSection } from './devices-overview';
 import { MingoIntroBanner } from './mingo-intro-banner';
 import { TicketsOverview, TicketsOverviewSection } from './tickets-overview';
+import { ViewedSection } from './viewed-section';
 
 /** Padded wrapper for the onboarding blocks that live OUTSIDE the PageLayout chrome.
  *  `empty:hidden` collapses the wrapper (padding included) when the inner component
@@ -93,8 +97,16 @@ interface OverviewSectionsProps {
   dimDuringInitialSetup?: boolean;
 }
 
+/** The View each section needs (RBAC, CU-17tkuw6b73x): who sees it, and whether a person has any section left. */
+const SECTION_VIEW = {
+  devices: 'DEVICES_VIEW',
+  tickets: 'TICKETS_VIEW',
+  incidents: 'INCIDENTS_VIEW',
+  customers: 'CUSTOMERS_VIEW',
+} as const satisfies Record<string, Permission>;
+
 /**
- * The overview sections: Devices, Tickets (SaaS only), Customers. Shared by the
+ * The overview sections: Devices, Tickets (SaaS only), Customers, each for a person with View on it. Shared by the
  * dashboard and Mingo's home.
  */
 export function OverviewSections({
@@ -116,6 +128,12 @@ export function OverviewSections({
   const setupActive = useInitialSetupActive();
   const dimSections = dimDuringInitialSetup && legacySetup && setupActive;
 
+  const access = usePermissionLookup();
+  const views: Permission[] = [SECTION_VIEW.devices, SECTION_VIEW.customers];
+  if (showTickets) views.push(SECTION_VIEW.tickets);
+  if (incidents) views.push(SECTION_VIEW.incidents);
+  const nothingToShow = views.every(view => access(view) === 'denied');
+
   return (
     <div
       className={cn('transition-opacity duration-300', dimSections && 'pointer-events-none select-none opacity-40')}
@@ -124,10 +142,24 @@ export function OverviewSections({
       {/* Standard page chrome: PageLayout supplies the gap between sections; each
           section renders its own TitleBlock header (with the TitleBlock's own pt/mb). */}
       <PageLayout className={OVERVIEWS_PAGE_CLASS}>
-        {live ? <DevicesOverviewSection /> : <DevicesOverview />}
-        {showTickets && (live ? <TicketsOverviewSection filterLinks={filterTicketLinks} /> : <TicketsOverview />)}
+        <ViewedSection permission={SECTION_VIEW.devices} part="devices" skeleton={<DevicesOverview />}>
+          {live ? <DevicesOverviewSection /> : <DevicesOverview />}
+        </ViewedSection>
+        {showTickets && (
+          <ViewedSection permission={SECTION_VIEW.tickets} part="tickets" skeleton={<TicketsOverview />}>
+            {live ? <TicketsOverviewSection filterLinks={filterTicketLinks} /> : <TicketsOverview />}
+          </ViewedSection>
+        )}
         {incidents}
-        {live ? <CustomersOverviewSection /> : <CustomersOverview />}
+        <ViewedSection permission={SECTION_VIEW.customers} part="customers" skeleton={<CustomersOverview />}>
+          {live ? <CustomersOverviewSection /> : <CustomersOverview />}
+        </ViewedSection>
+        {nothingToShow && (
+          <EmptyState
+            title="Nothing to show here"
+            description="Your role does not include the areas this page sums up. Ask your administrator for access."
+          />
+        )}
       </PageLayout>
     </div>
   );

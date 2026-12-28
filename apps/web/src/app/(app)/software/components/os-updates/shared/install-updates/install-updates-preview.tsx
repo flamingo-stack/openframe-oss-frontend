@@ -3,6 +3,7 @@
 import { ModalV2Content } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { installUpdatesPreviewQuery as PreviewQueryType } from '@/__generated__/installUpdatesPreviewQuery.graphql';
+import { pluralize } from '@/lib/pluralize';
 import type { InstallMode, InstallScope } from '../install-updates-modal';
 import { ModalConfirmFooter } from '../modal-confirm-footer';
 import { INSTALL_COPY, installStartSentence } from './install-updates-copy';
@@ -80,6 +81,7 @@ export function InstallUpdatesPreview({ mode, scope, customersLabel, onClose, on
         ) : (
           <>
             <p className="text-ods-text-secondary text-h6">{copy.intro}</p>
+            <p className="text-ods-text-secondary text-h6">{pluralize(preview.updates.length, 'update')}</p>
             <InstallUpdatesTable preview={preview} mode={mode} />
             <p className="text-ods-text-secondary text-h6">{installStartSentence(preview, mode)}</p>
           </>

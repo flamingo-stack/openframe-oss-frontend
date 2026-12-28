@@ -3,6 +3,7 @@
 
 import { CheckboxBlock, Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { type Control, Controller, useWatch } from 'react-hook-form';
+import { durationLabel } from '../shared/os-update-presentation';
 import { type OsPolicyFormValues, RESTART_COUNTDOWNS, RESTART_DEADLINES } from './os-policy-schema';
 import { OsPolicySection } from './os-policy-section';
 import { OsPolicySelect } from './os-policy-select';
@@ -54,6 +55,7 @@ export function OsPolicyBasicsFields({ control, disabled }: OsPolicyBasicsFields
           name="restartDeadline"
           label="Restart deadline if the device is in use"
           options={RESTART_DEADLINES}
+          storedLabel={seconds => `${durationLabel(Number(seconds))} after the first ask`}
           disabled={disabled}
         />
         {restartDeadline !== 'none' && (
@@ -62,6 +64,7 @@ export function OsPolicyBasicsFields({ control, disabled }: OsPolicyBasicsFields
             name="countdown"
             label="Countdown before restarting"
             options={RESTART_COUNTDOWNS}
+            storedLabel={seconds => durationLabel(Number(seconds))}
             disabled={disabled}
           />
         )}

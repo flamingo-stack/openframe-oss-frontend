@@ -1,7 +1,8 @@
 // Pins what the page slot draws between the shell's hold and the page (CU-17tkuw69uzq): on a landing route the
-// landing skeleton while held, while the page's chunk is still loading (the page suspends) and while the device status
-// gate above the page waits; on the setup wizard its first screen (CU-17tkuw6gbbk); on any other route the shell's
-// loader in those last two waits (CU-17tkuw6e5x4). Never an empty slot.
+// landing skeleton while held, while the page's chunk is still loading (the page suspends) and while a self-hosted
+// tenant's device status gate above the page waits; on the setup wizard its first screen (CU-17tkuw6gbbk). On any other
+// route a self-hosted tenant gets the shell's loader in those last two waits (CU-17tkuw6e5x4), and SaaS, where nothing
+// waits above the page, never draws it (CU-17tkuw6g5tv).
 
 import { act, type ReactNode, use } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -122,17 +123,29 @@ describe('PageSlot', () => {
       element => shown(element) && element.textContent?.includes('Loading the page'),
     ) ?? null;
 
-  it('draws the shell’s loader while another route’s page is still loading (CU-17tkuw6e5x4)', () => {
+  it('draws a self-hosted tenant the shell’s loader while another route’s page is still loading (CU-17tkuw6e5x4)', () => {
+    mode.saas = false;
     render('/devices', false, <LoadingPage />);
     expect(skeleton()).toBeNull();
     expect(loader()).not.toBeNull();
   });
 
-  it('gives the gate above another route’s page the shell’s loader to draw while it waits (CU-17tkuw6e5x4)', () => {
+  it('gives a self-hosted tenant’s gate above another route’s page the shell’s loader to draw (CU-17tkuw6e5x4)', () => {
+    mode.saas = false;
     render('/devices', false, <WaitingGate />);
     expect(loader()).not.toBeNull();
     expect(skeleton()).toBeNull();
   });
+
+  it.each(['/devices', '/worktime/', '/customers', '/mingo/chat'])(
+    'never draws the shell’s loader on SaaS ahead of the page’s own skeleton: %s (CU-17tkuw6g5tv)',
+    pathname => {
+      render(pathname, false, <LoadingPage />);
+      expect(loader()).toBeNull();
+      render(pathname, false, <WaitingGate />);
+      expect(container.textContent).toBe('');
+    },
+  );
 
   it('gives the gate above the setup wizard its first screen to draw, not the shell’s loader (CU-17tkuw6gbbk)', () => {
     render('/setup/', false, <WaitingGate />);

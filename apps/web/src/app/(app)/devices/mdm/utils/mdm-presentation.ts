@@ -11,10 +11,13 @@ import { presentationFor } from '@/lib/exhaustive-map';
 // Copy from Figma section 5582:182526. The device's state is read from `DeviceMdm.status`, the one value the backend
 // derives from the enrollment state, the lock and the wipe, never from those three. LEAVING and REMOVED have no
 // design: Windows removal leaves Phase 1 (oss-lib #3365), so they draw nothing and the menu never offers
-// REMOVE_FROM_MDM or ADD_TO_MDM.
+// REMOVE_FROM_MDM or ADD_TO_MDM. No menu frame draws View Recovery Key: its label, place and captions are
+// CU-17tkuw6hwwx's.
 
 const LOCKED_CAPTION = "Commands can't reach a locked device.";
 const WIPED_CAPTION = "Can't reach a wiped device.";
+const NO_KEY_CAPTION = 'OpenFrame has no recovery key for this device.';
+const WIPED_KEY_CAPTION = 'No longer available after a wipe.';
 
 /**
  * The MDM card's value on the MDM tab, plain text. A lock or wipe that is only sent still reads Enrolled: its banner
@@ -41,10 +44,11 @@ export function mdmCardStatus(status: string): string | null {
   return known === undefined ? status : known;
 }
 
-/** What `DeviceMdm.actions` and the fields beside it give the menu. */
+/** What `DeviceMdm.actions` and the fields beside it give the menu and the device page around it. */
 export interface MdmMenuSource {
   readonly status: string | null | undefined;
   readonly notSupportedReason: string | null | undefined;
+  readonly otherMdmName?: string | null;
   readonly actions: ReadonlyArray<{
     readonly action: string;
     readonly available: boolean;
@@ -52,8 +56,11 @@ export interface MdmMenuSource {
   }>;
 }
 
+/** The actions whose dialog opens on the click. View Recovery Key's opens once the key is there. */
+export type MdmDialogKind = typeof MdmDeviceAction.LOCK | typeof MdmDeviceAction.UNLOCK | typeof MdmDeviceAction.WIPE;
+
 export interface MdmMenuItem {
-  readonly action: typeof MdmDeviceAction.LOCK | typeof MdmDeviceAction.UNLOCK | typeof MdmDeviceAction.WIPE;
+  readonly action: MdmDialogKind | typeof MdmDeviceAction.VIEW_RECOVERY_KEY;
   readonly label: string;
   readonly disabled: boolean;
   /** Why it is greyed, under the label. Absent where the design draws no reason. */
@@ -63,6 +70,7 @@ export interface MdmMenuItem {
 const MENU_LABEL = {
   [MdmDeviceAction.LOCK]: 'Lock Device',
   [MdmDeviceAction.UNLOCK]: 'How to Unlock',
+  [MdmDeviceAction.VIEW_RECOVERY_KEY]: 'View Recovery Key',
   [MdmDeviceAction.WIPE]: 'Wipe Device',
 } satisfies Record<MdmMenuItem['action'], string>;
 
@@ -85,11 +93,16 @@ function pendingCaption(action: MdmMenuItem['action'], status: string | null | u
 /**
  * NOT_IN_MDM has no copy: Windows Server reads its own, and Home, Other MDM and enrolling are not drawn. The frame
  * breaks NOT_ENCRYPTED's line after "BitLocker."; the lib's menu description collapses the break until it renders one.
+ * For VIEW_RECOVERY_KEY the backend sends NOT_ENCRYPTED whenever OpenFrame holds no key, an encrypted PC included.
  */
 const UNAVAILABLE_CAPTION = {
-  [MdmActionUnavailableReason.NOT_ENCRYPTED]: () => "Lock needs BitLocker.\nThis device isn't encrypted yet.",
+  [MdmActionUnavailableReason.NOT_ENCRYPTED]: action =>
+    action === MdmDeviceAction.VIEW_RECOVERY_KEY
+      ? NO_KEY_CAPTION
+      : "Lock needs BitLocker.\nThis device isn't encrypted yet.",
   [MdmActionUnavailableReason.LOCKED]: () => LOCKED_CAPTION,
-  [MdmActionUnavailableReason.WIPED]: () => WIPED_CAPTION,
+  [MdmActionUnavailableReason.WIPED]: action =>
+    action === MdmDeviceAction.VIEW_RECOVERY_KEY ? WIPED_KEY_CAPTION : WIPED_CAPTION,
   [MdmActionUnavailableReason.ACTION_PENDING]: pendingCaption,
   [MdmActionUnavailableReason.NOT_IN_MDM]: () => undefined,
 } satisfies Record<
@@ -110,14 +123,14 @@ function unavailableCaption(
 }
 
 /**
- * The device menu's MDM group: Lock Device, or How to Unlock in its place while unlocking is available, then Wipe
- * Device. Recovery key, remove and add are not menu items. Empty when `actions` has neither (every system but
- * Windows), which leaves out the group and its separator.
+ * The device menu's MDM group: Lock Device, or How to Unlock in its place while unlocking is available, then View
+ * Recovery Key, then Wipe Device. Remove and add are not menu items. Empty when `actions` has none of them (every
+ * system but Windows), which leaves out the group and its separator.
  */
 export function mdmMenuItems(source: MdmMenuSource, deviceName: string): MdmMenuItem[] {
   const entryFor = (action: MdmMenuItem['action']) => source.actions.find(entry => entry.action === action);
   const lockSlot = entryFor(MdmDeviceAction.UNLOCK)?.available ? MdmDeviceAction.UNLOCK : MdmDeviceAction.LOCK;
-  return [lockSlot, MdmDeviceAction.WIPE].flatMap(action => {
+  return [lockSlot, MdmDeviceAction.VIEW_RECOVERY_KEY, MdmDeviceAction.WIPE].flatMap(action => {
     const entry = entryFor(action);
     if (!entry) return [];
     return [
@@ -144,26 +157,88 @@ export function mdmCommandsBlockedReason(status: string | null | undefined): str
   return null;
 }
 
-/** The MDM tab's empty state on a PC that OpenFrame does not enroll. */
+/** Whether the PC is in OpenFrame's MDM, which it then leaves when its agent uninstalls. A wiped PC already left it. */
+const IN_MDM = {
+  [MdmStatus.ENROLLED]: true,
+  [MdmStatus.LOCK_PENDING]: true,
+  [MdmStatus.LOCKED]: true,
+  [MdmStatus.WIPE_PENDING]: true,
+  [MdmStatus.WIPED]: false,
+  [MdmStatus.PENDING]: false,
+  [MdmStatus.ENROLLMENT_FAILED]: false,
+  [MdmStatus.NOT_SUPPORTED]: false,
+  [MdmStatus.OTHER_MDM]: false,
+  [MdmStatus.LEAVING]: false,
+  [MdmStatus.REMOVED]: false,
+} satisfies Record<MdmStatus, boolean>;
+
+export type DeviceDeletion = 'DELETE' | 'FORCE_DELETE';
+
+/**
+ * What the Delete Device and Force Delete confirmations add for a Windows PC (CU-17tkuw6gwrn), or null. Leaving MDM is
+ * Delete Device's: Force Delete does not wait for the agent, which is what takes the PC out. Both drop the recovery
+ * key, whatever the MDM status; VIEW_RECOVERY_KEY is available while OpenFrame holds one and the PC is not wiped. With
+ * a wipe on its way nothing is promised about the PC's data or its drive.
+ */
+export function mdmDeletionWarning(
+  { status, actions }: Pick<MdmMenuSource, 'status' | 'actions'>,
+  deletion: DeviceDeletion,
+): string | null {
+  const leavesMdm = deletion === 'DELETE' && presentationFor(IN_MDM, status) === true;
+  const canViewKey = actions.some(entry => entry.action === MdmDeviceAction.VIEW_RECOVERY_KEY && entry.available);
+  const wipeSent = status === MdmStatus.WIPE_PENDING;
+
+  const keyDeleted = 'BitLocker recovery key is deleted from OpenFrame.';
+  const sentences: string[] = [];
+  if (leavesMdm) sentences.push('The PC also leaves MDM.');
+  if (leavesMdm && !wipeSent) {
+    sentences.push(canViewKey ? `Its data isn't erased, but its ${keyDeleted}` : "Its data isn't erased.");
+  } else if (canViewKey) {
+    sentences.push(`Its ${keyDeleted}`);
+  }
+  if (canViewKey) sentences.push(wipeSent ? 'Save the key first.' : 'Save the key first: the drive stays encrypted.');
+  return sentences.length > 0 ? sentences.join(' ') : null;
+}
+
+/** What both confirmations say instead when the PC's MDM state could not be read. */
+export const MDM_UNREAD_DELETION_WARNING =
+  "OpenFrame couldn't check whether it holds this PC's BitLocker recovery key. If it does, the key is deleted too.";
+
+/** An empty state of the MDM tab. */
 export interface MdmNotice {
   readonly title: string;
   readonly body: string;
 }
 
-const NOT_SUPPORTED_NOTICE = {
-  [MdmNotSupportedReason.WINDOWS_HOME]: {
-    title: "Windows Home can't enroll in MDM",
-    body: 'Profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.',
-  },
-  [MdmNotSupportedReason.WINDOWS_SERVER]: {
-    title: "Windows Server can't enroll in MDM",
-    body: "Profiles, disk encryption, Lock and Wipe aren't available.",
-  },
-} satisfies Record<MdmNotSupportedReason, MdmNotice>;
+/** Why OpenFrame does not enroll a device: the MDM tab's empty state, and the ⓘ of the Fleet card's MDM row. */
+export interface MdmNotEnrolledNotice extends MdmNotice {
+  /** Title and body in one text. Only Windows Server's is drawn (Figma 6158:253424). */
+  readonly hint: string;
+}
 
-export const MAC_OS_MDM_NOTICE: MdmNotice = {
+/** The hint runs on from the title in one sentence, so the body's first letter is lowered there. */
+function windowsNotice(title: string, body: string): MdmNotEnrolledNotice {
+  return { title, body, hint: `${title}: ${body.charAt(0).toLowerCase()}${body.slice(1)}` };
+}
+
+const NOT_SUPPORTED_NOTICE = {
+  [MdmNotSupportedReason.WINDOWS_HOME]: windowsNotice(
+    "Windows Home can't enroll in MDM",
+    'Profiles, disk encryption, Lock and Wipe need Windows Pro, Enterprise or Education.',
+  ),
+  [MdmNotSupportedReason.WINDOWS_SERVER]: windowsNotice(
+    "Windows Server can't enroll in MDM",
+    "Profiles, disk encryption, Lock and Wipe aren't available.",
+  ),
+} satisfies Record<MdmNotSupportedReason, MdmNotEnrolledNotice>;
+
+const MAC_OS_NOTICE: MdmNotice = {
   title: "macOS can't enroll in MDM yet",
   body: "Apple MDM comes later: profiles, disk encryption, Lock and Wipe aren't available on Macs.",
+};
+export const MAC_OS_MDM_NOTICE: MdmNotEnrolledNotice = {
+  ...MAC_OS_NOTICE,
+  hint: `${MAC_OS_NOTICE.title}. ${MAC_OS_NOTICE.body}`,
 };
 
 /**
@@ -177,13 +252,11 @@ export function mdmNotice({
 }: {
   readonly status: string | null | undefined;
   readonly notSupportedReason: string | null | undefined;
-  readonly otherMdmName: string | null | undefined;
-}): MdmNotice | null {
+  readonly otherMdmName?: string | null;
+}): MdmNotEnrolledNotice | null {
   if (status === MdmStatus.OTHER_MDM) {
-    return {
-      title: 'Another MDM manages this device',
-      body: `${otherMdmName || 'Another MDM'} manages this device, so OpenFrame doesn't enroll it: profiles, Lock and Wipe aren't available.`,
-    };
+    const body = `${otherMdmName || 'Another MDM'} manages this device, so OpenFrame doesn't enroll it: profiles, Lock and Wipe aren't available.`;
+    return { title: 'Another MDM manages this device', body, hint: body };
   }
   if (status === MdmStatus.NOT_SUPPORTED) return presentationFor(NOT_SUPPORTED_NOTICE, notSupportedReason) ?? null;
   return null;

@@ -12,16 +12,22 @@
  *   - ticket: ai-agent `ticket(id:)` GraphQL, /tickets/dialog?id={id}
  *
  * A script resolves through the Relay `GraphqlMentionChip` (`render-mention.tsx`).
+ *
+ * A policy or query chip for a role the gateway's Fleet proxy refuses (only the Owner and Admins pass it until
+ * 17tkuw6b737) is drawn from what the message carries, with no read and no link: its page is closed to them too.
  */
+import { OPENFRAME_RECORD_TYPE } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { RecordChip } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { ErrorBoundary } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { formatTicketRef } from '@/app/(app)/tickets/utils/ticket-ref';
+import { useAdminRoleGate } from '@/app/hooks/use-permission-gate';
 import { apiClient } from '@/lib/api-client';
 import { fleetApiClient } from '@/lib/fleet-api-client';
 import { routes } from '@/lib/routes';
+import { FLEET_RECORD_KINDS } from '../context-types';
 
 interface Resolved {
   label: string;
@@ -63,6 +69,9 @@ const RESOLVERS: Record<string, (id: string) => Promise<Resolved>> = {
   ticket: resolveTicket,
 };
 
+/** The markers whose resolver reads Fleet. */
+const FLEET_MARKERS: ReadonlySet<string> = new Set(FLEET_RECORD_KINDS.map(kind => OPENFRAME_RECORD_TYPE[kind]));
+
 interface RestMentionChipProps {
   marker: string;
   id: string;
@@ -86,8 +95,13 @@ function RestLoader(props: RestMentionChipProps) {
 }
 
 function RestReader(props: RestMentionChipProps) {
+  const loading = useLoadingScope();
+  const fleetDenied = useAdminRoleGate() === 'denied';
   // In a loading scope it draws the chip with no label and runs no read.
-  if (useLoadingScope()) return <RecordChip type={props.marker} id={props.id} label="" loading />;
+  if (loading) return <RecordChip type={props.marker} id={props.id} label="" loading />;
+  if (fleetDenied && FLEET_MARKERS.has(props.marker)) {
+    return <RecordChip type={props.marker} id={props.id} label={props.fallbackLabel || props.id} href={null} />;
+  }
   return <RestInner {...props} />;
 }
 

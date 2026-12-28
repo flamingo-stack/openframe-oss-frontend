@@ -1,6 +1,7 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
 import { apiClient } from '@/lib/api-client';
 import { queryState } from '@/lib/query-state';
 import {
@@ -51,6 +52,26 @@ export function withClientViewCreateFields(input: ClientViewInput, isNewView: bo
   return isNewView ? { ...input, applicationTheme: 'DARK' } : input;
 }
 
+/**
+ * The read behind `useClientView`, for a caller that needs a fresh answer in hand (`queryClient.fetchQuery`): the
+ * Branding page reads the view again right before it writes the color. `null` is an answer ("no record yet"); a failed
+ * read throws.
+ */
+export function clientViewQueryOptions(organizationId: string | null) {
+  return queryOptions({
+    queryKey: clientViewQueryKeys.detail(organizationId),
+    queryFn: async (): Promise<ClientView | null> => {
+      const response = await apiClient.post<GraphqlResponse<{ clientView: ClientViewGql | null }>>('/chat/graphql', {
+        query: GET_CLIENT_VIEW_QUERY,
+        variables: { organizationId },
+      });
+
+      const raw = extractGraphQlData(response).clientView;
+      return raw ? toClientView(raw) : null;
+    },
+  });
+}
+
 interface UseClientViewOptions {
   enabled?: boolean;
 }
@@ -61,26 +82,7 @@ interface UseClientViewOptions {
  * no record exists yet.
  */
 export function useClientView(organizationId: string | null = null, { enabled = true }: UseClientViewOptions = {}) {
-  const result = useQuery({
-    queryKey: clientViewQueryKeys.detail(organizationId),
-    queryFn: async (): Promise<ClientView | null> => {
-      const response = await apiClient.post<GraphqlResponse<{ clientView: ClientViewGql | null }>>('/chat/graphql', {
-        query: GET_CLIENT_VIEW_QUERY,
-        variables: { organizationId },
-      });
-
-      if (!response.ok || !response.data) {
-        throw new Error(response.error || 'Failed to load client view');
-      }
-      if (response.data.errors?.length) {
-        throw new Error(response.data.errors.map(e => e.message).join(', '));
-      }
-
-      const raw = response.data.data?.clientView;
-      return raw ? toClientView(raw) : null;
-    },
-    enabled,
-  });
+  const result = useQuery({ ...clientViewQueryOptions(organizationId), enabled });
 
   return { view: result.data ?? null, ...queryState(result, enabled ? 'open' : 'closed'), refetch: result.refetch };
 }

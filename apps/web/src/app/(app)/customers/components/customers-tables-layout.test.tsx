@@ -69,6 +69,10 @@ vi.mock('../../tickets/requester/use-ticket-requester', () => ({
 vi.mock('@/app/hooks/use-user-status-map', () => ({
   useUserStatusMap: () => ({ isUserDeleted: env.isUserDeleted }),
 }));
+// The Tickets tab's actions read the role (RBAC): met here, so the markup is as it was.
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: () => ({ met: true, reason: 'Needs Manage on Tickets' }),
+}));
 
 // The lib measures text for truncation tooltips and reads viewport queries; jsdom has neither.
 class ObserverStub {
@@ -155,7 +159,6 @@ function customersTable({
       customers={isLoading ? [] : CUSTOMERS}
       isLoading={isLoading}
       pageSize={20}
-      stickyHeaderOffset="top-[96px]"
       dateFilter={dateFilter}
       totalCount={isLoading ? undefined : CUSTOMERS.length}
       pager={isLoading ? null : FIRST_PAGE_FOOTER}
@@ -241,17 +244,17 @@ describe('Customers list', () => {
 
   it('keeps its card rows while the flag is off', () => {
     const plain = mount(customersTable({ dateFilter: DATE_FILTER }));
-    const scoped = mountInScope(customersTable({ dateFilter: DATE_FILTER }), { fill: true });
+    const scoped = mountInScope(customersTable({ dateFilter: DATE_FILTER }));
     expect(markup(scoped.container)).toBe(markup(plain.container));
   });
 
-  it('draws the grid when the flag is on: the page’s scroll area, its own saved settings, an open action', () => {
+  it('draws the grid when the flag is on: as tall as its rows, its own saved settings, an open action', () => {
     setTableGridFlag('on');
-    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER }), { fill: true });
+    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER }));
 
     expect(gridRoot(container)).not.toBeNull();
     expect(gridColumns(container)).toEqual(['name', 'deviceCount', 'lastActivityDate']);
-    expect(fixedViewport(container)).not.toBeNull();
+    expect(fixedViewport(container)).toBeNull();
     expect(settingsGear(container)).not.toBeNull();
     // No card cell's own two-line column: every stack of lines in the rows is the lib cell's.
     expect(handBuiltStacks(container)).toEqual([]);
@@ -282,7 +285,7 @@ describe('Customers list', () => {
 
   it('names the plain Last Activity header when no date filter is wired', () => {
     setTableGridFlag('on');
-    const { container } = mountInScope(customersTable(), { fill: true });
+    const { container } = mountInScope(customersTable());
 
     expect(gridColumns(container)).toEqual(['name', 'deviceCount', 'lastActivityDate']);
     expect(container.querySelector('[data-grid-header]')?.textContent).toContain('Last Activity');
@@ -291,7 +294,7 @@ describe('Customers list', () => {
 
   it('draws the first page’s loading rows in the grid: a bar in every data cell, the open action inert', () => {
     setTableGridFlag('on');
-    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER, isLoading: true }), { fill: true });
+    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER, isLoading: true }));
 
     expect(gridRoot(container)).not.toBeNull();
     // A bar (a `span`) in every data cell, each the lib cell's line (no card cell's), and the logo's box before the name.
@@ -310,7 +313,7 @@ describe('Customers list', () => {
 
   it('draws its loading form while the flag is read, then the answered layout', () => {
     setTableGridFlag('loading');
-    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER }), { fill: true });
+    const { container } = mountInScope(customersTable({ dateFilter: DATE_FILTER }));
     // Not answered: a loading scope, on the card rows every screen has. No loaded row is drawn in a guessed layout.
     expect(gridRoot(container)).toBeNull();
     expect(container.textContent).not.toContain('Acme Corp');

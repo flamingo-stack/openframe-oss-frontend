@@ -21,7 +21,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
   Tabs, TabsList, TabsTrigger, TabsContent,
   ContentPageContainer, DetailPageContainer,
-  DeviceCard, StatusTag, CardLoader, CompactPageLoader,
+  DeviceCard, StatusBadge, Tag,
   DashboardInfoCard, OrganizationCard, BenefitCard,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 
@@ -34,9 +34,8 @@ import {
 import { AppLayout } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 
 // Icons
-import { MingoIcon } from '@flamingo-stack/openframe-frontend-core/components/icons';
 import {
-  DashboardIcon, DevicesIcon, LogsIcon, ScriptsIcon,
+  MingoIcon, MonitorIcon, ClipboardListIcon, UsersIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 
 // Hooks — CRITICAL: useToast is MANDATORY for all API operations
@@ -84,15 +83,15 @@ For regular client components, import directly from the core library.
 ### Component Categories
 - **Core UI** — Button, Card, Input, Dialog, Tabs, Badge, Skeleton, etc.
 - **Page Containers** — ContentPageContainer, DetailPageContainer
-- **Data Display** — DeviceCard, StatusTag, DashboardInfoCard, OrganizationCard
-- **Feature Components** — AuthProvidersList, Terminal, ToolBadge
+- **Data Display** — DeviceCard, StatusBadge, Tag, DashboardInfoCard, OrganizationCard
+- **Feature Components** — AuthProvidersList; ToolBadge (from `…/components`)
 - **Navigation** — AppLayout, sidebar config types
 
 ### Embedded Page Components (standalone + tab reuse)
 
 Some page components render their own `PageLayout` and are used **both** as a standalone route
-**and** embedded inside another page's tab (e.g. `LogsTable`, `DevicesPanel` inside customer/device
-details). Core `PageLayout`/`TitleBlock` are **FROZEN** — the `TitleBlock` has a hardcoded leading
+**and** embedded inside another page's tab (e.g. `DevicesPanel`, `UsersView`, `LogsTable`
+in the customer's tabs). Core `PageLayout`/`TitleBlock` are **FROZEN** — the `TitleBlock` has a hardcoded leading
 `pt-[var(--spacing-system-l)]` that is correct standalone but leaves a redundant gap under the tab bar
 when embedded.
 

@@ -37,7 +37,7 @@ function columns(mode: InstallMode): ColumnDef<PreviewUpdate>[] {
       cell: ({ row }: { row: Row<PreviewUpdate> }) => (
         <ValueText value={row.original.osUpdate ? kbLabel(row.original.osUpdate.kbArticleIds) : null} />
       ),
-      meta: { width: 'w-[120px]' },
+      size: 120,
     },
     {
       id: 'update',
@@ -45,7 +45,7 @@ function columns(mode: InstallMode): ColumnDef<PreviewUpdate>[] {
       cell: ({ row }: { row: Row<PreviewUpdate> }) => (
         <TruncateText>{row.original.osUpdate?.displayName ?? row.original.identifier ?? ''}</TruncateText>
       ),
-      meta: { width: 'flex-1 min-w-0' },
+      size: 540,
     },
     {
       id: 'devices',
@@ -53,7 +53,7 @@ function columns(mode: InstallMode): ColumnDef<PreviewUpdate>[] {
       cell: ({ row }: { row: Row<PreviewUpdate> }) => (
         <ValueText value={row.original.identifier ? pluralize(row.original.deviceCount, 'device') : null} />
       ),
-      meta: { width: 'w-[120px]' },
+      size: 130,
     },
   ];
 }

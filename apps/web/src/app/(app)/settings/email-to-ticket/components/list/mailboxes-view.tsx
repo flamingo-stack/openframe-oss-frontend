@@ -1,15 +1,15 @@
 'use client';
 
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { MailboxReceivingState, SortDirection } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
 import { PAGED_LISTS } from '@/lib/paged-lists';
@@ -39,9 +39,13 @@ function toSort(direction: 'asc' | 'desc' | null): MailboxesSort {
  * so no prefix; a change to the search, the funnel or the sort drops the cursor in the SAME URL write (one history
  * entry on page 2+, so Back returns to the old view).
  * Over the list, while any email is held: "{n} emails are waiting for review" with Review (`HeldEmailsNotice`).
+ *
+ * RBAC: mailboxes belong to Tickets, as the held emails do. The area's layout asks for its View; connecting one needs
+ * its Manage, and every customer: a mailbox starts with no Default Customer.
  */
 export function MailboxesView({ loading = false }: { loading?: boolean }) {
   const handleBack = useSafeBack(routes.settings.root());
+  const manageMailboxes = useEveryCustomerRequirement('TICKETS_MANAGE');
   const { params, setParam } = useApiParams(
     {
       search: { type: 'string', default: '' },
@@ -61,7 +65,6 @@ export function MailboxesView({ loading = false }: { loading?: boolean }) {
     300,
   );
   const [isEmpty, setIsEmpty] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const ticketsSort = params.ticketsSort === 'asc' || params.ticketsSort === 'desc' ? params.ticketsSort : null;
   // Memoized for its identity, not for speed: `useDeferredQuery` tells a pending refetch by comparing references.
@@ -88,16 +91,16 @@ export function MailboxesView({ loading = false }: { loading?: boolean }) {
           variant: 'outline',
           href: routes.settings.emailToTicket.new(),
           icon: <PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />,
+          requires: manageMailboxes,
         },
       ]}
       actionsVariant="icon-buttons"
     >
       <HeldEmailsNotice className="pb-[var(--spacing-system-l)]" />
-      <TableLayoutScope fill>
-        <div className="flex flex-col" style={containerStyle}>
+      <TableLayoutScope>
+        <DataTable.Frame className="flex flex-col">
           {!isEmpty && (
             <SearchToolbar
-              toolbarRef={toolbarRef}
               placeholder="Search for Mailbox"
               value={searchInput}
               onChange={setSearchInput}
@@ -117,12 +120,11 @@ export function MailboxesView({ loading = false }: { loading?: boolean }) {
               onToggleTicketsSort={() => setParam('ticketsSort', ticketsSort === 'desc' ? 'asc' : 'desc')}
               isPending={isPending}
               onEmptyChange={setIsEmpty}
-              stickyHeaderOffset={stickyHeaderOffset}
               pager={pager}
               pageVariables={deferredPage}
             />
           </LoadingWhen>
-        </div>
+        </DataTable.Frame>
       </TableLayoutScope>
     </PageLayout>
   );

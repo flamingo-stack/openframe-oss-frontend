@@ -10,6 +10,7 @@ import {
   MonitorIcon,
   UserCheckIcon,
   UserIcon,
+  UserSettingsIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   type ColumnDef,
@@ -96,7 +97,7 @@ function columnFilter(input: AuditColumnsInput, column: AuditFilterColumn, place
 
 const ICON_CLASS = 'size-5';
 
-/** The actor's icon, by type: Mingo's and Fae's marks, a person, a key, a device, a schedule, staff. */
+/** The actor's icon, by type: Mingo's and Fae's marks, a person, a key, a device, a schedule, staff, a tool's account. */
 function actorIcon(actorType: AuditActorType | null | undefined): ReactNode {
   switch (actorType) {
     case AuditActorType.MINGO:
@@ -113,6 +114,8 @@ function actorIcon(actorType: AuditActorType | null | undefined): ReactNode {
       return <ClockIcon className={ICON_CLASS} />;
     case AuditActorType.STAFF:
       return <UserCheckIcon className={ICON_CLASS} />;
+    case AuditActorType.TOOL_ACCOUNT:
+      return <UserSettingsIcon className={ICON_CLASS} />;
     case AuditActorType.USER:
       return <UserIcon className={ICON_CLASS} />;
     default:

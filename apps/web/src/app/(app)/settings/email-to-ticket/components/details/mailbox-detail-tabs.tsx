@@ -4,6 +4,7 @@ import { TabNavigation } from '@flamingo-stack/openframe-frontend-core';
 import { BracketCurlyIcon, ClockHistoryIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import type { TabItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { ContentErrorBoundary } from '@/app/components/shared';
 import { type MailboxDetailTab, TAB_IDS } from '@/lib/routes';
 import { TICKETS_ON_HOLD_TITLE } from '../../utils/held-email-presentation';
 import { MailboxBlockList } from '../block-list/mailbox-block-list';
@@ -41,10 +42,16 @@ export function MailboxDetailTabs({ mailboxId }: { mailboxId: string }) {
     <TabNavigation tabs={MAILBOX_TABS} activeTab={activeTab} onTabChange={handleTabChange}>
       {tabId => (
         <div className="pt-[var(--spacing-system-l)]">
+          {/* Keyed by the tab: a tab switch is a new visit, so the tab's list is read under a new retry key
+              (`useRetryKey`), and a failure stays below the tabs. */}
           {tabId === BLOCK_LIST_TAB ? (
-            <MailboxBlockList mailboxId={mailboxId} />
+            <ContentErrorBoundary key={tabId} message="Couldn't load the block list.">
+              <MailboxBlockList mailboxId={mailboxId} />
+            </ContentErrorBoundary>
           ) : (
-            <MailboxHeldEmails mailboxId={mailboxId} />
+            <ContentErrorBoundary key={tabId} message="Couldn't load the held emails.">
+              <MailboxHeldEmails mailboxId={mailboxId} />
+            </ContentErrorBoundary>
           )}
         </div>
       )}

@@ -6,9 +6,10 @@ import {
   InfoCircleIcon,
   XmarkIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { type ActionRequirement, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ReactNode } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 
 export type OsNoticeTone = 'info' | 'success' | 'warning';
 
@@ -19,6 +20,8 @@ export interface OsNoticeAction {
   /** The notice's main action: the accent button (Turn On for All); the others are outlined. */
   primary?: boolean;
   disabled?: boolean;
+  /** What the action needs (RBAC): unmet, the button is disabled and says why. */
+  requires?: ActionRequirement;
 }
 
 const TONE = {
@@ -73,15 +76,16 @@ export function OsNotice({ tone, title, description, actions = [], onDismiss, cl
       {(actions.length > 0 || onDismiss) && (
         <div className="flex shrink-0 flex-wrap items-center gap-[var(--spacing-system-s)]">
           {actions.map(action => (
-            <Button
-              key={action.label}
-              variant={action.primary ? 'accent' : 'outline'}
-              href={action.href}
-              onClick={action.onClick}
-              disabled={action.disabled}
-            >
-              {action.label}
-            </Button>
+            <RequirementTooltip key={action.label} requires={action.requires}>
+              <Button
+                variant={action.primary ? 'accent' : 'outline'}
+                href={action.href}
+                onClick={action.onClick}
+                disabled={action.disabled || isUnmet(action.requires)}
+              >
+                {action.label}
+              </Button>
+            </RequirementTooltip>
           ))}
           {onDismiss && (
             <Button

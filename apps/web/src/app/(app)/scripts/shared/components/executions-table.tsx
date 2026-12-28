@@ -23,6 +23,7 @@ import {
   SearchIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  DataTable,
   ActionsMenuDropdown,
   type ActionsMenuGroup,
   type AutoRefreshControlProps,
@@ -56,12 +57,12 @@ import type { ScriptExecutionFilterInput, SortInput } from '@/__generated__/scri
 import { ContentErrorBoundary, ValueText } from '@/app/components/shared';
 import { dateColumnHeader, type TableDateFilter } from '@/app/components/shared/date-column-header';
 import { LiveTable } from '@/app/components/shared/live-table';
+import { renderRowMenuPending } from '@/app/components/shared/row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable } from '@/app/hooks/use-paged-table';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { executionFacetsFragment } from '@/graphql/scripts/execution-facets';
 import { executionFieldsFragment } from '@/graphql/scripts/execution-fields';
@@ -252,8 +253,6 @@ interface ExecutionsTableBaseProps {
    * is built here.
    */
   emptyState: NoDataProps;
-  /** Pins the column header flush below the sticky search toolbar. */
-  stickyHeaderOffset: string;
   mobileFilterOpen: boolean;
   onMobileFilterClose: () => void;
   /** See `ExecutionsTabState.onEmptyChange` — arrives with the shell's state. */
@@ -501,7 +500,6 @@ export function ExecutionsTable({
   search,
   dateFilter,
   emptyState,
-  stickyHeaderOffset,
   mobileFilterOpen,
   onMobileFilterClose,
   onEmptyChange,
@@ -633,7 +631,6 @@ export function ExecutionsTable({
         table={table}
         pageSize={EXECUTIONS_PAGE_SIZE}
         totalCount={totalCount}
-        stickyHeaderOffset={stickyHeaderOffset}
         // The list is one section of a script's, a schedule's or a run's page: the page scrolls, so the grid table
         // takes no height of its own.
         layout={tableLayout}
@@ -676,8 +673,12 @@ export function ExecutionsTable({
 // Loading state
 // ----------------------------------------------------------------
 
-/** The columns before the first answer: funnels pending, the calendar inert, no row to act on. */
-const LOADING_COLUMNS = executionColumns({ facetOptions: null, dateFilter: null, renderRowActions: () => null });
+/** The columns before the first answer: funnels pending, the calendar inert, the rows' "…" drawn inert. */
+const LOADING_COLUMNS = executionColumns({
+  facetOptions: null,
+  dateFilter: null,
+  renderRowActions: renderRowMenuPending,
+});
 
 // ----------------------------------------------------------------
 // Outer shell — URL filter state + Suspense boundary
@@ -708,7 +709,6 @@ export interface ExecutionsTabState {
   dateFilter: TableDateFilter;
   mobileFilterOpen: boolean;
   onMobileFilterClose: () => void;
-  stickyHeaderOffset: string;
   /**
    * Reports whether the list is showing its "nothing here at all" placeholder,
    * so the shell can drop the search toolbar over it. Spread straight into
@@ -761,9 +761,7 @@ interface ExecutionsQueryVars {
   sort: SortInput;
 }
 
-interface ExecutionsTabBodyProps<
-  S extends Pick<ExecutionsTabState, 'stickyHeaderOffset' | 'tableLayout' | 'tableSettings'>,
-> {
+interface ExecutionsTabBodyProps<S extends Pick<ExecutionsTabState, 'tableLayout' | 'tableSettings'>> {
   state: S;
   /**
    * A paged tab's URL prefix (`''` for plain names): its loading table draws the pager waiting and the auto-refresh
@@ -777,7 +775,7 @@ interface ExecutionsTabBodyProps<
  * The tab's rows under its toolbar, with their own boundary: in its scope the reader draws the table's loading form.
  * The whole output of its own component (the loading standard); a paged tab draws it under its stale-cursor boundary.
  */
-function ExecutionsTabBody<S extends Pick<ExecutionsTabState, 'stickyHeaderOffset' | 'tableLayout' | 'tableSettings'>>(
+function ExecutionsTabBody<S extends Pick<ExecutionsTabState, 'tableLayout' | 'tableSettings'>>(
   props: ExecutionsTabBodyProps<S>,
 ) {
   return (
@@ -787,9 +785,11 @@ function ExecutionsTabBody<S extends Pick<ExecutionsTabState, 'stickyHeaderOffse
   );
 }
 
-function ExecutionsTabBodyReader<
-  S extends Pick<ExecutionsTabState, 'stickyHeaderOffset' | 'tableLayout' | 'tableSettings'>,
->({ state, pagedPrefix, children }: ExecutionsTabBodyProps<S>) {
+function ExecutionsTabBodyReader<S extends Pick<ExecutionsTabState, 'tableLayout' | 'tableSettings'>>({
+  state,
+  pagedPrefix,
+  children,
+}: ExecutionsTabBodyProps<S>) {
   // A paged tab's loaded table draws the pager and the auto-refresh picker above the rows; its loading table too.
   const controls = useLoadingPagedTable(pagedPrefix);
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read.
@@ -798,7 +798,6 @@ function ExecutionsTabBodyReader<
       <LiveTable
         columns={LOADING_COLUMNS}
         pageSize={EXECUTIONS_PAGE_SIZE}
-        stickyHeaderOffset={state.stickyHeaderOffset}
         layout={state.tableLayout}
         settings={state.tableSettings}
         {...(pagedPrefix === undefined ? {} : controls)}
@@ -815,7 +814,10 @@ interface ExecutionsTabRowsProps {
   controls: ExecutionsTabControls;
 }
 
-/** The rows of a list with no pager (infinite scroll): the query variables deferred, the boundary below. */
+/**
+ * The rows of a list with no pager (infinite scroll): the query variables deferred, the boundary below. A `clientSearch`
+ * list has columns of its own (the software action log), so it draws its own loading form, in its own boundary.
+ */
 function ExecutionsTabRows({
   queryVars,
   search,
@@ -828,6 +830,17 @@ function ExecutionsTabRows({
   // dropping to the Suspense skeleton. The dropdown state (`tableFilters`) stays
   // live so the checkboxes respond instantly.
   const { deferredFilters: deferredVars, deferredSearch, isPending } = useDeferredQuery(queryVars, search);
+  const state: ExecutionsTabState = {
+    ...controls,
+    backendFilters: deferredVars.filter,
+    sort: deferredVars.sort,
+    // A caller whose `search` is spoken for gets the typed term as
+    // client-side narrowing instead. Everywhere else it is the query's own
+    // term and nothing is narrowed twice.
+    querySearch: clientSearch ? '' : deferredSearch,
+    narrowSearch: clientSearch ? deferredSearch : '',
+    isPending,
+  };
   return (
     // A failed read of the rows is the list's error, not the page's: the toolbar above and whatever the page draws
     // over the shell (a run's summary) stay (CU-17tkuw6fp1x). The filters live in the URL, so Try Again reads the same
@@ -838,21 +851,7 @@ function ExecutionsTabRows({
       message="Couldn't load executions."
       resetKey={JSON.stringify([deferredVars, deferredSearch])}
     >
-      <ExecutionsTabBody
-        state={{
-          ...controls,
-          backendFilters: deferredVars.filter,
-          sort: deferredVars.sort,
-          // A caller whose `search` is spoken for gets the typed term as
-          // client-side narrowing instead. Everywhere else it is the query's own
-          // term and nothing is narrowed twice.
-          querySearch: clientSearch ? '' : deferredSearch,
-          narrowSearch: clientSearch ? deferredSearch : '',
-          isPending,
-        }}
-      >
-        {children}
-      </ExecutionsTabBody>
+      {clientSearch ? children(state) : <ExecutionsTabBody state={state}>{children}</ExecutionsTabBody>}
     </ContentErrorBoundary>
   );
 }
@@ -966,7 +965,6 @@ type ExecutionsTabShellProps = {
 export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
   const { searchPlaceholder = 'Search for Executions', tableSettings } = props;
   const paging = props.paging;
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // A paged tab keeps these under its prefix (`execSearch`, …), and a change to any of them drops the pager's cursor
   // in the SAME URL write. The lists with no pager keep the plain names.
   const { params, setParam, setParams } = useApiParams(
@@ -1080,7 +1078,6 @@ export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
     dateFilter,
     mobileFilterOpen,
     onMobileFilterClose: () => setMobileFilterOpen(false),
-    stickyHeaderOffset,
     onEmptyChange: setIsEmpty,
     tableLayout,
     tableSettings,
@@ -1089,17 +1086,14 @@ export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
   return (
     // No top offset to cancel: every caller renders this flush against what
     // sits above it, so the toolbar's own `pt-l` below IS the separating gap.
-    <div className="flex flex-col" style={containerStyle}>
-      {/* Search stays pinned to the top of the scroll area; its measured height
-          feeds the sticky column header offset. `pt-l` sits above the input (and,
+    <DataTable.Frame className="flex flex-col">
+      {/* Search stays pinned to the top of the scroll area, the column header flush
+          under it (the frame's toolbar). `pt-l` sits above the input (and,
           once the `-mt-6` cancels the parent gap, is the sole top spacing), `pb-l`
           separates it from the table below — the `bg-ods-bg` hides rows scrolling
           underneath while the toolbar is pinned. */}
       {!isEmpty && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 flex items-center gap-[var(--spacing-system-m)] bg-ods-bg pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="flex items-center gap-[var(--spacing-system-m)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">
           <div className="flex-1">
             <Input
               userValue
@@ -1117,7 +1111,7 @@ export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
             aria-label="Open filters"
             leftIcon={<Filter02Icon className="text-ods-text-primary" />}
           />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
       {/* Until the flag answers the list is its loading form: a guess would draw one table and replace it. */}
       <LoadingWhen loading={followsTableFlag && tableGate === 'loading'}>
@@ -1144,6 +1138,6 @@ export function ExecutionsTabShell(props: ExecutionsTabShellProps) {
           </ExecutionsTabRows>
         )}
       </LoadingWhen>
-    </div>
+    </DataTable.Frame>
   );
 }

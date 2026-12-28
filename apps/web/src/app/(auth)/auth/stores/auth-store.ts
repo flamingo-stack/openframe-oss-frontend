@@ -22,6 +22,10 @@ interface User {
   firstName?: string;
   lastName?: string;
   roles?: string[];
+  /** The name `/me` carries: the fallback while the first and last name are not read (`signedInName`). */
+  displayName?: string;
+  /** The role held where the backend runs roles (RBAC), as the UI names it; null where it does not. Never a gate. */
+  roleName?: string | null;
   organizationId?: string;
   organizationName?: string;
   role?: string;

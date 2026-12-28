@@ -4,6 +4,7 @@ import { ToolBadge } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   getDeviceName,
+  LogCopyIconButton,
   LogDrawer,
   logSeverityVariant,
   logSourceLabels,
@@ -16,6 +17,7 @@ import {
   AutoRefreshControl,
   type DateFilterResult,
   type DateRange,
+  InertWhileLoading,
   LoadError,
   LoadingWhen,
   type TableMetaRow,
@@ -237,7 +239,7 @@ interface LogsTableContentProps {
   scoped: boolean;
   /** The table the `data-table-grid` flag picks. */
   tableLayout: TableLayout;
-  /** Where the table is drawn: its saved grid layout, and whether it fills the page's height. */
+  /** Where the table is drawn: its saved grid layout. */
   place: LogsTablePlace;
   /**
    * A deferred value lags the URL: the rows on screen are the previous result (dimmed, the pager waiting), never
@@ -252,15 +254,10 @@ interface LogsTableContentProps {
   paramPrefix: string | undefined;
 }
 
-/**
- * The grid table's height and settings for where it is drawn. On the Logs page the table is the page's main content:
- * it takes the height the page leaves and scrolls inside itself. In a device's or a customer's tab it is a section of
- * a page that scrolls, so it states no height. A cards table reads neither.
- */
+/** The table's layout, and the grid table's settings for where it is drawn. A cards table does not read them. */
 function tableLayoutProps(tableLayout: TableLayout, place: LogsTablePlace) {
   return {
     layout: tableLayout,
-    tableMaxHeight: place === 'page' ? ('fill' as const) : undefined,
     tableSettings: logsTableSettings(place),
   };
 }
@@ -274,6 +271,20 @@ const renderEmptyState = (props: EmptyStateProps) => <EmptyState {...props} />;
 const renderCopyAction = (log: LogRow) => <LogCopyButton log={log.originalLogEntry} />;
 /** The grid table's copy action: the bare button, the action cell being its frame. */
 const renderGridCopyAction = (log: LogRow) => <LogCopyButton log={log.originalLogEntry} grid />;
+/**
+ * The same two in a loading row, which has no log to copy yet: the button is drawn out of reach. The table's own region
+ * is not enough for that: while the table's flag is out the loading table has none (`bare`).
+ */
+const renderCopyPending = () => (
+  <InertWhileLoading className="contents">
+    <LogCopyIconButton />
+  </InertWhileLoading>
+);
+const renderGridCopyPending = () => (
+  <InertWhileLoading className="contents">
+    <LogCopyIconButton grid />
+  </InertWhileLoading>
+);
 
 // ----------------------------------------------------------------
 // Inner content — uses Relay hooks, inside its own boundary
@@ -319,6 +330,7 @@ function LogsTableContentReader(props: LogsTableContentProps) {
         organizationLocked={Boolean(props.organizationLocked)}
         pageSize={LOGS_PAGE_SIZE}
         metaRow={{ pager: null, actions: <AutoRefreshControl {...refresh} /> }}
+        renderCopyAction={props.tableLayout === 'grid' ? renderGridCopyPending : renderCopyPending}
         {...tableLayoutProps(props.tableLayout, props.place)}
       />
     );

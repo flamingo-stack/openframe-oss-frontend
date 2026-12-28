@@ -5,11 +5,14 @@ import { machineSelectorToDevice } from '@/app/(app)/devices/utils/device-transf
 /** How many devices each half of a server-driven picker loads per page. */
 export const DEVICE_PICKER_PAGE_SIZE = 20;
 
-type MachineEdges = ReadonlyArray<
-  { readonly node?: deviceSelectorFields_machine$key | null } | null | undefined
-> | null;
+export type PickerEdges<Ref> = ReadonlyArray<{ readonly node?: Ref | null } | null | undefined> | null;
 
 /** Connection edges → table rows, skipping any dangling (store-evicted) edge. */
-export function toDevices(edges: MachineEdges | undefined): Device[] {
-  return (edges ?? []).flatMap(edge => (edge?.node ? [machineSelectorToDevice(edge.node)] : []));
+export function toPickerRows<Ref, Row>(edges: PickerEdges<Ref> | undefined, toRow: (node: Ref) => Row): Row[] {
+  return (edges ?? []).flatMap(edge => (edge?.node ? [toRow(edge.node)] : []));
+}
+
+/** Connection edges → device rows. */
+export function toDevices(edges: PickerEdges<deviceSelectorFields_machine$key> | undefined): Device[] {
+  return toPickerRows(edges, machineSelectorToDevice);
 }

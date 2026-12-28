@@ -13,6 +13,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { LiveTableProps } from '@/app/components/shared/live-table';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
+// RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: () => ({ met: true, reason: '' }),
+}));
 const env = vi.hoisted(() => ({ table: null as Record<string, unknown> | null }));
 
 vi.mock('react-relay', async importOriginal => ({
@@ -45,8 +50,6 @@ interface ListCase {
   name: string;
   list: () => ReactElement;
   storageKey: string;
-  /** The grid table's height: the page's scroll area on a list page, none on a tab of a longer page. */
-  maxHeight: 'fill' | undefined;
   /** The data columns' names in the settings menu, in order. */
   labels: string[];
 }
@@ -56,28 +59,24 @@ const LISTS: ListCase[] = [
     name: 'the scripts list',
     list: () => <ScriptsTable />,
     storageKey: 'scripts',
-    maxHeight: 'fill',
     labels: ['Name', 'Shell type', 'OS', 'Added by'],
   },
   {
     name: 'the archived scripts list',
     list: () => <ScriptsTable archived />,
     storageKey: 'scripts',
-    maxHeight: 'fill',
     labels: ['Name', 'Shell type', 'OS', 'Added by'],
   },
   {
     name: 'the schedules list',
     list: () => <ScriptSchedulesTable />,
     storageKey: 'script-schedules',
-    maxHeight: 'fill',
     labels: ['Script', 'OS', 'Date and time', 'Repeat', 'Devices'],
   },
   {
     name: "a schedule's runs",
     list: () => <ScheduleRunsTab scheduleId="sch-1" />,
     storageKey: 'schedule-runs',
-    maxHeight: undefined,
     labels: ['Execution', 'Status', 'Devices', 'Executed by'],
   },
 ];
@@ -119,13 +118,12 @@ describe('the Scripts lists and the table flag', () => {
     container.remove();
   });
 
-  describe.each(LISTS)('$name', ({ list, storageKey, maxHeight, labels }) => {
+  describe.each(LISTS)('$name', ({ list, storageKey, labels }) => {
     it('draws the grid table where the server serves the flag as on, under its own storage key', () => {
       serve(true);
       const table = render(list(), { held: true });
       expect(table.layout).toBe('grid');
       expect(table.settings).toEqual({ storageKey });
-      expect(table.maxHeight).toBe(maxHeight);
     });
 
     it('keeps card rows where the flag is off, and where the server serves no value for it', () => {
@@ -157,6 +155,29 @@ describe('the Scripts lists and the table flag', () => {
       expect(columns.slice(-2)).toEqual(actions);
       for (const column of actions) expect(column.size).toBe(GRID_ACTION_COLUMN_SIZE);
     });
+  });
+
+  // The rows' own button, drawn while the list is read: the "…", or Unarchive where that is all an archived row offers.
+  it.each([
+    { name: 'the scripts list', list: <ScriptsTable />, unarchive: false },
+    { name: 'the archived scripts list', list: <ScriptsTable archived />, unarchive: true },
+    { name: 'the schedules list', list: <ScriptSchedulesTable />, unarchive: false },
+    { name: 'the archived schedules list', list: <ScriptSchedulesTable archived />, unarchive: true },
+    { name: "a schedule's runs", list: <ScheduleRunsTab scheduleId="sch-1" />, unarchive: false },
+  ])("$name: a loading row holds its row's button, inert", ({ list, unarchive }) => {
+    serve(true);
+    const table = render(list, { held: true });
+    const actions = table.columns?.find(column => column.id === 'actions');
+    const cell = actions?.cell;
+    if (typeof cell !== 'function') throw new Error('no actions cell');
+    act(() =>
+      root.render(<LoadingWhen loading>{cell({ row: { original: {} } } as never) as ReactElement}</LoadingWhen>),
+    );
+
+    const buttons = [...container.querySelectorAll('button')];
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]?.getAttribute('aria-label')?.startsWith('Unarchive') ?? false).toBe(unarchive);
+    expect(buttons[0]?.disabled || buttons[0]?.closest('[inert]')).toBeTruthy();
   });
 
   // The list pages (scripts, schedules and their archives) page with First · Prev · Next: their loading form draws the

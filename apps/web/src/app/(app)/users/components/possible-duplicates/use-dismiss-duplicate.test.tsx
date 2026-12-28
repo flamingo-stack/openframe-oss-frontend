@@ -1,133 +1,66 @@
 /**
- * Not the same person: the pair leaves the customer's possible duplicates for good, and the count with it. A pair
- * someone else decided first leaves too and reads as already decided; any other refusal keeps it.
+ * Not the Same Person (CONTRACT.md 0.12 §1, `dismissPossibleDuplicate`): when the pair leaves the list, and what the
+ * technician is told, also when another one decided it first.
  */
 
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import {
-  commitLocalUpdate,
-  Environment,
-  Network,
-  RecordSource,
-  type RecordSourceSelectorProxy,
-  Store,
-} from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { commit, toast } = vi.hoisted(() => ({ commit: vi.fn(), toast: vi.fn() }));
-
-vi.mock('react-relay', async importOriginal => ({
-  ...(await importOriginal<Record<string, unknown>>()),
+const { commit, toast, markListChanged, readDuplicateDecision } = vi.hoisted(() => ({
+  commit: vi.fn(),
+  toast: vi.fn(),
+  markListChanged: vi.fn(),
+  readDuplicateDecision: vi.fn(),
+}));
+vi.mock('react-relay', () => ({
   graphql: () => ({}),
   useMutation: () => [commit, false],
+  useRelayEnvironment: () => 'environment',
 }));
-vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  useToast: () => ({ toast }),
-}));
+vi.mock('./read-duplicate-decision', () => ({ readDuplicateDecision }));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
+vi.mock('@/lib/list-refresh', () => ({ markListChanged }));
 
+import { asInstant } from '@/lib/graphql-scalars';
 import type { DuplicatePair } from './possible-duplicate-pair';
-import { pairLeavesList, removeDuplicatePair, useDismissDuplicate } from './use-dismiss-duplicate';
+import { useDismissDuplicate } from './use-dismiss-duplicate';
 
-const CONNECTION = 'client:root:__possibleDuplicates_possibleDuplicates_connection(organizationId:"org-1")';
-
-/** A store holding the customer's list: two pairs and their count. */
-function listStore(totalCount = 2): Environment {
-  const environment = new Environment({
-    network: Network.create(async () => ({ data: {} })),
-    store: new Store(new RecordSource()),
-  });
-  commitLocalUpdate(environment, store => {
-    const connection = store.create(CONNECTION, 'PossibleDuplicateConnection');
-    connection.setValue(totalCount, 'totalCount');
-    const edges = ['dup-1', 'dup-2'].map(id => {
-      const node = store.create(id, 'PossibleDuplicate');
-      node.setValue(id, 'id');
-      const edge = store.create(`${CONNECTION}:edge:${id}`, 'PossibleDuplicateEdge');
-      edge.setLinkedRecord(node, 'node');
-      return edge;
-    });
-    connection.setLinkedRecords(edges, 'edges');
-  });
-  return environment;
-}
-
-function read(environment: Environment): { ids: string[]; totalCount: unknown } {
-  const connection = environment.getStore().getSource().get(CONNECTION) as Record<string, unknown>;
-  const refs = (connection.edges as { __refs: string[] }).__refs;
-  const ids = refs.map(ref => {
-    const edge = environment.getStore().getSource().get(ref) as { node: { __ref: string } };
-    return edge.node.__ref;
-  });
-  return { ids, totalCount: connection.totalCount };
-}
-
-const update = (environment: Environment, run: (store: RecordSourceSelectorProxy) => void) =>
-  commitLocalUpdate(environment, run);
-
-describe('removeDuplicatePair', () => {
-  it('takes the pair off the list and the count down by one', () => {
-    const environment = listStore();
-    update(environment, store => removeDuplicatePair(store, CONNECTION, 'dup-1'));
-    expect(read(environment)).toEqual({ ids: ['dup-2'], totalCount: 1 });
-  });
-
-  it('counts a pair once, whatever answers twice for it', () => {
-    const environment = listStore();
-    update(environment, store => removeDuplicatePair(store, CONNECTION, 'dup-1'));
-    update(environment, store => removeDuplicatePair(store, CONNECTION, 'dup-1'));
-    expect(read(environment)).toEqual({ ids: ['dup-2'], totalCount: 1 });
-  });
-
-  it('never counts below zero', () => {
-    const environment = listStore(0);
-    update(environment, store => removeDuplicatePair(store, CONNECTION, 'dup-1'));
-    expect(read(environment).totalCount).toBe(0);
-  });
-});
-
-describe('pairLeavesList', () => {
-  it('lets the pair go when it was dismissed now, or decided by someone else', () => {
-    expect(pairLeavesList({ dismissedId: 'dup-1', userErrors: [] })).toBe(true);
-    expect(
-      pairLeavesList({ dismissedId: null, userErrors: [{ code: 'DUPLICATE_NOT_FOUND', message: '', field: null }] }),
-    ).toBe(true);
-  });
-
-  it('keeps the pair after any other refusal, or no answer', () => {
-    expect(pairLeavesList({ dismissedId: null, userErrors: [{ code: 'FORBIDDEN', message: 'No', field: null }] })).toBe(
-      false,
-    );
-    expect(pairLeavesList(null)).toBe(false);
-  });
-});
+const DISMISSED = { dismissedId: 'dup-1', userErrors: [] };
+const refused = (code: string, message = '') => ({ dismissedId: null, userErrors: [{ code, message, field: null }] });
 
 const PAIR: DuplicatePair = {
   id: 'dup-1',
-  reasons: 'Same name · Same phone',
-  synced: { id: 'p-1', name: 'Misha Nosan', line: null, origin: 'Synced', href: '/users/details?id=p-1' },
-  handMade: { id: 'p-2', name: 'M. Nosan', line: null, origin: 'Added by hand', href: '/users/details?id=p-2' },
-  joinHref: '/users/link?id=p-1&with=p-2',
+  synced: { id: 'p-1', name: 'Dana Reyes', email: 'dana@northwind.test' },
+  directory: 'Microsoft 365',
+  handMade: { id: 'p-2', name: 'D. Reyes', email: null },
+  matches: 'Address',
+  foundAt: asInstant('2026-12-20T10:00:00Z'),
 };
 
-let container: HTMLDivElement;
-let root: Root;
-let hook: ReturnType<typeof useDismissDuplicate> | null;
-
-function Harness() {
-  const dismiss = useDismissDuplicate(CONNECTION);
-  useEffect(() => {
-    hook = dismiss;
-  });
-  return null;
-}
-
 describe('useDismissDuplicate', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let hook: ReturnType<typeof useDismissDuplicate> | null;
+  const onSettled = vi.fn();
+
+  function Harness() {
+    const dismiss = useDismissDuplicate(onSettled);
+    useEffect(() => {
+      hook = dismiss;
+    });
+    return null;
+  }
+
+  /** Sends the pair, and gives its answer. */
+  async function answer(payload: unknown) {
+    act(() => hook?.dismiss(PAIR));
+    await act(async () => commit.mock.calls[0]?.[0].onCompleted({ dismissPossibleDuplicate: payload }));
+  }
+
   beforeEach(() => {
     hook = null;
-    commit.mockReset();
-    toast.mockReset();
+    vi.clearAllMocks();
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -139,40 +72,57 @@ describe('useDismissDuplicate', () => {
     container.remove();
   });
 
-  it('sends the pair at once, with no question, and says the two are kept apart', () => {
-    act(() => hook?.dismiss(PAIR));
+  it('sends the pair, reads the lists again and says the two stay two', async () => {
+    await answer(DISMISSED);
+
     expect(commit).toHaveBeenCalledWith(expect.objectContaining({ variables: { input: { id: 'dup-1' } } }));
-    expect(hook?.dismissingId).toBe('dup-1');
-
-    const environment = listStore();
-    const { updater, onCompleted } = commit.mock.calls[0][0];
-    const payload = { dismissPossibleDuplicate: { dismissedId: 'dup-1', userErrors: [] } };
-    update(environment, store => updater(store, payload));
-    act(() => onCompleted(payload));
-
-    expect(read(environment)).toEqual({ ids: ['dup-2'], totalCount: 1 });
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Kept apart', variant: 'success' }));
-    expect(hook?.dismissingId).toBeNull();
+    expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
+    expect(toast).toHaveBeenCalledWith({
+      title: 'Kept as two profiles',
+      description: "They won't be suggested as a pair again.",
+      variant: 'success',
+    });
+    expect(onSettled).toHaveBeenCalledTimes(1);
   });
 
-  it('reads a pair someone else decided as already decided, and takes it off the list', () => {
-    act(() => hook?.dismiss(PAIR));
-    const environment = listStore();
-    const { updater, onCompleted } = commit.mock.calls[0][0];
-    const payload = {
-      dismissPossibleDuplicate: {
-        dismissedId: null,
-        userErrors: [{ code: 'DUPLICATE_NOT_FOUND', message: '', field: null }],
-      },
-    };
-    update(environment, store => updater(store, payload));
-    act(() => onCompleted(payload));
+  it.each([
+    ['who that was', 'Kai Novak decided 1m ago that these are two different people.'],
+    ['only that, when it is not known who', null],
+  ])('takes off a pair someone else decided first, and says %s', async (_, decision) => {
+    readDuplicateDecision.mockResolvedValue(decision);
+    await answer(refused('DUPLICATE_NOT_FOUND'));
 
-    expect(read(environment).ids).toEqual(['dup-2']);
+    expect(readDuplicateDecision).toHaveBeenCalledWith('environment', PAIR);
+    expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
     expect(toast).toHaveBeenCalledWith({
       title: 'Already decided',
-      description: 'Someone already decided this.',
+      description: decision ?? 'Someone already decided this.',
       variant: 'info',
     });
+    expect(onSettled).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the pair after any other refusal, and looks for no decision', async () => {
+    await answer(refused('FORBIDDEN', 'You may not.'));
+
+    expect(markListChanged).not.toHaveBeenCalled();
+    expect(readDuplicateDecision).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith({
+      title: 'Could not keep the pair apart',
+      description: 'You may not.',
+      variant: 'destructive',
+    });
+    expect(onSettled).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the pair where it is when the decision failed', () => {
+    act(() => hook?.dismiss(PAIR));
+    act(() => commit.mock.calls[0]?.[0].onError(new Error('Network down')));
+
+    expect(markListChanged).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Could not keep the pair apart', variant: 'destructive' }),
+    );
+    expect(onSettled).toHaveBeenCalledTimes(1);
   });
 });

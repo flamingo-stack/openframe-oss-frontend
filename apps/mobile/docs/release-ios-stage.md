@@ -12,10 +12,10 @@ The stage app is a separate iOS identity that installs side by side with prod:
 
 All of it is driven by two build settings on the stage configurations
 (`OPENFRAME_DISPLAY_NAME`, `OPENFRAME_URL_SCHEME` — consumed by Info.plist) plus
-`PRODUCT_BUNDLE_IDENTIFIER`. The web bundle must be baked with the matching
-scheme: `NEXT_PUBLIC_MOBILE_APP_SCHEME=com.openframe.app.stage` (injected into
-`window.__ENV`; the frontend reads it via `runtimeEnv.appScheme()`).
-A mismatch between the baked scheme and the native registration breaks login.
+`PRODUCT_BUNDLE_IDENTIFIER`. The lane bakes
+`NEXT_PUBLIC_MOBILE_APP_SCHEME=com.openframe.app` into the web bundle (the frontend reads it
+via `runtimeEnv.appScheme()`). On iOS it need not match the registered scheme:
+ASWebAuthenticationSession takes the callback inside the session.
 
 ## Build + export
 
@@ -46,10 +46,9 @@ App Store Connect → TestFlight → add the build to the internal group.
 4. **Internal testers**: App Store Connect → Users and Access (any role) →
    TestFlight internal group. Up to 100; builds go live minutes after upload,
    no review.
-5. **Gateway**: the stage shared host must accept
-   `redirectTo=com.openframe.app.stage://auth` on the dev-ticket login path,
-   and the stage tenant gateway needs the `capacitor://localhost` CORS setup
-   (same as prod — see CLAUDE.md).
+5. **Gateway**: the stage shared host must accept `redirectTo=com.openframe.app://auth` on
+   the dev-ticket login path, and the stage tenant gateway needs the `capacitor://localhost`
+   CORS setup (same as prod — see CLAUDE.md).
 
 ## Gotchas
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { LoadingSuspense, TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   ModalV2,
   ModalV2Content,
@@ -12,6 +12,7 @@ import { INSTALL_COPY } from './install-updates/install-updates-copy';
 import { InstallUpdatesPreview } from './install-updates/install-updates-preview';
 import { InstallUpdatesTable } from './install-updates/install-updates-table';
 import { ModalConfirmFooter } from './modal-confirm-footer';
+import { LIST_MODAL_WIDTH } from './modal-table';
 
 /** Update All (`install`), or Retry All (`retry`): only the installs that failed. */
 export type InstallMode = 'install' | 'retry';
@@ -37,7 +38,7 @@ interface InstallUpdatesModalProps {
 /** What an install button would send, and the send itself; the preview is read each time the modal opens. */
 export function InstallUpdatesModal({ isOpen, ...props }: InstallUpdatesModalProps) {
   return (
-    <ModalV2 isOpen={isOpen} onClose={props.onClose} size="wide">
+    <ModalV2 isOpen={isOpen} onClose={props.onClose} className={LIST_MODAL_WIDTH}>
       <ModalV2Header>
         <ModalV2Title>{INSTALL_COPY[props.mode].title}</ModalV2Title>
       </ModalV2Header>
@@ -62,6 +63,7 @@ function InstallUpdatesBody(props: Omit<InstallUpdatesModalProps, 'isOpen'>) {
       <>
         <ModalV2Content className="flex flex-col gap-[var(--spacing-system-m)]">
           <p className="text-ods-text-secondary text-h6">{copy.intro}</p>
+          <TextLineSkeleton type="h6" className="w-24" />
           <InstallUpdatesTable preview={null} mode={props.mode} />
         </ModalV2Content>
         <ModalConfirmFooter confirmLabel={copy.confirm} onClose={props.onClose} />

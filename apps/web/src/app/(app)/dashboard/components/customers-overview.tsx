@@ -10,8 +10,10 @@ import {
   LoadingWhen,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { EmptyState } from '@/app/components/shared';
 import { useRevealHeld, useRevealPart } from '@/app/components/shared/reveal-together';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import { getFullImageUrl } from '@/lib/image-url';
 import { pluralize } from '@/lib/pluralize';
 import { loadErrorProps } from '@/lib/query-state';
@@ -24,6 +26,8 @@ const CUSTOMER_ROW_CLASS = 'grid grid-cols-2 items-stretch gap-[var(--spacing-sy
 
 /** The customer card's value line (its website) and its icon slot override (the logo fills the tile, Figma). */
 const CUSTOMER_CARD_CLASS = 'col-span-2 [&>div:first-child>span]:size-full';
+/** With no device cards beside it the customer card takes the whole row. */
+const CUSTOMER_CARD_ALONE_CLASS = cn(CUSTOMER_CARD_CLASS, 'content-lg:col-span-4');
 const CUSTOMER_VALUE_CLASS = 'text-ods-text-secondary text-h6 content-md:text-h6';
 
 /** The two device statuses a row counts, in order (titles and colours from the devices overview's one definition). */
@@ -59,21 +63,23 @@ function DeviceCards({ org }: { org: CustomerRow | null }) {
  * The customer card's title line: the name and its device count, both read. While loading (`org` null, or a loading
  * scope) each is a bar of its own type step.
  */
-function CustomerTitle({ org }: { org: CustomerRow | null }) {
+function CustomerTitle({ org, showDevices }: { org: CustomerRow | null; showDevices: boolean }) {
   const loading = useLoadingScope() || org == null;
   return (
     <div className="flex min-w-0 items-baseline gap-[var(--spacing-system-xs)]">
       {loading || org == null ? (
         <>
           <TextLineSkeleton type="h3" className="w-40 min-w-0" />
-          <TextLineSkeleton type="h4" className="w-20 shrink-0" />
+          {showDevices && <TextLineSkeleton type="h4" className="w-20 shrink-0" />}
         </>
       ) : (
         <>
           <div className="min-w-0">
             <TruncateText variant="h3">{org.name}</TruncateText>
           </div>
-          <span className="shrink-0 text-ods-text-secondary text-h4">({pluralize(org.total, 'device')})</span>
+          {showDevices && (
+            <span className="shrink-0 text-ods-text-secondary text-h4">({pluralize(org.total, 'device')})</span>
+          )}
         </>
       )}
     </div>
@@ -82,9 +88,10 @@ function CustomerTitle({ org }: { org: CustomerRow | null }) {
 
 /**
  * One customer's row, loaded or loading (`org` null): the customer card, then its two device cards. While loading the
- * customer's logo, name and device count are read, so its icon and title line are bars.
+ * customer's logo, name and device count are read, so its icon and title line are bars. A person without View on
+ * Devices gets the customer alone (`showDevices`): its counts would read as "no devices".
  */
-function CustomerOverviewRow({ org }: { org: CustomerRow | null }) {
+function CustomerOverviewRow({ org, showDevices }: { org: CustomerRow | null; showDevices: boolean }) {
   return (
     <div data-loading-item className={CUSTOMER_ROW_CLASS}>
       {/* Customer column — full row on mobile/tablet, half row on desktop.
@@ -93,7 +100,7 @@ function CustomerOverviewRow({ org }: { org: CustomerRow | null }) {
       <DashboardInfoCard
         loading={!org}
         iconLoading
-        className={CUSTOMER_CARD_CLASS}
+        className={showDevices ? CUSTOMER_CARD_CLASS : CUSTOMER_CARD_ALONE_CLASS}
         icon={
           org && (
             <EntityImage
@@ -103,12 +110,12 @@ function CustomerOverviewRow({ org }: { org: CustomerRow | null }) {
             />
           )
         }
-        titleSlot={<CustomerTitle org={org} />}
+        titleSlot={<CustomerTitle org={org} showDevices={showDevices} />}
         value={org ? org.websiteUrl || 'Organization' : ''}
         valueClassName={CUSTOMER_VALUE_CLASS}
         href={org ? routes.customers.details(org.organizationId) : undefined}
       />
-      <DeviceCards org={org} />
+      {showDevices && <DeviceCards org={org} />}
     </div>
   );
 }
@@ -128,6 +135,7 @@ export function CustomersOverviewSection() {
 
 /** The section over the customers it is handed; with none (or in a loading scope) its rows draw their loading state. */
 export function CustomersOverview({ customers }: { customers?: CustomersOverviewData }) {
+  const showDevices = usePermissionGate('DEVICES_VIEW') !== 'denied';
   // Initial load only (no rows yet): a refetch keeps the rows on screen.
   const loading = useLoadingScope() || !customers || (customers.loading && customers.rows.length === 0);
 
@@ -135,7 +143,9 @@ export function CustomersOverview({ customers }: { customers?: CustomersOverview
     if (loading || !customers) {
       return (
         <LoadingRegion label="Loading customers overview" className="contents">
-          <LoadingItems count={CUSTOMERS_OVERVIEW_LIMIT}>{() => <CustomerOverviewRow org={null} />}</LoadingItems>
+          <LoadingItems count={CUSTOMERS_OVERVIEW_LIMIT}>
+            {() => <CustomerOverviewRow org={null} showDevices={showDevices} />}
+          </LoadingItems>
         </LoadingRegion>
       );
     }
@@ -163,7 +173,7 @@ export function CustomersOverview({ customers }: { customers?: CustomersOverview
       );
     }
 
-    return rows.map(org => <CustomerOverviewRow key={org.id} org={org} />);
+    return rows.map(org => <CustomerOverviewRow key={org.id} org={org} showDevices={showDevices} />);
   })();
 
   return (

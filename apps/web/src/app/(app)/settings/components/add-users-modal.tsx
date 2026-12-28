@@ -19,7 +19,7 @@ import type { addUsersModalMutation } from '@/__generated__/addUsersModalMutatio
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
-import { describeInviteRefusals, refusedEmailIndexes } from './employees/invite-refusals';
+import { describeInviteRefusals, EMAIL_PATTERN, refusedEmailIndexes } from './employees/invite-refusals';
 
 const addUsersModalMutationNode = graphql`
   mutation addUsersModalMutation($emails: [String!]!) {
@@ -34,8 +34,6 @@ const addUsersModalMutationNode = graphql`
 
 type InviteRow = { email: string; role: string };
 
-/** A first pass so an obvious typo never leaves the form; the server's check is the one that counts. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ROLE_OPTIONS = [{ value: 'ADMIN', label: 'Admin' }];
 
 interface AddUsersModalProps {

@@ -9,8 +9,7 @@ import { openMingoDialog } from '@/app/components/notifications/open-mingo-dialo
 import { insightChatPromptRelayQuery } from '@/graphql/insights/insight-chat-prompt-relay';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { useMingoLauncherStore } from '../../mingo/stores/mingo-launcher-store';
-import { incidentMingoDraft, mingoIncidentId, mingoPromptId } from '../utils/fix-with-mingo-draft';
-import type { IncidentRow } from '../utils/incident-transform';
+import { incidentMingoDraft, type MingoIncident, mingoIncidentId, mingoPromptId } from '../utils/fix-with-mingo-draft';
 import { type IncidentDialogSession, refreshIncidentDialog } from './use-incident-dialogs';
 
 /**
@@ -28,7 +27,7 @@ export function useFixWithMingo() {
   // frame read the same stale state.
   const inFlightRef = useRef(false);
 
-  const fixWithMingo = async (incident: IncidentRow) => {
+  const fixWithMingo = async (incident: MingoIncident) => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     const chatIncidentId = mingoIncidentId(incident);
@@ -79,7 +78,7 @@ type MingoControls = ReturnType<typeof useFixWithMingo>;
  * lookup is pending or unavailable. The click checks again before opening a fresh draft.
  */
 export function mingoActionFor(
-  incident: IncidentRow,
+  incident: MingoIncident,
   session: IncidentDialogSession | null | undefined,
   { fixWithMingo, canOpenMingo, pendingId }: MingoControls,
 ): MingoAction {

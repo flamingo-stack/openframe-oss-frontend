@@ -13,10 +13,12 @@ const cantManageNoticeFragment = graphql`
   }
 `;
 
-/** Why the device is not manageable, as the agent names it, and what frees it. */
-function description(reasons: readonly string[]): string {
-  const why = reasons.length > 0 ? `${reasons.map(manageabilityReason).join('; ')}. ` : '';
-  return `${why}Remove that setting, and OpenFrame starts updating the device by itself.`;
+const NO_REASON = ["The agent didn't report why. It checks the device again with its next report."];
+
+/** Why the device is not manageable, each reason with what frees it, a line per reason. */
+function lines(reasons: readonly string[]): string[] {
+  if (reasons.length === 0) return NO_REASON;
+  return reasons.map(manageabilityReason).map(({ why, advice }) => `${why}. ${advice}`);
 }
 
 /** AUTO-UPDATE of a device OpenFrame cannot update (design D1c): what manages its updates instead. */
@@ -26,7 +28,9 @@ export function CantManageNotice({ state: ref }: { state: cantManageNotice_state
     <OsNotice
       tone="warning"
       title="OpenFrame can't manage updates on this device"
-      description={description(state.manageability?.reasons ?? [])}
+      description={lines(state.manageability?.reasons ?? []).map(line => (
+        <p key={line}>{line}</p>
+      ))}
     />
   );
 }

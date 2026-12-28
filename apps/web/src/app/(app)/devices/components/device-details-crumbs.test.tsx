@@ -21,6 +21,10 @@ function Nothing() {
   return null;
 }
 
+// RBAC (CU-17tkuw6b73x): roles off, as before; who may see what is not under test here.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
   usePathname: () => '/devices/details',
@@ -41,6 +45,9 @@ vi.mock('../hooks/use-device-actions-menu', () => ({
 }));
 vi.mock('../mdm/hooks/use-device-mdm-menu', () => ({
   useDeviceMdmMenu: () => ({ items: [], commandsBlockedReason: null, dialogs: null }),
+}));
+vi.mock('../hooks/use-device-primary-user-menu', () => ({
+  useDevicePrimaryUserMenu: () => ({ items: [], card: null }),
 }));
 // Below the header: not what is under test, and their modules read the network.
 vi.mock('./tabs/device-tabs', async () => {

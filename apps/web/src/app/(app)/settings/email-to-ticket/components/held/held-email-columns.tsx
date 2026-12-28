@@ -40,13 +40,15 @@ interface HeldEmailColumnsOptions extends HeldEmailActions {
 
 /**
  * The columns of a Tickets on Hold table (Figma settings 6236-119813): EMAIL, STATUS with the reason funnel (one
- * reason: the API filters by one), and Discard / Create Ticket. The workspace's list adds MAILBOX.
+ * reason: the API filters by one), and Discard / Create Ticket, both behind `requires` (Tickets Manage, RBAC). The
+ * workspace's list adds MAILBOX.
  */
 export function heldEmailColumns({
   layout,
   withMailbox,
   onDiscard,
   onRelease,
+  requires,
 }: HeldEmailColumnsOptions): ColumnDef<HeldEmailRow>[] {
   // The card rows hold both buttons in one cell; the grid gives each action a column of its own.
   const actionColumns: ColumnDef<HeldEmailRow>[] =
@@ -54,18 +56,23 @@ export function heldEmailColumns({
       ? [
           actionColumn<HeldEmailRow>({
             id: HELD_EMAIL_GRID_ACTIONS.discard,
-            cell: ({ row }) => <HeldDiscardGridAction row={row.original} onDiscard={onDiscard} />,
+            cell: ({ row }) => <HeldDiscardGridAction row={row.original} onDiscard={onDiscard} requires={requires} />,
           }),
           actionColumn<HeldEmailRow>({
             id: HELD_EMAIL_GRID_ACTIONS.release,
-            cell: ({ row }) => <HeldReleaseGridAction row={row.original} onRelease={onRelease} />,
+            cell: ({ row }) => <HeldReleaseGridAction row={row.original} onRelease={onRelease} requires={requires} />,
           }),
         ]
       : [
           {
             id: HELD_EMAIL_COLUMNS.actions.id,
             cell: ({ row }: CellProps) => (
-              <HeldEmailActionsCell row={row.original} onDiscard={onDiscard} onRelease={onRelease} />
+              <HeldEmailActionsCell
+                row={row.original}
+                onDiscard={onDiscard}
+                onRelease={onRelease}
+                requires={requires}
+              />
             ),
             enableSorting: false,
             meta: liveColumnMeta(HELD_EMAIL_COLUMNS.actions),

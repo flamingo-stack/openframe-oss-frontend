@@ -2,6 +2,7 @@ import type { CursorPagerVariables } from '@flamingo-stack/openframe-frontend-co
 import { forwardPage } from '@/app/hooks/forward-page';
 import { apiClient } from '@/lib/api-client';
 import type { Instant } from '@/lib/graphql-scalars';
+import { ensureGlobalIdForType } from '@/lib/relay-id';
 import { API_ENDPOINTS } from '../../../tickets/constants';
 import { extractGraphQlData, type GraphQlResponse } from '../../../tickets/utils/graphql';
 import { MemoryWriteError } from './memory-write-error';
@@ -267,7 +268,7 @@ export async function fetchMemoryHistory(
 ): Promise<MemoryHistoryPage | null> {
   const data = await memoryGraphql<{
     node: { history?: { edges: { node: MemoryRevision }[]; pageInfo: MemoryPageInfo } } | null;
-  }>(MEMORY_HISTORY_QUERY, { id, first: 20, after }, signal);
+  }>(MEMORY_HISTORY_QUERY, { id: ensureGlobalIdForType('MingoMemoryEntry', id), first: 20, after }, signal);
   const history = data.node?.history ?? null;
   return history && { revisions: history.edges.map(({ node }) => node), pageInfo: history.pageInfo };
 }

@@ -100,9 +100,12 @@ export function ArticleDetailSummary({ article }: { article: articleDetailSummar
               )
             }
             name={
-              <TruncateText className={isDeletedAuthor ? 'text-ods-error' : undefined}>
-                {authorName ?? 'Unknown'}
-              </TruncateText>
+              // Nothing while the article loads: the cell draws its own bar for the name.
+              data && (
+                <TruncateText className={isDeletedAuthor ? 'text-ods-error' : undefined}>
+                  {authorName ?? 'Unknown'}
+                </TruncateText>
+              )
             }
           />
         }

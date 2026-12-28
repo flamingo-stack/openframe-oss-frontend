@@ -926,6 +926,12 @@ type DeviceOsState {
   osUpdateInstall: Boolean
 
   """
+  Windows Reliability Monitor's index of the device now, 1 to 10, from its latest report that has one. Null =
+  the device never reported one (servers keep none).
+  """
+  windowsStabilityIndex: Float
+
+  """
   End of support of the device's Windows version for its edition, the same date as
   `OsVersionDevice.endOfSupportAt`. Read apart from the rest of the state, only when asked for. Null = not a
   Windows device, endoflife.date is off or cannot be read, or has no date for the edition of this version.
@@ -953,6 +959,11 @@ type DeviceOsUpdate {
   The name of `osUpdate`, else the name in the install history of the device. Null = neither names it.
   """
   title: String
+
+  """
+  The KB articles of `osUpdate`, else the ones `title` names, as numbers without "KB". Empty = none is known.
+  """
+  kbArticleIds: [String!]!
   status: OsUpdateOnDeviceStatus!
 
   """
@@ -979,9 +990,40 @@ type DeviceOsUpdate {
   lastInstallErrorCode: String
 
   """
+  Failed installs of the update on the device since it last installed. 2 or more = it failed twice in a row or
+  more often. 0 with FAILED = it failed before the installs were counted.
+  """
+  failedInstallCount: Int!
+
+  """
   The device's rating of its latest install of the update. Null = the device has none.
   """
   stability: OsUpdateStability
+}
+
+type DeviceOsUpdateConnection {
+  edges: [DeviceOsUpdateEdge!]!
+  pageInfo: PageInfo!
+}
+
+type DeviceOsUpdateEdge {
+  node: DeviceOsUpdate!
+  cursor: String!
+}
+
+input DeviceOsUpdateFilterInput {
+  """Any of these. Omitted or empty = every status."""
+  statuses: [OsUpdateOnDeviceStatus!]
+}
+
+type DeviceOsUpdateFilters {
+  """
+  Every OsUpdateOnDeviceStatus, the ones no update of the device has too.
+  """
+  statuses: [OsUpdateFilterOption!]!
+
+  """The updates of the whole filter."""
+  filteredCount: Int!
 }
 
 type DeviceOsUpdateHistoryConnection {
@@ -1916,6 +1958,9 @@ type Insight {
   The category `kind` belongs to. Derived from the kind, never stored separately.
   """
   type: InsightType!
+
+  """What opened the insight, the incident Source column. Derived from the kind."""
+  source: InsightSource!
   severity: InsightSeverity!
   status: InsightStatus!
 
@@ -2032,6 +2077,9 @@ type InsightGroup {
   """The category `kind` belongs to. Derived from the kind, never stored separately."""
   type: InsightType!
 
+  """What opened the incident. Derived from the kind, never stored separately."""
+  source: InsightSource!
+
   """One line, already rendered for display."""
   title: String!
 
@@ -2106,6 +2154,9 @@ Every field is multi-select; leaving one out means it does not narrow anything (
 input InsightGroupFilter {
   organizationIds: [String!]
   types: [InsightType!]
+
+  """What opened the incident. Combined with types and kinds, only the kinds they share remain."""
+  sources: [InsightSource!]
 
   """Explicit kinds, e.g. DISK_SPACE_LOW. Combined with types, only the kinds of those types remain."""
   kinds: [InsightKind!]
@@ -2250,6 +2301,12 @@ type OsUpdate {
   exploited: Boolean
 
   """
+  The highest CVSS base score of the update's CVEs (0 to 10) for the products the update fixes, from
+  Microsoft's bulletin. Null = the bulletin gives none.
+  """
+  cvssScore: Float
+
+  """
   When the update was last checked against the vendor's bulletin, with or without data. Null = not checked yet.
   """
   enrichedAt: Instant
@@ -2259,6 +2316,11 @@ type OsUpdate {
   skipped.
   """
   skippedAt: Instant
+
+  """
+  The technician who skipped it. Null = not skipped, or the user is gone.
+  """
+  skippedByUser: User
 
   """When a device of the tenant first reported the update."""
   firstSeenAt: Instant!
@@ -2331,6 +2393,12 @@ type OsUpdateDeviceFilters {
   """Every OsUpdateOnDeviceStatus, the ones no device has too."""
   statuses: [OsUpdateFilterOption!]!
 
+  """
+  The organizations that have a device of the update and the ones of the filter, labelled with their names,
+  by name.
+  """
+  organizationIds: [OsUpdateFilterOption!]!
+
   """The devices of the whole filter."""
   filteredCount: Int!
 
@@ -2372,7 +2440,7 @@ input OsUpdateFilterInput {
 }
 
 type OsUpdateFilterOption {
-  """What the filter takes back in `classifications` or `severities`."""
+  """What the filter takes back in the field of the same name."""
   value: String!
   label: String!
   count: Int!
@@ -2400,8 +2468,8 @@ type OsUpdateIncidentSettings {
   createTicket: Boolean!
 
   """
-  The TicketStatusDefinition.id of a status of the workspace whose kind is TECH_REQUIRED or CUSTOM. Null uses
-  the workspace's Tech Required status.
+  The TicketStatusDefinition.id of a status of the workspace whose kind is TECH_REQUIRED or CUSTOM. Null uses the
+  workspace's Tech Required status.
   """
   ticketStatusId: ID
 
@@ -2615,9 +2683,24 @@ type OsUpdateOnDevice {
   lastInstallErrorCode: String
 
   """
+  Failed installs of the update on the device since it last installed. 2 or more = it failed twice in a row or
+  more often. 0 with FAILED = it failed before the installs were counted.
+  """
+  failedInstallCount: Int!
+
+  """
   When the device last looked for updates. Null = it never did or sent no OS report.
   """
   lastScanAt: Instant
+
+  """`DeviceOsState.scanState` of the device. Null = it sent no OS report."""
+  scanState: OsUpdateScanState
+
+  """
+  The device's rating of its latest install of the update, as `DeviceOsUpdate.stability`. Null = the device
+  has none.
+  """
+  stability: OsUpdateStability
 
   """Null = the device is no longer in the tenant."""
   machine: Machine
@@ -2696,8 +2779,8 @@ type OsUpdatePolicy {
   daysAfterRelease: Int!
 
   """
-  What happens when an update goes wrong on a device of the policy. Stored and returned only: no incident
-  and no ticket is created yet.
+  What happens when an update fails twice in a row on a device of the policy: an incident (and a ticket), or
+  the "OS update failed" notification when the policy opens no incidents.
   """
   incidentSettings: OsUpdateIncidentSettings!
 
@@ -2772,6 +2855,46 @@ type OsUpdatePolicyDeviceCounts {
   notManageableDeviceCount: Int!
 }
 
+input OsUpdatePolicyFilterInput {
+  """
+  Any of these. Omitted or empty = every policy; a policy with no `osProductType` matches no value.
+  """
+  osProductTypes: [OsProductType!]
+
+  """
+  true: the policies with no `osProductType` (manual devices only), together with those of `osProductTypes`
+  when given.
+  """
+  withoutOsProductType: Boolean
+
+  """
+  Policies that take devices of any of these organizations: the ones naming one of them in
+  `organizationIds` and the ones of every organization. Omitted or empty = every policy.
+  """
+  organizationIds: [String!]
+}
+
+type OsUpdatePolicyFilters {
+  """
+  Every OsProductType, the ones no policy has too. A policy with no `osProductType` is in no option.
+  """
+  osProductTypes: [OsUpdateFilterOption!]!
+
+  """
+  The policies with no `osProductType`, next to the product types in the same list.
+  """
+  withoutOsProductTypeCount: Int!
+
+  """
+  The organizations a policy names and the ones of the filter, labelled with their names, by name. A policy of
+  every organization is counted in each.
+  """
+  organizationIds: [OsUpdateFilterOption!]!
+
+  """The policies of the whole filter."""
+  filteredCount: Int!
+}
+
 input OsUpdatePolicyInput {
   name: String!
   enabled: Boolean! = false
@@ -2794,9 +2917,14 @@ input OsUpdatePolicyInput {
   incidentSettings: OsUpdateIncidentSettingsInput
 
   """
-  At least one device, counted together with the devices of the mutation's `allAssignableDevices`.
+  Empty or null = no device. In updateOsUpdatePolicy null keeps the devices the policy names.
   """
-  machineIds: [String!]!
+  machineIds: [String!]
+
+  """
+  true: a device another policy names leaves that policy for this one. false: it is refused.
+  """
+  moveDevices: Boolean! = false
 
   """
   Null or empty = of every organization. Refused when another policy of the same `osProductType` takes one
@@ -2844,6 +2972,12 @@ type OsUpdatePolicyTurnOnTarget {
   """
   newPolicy: OsUpdateNewPolicy
   addedDeviceCount: Int!
+
+  """
+  The devices of `addedDeviceCount`, paged as devices: `first` 1-100. A device no longer in the tenant is left
+  out.
+  """
+  addedDevices(first: Int = 10, after: String): DeviceConnection!
 }
 
 enum OsUpdateRebootBehavior {
@@ -2898,9 +3032,12 @@ type OsUpdateSettings {
 }
 
 input OsUpdateSettingsInput {
-  addNewDevicesAutomatically: Boolean!
+  """Null keeps the stored value."""
+  addNewDevicesAutomatically: Boolean
 
-  """Refused like the incident settings of a policy. Null keeps the stored ones."""
+  """
+  Refused like the incident settings of a policy. Null keeps the stored ones.
+  """
   incidentDefaults: OsUpdateIncidentSettingsInput
 }
 
@@ -3354,8 +3491,12 @@ input InsightFilter {
   organizationIds: [String!]
   machineIds: [String!]
   insightGroupIds: [String!]
-  ungroupedOnly: Boolean
   types: [InsightType!]
+
+  """
+  What opened the insight, the incident Source column. Combined with kinds, only the kinds of those sources remain.
+  """
+  sources: [InsightSource!]
 
   """
   Explicit kinds, e.g. DISK_SPACE_LOW. Combined with types, only the kinds of those types remain.
@@ -3390,6 +3531,9 @@ type InsightFilterOption {
 type InsightFilters {
   organizationIds: [InsightFilterOption!]!
   types: [InsightFilterOption!]!
+
+  """By InsightSource name. Like types, counted without the types, sources and kinds filters."""
+  sources: [InsightFilterOption!]!
   severities: [InsightFilterOption!]!
   statuses: [InsightFilterOption!]!
 
@@ -3426,13 +3570,22 @@ enum InsightKind {
   UNEXPECTED_WINDOWS_SERVICE_INSTALLATION
   UNSIGNED_BINARY
   OS_UPDATE_FAILED
+  WINDOWS_ADMINISTRATIVE_SHARE_ACCESS
+  WINDOWS_ANYDESK_PROCESS_RUNNING
   WINDOWS_DEFENDER_REAL_TIME_PROTECTION_DISABLED
+  WINDOWS_DOMAIN_ADMINISTRATOR_LOGON
   WINDOWS_LOCAL_ACCOUNT_CREATION
+  WINDOWS_LOCAL_ADMINISTRATOR_LOGON
   WINDOWS_LOCAL_ADMIN_ADDITION
+  WINDOWS_NETWORK_LOGON_ACTIVITY
+  WINDOWS_POWERSHELL_SCRIPT_BLOCK_WARNING
   WINDOWS_RDP_LOGON
   WINDOWS_SCHEDULED_TASK_CREATION
   WINDOWS_SECURITY_LOG_CLEARED
+  WINDOWS_SERVICE_SHELL_START
   WINDOWS_STARTUP_ENTRY_CHANGE
+  WINDOWS_SYSTEM_RESTORE_DISABLED_BY_POLICY
+  WINDOWS_WMI_SHELL_START
 }
 
 type InsightNote {
@@ -3523,6 +3676,27 @@ type InsightStatusTransition {
 enum InsightType {
   SECURITY
   IT
+}
+
+"""What opened an insight. The incident Source column; InsightType is its Category."""
+enum InsightSource {
+  """An insight check failed on the device. Shown as Check."""
+  CHECK_FAILED
+
+  """A check found unusual behavior on the device: kind UNSIGNED_BINARY. Shown as Anomaly."""
+  ANOMALY
+
+  """A Fleet policy failed on the device. Shown as Policy. No kind stands for it yet."""
+  POLICY_FAILED
+
+  """The device refused a Windows MDM profile: kind PROFILE_FAILED. Shown as MDM."""
+  PROFILE_FAILED
+
+  """An app update did not install. Shown as App update. No kind stands for it yet."""
+  APP_UPDATE_FAILED
+
+  """An operating system update did not install: kind OS_UPDATE_FAILED. Shown as OS update."""
+  OS_UPDATE_FAILED
 }
 
 """What an incident or a finding is about."""
@@ -3884,6 +4058,9 @@ type Machine implements Node & AssignableTarget {
   """Whether the device is online right now; null only for a device that never reported since the migration."""
   connectivity: DeviceConnectivity
   lastSeen: Instant
+
+  """The OS update policy that names the device. Null = none."""
+  osUpdatePolicy: OsUpdatePolicy
   organizationId: String
   organization: Organization
   userId: String
@@ -4261,6 +4438,18 @@ enum MdmPlatform {
 }
 
 type Mutation {
+  createWebhookEndpoint(input: WebhookEndpointInput!): CreateWebhookEndpointPayload!
+  updateWebhookEndpoint(id: ID!, input: WebhookEndpointInput!): WebhookEndpointPayload!
+  deleteWebhookEndpoint(id: ID!): DeleteWebhookEndpointPayload!
+  enableWebhookEndpoint(id: ID!): WebhookEndpointPayload!
+  disableWebhookEndpoint(id: ID!): WebhookEndpointPayload!
+  """The old secret keeps signing for oldSecretValidForSeconds (0 to 86400, default 86400)."""
+  rotateWebhookEndpointSecret(id: ID!, oldSecretValidForSeconds: Int): RotateWebhookEndpointSecretPayload!
+  updateWebhookSettings(input: WebhookSettingsInput!): WebhookSettingsPayload!
+  resendWebhookEvent(eventId: ID!, endpointId: ID!): ResendWebhookEventPayload!
+  """Resends the endpoint's failed deliveries of events that occurred in [from, to)."""
+  resendFailedWebhookEvents(endpointId: ID!, from: Instant!, to: Instant!): ResendFailedWebhookEventsPayload!
+  sendTestWebhook(endpointId: ID!): SendTestWebhookPayload!
   """
   Drops the customer's own section, so it inherits the tenant defaults again. Admins and owners only.
   """
@@ -4983,6 +5172,13 @@ type Mutation {
   ACCOUNT_SUSPENDED cannot be dismissed.
   """
   dismissBillingNotice(type: BillingNoticeType!, eventKey: String!): Boolean!
+
+  """
+  Send the "What's holding you back?" answer from the paywall. Up to 2000 characters; an empty text is refused.
+  Works in every blocked subscription state and never affects the checkout.
+  """
+  sendPaywallFeedback(text: String!): Boolean!
+
   """
   Buy AI tokens for the given amount in USD. The amount must be a whole number of dollars and at
   least the configured minimum; the backend converts it to a quantity at the current tiered price
@@ -5024,6 +5220,43 @@ type Mutation {
   Owner only: the new owner (an ACTIVE user) becomes OWNER, you become ADMIN.
   """
   transferOwnership(input: TransferOwnershipInput!): TransferOwnershipPayload!
+
+  """
+  Gives a person a role and customers; Owner and Admin always get every customer. Needs Users and roles Manage,
+  and the grant rules: never yourself, never the Owner, an active person not above you, a role and customers
+  within yours. The person's sessions end and their API keys now wider than them are disabled.
+  Errors: GRANT_NOT_ALLOWED (extensions.reason), ROLES_NOT_ENABLED, CUSTOMER_SCOPE_NOT_ENABLED, ROLE_NOT_FOUND,
+  USER_NOT_FOUND, OPERATION_NOT_ALLOWED.
+  """
+  setUserAccess(input: SetUserAccessInput!): SetUserAccessPayload!
+
+  """
+  Sets the access new people get. Needs Users and roles Manage, and a preset within your own access.
+  Errors: ROLES_NOT_ENABLED, CUSTOMER_SCOPE_NOT_ENABLED, GRANT_NOT_ALLOWED.
+  """
+  setDefaultAccess(input: SetDefaultAccessInput!): DefaultAccess!
+
+  """
+  A custom role, up to 50 per tenant. Needs Users and roles Manage, and no level above your own.
+  Errors: ROLES_NOT_ENABLED, ROLE_NAME_TAKEN, ROLE_LIMIT, LEVEL_DEPENDENCY, GRANT_NOT_ALLOWED.
+  """
+  createRole(input: CreateRoleInput!): RolePayload!
+
+  """
+  Edits a custom role, or the levels of Technician or Read-only; Owner and Admin are locked. Needs Users and
+  roles Manage, not the role you hold (GRANT_NOT_ALLOWED, reason OWN_ROLE), and neither the role nor its new
+  levels above your own. People holding the role get the new levels on their next request.
+  Errors: ROLES_NOT_ENABLED, ROLE_NOT_FOUND, ROLE_LOCKED, ROLE_NAME_TAKEN, LEVEL_DEPENDENCY, VERSION_CONFLICT,
+  GRANT_NOT_ALLOWED.
+  """
+  updateRole(input: UpdateRoleInput!): RolePayload!
+
+  """
+  Deletes a custom role that no person, open invitation or API key holds. Needs Users and roles Manage, and not
+  the role you hold (GRANT_NOT_ALLOWED, reason OWN_ROLE).
+  Errors: ROLES_NOT_ENABLED, ROLE_NOT_FOUND, ROLE_LOCKED, ROLE_IN_USE, GRANT_NOT_ALLOWED.
+  """
+  deleteRole(input: DeleteRoleInput!): DeleteRolePayload!
 
   # openframe-saas-tenant#4284 (W2)
   "W2. Edit one account: provider fields (only those in editableFields) and local fields."
@@ -5213,22 +5446,38 @@ type Mutation {
   joinProfiles(input: JoinProfilesInput!): JoinProfilesPayload!
 
   """
-  Refused with OS_UPDATE_POLICY_CONFLICT when another policy already names one of the devices; the message
-  names the other policy and up to 10 of the devices. Refused with VALIDATION_ERROR when a setting is out of
-  range, a device of `machineIds` is not one of osUpdatePolicyAssignableDevices (the message names up to 10 of
-  those devices) or the policy would name no device.
-  Fails with OS_UPDATE_POLICY_CONFLICT as well when a device changed while its policy was being saved: the policy
-  is saved with a part of its devices, saving it again with updateOsUpdatePolicy finishes it.
-  `allAssignableDevices`: Add All Devices. Every device of osUpdatePolicyAssignableDevices that matches its filter
-  and search joins the policy at save, together with `machineIds`. Not stored. Null = only `machineIds`.
+  Refused with OS_UPDATE_POLICY_CONFLICT when another policy already names one of the devices and
+  `input.moveDevices` is false; the message names the other policy and up to 10 of the devices. Refused with
+  VALIDATION_ERROR when a setting is out of range, a device of `machineIds` is not one of
+  osUpdatePolicyAssignableDevices (the message names up to 10 of those devices) or `allAssignableDevices` matches
+  no device while `machineIds` is empty. Fails with OS_UPDATE_POLICY_CONFLICT as well when a device changed while
+  its policy was being saved: the policy is saved with a part of its devices, saving it again with
+  updateOsUpdatePolicy finishes it. `allAssignableDevices`: Add All Devices. Every device of
+  osUpdatePolicyAssignableDevices that matches its filter and search joins the policy at save, together with
+  `machineIds`; with `input.moveDevices` true the devices of other policies too. Not stored. Null = only
+  `machineIds`.
   """
   createOsUpdatePolicy(input: OsUpdatePolicyInput!, allAssignableDevices: OsUpdatePolicyAllAssignableDevicesInput): OsUpdatePolicy!
 
   """
-  Replaces the policy as a whole. Refused like createOsUpdatePolicy; a device the policy already names is
-  not checked again. `allAssignableDevices`: as in createOsUpdatePolicy.
+  Replaces the policy as a whole; `machineIds` null keeps its devices as they are, a device that joined it by
+  itself meanwhile too. Refused like createOsUpdatePolicy; a device the policy already names is not checked
+  again. `allAssignableDevices`: as in createOsUpdatePolicy.
   """
   updateOsUpdatePolicy(id: ID!, input: OsUpdatePolicyInput!, allAssignableDevices: OsUpdatePolicyAllAssignableDevicesInput): OsUpdatePolicy!
+
+  """
+  Adds the devices to the policy; its settings and other devices are left as they are, a device it names
+  already too. Refused with OS_UPDATE_POLICY_CONFLICT when another policy names a device and with VALIDATION_ERROR
+  when a device is not one of osUpdatePolicyAssignableDevices.
+  """
+  addDevicesToOsUpdatePolicy(id: ID!, machineIds: [String!]!): OsUpdatePolicy!
+
+  """
+  Removes the devices from the policy; its settings and other devices are left as they are. A device it does
+  not name is left as it is.
+  """
+  removeDevicesFromOsUpdatePolicy(id: ID!, machineIds: [String!]!): OsUpdatePolicy!
 
   """
   Fails with OS_UPDATE_POLICY_CONFLICT when a device of the policy changed meanwhile: the policy stays with a
@@ -5242,7 +5491,7 @@ type Mutation {
   2. none: the policy of its product type that takes every organization;
   3. none: a new policy made with the defaults for its product type and every organization, "Workstations"
      (restart within 7 days, 5-minute countdown) or "Servers" (restart when the user does).
-  Several fit = the policy created first. A disabled policy is chosen as an enabled one and stays disabled.
+  Several fit = the policy created first. A disabled policy is chosen as an enabled one and is turned on.
   Not manageable devices and devices whose agent does not report the product type are left out.
   Returns the policies the devices joined, the new ones too; empty = no device to place. Fails with
   OS_UPDATE_POLICY_CONFLICT when a device changed meanwhile: the devices placed before it keep their policies,
@@ -5917,6 +6166,15 @@ enum PushPlatform {
 }
 
 type Query {
+  webhookEventTypes: [WebhookEventType!]!
+  webhookEndpoints: [WebhookEndpoint!]!
+  webhookEndpoint(id: ID!): WebhookEndpoint
+  """Members only, audited."""
+  webhookEndpointSecret(id: ID!): String!
+  webhookSettings: WebhookSettings!
+  """Newest first, 30 days back."""
+  webhookDeliveries(filter: WebhookDeliveryFilter, first: Int = 50, after: String): WebhookDeliveryPage!
+  webhookEvent(eventId: ID!): WebhookEvent
   """The calling tenant's incident defaults: what every customer without its own section gets."""
   incidentSettings: IncidentSettings!
   """
@@ -6067,8 +6325,9 @@ type Query {
   """
   Cursor-paginated insight groups for the calling tenant: one open group per (customer, check), each folding
   the findings of that check at that customer. Without `filter.statuses` only open groups are listed (NEW,
-  ACKNOWLEDGED, SNOOZED). `search` matches the incident title and the names of the affected devices, ignoring
-  case. Sortable fields: DETECTED_AT, LAST_DETECTED_AT, SEVERITY, STATUS, KIND, ORGANIZATION_ID, AFFECTED_COUNT
+  ACKNOWLEDGED, SNOOZED). `search` matches the incident title, the names of the affected devices and, from 3
+  characters, the start of a word in the name of the source (Check, Anomaly, Policy, MDM, App update, OS update),
+  ignoring case. Sortable fields: DETECTED_AT, LAST_DETECTED_AT, SEVERITY, STATUS, KIND, ORGANIZATION_ID, AFFECTED_COUNT
   (default: DETECTED_AT DESC).
   """
   insightGroups(filter: InsightGroupFilter, sort: InsightGroupSortInput, search: String, first: Int, after: String, last: Int, before: String): InsightGroupConnection!
@@ -6826,12 +7085,20 @@ type Query {
   """
   organizationLockScreenMessage(organizationId: String!): OrganizationLockScreenMessage!
 
-  """The OS update policies of the tenant, the earliest created first."""
-  osUpdatePolicies: [OsUpdatePolicy!]!
+  """
+  The OS update policies of the tenant of the filter. Sortable field: deviceCount. No sort, or a field the list
+  cannot sort by = the earliest created first, which also orders the policies of the same device count.
+  """
+  osUpdatePolicies(filter: OsUpdatePolicyFilterInput, sort: SortInput): [OsUpdatePolicy!]!
 
   """
-  Fails with OS_UPDATE_POLICY_NOT_FOUND when the tenant has no such policy.
+  The options of the Type and Customer filters of `osUpdatePolicies` with the number of policies behind each.
+  The options of a field count the policies of the filter without that field, so the dropdown keeps every value
+  it can switch to.
   """
+  osUpdatePolicyFilters(filter: OsUpdatePolicyFilterInput): OsUpdatePolicyFilters!
+
+  """Null = the tenant has no such policy."""
   osUpdatePolicy(id: ID!): OsUpdatePolicy
 
   """The policy that names the device. Null = no policy names it."""
@@ -6840,13 +7107,16 @@ type Query {
   """
   The devices a policy can still take: the device reported its OS, the OS is Windows, it is manageable and no
   policy names it. Filtered, paged, searched and sorted as devices.
+  `withDevicesOfOtherPolicies` true: the devices other policies name too, `Machine.osUpdatePolicy` is the policy
+  each has now. `policyId`: the policy the devices are chosen for, its own devices are left out; omitted = a new
+  policy.
   """
-  osUpdatePolicyAssignableDevices(filter: DeviceFilterInput, first: Int, after: String, last: Int, before: String, search: String, sort: SortInput): DeviceConnection!
+  osUpdatePolicyAssignableDevices(filter: DeviceFilterInput, first: Int, after: String, last: Int, before: String, search: String, sort: SortInput, withDevicesOfOtherPolicies: Boolean! = false, policyId: ID): DeviceConnection!
 
   """
   The filter options of osUpdatePolicyAssignableDevices, each with the number of those devices it leaves.
   """
-  osUpdatePolicyAssignableDeviceFilters(filter: DeviceFilterInput, search: String): DeviceFilters!
+  osUpdatePolicyAssignableDeviceFilters(filter: DeviceFilterInput, search: String, withDevicesOfOtherPolicies: Boolean! = false, policyId: ID): DeviceFilters!
 
   """
   How the Windows devices that reported their OS stand with the policies. `organizationIds`: only devices of
@@ -6894,6 +7164,21 @@ type Query {
   deviceOsUpdates(machineId: String!): [DeviceOsUpdate!]!
 
   """
+  The updates of `deviceOsUpdates`, filtered, sorted and paged. Sortable field: date, the time of
+  `lastInstallFailedAt` of a FAILED update and of `installedAt` of the others; default date DESC. Updates that
+  have no date come last, whatever the direction. A cursor belongs to the sort it was given with. `first`:
+  1-100, default 20. Unknown machineId → DEVICE_NOT_FOUND.
+  """
+  deviceOsUpdatesConnection(machineId: String!, filter: DeviceOsUpdateFilterInput, sort: SortInput, first: Int, after: String): DeviceOsUpdateConnection!
+
+  """
+  The options of the Status filter of `deviceOsUpdatesConnection` with the number of updates behind each. The
+  options count the updates of the device without the statuses of the filter, so the dropdown keeps every status
+  it can switch to. Unknown machineId → DEVICE_NOT_FOUND.
+  """
+  deviceOsUpdateFilters(machineId: String!, filter: DeviceOsUpdateFilterInput): DeviceOsUpdateFilters!
+
+  """
   OS updates the device installed or failed to install, newest first. Windows only: a Mac reports no history.
   `first`: 1-100, default 20. Unknown machineId → DEVICE_NOT_FOUND.
   """
@@ -6918,15 +7203,16 @@ type Query {
 
   """
   Devices the OS update is pending on or installed on, one row per device. Sortable fields: pendingSince,
-  installedAt; default pendingSince DESC. Devices that have no value in the sort field come last, whatever the
-  direction. `first`: 1-100, default 20. Unknown osUpdateId → OS_UPDATE_NOT_FOUND.
+  installedAt, lastScanAt, stability (by `stability.score`); default pendingSince DESC. Devices that have no value
+  in the sort field come last, whatever the direction: by stability the ones not rated. A cursor belongs to the
+  sort it was given with. `first`: 1-100, default 20. Unknown osUpdateId → OS_UPDATE_NOT_FOUND.
   """
   osUpdateDevices(osUpdateId: ID!, filter: OsUpdateDeviceFilterInput, sort: SortInput, first: Int, after: String): OsUpdateOnDeviceConnection!
 
   """
-  The options of the Status filter of `osUpdateDevices` with the number of devices behind each. The options
-  count the devices of the filter without its statuses, so the dropdown keeps every status it can switch to.
-  Unknown osUpdateId → OS_UPDATE_NOT_FOUND.
+  The options of the Status and Customer filters of `osUpdateDevices` with the number of devices behind each.
+  The options of a field count the devices of the filter without that field, so the dropdown keeps every value it
+  can switch to. Unknown osUpdateId → OS_UPDATE_NOT_FOUND.
   """
   osUpdateDeviceFilters(osUpdateId: ID!, filter: OsUpdateDeviceFilterInput): OsUpdateDeviceFilters!
 
@@ -6941,6 +7227,33 @@ type Query {
   omitted or empty = every organization. `first`: 1-100, default 20. An unknown version has no devices.
   """
   osVersionDevices(osVersion: String!, organizationIds: [String!], first: Int, after: String): OsVersionDeviceConnection!
+  """
+  The permission catalogue for the role editor, generated from the code: the areas in their groups and order,
+  the levels each allows, and the dependencies between levels. Needs Users and roles View.
+  """
+  accessCatalogue: AccessCatalogue!
+  """
+  The tenant's roles: Owner, Admin, Technician and Read-only, then the custom roles by name. With the roles
+  flag off, only Owner and Admin. Needs Users and roles View.
+  """
+  roles: [Role!]!
+  """One role by id; ROLE_NOT_FOUND when unknown. Needs Users and roles View."""
+  role(id: ID!): Role!
+  """
+  The roles you may give to a person, an invitation or an API key: never Owner, no level above your own, and
+  only Admin while the roles flag is off. Needs Users and roles Manage or API keys View.
+  """
+  grantableRoles: [Role!]!
+  """
+  The customers you may give: all of them, or the ones you have yourself.
+  Needs Users and roles Manage or API keys View.
+  """
+  grantableCustomers: Customers!
+  """
+  The access new people get when nobody chose one: invitations sent without a role, SSO first sign-in and SSO
+  join. Needs Users and roles View.
+  """
+  defaultAccess: DefaultAccess!
 }
 
 """
@@ -7659,6 +7972,8 @@ input AuditEventFilterInput {
   parentEventId: ID
   """Every event of the chain this event started, at any depth, without the event itself."""
   rootEventId: ID
+  """The events done inside these remote sessions and the events whose target is one of them."""
+  remoteSessionIds: [ID!]
   """true: hides the children, a bulk action is then one row."""
   topLevelOnly: Boolean
 }
@@ -7687,6 +8002,8 @@ enum AuditActorType {
   SYSTEM
   """A Flamingo employee."""
   STAFF
+  """An account inside an integrated tool, like Fleet or MeshCentral. The actor id is the tool's own id."""
+  TOOL_ACCOUNT
 }
 
 enum AuditOutcome {
@@ -7748,6 +8065,8 @@ type AuditEvent implements Node {
   targetTypeLabel: String
   targetId: String
   targetName: String
+  """The remote session the action was done in; null outside a session."""
+  remoteSessionId: String
 }
 
 type AuditEventDetails implements Node {
@@ -7808,6 +8127,8 @@ type AuditEventDetails implements Node {
   targetTypeLabel: String
   targetId: String
   targetName: String
+  """The remote session the action was done in; null outside a session."""
+  remoteSessionId: String
   """What else was stored about the action, by name."""
   details: JSON
   """The changed fields, each with its values before and after."""
@@ -10172,6 +10493,32 @@ type User implements Node {
   """Effective roles: an OWNER is an ADMIN too."""
   roles: [UserRole!]!
   image: UserImage
+
+  """When the person joined."""
+  createdAt: Instant
+
+  """
+  The person's role; null for a role that no longer exists, or when you may not see people's access (Users and roles View, or yourself).
+  """
+  role: Role
+
+  """
+  The person's customers; null when you may not see people's access (Users and roles View, or yourself).
+  """
+  customers: Customers
+
+  """Whether you may change this person's role and customers."""
+  canEdit: Boolean!
+
+  """
+  Whether you may remove this person: your own account unless you are the Owner, anyone else as canEdit.
+  """
+  canRemove: Boolean!
+
+  """
+  Why you may not change this person's role and customers; null when canEdit.
+  """
+  reason: AccessRefusal
 }
 
 enum UserStatus {
@@ -10248,6 +10595,12 @@ type Invitation implements Node {
   status: InvitationStatus!
   createdAt: Instant
   expiresAt: Instant!
+
+  """The role the invitee gets; null for a role that no longer exists."""
+  role: Role
+
+  """The customers the invitee gets."""
+  customers: Customers!
 }
 
 enum InvitationStatus {
@@ -10292,6 +10645,11 @@ type InvitationEdge {
 input InviteUsersInput {
   """1-100 addresses."""
   emails: [String!]!
+
+  """
+  The role and customers every invitee gets; omit for the tenant's default (Admin while roles are off).
+  """
+  access: AccessAssignmentInput
 }
 
 type InviteUsersPayload {
@@ -10493,6 +10851,189 @@ input WipeWindowsDeviceInput {
   rejected otherwise.
   """
   confirmation: String!
+}
+
+enum WebhookEndpointStatus {
+  ENABLED
+  DISABLED
+}
+
+enum WebhookDisableReason {
+  USER
+  FAILING
+  GONE
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  CLAIMED
+  DELIVERED
+  FAILED
+}
+
+type WebhookEventType {
+  name: String!
+  description: String!
+}
+
+type WebhookEndpoint {
+  id: ID!
+  url: String!
+  description: String
+  """Event type names; "*" receives every type."""
+  eventTypes: [String!]!
+  status: WebhookEndpointStatus!
+  disabledReason: WebhookDisableReason
+  disabledAt: Instant
+  createdAt: Instant!
+  updatedAt: Instant
+  lastSuccessAt: Instant
+  lastFailureAt: Instant
+  failingSince: Instant
+  """While set, deliveries carry a second signature made with the secret before the last rotation."""
+  previousSecretExpiresAt: Instant
+}
+
+input WebhookEndpointInput {
+  url: String!
+  description: String
+  eventTypes: [String!]!
+}
+
+type WebhookEndpointPayload {
+  endpoint: WebhookEndpoint
+  userErrors: [UserError!]!
+}
+
+type CreateWebhookEndpointPayload {
+  endpoint: WebhookEndpoint
+  """Shown once; webhookEndpointSecret reads it again."""
+  signingSecret: String
+  userErrors: [UserError!]!
+}
+
+type DeleteWebhookEndpointPayload {
+  deletedId: ID
+  userErrors: [UserError!]!
+}
+
+type RotateWebhookEndpointSecretPayload {
+  signingSecret: String
+  previousSecretExpiresAt: Instant
+  userErrors: [UserError!]!
+}
+
+"""One shape for the effective values, the tenant's overrides (null = default) and both bounds."""
+type WebhookSettingsValues {
+  rateLimitPerSecond: Int
+  maxConcurrent: Int
+  maxConcurrentPerEndpoint: Int
+  timeoutSeconds: Int
+  initialDelaySeconds: Long
+  multiplier: Float
+  maxDelaySeconds: Long
+  maxAttempts: Int
+  deadlineSeconds: Long
+  breakerThreshold: Int
+  autoDisableAfterSeconds: Long
+}
+
+type WebhookSettings {
+  """Off holds every delivery of the tenant; the deadline still runs."""
+  enabled: Boolean!
+  effective: WebhookSettingsValues!
+  overrides: WebhookSettingsValues!
+  minimum: WebhookSettingsValues!
+  maximum: WebhookSettingsValues!
+}
+
+"""Replaces the tenant's overrides; a null field goes back to the default."""
+input WebhookSettingsInput {
+  enabled: Boolean
+  rateLimitPerSecond: Int
+  maxConcurrent: Int
+  maxConcurrentPerEndpoint: Int
+  timeoutSeconds: Int
+  initialDelaySeconds: Long
+  multiplier: Float
+  maxDelaySeconds: Long
+  maxAttempts: Int
+  deadlineSeconds: Long
+  breakerThreshold: Int
+  autoDisableAfterSeconds: Long
+}
+
+type WebhookSettingsPayload {
+  settings: WebhookSettings
+  userErrors: [UserError!]!
+}
+
+type WebhookDelivery {
+  eventId: ID!
+  endpointId: ID!
+  eventType: String!
+  status: WebhookDeliveryStatus!
+  attempts: Int!
+  occurredAt: Instant!
+  resentAt: Instant
+  lastAttemptAt: Instant
+  nextAttemptAt: Instant
+  deliveredAt: Instant
+  lastStatusCode: Int
+  lastError: String
+}
+
+input WebhookDeliveryFilter {
+  endpointId: ID
+  status: WebhookDeliveryStatus
+  eventType: String
+  """Inclusive."""
+  from: Instant
+  """Exclusive."""
+  to: Instant
+}
+
+type WebhookDeliveryPage {
+  items: [WebhookDelivery!]!
+  nextCursor: String
+}
+
+"""One HTTP attempt, read from the attempt log (kept 30 days)."""
+type WebhookAttempt {
+  endpointId: ID!
+  attempt: Int!
+  outcome: String!
+  at: Instant!
+  statusCode: Int
+  durationMs: Long
+  error: String
+  response: String
+}
+
+type WebhookEvent {
+  eventId: ID!
+  eventType: String!
+  occurredAt: Instant!
+  """The JSON body as sent."""
+  payload: String!
+  deliveries: [WebhookDelivery!]!
+  """Null, with a field error, when the attempt log cannot be read; empty when there are no attempts."""
+  attempts: [WebhookAttempt!]
+}
+
+type ResendWebhookEventPayload {
+  resent: Boolean!
+  userErrors: [UserError!]!
+}
+
+type ResendFailedWebhookEventsPayload {
+  resentCount: Long!
+  userErrors: [UserError!]!
+}
+
+type SendTestWebhookPayload {
+  eventId: ID
+  userErrors: [UserError!]!
 }
 
 """"""
@@ -12273,4 +12814,257 @@ type OrganizationLockScreenMessage {
   """The user updatedBy names; null once that user is gone."""
   updatedByUser: User
   updatedAt: Instant
+}
+
+"""The parts of the product a role sets a level on."""
+enum AccessArea {
+  DEVICES
+  REMOTE_SESSIONS
+  UNATTENDED_ACCESS
+  SOFTWARE
+  INCIDENTS
+  SCRIPT_LIBRARY
+  SCRIPT_RUNS
+  MONITORING
+  TICKETS
+  TIME_ENTRIES
+  KNOWLEDGE_BASE
+  CUSTOMERS
+  CLOUD_TENANTS
+  USERS_AND_ROLES
+  API_KEYS
+  SETTINGS
+  AUDIT_LOG
+  BILLING
+  MINGO
+}
+
+"""How much a role may do on an area: NONE < VIEW < MANAGE."""
+enum AccessLevel {
+  NONE
+  VIEW
+  MANAGE
+}
+
+"""The sections of the role editor."""
+enum AccessAreaGroup {
+  DEVICES_AND_REMOTE
+  AUTOMATION
+  SERVICE_DESK
+  COMPANY
+  MINGO
+}
+
+type AccessCatalogue {
+  """The editor sections, in order."""
+  groups: [AccessCatalogueGroup!]!
+  """
+  Levels that need another level; a role that breaks one is refused with LEVEL_DEPENDENCY.
+  """
+  dependencies: [AccessDependency!]!
+}
+
+type AccessCatalogueGroup {
+  group: AccessAreaGroup!
+  """The section's areas, in order."""
+  areas: [AccessCatalogueArea!]!
+}
+
+type AccessCatalogueArea {
+  area: AccessArea!
+  """Position across all areas, from 0."""
+  order: Int!
+  """
+  The levels a role may set on it, lowest first; UNATTENDED_ACCESS has no VIEW, AUDIT_LOG no MANAGE.
+  """
+  levels: [AccessLevel!]!
+  """
+  Kept in the catalogue but not shown in the editor yet; false for every area today.
+  """
+  hiddenInEditor: Boolean!
+}
+
+"""
+area at level or above needs requiredArea at requiredLevel or above.
+"""
+type AccessDependency {
+  area: AccessArea!
+  level: AccessLevel!
+  requiredArea: AccessArea!
+  requiredLevel: AccessLevel!
+}
+
+"""A role: what its holders may do, per area."""
+type Role {
+  """OWNER, ADMIN, TECHNICIAN, READ_ONLY, or a custom role's id."""
+  id: ID!
+  name: String!
+  description: String
+  """One of the four roles every tenant has."""
+  builtIn: Boolean!
+  """Owner and Admin: every area at its highest level (Manage; View on AUDIT_LOG), never edited."""
+  locked: Boolean!
+  """The built-in role a custom role was copied from."""
+  template: ID
+  """Every area with its level, NONE included, in catalogue order."""
+  levels: [AreaLevel!]!
+  """Send it back on updateRole; null for a built-in role never edited."""
+  version: Long
+  updatedAt: Instant
+  """Who holds the role; a custom role can be deleted only when nobody does."""
+  holders: RoleHolders!
+}
+
+type AreaLevel {
+  area: AccessArea!
+  level: AccessLevel!
+}
+
+type RoleHolders {
+  """Active people."""
+  users: Int!
+  """Open invitations."""
+  invitations: Int!
+  """API keys, enabled or not."""
+  apiKeys: Int!
+}
+
+input AreaLevelInput {
+  area: AccessArea!
+  level: AccessLevel!
+}
+
+input CreateRoleInput {
+  """
+  Unique in the tenant ignoring case, never a built-in role's name; up to 60 characters.
+  """
+  name: String!
+  """Up to 500 characters."""
+  description: String
+  """ADMIN, TECHNICIAN or READ_ONLY: the role it was copied from."""
+  template: ID
+  """The level per area; an area left out is NONE."""
+  levels: [AreaLevelInput!]!
+}
+
+input UpdateRoleInput {
+  id: ID!
+  """
+  The version the editor loaded; null for a built-in role never edited.
+  """
+  version: Long
+  """A custom role's new name; null keeps it."""
+  name: String
+  """A custom role's new description; null keeps it."""
+  description: String
+  """
+  The new level per area, an area left out is NONE; null keeps the levels.
+  """
+  levels: [AreaLevelInput!]
+}
+
+type RolePayload {
+  role: Role!
+}
+
+input DeleteRoleInput {
+  id: ID!
+}
+
+type DeleteRolePayload {
+  deletedRoleId: ID!
+}
+
+"""
+Customers in someone's access: all of them (including ones added later), or the listed ones.
+"""
+type Customers {
+  all: Boolean!
+  """The named customers when all is false; empty when all is true."""
+  items: [CustomerRef!]!
+}
+
+type CustomerRef {
+  """The customer's global id (an Organization id)."""
+  id: ID!
+  name: String!
+}
+
+"""Why the grant rules refuse a change."""
+enum AccessRefusal {
+  """You have no role that can grant access."""
+  NO_ACCESS
+  """You do not have Users and roles Manage."""
+  NO_PERMISSION
+  """Nobody changes their own access."""
+  SELF
+  """Nobody edits or deletes the role they hold."""
+  OWN_ROLE
+  """The Owner is never changed or given."""
+  OWNER
+  """Only an active person's access can be changed."""
+  NOT_ACTIVE
+  """The person has access beyond yours."""
+  ABOVE_YOUR_ACCESS
+  """The role allows more than your own role."""
+  ROLE_ABOVE_YOURS
+  """A customer you do not have yourself."""
+  CUSTOMERS_OUTSIDE_YOURS
+  """Roles below Admin are not enabled."""
+  ROLES_NOT_ENABLED
+}
+
+"""The four choices for new people's access."""
+enum AccessPreset {
+  """Admin, every customer: today's behaviour."""
+  ADMIN_ALL_CUSTOMERS
+  """Technician, every customer including ones added later. The default."""
+  TECHNICIAN_ALL_CUSTOMERS
+  """Technician with no customers until an Admin adds some."""
+  TECHNICIAN_NO_CUSTOMERS
+  """Read-only, every customer."""
+  READ_ONLY_ALL_CUSTOMERS
+}
+
+type DefaultAccess {
+  preset: AccessPreset!
+  """
+  Whether new people get it now; false while roles are off, when they get Admin.
+  """
+  applies: Boolean!
+  role: Role!
+  customers: Customers!
+}
+
+input SetDefaultAccessInput {
+  preset: AccessPreset!
+}
+
+input CustomersInput {
+  """Every customer, including ones added later."""
+  all: Boolean!
+  """
+  The customers' global ids when all is false; empty is no customers yet.
+  """
+  ids: [ID!]
+}
+
+input AccessAssignmentInput {
+  """
+  OWNER is never given; ADMIN, TECHNICIAN, READ_ONLY or a custom role's id.
+  """
+  roleId: ID!
+  """Omit for every customer."""
+  customers: CustomersInput
+}
+
+input SetUserAccessInput {
+  userId: ID!
+  roleId: ID!
+  """Omit for every customer."""
+  customers: CustomersInput
+}
+
+type SetUserAccessPayload {
+  user: User!
 }

@@ -3,6 +3,7 @@
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { notFound } from 'next/navigation';
 import { ContentErrorBoundary } from '@/app/components/shared';
+import { INCIDENT_RECORD } from '@/app/components/shared/page-records';
 import { useRequiredIdParam } from '@/app/hooks/use-required-id-param';
 import { routes } from '@/lib/routes';
 import { IncidentDetailsView } from '../components/incident-details-view';
@@ -29,8 +30,16 @@ export default function IncidentDetailsPage() {
   }
 
   // While a flag is unanswered the page draws itself in a loading scope: each part its own skeleton.
+  // Keyed by id: a finding's link lands on this page again (and may send the user on to its incident), so each record is
+  // a visit of its own, read under a new retry key (`useRetryKey`).
   return (
-    <ContentErrorBoundary title="Incident" message="Couldn't load this incident." listHref={routes.incidents.list}>
+    <ContentErrorBoundary
+      key={id}
+      title="Incident"
+      message="Couldn't load this incident."
+      listHref={routes.incidents.list}
+      record={INCIDENT_RECORD}
+    >
       <LoadingWhen loading={groupsGate === 'loading'}>
         {grouped ? (
           <IncidentGroupDetailsView groupId={id} />

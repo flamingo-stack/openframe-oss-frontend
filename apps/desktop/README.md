@@ -1,14 +1,14 @@
 # OpenFrame Console
 
 Native desktop shell for OpenFrame — a [Tauri 2](https://tauri.app) application
-that embeds the [openframe-oss-frontend](https://github.com/flamingo-stack/openframe-oss-frontend)
-static export and adds what a browser tab cannot do: OS notifications that keep
-arriving while the app sits in the tray, a session that survives long idle, and
-a system-browser OAuth flow.
+that embeds the static export of the web app ([`apps/web`](../web)) and adds
+what a browser tab cannot do: OS notifications that keep arriving while the app
+sits in the tray, a session that survives long idle, and a system-browser OAuth
+flow.
 
-**No UI code lives in this repo.** The interface is the frontend's static export,
-staged into `www/` at build time and embedded in the binary. What is here is the
-Rust shell around it.
+**No UI code lives in `apps/desktop`.** The interface is the web app's static
+export, staged into `www/` at build time and embedded in the binary. What is
+here is the Rust shell around it.
 
 Supported: macOS, Windows. Linux builds, but has neither an OS-notification
 backend nor any URL-scheme registration — so notifications never arrive and the
@@ -84,11 +84,20 @@ make build-staged …   # the same over a real export already in www/ (what CI r
 | `OPENFRAME_POSTHOG_KEY`, `OPENFRAME_POSTHOG_HOST` | Optional. PostHog project key and ingestion host, baked into the binary; unset means no analytics. |
 | `OPENFRAME_VERSION` | App version, applied via `tauri build --config`. Defaults to `tauri.conf.json`. |
 | `TARGET` | Rust target triple for cross-compilation. |
-| `BUNDLES` | Bundle subset, e.g. `BUNDLES=app` for an unsigned macOS `.app`. |
+| `BUNDLES` | Bundle subset, e.g. `BUNDLES=app`. |
 
-Code signing and notarization are deliberately **not** in the Makefile — they run
-against the produced artifact, which is why `tauri.conf.json` sets
-`certificateThumbprint: null`.
+`make build` needs `TAURI_SIGNING_PRIVATE_KEY`, because it also makes the updater
+artifacts. A local unsigned `.app` skips them:
+
+```bash
+make web
+OPENFRAME_SHARED_HOST_URL=<host> npx tauri build --bundles app \
+  --config '{"bundle":{"createUpdaterArtifacts":false}}'
+```
+
+Code signing is in `release.yml`, not in the Makefile: Tauri signs and notarizes
+the macOS app during the build, and the Windows installer is Authenticode-signed
+after it, which is why `tauri.conf.json` sets `certificateThumbprint: null`.
 
 ## Releasing
 
@@ -233,7 +242,7 @@ itself — windows, the bundle pipeline, and the security model.
 ```
 Makefile              build entry point
 scripts/
-  build-web.sh        clone/build the frontend export → www/
+  build-web.sh        build apps/web's export → www/
   make-placeholder-web.mjs
 src-tauri/
   src/lib.rs          windows, tray, config, NativeAuth commands
@@ -247,5 +256,8 @@ src-tauri/
   src/windows_activator.rs  COM activator the toast buttons activate
   src/autostart.rs    start-at-login registration and the headless start
   src/updater.rs      silent startup update, background poll, update commands
+  src/installer.rs    installs the OpenFrame agent on this computer
+  src/download_link.rs, playbook_link.rs, pending_link.rs  links that open the app
+  src/macos_wake.rs   token refresh on wake
 www/                  staged frontend bundle (generated, git-ignored)
 ```

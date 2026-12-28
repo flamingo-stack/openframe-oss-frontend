@@ -10,11 +10,7 @@ import { formatWholeCurrency } from '@/lib/format-currency';
 import { formatCompactCount } from '@/lib/format-number';
 import { type AiTopUp, CUSTOM_TOP_UP, NO_TOP_UP } from './use-ai-top-up';
 
-/**
- * What the balance is. Stated wherever it is topped up — the billing page's
- * modal and the paywall's card — so it is a constant rather than part of the
- * fields.
- */
+/** What the balance is, stated over the fields in the billing page's modal. */
 export const AI_BALANCE_EXPLANATION = 'One unified balance powers AI assistants across all supported models.';
 
 /**
@@ -25,10 +21,32 @@ export const AI_BALANCE_EXPLANATION = 'One unified balance powers AI assistants 
 const RATE_UNAVAILABLE_MESSAGE =
   "Couldn't load the token rate: the plan catalog has no price for the AI product, so these amounts can't be shown in tokens. Contact support if this persists.";
 
+/** The words a surface may say its own way. */
+export interface TopUpWording {
+  /** The tile that chooses nothing, where `AiTopUp.allowNone` offers it. */
+  noneTitle: string;
+  noneSubtitle: string;
+  customSubtitle: string;
+  /** The label of the field behind Custom. */
+  customField: string;
+}
+
+const DEFAULT_WORDING: TopUpWording = {
+  noneTitle: "Don't top up",
+  noneSubtitle: 'Manage your balance later',
+  customSubtitle: 'Enter Your Amount',
+  customField: 'Top Up Amount',
+};
+
 interface AiTopUpFieldsProps {
   topUp: AiTopUp;
-  /** The uppercase label over the amounts — what this top-up is for on this surface. */
-  label: string;
+  /** The uppercase label over the amounts; none where the surface heads them itself. */
+  label?: string;
+  wording?: TopUpWording;
+  /** The tiles' columns, two where they fit unless given. */
+  tilesClassName?: string;
+  /** The custom field was left: the paywall checks the amount then, the modal only on its button. */
+  onCustomBlur?: () => void;
   /** Blocks every control — a purchase in flight, or a catalog that has not landed. */
   disabled?: boolean;
   /**
@@ -44,11 +62,19 @@ interface AiTopUpFieldsProps {
  * the presets, a custom choice, and the field behind it.
  *
  * Shared because the billing page's Manage AI Balance modal and the paywall's
- * AI Token Balance card ask the exact same question of the same catalog rate.
+ * AI credit ask the exact same question of the same catalog rate.
  * They differ only in what they do with the answer — everything the user sees
  * and does is here, once.
  */
-export function AiTopUpFields({ topUp, label, disabled = false, loading: loadingProp = false }: AiTopUpFieldsProps) {
+export function AiTopUpFields({
+  topUp,
+  label,
+  wording = DEFAULT_WORDING,
+  tilesClassName = 'content-sm:grid-cols-2',
+  onCustomBlur,
+  disabled = false,
+  loading: loadingProp = false,
+}: AiTopUpFieldsProps) {
   const loading = useLoadingScope() || loadingProp;
   const customInputId = useId();
   const rateUnavailable = !loading && !topUp.hasRate;
@@ -56,14 +82,14 @@ export function AiTopUpFields({ topUp, label, disabled = false, loading: loading
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)]">
       <div className="flex flex-col gap-[var(--spacing-system-xsf)]">
-        <p className="text-ods-text-secondary text-h5">{label}</p>
-        <div className="grid grid-cols-1 gap-[var(--spacing-system-xsf)] content-sm:grid-cols-2">
+        {label && <p className="text-ods-text-secondary text-h5">{label}</p>}
+        <div className={cn('grid grid-cols-1 gap-[var(--spacing-system-xsf)]', tilesClassName)}>
           {topUp.allowNone && (
             <TopUpTile
               selected={topUp.selection === NO_TOP_UP}
               disabled={disabled}
-              title="Don't top up"
-              subtitle="Manage your balance later"
+              title={wording.noneTitle}
+              subtitle={wording.noneSubtitle}
               onSelect={topUp.selectNone}
             />
           )}
@@ -87,7 +113,7 @@ export function AiTopUpFields({ topUp, label, disabled = false, loading: loading
             selected={topUp.selection === CUSTOM_TOP_UP}
             disabled={disabled}
             title="Custom"
-            subtitle="Enter Your Amount"
+            subtitle={wording.customSubtitle}
             onSelect={topUp.selectCustom}
           />
         </div>
@@ -103,7 +129,7 @@ export function AiTopUpFields({ topUp, label, disabled = false, loading: loading
         <div className="flex flex-col gap-[var(--spacing-system-xxs)]">
           <Input
             id={customInputId}
-            label="Top Up Amount"
+            label={wording.customField}
             labelVariant="large"
             type="text"
             inputMode="numeric"
@@ -113,6 +139,7 @@ export function AiTopUpFields({ topUp, label, disabled = false, loading: loading
             error={topUp.error ?? undefined}
             endAdornment={<span className="text-ods-text-secondary text-h6">USD</span>}
             onChange={event => topUp.setCustomUsd(event.target.value)}
+            onBlur={onCustomBlur}
           />
           {/* Holds its line whether or not there is an amount yet, so typing
               one does not push the rest of the form down. */}

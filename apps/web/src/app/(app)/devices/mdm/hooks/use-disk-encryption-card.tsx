@@ -1,25 +1,28 @@
 'use client';
 
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { type ActionRequirement, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import Link from 'next/link';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { graphql } from 'react-relay';
 import type { useDiskEncryptionCardQuery as UseDiskEncryptionCardQueryType } from '@/__generated__/useDiskEncryptionCardQuery.graphql';
 import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { MdmDeviceAction } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import type { Device } from '../../types/device.types';
 import { isWindowsDevice } from '../../utils/device-action-utils';
-import { type RecoveryKey, RecoveryKeyDialog, useRevealRecoveryKey } from '../components/recovery-key-dialog';
 import {
   DISK_ENCRYPTION_ROW,
   type DiskEncryptionCard,
   diskEncryptionCard,
   type DiskEncryptionTone,
 } from '../utils/disk-encryption-card';
+import { useLastKnown } from './use-last-known';
+import { useRecoveryKeyDialog } from './use-recovery-key-dialog';
 import { useWindowsMdmGate } from './use-windows-mdm-gate';
 
 const useDiskEncryptionCardQuery = graphql`
@@ -77,6 +80,8 @@ function drawnCard(
   revealing: boolean,
   // The Disk encryption page lives among the configuration profiles (`windows-mdm-profiles`).
   profilesOn: boolean,
+  // Revealing the key is an audited change the backend guards with Manage on Devices (RBAC).
+  requires: ActionRequirement,
 ): MdmDiskEncryptionCard {
   return {
     loading: false,
@@ -87,9 +92,18 @@ function drawnCard(
       status: tone,
       value:
         action === 'reveal-key' ? (
-          <Button type="button" variant="link" size="wrap" data-state="active" onClick={showKey} disabled={revealing}>
-            {value}
-          </Button>
+          <RequirementTooltip requires={requires}>
+            <Button
+              type="button"
+              variant="link"
+              size="wrap"
+              data-state="active"
+              onClick={showKey}
+              disabled={revealing || isUnmet(requires)}
+            >
+              {value}
+            </Button>
+          </RequirementTooltip>
         ) : action === 'open-disk-encryption' && profilesOn ? (
           <Link href={routes.monitoring.diskEncryption} className="text-ods-accent hover:underline">
             {value}
@@ -112,41 +126,35 @@ export function useDiskEncryptionCard(device: Device | null): {
 } {
   const gate = useWindowsMdmGate();
   const profilesGate = useWindowsMdmProfilesGate();
-  const { reveal, isRevealing } = useRevealRecoveryKey();
-  const [shownKey, setShownKey] = useState<{ machineId: string; key: RecoveryKey } | null>(null);
+  const revealRequires = usePermissionRequirement('DEVICES_MANAGE');
 
   const machineId = device?.machineId ?? '';
-  // A key belongs to the device it was asked for: the page moving to another device drops it, and a late answer for
-  // the previous one is never shown on this one.
-  if (shownKey && shownKey.machineId !== machineId) setShownKey(null);
   const windows = !!device && isWindowsDevice(device) && machineId !== '';
   const enabled = gate === 'on' && windows;
-  // Asked on every visit: BitLocker moves on its own as the PC checks in (Pending, Encrypting, Encrypted).
+  // Asked on every visit: BitLocker moves on its own as the PC checks in (Pending, Encrypting, Encrypted). The last
+  // answer is drawn meanwhile, so switching back to the tab does not move what is under the card.
   const { data, isLoading, refetch } = useNonSuspendingQuery<UseDiskEncryptionCardQueryType>(
     useDiskEncryptionCardQuery,
     { machineId, list: true },
     enabled,
-    'network-only',
+    'store-and-network',
   );
+  // The query keeps its last answer until the next lands: another device's answer is never drawn on this one.
+  const answer = data.device?.machineId === machineId ? (data.device.mdm ?? null) : null;
+  // Undefined, not null: a record only another query has filled says nothing of the encryption.
+  const mdm = useLastKnown(machineId, answer?.diskEncryption === undefined ? null : answer);
 
-  const showKey = () =>
-    reveal(machineId, key => {
-      setShownKey({ machineId, key });
-      // Last viewed is now this view; a failed read leaves the card as it was.
-      void refetch().catch(() => undefined);
-    });
-  const dialogs = (
-    <RecoveryKeyDialog
-      open={shownKey?.machineId === machineId}
-      onClose={() => setShownKey(null)}
-      recoveryKey={shownKey?.machineId === machineId ? shownKey.key : null}
-    />
-  );
+  const {
+    show: showKey,
+    isRevealing,
+    dialog: dialogs,
+  } = useRecoveryKeyDialog(machineId, () => {
+    // Last viewed is now this view; a failed read leaves the card as it was.
+    void refetch().catch(() => undefined);
+  });
 
   if (!device || !windows || gate === 'off') return { card: null, dialogs };
   if (gate === 'loading' || isLoading) return { card: LOADING_CARD, dialogs };
-  // The query keeps its last answer until the next lands: another device's answer is never drawn on this one.
-  const mdm = data.device?.machineId === machineId ? data.device.mdm : null;
   const card =
     mdm &&
     diskEncryptionCard(
@@ -173,5 +181,5 @@ export function useDiskEncryptionCard(device: Device | null): {
       },
       { deviceName: getDeviceName(device) || 'This device', organization: device.organization },
     );
-  return { card: card ? drawnCard(card, showKey, isRevealing, profilesGate === 'on') : null, dialogs };
+  return { card: card ? drawnCard(card, showKey, isRevealing, profilesGate === 'on', revealRequires) : null, dialogs };
 }

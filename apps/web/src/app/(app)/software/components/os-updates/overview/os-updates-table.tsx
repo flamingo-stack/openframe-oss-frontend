@@ -117,17 +117,10 @@ export function buildOsUpdatesColumns(options: OsUpdatesFilterOptions, now: numb
 const getRowId = (row: OsUpdateRow) => row.id;
 const rowHref = (row: OsUpdateRow) => routes.software.osUpdate(row.id);
 
-/** What the table takes from the list frame: the live funnels and sort, the empty report, the header offset. */
+/** What the table takes from the list frame: the live funnels and sort and the empty report. */
 export type OsUpdatesTableListProps = Pick<
   SoftwareListFrameRenderProps,
-  | 'debouncedSearch'
-  | 'sortState'
-  | 'onSortChange'
-  | 'selections'
-  | 'onSelectionsChange'
-  | 'isPending'
-  | 'onEmptyChange'
-  | 'stickyHeaderOffset'
+  'debouncedSearch' | 'sortState' | 'onSortChange' | 'selections' | 'onSelectionsChange' | 'isPending' | 'onEmptyChange'
 >;
 
 interface OsUpdatesTableProps {
@@ -136,18 +129,27 @@ interface OsUpdatesTableProps {
   totalCount: number;
   filterOptions: OsUpdatesFilterOptions;
   list: OsUpdatesTableListProps;
+  /** The page is narrowed to some customers: no rows then is a filter with no match, not a tenant with no updates. */
+  customersPicked: boolean;
   paged: { pager: CursorPagerFooterProps | null; refresh?: AutoRefreshControlProps };
 }
 
 /** One page of the tenant's OS updates, or in a loading scope its loading form. */
-export function OsUpdatesTable({ rows: rowRefs, totalCount, filterOptions, list, paged }: OsUpdatesTableProps) {
+export function OsUpdatesTable({
+  rows: rowRefs,
+  totalCount,
+  filterOptions,
+  list,
+  customersPicked,
+  paged,
+}: OsUpdatesTableProps) {
   const tableGrid = useTableGrid(OS_UPDATES_SETTINGS_KEY);
   const loading = useLoadingScope();
   const rows = useFragment(osUpdatesTableFragment, loading ? null : rowRefs) ?? null;
   // The age is a coarse "9 days": sampled once, so a render stays pure.
   const [now] = useState(() => Date.now());
   const { columnFilters, onColumnFiltersChange } = multiColumnFilter(list.selections, list.onSelectionsChange);
-  const filtered = Object.values(list.selections).some(values => values.length > 0);
+  const filtered = customersPicked || Object.values(list.selections).some(values => values.length > 0);
 
   const table = useDataTable<OsUpdateRow>({
     // Relay's own array (or one shared empty one): a new `data` rebuilds every row.
@@ -189,7 +191,6 @@ export function OsUpdatesTable({ rows: rowRefs, totalCount, filterOptions, list,
         {...tableGrid}
         columns={buildOsUpdatesColumns(filterOptions, now)}
         pageSize={OS_UPDATES_PAGE_SIZE}
-        stickyHeaderOffset={list.stickyHeaderOffset}
         itemName="result"
         {...paged}
       />
@@ -201,7 +202,6 @@ export function OsUpdatesTable({ rows: rowRefs, totalCount, filterOptions, list,
       {...tableGrid}
       table={table}
       pageSize={OS_UPDATES_PAGE_SIZE}
-      stickyHeaderOffset={list.stickyHeaderOffset}
       itemName="result"
       totalCount={totalCount}
       sort={list.sortState}

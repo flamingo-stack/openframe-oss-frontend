@@ -4,14 +4,16 @@ import {
   AFFECTED_TYPE_OPTIONS,
   fromColumnFilters,
   fromFilterGroups,
+  groupFilterSheetGroups,
   groupSortClick,
   groupSortField,
   SEVERITY_OPTIONS,
+  SOURCE_OPTIONS,
   toColumnFilters,
   TYPE_OPTIONS,
 } from './incident-groups-filters';
 
-const NONE = { type: [], severity: [], status: [], affectedType: [], organizationId: [] };
+const NONE = { type: [], source: [], severity: [], status: [], affectedType: [], organizationId: [] };
 
 describe('the grouped list funnels', () => {
   it('a funnel with nothing chosen has no column filter', () => {
@@ -28,6 +30,7 @@ describe('the grouped list funnels', () => {
   it('round-trips every funnel', () => {
     const filters = {
       type: ['SECURITY'],
+      source: ['CHECK_FAILED', 'OS_UPDATE_FAILED'],
       severity: ['CRITICAL', 'HIGH'],
       status: ['NEW'],
       affectedType: ['DEVICE', 'USER'],
@@ -57,15 +60,41 @@ describe('the grouped list funnels', () => {
   });
 
   it("reads the narrow layout's filter sheet by the params' names, a missing group empty", () => {
-    expect(fromFilterGroups({ affectedType: ['USER'], organizationId: ['org-1'], severity: undefined })).toEqual({
+    expect(
+      fromFilterGroups({
+        affectedType: ['USER'],
+        organizationId: ['org-1'],
+        source: ['PROFILE_FAILED'],
+        severity: undefined,
+      }),
+    ).toEqual({
       ...NONE,
       affectedType: ['USER'],
       organizationId: ['org-1'],
+      source: ['PROFILE_FAILED'],
     });
   });
 
   it('offers the three entity types, the device first', () => {
     expect(AFFECTED_TYPE_OPTIONS.map(option => option.label)).toEqual(['Device', 'User', 'Cloud tenant']);
+  });
+
+  it('offers the six sources by their labels', () => {
+    expect(SOURCE_OPTIONS.map(option => [option.value, option.label])).toEqual([
+      ['CHECK_FAILED', 'Check'],
+      ['ANOMALY', 'Anomaly'],
+      ['POLICY_FAILED', 'Policy'],
+      ['PROFILE_FAILED', 'MDM'],
+      ['APP_UPDATE_FAILED', 'App update'],
+      ['OS_UPDATE_FAILED', 'OS update'],
+    ]);
+  });
+
+  it('has a Source group in the narrow layout only with incident-source on', () => {
+    const groups = (withSource: boolean) =>
+      groupFilterSheetGroups({ affected: true, withSource, statusOptions: [], customerOptions: [] }).map(g => g.title);
+    expect(groups(true)).toEqual(['Category', 'Affected', 'Source', 'Severity']);
+    expect(groups(false)).toEqual(['Category', 'Affected', 'Severity']);
   });
 
   it('offers every severity and category with its label and no count', () => {

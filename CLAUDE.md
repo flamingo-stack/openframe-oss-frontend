@@ -13,7 +13,7 @@ config. There are no npm workspaces and no root `package.json` — run every com
 `apps/web`'s `prepare` script) and gate only `apps/web`. Desktop and mobile were imported with
 full history from `openframe-saas-desktop` / `openframe-saas-mobile`.
 
-Node is declared once, in the root `.nvmrc`: every `setup-node` step reads it, and the major in
+Node is declared once, in the root `.nvmrc`: every `setup-node` step of `release.yml` reads it, and the major in
 `apps/web/Dockerfile` (a literal, so Renovate can pin its digest) is bumped with it.
 npm is held at ≥ 11.11 by `devEngines` in each app's `package.json`: older npm rewrites the
 lockfile without its `libc` fields.
@@ -42,7 +42,7 @@ lockfile without its `libc` fields.
   release builds no store binaries: the signed `.ipa`/`.aab` come from the
   `apps/mobile/scripts/build-*-prod.sh` lanes, uploaded to the stores by hand. PR tests and
   checks run in the hub's code reviewer (`flamingo-code-review.yml`); `test.yml` builds, scans and
-  pushes the PR image.
+  pushes the PR image, only with the `build` label.
 - A bridge name change (Tauri command/event, Capacitor plugin method) touches
   `apps/web/src/lib/native-shell.ts` and the shell implementation in the same PR.
   On mobile a bridge change is an **addition**, probed by the bundle (`plugin.foo?.()`): bundles

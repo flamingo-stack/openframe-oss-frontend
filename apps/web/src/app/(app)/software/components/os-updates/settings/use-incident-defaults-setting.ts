@@ -37,6 +37,8 @@ export function useIncidentDefaultsSetting(): {
         stored.setValue(incidentDefaults.createIncident, 'createIncident');
         stored.setValue(incidentDefaults.severity, 'severity');
         stored.setValue(incidentDefaults.createTicket, 'createTicket');
+        stored.setValue(incidentDefaults.ticketStatusId, 'ticketStatusId');
+        stored.setValue(incidentDefaults.ticketAssigneeId, 'ticketAssigneeId');
       },
       updater: store => {
         const answer = store.getRootField('updateOsUpdateSettings');

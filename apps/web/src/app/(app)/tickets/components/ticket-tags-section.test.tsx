@@ -1,6 +1,7 @@
 /**
  * While the ticket is read (a loading scope) its tags are not known, and every write sends the whole list: the
- * section takes no pick, so a ticket's tags are never replaced by one chosen before they loaded.
+ * section takes no pick, so a ticket's tags are never replaced by one chosen before they loaded. Without Manage on
+ * Tickets (RBAC) the picker is drawn disabled with the reason and takes no pick either.
  */
 import { LoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act } from 'react';
@@ -38,6 +39,9 @@ vi.mock('@/app/components/shared/tags', () => ({
   useCreateTagMutation: () => ({ createTag, isInFlight: false }),
 }));
 
+const MET = { met: true, reason: 'Needs Manage on Tickets' };
+const UNMET = { met: false, reason: 'Needs Manage on Tickets' };
+
 let container: HTMLDivElement;
 let root: Root;
 
@@ -58,7 +62,7 @@ describe('TicketTagsSection', () => {
     act(() =>
       root.render(
         <LoadingScope>
-          <TicketTagsSection ticketId="tk-1" tags={[]} />
+          <TicketTagsSection ticketId="tk-1" tags={[]} requires={MET} />
         </LoadingScope>,
       ),
     );
@@ -71,10 +75,24 @@ describe('TicketTagsSection', () => {
   });
 
   it('writes the picked tags once the ticket is read', () => {
-    act(() => root.render(<TicketTagsSection ticketId="tk-1" tags={[]} />));
+    act(() => root.render(<TicketTagsSection ticketId="tk-1" tags={[]} requires={MET} />));
     expect(dropdown?.disabled).toBe(false);
 
     act(() => dropdown?.onChange(['t1']));
     expect(mutate).toHaveBeenCalledWith(['t1']);
+  });
+
+  it('keeps the tags readable and takes no pick without Manage on Tickets', () => {
+    act(() =>
+      root.render(<TicketTagsSection ticketId="tk-1" tags={[{ id: 't1', key: 'printer' }]} requires={UNMET} />),
+    );
+    expect(container.textContent).toContain('printer');
+    expect(dropdown?.disabled).toBe(true);
+    expect(container.querySelector('span[tabindex="0"]')).not.toBeNull();
+
+    act(() => dropdown?.onChange([]));
+    act(() => dropdown?.onCreate('new'));
+    expect(mutate).not.toHaveBeenCalled();
+    expect(createTag).not.toHaveBeenCalled();
   });
 });

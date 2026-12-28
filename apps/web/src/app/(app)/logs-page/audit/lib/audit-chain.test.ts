@@ -7,7 +7,9 @@ import {
   auditChainBlockCaption,
   auditChainBlockRows,
   auditChainCaption,
+  auditChainInSession,
   auditChainIsCut,
+  auditChainLeftToSessions,
   auditChainLevelKind,
   auditChainOutcomeCounts,
   auditChainPath,
@@ -17,6 +19,10 @@ import {
   auditChainTabs,
   auditChainSharedAction,
   auditChainTargetColumn,
+  auditSessionCaption,
+  auditSessionOutcomeCounts,
+  auditSessionTabHoldsStart,
+  auditStartedSession,
   nextAuditAncestorId,
   nextAuditAncestorRead,
 } from './audit-chain';
@@ -24,6 +30,7 @@ import {
 const row = (eventId: string, fields: Partial<AuditChainRow> = {}): AuditChainRow => ({
   eventId,
   occurredAt: '2026-10-29T09:32:41Z',
+  action: 'script.run',
   actionLabel: eventId,
   outcome: AuditOutcome.SUCCESS,
   reason: null,
@@ -33,6 +40,7 @@ const row = (eventId: string, fields: Partial<AuditChainRow> = {}): AuditChainRo
   childCount: 0,
   targetType: null,
   targetTypeLabel: null,
+  targetId: null,
   target: null,
   ...fields,
 });
@@ -230,5 +238,57 @@ describe('auditChainSharedAction', () => {
       ]),
     ).toBeNull();
     expect(auditChainSharedAction([])).toBeNull();
+  });
+});
+
+describe("a remote session's events, in the session's own list", () => {
+  const requested = row('requested', { action: 'remote_access.request', childCount: 1 });
+  const approved = row('approved', { action: 'remote_access.request.approve', parentEventId: 'requested' });
+  const started = row('started', { action: 'remote_session.start', targetId: 'session-1', parentEventId: 'approved' });
+  const refused = row('refused', { action: 'remote_session.foreign_agent.refuse', parentEventId: 'started' });
+  const ended = row('ended', { action: 'remote_session.end', targetId: 'session-1', parentEventId: 'refused' });
+
+  it('names the session of its start only', () => {
+    expect(auditStartedSession(started)).toBe('session-1');
+    expect(auditStartedSession(ended)).toBeNull();
+    // A start with no target kept has no session to list: its chain is drawn as any other.
+    expect(auditStartedSession({ action: 'remote_session.start', targetId: ' ' })).toBeNull();
+  });
+
+  it('ends the chain at the start, wherever the open event is', () => {
+    for (const path of [[requested], [requested, approved, started]]) {
+      expect(auditChainInSession(path, requested)).toBe(false);
+      expect(auditChainInSession(path, approved)).toBe(false);
+      expect(auditChainInSession(path, started)).toBe(true);
+    }
+    const path = [requested, approved, started, refused, ended];
+    expect(path.map(step => auditChainInSession(path, step))).toEqual([false, false, true, true, true]);
+  });
+
+  it('leaves to the session every event of it but the start and the path under the start', () => {
+    // The start, two inside, the refusal and the end.
+    expect(auditChainLeftToSessions(5, 1, [requested, approved, started])).toBe(4);
+    expect(auditChainLeftToSessions(5, 1, [requested, approved])).toBe(4);
+    expect(auditChainLeftToSessions(5, 1, [requested, approved, started, refused, ended])).toBe(2);
+    // The start is the chain's root, outside its own count.
+    expect(auditChainLeftToSessions(2, 0, [{ ...started, parentEventId: null }, ended])).toBe(1);
+    expect(auditChainLeftToSessions(0, 1, [requested, approved, started])).toBe(0);
+  });
+
+  it('counts the session without its start, in All and in the tab of its outcome', () => {
+    const counts = auditChainOutcomeCounts(4, [
+      { value: 'SUCCESS', count: 3 },
+      { value: 'REFUSED', count: 1 },
+    ]);
+    expect(auditSessionOutcomeCounts(counts, 'SUCCESS')).toEqual({ ALL: 3, SUCCESS: 2, FAILURE: 0, REFUSED: 1 });
+    expect(auditSessionOutcomeCounts(counts, 'FAILURE')).toEqual({ ALL: 3, SUCCESS: 3, FAILURE: 0, REFUSED: 1 });
+    expect(auditSessionTabHoldsStart('ALL', 'SUCCESS')).toBe(true);
+    expect(auditSessionTabHoldsStart(AuditOutcome.SUCCESS, 'SUCCESS')).toBe(true);
+    expect(auditSessionTabHoldsStart(AuditOutcome.REFUSED, 'SUCCESS')).toBe(false);
+  });
+
+  it('captions the list', () => {
+    expect(auditSessionCaption(3)).toBe('3 events · what belongs to this session');
+    expect(auditSessionCaption(1)).toBe('1 event · what belongs to this session');
   });
 });

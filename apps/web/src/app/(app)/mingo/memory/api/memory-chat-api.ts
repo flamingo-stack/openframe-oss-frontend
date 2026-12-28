@@ -206,10 +206,12 @@ export async function fetchMessageAppliedRules(
 ): Promise<AppliedRulesMessage | null> {
   const { node } = await memoryGraphql<{ node: AppliedRulesMessage | null }>(
     APPLIED_RULES_QUERY,
-    { id: messageId },
+    { id: ensureGlobalIdForType('Message', messageId) },
     signal,
   );
-  return node?.id === messageId && Array.isArray(node.appliedMingoRules) ? node : null;
+  if (!node) return null;
+  const isSameMessage = rawIdOfType('Message', node.id) === rawIdOfType('Message', messageId);
+  return isSameMessage && Array.isArray(node.appliedMingoRules) ? node : null;
 }
 
 const FORGET_PREVIEW_QUERY = `

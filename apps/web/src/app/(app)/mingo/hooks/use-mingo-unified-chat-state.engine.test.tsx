@@ -9,6 +9,8 @@ import type { UseChatEngineConfig } from '@flamingo-stack/openframe-frontend-cor
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/approval-approvers';
+import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import { apiClient } from '@/lib/api-client';
 import { getQueryClient } from '@/lib/query-client';
 import { mingoDialogLink } from '@/lib/routes';
@@ -17,6 +19,7 @@ import { ticketService } from '../../tickets/services';
 import { dialogModelQueryKey } from '../models/dialog-model-api';
 import { useMingoModelDraftStore } from '../models/mingo-model-draft-store';
 import type { MingoModelSelection } from '../models/use-mingo-model-selection';
+import { noteApprovalOutcome, useMingoApprovalRefusalStore } from '../stores/mingo-approval-refusal-store';
 import { useMingoCompactionStore } from '../stores/mingo-compaction-store';
 import { useMingoUnifiedChatState } from './use-mingo-unified-chat-state';
 
@@ -25,10 +28,12 @@ vi.mock('@/lib/app-mode', async importOriginal => ({
   isSaasTenantMode: () => true,
 }));
 
-const { captured, toast, flags, tenantHost, commands, modelSelection } = vi.hoisted(() => ({
+const { captured, toast, showToast, flags, adminRole, tenantHost, commands, modelSelection } = vi.hoisted(() => ({
   captured: { config: null as UseChatEngineConfig | null },
   toast: vi.fn(),
+  showToast: vi.fn(),
   flags: new Map<string, boolean>(),
+  adminRole: { gate: 'allowed' as PermissionGate },
   tenantHost: { url: 'https://acme.openframe.ai' },
   commands: [{ id: 'docs', description: 'Docs', primarySourceId: 'openframe-docs', actions: [] }],
   modelSelection: vi.fn<() => MingoModelSelection>(),
@@ -50,13 +55,18 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
   useSlashCommandRegistry: () => ({ commands }),
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/contexts', () => ({
-  useChatRuntime: () => ({ endpoints: { commandsUrl: '/content/api/docs/commands' } }),
+  useChatRuntime: () => ({ endpoints: { commandsUrl: '/content/api/chat/commands' } }),
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async () => {
   const { fakeCopyToClipboard } = await import('@/lib/__tests__/fake-copy-to-clipboard');
   return { useToast: () => ({ toast, dismiss: vi.fn() }), useCopyToClipboard: fakeCopyToClipboard(toast) };
 });
+vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  showToast,
+}));
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlag: (name: string) => flags.get(name) ?? false }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({ useAdminRoleGate: () => adminRole.gate }));
 vi.mock('@/app/hooks/use-ai-model', () => ({ useAiModelStatus: () => ({ aiModel: null }) }));
 vi.mock('@/lib/nats/nats-app-config', () => ({
   useNatsAppConfig: () => ({ getWsUrl: () => 'wss://nats.test', onBeforeReconnect: undefined }),
@@ -92,6 +102,7 @@ describe('useMingoUnifiedChatState: the engine config', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     flags.clear();
+    adminRole.gate = 'allowed';
     modelSelection.mockReturnValue({ gate: 'off', current: null, contextSize: null, menu: null });
     useMingoModelDraftStore.getState().setDraft(null);
     captured.config = null;
@@ -125,6 +136,37 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     expect(config().refresh?.allowed).toEqual(expect.any(Function));
   });
 
+  describe('My / All Chats', () => {
+    it.each([
+      { gate: 'allowed', offered: true },
+      { gate: 'loading', offered: true },
+      { gate: 'denied', offered: false },
+    ] as const)('offers the switch: $offered, for the Owner and Admin gate $gate', ({ gate, offered }) => {
+      adminRole.gate = gate;
+      render();
+      expect(config().dialogScopes).toBe(offered);
+    });
+
+    it.each([
+      { asked: undefined, sent: 'MY' },
+      { asked: 'my', sent: 'MY' },
+      { asked: 'all', sent: 'ALL' },
+    ] as const)('reads the list as $sent when the engine names $asked', async ({ asked, sent }) => {
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ ok: true, status: 200, data: { data: null } });
+      render();
+      // The answer is not the subject: an empty one rejects.
+      await config()
+        .history?.fetchDialogs?.({ limit: 20, ...(asked ? { scope: asked } : {}) })
+        .catch(() => undefined);
+      expect(post).toHaveBeenCalledWith(
+        '/chat/graphql',
+        expect.objectContaining({
+          variables: expect.objectContaining({ filter: expect.objectContaining({ scope: sent }) }),
+        }),
+      );
+    });
+  });
+
   it('says why an approval or a rejection the server refused did not go through', () => {
     render();
     config().onActionError?.('approve', new Error('AI budget exhausted'));
@@ -136,6 +178,43 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Rejection Failed', description: 'Unable to resolve request' }),
     );
+  });
+
+  it('says who has to approve what the person’s role does not allow', () => {
+    adminRole.gate = 'denied';
+    render();
+    config().onActionError?.('approve', Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' }));
+
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ description: APPROVAL_NEEDED_TEXT, variant: 'warning', duration: 5000 }),
+    );
+  });
+
+  it('keeps a refused Approve by request for the card that edits it, and clears it on the next Approve', async () => {
+    render();
+    const transport = config().transport as Extract<UseChatEngineConfig['transport'], { approve?: unknown }>;
+    const refusal = Object.assign(new Error('This rule is too long, shorten it.'), { code: 'BAD_REQUEST' });
+    const resolve = vi.spyOn(ticketService, 'resolveApprovalRequest').mockRejectedValueOnce(refusal);
+
+    await expect(transport.approve?.('req-1')).rejects.toBe(refusal);
+    expect(useMingoApprovalRefusalStore.getState().refusals['req-1']).toBe(refusal);
+
+    resolve.mockResolvedValueOnce();
+    await transport.approve?.('req-1');
+    expect(useMingoApprovalRefusalStore.getState().refusals).not.toHaveProperty('req-1');
+
+    resolve.mockRejectedValueOnce(refusal).mockResolvedValueOnce();
+    await expect(transport.approve?.('req-1')).rejects.toBe(refusal);
+    await transport.reject?.('req-1');
+    expect(useMingoApprovalRefusalStore.getState().refusals).not.toHaveProperty('req-1');
+  });
+
+  it('keeps only the newest refusals', () => {
+    for (let i = 0; i < 25; i++) noteApprovalOutcome(`req-${i}`, new Error('refused'));
+    const ids = Object.keys(useMingoApprovalRefusalStore.getState().refusals);
+    expect(ids).toHaveLength(20);
+    expect(ids.at(-1)).toBe('req-24');
+    expect(ids).not.toContain('req-4');
   });
 
   it("takes back a message the server refused before storing it, and only such a message's", () => {

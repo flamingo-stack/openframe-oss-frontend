@@ -3,6 +3,7 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { BookBookmarkIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   type AutoRefreshControlProps,
   type ColumnDef,
   LoadingWhen,
@@ -27,6 +28,7 @@ import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -103,6 +105,7 @@ const rowHref = (row: ItemRow) => knowledgeBaseItemHref(row.type, row.id);
 function buildColumns(
   isSubtree: boolean,
   onOpenDialog: (row: ItemRow, dialog: ItemDialogKind) => void,
+  manage: ActionRequirement,
 ): ColumnDef<ItemRow>[] {
   // The folder a row is in, where the list says it (a search or a tag filter lists a whole subtree).
   const folderOf = (row: ItemRow) => (isSubtree ? (row.parent?.name ?? ROOT_FOLDER.name) : undefined);
@@ -134,7 +137,11 @@ function buildColumns(
       }),
     },
     knowledgeBaseMenuColumn<ItemRow>(({ row }) => (
-      <KnowledgeBaseItemActionsCell item={row.original} onOpen={dialog => onOpenDialog(row.original, dialog)} />
+      <KnowledgeBaseItemActionsCell
+        item={row.original}
+        onOpen={dialog => onOpenDialog(row.original, dialog)}
+        requires={manage}
+      />
     )),
     knowledgeBaseOpenColumn<ItemRow>(rowHref),
   ];
@@ -150,7 +157,6 @@ interface KnowledgeBaseItemsTableProps {
   isPending: boolean;
   /** Nothing on this level at all (not a search or tag miss) — the view drops its toolbar. */
   onEmptyChange: (isEmpty: boolean) => void;
-  stickyHeaderOffset: string;
   /** The list's position in the URL: footer props, the stale check, the cursor drop. */
   pager: UseCursorPagerReturn;
   /** Deferred — the page variables to spread into the query (lag the URL while the next page is read). */
@@ -186,7 +192,7 @@ function KnowledgeBaseItemsTableReader(props: KnowledgeBaseItemsTableProps) {
   const scoped = useLoadingScope();
   // While the table flag is read the table draws its loading state too (and reads nothing): it never draws one layout
   // and swaps to the other.
-  const { loading: flagLoading } = useGridTableProps(ITEMS_TABLE_KEY, { fill: true });
+  const { loading: flagLoading } = useGridTableProps(ITEMS_TABLE_KEY);
   // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
   const controls = useLoadingPagedTable(undefined);
   if (scoped || flagLoading) {
@@ -254,13 +260,12 @@ function KnowledgeBaseItemsRows({
   listing,
   isPending,
   onEmptyChange,
-  stickyHeaderOffset,
 }: KnowledgeBaseItemsRowsProps) {
   const loading = useLoadingScope();
-  // The new grid table, behind the app's one table flag; card rows while it is off. The list is the page's main
-  // content, so in the grid it is the page's scroll area.
-  const tableGrid = useGridTableProps(ITEMS_TABLE_KEY, { fill: true });
+  // The new grid table, behind the app's one table flag; card rows while it is off.
+  const tableGrid = useGridTableProps(ITEMS_TABLE_KEY);
   const { dialog, open: openDialog, close: closeDialog } = useRowDialog<ItemRow, ItemDialogKind>();
+  const manageKnowledgeBase = usePermissionRequirement('KNOWLEDGE_BASE_MANAGE');
 
   const isSubtree = isSubtreeListing(listing);
   // While the page is read the table holds one page of placeholder rows, drawn with their real cells.
@@ -271,7 +276,7 @@ function KnowledgeBaseItemsRows({
   const table = useDataTable<ItemRow>({
     // The table only ever reads the page it is handed.
     data: placeholderRows ?? (rows as ItemRow[]),
-    columns: buildColumns(isSubtree, openDialog),
+    columns: buildColumns(isSubtree, openDialog, manageKnowledgeBase),
     getRowId,
     enableSorting: false,
   });
@@ -311,9 +316,7 @@ function KnowledgeBaseItemsRows({
           pager={pager}
           refresh={refresh}
           isPending={isPending}
-          stickyHeaderOffset={stickyHeaderOffset}
           layout={tableGrid.layout}
-          maxHeight={tableGrid.maxHeight}
           settings={tableGrid.settings}
         />
       )}

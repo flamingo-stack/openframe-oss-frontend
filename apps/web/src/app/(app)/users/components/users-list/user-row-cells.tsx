@@ -38,24 +38,9 @@ export interface UserRow {
   lastSignIn?: string;
   /** Product names, one per SKU. */
   licenses?: readonly string[];
-  /**
-   * The profiles list (`client-identity`): the first phone and its type, null when the person has none. Absent on
-   * Tenant Management's list, which has no Phone column.
-   */
-  phone?: { number: string; type: string } | null;
-  /**
-   * The line under the Status tag in place of the last sign-in: a Left out row's reason, or null for no line (a contact
-   * has no sign-in). Absent: the last sign-in.
-   */
-  statusNote?: string | null;
-  /** A Left out row: the directory account behind it, which This is a person makes a person. Absent on other rows. */
-  directoryAccountId?: string;
 }
 
-/** The line under the Status tag: the row's own note, else the last sign-in. */
-function statusLine(row: UserRow): string | null {
-  return row.statusNote === undefined ? `Last sign-in: ${row.lastSignIn ?? 'Never'}` : row.statusNote;
-}
+const lastSignInLine = (row: UserRow) => `Last sign-in: ${row.lastSignIn ?? 'Never'}`;
 
 /** The provider marks in front of a name: which console the account lives in (brief). */
 export function ProviderMarks({ providers }: { providers: readonly string[] }) {
@@ -114,12 +99,20 @@ export function UserGridCell({ row }: { row: UserRow }) {
  * "Microsoft 365 E3 +3" (Figma 733:98943): the first name, the rest counted. A row's customers, devices, licences or
  * groups.
  */
-export function FirstPlusCountCell({ names }: { names: readonly string[] | undefined }) {
+export function FirstPlusCountCell({
+  names,
+  tone,
+}: {
+  names: readonly string[] | undefined;
+  tone?: 'primary' | 'secondary';
+}) {
   const loading = useLoadingScope();
   const { first, more } = firstAndCount(names ?? []);
   return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
-      <TruncateText loading={loading}>{first}</TruncateText>
+    <div className="flex w-full min-w-0 items-center gap-[var(--spacing-system-xxs)]">
+      <TruncateText loading={loading} tone={tone}>
+        {first}
+      </TruncateText>
       {more > 0 && <span className="shrink-0 text-ods-text-secondary text-h4">+{more}</span>}
     </div>
   );
@@ -182,13 +175,11 @@ export function StatusCell({ row }: { row: UserRow }) {
         <Tag label={row.status?.label ?? ''} variant={row.status?.variant} loading={loading} />
       </FloatingTooltip>
       {/* A phone shows the tag alone (Figma 907:31981). */}
-      {(loading || statusLine(row) !== null) && (
-        <div className="hidden w-full min-w-0 content-md:block">
-          <TruncateText variant="h6" tone="secondary" loading={loading}>
-            {statusLine(row) ?? ''}
-          </TruncateText>
-        </div>
-      )}
+      <div className="hidden w-full min-w-0 content-md:block">
+        <TruncateText variant="h6" tone="secondary" loading={loading}>
+          {lastSignInLine(row)}
+        </TruncateText>
+      </div>
     </div>
   );
 }
@@ -204,29 +195,7 @@ export function StatusGridCell({ row }: { row: UserRow }) {
         </FloatingTooltip>
       }
       // While the row is read there is no sign-in to print: the tag's own skeleton is the cell.
-      secondary={loading ? undefined : (statusLine(row) ?? undefined)}
+      secondary={loading ? undefined : lastSignInLine(row)}
     />
   );
-}
-
-/** "Phone" on the profiles list (CONTRACT.md 0.12 §2): the first number over its type, the empty mark when none. */
-export function PhoneCell({ row }: { row: UserRow }) {
-  const loading = useLoadingScope();
-  return (
-    <div className="flex min-w-0 flex-col justify-center">
-      <TruncateText loading={loading}>{row.phone?.number ?? EMPTY_VALUE}</TruncateText>
-      {(loading || row.phone) && (
-        <TruncateText variant="h6" tone="secondary" loading={loading}>
-          {row.phone?.type ?? ''}
-        </TruncateText>
-      )}
-    </div>
-  );
-}
-
-/** PHONE column in the grid layout: one line, the number with its type after it. */
-export function PhoneGridCell({ row }: { row: UserRow }) {
-  const loading = useLoadingScope();
-  if (loading) return <DataTable.Cell text="" />;
-  return <DataTable.Cell text={row.phone?.number ?? EMPTY_VALUE} secondary={row.phone?.type} />;
 }

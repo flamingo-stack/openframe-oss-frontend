@@ -4,6 +4,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';
+// Loaded once while the file is collected, where no test timeout runs: `renderPage` imports both again after a
+// module reset, and their first load (the page's graph and the lib transformed cold) took 15 s on a loaded machine.
+// Inside a test that timed out at 5 s and mounted a page no test unmounted, which failed the tests after it.
+import './page';
+import '@/app/components/shared/column-crumbs.fixtures';
 
 const shell = vi.hoisted(() => {
   function gate<T>() {
@@ -36,6 +41,11 @@ const shell = vi.hoisted(() => {
       move: (state: number) => void;
     }>,
     deviceLoading: false,
+    /** The device is out of a limited person's reach. */
+    deviceMissing: false,
+    /** In a loading scope: not known yet whether this person may open the page (`RemoteToolsGate`). */
+    waiting: false,
+    controls: 0,
     /** The page's query string: `shellType=powershell` opens the PowerShell mode. */
     search: 'id=machine-1',
     /**
@@ -72,6 +82,9 @@ vi.mock('@xterm/addon-fit', () => ({
 
 vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
   MeshControlClient: class {
+    constructor() {
+      shell.controls += 1;
+    }
     getAuthCookies() {
       return shell.authCookie.promise;
     }
@@ -131,6 +144,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', () => ({
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({
   LoadingWhen: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  useLoadingScope: () => shell.waiting,
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({
   useToast: () => ({ toast: (t: (typeof shell.toasts)[number]) => shell.toasts.push(t) }),
@@ -144,11 +158,17 @@ const DEVICE = {
   organization: 'Acme',
   toolConnections: [{ toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' }],
 };
+// The page of a device out of a limited person's reach (RBAC customer scope): its own parts are not under test here.
+vi.mock('@/app/(app)/devices/components/device-missing-page', () => ({
+  DeviceMissingPage: ({ title }: { title: string }) => <p>{`${title}: device not found`}</p>,
+}));
 vi.mock('@/app/(app)/devices/hooks/use-device-details', () => ({
   useDeviceDetails: () =>
     shell.deviceLoading
       ? { deviceDetails: null, isLoading: true, error: null }
-      : { deviceDetails: DEVICE, isLoading: false, error: null },
+      : shell.deviceMissing
+        ? { deviceDetails: null, isLoading: false, error: 'Access denied', missing: true }
+        : { deviceDetails: DEVICE, isLoading: false, error: null },
 }));
 vi.mock('@/app/(app)/devices/components/remote-shell/remote-shell-device-bar', () => ({
   RemoteShellDeviceBar: () => null,
@@ -199,6 +219,9 @@ beforeEach(() => {
   shell.toasts.length = 0;
   shell.tunnels.length = 0;
   shell.deviceLoading = false;
+  shell.deviceMissing = false;
+  shell.waiting = false;
+  shell.controls = 0;
   shell.search = 'id=machine-1';
   vi.stubGlobal(
     'ResizeObserver',
@@ -233,6 +256,26 @@ describe('RemoteShellPage', () => {
     expect(shell.tunnels).toHaveLength(1);
     expect(shell.tunnels[0].started).toBe(true);
     expect(shell.tunnels[0].params).toMatchObject({ authCookie: 'cookie-1', options: { cols: 120, rows: 30 } });
+  });
+
+  it("a device out of a limited person's reach is not there, and nothing connects to it (CU-17tkuw6b742)", async () => {
+    shell.deviceMissing = true;
+    const container = await renderPage();
+    expect(container.textContent).toBe('Remote Shell: device not found');
+    expect(shell.controls).toBe(0);
+  });
+
+  it('connects to nothing in a loading scope, the device already read (RBAC): the role is not known yet', async () => {
+    shell.waiting = true;
+    const container = await renderPage();
+    shell.xterm.resolve();
+    shell.authCookie.resolve({ authCookie: 'cookie-1' });
+    await settle();
+
+    expect(shell.controls).toBe(0);
+    expect(shell.tunnels).toEqual([]);
+    // The page's own loading form, not "not available" for a device that is connected.
+    expect(container.querySelector('button')).toBeNull();
   });
 
   it('reports nothing and starts no tunnel when the page closes while connecting', async () => {

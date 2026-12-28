@@ -14,6 +14,10 @@ const markAccountAsPersonMutation = graphql`
       profile {
         id
         displayName
+        notAPerson
+        customers {
+          name
+        }
       }
       leftOutAccountId
       userErrors {
@@ -25,18 +29,32 @@ const markAccountAsPersonMutation = graphql`
   }
 `;
 
-export const THIS_IS_A_PERSON_LABEL = 'This Is a Person';
+/** The menu item on a Left out row and on the person's page (Figma "IAM" 1.5, 3.16); the texts that point to it name it so. */
+export const MARK_AS_PERSON_LABEL = 'Move to Users';
 
-const MARK_FAILED = 'Could not add this person';
+const MARK_FAILED = 'Could not move this account to Users';
 
-/** A Left out row as the decision reads it: the directory account behind the row, and its name for the toast. */
+/** A Left out account as the action takes it. */
 export interface LeftOutAccountRef {
-  directoryAccountId: string;
-  name: string;
+  id: string;
+  /** The directory it is in, which a refusal names (Figma "IAM" 10.1). */
+  system: string;
+}
+
+/** Where the person is now: at their first customer, or a user of none (Figma "IAM" 1.6). */
+function markedDescription({
+  displayName,
+  customers,
+}: {
+  displayName: string;
+  customers: readonly { name: string }[];
+}) {
+  const [customer] = customers;
+  return customer ? `${displayName} is now a user at ${customer.name}.` : `${displayName} is now a user.`;
 }
 
 /**
- * This is a person (CONTRACT.md 0.12 §1, `markAccountAsPerson`), on a Left out row: the account gets a profile and is
+ * Move to Users (CONTRACT.md 0.12 §1, `markAccountAsPerson`), on a Left out row: the account gets a profile and is
  * linked to it, or is linked to the profile its verified address already belongs to; either way the person is on the
  * Users list and the row leaves Left out. Not asked first: nothing is lost, and Not a person takes it back.
  *
@@ -44,8 +62,11 @@ export interface LeftOutAccountRef {
  * elsewhere (made a person, deleted in the directory) and the row is no longer what it showed.
  *
  * Each row waits for its own answer only: a technician can go on down the list while one is on its way.
+ *
+ * `onAnswered` is for a screen that shows the person rather than the list: called after every answer of the server. The
+ * answer's `notAPerson` is for that screen too: its status and menu change at once, before it has read the rest again.
  */
-export function useMarkAccountAsPerson(): {
+export function useMarkAccountAsPerson(onAnswered?: () => void): {
   markAsPerson: (account: LeftOutAccountRef) => void;
   /** The directory accounts whose decision is on its way. */
   markingIds: ReadonlySet<string>;
@@ -60,26 +81,27 @@ export function useMarkAccountAsPerson(): {
       return next;
     });
 
-  const markAsPerson = (account: LeftOutAccountRef) => {
-    if (markingIds.has(account.directoryAccountId)) return;
-    setMarkingIds(current => new Set(current).add(account.directoryAccountId));
+  const markAsPerson = ({ id: directoryAccountId, system }: LeftOutAccountRef) => {
+    if (markingIds.has(directoryAccountId)) return;
+    setMarkingIds(current => new Set(current).add(directoryAccountId));
     commit({
-      variables: { input: { directoryAccountId: account.directoryAccountId } },
+      variables: { input: { directoryAccountId } },
       onCompleted: ({ markAccountAsPerson: { profile, userErrors } }) => {
-        settle(account.directoryAccountId);
+        settle(directoryAccountId);
         markListChanged('directoryUsers');
+        onAnswered?.();
         if (profile && userErrors.length === 0) {
           toast({
-            title: 'Added to the Users list',
-            description: `${account.name} is on the Users list as ${profile.displayName}.`,
+            title: 'Moved to Users',
+            description: markedDescription(profile),
             variant: 'success',
           });
           return;
         }
-        toast(decisionRefusalToast(MARK_FAILED, userErrors));
+        toast(decisionRefusalToast(MARK_FAILED, userErrors, system));
       },
       onError: error => {
-        settle(account.directoryAccountId);
+        settle(directoryAccountId);
         toast({
           title: MARK_FAILED,
           description: getRelayErrorMessage(error, 'Try again in a moment.'),

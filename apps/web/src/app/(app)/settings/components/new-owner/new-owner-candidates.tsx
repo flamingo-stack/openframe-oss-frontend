@@ -6,6 +6,7 @@ import {
   SquareAvatar,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { newOwnerCandidatesQuery } from '@/__generated__/newOwnerCandidatesQuery.graphql';
 import { noop, useRetryKey } from '@/app/components/shared';
@@ -46,6 +47,8 @@ interface NewOwnerCandidatesProps {
   picked: AutocompleteOption | null;
   onChange: (option: AutocompleteOption | null) => void;
   disabled: boolean;
+  /** Said instead of the picker when there is no candidate; left out, the two ways out of the account deletion. */
+  onlyMemberText?: ReactNode;
 }
 
 /**
@@ -83,6 +86,7 @@ function NewOwnerCandidatesQuery({
   picked,
   onChange,
   disabled,
+  onlyMemberText,
 }: NewOwnerCandidatesProps) {
   const retryKey = useRetryKey();
   const { others, candidates } = useLazyLoadQuery<newOwnerCandidatesQuery>(
@@ -97,6 +101,7 @@ function NewOwnerCandidatesQuery({
   );
 
   if (others.filteredCount === 0) {
+    if (onlyMemberText) return <p className="text-ods-text-primary text-h4">{onlyMemberText}</p>;
     return (
       <p className="text-ods-text-primary text-h4">
         You&apos;re the only active member of {organizationName}, so there is no one to hand ownership to. Invite

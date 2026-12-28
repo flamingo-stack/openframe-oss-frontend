@@ -25,14 +25,9 @@ export function sectionLoadingLabel(rowVariant: 'unread' | 'read'): string {
   return rowVariant === 'unread' ? 'Loading unread notifications' : 'Loading notifications';
 }
 
-/** The approval block under a row: an approval request's own, and its loading form under a placeholder row. */
-function approvalBlock(
-  item: NotificationRow,
-  { loading, onResolved }: { loading: boolean; onResolved?: (id: string) => void },
-) {
-  // A placeholder row (the table still loading) carries no notification: it draws the approval block's loading
-  // form, because a typical notification is an approval request (45 of 50 in a measured tenant).
-  if (!item.notification) return loading ? <NotificationApprovalSubRow notification={null} /> : null;
+/** The approval block under an approval request's row. Any other row has none, and neither has a placeholder one. */
+function approvalBlock(item: NotificationRow, onResolved?: (id: string) => void) {
+  if (!item.notification) return null;
   if (!isApprovalNotification(item.notification) || !getApprovalMeta(item.notification)) return null;
   return <NotificationApprovalSubRow notification={item.notification} onResolved={onResolved} />;
 }
@@ -49,7 +44,6 @@ interface SectionTableViewProps {
   totalCount?: number;
   /** The rows are the previous page's while the next one is read: dimmed. */
   isPending?: boolean;
-  stickyHeaderOffset: string;
 }
 
 /**
@@ -65,7 +59,6 @@ export function SectionTableView({
   pager,
   totalCount,
   isPending = false,
-  stickyHeaderOffset,
 }: SectionTableViewProps) {
   const loading = useLoadingScope();
   // Card rows, or the grid table where the app's table flag is on. The list is one section of its page (the history
@@ -81,9 +74,8 @@ export function SectionTableView({
   // a long line wraps and never widens the table, and on a narrow screen the block stays in view while the cells
   // scroll sideways. So it takes no width of its own here.
   const renderSubRow = useCallback(
-    (item: NotificationRow) =>
-      approvalBlock(item, { loading, onResolved: rowVariant === 'unread' ? onMarkRead : undefined }),
-    [rowVariant, onMarkRead, loading],
+    (item: NotificationRow) => approvalBlock(item, rowVariant === 'unread' ? onMarkRead : undefined),
+    [rowVariant, onMarkRead],
   );
 
   // In a loading scope the table holds one page of placeholder rows, drawn with the real cells (each cell draws its
@@ -122,14 +114,12 @@ export function SectionTableView({
       <LiveTable
         table={table}
         pageSize={NOTIFICATIONS_SECTION_PAGE_SIZE}
-        stickyHeaderOffset={stickyHeaderOffset}
         layout={tableGrid.layout}
         settings={tableGrid.settings}
         itemName="result"
         totalCount={totalCount}
         isPending={isPending}
         renderSubRow={renderSubRow}
-        loadingSubRows
         pager={pager}
         loadingCells={loading}
       />

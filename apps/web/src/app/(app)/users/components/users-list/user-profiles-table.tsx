@@ -1,22 +1,25 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { userProfilesTableLeftOutQuery as LeftOutQueryType } from '@/__generated__/userProfilesTableLeftOutQuery.graphql';
 import type { userProfilesTableQuery as ProfilesQueryType } from '@/__generated__/userProfilesTableQuery.graphql';
-import { useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
+import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { forwardPage } from '@/app/hooks/forward-page';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
+import { loadErrorProps } from '@/lib/query-state';
+import { ProfileListRows } from './profile-list-rows';
 import { toLeftOutRow, toProfileRow } from './profile-rows';
 import type { ProfileListQuery } from './profiles-filter';
 import { useProfileFilters } from './use-profile-filters';
 import { USERS_PAGE_SIZE } from './users-columns';
-import { unreadPage, UsersRows, type UsersRowsList, type UsersTableFrameProps } from './users-rows';
+import { unreadPage, type UsersTableFrameProps } from './users-table-frame';
 
 /**
  * The Users list on profiles (`client-identity`, CONTRACT.md 0.12 §2): one row per person, a person with accounts in
@@ -83,23 +86,44 @@ interface ProfilesTableProps extends UsersTableFrameProps {
   query: ProfileListQuery | null;
 }
 
-/** The profiles list: the Phone column and its own saved layout; its Left out accounts also This is a person. */
-function profilesList({ organizationId, query }: Pick<ProfilesTableProps, 'organizationId' | 'query'>): UsersRowsList {
-  return { organizationId, profiles: true, filtered: query !== null, leftOut: query?.list === 'leftOut' };
+/** The list could not be read (Figma "IAM" 11.3): Try Again, or, with no connection, the app's offline words alone. */
+function LoadFailed({ retry, isOffline }: { retry: () => void; isOffline: boolean }) {
+  const { message, onRetry } = loadErrorProps(isOffline, "Couldn't load users.", retry);
+  return (
+    <AttentionAlert
+      variant="neutral"
+      title={message}
+      description={onRetry && 'Try again in a moment.'}
+      action={
+        onRetry && (
+          <Button variant="outline" onClick={onRetry}>
+            Try Again
+          </Button>
+        )
+      }
+    />
+  );
 }
 
 /**
  * The rows, with their own boundary; in its scope the reader draws placeholder rows and does not fetch. A cursor the
- * server refuses drops to the first page (`StaleCursorBoundary`); any other error goes up unchanged.
+ * server refuses drops to the first page (`StaleCursorBoundary`); any other error shows here. Keyed by the list: the
+ * people and the Left out accounts are two reads, so going back to one is a new visit, read under a new retry key
+ * (`useRetryKey`).
  */
 export function ProfilesTable(props: ProfilesTableProps) {
   return (
-    <StaleCursorBoundary
-      cursor={readCursor(props.position.pageVariables)}
-      onStaleCursor={props.position.pager.dropCursor}
+    <ContentErrorBoundary
+      key={props.query?.list ?? 'profiles'}
+      fallback={(retry, { isOffline }) => <LoadFailed retry={retry} isOffline={isOffline} />}
     >
-      <ProfilesTableLoading {...props} />
-    </StaleCursorBoundary>
+      <StaleCursorBoundary
+        cursor={readCursor(props.position.pageVariables)}
+        onStaleCursor={props.position.pager.dropCursor}
+      >
+        <ProfilesTableLoading {...props} />
+      </StaleCursorBoundary>
+    </ContentErrorBoundary>
   );
 }
 
@@ -114,7 +138,7 @@ function ProfilesTableLoading(props: ProfilesTableProps) {
 function ProfilesTableReader(props: ProfilesTableProps) {
   const controls = useLoadingPagedTable(props.position.paramPrefix);
   if (useLoadingScope()) {
-    return <UsersRows {...props} list={profilesList(props)} page={unreadPage(controls)} />;
+    return <ProfileListRows {...props} page={unreadPage(controls)} isFirstPage />;
   }
   return props.query?.list === 'leftOut' ? <LeftOutRowsQuery {...props} /> : <ProfileRowsQuery {...props} />;
 }
@@ -144,10 +168,10 @@ function ProfileRowsQuery({ position, ...props }: ProfilesTableProps) {
   const filterOptions = useProfileFilters(organizationId, debouncedSearch, query, selections);
   const paged = usePagedTable({ pager, pageInfo, rowCount: edges.length, prefix: paramPrefix, refetch, isPending });
   return (
-    <UsersRows
+    <ProfileListRows
       {...props}
-      list={profilesList(props)}
       page={{ rows, totalCount, filterOptions, pager: paged.pager, refresh: paged.refresh }}
+      isFirstPage={readCursor(pageVariables) === null}
     />
   );
 }
@@ -174,10 +198,10 @@ function LeftOutRowsQuery({ position, ...props }: ProfilesTableProps) {
   const filterOptions = useProfileFilters(organizationId, debouncedSearch, query, selections);
   const paged = usePagedTable({ pager, pageInfo, rowCount: edges.length, prefix: paramPrefix, refetch, isPending });
   return (
-    <UsersRows
+    <ProfileListRows
       {...props}
-      list={profilesList(props)}
       page={{ rows, totalCount, filterOptions, pager: paged.pager, refresh: paged.refresh }}
+      isFirstPage={readCursor(pageVariables) === null}
     />
   );
 }

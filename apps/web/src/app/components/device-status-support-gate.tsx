@@ -2,8 +2,8 @@
 
 import { Fragment, type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { usePageFallback } from '@/app/components/page-fallback-context';
-import { FAIL_OPEN_AFTER_MS, useFailOpen } from '@/app/hooks/use-fail-open';
-import { useFeatureFlagsReady } from '@/app/hooks/use-feature-flag';
+import { FAIL_OPEN_AFTER_MS } from '@/app/hooks/use-fail-open';
+import { isSaasTenantMode } from '@/lib/app-mode';
 import { resolveManagedStatusSupport } from '@/lib/device-status-probe';
 import {
   isManagedStatusSupported,
@@ -13,10 +13,9 @@ import {
 } from '@/lib/device-status-support';
 
 /**
- * How long the page waits for the backend's answer before it goes on without MANAGED: as long as it waits for the
- * flags. The probe waits for the session and the subscription check before it is sent, and a page that went on at 3 s
- * asked a backend whose devices are all MANAGED for none of them: "No devices connected" (CU-17tkuw6e5x4). The shell
- * draws its loader meanwhile (`PageSlot`).
+ * How long the page waits for the backend's answer before it goes on without MANAGED. The probe waits for the session
+ * and the subscription check before it is sent, and a page that went on at 3 s asked a backend whose devices are all
+ * MANAGED for none of them: "No devices connected" (CU-17tkuw6e5x4). The shell draws its loader meanwhile (`PageSlot`).
  */
 const PROBE_TIMEOUT_MS = FAIL_OPEN_AFTER_MS;
 
@@ -43,30 +42,16 @@ function isKnown(): boolean {
   return true;
 }
 
-/** The server cannot read the tab's storage: it renders the waiting state, and hydration starts from it too. */
-function isKnownOnServer(): boolean {
-  return false;
-}
-
-function isManagedOnServer(): boolean {
-  return false;
-}
-
 /**
  * Whether a device query can be built yet: the tab knows if the backend's device status enum has MANAGED (a filter
- * built before it never sends MANAGED, `toRelayDeviceFilter`), and the flags that pick the status display have
- * answered or been waited for long enough. The gate holds the page on it; what renders above the gate and asks for
- * devices waits for it too.
+ * built before it never sends MANAGED, `toRelayDeviceFilter`). The gate holds the page on it; what renders above the
+ * gate and asks for devices waits for it too. Always true on SaaS.
  *
- * @param waiter who waits, as the fail-open warning names it.
+ * The server cannot read a self-hosted tab's stored answer: there it renders the waiting state, and hydration starts
+ * from it too.
  */
-export function useDeviceStatusReady(waiter: string): boolean {
-  const known = useSyncExternalStore(subscribe, isKnown, isKnownOnServer);
-  // `FeatureFlagsLoader` marks the flags loaded on a failed query too, but it asks only once the session has resolved
-  // with a user: a session that never resolves never asks, and the page sat on its skeleton for good
-  // (CU-17tkuw69v8q). Bounded like the chrome's own wait; the shell shows the session screen by then anyway.
-  const flagsWaiting = useFailOpen(!useFeatureFlagsReady(), FAIL_OPEN_AFTER_MS, `feature flags (${waiter})`);
-  return known && !flagsWaiting;
+export function useDeviceStatusReady(): boolean {
+  return useSyncExternalStore(subscribe, isKnown, isSaasTenantMode);
 }
 
 /**
@@ -76,14 +61,25 @@ export function useDeviceStatusReady(waiter: string): boolean {
  * page is remounted instead.
  */
 export function useManagedStatusSupported(): boolean {
-  return useSyncExternalStore(subscribe, isManagedStatusSupported, isManagedOnServer);
+  return useSyncExternalStore(subscribe, isManagedStatusSupported, isSaasTenantMode);
 }
 
 /**
- * Holds the page until the flags have answered, or `FAIL_OPEN_AFTER_MS` has passed (the device status look,
- * `DeviceStatusDisplayFromFlag`, is one), and the app knows whether the backend's device status enum has MANAGED
- * (`device-status-support.ts`), so the first device query a page builds already sends the right statuses. Asked
- * once per tab (a reload in the tab reuses the answer); the shell around the page renders meanwhile.
+ * Holds a self-hosted tenant's page until the app knows whether the backend's device status enum has MANAGED
+ * (`device-status-support.ts`), so the first device query a page builds already sends the right statuses.
+ *
+ * A SaaS tenant's page is not held at all: its backend has MANAGED, and the page opens with its own skeleton, in the
+ * server's HTML too (CU-17tkuw6g5tv). No page waits here for the feature flags: each draws its loading form until they
+ * answer (`drawsNewForm`, `useFeatureFlagGate`).
+ */
+export function DeviceStatusSupportGate({ children }: { children: ReactNode }) {
+  // The app mode never changes in a tab, so the page is never moved from one branch to the other.
+  if (isSaasTenantMode()) return <>{children}</>;
+  return <ProbeGate>{children}</ProbeGate>;
+}
+
+/**
+ * Asked once per tab (a reload in the tab reuses the answer); the shell around the page renders meanwhile.
  *
  * Once ready it stays ready. The page is keyed on the answer: when the probe answers after `PROBE_TIMEOUT_MS`, and the
  * page went on without MANAGED, the page is remounted once, so every device query in it is built again with MANAGED.
@@ -93,8 +89,8 @@ export function useManagedStatusSupported(): boolean {
  * The answer is read through `useSyncExternalStore` with a server snapshot of "not known": the tab's stored answer
  * exists only in the browser, and reading it in the first client render would not match the server's HTML.
  */
-export function DeviceStatusSupportGate({ children }: { children: ReactNode }) {
-  const ready = useDeviceStatusReady('device status gate');
+function ProbeGate({ children }: { children: ReactNode }) {
+  const ready = useDeviceStatusReady();
   const managed = useManagedStatusSupported();
   const fallback = usePageFallback();
 

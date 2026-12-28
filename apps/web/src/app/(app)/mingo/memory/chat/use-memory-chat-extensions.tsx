@@ -6,22 +6,19 @@ import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { routes } from '@/lib/routes';
 import { FORGET_MEMORY_TOOL, REMEMBER_MEMORY_TOOL } from '../api/memory-chat-api';
 import { isMemoryScopeKind, scopeSubject } from '../utils/memory-presentation';
-import { ForgetApprovalEditor } from './forget-approval-editor';
+import { MemoryApprovalInput } from './memory-approval-input';
 import { MEMORY_TOOL_CALL } from './memory-tool-calls';
-import { RememberApprovalEditor } from './remember-approval-editor';
 
 const NO_EXTENSIONS: ChatHostExtensions = {};
 
-/** The forget and remember approvals' editors. */
+/** The forget and remember approvals' editors, and why the server refused the last Approve. */
 const APPROVAL_INPUT: ChatHostExtensions['approvalInput'] = {
   handles: call => call.toolName === FORGET_MEMORY_TOOL || call.toolName === REMEMBER_MEMORY_TOOL,
-  render: props =>
-    props.call.toolName === FORGET_MEMORY_TOOL ? (
-      <ForgetApprovalEditor {...props} />
-    ) : (
-      <RememberApprovalEditor {...props} />
-    ),
+  render: props => <MemoryApprovalInput {...props} />,
 };
+
+const APPROVAL_RULE_SCOPE_LABEL: NonNullable<ChatHostExtensions['approvalRuleScopeLabel']> = scope =>
+  scope === 'SESSION' ? 'Approve for this chat' : 'Always approve';
 
 /** "Workspace", "Northwind Logistics +1": the layer a followed rule came from, as the Memory page names it. */
 function ruleScopeLabel(rule: ChatAppliedRule): string {
@@ -42,10 +39,14 @@ function ruleScopeLabel(rule: ChatAppliedRule): string {
 export function useMemoryChatExtensions(navigate: (href: string) => void): ChatHostExtensions {
   const gate = useFeatureFlagGate('ai-mingo-conversation-memory-management');
   if (gate === 'off') return NO_EXTENSIONS;
-  if (gate === 'loading') return { approvalInput: APPROVAL_INPUT, toolCall: MEMORY_TOOL_CALL };
-  return {
+  const extensions: ChatHostExtensions = {
     approvalInput: APPROVAL_INPUT,
+    approvalRuleScopeLabel: APPROVAL_RULE_SCOPE_LABEL,
     toolCall: MEMORY_TOOL_CALL,
+  };
+  if (gate === 'loading') return extensions;
+  return {
+    ...extensions,
     appliedRules: {
       scopeLabel: ruleScopeLabel,
       onOpen: rule => navigate(routes.mingo.memory({ tab: 'rules', entry: rule.id })),

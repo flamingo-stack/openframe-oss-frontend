@@ -52,18 +52,26 @@ globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObse
 const GROUP_ID = 'SW5zaWdodEdyb3VwOmdyb3VwLTE';
 const ORGANIZATION_ID = 'customer-1';
 
-const MAILBOX: CustomerEmailMailbox = { id: 'mailbox-1', address: 'help@msp.test', canSend: true, suggested: true };
+const MAILBOX: CustomerEmailMailbox = {
+  id: 'mailbox-1',
+  address: 'help@msp.test',
+  canSend: true,
+  suggested: true,
+  otherCustomer: null,
+};
 const SECOND_MAILBOX: CustomerEmailMailbox = {
   id: 'mailbox-2',
   address: 'alerts@msp.test',
   canSend: true,
   suggested: false,
+  otherCustomer: null,
 };
 const SIGNED_OUT_MAILBOX: CustomerEmailMailbox = {
   id: 'mailbox-3',
   address: 'old@msp.test',
   canSend: false,
   suggested: false,
+  otherCustomer: null,
 };
 
 function optionsWith(overrides: Partial<CustomerEmailOptions> = {}): CustomerEmailOptions {
@@ -397,18 +405,24 @@ describe('Email Customer dialog', () => {
   });
 
   it.each([
-    ['NO_MAILBOX', 'No support mailbox is connected. Connect one in Settings → Email to ticket.'],
-    ['MAILBOX_CANNOT_SEND', 'Email is off: nobody has signed in to send from a support mailbox.'],
-    ['NO_RECIPIENT', 'No contact of this customer has an email address.'],
+    [
+      'NO_MAILBOX',
+      'No support mailbox is connected. Connect one in Settings → Email to ticket.',
+      '/settings/email-to-ticket',
+    ],
+    ['MAILBOX_CANNOT_SEND', 'Email is off: nobody has signed in to send from a support mailbox.', undefined],
+    ['NO_RECIPIENT', 'No contact of this customer has an email address.', undefined],
   ])(
     'when no email can go (%s) says why, turns To and Send off and copies the draft as changed',
-    async (reason, copyText) => {
+    async (reason, copyText, settingsHref) => {
       fetchCustomerEmailOptions.mockResolvedValue(
         optionsWith({ available: false, unavailableReason: reason, mailboxes: [], recipients: [] }),
       );
       await open();
 
-      expect(container.textContent).toContain(copyText);
+      const notice = container.querySelector('p[role="status"]');
+      expect(notice?.textContent).toBe(copyText);
+      expect(notice?.querySelector('a')?.getAttribute('href')).toBe(settingsHref);
       expect(container.querySelector<HTMLInputElement>('input:not([name])')?.disabled).toBe(true);
       expect(subjectField()?.disabled).toBe(false);
       expect(textField()?.disabled).toBe(false);

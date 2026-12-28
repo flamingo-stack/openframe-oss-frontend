@@ -38,25 +38,25 @@ const deviceGuardrailsSchema = z.object({
 type DeviceGuardrailsFormValues = z.infer<typeof deviceGuardrailsSchema>;
 
 interface DeviceGuardrailsTabProps {
-  /** Driven by the shared AI Settings edit mode. */
+  /** Driven by the page's edit mode (Edit Settings, `?edit=true`). */
   isEditMode: boolean;
   /** Called after a successful save so the parent can exit edit mode. */
   onSaved: () => void;
 }
 
 /**
- * "Device Guardrails" tab on AI Settings: the tenant-default remote access
- * permission from the policy model. Edit mode +
- * Save are owned by the shared AiSettingsLayout actions; Save submits this
- * form via DEVICE_GUARDRAILS_FORM_ID.
+ * The tenant-default remote access permission from the policy model: the "Device Guardrails" tab of an OSS tenant's AI
+ * Settings, and a SaaS tenant's Settings › Device Guardrails page (`settings/device-guardrails`). Edit mode + Save are
+ * owned by the page's AiSettingsLayout actions; Save submits this form via DEVICE_GUARDRAILS_FORM_ID.
  *
  * The mode card follows the access-level designs.
  */
 export function DeviceGuardrailsTab({ isEditMode, onSaved }: DeviceGuardrailsTabProps) {
-  // isPending, not isLoading: the query waits for the feature flags to answer, and that wait is loading too. A page's
-  // loading scope is loading as well.
-  const { data: policy, isPending, error, refetch } = useTenantRemoteAccessPolicy();
-  const loading = useLoadingScope() || isPending;
+  // The page's loading scope is the wait for `remote-access-approval`, the flag that shows it: nothing is read before
+  // the flag says on. isPending, not isLoading: a query that waits is pending too.
+  const scopeLoading = useLoadingScope();
+  const { data: policy, isPending, error, refetch } = useTenantRemoteAccessPolicy({ enabled: !scopeLoading });
+  const loading = scopeLoading || isPending;
 
   // An error is said only once the read has answered.
   if (!loading && (error || !policy)) {

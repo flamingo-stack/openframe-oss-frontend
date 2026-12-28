@@ -120,7 +120,7 @@ interface TicketAssigneeCellProps {
 export function TicketAssigneeCell({ ticket, isArchived, isUserDeleted }: TicketAssigneeCellProps) {
   if (useLoadingScope()) {
     return (
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex w-full min-w-0 items-center gap-2">
         <SquareAvatar alt="" size="sm" variant="round" className="shrink-0" />
         <TextLineSkeleton type="h4" className="w-3/4" />
       </div>

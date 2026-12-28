@@ -3,6 +3,7 @@
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { notFound } from 'next/navigation';
 import { useRequiredIdParam } from '@/app/hooks/use-required-id-param';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { TenantPageShell } from '../components/shared/tenant-page-shell';
 import { useTenantManagementGate, useTenantManagementV2Gate } from '../components/shared/use-tenant-management-gate';
@@ -29,7 +30,7 @@ export default function ReconnectTenantPage() {
       {/* Until the flag is known the view draws in a loading scope and reads nothing. Keyed by id: the mint guard
           and the probe verdict belong to one tenant. */}
       <LoadingWhen loading={gate === 'loading' || v2 === 'loading'}>
-        {v2 === 'on' ? <ReconnectTenantView key={id} id={id} /> : <ReconnectTenantViewV1 key={id} id={id} />}
+        {drawsNewForm(v2) ? <ReconnectTenantView key={id} id={id} /> : <ReconnectTenantViewV1 key={id} id={id} />}
       </LoadingWhen>
     </TenantPageShell>
   );

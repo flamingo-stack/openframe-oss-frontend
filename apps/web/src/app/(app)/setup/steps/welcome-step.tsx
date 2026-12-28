@@ -35,8 +35,8 @@ export function WelcomeStep({ onContinue, loading = false }: { onContinue: () =>
   // the Download Apps view for the hydration trade behind the split.
   const desktopShell = useIsDesktopShell();
   // The installers come from the server's download list, the one the Download
-  // Apps page shows; an installer the list lacks sends the user to that page.
-  const { data, isLoading } = useDownloads({ endpoint: EP.downloads, enabled: !isDesktopShell() });
+  // Apps page shows; an installer the list lacks, or has not brought yet, sends the user to that page.
+  const { data } = useDownloads({ endpoint: EP.downloads, enabled: !isDesktopShell() });
 
   const desktop = data?.desktop ?? [];
   const downloads = [
@@ -102,7 +102,6 @@ export function WelcomeStep({ onContinue, loading = false }: { onContinue: () =>
             icon={<AppleLogoIcon className="text-ods-text-secondary" />}
             label="Download for macOS"
             items={downloads}
-            loading={isLoading}
             fullWidth
             className="md:flex-1"
           />

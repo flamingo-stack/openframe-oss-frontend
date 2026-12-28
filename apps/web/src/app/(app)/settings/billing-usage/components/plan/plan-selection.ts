@@ -50,20 +50,6 @@ export interface ProductSelectionState {
   customQuantity: number | null;
 }
 
-/** What the current selection costs, for the checkout footer's total line. */
-export interface SelectionTotal {
-  /** Dollars for one `period`. */
-  amount: number;
-  /** Cadence `amount` is charged at. */
-  period: 'month' | 'year';
-  /**
-   * True when the amount is charged up front at checkout (prepaid annual), false
-   * when it is billed from metered usage after the fact (pay as you go) — the
-   * footer must not promise "due today" for money nobody is charged today.
-   */
-  prepaid: boolean;
-}
-
 export interface ProductUpdates {
   /** How the devices will be paid for. The AI free-token grant follows it. */
   mode: DevicePlanMode;
@@ -73,8 +59,6 @@ export interface ProductUpdates {
   checkout: ProductCheckoutInput;
   /** False when Custom Amount is selected with an empty/invalid quantity. */
   valid: boolean;
-  /** Priced selection for the footer total; null when the product has no computable price. */
-  total?: SelectionTotal | null;
 }
 
 export const CUSTOM_OPTION_ID = '__custom__';

@@ -9,7 +9,8 @@
  * callback) and `meta: sessionPollMeta`.
  *
  *   - `retry` never retries once the session is not `healthy`, so a 401 that
- *     survived a refresh (or a 410) is not re-sent `retry` times.
+ *     survived a refresh (or a 410) is not re-sent `retry` times. Nor does it
+ *     retry a request the backend refused for want of a permission.
  *   - the interval is `false` while the session is not `healthy`. React Query
  *     does not re-evaluate it on external state, so `resumeSessionPolls`
  *     refetches the queries carrying `sessionPollMeta` when the session comes
@@ -17,6 +18,7 @@
  */
 
 import type { QueryClient } from '@tanstack/react-query';
+import { isAccessRefusal } from './access';
 import { getSessionHealth, useSessionHealthStore } from './session-health';
 
 type RetryOption = number | ((failureCount: number, error: Error) => boolean);
@@ -30,7 +32,7 @@ export function sessionPollsAllowed(): boolean {
 
 export function sessionRetry(base: RetryOption): (failureCount: number, error: Error) => boolean {
   return (failureCount, error) => {
-    if (!sessionPollsAllowed()) return false;
+    if (!sessionPollsAllowed() || isAccessRefusal(error)) return false;
     return typeof base === 'function' ? base(failureCount, error) : failureCount < base;
   };
 }

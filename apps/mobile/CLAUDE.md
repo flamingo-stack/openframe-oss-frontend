@@ -1,12 +1,10 @@
 # openframe-mobile
 
 Capacitor 8 **iOS + Android shell** for OpenFrame. **No UI code lives here** — it bundles
-the `openframe-frontend` static export (separate repo: `~/flamingo/openframe-frontend`,
+the static export of `apps/web` in this repository (`scripts/build-web.sh`,
 built with `OPENFRAME_BUILD_TARGET=export`). iOS uses SPM, **no CocoaPods**.
 
-Architecture context: the OpenFrame knowledge graph at
-`~/Documents/Obsidian Vault/OpenFrame/` — start at `OpenFrame Map.md`, then `openframe-mobile.md`.
-Strategy: `~/flamingo/openframe-desktop/docs/mobile-app-plan.md` + `native-apps-strategy.md`.
+How the shell is put together: `docs/project-structure.md`. The repository as a whole: the root `CLAUDE.md`.
 
 ## Commands
 
@@ -41,21 +39,22 @@ bundle (`web:placeholder` or `build:web`) + `cap sync` before Xcode can build.
 ## Native code (all of it)
 
 New native features: npm plugin → `cap sync` → Xcode capability → call from TS. See
-`docs/using-native-apis.md` (worked push example) — **don't write Swift unless no plugin
+`docs/using-native-apis.md` (how push is wired) — **don't write Swift unless no plugin
 exists.**
 
 - **`NativeAuthPlugin`** — `ios/App/App/NativeAuthPlugin.swift`, mirrored on Android by
-  `android/app/src/main/java/ai/openframe/mobile/NativeAuthPlugin.java` (same jsName +
-  method surface). Backs frontend `src/lib/native-shell.ts`. Methods: `start` (system-browser
-  login), `exchangeTicket` (dev-ticket → tokens, reads `Access-Token`/`Refresh-Token`
-  headers), `get`/`set`/`clearTokens`, `getSafeAreaInsets` (reads the **window**, not the
-  web view — see the fullscreen gotcha below; `env()` insets read 0 only for the first
-  ~100ms after load, measured on iOS 26.5 — not permanently), and
-  `isBiometricAvailable` / `isBiometricLoginEnabled` /
-  `enableBiometricLogin` / `disableBiometricLogin`, `refreshTokens` (shell-owned refresh,
-  see below) and `setTenantHost` (the login-learned origin + the shared auth host, https
-  only) — both platforms. The callback scheme is registered in **Info.plist
-  `CFBundleURLTypes`** (iOS) and **`strings.xml` + the manifest intent-filter** (Android).
+  `android/app/src/main/java/ai/openframe/mobile/NativeAuthPlugin.java` (same jsName and
+  methods; iOS alone also has `signInWithApple` and `exchangeApple`). Backs frontend
+  `src/lib/native-shell.ts`. Methods: `start` (system-browser login), `exchangeTicket`
+  (dev-ticket → tokens, reads `Access-Token`/`Refresh-Token` headers),
+  `get`/`set`/`clearTokens`, `getSafeAreaInsets` (reads the **window**, not the web view —
+  see the fullscreen gotcha below; `env()` insets read 0 only for the first ~100ms after
+  load, measured on iOS 26.5 — not permanently), and `isBiometricAvailable` /
+  `isBiometricLoginEnabled` / `enableBiometricLogin` / `disableBiometricLogin`,
+  `refreshTokens` (shell-owned refresh, see below) and `setTenantHost` (the login-learned
+  origin + the shared auth host, https only) — both platforms. The callback scheme is
+  registered in **Info.plist `CFBundleURLTypes`** (iOS) and **`strings.xml` + the manifest
+  intent-filter** (Android).
 - **`TokenLifecycle.swift`** (iOS) / **`TokenLifecycle.java`** (Android) — the in-memory
   token pair, the single-flight refresher against `/oauth/refresh`, the foreground poll,
   and the `tokenUpdate` plugin event that mirrors every change into the WebView.
@@ -139,12 +138,12 @@ exists.**
 
 ### Token storage & biometrics
 
-Both tokens live in **one item** — iOS Keychain service `ai.openframe.mobile.auth`
-account `tokens`, **`AfterFirstUnlockThisDeviceOnly`** (was `WhenUnlocked` until
-2026-09-09: a notification action taken from the Apple Watch launches the app on a
-locked iPhone, and a `WhenUnlocked` item cannot be read there — the action failed and,
-worse, the launch's empty read cascaded into a Keychain wipe; see below); Android one
-RSA-wrapped Keystore blob, device-bound. With biometric login on, that item is access-control-bound (iOS
+Both tokens live in **one item** — iOS Keychain service `ai.openframe.mobile.auth` account
+`tokens`, **`AfterFirstUnlockThisDeviceOnly`** (was `WhenUnlocked` until 2026-09-09: a
+notification action taken from the Apple Watch launches the app on a locked iPhone, and a
+`WhenUnlocked` item cannot be read there — the action failed and, worse, the launch's empty
+read cascaded into a Keychain wipe; see below); Android one AES-GCM blob under a Keystore
+key, device-bound. With biometric login on, that item is access-control-bound (iOS
 `.biometryCurrentSet`; Android `BiometricPrompt`+`CryptoObject` on an auth-required RSA
 key), so a gated read shows **one** prompt and writes stay silent.
 `NSFaceIDUsageDescription` is in Info.plist.
@@ -157,8 +156,7 @@ key), so a gated read shows **one** prompt and writes stay silent.
   wraps silently but can never decrypt — without the reset, re-enable loops
   `BIOMETRIC_INVALIDATED` forever.
 - Frontend settings toggle + cold-start unlock gate: `native-biometrics.ts`,
-  `token-store.ts` in `openframe-frontend`.
-- Detail: vault `Authentication/Mobile Auth - Token Storage, Biometrics, Passkeys`.
+  `token-store.ts` in `apps/web/src/lib/`.
 
 ### Token refresh (shell-owned, both platforms)
 
@@ -166,10 +164,10 @@ Both plugins implement `refreshTokens`, and **its presence is the switch**: fron
 `token-refresh-manager.ts` delegates every refresh to it and stops POSTing `/oauth/refresh`
 itself, and `refreshIfStale()` (the resume refresh) becomes a no-op. Refresh tokens rotate,
 and the auth server honours a rotated-away token for only 60s
-(`openframe.authz.refresh-token-grace-seconds`), so there must be exactly one refresher — the
-shell, which also keeps the session alive while the WebView is idle. Mirrors desktop
+(`openframe.authz.refresh-token-grace-seconds`), so there must be exactly one refresher —
+the shell, which also keeps the session alive while the WebView is idle. Mirrors desktop
 `tokens.rs`. Consequence: a misconfigured native refresher is a dead session in ~15 min; the
-device log tags every step `[TokenLifecycle]`.
+device log has every step: category `auth` on iOS, tag `OpenFrameAuth` on Android.
 
 - **In-memory pair.** Primed by the first successful read (with biometric login on, that is
   the ONE prompt the WebView drives at launch) and by every write; `getTokens` answers from
@@ -261,8 +259,9 @@ device log tags every step `[TokenLifecycle]`.
   (Gradle property `-PofSharedHostUrl`, which the Android lanes pass from
   `NEXT_PUBLIC_SHARED_HOST_URL` — required even with `SKIP_WEB=1`), else the pushed
   `sharedOrigin`; hosts live as plain strings in the same backup-excluded
-  `ai.openframe.mobile.auth` prefs file. There is no `DEVICE_LOCKED`: the Keystore master
-  key has no `setUnlockedDeviceRequired`, the prefs file is credential-encrypted storage,
+  `ai.openframe.mobile.auth` prefs file. `DEVICE_LOCKED` here means the
+  stored tokens cannot be read right now, not a locked phone: the Keystore master key has no
+  `setUnlockedDeviceRequired`, the prefs file is credential-encrypted storage,
   and the app is not Direct-Boot aware, so a process only runs after the first unlock. And
   the transport is **OkHttp with `CookieJar.NO_COOKIES`, not `HttpURLConnection`** —
   Capacitor's `CapacitorCookies.load()` installs a process-wide `java.net.CookieHandler`
@@ -366,7 +365,8 @@ every button opens the app instead (decided per notification at build time).
   category kept so the button is still there; `NOT_FOUND` → "No longer available" (codes from
   `userErrors[].code`, or the gateway's `ErrorResponse.code` on a non-2xx — same values);
   HTTP 401 or no session → "Sign in to OpenFrame"; `recipientUserId` ≠ the token's `userId`
-  → "different account"; no host yet → open the app once. Failures keep the category
+  → "different account"; no host yet → open the app once; HTTP 426 → "Update OpenFrame to
+  continue", no retry button, and the tap opens the store. Other failures keep the category
   (retry); the original `userInfo` rides along so tapping the outcome deep-links like the
   push would. The handler's completion is called by 25s regardless; refresh + POST run
   under one `beginBackgroundTask`.
@@ -389,7 +389,7 @@ every button opens the app instead (decided per notification at build time).
 ### Native chrome + navigation
 
 `@capacitor/splash-screen` + `@capacitor/status-bar` + `@capacitor/app` +
-`@capacitor/keyboard`, all driven from `openframe-frontend`.
+`@capacitor/keyboard`, all driven from `apps/web`.
 
 - **Splash** — `launchAutoHide:false`, `#161616` bg; `hideSplashScreen()` fires after token
   hydration settles, so it covers a cold-start biometric prompt.
@@ -420,7 +420,7 @@ standard events, where they are accurate.
 
 This is **link** reachability, not gateway reachability — a captive portal reports
 connected. Request outcomes stay the source of truth; this only answers "is there a link,
-and did it just come back". Detail: vault `OpenFrame/Frontend - Offline and Error Handling`.
+and did it just come back".
 
 ## Auth flow (prototype — dev-ticket path)
 
@@ -438,8 +438,7 @@ a WebView: Google blocks embedded-webview OAuth with `403 disallowed_useragent`.
 The scheme callback carries no host — the tenant gateway host comes from discovery `domain`
 (backend guarantees the exact canonical host; format `test-dev.openframe.build`). Custom
 scheme rather than `Callback.https` because claimed-https needs an Associated Domains
-entitlement + AASA the infra doesn't have. Hardening backlog (PKCE, POST exchange,
-rotation): vault `Authentication/Mobile Auth - Client Follow-ups After Backend Hardening.md`.
+entitlement + AASA the infra doesn't have.
 
 ## Per-env builds (prod / stage / dev)
 
@@ -556,8 +555,8 @@ swapped.
 - **Biometric flows are device-only to verify.** The Simulator can enroll Face ID but won't
   exercise the gated Keychain/Keystore path fully.
 - **Nothing shrinks the layout viewport when the keyboard opens — on iOS.** WKWebView keeps
-  its frame (Capacitor's iOS core has no keyboard code at all), so `inset-0` / `100dvh` / `%`
-  heights all keep reporting the full screen, and a bottom-anchored or viewport-centered
+  its frame (Capacitor's iOS core has no keyboard code at all), so `inset-0` / `100dvh` /
+  `%` heights all keep reporting the full screen, and a bottom-anchored or viewport-centered
   overlay opens **fully behind** the keyboard. **Android is the opposite and must publish
   nothing**: Capacitor 8 registers `com.getcapacitor.plugin.SystemBars` unconditionally
   (`Bridge.registerAllPlugins`) and its window-insets listener pads the WebView's parent
@@ -566,9 +565,9 @@ swapped.
   API-35+ one) — so the WebView, and with it the layout viewport, already shrinks by exactly
   the keyboard height. `resize: 'none'` does not prevent it: that is an iOS-only knob, and
   this is not the Keyboard plugin's `resizeOnFullScreen` (which defers to SystemBars when
-  present). Publishing the inset on Android applied the keyboard TWICE — overlays subtract it
-  from a `100dvh` that no longer contains it *and* shift `top` by another half — which is why
-  modals opened squashed against the top of the screen (fixed in frontend
+  present). Publishing the inset on Android applied the keyboard TWICE — overlays subtract
+  it from a `100dvh` that no longer contains it *and* shift `top` by another half — which is
+  why modals opened squashed against the top of the screen (fixed in frontend
   `keyboard-inset.ts`, which publishes no inset on Android). The `ime()` inset spans the nav
   bar too — the IME window draws behind it — so the resized WebView also ends ABOVE the
   navigation band, and `--native-safe-bottom` has to go with it: frontend
@@ -577,22 +576,21 @@ swapped.
   `padding-bottom` (`max(--native-safe-bottom, --of-keyboard-inset)` in frontend
   `globals.css` — the app is edge-to-edge, so without it the whole in-layout tree ends
   BEHIND the navigation bar), and `MobileBottomActions` pads by it too. Left un-zeroed, both
-  reserve a nav-bar-sized strip of dead space inside a WebView that has already shrunk. It routes through `native-shell.ts` because
-  `initNativeChrome` republishes all four insets on every `resize`, and on Android the
-  keyboard IS a resize.
-  On iOS the height reaches CSS via `--of-keyboard-inset` (frontend `keyboard-inset.ts`),
-  consumed by **three** layers:
-  the core-lib overlay primitives (modal-v2/dialog/alert-dialog — viewport-`fixed`, so they
+  reserve a nav-bar-sized strip of dead space inside a WebView that has already shrunk. It
+  routes through `native-shell.ts` because `initNativeChrome` republishes all four insets on
+  every `resize`, and on Android the keyboard IS a resize. On iOS the height reaches CSS via
+  `--of-keyboard-inset` (frontend `keyboard-inset.ts`), consumed by **three** layers: the
+  core-lib overlay primitives (modal-v2/dialog/alert-dialog — viewport-`fixed`, so they
   escape the layout and pad themselves); the layout root
-  (`html[data-shell="mobile"] .app-shell-root` in frontend `globals.css`), which absorbs it as
-  `padding-bottom` so the whole in-layout tree — including the Mingo drawer and the ticket
-  client chat — shrinks the way `adjustResize` would; and the core-lib Radix poppers, which
-  feed it back as `collisionPadding.bottom` (`useKeyboardCollisionPadding`) because
-  floating-ui takes its collision viewport from `visualViewport` and would otherwise place a
-  search dropdown straight behind the keyboard its own field just raised. Anything
-  bottom-anchored that is *none* of the three (a `fixed` bar of its own) is still uncovered.
-  Keep `resize: 'none'`: `'native'` shrinks the WKWebView out from under the UIKit safe-area
-  insets, floating the home-indicator band above the keyboard.
+  (`html[data-shell="mobile"] .app-shell-root` in frontend `globals.css`), which absorbs it as `padding-bottom` so the
+  whole in-layout tree — including the Mingo sheet and the ticket client chat — shrinks the
+  way `adjustResize` would; and the core-lib Radix poppers, which feed it back as
+  `collisionPadding` (`useViewportCollisionPadding`) because floating-ui takes its collision
+  viewport from `visualViewport` and would otherwise place a search dropdown straight behind
+  the keyboard its own field just raised. Anything bottom-anchored that is *none* of the
+  three (a `fixed` bar of its own) is still uncovered. Keep `resize: 'none'`: `'native'`
+  shrinks the WKWebView out from under the UIKit safe-area insets, floating the
+  home-indicator band above the keyboard.
 - **Attachment capture needs BOTH camera and microphone usage strings.** WKWebView's
   own file picker offers "Take Photo or Video" for any input accepting media, and iOS
   **terminates** the app the instant that reaches the camera without
@@ -626,24 +624,26 @@ swapped.
   — the web idiom — **silently does nothing**: the click returns, no error is thrown, and no
   `catch`/toast ever fires, which is why it reads as "the button is dead". Verified on the
   simulator: `a.click()` returns clean, `window.open(blobUrl)` returns `null`, `data:` URLs
-  likewise. A file fetched from a URL must go through `NativeFiles.downloadFile`
-  (frontend `downloadFileToDevice`). Still on the broken idiom, all of them saving a
-  locally-generated blob rather than a URL, so `downloadFile` cannot serve them as-is:
-  core-lib `query-report-table/utils.ts` (CSV export), `devices/new` (installer script),
-  `lib/meshcentral/file-downloader.ts`. Fixing those needs a base64 `saveFile` method —
-  written once, then removed as dead code when nothing called it.
+  likewise. A file fetched from a URL must go through `NativeFiles.downloadFile` (frontend
+  `downloadFileToDevice`). Still on the broken idiom, all of them saving a locally-generated
+  blob rather than a URL, so `downloadFile` cannot serve them as-is: core-lib
+  `query-report-table/utils.ts` (CSV export), `devices/hooks/use-installer-files.ts`
+  (installer files, through `saveBlobToDevice`), `lib/meshcentral/file-downloader.ts`.
+  Fixing those needs a base64 `saveFile` method — written once, then removed as dead code
+  when nothing called it.
 - **Attachment uploads PUT straight to `storage.googleapis.com`** (presigned GCS URLs from
   `GcsPresignedUrlService`), so the bucket's CORS policy — not the gateway's — governs them,
   and it must name `capacitor://localhost` **and** `https://localhost` (Android) or every
   upload fails preflight. `NativeFiles.pickFiles` + `uploadFile` sidestep it by streaming
-  from a native path, and every attachment surface now routes through them — the core-lib
-  `FileUpload` dropzone takes a `pickFiles` override as of
+  from a native path, and ticket and knowledge base attachments route through them — the
+  core-lib `FileUpload` dropzone takes a `pickFiles` override as of
   `@flamingo-stack/openframe-frontend-core` **0.0.532**. Device-verified: picker opens,
-  photo upload succeeds. Two paths deliberately stay on the WebView: the device
-  file-manager upload (`file-manager-container.tsx`, uploads over the MeshCentral
-  WebSocket, not GCS) and **KB inline article images** (`use-article-image-upload.ts`) —
-  that one IS a presigned GCS `PUT` from the WebView, so it's the last place bucket CORS
-  can still bite, and it can't use `pickFiles` (the MarkdownEditor hands it a `File`).
+  photo upload succeeds. Three paths stay on the WebView: the device file-manager upload
+  (`file-manager-container.tsx`, uploads over the MeshCentral WebSocket, not GCS), **KB
+  inline article images** (`use-article-image-upload.ts`; the MarkdownEditor hands it a
+  `File`, so it can't use `pickFiles`) and **Mingo chat files**
+  (`mingo-attachment-uploader.ts`). The last two are presigned GCS `PUT`s from the WebView,
+  so bucket CORS applies to them.
 - **The WebView origin is `capacitor://localhost`** — the tenant gateway CORS must allow it
   (incl. **exposing** `Access-Token`/`Refresh-Token`) or the shell renders but every data
   call 401s. Cookies don't work cross-origin; bearer mode is mandatory. Configured on
@@ -668,14 +668,13 @@ swapped.
   `SCNetworkReachability`, and its `load()` wraps `try Network()` in a `do/catch` that only
   `CAPLog.print`s the failure, leaving `implementation` **nil**. From then on `getStatus`
   resolves `Network.Connection.unavailable` (`connected:false`) forever and
-  `networkStatusChange` never fires, because the observer is attached inside the `try`. The
-  app would report offline on a working network and pause every query. Frontend
-  `connectivity.ts` only defends against the bridge *throwing*, not against this — if the
-  banner is stuck, check the device log for "Unable to start network monitor".
-- **The plugin adds `ACCESS_NETWORK_STATE` to the Android manifest** by merge (its own
-  `AndroidManifest.xml`), so the permission appears in the built APK/AAB without showing up
-  in `android/app/src/main/AndroidManifest.xml`. Expect a Play listing diff on the next
-  upload. Likewise `androidx.work` (the notification actions) merges `RECEIVE_BOOT_COMPLETED`,
+  `networkStatusChange` never fires, because the observer is attached inside the `try`.
+  Frontend `connectivity.ts` checks a "down" with a request to the gateway, so this can show
+  only before the first sign-in, while no tenant host is known. If the banner is stuck,
+  check the device log for "Unable to start network monitor".
+- **Some Android permissions come from plugins by manifest merge**, so they are in the built
+  APK/AAB. `ACCESS_NETWORK_STATE` is also declared in the app manifest (the updater needs it).
+  Likewise `androidx.work` (the notification actions) merges `RECEIVE_BOOT_COMPLETED`,
   `WAKE_LOCK` and `FOREGROUND_SERVICE`; `WAKE_LOCK` is now also declared in the app manifest,
   for `TokenLifecycle`'s wake lock.
 - **Live-reload `server.url` must be removed before any shippable build.** The release lanes
@@ -749,4 +748,4 @@ rebuild instead. WebView inspector: Safari → Develop.
 bundles: what a release publishes, how the shells take it, the shared cases, runbooks, signing keys).
 
 **After structural changes** (new plugin, auth change, pipeline change, new platform), update
-the Obsidian note `OpenFrame/openframe-mobile.md` and bump its `updated` field.
+`docs/project-structure.md` and the matching section of this file in the same pull request.

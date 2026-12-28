@@ -2,6 +2,7 @@
 
 import { useAdminAiConfig } from '@/app/(app)/settings/ai-settings/hooks/use-agent-ai-config';
 import { getProviderModelLabel, useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
+import { usePermissionGate } from './use-permission-gate';
 
 export interface AiModel {
   provider: string;
@@ -15,9 +16,12 @@ export interface AiModel {
  * REST `/chat/api/v1/ai-configuration` read. For CLIENT chats use the
  * model the newest answer names (the chat engine's `historyModelLabel`) or
  * `organizationClientAiConfig` instead: the effective client model is per-customer.
+ *
+ * The setting needs View on Settings (RBAC): without it nothing is asked, and the model is not known.
  */
 export function useAiModelStatus() {
-  const { config, isLoading: isConfigLoading } = useAdminAiConfig();
+  const settings = usePermissionGate('SETTINGS_VIEW');
+  const { config, isLoading: isConfigLoading } = useAdminAiConfig({ enabled: settings === 'allowed' });
   const { modelsByProvider, isLoading: isModelsLoading } = useSupportedModels();
 
   const aiModel: AiModel | null = config?.providerModel
@@ -28,7 +32,7 @@ export function useAiModelStatus() {
       }
     : null;
 
-  return { aiModel, isLoading: isConfigLoading || isModelsLoading };
+  return { aiModel, isLoading: settings === 'loading' || isConfigLoading || isModelsLoading };
 }
 
 export function useAiModel() {

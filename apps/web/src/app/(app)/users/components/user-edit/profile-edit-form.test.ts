@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FieldSource, PhoneType, ProfileField } from '@/generated/schema-enums';
+import { FieldSource, LinkedAccountState, LinkedSystem, PhoneType, ProfileField } from '@/generated/schema-enums';
 
 // The fragment sits beside the pure mappers under test; the tag would throw at module scope on import. Nothing here
 // reads it. `readInlineData` hands the node back: the fixtures carry the nested fragments' fields flat.
@@ -9,7 +9,7 @@ vi.mock('react-relay', async importOriginal => ({
   readInlineData: (_fragment: unknown, ref: unknown) => ref,
 }));
 
-import { contactRecord, syncedRecord } from './__tests__/profile-edit-fixtures';
+import { contactRecord, link, syncedRecord } from './__tests__/profile-edit-fixtures';
 import { CUSTOMER_REQUIRED_MESSAGE, type ContactFormData, EMPTY_PHONE_ROW } from './contact-form';
 import {
   hasDirectoryFields,
@@ -59,6 +59,18 @@ describe('which fields are locked', () => {
       false,
     ]);
     expect(profileEditNotice(record)?.title).toBe('Directory fields are locked');
+    expect(profileEditNotice(record)?.description).toContain('come from Microsoft 365 and are refreshed at each sync');
+  });
+
+  it('names the directory the values come from: both of two, a live one over a gone one', () => {
+    const { MICROSOFT_365, GOOGLE_WORKSPACE } = LinkedSystem;
+    const { GONE, UNLINKED } = LinkedAccountState;
+    const directoryOf = (...linkedAccounts: ReturnType<typeof link>[]) => syncedRecord({ linkedAccounts }).directory;
+    expect(directoryOf(link(GOOGLE_WORKSPACE))).toBe('Google Workspace');
+    expect(directoryOf(link(MICROSOFT_365), link(GOOGLE_WORKSPACE))).toBe('Microsoft 365 and Google Workspace');
+    expect(directoryOf(link(MICROSOFT_365, GONE), link(GOOGLE_WORKSPACE))).toBe('Google Workspace');
+    expect(directoryOf(link(MICROSOFT_365, GONE))).toBe('Microsoft 365');
+    expect(directoryOf(link(MICROSOFT_365, UNLINKED))).toBe('the directory');
   });
 });
 

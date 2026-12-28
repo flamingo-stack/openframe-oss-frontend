@@ -8,6 +8,7 @@ function row(identifier: string, installedAt: string, status: string, score: num
   return {
     identifier,
     title: identifier,
+    kbArticleIds: [],
     osUpdate: null,
     stability: { installedAt, installedTogether: [], status, score, reasons: [] },
   } as unknown as Parameters<typeof unstableUpdate>[0][number];

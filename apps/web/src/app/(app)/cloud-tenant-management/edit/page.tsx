@@ -3,6 +3,7 @@
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { notFound } from 'next/navigation';
 import { useRequiredIdParam } from '@/app/hooks/use-required-id-param';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { TenantPageShell } from '../components/shared/tenant-page-shell';
 import { useTenantManagementGate, useTenantManagementV2Gate } from '../components/shared/use-tenant-management-gate';
@@ -30,7 +31,7 @@ export default function EditTenantPage() {
           it locks its controls and fetches nothing. Keyed by id: a hop from tenant A to B would otherwise keep A's
           form state. */}
       <LoadingWhen loading={gate === 'loading' || v2 === 'loading'}>
-        {v2 === 'on' ? <EditTenantView key={id} id={id} /> : <EditTenantViewV1 key={id} id={id} />}
+        {drawsNewForm(v2) ? <EditTenantView key={id} id={id} /> : <EditTenantViewV1 key={id} id={id} />}
       </LoadingWhen>
     </TenantPageShell>
   );

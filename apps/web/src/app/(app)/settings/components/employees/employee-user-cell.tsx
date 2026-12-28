@@ -30,7 +30,7 @@ export function EmployeeUserCell({ user }: { user: employeeUserCell_user$key }) 
       ) : (
         <SquareAvatar src={summary?.avatarUrl} fallback={summary?.name ?? ''} size="sm" variant="round" />
       )}
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <TruncateText>{summary?.name ?? ''}</TruncateText>
         {/* Null for a self-deleted user, whose email is a placeholder; an admin-deleted one keeps the real email. */}
         {summary?.email !== null && (

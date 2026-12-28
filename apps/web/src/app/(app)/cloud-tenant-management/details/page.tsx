@@ -2,6 +2,7 @@
 
 import { notFound } from 'next/navigation';
 import { useRequiredIdParam } from '@/app/hooks/use-required-id-param';
+import { drawsNewForm } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
 import { TenantPageShell } from '../components/shared/tenant-page-shell';
 import { useTenantManagementGate, useTenantManagementV2Gate } from '../components/shared/use-tenant-management-gate';
@@ -22,17 +23,18 @@ export default function TenantDetailsPage() {
   }
   const loading = gate === 'loading' || v2 === 'loading';
   return (
+    // Keyed by id: the router reuses this segment when only `?id=` changes. The shell holds the boundary, so going back
+    // to a tenant is a new visit, read under a new retry key (`useRetryKey`).
     <TenantPageShell
+      key={id}
       title={TENANT_DETAIL_TITLE}
       errorMessage="Couldn't load this tenant."
-      resetKey={id}
       listHref={routes.cloudTenantManagement.list}
     >
-      {/* Keyed by id: the router reuses this segment when only `?id=` changes. */}
-      {v2 === 'on' ? (
-        <TenantDetailView key={id} id={id} loading={loading} />
+      {drawsNewForm(v2) ? (
+        <TenantDetailView id={id} loading={loading} />
       ) : (
-        <TenantDetailViewV1 key={id} id={id} loading={loading} />
+        <TenantDetailViewV1 id={id} loading={loading} />
       )}
     </TenantPageShell>
   );

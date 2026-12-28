@@ -10,6 +10,7 @@ import { SEVERITY_OPTIONS } from './os-policy-options';
 import type { OsPolicyFormValues } from './os-policy-schema';
 import { OsPolicySection } from './os-policy-section';
 import { OsPolicySelect } from './os-policy-select';
+import { OsPolicyTicketFields } from './os-policy-ticket-fields';
 
 const HINT =
   'If a device runs worse after an update (more app crashes, blue screens or unexpected shutdowns), you get an Unstable after update notification, not an incident. Changes here apply to new incidents only.';
@@ -27,6 +28,7 @@ interface OsPolicyIncidentFieldsProps {
  */
 export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFieldsProps) {
   const createIncident = useWatch({ control, name: 'createIncident' });
+  const createTicket = useWatch({ control, name: 'createTicket' });
   if (useFeatureFlagGate(INCIDENT_GROUPS_FLAG) === 'off') return null;
   return (
     <OsPolicySection title="When an Update Goes Wrong" hint={HINT}>
@@ -55,6 +57,7 @@ export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFi
                 disabled={disabled}
               />
             </div>
+            <hr className="border-ods-border" />
             <Controller
               name="createTicket"
               control={control}
@@ -68,6 +71,7 @@ export function OsPolicyIncidentFields({ control, disabled }: OsPolicyIncidentFi
                 />
               )}
             />
+            {createTicket && <OsPolicyTicketFields control={control} disabled={disabled} />}
           </>
         )}
       </div>

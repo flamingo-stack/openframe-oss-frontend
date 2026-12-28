@@ -351,6 +351,10 @@ html[data-shell='mobile'] .fixed.bottom-0.left-0.right-0.z-50 {
     display: none;
   }
 }
+/* A landing page opened by a user who may owe the setup: no skeleton of it before the wizard (`setup-done.ts`). */
+html[data-setup-unknown] .app-shell-root {
+  visibility: hidden;
+}
 /* The v2 `EmbeddableChat` marks its panel Mingo's surface (`data-surface="mingo"`, lib
    embeddable-chat): with the thread portalled out, the panel is the composer, whose context
    strip would keep Mingo's tint. Its ground is the centre's too; the edge light keeps its cyan. */

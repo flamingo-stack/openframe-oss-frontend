@@ -1,4 +1,8 @@
-import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  LoadingWhen,
+  type PageActionButton,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -88,13 +92,19 @@ vi.mock('../hooks/use-fix-with-mingo', () => ({
   }),
 }));
 vi.mock('../hooks/use-incident-dialogs', () => ({ useLatestIncidentDialog: mingo.lookup }));
+// RBAC (CU-17tkuw6b73x): every requirement met unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 vi.mock('@flamingo-stack/openframe-frontend-core', async importOriginal => ({
   ...(await importOriginal<object>()),
   TitleBlock: ({ actions, loadingActions }: { actions: PageActionButton[]; loadingActions: boolean }) => (
     <header>
       <h1>Incident Details</h1>
       {actions.map(action => (
-        <div key={action.label}>
+        <div key={action.label} data-reason={action.requires?.met === false ? action.requires.reason : undefined}>
           {action.label}
           {!loadingActions &&
             action.submenu?.map(item => (
@@ -231,6 +241,7 @@ async function acknowledgeIncident() {
 }
 
 beforeEach(() => {
+  denied.clear();
   vi.useFakeTimers();
   vi.clearAllMocks();
   requestCount = 0;
@@ -318,6 +329,22 @@ afterEach(() => {
   useFeatureFlagsStore.getState().reset();
   navigation.state.search = '';
   vi.useRealTimers();
+});
+
+describe('Incident Details header for a role without Manage', () => {
+  it('draws Create Ticket and the status button disabled with their reasons', async () => {
+    denied.add('TICKETS_MANAGE');
+    denied.add('INCIDENTS_MANAGE');
+    await openIncident(null);
+    const reasons = [...container.querySelectorAll('header [data-reason]')].map(action => [
+      action.firstChild?.textContent,
+      action.getAttribute('data-reason'),
+    ]);
+    expect(reasons).toEqual([
+      ['Create Ticket', 'Needs TICKETS_MANAGE'],
+      ['Resolve', 'Needs INCIDENTS_MANAGE'],
+    ]);
+  });
 });
 
 describe('ATT&CK technique in Incident Details', () => {
@@ -809,6 +836,31 @@ describe('Mingo summary in Incident Details', () => {
     } finally {
       visibility.mockRestore();
     }
+  });
+
+  it('draws the whole card while the page waits, and nothing only one incident page has: no tabs, no read', () => {
+    act(() => {
+      root?.render(
+        <RelayEnvironmentProvider environment={environment}>
+          <LoadingWhen loading>
+            <IncidentDetailsView incidentId={INCIDENT_ID} />
+          </LoadingWhen>
+        </RelayEnvironmentProvider>,
+      );
+    });
+
+    const card = container.querySelector('[aria-label="Mingo incident summary"]');
+    for (const label of ['Summarized by Mingo', 'What to do', 'Risk of doing it', 'Risk of not doing it']) {
+      expect(card?.textContent).toContain(label);
+    }
+    expect(card?.getAttribute('aria-busy')).toBe('true');
+    expect(card?.querySelector('h2 [aria-hidden="true"]')).not.toBeNull();
+    expect(card?.querySelector('time')).toBeNull();
+    expect(summaryStatusText()).toBe('');
+    // `incident-groups` is unanswered: the finding's own parts below the summary wait for it.
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(card?.nextElementSibling).toBeNull();
+    expect(requestCount).toBe(0);
   });
 
   it('keeps the previous summary visible if a refresh fails', async () => {

@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { type FieldErrors, useForm, type UseFormReturn, useWatch } from 'react-hook-form';
 import { isOptimisticTagId } from '@/app/components/shared/tags';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { assignedTargetIds, useApplyAssignmentsDiff, useAssignedItems } from '@/components/assignments';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
@@ -15,11 +16,12 @@ import { apiClient } from '@/lib/api-client';
 import { collectFormErrorMessages } from '@/lib/collect-form-error-messages';
 import { queryState } from '@/lib/query-state';
 import { routes, type TicketPrefill } from '@/lib/routes';
+import { useAuthStore } from '@/stores';
 import { API_ENDPOINTS, CREATION_SOURCE, MAX_TICKET_DEVICES } from '../constants';
 import { GET_TICKET_QUERY } from '../queries/ticket-queries';
 import { RequesterRefusedError } from '../requester/use-ticket-requester';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
-import { type CreateTicketFormData, createTicketSchema, editTicketSchema } from '../types/create-ticket.types';
+import { type CreateTicketFormData, ticketFormSchema } from '../types/create-ticket.types';
 import type { Ticket } from '../types/ticket.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
@@ -173,8 +175,11 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
   const statusesQuery = useTicketStatusesQuery({ enabled: isEditMode });
   const currentStatus = resolveCurrentStatus(ticket, statusesQuery.data?.snapshot);
 
+  const ownUserId = useAuthStore(state => state.user?.id);
+  const limit = useCustomerLimit();
+  const limitedTo = limit === 'limited' ? (ownUserId ?? '') : null;
   const form = useForm<CreateTicketFormData>({
-    resolver: zodResolver(isEditMode ? editTicketSchema : createTicketSchema),
+    resolver: zodResolver(ticketFormSchema(isEditMode, limitedTo)),
     defaultValues: formDefaults(prefill),
   });
 
@@ -261,13 +266,16 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
           await transitionTicketMutation.mutateAsync({ ticketId, toStatusId: data.statusId });
         }
 
+        const assigneeId = data.assignedTo ?? null;
         await updateTicketMutation.mutateAsync({
           id: ticketId,
           title: data.title,
           description: data.description || undefined,
           organizationId: data.organizationId ?? null,
           deviceId: data.deviceId ?? null,
-          assigneeId: data.assignedTo ?? null,
+          // Only a changed one: assigning notifies the person each time, the same person too.
+          assigneeId: assigneeId === (ticket?.assignedTo ?? null) ? undefined : assigneeId,
+          requesterId: data.requesterId,
           tagIds,
           tempAttachmentIds: tempAttachmentIds.length ? tempAttachmentIds : undefined,
         });
@@ -329,6 +337,8 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
     ticketLoaded: prefillReady,
     // A new ticket filed from an incident group: Save waits for the group's devices.
     isLoadingIncidentDevices,
+    // Not known yet whether the ticket needs a customer (`limitedTo`): Save waits.
+    isLoadingAccess: limit === 'loading',
     // The whole `handleSave` run, attachment deletes and the assignments diff
     // included — the mutations' own pending flags left Save re-enabled between
     // steps, and a second click mid-save re-sent the write.

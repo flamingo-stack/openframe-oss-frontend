@@ -1,26 +1,30 @@
 import { filterSectionValue, splitFilterSectionValues } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
-import { InsightAffectedType, InsightSeverity, InsightType } from '@/generated/schema-enums';
+import { InsightAffectedType, InsightSeverity, InsightSource, InsightType } from '@/generated/schema-enums';
 import type { FilterOption } from '@/lib/filter-utils';
 import {
   INCIDENT_AFFECTED_TYPE_LABELS,
   INCIDENT_SEVERITY_LABELS,
+  INCIDENT_SOURCE_LABELS,
   INCIDENT_TYPE_LABELS,
   labelOf,
 } from '../utils/incident-labels';
 
 /** The grouped list's filter params the per-finding list does not have. */
-export const GROUP_ONLY_FILTER_PARAMS = defineParamSchema({ affectedType: { type: 'array', default: [] } });
+export const GROUP_ONLY_FILTER_PARAMS = defineParamSchema({
+  affectedType: { type: 'array', default: [] },
+  source: { type: 'array', default: [] },
+});
 /** Every group-only filter param at its default — keyed to the schema, so a param missing here fails tsc. */
-export const NO_GROUP_ONLY_FILTERS = { affectedType: [] } satisfies Record<
+export const NO_GROUP_ONLY_FILTERS = { affectedType: [], source: [] } satisfies Record<
   keyof typeof GROUP_ONLY_FILTER_PARAMS,
   unknown
 >;
 
 /**
  * The funnels share their names with the per-finding list's, so the page's tab switch clears both alike; `search` and
- * `organizationId` are the per-finding list's too. `affectedType` is the grouped list's own: the page clears it with
- * {@link NO_GROUP_ONLY_FILTERS}.
+ * `organizationId` are the per-finding list's too. `affectedType` and `source` are the grouped list's own: the page
+ * clears them with {@link NO_GROUP_ONLY_FILTERS}.
  */
 export const GROUP_LIST_PARAMS = defineParamSchema({
   search: { type: 'string', default: '' },
@@ -69,7 +73,10 @@ export function groupSortClick(sortedColumnId: string, ascending: boolean, colum
 export const MAX_GROUP_SEARCH_LENGTH = 100;
 
 /** What each funnel has chosen; the keys are the URL's params and the narrow layout's filter groups. */
-export type GroupFilters = Record<'type' | 'severity' | 'status' | 'affectedType' | 'organizationId', string[]>;
+export type GroupFilters = Record<
+  'type' | 'source' | 'severity' | 'status' | 'affectedType' | 'organizationId',
+  string[]
+>;
 
 export function enumOptions(values: readonly string[], labels: Record<string, string>): FilterOption[] {
   return values.map(value => ({ id: value, label: labelOf(labels, value), value }));
@@ -77,6 +84,7 @@ export function enumOptions(values: readonly string[], labels: Record<string, st
 
 // The API has no facets for groups: a funnel offers every value of its enum, with no count.
 export const TYPE_OPTIONS = enumOptions(Object.values(InsightType), INCIDENT_TYPE_LABELS);
+export const SOURCE_OPTIONS = enumOptions(Object.values(InsightSource), INCIDENT_SOURCE_LABELS);
 export const SEVERITY_OPTIONS = enumOptions(Object.values(InsightSeverity), INCIDENT_SEVERITY_LABELS);
 export const AFFECTED_TYPE_OPTIONS = enumOptions(Object.values(InsightAffectedType), INCIDENT_AFFECTED_TYPE_LABELS);
 
@@ -85,7 +93,7 @@ export const AFFECTED_TYPE_OPTIONS = enumOptions(Object.values(InsightAffectedTy
  * its types as they are and its customers under the Customer section's prefix.
  */
 export function toColumnFilters(filters: GroupFilters): { id: string; value: string[] }[] {
-  const columns = (['type', 'severity', 'status'] as const)
+  const columns = (['type', 'source', 'severity', 'status'] as const)
     .filter(key => filters[key].length > 0)
     .map(key => ({ id: key, value: filters[key] }));
   const affected = [
@@ -104,6 +112,7 @@ export function fromColumnFilters(entries: readonly { id: string; value: unknown
   const affected = splitFilterSectionValues(valueOf(AFFECTED_COLUMN_ID), [CUSTOMER_SECTION_ID]);
   return {
     type: valueOf('type'),
+    source: valueOf('source'),
     severity: valueOf('severity'),
     status: valueOf('status'),
     affectedType: affected.own,
@@ -116,6 +125,7 @@ export function fromFilterGroups(groups: Record<string, readonly string[] | unde
   const valueOf = (key: keyof GroupFilters) => [...(groups[key] ?? [])];
   return {
     type: valueOf('type'),
+    source: valueOf('source'),
     severity: valueOf('severity'),
     status: valueOf('status'),
     affectedType: valueOf('affectedType'),
@@ -126,10 +136,12 @@ export function fromFilterGroups(groups: Record<string, readonly string[] | unde
 /** The narrow layout's filter sheet: the funnels of the wide one, each its own group, keyed by the funnels' params. */
 export function groupFilterSheetGroups({
   affected,
+  withSource,
   statusOptions,
   customerOptions,
 }: {
   affected: boolean;
+  withSource: boolean;
   statusOptions: FilterOption[];
   customerOptions: FilterOption[];
 }): { id: keyof GroupFilters; title: string; options: FilterOption[] }[] {
@@ -139,6 +151,7 @@ export function groupFilterSheetGroups({
     ...(affected && customerOptions.length > 0
       ? [{ id: 'organizationId' as const, title: 'Customer', options: customerOptions }]
       : []),
+    ...(withSource ? [{ id: 'source' as const, title: 'Source', options: SOURCE_OPTIONS }] : []),
     { id: 'severity', title: 'Severity', options: SEVERITY_OPTIONS },
     ...(statusOptions.length > 1 ? [{ id: 'status' as const, title: 'Status', options: statusOptions }] : []),
   ];

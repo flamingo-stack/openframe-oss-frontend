@@ -66,10 +66,13 @@ function render(value: Device) {
   act(() => root?.render(<OutdatedClientBanner device={value} />));
 }
 
-/** The command as the box draws it: the element whose own text is the whole command. */
+/** The command a person reads: the loading box's held text (transparent, hidden from assistive technology) is not one. */
 function shownCommand(): string {
   const box = [...container.querySelectorAll('*')].find(
-    el => el.childElementCount === 0 && /^(Set-Location|cd ~)/.test(el.textContent ?? ''),
+    el =>
+      el.childElementCount === 0 &&
+      !el.closest('[aria-hidden="true"]') &&
+      /^(Set-Location|cd ~)/.test(el.textContent ?? ''),
   );
   if (!box?.textContent) throw new Error(`no install command in: ${container.textContent}`);
   return box.textContent;

@@ -6,21 +6,28 @@
  * And its Installer File method (CU-17tkuw6ddrx): offered first on Windows and macOS only on a SaaS tenant with the
  * `installer-file` flag on (the field waits for the flag there), and when chosen it puts the download, send and revoke
  * panel where the command was. The Remote Access Permission selector stays in its place, disabled at Customer Default,
- * so the row does not reflow.
+ * so the row does not reflow. Send to Client has a flag of its own: with it off the mobile app, which cannot download,
+ * is not offered the method.
  */
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
 
 const state = vi.hoisted(() => ({
   secretStatus: 'ready' as 'loading' | 'ready' | 'failed',
   retrySecret: vi.fn(),
   copy: vi.fn(),
   toast: vi.fn<(options: Record<string, unknown>) => void>(),
+  approval: 'off' as FeatureFlagGate,
+  v2: 'off' as FeatureFlagGate,
+  /** Whether the customer's remote access policy is asked for. */
+  policyEnabled: null as boolean | null,
   saas: true,
-  installerFile: 'off' as 'on' | 'off' | 'loading',
-  remoteAccess: false,
+  installerFile: 'off' as FeatureFlagGate,
+  sendToClient: 'off' as FeatureFlagGate,
+  mobile: false,
 }));
 
 const COMMAND = 'sudo ./openframe-client install --serverUrl tenant.example.com --initialKey secret-1 --orgId org-1';
@@ -45,24 +52,30 @@ vi.mock('../hooks/use-install-command', async importOriginal => ({
     rotateMachineId: vi.fn(),
   }),
 }));
-vi.mock('../hooks/use-remote-access-approval-gate', () => ({
-  useRemoteAccessApprovalGate: () => (state.remoteAccess ? 'on' : 'off'),
-}));
+vi.mock('../hooks/use-remote-access-approval-gate', () => ({ useRemoteAccessApprovalGate: () => state.approval }));
 vi.mock('../hooks/use-remote-access-policy', () => ({
-  useOrganizationRemoteAccessPolicy: () => ({ data: undefined }),
+  useOrganizationRemoteAccessPolicy: (_: string, options: { enabled: boolean }) => {
+    state.policyEnabled = options.enabled;
+    return { data: undefined };
+  },
 }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({
-  useFeatureFlag: (name: string) => name === 'remote-access-v2' && state.remoteAccess,
-  useFeatureFlagGate: (name: string) => (name === 'installer-file' ? state.installerFile : 'off'),
+  useFeatureFlagGate: (name: string) => {
+    if (name === 'installer-file') return state.installerFile;
+    return name === 'installer-file-send-to-client' ? state.sendToClient : state.v2;
+  },
 }));
+vi.mock('@/app/hooks/use-is-mobile-shell', () => ({ useIsMobileShell: () => state.mobile }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   isSaasTenantMode: () => state.saas,
 }));
 // The panel's own requests are its tests' business: here only what the page hands it.
 vi.mock('../components/installer-file-panel', () => ({
-  InstallerFilePanel: (props: { organizationId: string; customerName: string; platform: string }) => (
-    <div data-testid="installer-panel">{`panel ${props.organizationId} ${props.customerName} ${props.platform}`}</div>
+  InstallerFilePanel: (props: { organizationId: string; customerName: string; platform: string; canSend: boolean }) => (
+    <div data-testid="installer-panel" data-can-send={props.canSend}>
+      {`panel ${props.organizationId} ${props.customerName} ${props.platform}`}
+    </div>
   ),
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
@@ -87,9 +100,12 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   state.secretStatus = 'ready';
+  state.approval = 'off';
+  state.v2 = 'off';
   state.saas = true;
   state.installerFile = 'off';
-  state.remoteAccess = false;
+  state.sendToClient = 'off';
+  state.mobile = false;
   vi.clearAllMocks();
 });
 
@@ -139,6 +155,41 @@ describe('NewDeviceContent install command', () => {
     );
     await click('Try Again');
     expect(state.retrySecret).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('NewDeviceContent remote access permission', () => {
+  const LABEL = 'Remote Access Permission';
+  const gates = (
+    approval: FeatureFlagGate,
+    v2: FeatureFlagGate,
+    mode: 'saas-tenant' | 'oss-tenant' = 'saas-tenant',
+  ) => {
+    state.approval = approval;
+    state.v2 = v2;
+    state.saas = mode === 'saas-tenant';
+  };
+
+  it('keeps the selector in its place on SaaS while the flags load, and asks for no policy', () => {
+    gates('loading', 'loading');
+    render();
+    expect(container.textContent).toContain(LABEL);
+    expect(state.policyEnabled).toBe(false);
+
+    gates('on', 'on');
+    render();
+    expect(container.textContent).toContain(LABEL);
+    expect(state.policyEnabled).toBe(true);
+  });
+
+  it.each([
+    { name: 'one flag is off', approval: 'on', v2: 'off', mode: 'saas-tenant' },
+    { name: 'the flags load on a self-hosted tenant', approval: 'loading', v2: 'loading', mode: 'oss-tenant' },
+  ] as const)('draws no selector while $name', ({ approval, v2, mode }) => {
+    gates(approval, v2, mode);
+    render();
+    expect(container.textContent).not.toContain(LABEL);
+    expect(state.policyEnabled).toBe(false);
   });
 });
 
@@ -198,6 +249,30 @@ describe('NewDeviceContent installer file', () => {
     expect(openInstallMethods().map(option => option.textContent)).not.toContain('Installer File');
   });
 
+  it.each(['on', 'off'] as const)('hands the panel Send to Client as its own flag says: %s', flag => {
+    state.installerFile = 'on';
+    state.sendToClient = flag;
+    render();
+    choose(openInstallMethods(), 'Installer File');
+    const panel = container.querySelector<HTMLElement>('[data-testid="installer-panel"]');
+    expect(panel?.dataset.canSend).toBe(String(flag === 'on'));
+  });
+
+  it.each([
+    { flag: 'on' as const, offered: true },
+    { flag: 'off' as const, offered: false },
+  ])('offers Installer File in the mobile app only with Send to Client: $flag', ({ flag, offered }) => {
+    state.mobile = true;
+    state.installerFile = 'on';
+    state.sendToClient = flag;
+    render();
+    expect(
+      openInstallMethods()
+        .map(option => option.textContent)
+        .includes('Installer File'),
+    ).toBe(offered);
+  });
+
   it('draws Install Method as loading, with nothing to choose, until the flag answers on a SaaS tenant', () => {
     state.installerFile = 'loading';
     render();
@@ -239,7 +314,8 @@ describe('NewDeviceContent installer file', () => {
 
   it('keeps Remote Access Permission in the row, disabled at Customer Default, and gives the choice back with Script', () => {
     state.installerFile = 'on';
-    state.remoteAccess = true;
+    state.approval = 'on';
+    state.v2 = 'on';
     render();
     const row = remoteAccessTrigger().closest('.grid');
     const rowClass = row?.className;

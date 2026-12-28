@@ -19,7 +19,7 @@ export {
   settingsGear,
 } from './table-grid-flag.fixtures';
 
-/** Mounts a table the way its page does: under the page's scope. `fill`: a list page, whose table is its content. */
-export function mountInScope(table: ReactElement, { fill = false }: { fill?: boolean } = {}) {
-  return mount(<TableLayoutScope fill={fill}>{table}</TableLayoutScope>);
+/** Mounts a table the way its page does: under the page's scope. */
+export function mountInScope(table: ReactElement) {
+  return mount(<TableLayoutScope>{table}</TableLayoutScope>);
 }

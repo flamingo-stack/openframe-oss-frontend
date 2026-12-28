@@ -12,6 +12,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { authSessionQueryKey } from '@/app/(auth)/auth/hooks/use-auth-session';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import { routes } from '@/lib/routes';
 import { NewCustomerPage } from './new-customer-page';
 
@@ -24,6 +26,11 @@ const spies = vi.hoisted(() => ({
   post: vi.fn<(url: string, body?: { query?: string }) => Promise<ApiResponse>>(),
   put: vi.fn<(url: string, body: unknown) => Promise<ApiResponse>>(),
 }));
+
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: spies.replace, back: vi.fn() }),
@@ -85,6 +92,16 @@ async function settle(ms = 30) {
   });
 }
 
+// Waits for the state the next step needs, not a fixed time: on a loaded machine the record query, its seed and the
+// Save chain took longer than any fixed pause, and the assertions read the form before it got there.
+async function settleUntil(ready: () => boolean, what: string) {
+  const deadline = Date.now() + 4_000;
+  while (!ready()) {
+    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}`);
+    await settle(10);
+  }
+}
+
 function render(organizationId: string | null) {
   act(() => {
     root.render(
@@ -107,6 +124,9 @@ const saveButton = () => {
   return button;
 };
 
+// The record arrives in one commit: seeded values, unlocked fields and Save together.
+const recordLoaded = () => settleUntil(() => !saveButton().disabled, 'the record to unlock Save');
+
 // React listens to the native `input` event; the value setter must be the prototype's, not React's tracked one.
 function type(element: HTMLInputElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
@@ -116,11 +136,12 @@ function type(element: HTMLInputElement, value: string) {
   });
 }
 
-async function clickSave() {
+async function clickSave(done: () => boolean, what: string) {
   await act(async () => {
     saveButton().click();
-    await sleep(50);
+    await sleep(10);
   });
+  await settleUntil(done, what);
 }
 
 const organizationRequests = () => spies.post.mock.calls.filter(([url]) => url === '/api/organizations');
@@ -128,6 +149,7 @@ const lastToast = () => spies.toast.mock.calls.at(-1)?.[0];
 
 beforeEach(() => {
   vi.clearAllMocks();
+  customers.limit = 'every';
   window.__ENV = { NEXT_PUBLIC_APP_MODE: 'oss-tenant' } as unknown as typeof window.__ENV;
   window.matchMedia = (() => ({
     matches: false,
@@ -163,7 +185,7 @@ describe('NewCustomerPage (edit)', () => {
     expect(input('Customer Name').disabled).toBe(true);
     expect(saveButton().disabled).toBe(true);
 
-    await settle();
+    await recordLoaded();
 
     expect(input('Customer Name').value).toBe('TechFlow Solutions');
     expect(input('Customer Name').disabled).toBe(false);
@@ -172,7 +194,7 @@ describe('NewCustomerPage (edit)', () => {
 
   it('mirrors the physical address into the disabled mailing line while the box is on', async () => {
     render('org-1');
-    await settle();
+    await recordLoaded();
     const mailing = () => input('123 Main St, City, State, ZIP');
     const physical = container.querySelectorAll<HTMLInputElement>(
       'input[placeholder="123 Main St, City, State, ZIP"]',
@@ -190,10 +212,10 @@ describe('NewCustomerPage (edit)', () => {
 
   it('saves what was typed and hands the whole contact list back', async () => {
     render('org-1');
-    await settle();
+    await recordLoaded();
     type(input('Customer Name'), 'Edited');
 
-    await clickSave();
+    await clickSave(() => spies.safeBack.mock.calls.length > 0, 'the save to navigate back');
 
     expect(spies.put).toHaveBeenCalledTimes(1);
     expect(spies.put.mock.calls[0][1]).toMatchObject({
@@ -201,6 +223,43 @@ describe('NewCustomerPage (edit)', () => {
       contactInformation: { contacts: RECORD.contactInformation.contacts },
     });
     expect(spies.safeBack).toHaveBeenCalledWith(expect.anything(), routes.customers.details('org-1'));
+  });
+});
+
+describe('NewCustomerPage for a person limited to some customers (CU-17tkuw6b742)', () => {
+  const noRecord = () =>
+    spies.post.mockResolvedValue({ ok: true, data: { data: { organizationByOrganizationId: null } } });
+
+  it('a customer out of their reach is not found, with nothing to fill in or save', async () => {
+    customers.limit = 'limited';
+    noRecord();
+    render('org-2');
+    await settleUntil(() => !!container.textContent?.includes('Customer not found'), 'the not found screen');
+    expect(container.querySelector('input')).toBeNull();
+    expect(container.textContent).not.toContain('Save Customer');
+  });
+
+  it('a person with every customer keeps the locked form', async () => {
+    noRecord();
+    render('org-2');
+    await settle(50);
+    expect(container.textContent).not.toContain('Customer not found');
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it.each([
+    ['limited', 1],
+    ['every', 0],
+  ] as const)('a customer made by a person with "%s" re-reads /me %i times', async (limit, times) => {
+    customers.limit = limit;
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const reads = () => invalidate.mock.calls.filter(([filters]) => filters?.queryKey === authSessionQueryKey).length;
+    render(null);
+    await settle();
+    type(input('Customer Name'), 'New One');
+    await clickSave(() => organizationRequests().length > 0, 'the create request');
+    await settle();
+    expect(reads()).toBe(times);
   });
 });
 
@@ -236,7 +295,7 @@ describe('NewCustomerPage (create)', () => {
     expect(input('Customer Name').disabled).toBe(false);
     expect(saveButton().disabled).toBe(false);
 
-    await clickSave();
+    await clickSave(() => spies.toast.mock.calls.length > 0, 'the validation toast');
 
     expect(lastToast()).toMatchObject({ title: 'Cannot save yet' });
     expect(String(lastToast()?.description)).toContain('Customer name is required');

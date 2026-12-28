@@ -2,6 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import {
+  type ActionRequirement,
   Button,
   Dialog,
   DialogContent,
@@ -15,6 +16,7 @@ import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRef, useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { profileDefaultsDialogQuery as ProfileDefaultsDialogQuery } from '@/__generated__/profileDefaultsDialogQuery.graphql';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -34,7 +36,8 @@ const profileDefaultsDialogQuery = graphql`
   }
 `;
 
-export function ProfileDefaultsDialog() {
+/** Incident Defaults; without Manage on Devices (`requires`, RBAC) its button is drawn disabled with the reason. */
+export function ProfileDefaultsDialog({ requires }: { requires: ActionRequirement }) {
   const [open, setOpen] = useState(false);
   const update = useUpdateProfileDefaults();
   const { toast } = useToast();
@@ -64,11 +67,13 @@ export function ProfileDefaultsDialog() {
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="shrink-0">
-          Incident Defaults
-        </Button>
-      </DialogTrigger>
+      <RequirementTooltip requires={requires} className="shrink-0">
+        <DialogTrigger asChild>
+          <Button type="button" variant="outline" className="shrink-0" disabled={isUnmet(requires)}>
+            Incident Defaults
+          </Button>
+        </DialogTrigger>
+      </RequirementTooltip>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Incident Defaults</DialogTitle>

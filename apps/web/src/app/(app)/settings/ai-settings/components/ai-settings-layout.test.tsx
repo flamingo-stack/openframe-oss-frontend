@@ -127,4 +127,100 @@ describe("AiSettingsLayout in the page column's header breadcrumbs (CU-17tkuw6dn
     );
     expect(readCrumbs(container)).toEqual({ title: 'Guardrails & AI Settings', titleLoading: false, parents: [] });
   });
+
+  it('hands it the title of another page built on the frame, which is its heading too', () => {
+    act(() =>
+      root.render(
+        <InColumn>
+          <AiSettingsLayout title="Branding">
+            <p>body</p>
+          </AiSettingsLayout>
+        </InColumn>,
+      ),
+    );
+    expect(readCrumbs(container)).toEqual({ title: 'Branding', titleLoading: false, parents: [] });
+    expect(container.querySelector('h1')?.textContent).toBe('Branding');
+  });
+});
+
+describe("AiSettingsLayout as a Mingo section's page (Customization, Settings)", () => {
+  function renderMingoPage(enabled: boolean) {
+    act(() =>
+      root.render(
+        <ColumnBackSlot enabled={enabled}>
+          <HeaderBack />
+          <AiSettingsLayout title="Customization" subtitle="How Mingo answers" back={false}>
+            <p>body</p>
+          </AiSettingsLayout>
+        </ColumnBackSlot>,
+      ),
+    );
+  }
+
+  it('draws its own heading and the line under it', () => {
+    renderMingoPage(false);
+    expect(container.querySelector('h1')?.textContent).toBe('Customization');
+    expect(container.querySelector('header p')?.textContent).toBe('How Mingo answers');
+  });
+
+  it.each([
+    ['beside the chat', true],
+    ['in one column', false],
+  ])('has no Back %s: it is opened from the navigation', (_, enabled) => {
+    renderMingoPage(enabled);
+    expect(headerBack()).toBeNull();
+    expect(pageBacks()).toHaveLength(0);
+  });
+
+  it("keeps the Settings card's heading, with no line under it, when it names none", () => {
+    render(EDIT, false);
+    expect(container.querySelector('h1')?.textContent).toBe('Guardrails & AI Settings');
+    expect(container.querySelector('header p')).toBeNull();
+  });
+});
+
+describe('AiSettingsLayout actions with a requirement (RBAC)', () => {
+  const UNMET = { met: false, reason: 'Needs Manage on Settings' };
+  /** Every action button the layout drew (header at both widths, the bottom bar), with whether each is disabled. */
+  const actionButtons = () =>
+    [...container.querySelectorAll('button')]
+      .filter(button => button.textContent !== 'Back')
+      .map(button => [button.textContent || button.getAttribute('aria-label'), button.disabled]);
+  /** The focusable boxes the reasons are read from. */
+  const reasonBoxes = () => [...container.querySelectorAll('span[tabindex="0"]')].map(box => box.className);
+
+  it('met: Edit acts at both widths, with no box around it', () => {
+    render([{ ...EDIT[0], requires: { met: true, reason: UNMET.reason } }], false);
+    expect(actionButtons()).toEqual([
+      ['Edit Settings', false],
+      ['Edit Settings', false],
+    ]);
+    expect(reasonBoxes()).toEqual([]);
+  });
+
+  it('unmet: Edit is disabled at both widths, each in a box shown at its own widths', () => {
+    render([{ ...EDIT[0], requires: UNMET }], false);
+    expect(actionButtons()).toEqual([
+      ['Edit Settings', true],
+      ['Edit Settings', true],
+    ]);
+    expect(reasonBoxes()).toEqual([
+      expect.stringContaining('hidden md:inline-flex'),
+      expect.stringContaining('md:hidden'),
+    ]);
+  });
+
+  it("unmet: Save is disabled in the header and in the phone's bottom bar", () => {
+    render([{ ...SAVE[0], requires: UNMET }], true);
+    expect(actionButtons()).toEqual([
+      ['Save Settings', true],
+      ['Save Settings', true],
+    ]);
+    // The bar's buttons keep one width whether or not one is in a box: equal columns, each filled.
+    expect(container.querySelector('.fixed')?.className).toMatch(/(?:^|\s)auto-cols-fr(?:\s|$)/);
+    expect(reasonBoxes()).toEqual([
+      expect.stringContaining('hidden md:inline-flex'),
+      expect.stringMatching(/(?:^|\s)w-full(?:\s|$)/),
+    ]);
+  });
 });

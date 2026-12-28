@@ -31,7 +31,7 @@ interface ProfileEditRecordLoaderProps {
  */
 export function ProfileEditRecordLoader(props: ProfileEditRecordLoaderProps) {
   return (
-    <LoadingSuspense label="Loading profile">
+    <LoadingSuspense label="Loading profile" className="contents">
       <ProfileEditRecordReader {...props} />
     </LoadingSuspense>
   );

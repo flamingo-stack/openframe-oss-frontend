@@ -23,20 +23,20 @@ import {
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
+import { cn, formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ComponentType, useMemo, useState } from 'react';
 import { LIVE_ROW_GAP_CLASS, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
 import { ValueGridCell } from '@/app/components/shared/value-grid-cell';
 import { ValueText } from '@/app/components/shared/value-text';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { toValidDate } from '@/lib/format-date';
 import type { Device, Software } from '../../types/device.types';
 import { fleetTimestampMs } from '../../utils/fleet-timestamp';
 import { deviceQueryKeys } from '../../utils/query-keys';
+import { TabAdminOnlyEmptyState } from './tab-admin-only-empty-state';
 import { TabDeployingEmptyState, TabEmptyState } from './tab-empty-state';
 import { TabUnsupportedEmptyState } from './tab-unsupported-empty-state';
 
@@ -136,7 +136,8 @@ function SourceCell({ source }: { source: string | undefined }) {
       ) : (
         <SourceGlyph className="h-4 w-4 shrink-0 content-md:h-6 content-md:w-6" />
       )}
-      <div className="min-w-0">
+      {/* The loading bar is a share of this box, which is as wide as its text: it needs a width of its own. */}
+      <div className={cn('min-w-0', loading && 'w-24')}>
         <TruncateText tone="secondary" loading={loading}>
           {label}
         </TruncateText>
@@ -172,7 +173,6 @@ export function FleetSoftwareTab({ device, tableLayout = 'cards' }: FleetSoftwar
   const [sorting, setSorting] = useState<SortingState>([]);
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 300);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
 
   const software = useMemo(() => {
     const query = debouncedSearch.trim().toLowerCase();
@@ -313,6 +313,11 @@ export function FleetSoftwareTab({ device, tableLayout = 'cards' }: FleetSoftwar
         );
       }
 
+      // The person's role may not read Fleet (only the Owner and Admins, for now).
+      if (fleetSource === 'skipped-no-access') {
+        return <TabAdminOnlyEmptyState icon={<WebDesignIcon />} />;
+      }
+
       // OS below Fleet's minimum and no live Fleet → it will never fill on this version.
       if (fleetSource === 'skipped-unsupported') {
         return <TabUnsupportedEmptyState icon={<WebDesignIcon />} />;
@@ -351,14 +356,11 @@ export function FleetSoftwareTab({ device, tableLayout = 'cards' }: FleetSoftwar
   const isEmpty = !loading && software.length === 0;
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-l)]" style={containerStyle}>
+    <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       {(!isEmpty || hasSearch) && (
-        <div
-          ref={toolbarRef}
-          className="sticky top-0 z-20 -my-[var(--spacing-system-l)] bg-ods-bg py-[var(--spacing-system-l)]"
-        >
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
           <SearchInput value={search} onChange={setSearch} placeholder="Search for Software" showDropdown={false} />
-        </div>
+        </DataTable.Frame.Toolbar>
       )}
 
       {/* The settings belong to the grid; the table keeps its natural height in both layouts (the page scrolls). */}
@@ -367,7 +369,7 @@ export function FleetSoftwareTab({ device, tableLayout = 'cards' }: FleetSoftwar
         layout={tableLayout}
         settings={tableLayout === 'grid' ? FLEET_SOFTWARE_TABLE_SETTINGS : undefined}
       >
-        {!isEmpty && <DataTable.Header stickyHeader stickyHeaderOffset={stickyHeaderOffset} loading={loading} />}
+        {!isEmpty && <DataTable.Header loading={loading} />}
         <DataTable.Body
           loadingCells={loading}
           skeletonRows={FLEET_SOFTWARE_SKELETON_ROWS}
@@ -381,6 +383,6 @@ export function FleetSoftwareTab({ device, tableLayout = 'cards' }: FleetSoftwar
           }}
         />
       </DataTable>
-    </div>
+    </DataTable.Frame>
   );
 }

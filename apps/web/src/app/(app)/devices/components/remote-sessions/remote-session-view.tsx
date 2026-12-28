@@ -27,6 +27,7 @@ import { cn, FullscreenSwitchController } from '@flamingo-stack/openframe-fronte
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTicketSearchOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { leavePageOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { formatDate, formatDateTime } from '@/lib/format-date';
@@ -140,6 +141,8 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
   const activeEventId = hasPlayback ? activeSessionEventId(events, player.currentMs) : null;
   useReportRecordingPlayed(recording?.id ?? null, player.state);
   const tickets = useRecordingTickets(recording ? recordingId : null).data ?? [];
+  // RBAC: assigning and unassigning tickets, keeping, releasing and deleting a recording need Manage on Remote sessions.
+  const manageRequires = usePermissionRequirement('REMOTE_SESSIONS_MANAGE');
   const assignTickets = useAssignRecordingTickets(recordingId ?? '');
   const unassignTicket = useUnassignRecordingTicket(recordingId ?? '');
   // The picker searches the tenant's tickets only while it is open, and offers none already linked.
@@ -156,6 +159,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
     sessionRecordingsApiService.canDelete && recording && canDeleteSession(recording)
       ? [
           {
+            requires: manageRequires,
             items: [
               {
                 id: 'delete-session',
@@ -180,6 +184,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
       icon: <PlusCircleIcon size={24} />,
       variant: 'outline',
       onClick: () => setIsAssignOpen(true),
+      requires: manageRequires,
     });
   }
   if (keep) {
@@ -188,6 +193,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
       icon: <UnlockIcon size={24} />,
       variant: 'outline',
       onClick: () => setIsReleaseOpen(true),
+      requires: manageRequires,
     });
   } else if (isLoading || (recording && canKeepSession(recording))) {
     actions.push({
@@ -195,6 +201,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
       icon: <LockIcon size={24} />,
       variant: 'outline',
       onClick: () => setIsKeepOpen(true),
+      requires: manageRequires,
     });
   }
 

@@ -106,11 +106,14 @@ interface LogsPageTabBarProps {
 
 /**
  * "Logs | Audit log | Access changes": drawn in both shells wherever a tab beside Logs may be on, each of those only
- * where its gate is. While a gate is read the bar draws its loading form (never a tab that may then go); where every
- * gate is off there is no bar, and the page is the Logs tab as it always was.
+ * where its gate is. Where every gate is off there is no bar, and the page is the Logs tab as it always was. The flags
+ * differ between environments, so while a gate is read the Logs tab draws no bar (one that may then go would move the
+ * page); a link to a tab beside Logs keeps the bar's place, in its loading form.
  */
 export function LogsPageTabBar({ gates, tab, onTabChange }: LogsPageTabBarProps) {
-  if (gates.audit === 'off' && gates.accessChanges === 'off') return null;
+  const anyOn = gates.audit === 'on' || gates.accessChanges === 'on';
+  const loading = gates.audit === 'loading' || gates.accessChanges === 'loading';
+  if (!anyOn && !(loading && tab !== 'logs')) return null;
   return (
     <TabNavigation
       urlSync={false}
@@ -120,7 +123,7 @@ export function LogsPageTabBar({ gates, tab, onTabChange }: LogsPageTabBarProps)
         const next = toLogsTab(id);
         if (next) onTabChange(next);
       }}
-      loading={gates.audit === 'loading' || gates.accessChanges === 'loading'}
+      loading={loading}
     />
   );
 }

@@ -5,6 +5,7 @@ import { graphql, useLazyLoadQuery, usePaginationFragment } from 'react-relay';
 import type { mdmProfileItemsList_query$key } from '@/__generated__/mdmProfileItemsList_query.graphql';
 import type { mdmProfileItemsListPaginationQuery } from '@/__generated__/mdmProfileItemsListPaginationQuery.graphql';
 import type { mdmProfileItemsListQuery } from '@/__generated__/mdmProfileItemsListQuery.graphql';
+import { useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { MDM_PROFILE_CONTEXT_KIND } from './context-types';
 import { type ContextItemsProps, MINGO_CONTEXT_PAGE_SIZE } from './items-shared';
@@ -45,10 +46,11 @@ export function MdmProfileItemsList({
 }: ContextItemsProps) {
   // A profile Mingo or this tab created or removed shows in the next read.
   const changed = useListRefreshEpoch('mdmProfiles');
+  const retryKey = useRetryKey();
   const root = useLazyLoadQuery<mdmProfileItemsListQuery>(
     itemsListQuery,
     { search: query.trim() || null, first: pageSize },
-    { fetchPolicy: 'store-and-network', fetchKey: changed },
+    { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
   );
   const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
     mdmProfileItemsListPaginationQuery,

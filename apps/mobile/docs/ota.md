@@ -4,7 +4,7 @@ The mobile shells update their web bundle without a store release, the way the d
 `updater.json`: every release publishes a signed bundle, the shared gateway says which release an
 environment runs, and each shell's `NativeUpdate` downloads it, verifies it and boots it at the
 next launch. This page covers the release side, the phone side, the format both are held to, and
-the runbooks. Design and rationale: vault `OpenFrame/Mobile - OTA Web Bundle Updates (plan)`.
+the runbooks.
 
 ## What a release publishes
 
@@ -60,14 +60,14 @@ The scripts are `scripts/ota-pack.mjs`, `ota-verify.mjs`, `ota-keygen.mjs`, `ota
 `ota-fixtures.mjs`. `npm test` in `apps/mobile` runs their tests (it needs `xz` and `tar`), and
 the hub's code reviewer runs it when it reviews a pull request.
 
-### Known issue: unstyled pages
+### Check the page styles before a bundle goes out
 
-`npm run build:export`, which runs `next-styles build`, leaves every page but `/` and the 404
-without its route stylesheet in a static export: the core library's route step reads
-`prerender-manifest.json` from `dist`, while Next keeps it in `.next` for an export. Measured on
-1.0.212 and 1.0.213. The plain `next build` styles every page but puts the whole stylesheet into
-all of them: 355 MB on the phone instead of 96 MB, so it is no way out for these bundles. No
-bundle should reach a phone before the library fixes the route step.
+Bundles 1.0.212 and 1.0.213 left every page but `/` and the 404 without its route stylesheet.
+The core library has filled the pages of a static export since its pull request 3165, and the
+version `apps/web` pins has the fix, but no bundle has been measured since. Before a bundle
+reaches a phone, open a page other than `/` in it and check that it is styled. Do not go around
+it with the plain `next build`: it puts the whole stylesheet into every page, 355 MB on the
+phone instead of 96 MB.
 
 ## How phones get it
 

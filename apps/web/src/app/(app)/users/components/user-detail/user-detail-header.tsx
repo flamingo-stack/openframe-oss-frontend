@@ -18,7 +18,9 @@ import type {
   userDetailHeader_actionAccount$key,
 } from '@/__generated__/userDetailHeader_actionAccount.graphql';
 import type { userDetailHeader_person$key } from '@/__generated__/userDetailHeader_person.graphql';
+import { useTitleSkeletonLines } from '@/app/components/shared';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { OrgUserSource, OrgUserStatus, OrgUserStatusReason } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
@@ -66,7 +68,7 @@ const EDIT_USER_LABEL = 'Edit User';
 // Untinted: the button tones its icon slot itself, and dims it when the button is off.
 const EDIT_USER_ICON = <PenEditIcon className="h-5 w-5" />;
 
-const EDIT_USER_ACTION: PageActionButton = { label: EDIT_USER_LABEL, variant: 'outline', icon: EDIT_USER_ICON };
+export const EDIT_USER_ACTION: PageActionButton = { label: EDIT_USER_LABEL, variant: 'outline', icon: EDIT_USER_ICON };
 
 const SUSPEND_LABEL = 'Suspend';
 const UNSUSPEND_LABEL = 'Unsuspend';
@@ -87,7 +89,7 @@ const ARCHIVED_REASON = 'Archived in Google Workspace: restore it from the Admin
  * What Suspend does, asked before it is done (Unsuspend is not asked: it gives access back). Microsoft leaves the
  * sessions already open; Google ends them itself (contract W2-D14).
  */
-function suspendConfirmation(source: string, name: string): string {
+export function suspendConfirmation(source: string, name: string): string {
   return source === OrgUserSource.MICROSOFT_365
     ? `${name} will be blocked from signing in at Microsoft 365. Sessions already open stay open until they are ` +
         'revoked. The account, its mail, files and licence stay, and the licence is still billed. You can unsuspend ' +
@@ -150,6 +152,7 @@ export function UserTitle({
   /** The "…" menu: actions taken rarely, a destructive one among them (a contact's Remove Contact). */
   menuActions?: ActionsMenuGroup[];
 }) {
+  const titleSkeletonLines = useTitleSkeletonLines(USER_TITLE_SKELETON_LINES);
   const handleBack = useSafeBack(routes.users.list);
   return (
     <TitleBlock
@@ -165,7 +168,7 @@ export function UserTitle({
       menuActions={loading ? undefined : menuActions}
       // The job title's line is held while the record is read, so the tabs do not drop when it lands.
       subtitleRow="while-loading"
-      titleSkeletonLines={USER_TITLE_SKELETON_LINES}
+      titleSkeletonLines={titleSkeletonLines}
       backButton={{ label: 'Back', onClick: handleBack }}
     />
   );
@@ -201,6 +204,26 @@ export function readOnlyAdornment(account: ActionAccount | null): ReactNode {
   ) : undefined;
 }
 
+/** Why the account's sign-in cannot be changed from here, or null when it can. */
+export function suspendRefusal(account: ActionAccount): string | null {
+  if (!account.organizationId) {
+    return isDeprovisioned(account.readOnlyReasons) ? DEPROVISIONED_SUSPEND_REASON : NO_CUSTOMER_SUSPEND_REASON;
+  }
+  // The first read-only reason turns Suspend off as it does the provider fields (readOnlyReasons, contract §1), both
+  // ways.
+  if (account.readOnlyReasons.length > 0) return readOnlyTooltip(account.readOnlyReasons);
+  if (account.status === OrgUserStatus.SUSPENDED && account.statusReason === OrgUserStatusReason.ARCHIVED) {
+    return ARCHIVED_REASON;
+  }
+  return null;
+}
+
+/** Why the account's own form cannot be opened, or null when it can. */
+export function editRefusal(account: ActionAccount | null): string | null {
+  if (account?.organizationId) return null;
+  return account && isDeprovisioned(account.readOnlyReasons) ? DEPROVISIONED_REASON : NO_CUSTOMER_REASON;
+}
+
 /**
  * Suspend and Edit User for one account: the actions it allows, the ones it does not (each saying why, in the title's
  * `selector` slot), and Suspend's confirmation. With no account, Edit User says why it is off.
@@ -212,6 +235,9 @@ export function useAccountActions(
   const router = useRouter();
   const { setSuspended, isSaving } = useSuspendUser();
   const [confirmingSuspend, setConfirmingSuspend] = useState(false);
+  // Both write the directory account (Manage on Cloud tenants, RBAC): an action the account allows is drawn disabled
+  // with that reason without it; one the account itself refuses keeps its own reason.
+  const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
   const organizationId = account?.organizationId;
 
   const selector: ReactNode[] = [];
@@ -223,19 +249,9 @@ export function useAccountActions(
     const suspended = account.status === OrgUserStatus.SUSPENDED;
     const label = suspended ? UNSUSPEND_LABEL : SUSPEND_LABEL;
     const icon = suspended ? UNSUSPEND_ICON : SUSPEND_ICON;
-    if (!organizationId) {
-      const reason = isDeprovisioned(account.readOnlyReasons)
-        ? DEPROVISIONED_SUSPEND_REASON
-        : NO_CUSTOMER_SUSPEND_REASON;
-      selector.push(<UnavailableAction key="suspend" label={label} icon={icon} reason={reason} />);
-    } else if (account.readOnlyReasons.length > 0) {
-      // The first read-only reason turns Suspend off as it does the provider fields (readOnlyReasons, contract §1),
-      // both ways.
-      selector.push(
-        <UnavailableAction key="suspend" label={label} icon={icon} reason={readOnlyTooltip(account.readOnlyReasons)} />,
-      );
-    } else if (suspended && account.statusReason === OrgUserStatusReason.ARCHIVED) {
-      selector.push(<UnavailableAction key="suspend" label={label} icon={icon} reason={ARCHIVED_REASON} />);
+    const refusal = suspendRefusal(account);
+    if (refusal || !organizationId) {
+      selector.push(<UnavailableAction key="suspend" label={label} icon={icon} reason={refusal ?? ''} />);
     } else {
       const target = { accountId: account.id, organizationId, name };
       actions.push({
@@ -247,6 +263,7 @@ export function useAccountActions(
         loading: isSaving,
         disabled: isSaving,
         onClick: () => (suspended ? setSuspended(target, false) : setConfirmingSuspend(true)),
+        requires: manage,
       });
       confirmation = (
         <ConfirmDialog
@@ -263,15 +280,18 @@ export function useAccountActions(
     }
   }
 
-  if (!account || !organizationId) {
-    const reason = account && isDeprovisioned(account.readOnlyReasons) ? DEPROVISIONED_REASON : NO_CUSTOMER_REASON;
-    selector.push(<UnavailableAction key="edit" label={EDIT_USER_LABEL} icon={EDIT_USER_ICON} reason={reason} />);
+  const editOff = editRefusal(account);
+  if (!account || editOff) {
+    selector.push(
+      <UnavailableAction key="edit" label={EDIT_USER_LABEL} icon={EDIT_USER_ICON} reason={editOff ?? ''} />,
+    );
   } else {
     actions.push({
       ...EDIT_USER_ACTION,
       // A client-side push, not `href`: the save returns with `router.back()`, and only an in-document navigation
       // keeps this page on the store the save has just updated (canon `customer-details-view`).
       onClick: () => router.push(routes.users.edit(account.id)),
+      requires: manage,
     });
   }
 

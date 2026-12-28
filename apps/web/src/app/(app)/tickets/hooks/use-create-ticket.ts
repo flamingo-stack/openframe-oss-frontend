@@ -6,8 +6,7 @@ import { apiClient } from '@/lib/api-client';
 import { useClientIdentityGate } from '../../cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { API_ENDPOINTS } from '../constants';
 import { CREATE_TICKET_MUTATION } from '../queries/ticket-queries';
-import { isRequesterRefusal } from '../requester/requester-presentation';
-import { RequesterRefusedError } from '../requester/use-ticket-requester';
+import { ticketWriteError } from '../requester/use-ticket-requester';
 import type { CreateTicketInput, Ticket, TicketPayload } from '../types/ticket.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
@@ -26,9 +25,7 @@ async function createTicketApi(input: CreateTicketInput) {
   const payload = data.createTicket;
 
   if (payload.userErrors?.length) {
-    const [error] = payload.userErrors;
-    // A requester refusal (A8) keeps its code: the form says it at the Requester field.
-    throw isRequesterRefusal(error) ? new RequesterRefusedError(error) : new Error(error.message);
+    throw ticketWriteError(payload.userErrors[0]);
   }
 
   return payload.ticket;

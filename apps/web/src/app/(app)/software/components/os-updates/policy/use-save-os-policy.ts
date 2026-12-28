@@ -10,7 +10,7 @@ import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { getRelayErrorMessage, getRelayGraphqlErrors } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
-import { type OsPolicyFormValues, toPolicyInput } from './os-policy-schema';
+import { type OsPolicyFormValues, type PolicyDevicesInput, toPolicyInput } from './os-policy-schema';
 
 const createMutation = graphql`
   mutation useSaveOsPolicyCreateMutation($input: OsUpdatePolicyInput!) {
@@ -62,9 +62,9 @@ export function useSaveOsPolicy(policyId: string | null) {
     });
   };
 
-  const save = (values: OsPolicyFormValues, machineIds: readonly string[]) => {
+  const save = (values: OsPolicyFormValues, devices: PolicyDevicesInput) => {
     setConflict(null);
-    const input = toPolicyInput(values, machineIds, incidentsGrouped);
+    const input = toPolicyInput(values, devices, incidentsGrouped);
     if (policyId) {
       commitUpdate({
         variables: { id: policyId, input },

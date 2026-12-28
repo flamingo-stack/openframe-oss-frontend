@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { renderDeviceTypeIcon } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
@@ -9,14 +10,12 @@ import {
   type Row,
   Tag,
   TruncateText,
+  useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
-import type { incidentGroupAffected_attackTechnique$data } from '@/__generated__/incidentGroupAffected_attackTechnique.graphql';
 import { liveColumnMeta, type TableSkeletonColumn } from '@/app/components/shared/table-column-layout';
-import { ValueText } from '@/app/components/shared/value-text';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
-import { openInNewTab } from '@/lib/open-in-new-tab';
 import { AffectedTypeIcon } from './incident-affected-entity';
 import { MEMBER_STATE_LABELS, MEMBER_STATE_VARIANT, type MemberStatusOption } from './incident-member-labels';
 import { type IncidentGroupMember, isDeviceMember, memberName } from './insight-group-member-fields';
@@ -24,17 +23,12 @@ import { type IncidentGroupMember, isDeviceMember, memberName } from './insight-
 export const COLUMNS_LAYOUT = {
   device: { id: 'device', header: 'Device', width: 'flex-1 min-w-0' },
   threshold: { id: 'threshold', header: 'Threshold', width: 'w-56 shrink-0', hideAt: 'md' },
-  technique: { id: 'technique', header: 'MITRE ATT&CK', width: 'w-64 shrink-0', hideAt: 'xl' },
   joined: { id: 'joined', header: 'Joined', width: 'w-48 shrink-0', hideAt: 'lg' },
   status: { id: 'status', header: 'Status', width: 'w-48 shrink-0' },
   actions: { id: 'actions', width: 'w-14 shrink-0' },
 } satisfies Record<string, TableSkeletonColumn>;
 
-export interface AffectedIncidentMember extends IncidentGroupMember {
-  attackTechnique: incidentGroupAffected_attackTechnique$data['attackTechnique'];
-}
-
-type Cell = { row: Row<AffectedIncidentMember> };
+type Cell = { row: Row<IncidentGroupMember> };
 
 /**
  * The member's icon: a device's own kind (laptop, server) where its machine is read, another entity's type icon. With
@@ -46,36 +40,28 @@ function memberIcon(member: IncidentGroupMember) {
 }
 
 function DeviceCell({ member }: { member: IncidentGroupMember }) {
+  const loading = useLoadingScope();
   return (
-    <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
+    <div className="flex w-full min-w-0 items-center gap-[var(--spacing-system-xs)]">
       <span className="flex size-5 shrink-0 items-center justify-center text-ods-text-secondary">
-        {memberIcon(member)}
+        {loading ? <MediaSkeleton.Icon size="sm" /> : memberIcon(member)}
       </span>
       <div className="min-w-0 flex-1">
-        <TruncateText>{memberName(member)}</TruncateText>
+        <TruncateText loading={loading}>{memberName(member)}</TruncateText>
       </div>
     </div>
-  );
-}
-
-/** Opens the technique's page in a new tab. A button: the row is itself a link, and an `<a>` cannot sit inside one. */
-function TechniqueCell({ technique }: { technique: AffectedIncidentMember['attackTechnique'] }) {
-  if (!technique) return <ValueText value={null} />;
-  return (
-    <button
-      data-no-row-click
-      type="button"
-      onClick={openInNewTab(technique.url)}
-      className="pointer-events-auto min-w-0 text-left"
-    >
-      <TruncateText className="text-ods-accent underline">{`${technique.id} · ${technique.name}`}</TruncateText>
-    </button>
   );
 }
 
 export function MemberStatusTag({ member }: { member: IncidentGroupMember }) {
   if (!member.state) return <Tag label={member.status ?? ''} variant="grey" loading={!member.status} />;
   return <Tag label={MEMBER_STATE_LABELS[member.state]} variant={MEMBER_STATE_VARIANT[member.state]} />;
+}
+
+/** The threshold the device crossed, or the empty mark; a bar while the row is read (an unread one is not an empty one). */
+function ThresholdCell({ member }: { member: IncidentGroupMember }) {
+  const fallback = useLoadingScope() ? '' : EMPTY_VALUE;
+  return <DataTable.Cell text={member.threshold ?? fallback} secondary={member.appliesTo ?? undefined} />;
 }
 
 export function clearedLine(member: IncidentGroupMember): string | undefined {
@@ -93,7 +79,7 @@ export function affectedColumns({
   statusOptions,
   affected,
   renderActions,
-}: ColumnsInput): ColumnDef<AffectedIncidentMember>[] {
+}: ColumnsInput): ColumnDef<IncidentGroupMember>[] {
   return [
     {
       id: COLUMNS_LAYOUT.device.id,
@@ -106,20 +92,10 @@ export function affectedColumns({
     {
       id: COLUMNS_LAYOUT.threshold.id,
       header: COLUMNS_LAYOUT.threshold.header,
-      cell: ({ row }: Cell) => (
-        <DataTable.Cell text={row.original.threshold ?? EMPTY_VALUE} secondary={row.original.appliesTo ?? undefined} />
-      ),
+      cell: ({ row }: Cell) => <ThresholdCell member={row.original} />,
       enableSorting: false,
       size: 240,
       meta: liveColumnMeta(COLUMNS_LAYOUT.threshold, { gridSecondLine: true }),
-    },
-    {
-      id: COLUMNS_LAYOUT.technique.id,
-      header: COLUMNS_LAYOUT.technique.header,
-      cell: ({ row }: Cell) => <TechniqueCell technique={row.original.attackTechnique} />,
-      enableSorting: false,
-      size: 320,
-      meta: liveColumnMeta(COLUMNS_LAYOUT.technique),
     },
     {
       id: COLUMNS_LAYOUT.joined.id,

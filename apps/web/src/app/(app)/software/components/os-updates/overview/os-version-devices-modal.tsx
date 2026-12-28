@@ -19,10 +19,13 @@ import type {
   osVersionDevicesModalQuery as OsVersionDevicesModalQueryType,
   osVersionDevicesModalQuery$data,
 } from '@/__generated__/osVersionDevicesModalQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { openRowColumn } from '@/app/components/shared/open-row-column';
 import { ValueText } from '@/app/components/shared/value-text';
+import { parseInstant } from '@/lib/graphql-scalars';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
-import { ModalTable } from '../shared/modal-table';
+import { LIST_MODAL_WIDTH, ModalTable, OPEN_DEVICE_COLUMN } from '../shared/modal-table';
 import { DELETED_DEVICE_NAME, osVersionLabel } from '../shared/os-update-presentation';
 import type { OsVersionRow } from './os-version-row';
 import { OsVersionSupportAdvice } from './os-version-support-advice';
@@ -53,6 +56,14 @@ const osVersionDevicesModalQuery = graphql`
 
 type DeviceRow = osVersionDevicesModalQuery$data['osVersionDevices']['edges'][number]['node'];
 
+const getRowId = (row: DeviceRow) => row.machineId;
+const rowHref = (row: DeviceRow) => (row.machineId ? routes.devices.details(row.machineId) : null);
+
+function lastSeenLabel(row: DeviceRow): string | null {
+  const lastSeen = row.machine?.lastSeen ? parseInstant(row.machine.lastSeen) : null;
+  return lastSeen ? formatRelativeTime(lastSeen) : null;
+}
+
 /** A loading row (`loadingPlaceholderRows`) holds no device: every cell reads its machine as possibly absent. */
 const COLUMNS: ColumnDef<DeviceRow>[] = [
   {
@@ -61,35 +72,29 @@ const COLUMNS: ColumnDef<DeviceRow>[] = [
     cell: ({ row }: { row: Row<DeviceRow> }) => (
       <ValueText value={row.original.machineId ? getDeviceName(row.original.machine) || DELETED_DEVICE_NAME : null} />
     ),
-    meta: { width: 'flex-1 min-w-0' },
+    size: 220,
   },
   {
     id: 'customer',
     header: 'Customer',
     cell: ({ row }: { row: Row<DeviceRow> }) => <ValueText value={row.original.machine?.organization?.name} />,
-    meta: { width: 'flex-1 min-w-0' },
+    size: 180,
   },
   {
     id: 'model',
     header: 'Model',
     cell: ({ row }: { row: Row<DeviceRow> }) => <ValueText value={row.original.machine?.model} />,
-    meta: { width: 'flex-1 min-w-0', hideAt: 'md' },
+    size: 200,
+    meta: { hideAt: 'md' },
   },
   {
     id: 'lastSeen',
     header: 'Last Seen',
-    cell: ({ row }: { row: Row<DeviceRow> }) => (
-      <ValueText
-        value={row.original.machine?.lastSeen ? formatRelativeTime(row.original.machine.lastSeen) : null}
-        skeletonWidth="w-24"
-      />
-    ),
-    meta: { width: 'w-[140px]' },
+    cell: ({ row }: { row: Row<DeviceRow> }) => <ValueText value={lastSeenLabel(row.original)} skeletonWidth="w-24" />,
+    size: 140,
   },
+  openRowColumn<DeviceRow>(OPEN_DEVICE_COLUMN, row => ({ label: 'Open device in new tab', href: rowHref(row) })),
 ];
-
-const getRowId = (row: DeviceRow) => row.machineId;
-const rowHref = (row: DeviceRow) => routes.devices.details(row.machineId);
 
 interface VersionDevicesProps {
   version: OsVersionRow;
@@ -111,7 +116,7 @@ export function OsVersionDevicesModal({
   newestVersion,
 }: OsVersionDevicesModalProps) {
   return (
-    <ModalV2 isOpen={!!version} onClose={onClose} size="wide">
+    <ModalV2 isOpen={!!version} onClose={onClose} className={LIST_MODAL_WIDTH}>
       <ModalV2Header>
         <ModalV2Title>{version ? osVersionLabel(version.osVersion) : ''}</ModalV2Title>
       </ModalV2Header>
@@ -119,7 +124,7 @@ export function OsVersionDevicesModal({
         <OsVersionDevicesContent version={version} organizationIds={organizationIds} newestVersion={newestVersion} />
       )}
       <ModalV2Footer>
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="outline" onClick={onClose} className="flex-1">
           Close
         </Button>
       </ModalV2Footer>
@@ -127,8 +132,17 @@ export function OsVersionDevicesModal({
   );
 }
 
-/** The version's devices, the whole output of its own component: in its scope the reader draws its loading form. */
+/** The version's devices, under a boundary that comes and goes with the modal: each opening is a new read (`useRetryKey`). */
 function OsVersionDevicesContent(props: VersionDevicesProps) {
+  return (
+    <ContentErrorBoundary message="Couldn't load the devices.">
+      <OsVersionDevicesLoading {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+/** The devices' loading boundary, the whole output of its own component: in its scope the reader draws its loading form. */
+function OsVersionDevicesLoading(props: VersionDevicesProps) {
   return (
     <LoadingSuspense label="Loading the devices">
       <OsVersionDevicesReader {...props} />
@@ -143,6 +157,7 @@ function OsVersionDevicesReader(props: VersionDevicesProps) {
 
 function OsVersionDevicesList(props: VersionDevicesProps) {
   const { version, organizationIds } = props;
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<OsVersionDevicesModalQueryType>(
     osVersionDevicesModalQuery,
     {
@@ -150,7 +165,7 @@ function OsVersionDevicesList(props: VersionDevicesProps) {
       organizationIds: organizationIds.length > 0 ? [...organizationIds] : null,
       first: DEVICES_LIMIT,
     },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   return <OsVersionDevicesBody {...props} rows={data.osVersionDevices.edges.map(edge => edge.node)} />;
 }

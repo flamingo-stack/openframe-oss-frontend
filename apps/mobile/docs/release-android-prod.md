@@ -21,9 +21,9 @@ Web bundle (prod env baked) → `cap sync` → `bundleProdRelease` →
 `android/app/build/outputs/bundle/prodRelease/app-prod-release.aab`. Upload it
 in Play Console → the target track → Create release.
 
-The `ANDROID_UPLOAD_*` values may equally live in `android/gradle.properties` or
-`~/.gradle/gradle.properties` (see `android/app/src/README.md`); the lane checks
-all three, and then verifies the finished AAB is actually signed — Gradle
+The `ANDROID_UPLOAD_*` values may equally live in `~/.gradle/gradle.properties` (see
+`android/app/src/README.md`). Never put them in `android/gradle.properties`: the lane reads
+it, but it is committed. The lane then verifies the finished AAB is actually signed — Gradle
 otherwise emits an unsigned bundle with nothing but a log line.
 
 `VERSION_CODE` / `VERSION_NAME` map to `-PofVersionCode` / `-PofVersionName`, so
@@ -32,6 +32,9 @@ bumping a release needs no commit. Without them the `build.gradle` defaults
 
 Flags: `SKIP_WEB=1`, `WEB_ONLY=1` (stop after sync — then Android Studio, Build
 Variants → `prodDebug`).
+
+The lane stops when `www/ota-builtin.json` is missing: the bundle was not built from a
+release tag. Build from the tag, or pass `OPENFRAME_BUNDLE_VERSION=x.y.z`.
 
 ## One-time setup
 
@@ -60,7 +63,7 @@ Variants → `prodDebug`).
 - **Privacy policy URL** — required.
 - **Account deletion URL** — required for any app that supports account
   creation, and it must be reachable on the web without installing the app, in
-  addition to the in-app deletion path.
+  addition to the in-app deletion path. It is `https://<shared host>/account-deletion`.
 - **App access** — reviewer login instructions plus a demo account on a tenant
   with an **active plan**, and a second disposable account for the deletion
   test.
@@ -69,14 +72,6 @@ Variants → `prodDebug`).
   *personal* one created after Nov 2023, production access requires 12 testers
   opted in for 14 continuous days first. Organization accounts are exempt.
   Check which type the account is before planning the timeline.
-
-## Blocking on the frontend, not here
-
-Same list as iOS: account deletion (in-app **and** the public URL above), and
-removing every purchase path from the mobile build. Play is less strict than
-Apple about the sign-in provider, but the deletion policy is enforced on the
-Data safety declaration. Full analysis: vault note
-`Releases/Mobile App - Store Review Readiness Plan`.
 
 ## Gotchas
 

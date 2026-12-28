@@ -2,6 +2,7 @@
 
 import { PlusCircleIcon, TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  type ActionRequirement,
   Button,
   DataTable,
   InfoHint,
@@ -12,6 +13,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn, formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ReactNode } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { GridRowActionButton } from '@/app/components/shared/grid-row-action-button';
 import { heldEmailReasonHint, heldEmailReasonTag, RELEASE_UNAVAILABLE_HINT } from '../../utils/held-email-presentation';
 import { type HeldEmailRow, heldEmailSender, heldEmailSubject } from './held-email-row';
@@ -88,6 +90,11 @@ export function HeldStatusGridCell({ row }: { row: HeldEmailRow }) {
 export interface HeldEmailActions {
   onDiscard: (row: HeldEmailRow) => void;
   onRelease: (row: HeldEmailRow) => void;
+  /**
+   * What Discard and Create Ticket need (Tickets Manage, RBAC): unmet, both are drawn disabled with the reason, which
+   * then takes the place of Create Ticket's own hint.
+   */
+  requires?: ActionRequirement;
 }
 
 const DISCARD_LABEL = 'Discard email';
@@ -111,32 +118,44 @@ function WithReleaseHint({ off, children }: { off: boolean; children: ReactNode 
 }
 
 /** Discard and Create Ticket of a card row, in its last cell. Static chrome: a loading row draws them real and inert. */
-export function HeldEmailActionsCell({ row, onDiscard, onRelease }: { row: HeldEmailRow } & HeldEmailActions) {
+export function HeldEmailActionsCell({
+  row,
+  onDiscard,
+  onRelease,
+  requires,
+}: { row: HeldEmailRow } & HeldEmailActions) {
   const loading = useLoadingScope();
+  const unmet = isUnmet(requires);
   const releaseOff = !loading && row.canRelease === false;
   return (
     <div
       data-no-row-click
       className="pointer-events-auto flex items-center justify-end gap-[var(--spacing-system-xsf)]"
     >
-      <Button
-        variant="outline"
-        size="icon"
-        leftIcon={<TrashIcon className={cn('h-6 w-6', loading ? 'text-ods-error-secondary' : 'text-ods-error')} />}
-        aria-label={DISCARD_LABEL}
-        disabled={loading}
-        onClick={() => onDiscard(row)}
-      />
-      <WithReleaseHint off={releaseOff}>
+      <RequirementTooltip requires={requires}>
         <Button
           variant="outline"
           size="icon"
-          leftIcon={<PlusCircleIcon className="h-6 w-6" />}
-          aria-label={releaseLabel(releaseOff)}
-          disabled={loading || releaseOff}
-          onClick={() => onRelease(row)}
+          leftIcon={
+            <TrashIcon className={cn('h-6 w-6', loading || unmet ? 'text-ods-error-secondary' : 'text-ods-error')} />
+          }
+          aria-label={DISCARD_LABEL}
+          disabled={loading || unmet}
+          onClick={() => onDiscard(row)}
         />
-      </WithReleaseHint>
+      </RequirementTooltip>
+      <RequirementTooltip requires={requires}>
+        <WithReleaseHint off={releaseOff && !unmet}>
+          <Button
+            variant="outline"
+            size="icon"
+            leftIcon={<PlusCircleIcon className="h-6 w-6" />}
+            aria-label={releaseLabel(releaseOff)}
+            disabled={loading || releaseOff || unmet}
+            onClick={() => onRelease(row)}
+          />
+        </WithReleaseHint>
+      </RequirementTooltip>
     </div>
   );
 }
@@ -144,15 +163,18 @@ export function HeldEmailActionsCell({ row, onDiscard, onRelease }: { row: HeldE
 export function HeldDiscardGridAction({
   row,
   onDiscard,
+  requires,
 }: {
   row: HeldEmailRow;
   onDiscard: HeldEmailActions['onDiscard'];
+  requires?: ActionRequirement;
 }) {
   return (
     <GridRowActionButton
       label={DISCARD_LABEL}
       icon={<TrashIcon className="h-6 w-6 text-ods-error" />}
       onClick={() => onDiscard(row)}
+      requires={requires}
     />
   );
 }
@@ -160,18 +182,21 @@ export function HeldDiscardGridAction({
 export function HeldReleaseGridAction({
   row,
   onRelease,
+  requires,
 }: {
   row: HeldEmailRow;
   onRelease: HeldEmailActions['onRelease'];
+  requires?: ActionRequirement;
 }) {
   const releaseOff = !useLoadingScope() && row.canRelease === false;
   return (
-    <WithReleaseHint off={releaseOff}>
+    <WithReleaseHint off={releaseOff && !isUnmet(requires)}>
       <GridRowActionButton
         label={releaseLabel(releaseOff)}
         icon={<PlusCircleIcon className="h-6 w-6" />}
         disabled={releaseOff}
         onClick={() => onRelease(row)}
+        requires={requires}
       />
     </WithReleaseHint>
   );

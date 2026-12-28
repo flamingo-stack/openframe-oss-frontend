@@ -4,8 +4,7 @@ import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/util
 import Link from 'next/link';
 import { IncidentStatusTag } from '@/app/(app)/incidents/components/incident-tags';
 import { EMPTY_VALUE } from '@/lib/empty-value';
-import { ensureGlobalIdForType } from '@/lib/relay-id';
-import { routes } from '@/lib/routes';
+import { profileIncidentHref } from './profile-contract';
 import type { ProfileIncident } from './use-profile-incidents';
 
 /** The row's incident: its status tag (and, on a device, its age), linking to it; "Open" while its status is read. */
@@ -22,8 +21,7 @@ export function ProfileIncidentCell({
   const incident = incidents.get(incidentId);
   return (
     <Link
-      // The incident page reads the global id; a result row may carry the stored one.
-      href={routes.incidents.details(ensureGlobalIdForType('Insight', incidentId))}
+      href={profileIncidentHref(incidentId)}
       data-no-row-click
       className="flex min-w-0 items-center gap-[var(--spacing-system-xs)] text-ods-accent hover:underline"
     >

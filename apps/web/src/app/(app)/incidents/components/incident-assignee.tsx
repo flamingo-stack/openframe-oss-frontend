@@ -6,14 +6,16 @@ import { useMutation } from 'react-relay';
 import type { PayloadError } from 'relay-runtime';
 import type { assignInsightMutation as AssignInsightMutationType } from '@/__generated__/assignInsightMutation.graphql';
 import type { unassignInsightMutation as UnassignInsightMutationType } from '@/__generated__/unassignInsightMutation.graphql';
+import { RequirementFieldset } from '@/app/components/access/requirement-fieldset';
 import { noop } from '@/app/components/shared';
+import { InfoCell } from '@/app/components/shared/info-cell';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { assignInsightMutation } from '@/graphql/insights/assign-insight-mutation';
 import { unassignInsightMutation } from '@/graphql/insights/unassign-insight-mutation';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
 import { useAssigneeOptions } from '../../tickets/hooks/use-assignee-options';
 import type { IncidentRow } from '../utils/incident-transform';
-import { IncidentAssigneeName } from './incident-assignee-name';
 
 /**
  * The "Assigned" cell of the summary card and of the Incidents table: the
@@ -24,7 +26,7 @@ import { IncidentAssigneeName } from './incident-assignee-name';
  * incidents lists changed, and the one on screen reads its page again.
  *
  * Without the incident (or in a loading scope) it draws itself: the picker's
- * compact avatar trigger, inert, its avatar a skeleton, and the name a bar.
+ * compact avatar trigger, inert, its avatar a skeleton, and the name a bar under the same empty label.
  */
 /** The picker's trigger before the incident is read: an avatar with nothing in it yet (drawn as its skeleton). */
 const UNREAD_ASSIGNEE = { id: '', name: '' };
@@ -38,6 +40,8 @@ export function IncidentAssignee({ incident, onAssignmentChanged }: IncidentAssi
   const loading = useLoadingScope() || !incident;
   const { toast } = useToast();
   const { options, isLoading, onSearchChange } = useAssigneeOptions();
+  // RBAC: assigning needs Manage on Incidents; the lib's picker takes no `disabled`, so a disabled fieldset draws it so.
+  const requires = usePermissionRequirement('INCIDENTS_MANAGE');
   const [commitAssign, isAssigning] = useMutation<AssignInsightMutationType>(assignInsightMutation);
   const [commitUnassign, isUnassigning] = useMutation<UnassignInsightMutationType>(unassignInsightMutation);
 
@@ -96,24 +100,37 @@ export function IncidentAssignee({ incident, onAssignmentChanged }: IncidentAssi
       {/* In a table row only the picker is its own control; the name beside it opens the row like the rest of it. */}
       <div data-no-row-click className="shrink-0">
         {/* While loading the picker is its avatar trigger, inert: the avatar draws its own skeleton in the scope. */}
-        <AssigneeDropdown
-          variant="compact"
-          currentAssignee={
-            loading
-              ? UNREAD_ASSIGNEE
-              : assignee
-                ? { id: assignee.id, name: assignee.name, avatarSrc: assignee.avatarUrl, deleted: assignee.deleted }
-                : undefined
-          }
-          options={options}
-          isLoading={isLoading}
-          onSearchChange={onSearchChange}
-          isPending={isAssigning || isUnassigning}
-          onAssign={handleAssign}
-          onTriggerClick={loading ? noop : undefined}
-        />
+        <RequirementFieldset requires={requires}>
+          <AssigneeDropdown
+            variant="compact"
+            currentAssignee={
+              loading
+                ? UNREAD_ASSIGNEE
+                : assignee
+                  ? { id: assignee.id, name: assignee.name, avatarSrc: assignee.avatarUrl, deleted: assignee.deleted }
+                  : undefined
+            }
+            options={options}
+            isLoading={isLoading}
+            onSearchChange={onSearchChange}
+            isPending={isAssigning || isUnassigning}
+            onAssign={handleAssign}
+            onTriggerClick={loading ? noop : undefined}
+          />
+        </RequirementFieldset>
       </div>
-      <IncidentAssigneeName assignee={assignee} loading={loading} />
+      <InfoCell
+        loading={loading}
+        value={
+          // Unread is not unassigned: the cell draws its bar.
+          loading ? undefined : assignee ? (
+            <span className={assignee.deleted ? 'text-ods-error' : undefined}>{assignee.name}</span>
+          ) : (
+            <span className="text-ods-text-secondary">Unassigned</span>
+          )
+        }
+        label=""
+      />
     </div>
   );
 }

@@ -125,7 +125,6 @@ function ModuleVulnerabilitiesTab({ device, loading }: VulnerabilitiesTabProps &
               debouncedSearch={list.debouncedSearch}
               isPending={list.isPending}
               onEmptyChange={list.onEmptyChange}
-              stickyHeaderOffset={list.stickyHeaderOffset}
               pager={list.pager}
               pageVariables={list.pageVariables}
               paramPrefix={list.paramPrefix}

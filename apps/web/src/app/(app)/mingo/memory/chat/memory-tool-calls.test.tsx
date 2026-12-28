@@ -97,10 +97,26 @@ it('counts what a forget proposed and forgot, never the entries JSON', () => {
     success: true,
     result: JSON.stringify({ forgottenCount: 1, text: 'Forgot 1 fact.' }),
   };
-  expect(summary?.(call)).toBe('Forget 2 saved facts');
+  expect(summary?.(call)).toBe('Forgot 1 of 2 saved facts');
   const text = renderDetails(details?.(call));
   expect(text).toContain('1 fact');
   expect(text).not.toContain('r-1');
+});
+
+it.each([
+  ['before it runs', { success: undefined, result: undefined }, 'Forget 2 saved facts'],
+  ['when it failed', { success: false, result: '{"forgottenCount":2}' }, 'Forget 2 saved facts'],
+  ['when the result has no count', { success: true, result: 'Done' }, 'Forget 2 saved facts'],
+  ['when all of them are forgotten', { success: true, result: '{"forgottenCount":2}' }, 'Forgot 2 saved facts'],
+  ['when the approver kept them all', { success: true, result: '{"forgottenCount":0}' }, 'Forgot 0 of 2 saved facts'],
+])('titles a forget %s', (_when, outcome, title) => {
+  expect(
+    summary?.({
+      toolName: 'forgetConversationMemory',
+      arguments: { entries: [{ factId: 'f-1' }, { factId: 'f-2' }] },
+      ...outcome,
+    }),
+  ).toBe(title);
 });
 
 it('names what a memory read found: the topic, its notes and rules, and each fact', () => {

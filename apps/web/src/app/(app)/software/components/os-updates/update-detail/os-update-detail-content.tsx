@@ -10,10 +10,13 @@ import { useRetryKey } from '@/app/components/shared';
 import { useRevealHeld, useRevealPart, useRevealWait } from '@/app/components/shared/reveal-together';
 import { OsUpdateDetail } from './os-update-detail';
 import { OS_UPDATE_REVEAL } from './os-update-reveal';
+import { useRestartPendingCount } from './use-restart-pending-count';
 
 const osUpdateDetailContentQuery = graphql`
   query osUpdateDetailContentQuery($id: ID!) {
     osUpdate(id: $id) {
+      exploited
+      pendingDeviceCount
       ...osUpdateDetail_osUpdate
     }
   }
@@ -52,7 +55,11 @@ function OsUpdateDetailQuery({ osUpdateId, onMissing }: Omit<OsUpdateDetailConte
   useEffect(() => {
     onMissing(missing);
   }, [missing, onMissing]);
+  // Read only for the exploited notice, and before the page is shown: the notice says who still needs an install.
+  const exploited = Boolean(data.osUpdate?.exploited && data.osUpdate.pendingDeviceCount > 0);
+  const restarts = useRestartPendingCount(osUpdateId, exploited);
   useRevealPart(OS_UPDATE_REVEAL.update, true);
+  useRevealPart(OS_UPDATE_REVEAL.restarts, !restarts.isLoading);
   // A missing update is not held: the devices it would wait for go with it.
   if (useRevealHeld() && !missing) {
     return (
@@ -69,5 +76,5 @@ function OsUpdateDetailQuery({ osUpdateId, onMissing }: Omit<OsUpdateDetailConte
       </>
     );
   }
-  return <OsUpdateDetail update={data.osUpdate} />;
+  return <OsUpdateDetail update={data.osUpdate} restartPendingCount={restarts.count} />;
 }

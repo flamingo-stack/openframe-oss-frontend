@@ -41,6 +41,10 @@ describe('incident dialog lookup', () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({ ok: false, status: 503 });
     const query = latestIncidentDialogQuery('group-123');
 
+    await expect(queryClient.fetchQuery(query)).rejects.toThrow('Request failed with status 503');
+    expect(queryClient.getQueryData(query.queryKey)).toBeUndefined();
+    // An answer without the field is not an answer of "no chat" either.
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ ok: true, status: 200, data: { data: {} } });
     await expect(queryClient.fetchQuery(query)).rejects.toThrow('Could not check for an existing Mingo session');
     expect(queryClient.getQueryData(query.queryKey)).toBeUndefined();
   });

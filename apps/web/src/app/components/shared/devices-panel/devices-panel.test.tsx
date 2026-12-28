@@ -7,6 +7,7 @@
  * - USER and SOURCES filters in the address apply only where their columns are drawn, and can always be cleared there
  * - a tenant whose only devices are PENDING gets the pending state, never "No devices connected" (CU-17tkuw6edqb)
  * - a pick that matches nothing keeps every funnel the list offers, its values at 0 (CU-17tkuw6erma)
+ * - Add Device needs Manage on Devices and on Settings, Add Customer Manage on Customers (RBAC, CU-17tkuw6b73x)
  */
 
 import { TRASH_STATUSES } from '@flamingo-stack/openframe-frontend-core/components/features';
@@ -35,6 +36,16 @@ const env = vi.hoisted(() => ({
   refetchFacets: async (): Promise<void> => undefined,
   /** The auto-refresh tick's refetch, as the panel last handed it to the timer. */
   tick: null as (() => Promise<unknown>) | null,
+  /** The permissions the signed-in role lacks. */
+  denied: new Set<string>(),
+}));
+
+vi.mock('@/app/hooks/use-permission-gate', async () => ({
+  ...(await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+  usePermissionRequirement: (permission: string) => ({
+    met: !env.denied.has(permission),
+    reason: `Needs ${permission}`,
+  }),
 }));
 
 const FLEET_FACETS = {
@@ -167,13 +178,13 @@ const settle = async () => {
 const funnels = () =>
   [...container.querySelectorAll('[aria-label^="Filter by"]')].map(node => node.getAttribute('aria-label'));
 const text = () => container.textContent ?? '';
-/** The lib's grid table: its root, the gear of its saved column settings, and the scroll area of a table that fills the height. */
+/** The lib's grid table: its root, the gear of its saved column settings, and a scroll area of its own, which no table has. */
 const gridTable = () => ({
   drawn: container.querySelector('[data-grid-root]') !== null,
   settings: container.querySelector('[aria-label="Table settings"]') !== null,
   ownScroll: container.querySelector('[data-grid-root] [style*="--data-table-max-height"]') !== null,
 });
-const GRID_TABLE = { drawn: true, settings: true, ownScroll: true };
+const GRID_TABLE = { drawn: true, settings: true, ownScroll: false };
 const CARD_ROWS = { drawn: false, settings: false, ownScroll: false };
 const countAsked = () => fetchFn.mock.calls.filter(call => call[0].name === 'useDirectoryGateQuery').length;
 /** What the panel asked of the directory: every request but the Agent version counts and the fleet scope's. */
@@ -205,6 +216,7 @@ function render(props: DevicesPanelProps = {}) {
 
 describe('DevicesPanel and the directory gate', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     setAddress('');
     env.listFilters = [];
     env.listsAsked = [];
@@ -214,6 +226,7 @@ describe('DevicesPanel and the directory gate', () => {
     env.facetsFail = false;
     env.refetchFacets = async () => undefined;
     env.tick = null;
+    env.denied.clear();
     const Observer = class {
       observe() {}
       unobserve() {}
@@ -247,6 +260,33 @@ describe('DevicesPanel and the directory gate', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+  });
+
+  it('disables Add Device for a role without Manage on Devices, whatever it has on Settings, and Add Customer without Manage on Customers', async () => {
+    const addDevice = () =>
+      [...container.querySelectorAll('button')].find(each => each.textContent?.trim() === 'Add Device');
+    // A link: the lib draws it disabled as `aria-disabled`, out of the tab order and the pointer's reach.
+    const addCustomer = () =>
+      [...container.querySelectorAll('a')].find(each => each.textContent?.trim() === 'Add Customer');
+    flagsOn();
+    render();
+    await settle();
+    expect(addDevice()?.disabled).toBe(false);
+
+    env.denied.add('SETTINGS_MANAGE');
+    render({ isCheckingOrganizations: false });
+    await settle();
+    expect(addDevice()?.disabled).toBe(false);
+
+    env.denied.add('DEVICES_MANAGE').add('CUSTOMERS_MANAGE');
+    render({ isCheckingOrganizations: false });
+    await settle();
+    expect(addDevice()?.disabled).toBe(true);
+
+    // With no customer Add Device is disabled whatever the role: Add Customer beside it is the way on.
+    render({ noOrganizations: true });
+    await settle();
+    expect(addCustomer()?.getAttribute('aria-disabled')).toBe('true');
   });
 
   it("draws main's panel in its loading form while the flags are out, and asks for nothing", async () => {
@@ -304,6 +344,51 @@ describe('DevicesPanel and the directory gate', () => {
     expect(text()).toContain('host-1');
     expect(text()).toContain('USER');
     expect(env.listFilters.at(-1)).toMatchObject({ userLinks: ['SHARED'] });
+  });
+
+  describe('the columns of the loading table', () => {
+    const SHOWN_LAST = 'openframe:devices-directory-columns-v1';
+
+    /** How many columns the table's header holds while its count is out, in a browser that remembers `shownLast`. */
+    const loadingColumns = async (shownLast: 'true' | 'false' | null) => {
+      if (shownLast === null) window.localStorage.removeItem(SHOWN_LAST);
+      else window.localStorage.setItem(SHOWN_LAST, shownLast);
+      countAnswer = () => new Promise(() => undefined);
+      flagsOn();
+      render({ tableLayout: 'grid' });
+      await settle();
+      expect(text()).not.toContain('host-1');
+      const { length } = container.querySelectorAll('[data-grid-header-loading]');
+      act(() => root.render(null));
+      return length;
+    };
+
+    it('are the ones this browser last saw: USER and SOURCES only where it had them', async () => {
+      const without = await loadingColumns('false');
+      expect(without).toBeGreaterThan(0);
+      expect(await loadingColumns('true')).toBe(without + 2);
+      expect(await loadingColumns(null)).toBe(without);
+    });
+
+    it.each([1, 0])('are remembered from the answer (%i synced connections)', async synced => {
+      countAnswer = hasDirectory(synced);
+      flagsOn();
+      render();
+      await settle();
+      expect(window.localStorage.getItem(SHOWN_LAST)).toBe(String(synced > 0));
+    });
+
+    it('keep what this browser remembered when the count fails: a failure says nothing about the tenant', async () => {
+      window.localStorage.setItem(SHOWN_LAST, 'true');
+      countAnswer = async () => {
+        throw new Error('down');
+      };
+      flagsOn();
+      render();
+      await settle();
+      expect(text()).toContain('host-1');
+      expect(window.localStorage.getItem(SHOWN_LAST)).toBe('true');
+    });
   });
 
   it('draws USER and SOURCES only where a connection has synced', async () => {
@@ -789,7 +874,7 @@ describe('DevicesPanel and the directory gate', () => {
       env.listOut = new Promise<void>(() => undefined);
     };
 
-    it("is main's panel's table once its rows are in, with its column settings and its own scroll", async () => {
+    it("is main's panel's table once its rows are in, with its column settings, as tall as its rows", async () => {
       mainsFlags();
       render({ tableLayout: 'grid' });
       await settle();

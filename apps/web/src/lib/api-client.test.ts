@@ -259,3 +259,56 @@ describe('apiClient GraphQL path', () => {
     expect(fetchMock).toHaveBeenCalledWith('https://tenant.example.com/api/router/graphql', expect.anything());
   });
 });
+
+/**
+ * RBAC (CU-17tkuw6b73x): a REST 403 from a permission check names the permission (`permission`), and the message says
+ * it; the session asks `/me` again. Never a sign-out: only a 401 is one.
+ */
+describe('apiClient on a refused permission check', () => {
+  function answer(status: number, body: unknown) {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })),
+    );
+  }
+
+  async function loadWithListener() {
+    const loaded = await load();
+    const access = await import('./access');
+    const refused = vi.fn();
+    const unsubscribe = access.onAccessRefused(refused);
+    return { ...loaded, refused, unsubscribe };
+  }
+
+  it('names the permission in the message and reports the refusal, with no sign-out', async () => {
+    answer(403, { code: 'FORBIDDEN', message: 'Access denied', timestamp: 1, permission: 'DEVICES_MANAGE' });
+    const { apiClient, refused, unsubscribe } = await loadWithListener();
+    const response = await apiClient.delete('/api/devices/d1');
+    expect(response).toMatchObject({
+      status: 403,
+      ok: false,
+      error: 'You need Manage on Devices to do this. Ask your administrator for access.',
+    });
+    expect(refused).toHaveBeenCalledExactlyOnceWith('DEVICES_MANAGE');
+    expect(mocks.forceLogout).not.toHaveBeenCalled();
+    expect(mocks.refreshTokens).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
+  it('keeps the message of a refusal that names no permission', async () => {
+    answer(403, { code: 'FORBIDDEN', message: 'Access denied', timestamp: 1 });
+    const { apiClient, refused, unsubscribe } = await loadWithListener();
+    expect(await apiClient.get('/api/devices')).toMatchObject({ status: 403, error: 'Access denied' });
+    expect(refused).toHaveBeenCalledExactlyOnceWith(null);
+    unsubscribe();
+  });
+
+  it('leaves alone a 403 that is no permission check, and /me itself', async () => {
+    answer(403, { code: 'GRANT_NOT_ALLOWED', message: 'Not yours to grant', reason: 'ROLE_ABOVE_YOURS' });
+    const { apiClient, refused, unsubscribe } = await loadWithListener();
+    expect(await apiClient.post('/api/users/u1/access', {})).toMatchObject({ error: 'Not yours to grant' });
+    answer(403, { code: 'FORBIDDEN', message: 'Access denied', permission: 'DEVICES_VIEW' });
+    expect(await apiClient.me()).toMatchObject({ status: 403, error: 'Access denied' });
+    expect(refused).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+});

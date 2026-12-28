@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { tenantDetailContentQuery as TenantDetailContentQueryType } from '@/__generated__/tenantDetailContentQuery.graphql';
 import { ContentErrorBoundary, noop, SectionLoadError, useRetryKey } from '@/app/components/shared';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { isReadable, isSyncPaused } from '../../utils/tenant-presentation';
 import { ConsentBlock } from '../consent/consent-block';
@@ -111,6 +112,9 @@ function TenantDetailContentQuery({ id }: TenantDetailContentProps) {
   // section below then mounts and reads its own rows.
   const { check, isChecking, verdict } = useCheckConnection(connection?.id ?? null);
   const { pause, resume, isBusy } = useTenantSync(connection?.id ?? null);
+  // Every change here (edit, reconnect, pause, disconnect, delete, Check Connection) is a directory mutation: Cloud
+  // tenants Manage (RBAC), drawn disabled with the reason without it.
+  const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
   usePendingAccessRefresh(tenantDetailContentQuery, id, connection?.access.state);
 
   if (!connection) {
@@ -128,7 +132,7 @@ function TenantDetailContentQuery({ id }: TenantDetailContentProps) {
     <>
       <TenantDetailTitle
         title={connection.name}
-        actions={readable ? [editAction(id)] : [reconnectAction(id), editAction(id)]}
+        actions={readable ? [editAction(id, manage)] : [reconnectAction(id, manage), editAction(id, manage)]}
         menuActions={tenantMenuGroups({
           id,
           readable,
@@ -136,6 +140,7 @@ function TenantDetailContentQuery({ id }: TenantDetailContentProps) {
           onPause: pause,
           onResume: resume,
           busy: isBusy,
+          requires: manage,
         })}
       />
       <div className={BODY_CLASS}>
@@ -171,6 +176,7 @@ function TenantDetailContentQuery({ id }: TenantDetailContentProps) {
             checking={isChecking}
             verdict={verdict}
             onCheck={check}
+            requires={manage}
           />
         )}
       </div>

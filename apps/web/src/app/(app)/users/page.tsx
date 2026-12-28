@@ -14,8 +14,7 @@ export default function UsersPage() {
   }
   return (
     <TenantPageShell title="Users" errorMessage="Couldn't load the users.">
-      {/* The list is the page's content: in the grid layout its table is the page's scroll area. */}
-      <TableLayoutScope fill>
+      <TableLayoutScope>
         <UsersView loading={gate === 'loading'} />
       </TableLayoutScope>
     </TenantPageShell>

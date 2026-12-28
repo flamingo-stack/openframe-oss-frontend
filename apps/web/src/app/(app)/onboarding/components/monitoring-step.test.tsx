@@ -1,13 +1,25 @@
 /**
  * The Monitoring onboarding step sends nothing to Fleet without a query: Fleet answers a blank one with a 400, so
- * "Add Policy" stops at the form and says what is missing.
+ * "Add Policy" stops at the form and says what is missing. And it reads nothing from Fleet for a person the Fleet proxy
+ * refuses (the Owner and Admins only, RBAC): they get the reason and Mark as Complete; Add Policy needs Manage on
+ * Monitoring.
  */
 
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 
-const mocks = vi.hoisted(() => ({ createPolicy: vi.fn(), toast: vi.fn() }));
+const mocks = vi.hoisted(() => ({ createPolicy: vi.fn(), toast: vi.fn(), usePolicies: vi.fn() }));
+/** The access answers (RBAC): the Fleet role gate, and the permissions the role lacks. */
+const access = vi.hoisted(() => ({ fleet: 'allowed' as 'allowed' | 'denied' | 'loading', denied: new Set<string>() }));
+
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useAdminRoleGate: () => access.fleet,
+  usePermissionRequirement: (permission: string) => ({
+    met: !access.denied.has(permission),
+    reason: `Needs ${permission}`,
+  }),
+}));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -27,7 +39,10 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('../../monitoring/hooks/use-policies', () => ({
-  usePolicies: () => ({ createPolicy: mocks.createPolicy, isCreating: false }),
+  usePolicies: () => {
+    mocks.usePolicies();
+    return { createPolicy: mocks.createPolicy, isCreating: false };
+  },
 }));
 vi.mock('../../monitoring/policy/hooks/use-policy-devices', () => ({
   usePolicyDevices: () => ({ devices: [], isLoading: false }),
@@ -46,7 +61,7 @@ vi.mock('../../scripts/shared/components/script-editor', () => ({
   ),
 }));
 
-import { MonitoringStep } from './monitoring-step';
+import { MONITORING_STEP_REFUSED, MonitoringStep } from './monitoring-step';
 
 const settle = async () => {
   await act(async () => {
@@ -79,6 +94,9 @@ describe('MonitoringStep', () => {
   beforeEach(() => {
     mocks.createPolicy.mockReset();
     mocks.toast.mockReset();
+    mocks.usePolicies.mockReset();
+    access.fleet = 'allowed';
+    access.denied.clear();
   });
   afterEach(unmountAll);
 
@@ -106,5 +124,41 @@ describe('MonitoringStep', () => {
       expect.objectContaining({ name: 'Disk space', query: 'SELECT 1;' }),
       expect.anything(),
     );
+  });
+
+  it('reads nothing from Fleet for a person the Fleet proxy refuses, and still lets them complete the step', () => {
+    access.fleet = 'denied';
+    const onComplete = vi.fn();
+    const { container } = mount(<MonitoringStep onComplete={onComplete} />);
+
+    expect(mocks.usePolicies).not.toHaveBeenCalled();
+    expect(container.querySelector('input[placeholder="Enter Policy Name"]')).toBeNull();
+    expect(container.textContent).toContain(MONITORING_STEP_REFUSED);
+    const complete = [...container.querySelectorAll('button')].find(b => b.textContent?.includes('Mark as Complete'));
+    act(() => found(complete, 'Mark as Complete').click());
+    expect(onComplete).toHaveBeenCalledOnce();
+  });
+
+  it('reads nothing from Fleet while access is read, and draws only the introduction', () => {
+    access.fleet = 'loading';
+    const { container } = mount(<MonitoringStep onComplete={vi.fn()} />);
+
+    expect(mocks.usePolicies).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Policies are rule sets');
+    expect(container.textContent).not.toContain(MONITORING_STEP_REFUSED);
+    expect(container.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('draws Add Policy disabled with the reason without Manage on Monitoring, and creates nothing', async () => {
+    access.denied.add('MONITORING_MANAGE');
+    const { container } = mount(<MonitoringStep />);
+
+    const button = found(
+      [...container.querySelectorAll('button')].find(b => b.textContent?.includes('Add Policy')),
+      'Add Policy',
+    );
+    expect(button.disabled).toBe(true);
+    await addPolicy(container, { name: 'Disk space', query: 'SELECT 1;' });
+    expect(mocks.createPolicy).not.toHaveBeenCalled();
   });
 });

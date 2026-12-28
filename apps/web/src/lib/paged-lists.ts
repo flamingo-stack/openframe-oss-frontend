@@ -125,6 +125,8 @@ export const PAGED_LISTS = {
   // Client identity (`client-identity`): the Users list on profiles, and its Left out rows. `first` / `after` only.
   profiles: FORWARD_ONLY,
   leftOutAccounts: FORWARD_ONLY,
+  // A customer's possible duplicates (`possibleDuplicates`), oldest first: `first` / `after` only.
+  possibleDuplicates: FORWARD_ONLY,
   // Logs › Access changes (`accessChanges`), newest first: `first` / `after` only.
   accessChanges: FORWARD_ONLY,
   directoryGroups: FORWARD_ONLY,
@@ -135,10 +137,11 @@ export const PAGED_LISTS = {
   heldEmails: FORWARD_ONLY,
   // An incident's What Was Done (saas-api `/v1/incidents/{groupId}/activity`): `after` only, newest first.
   incidentActivity: FORWARD_ONLY,
-  // OS patching (`os-patching`): the updates, one update's devices, a version's devices and the devices a policy can
+  // OS patching (`os-patching`): the updates, one update's devices, one device's updates, a version's devices and the devices a policy can
   // take that are not in it yet. `first` / `after` only.
   osUpdates: FORWARD_ONLY,
   osUpdateDevices: FORWARD_ONLY,
+  deviceOsUpdates: FORWARD_ONLY,
   osAssignableDevices: FORWARD_ONLY,
   // Windows configuration profiles: keyset on the profile's name, `last` / `before` page back (oss-lib #3339).
   mdmProfiles: SERVER_PREV,

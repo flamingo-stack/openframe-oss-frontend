@@ -1,9 +1,15 @@
 'use client';
 
 import { Upload02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, TicketAttachmentsList, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  Button,
+  TicketAttachmentsList,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { type ChangeEvent, useRef, useState } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { hasNativeFiles, pickNativeFiles } from '@/lib/native-files';
@@ -17,11 +23,17 @@ import type { Dialog } from '../types/dialog.types';
 interface TicketAttachmentsSectionProps {
   ticketId: string;
   attachments: NonNullable<Dialog['attachments']>;
+  /**
+   * Manage on Tickets (RBAC): unmet, the files stay downloadable, Add Files is drawn disabled with the reason, and a
+   * file has no delete (the lib's attachment row takes no `disabled`).
+   */
+  requires: ActionRequirement;
 }
 
-export function TicketAttachmentsSection({ ticketId, attachments }: TicketAttachmentsSectionProps) {
+export function TicketAttachmentsSection({ ticketId, attachments, requires }: TicketAttachmentsSectionProps) {
   // Files go to the ticket once it has been read, not to a ticket still loading.
   const loading = useLoadingScope();
+  const locked = isUnmet(requires);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const [pendingDelete, setPendingDelete] = useState<{ id: string; fileName: string } | null>(null);
@@ -39,7 +51,7 @@ export function TicketAttachmentsSection({ ticketId, attachments }: TicketAttach
     fileSize: att.fileSize ? formatFileSize(att.fileSize) : '',
     sourceLabel: ticketAttachmentSourceLabel(sources?.get(att.id)),
     onDownload: () => download(att.id, att.fileName),
-    onDelete: () => setPendingDelete({ id: att.id, fileName: att.fileName }),
+    onDelete: locked ? undefined : () => setPendingDelete({ id: att.id, fileName: att.fileName }),
   }));
 
   const handleFilesSelected = (e: ChangeEvent<HTMLInputElement>) => {
@@ -85,16 +97,18 @@ export function TicketAttachmentsSection({ ticketId, attachments }: TicketAttach
       <p className="text-ods-text-secondary text-h5">Attachments</p>
       {uiAttachments.length > 0 && <TicketAttachmentsList attachments={uiAttachments} />}
       <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFilesSelected} />
-      <Button
-        variant="outline"
-        size="small"
-        className="w-fit"
-        leftIcon={<Upload02Icon />}
-        onClick={addFiles}
-        disabled={loading || addAttachments.isPending}
-      >
-        {addAttachments.isPending ? 'Uploading...' : 'Add Files'}
-      </Button>
+      <RequirementTooltip requires={requires} className="w-fit">
+        <Button
+          variant="outline"
+          size="small"
+          className="w-fit"
+          leftIcon={<Upload02Icon />}
+          onClick={addFiles}
+          disabled={loading || addAttachments.isPending || locked}
+        >
+          {addAttachments.isPending ? 'Uploading...' : 'Add Files'}
+        </Button>
+      </RequirementTooltip>
 
       <ConfirmDialog
         open={pendingDelete !== null}

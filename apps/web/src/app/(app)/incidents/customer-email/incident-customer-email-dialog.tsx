@@ -10,13 +10,8 @@ import { useForm } from 'react-hook-form';
 import { SectionLoadError } from '@/app/components/shared/section-load-error';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { incidentQueryKeys } from '../utils/query-keys';
-import {
-  fetchCustomerEmailDraft,
-  fetchCustomerEmailOptions,
-  type SendCustomerEmailInput,
-  sendCustomerEmail,
-} from './customer-email-api';
-import { queuedToast, sendFailure, unavailableCopy } from './customer-email-errors';
+import { fetchCustomerEmailDraft, type SendCustomerEmailInput, sendCustomerEmail } from './customer-email-api';
+import { queuedToast, sendFailure } from './customer-email-errors';
 import {
   type CustomerEmailForm,
   customerEmailFormSchema,
@@ -24,11 +19,10 @@ import {
   RouteFields,
   seededForm,
 } from './customer-email-form';
+import { EmailUnavailable } from './email-unavailable';
+import { READ_PER_OPENING, useCustomerEmailOptions } from './use-customer-email-options';
 
 const DIALOG_TITLE = 'Email Customer';
-
-/** Both reads run once per opening, and the next opening reads again. */
-const READ_PER_OPENING = { retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false, gcTime: 0 } as const;
 
 interface IncidentCustomerEmailDialogProps {
   /** The opaque `InsightGroup.id`: the draft and the send take it. */
@@ -57,11 +51,7 @@ export function IncidentCustomerEmailDialog({
   const { copy } = useCopyToClipboard({ successDescription: 'The subject and the text are copied.' });
   const sending = useRef(false);
 
-  const options = useQuery({
-    queryKey: incidentQueryKeys.customerEmailOptions(organizationId),
-    queryFn: () => fetchCustomerEmailOptions(organizationId),
-    ...READ_PER_OPENING,
-  });
+  const options = useCustomerEmailOptions(organizationId);
   const draft = useQuery({
     queryKey: incidentQueryKeys.customerEmailDraft(groupId),
     queryFn: () => fetchCustomerEmailDraft(groupId),
@@ -157,11 +147,7 @@ export function IncidentCustomerEmailDialog({
             onRetry={() => void options.refetch()}
           />
         )}
-        {loaded && !loaded.available && (
-          <p role="status" className="text-ods-text-primary text-h4">
-            {unavailableCopy(loaded.unavailableReason)}
-          </p>
-        )}
+        {loaded && !loaded.available && <EmailUnavailable reason={loaded.unavailableReason} />}
 
         <RouteFields
           control={form.control}

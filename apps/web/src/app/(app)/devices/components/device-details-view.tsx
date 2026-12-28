@@ -24,14 +24,18 @@ import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ViewGate } from '@/app/components/access/view-gate';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
+import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { useDeviceActionsMenu } from '../hooks/use-device-actions-menu';
 import { UNKNOWN_DEVICE_TITLE, useDeviceCustomerParents } from '../hooks/use-device-column-parents';
 import { useDeviceDetails } from '../hooks/use-device-details';
+import { useDevicePrimaryUserMenu } from '../hooks/use-device-primary-user-menu';
 import { useDirectoryGate } from '../hooks/use-directory-gate';
 import { useDeviceMdmMenu } from '../mdm/hooks/use-device-mdm-menu';
 import type { Device } from '../types/device.types';
@@ -41,6 +45,7 @@ import { CopyDeviceLinkButton } from './copy-device-link-button';
 import { OutdatedClientBanner } from './outdated-client-banner';
 import { RecordingStorageBanner } from './remote-sessions/recording-storage-banner';
 import { RunScriptModal } from './run-script/run-script-modal';
+import { deviceTabView } from './tabs/device-tab-view';
 import { DeviceDirectoryGateContext, resolveDeviceTab, useDeviceTabs } from './tabs/device-tabs';
 
 // Icon size for the "…" dropdown items only. The same registry feeds the header
@@ -106,11 +111,11 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // doesn't have are excluded automatically. Otherwise a URL like `?tab=queries`
   // would pass validation but render a blank panel (no component).
   const directoryGate = useDirectoryGate();
-  const { deviceDetails, isLoading, error, refreshError } = useDeviceDetails(deviceId);
-  const deviceTabs = useDeviceTabs(directoryGate, deviceDetails?.osType);
+  const { deviceDetails, isLoading, error, missing, refreshError } = useDeviceDetails(deviceId);
+  const requestedTab = searchParams.get('tab') ?? DEFAULT_DEVICE_TAB;
+  const deviceTabs = useDeviceTabs(directoryGate, { osType: deviceDetails?.osType, requested: requestedTab });
   const deviceTabIds = deviceTabs.map(tab => tab.id);
 
-  const requestedTab = searchParams.get('tab') ?? DEFAULT_DEVICE_TAB;
   const activeTab = resolveDeviceTab(requestedTab, deviceTabIds, DEFAULT_DEVICE_TAB);
 
   // Controlled mode for TabNavigation: URL is the single source of truth.
@@ -150,11 +155,14 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // the modal is derived state and happens during render — an effect draws the
   // page once without it, so arriving from the table shows a flash of the plain
   // detail view. Clearing the param stays in the effect: it is a navigation.
-  const runScriptRequested = searchParams.get('action') === 'runScript' && !isLoading;
+  // Running a script needs Manage on Script runs (RBAC, CU-17tkuw6b73x), as the menu's Run Script does: a bookmarked or
+  // shared link waits for that answer, then opens the modal only if it is yes; either way the param is cleared.
+  const runScripts = usePermissionGate('SCRIPT_RUNS_MANAGE');
+  const runScriptRequested = searchParams.get('action') === 'runScript' && !isLoading && runScripts !== 'loading';
   const [handledRunScript, setHandledRunScript] = useState(false);
   if (runScriptRequested && !handledRunScript) {
     setHandledRunScript(true);
-    setIsScriptsModalOpen(true);
+    if (runScripts === 'allowed') setIsScriptsModalOpen(true);
   }
 
   useEffect(() => {
@@ -187,6 +195,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
 
   const mdmMenu = useDeviceMdmMenu(normalizedDevice, { iconSize: DETAIL_ICON_SIZE });
   const commandsBlocked = mdmMenu.commandsBlockedReason !== null;
+  const primaryUserMenu = useDevicePrimaryUserMenu(deviceId, normalizedDevice, { iconSize: DETAIL_ICON_SIZE });
 
   const {
     items: deviceMenuItems,
@@ -211,9 +220,11 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
     if (deviceMenuItems.reboot) primaryItems.push(deviceMenuItems.reboot);
     if (deviceMenuItems.delete) destructiveItems.push(deviceMenuItems.delete);
 
-    const sections = [primaryItems, mdmMenu.items, destructiveItems].filter(items => items.length > 0);
+    const sections = [primaryItems, primaryUserMenu.items, mdmMenu.items, destructiveItems].filter(
+      items => items.length > 0,
+    );
     return sections.map((items, index) => ({ items, separator: index < sections.length - 1 }));
-  }, [actionAvailability, commandsBlocked, deviceMenuItems, mdmMenu.items]);
+  }, [actionAvailability, commandsBlocked, deviceMenuItems, primaryUserMenu.items, mdmMenu.items]);
 
   const handleDeviceLogs = () => {
     const params = new URLSearchParams(window.location.search);
@@ -224,7 +235,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   };
 
   // A device that could not be read: the error under the page's title, so the header keeps its section and crumb.
-  if (!isLoading && error) {
+  if (!isLoading && error && !missing) {
     return (
       <PageLoadFailure title="Device" listHref={routes.devices.list} className={PAGE_CLASS}>
         <LoadError message={`Error loading device: ${error}`} />
@@ -260,7 +271,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   const updated = lastUpdated ? `Updated ${formatRelativeTime(lastUpdated)}` : undefined;
   // A refresh that failed leaves the loaded device on screen; the subtitle says it is not current until one works.
   const freshness = refreshError ? [updated, "Couldn't refresh"].filter(Boolean).join(' · ') : updated;
-  const headerStatus = deviceHeaderStatus(normalizedDevice?.status, statusDisplay, freshness);
+  const headerStatus = deviceHeaderStatus(normalizedDevice?.status, statusDisplay, freshness, mdmMenu.source?.status);
   const subtitle = normalizedDevice ? headerStatus.subtitle : '';
 
   return (
@@ -276,7 +287,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
         subtitleRow={isLoading ? 'always' : undefined}
         backButton={{ label: 'Back', onClick: handleBack }}
         actions={actions}
-        menuActions={normalizedDevice ? menuActions : undefined}
+        menuActions={normalizedDevice ? menuActions : PENDING_PAGE_MENU}
         loadingActions={isLoading}
         actionsVariant="menu-primary"
         titleAdornment={
@@ -318,11 +329,17 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
         <DeviceDirectoryGateContext.Provider value={directoryGate}>
           <TabNavigation tabs={deviceTabs} activeTab={activeTab} onTabChange={handleTabChange} staticLabels>
             {tabId => (
-              <TabContent
-                activeTab={tabId}
-                TabComponent={getTabComponent(deviceTabs, tabId) ?? null}
-                componentProps={{ device: normalizedDevice }}
-              />
+              <ViewGate permission={deviceTabView(tabId)}>
+                <TabContent
+                  activeTab={tabId}
+                  TabComponent={getTabComponent(deviceTabs, tabId) ?? null}
+                  componentProps={{
+                    device: normalizedDevice,
+                    mdm: mdmMenu.source,
+                    primaryUser: primaryUserMenu.card,
+                  }}
+                />
+              </ViewGate>
             )}
           </TabNavigation>
         </DeviceDirectoryGateContext.Provider>

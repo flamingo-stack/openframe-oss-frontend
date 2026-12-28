@@ -2,7 +2,7 @@
 
 import { TagPercentIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { TabSelector, Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import type { ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { devicePlanPickerProductFragment$key } from '@/__generated__/devicePlanPickerProductFragment.graphql';
 import type { devicePlanPickerSubscriptionFragment$key } from '@/__generated__/devicePlanPickerSubscriptionFragment.graphql';
@@ -36,17 +36,9 @@ interface DevicePlanPickerProps {
   productRef: devicePlanPickerProductFragment$key | null;
   subscriptionProductRef: devicePlanPickerSubscriptionFragment$key | null;
   onUpdatesChange: (updates: ProductUpdates) => void;
-  /**
-   * What the pay-as-you-go panel says over its rate. The paywall says when a
-   * checkout's first month is invoiced; the modal, changing a running plan,
-   * keeps `DEFAULT_PAYG_DESCRIPTION`.
-   */
-  paygDescription?: ReactNode;
-  /** Small print under the panels. The paywall card explains overage here; the modal shows none. */
-  footerNote?: ReactNode;
 }
 
-const DEFAULT_PAYG_DESCRIPTION = 'Billed monthly for exactly the devices under management. Scales up automatically.';
+const PAYG_DESCRIPTION = 'Billed monthly for exactly the devices under management. Scales up automatically.';
 
 /** Price with the cadence trailing in secondary text, as the rows are drawn in Figma. */
 function PriceValue({ amount, period }: { amount: number; period: string }) {
@@ -62,24 +54,16 @@ function PriceValue({ amount, period }: { amount: number; period: string }) {
  * How devices are paid for: monthly pay-as-you-go, or a device count prepaid for
  * a year at the discounted rate.
  *
- * Its own component because two surfaces ask the same question — the paywall's
- * `DeviceManagementCard` and the billing page's Upgrade Plan modal. They differ
- * only in their frame (a card with a heading vs a modal with a footer button),
- * so everything below the frame lives here. A second copy of these panels is
- * exactly what would drift the moment either one is touched.
+ * The billing page's Change Plan modal draws it. The paywall asks the same
+ * question with its own cards (`PlanOptions`), over the same
+ * `useDevicePlanSelection`, so the two never price a plan differently.
  *
  * With a `null` productRef it renders its LOADING state, and that is the whole
  * point of accepting one: everything here except the prices is fixed copy, so
  * the wait shows the real controls — period tabs, row labels — with placeholders
  * only where a server figure goes.
  */
-export function DevicePlanPicker({
-  productRef,
-  subscriptionProductRef,
-  onUpdatesChange,
-  paygDescription = DEFAULT_PAYG_DESCRIPTION,
-  footerNote,
-}: DevicePlanPickerProps) {
+export function DevicePlanPicker({ productRef, subscriptionProductRef, onUpdatesChange }: DevicePlanPickerProps) {
   const product = useFragment(devicePlanPickerProductFragment, productRef) ?? null;
   const subscriptionProduct = useFragment(devicePlanPickerSubscriptionFragment, subscriptionProductRef) ?? null;
 
@@ -91,10 +75,21 @@ export function DevicePlanPicker({
     annualTotal,
     quantityTooSmall,
     quantityNotDivisible,
+    updates,
     setMode,
     setQuantity,
     commitQuantity,
-  } = useDevicePlanSelection({ productRef: product, subscriptionProductRef: subscriptionProduct, onUpdatesChange });
+  } = useDevicePlanSelection({ productRef: product, subscriptionProductRef: subscriptionProduct });
+
+  const onUpdatesChangeRef = useRef(onUpdatesChange);
+  // Latest-value ref, written after the commit rather than during render (`react-hooks/refs`).
+  useEffect(() => {
+    onUpdatesChangeRef.current = onUpdatesChange;
+  });
+  // Nothing to report while the catalog is loading.
+  useEffect(() => {
+    if (updates) onUpdatesChangeRef.current(updates);
+  }, [updates]);
 
   const loading = useLoadingScope() || product == null;
   // While loading, the toggle is shown (and inert): every catalog this ships with
@@ -147,7 +142,7 @@ export function DevicePlanPicker({
         {shownMode === 'PAYG' ? (
           <div className="flex w-full flex-col overflow-hidden rounded-md border border-ods-border bg-ods-card">
             <div className="flex flex-col gap-1 border-b border-ods-border p-[var(--spacing-system-mf)]">
-              <p className="text-ods-text-primary text-h4">{paygDescription}</p>
+              <p className="text-ods-text-primary text-h4">{PAYG_DESCRIPTION}</p>
               {/* The floor is a catalog figure, so it holds a line while it loads —
                   otherwise the block grows a sentence under the user's cursor. */}
               {loading ? (
@@ -205,8 +200,6 @@ export function DevicePlanPicker({
             {annualTotal != null && !quantityError && (
               <BillingRow label="Total" value={<PriceValue amount={annualTotal} period="year" />} />
             )}
-
-            {footerNote && <p className="text-ods-text-secondary text-h6">{footerNote}</p>}
           </div>
         )}
       </div>

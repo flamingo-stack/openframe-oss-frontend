@@ -20,6 +20,21 @@ export function memoryListErrorMessage(error: Error & { code?: unknown; field?: 
     : 'Check your search and filters, then try again.';
 }
 
+/**
+ * Why an approved Remember or Forget did not go through, on its card: the server's own words when it refused the answer
+ * (an error with a code: "This rule is too long, shorten it."), a plain retry for anything else (a 502, a timeout, an
+ * internal error), never a status line. `reason` stands in for the server's words where the app has better ones.
+ */
+export function memoryApprovalRefusalText(
+  error: Error & { code?: unknown },
+  action: 'remember' | 'forget',
+  reason = error.message,
+): string {
+  const lead = action === 'remember' ? 'Not kept.' : 'Nothing was forgotten.';
+  const refused = typeof error.code === 'string' && error.code !== 'INTERNAL_ERROR' && error.message.trim() !== '';
+  return `${lead} ${refused ? reason : 'Something went wrong. Try again.'}`;
+}
+
 /** The layers a person picks for a fact. Session is the chat's own and is never picked here. */
 export const PICKABLE_SCOPES = ['PERSONAL', 'CUSTOMER', 'TENANT'] as const satisfies readonly MemoryScopeKind[];
 export type PickableScope = (typeof PICKABLE_SCOPES)[number];

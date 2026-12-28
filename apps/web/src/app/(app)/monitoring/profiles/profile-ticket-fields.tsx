@@ -12,15 +12,26 @@ import { useAssigneeOptions } from '@/app/(app)/tickets/hooks/use-assignee-optio
 import { useTicketStatusesQuery } from '@/app/(app)/tickets/statuses/hooks/use-ticket-statuses-query';
 import { TICKET_STATUS_KIND } from '@/app/(app)/tickets/utils/ticket-statistics';
 import { ensureGlobalIdForType, rawIdOfType } from '@/lib/relay-id';
-import { findTicketStatus, getTicketStatusId, type ProfileIncidentRule } from './profile-contract';
+import { findTicketStatus, getTicketStatusId } from './profile-contract';
 
-export function ProfileTicketFields({
+/** What an incident rule keeps for the tickets it opens. */
+interface TicketRule {
+  ticketStatusId: string | null;
+  ticketAssigneeId: string | null;
+}
+
+interface ProfileTicketFieldsProps<T extends TicketRule> {
+  rule: T;
+  onChange: (rule: T) => void;
+  disabled?: boolean;
+}
+
+/** Default Status and Default Assignee of the tickets a rule opens: a Windows profile's, an OS update policy's. */
+export function ProfileTicketFields<T extends TicketRule>({
   rule,
   onChange,
-}: {
-  rule: ProfileIncidentRule;
-  onChange: (rule: ProfileIncidentRule) => void;
-}) {
+  disabled = false,
+}: ProfileTicketFieldsProps<T>) {
   const ticketStatuses = useTicketStatusesQuery();
   // The statuses a ticket can be created in, as the ticket form offers them: the custom ones and Tech Required.
   const initialStatuses = (ticketStatuses.data?.snapshot ?? []).filter(
@@ -39,7 +50,7 @@ export function ProfileTicketFields({
       <Select
         value={statusId ?? ''}
         onValueChange={ticketStatusId => onChange({ ...rule, ticketStatusId })}
-        disabled={ticketStatuses.isPending || ticketStatuses.isError}
+        disabled={disabled || ticketStatuses.isPending || ticketStatuses.isError}
       >
         <SelectTrigger label="Default Status" labelVariant="large" className="w-full">
           <SelectValue placeholder={savedStatusUnavailable ? 'Choose an open status' : 'Tech Required'} />
@@ -60,6 +71,7 @@ export function ProfileTicketFields({
         value={rule.ticketAssigneeId && rawIdOfType('User', rule.ticketAssigneeId)}
         onChange={id => onChange({ ...rule, ticketAssigneeId: id ? ensureGlobalIdForType('User', id) : null })}
         onSearchChange={assignees.onSearchChange}
+        disabled={disabled}
         loading={assignees.isLoading}
         showClearAll
       />

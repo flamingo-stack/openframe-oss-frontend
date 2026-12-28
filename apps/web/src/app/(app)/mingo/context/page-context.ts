@@ -12,6 +12,7 @@ import { clientOutdatedFilter, TRASH_STATUSES } from '@flamingo-stack/openframe-
 import { type NavModuleId, navModuleLabel, navModuleOf } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
 import { readDeviceStatusPicks } from '../../devices/utils/device-status-picks';
+import { mingoCustomizationViewOf } from '../../settings/ai-settings/mingo-customization-views';
 import type { ListModule, MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
 import { MINGO_CONTEXT_ENTITY_TYPES } from './context-sources';
 import {
@@ -105,6 +106,7 @@ const NAMED_PAGES: Record<string, MessagePageRef> = {
   [routes.notifications()]: { kind: 'OTHER', title: 'Notifications' },
   [routes.devices.remoteSessions]: { kind: 'OTHER', title: 'Remote Sessions' },
   [routes.incidents.settings]: { kind: 'OTHER', title: 'Incident Settings' },
+  '/customers/duplicates': { kind: 'OTHER', title: 'Possible Duplicates' },
   // Software · OS & Updates: the ai-agent has no list module or entity kind for OS updates yet.
   [routes.software.os]: { kind: 'OTHER', title: 'OS & Updates', section: 'os-updates' },
   '/software/os/update': { kind: 'OTHER', title: 'OS Update', section: 'os-updates' },
@@ -216,10 +218,25 @@ export function resolvePageContext(
   if (pathname === routes.mingo.memory()) {
     const tab = query.get('tab');
     const section = tab === 'notes' || tab === 'forgotten' ? tab : 'rules';
-    return { currentPage: pageRef('MEMORY', 'Memory', section) };
+    return { currentPage: pageRef('MEMORY', 'Mingo › Memory', section) };
   }
   if (pathname === '/customers/details' && query.get('tab') === 'memory') {
     return { currentPage: pageRef('MEMORY', 'Memory', 'customer') };
+  }
+  // Mingo's settings pages are the Settings card's tabs, moved: Mingo is told them as it was there (SETTINGS, the
+  // tab's id as the section), under the name their page has now.
+  if (pathname === routes.mingo.customization()) {
+    return { currentPage: pageRef('SETTINGS', 'Mingo › Customization', mingoCustomizationViewOf(query.get('tab'))) };
+  }
+  if (pathname === routes.mingo.settings()) {
+    return { currentPage: pageRef('SETTINGS', 'Mingo › Settings', 'guardrails') };
+  }
+  // So is Settings › Device Guardrails, the tab of that name (CU-17tkuw6h6ep): its chip reads the page's name.
+  if (pathname === routes.settings.deviceGuardrails()) {
+    return { currentPage: pageRef('SETTINGS', 'Device Guardrails', 'device-guardrails') };
+  }
+  if (pathname === routes.settings.webhooks.list) {
+    return { currentPage: pageRef('SETTINGS', 'Webhooks', 'webhooks') };
   }
 
   const named = NAMED_PAGES[pathname];

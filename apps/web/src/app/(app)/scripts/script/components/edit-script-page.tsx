@@ -11,8 +11,9 @@ import { Controller, type UseFormReturn } from 'react-hook-form';
 import { useLazyLoadQuery, useMutation } from 'react-relay';
 import type { runCommandMutation as RunCommandMutationType } from '@/__generated__/runCommandMutation.graphql';
 import type { scriptDetailRelayQuery as ScriptDetailQueryType } from '@/__generated__/scriptDetailRelayQuery.graphql';
-import { NO_ITEMS } from '@/app/components/shared';
+import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { EntityTagPicker } from '@/app/components/shared/tags';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { TagEntityType } from '@/generated/schema-enums';
@@ -105,11 +106,20 @@ interface ScriptRecordFieldsProps {
  * The form's fields with the record they edit, with their own boundary. The
  * loader suspends on the record; until it lands the reader draws the form in the
  * loading scope (each field its own skeleton), and once the record is seeded the
- * same fields unlock.
+ * same fields unlock. A script that could not be read is an error in the
+ * fields' place: the title, Back and what the form holds stay.
  */
 function ScriptRecordFields(props: ScriptRecordFieldsProps) {
   return (
-    <LoadingSuspense label="Loading script">
+    <ContentErrorBoundary label="EditScript" message="Couldn't load this script.">
+      <ScriptRecordFieldsBody {...props} />
+    </ContentErrorBoundary>
+  );
+}
+
+function ScriptRecordFieldsBody(props: ScriptRecordFieldsProps) {
+  return (
+    <LoadingSuspense label="Loading script" className="contents">
       <ScriptRecordFieldsReader {...props} />
     </LoadingSuspense>
   );
@@ -156,7 +166,7 @@ function ScriptRecordLoader({ scriptId, onResolved }: ScriptRecordLoaderProps) {
   const data = useLazyLoadQuery<ScriptDetailQueryType>(
     scriptDetailRelayQuery,
     { id: scriptId },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
   const script: ScriptDetailData | null = data.script;
 
@@ -183,6 +193,9 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
   const handleBack = useSafeBack(scriptId ? routes.scripts.details(scriptId) : routes.scripts.list);
 
   const { form, isSubmitting, handleSave } = useEditScriptForm({ scriptId, isEditMode });
+  // RBAC: the page needs Manage on Script library (its layout); Test Script runs the body on a device, which needs
+  // Manage on Script runs too.
+  const testRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
 
   // ONLY Save reveals inline errors. The form validates on every change, but
   // painting a half-filled form red before the user has claimed to be done is
@@ -308,7 +321,13 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
 
   const actions = useMemo<PageActionButton[]>(
     () => [
-      { label: 'Test Script', onClick: handleOpenTest, variant: 'outline' as const, disabled: !isRecordReady },
+      {
+        label: 'Test Script',
+        onClick: handleOpenTest,
+        variant: 'outline' as const,
+        disabled: !isRecordReady,
+        requires: testRequires,
+      },
       {
         label: 'Save Script',
         onClick: handleSaveClick,
@@ -317,7 +336,7 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
         loading: isSubmitting,
       },
     ],
-    [handleSaveClick, isSubmitting, handleOpenTest, isRecordReady],
+    [handleSaveClick, isSubmitting, handleOpenTest, isRecordReady, testRequires],
   );
 
   return (

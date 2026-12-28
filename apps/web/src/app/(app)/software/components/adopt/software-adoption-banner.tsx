@@ -5,6 +5,7 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { softwareAdoptionBannerQuery as SoftwareAdoptionBannerQueryType } from '@/__generated__/softwareAdoptionBannerQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { pluralNoun } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { SoftwareNoticeBanner } from '../shared/software-notice-banner';
@@ -68,6 +69,7 @@ function SoftwareAdoptionBannerReader({ softwareId }: { softwareId: string }) {
 
 function SoftwareAdoptionBannerQuery({ softwareId }: { softwareId: string }) {
   const retryKey = useRetryKey();
+  const adoptRequires = usePermissionRequirement('SOFTWARE_MANAGE');
   const { software, softwareDevices } = useLazyLoadQuery<SoftwareAdoptionBannerQueryType>(
     softwareAdoptionBannerQuery,
     { id: softwareId, filter: ADOPTABLE_DEVICES_FILTER, first: ADOPT_DEVICE_LIMIT },
@@ -87,6 +89,7 @@ function SoftwareAdoptionBannerQuery({ softwareId }: { softwareId: string }) {
       description={`OpenFrame can update it only when a package manager installed it. Click Adopt to reinstall it on ${count === 1 ? 'this device' : 'these devices'} with ${adoptionPackageManagerLabel(manager)}, so it can be updated.`}
       actionLabel="Adopt"
       actionHref={routes.software.adopt(software.id)}
+      actionRequires={adoptRequires}
       className="mb-[var(--spacing-system-l)]"
     />
   );

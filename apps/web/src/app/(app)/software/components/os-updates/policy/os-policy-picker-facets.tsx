@@ -13,8 +13,8 @@ import { EMPTY_DEVICE_FILTERS, toDeviceFilters } from '@/graphql/devices/device-
  * narrowing is not sent: a funnel answered through its own pick would offer one option after the first click.
  */
 const osPolicyPickerFacetsQuery = graphql`
-  query osPolicyPickerFacetsQuery($policyId: ID!, $stored: Boolean!) {
-    osUpdatePolicyAssignableDeviceFilters {
+  query osPolicyPickerFacetsQuery($policyId: ID!, $forPolicyId: ID, $stored: Boolean!) {
+    osUpdatePolicyAssignableDeviceFilters(withDevicesOfOtherPolicies: true, policyId: $forPolicyId) {
       ...deviceFacetsFields_filters
     }
     osUpdatePolicy(id: $policyId) @include(if: $stored) {
@@ -47,7 +47,7 @@ export function OsPolicyPickerFacets(props: OsPolicyPickerFacetsProps) {
 function OsPolicyPickerFacetsRead({ policyId, half, children }: OsPolicyPickerFacetsProps) {
   const data = useLazyLoadQuery<OsPolicyPickerFacetsQueryType>(
     osPolicyPickerFacetsQuery,
-    { policyId: policyId ?? '', stored: policyId !== null },
+    { policyId: policyId ?? '', forPolicyId: policyId, stored: policyId !== null },
     { fetchPolicy: 'store-and-network', fetchKey: useRetryKey() },
   );
   // Tags from the fleet, as every scoped picker does until the scoped field carries them (`toDeviceFilters`).

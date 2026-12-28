@@ -100,6 +100,9 @@ export const EP = {
   // product releases
   productReleases: `${CONTENT}/releases`,
   productReleaseBySlug: (slug: string) => `${CONTENT}/releases/${slug}`,
+  // OpenSec's security stories: the list, one story (`/<slug>`) and one CVE (`/cves/<CVE id>`); the lib's pages build the
+  // last two from the base.
+  securityStories: `${CONTENT}/stories`,
   // legal: one document, and the hub's list of them (one Help Center card per published document)
   legal: (docType: string) => `${CONTENT}/legal/${docType}`,
   legalDocuments: `${CONTENT}/legal`,
@@ -118,13 +121,13 @@ export const EP = {
   // knowledge base (docs hub) — the lib `<DocsHubPage>` fetches the tree +
   // content from `…/docs/sources/<sourceId>/{structure,content}`, resolves
   // relative in-doc links via `…/docs/resolve-link`, and backs the in-source
-  // RAG search bar with `…/docs/search`. All four proxy through `/content` to
-  // the hub's `/api/docs/*` routes (the same path every other Help Center
-  // surface uses). `openframe-docs` is the public knowledge-hub source.
+  // search bar with `…/search`. All four proxy through `/content` to the hub:
+  // the documentation's own `/api/docs/*` routes and its one `/api/search`.
+  // `openframe-docs` is the public knowledge-hub source.
   docsStructure: (sourceId: string) => `${CONTENT}/docs/sources/${sourceId}/structure`,
   docsContent: (sourceId: string) => `${CONTENT}/docs/sources/${sourceId}/content`,
   docsResolveLink: `${CONTENT}/docs/resolve-link`,
-  docsSearch: `${CONTENT}/docs/search`,
+  search: `${CONTENT}/search`,
   // Walkthrough video — the floating per-platform demo video (mounted app-wide
   // by `<WalkthroughVideo>`, not by a Help Center page). Public: no auth, no
   // platform param — the hub resolves the platform server-side and answers with

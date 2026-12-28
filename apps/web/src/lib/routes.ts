@@ -88,8 +88,7 @@ export const TAB_IDS = {
   employees: ['users', 'invitations'],
   aiSettings: ['mingo', 'customer', 'guardrails', 'device-guardrails'],
   notifications: ['history'],
-  /** `standalone` (findings no incident group holds) only with `incident-groups` on. */
-  incidents: ['current', 'snoozed', 'archived', 'standalone'],
+  incidents: ['current', 'snoozed', 'archived'],
   /**
    * An incident's page (`/incidents/details`): what it is, and What Was Done (gated by `incident-insurance-pdf`).
    * A grouped incident (`incident-groups`) has Affected, Timeline and What Was Done.
@@ -100,6 +99,8 @@ export const TAB_IDS = {
   userDetails: ['details', 'devices', 'user-groups', 'licences', 'overview', 'accounts', 'tickets'],
   /** Mingo › Memory (`/mingo/memory`) and a customer's Memory tab: the rules, the notes, the forgotten facts. */
   mingoMemory: ['rules', 'notes', 'forgotten'],
+  /** Mingo › Customization (`/mingo/customization`): how Mingo answers, and how Fae looks and answers. */
+  mingoCustomization: ['mingo', 'fae'],
   /** An email-to-ticket mailbox's page (`/settings/email-to-ticket/details`): its held emails, its Block list. */
   mailboxDetails: ['held', 'block-list'],
 } as const;
@@ -120,6 +121,7 @@ export type SettingsTab = (typeof TAB_IDS.settings)[number];
 export type EmployeesTab = (typeof TAB_IDS.employees)[number];
 export type AiSettingsTab = (typeof TAB_IDS.aiSettings)[number];
 export type MingoMemoryTab = (typeof TAB_IDS.mingoMemory)[number];
+export type MingoCustomizationTab = (typeof TAB_IDS.mingoCustomization)[number];
 
 /**
  * What `/settings/billing-usage` can be asked to open on arrival. The app-wide
@@ -239,17 +241,6 @@ export function withMingoDialog(url: string, dialogId: string | null): string {
   return `${path}${serialized ? `?${serialized}` : ''}${hash}`;
 }
 
-/** The chat page's `?view=` for "What to ask Mingo?" ({@link routes.mingo.whatToAsk}). */
-const MINGO_WHAT_TO_ASK_VIEW = 'what-to-ask';
-
-/**
- * Whether a chat page's query is "What to ask Mingo?" ({@link routes.mingo.whatToAsk}):
- * the view, and no `?id=` yet — the pick that creates the chat gives it one.
- */
-export function isMingoWhatToAsk(query: Pick<URLSearchParams, 'get'>): boolean {
-  return query.get('view') === MINGO_WHAT_TO_ASK_VIEW && !query.get('id');
-}
-
 // --------------------------------------------------------------------------
 // The route registry
 // --------------------------------------------------------------------------
@@ -264,6 +255,18 @@ const TICKETS_LIST_PATH = '/tickets';
 const INCIDENTS_LIST_PATH = '/incidents';
 const PROFILE_DETAILS_PATH = '/monitoring/profiles/details';
 const PROFILE_EDIT_PATH = '/monitoring/profiles/edit';
+
+/*
+ * The params that name the customer whose page this is, on pages that are not the customer's own
+ * (CU-17tkuw6h6dc). The builders below write them; the pages that read them and the walk that finds
+ * the customer a record was opened over (`CUSTOMER_PAGES`, `components/shared/customer-origin.ts`)
+ * import them, so a rename changes every one of them or fails type-check. The customer's own page
+ * names it by `?id=`, as every detail page does.
+ */
+/** One customer's Trash (`devices.trash`): the customer's `organizationId`. */
+export const TRASH_CUSTOMER_PARAM = 'organizationId';
+/** A directory group opened from a customer (`customers.group`): the customer that scopes its members. */
+export const GROUP_CUSTOMER_PARAM = 'customerId';
 
 export const routes = {
   root: '/',
@@ -280,11 +283,6 @@ export const routes = {
      * is {@link mingoDialogLink}, which builds this.
      */
     chat: (id: string | number) => withQuery('/mingo/chat', { id }),
-    /**
-     * "What to ask Mingo?": its suggestions in a new chat on the chat page, which becomes
-     * that chat's own page ({@link routes.mingo.chat}) once a pick creates it.
-     */
-    whatToAsk: withQuery('/mingo/chat', { view: MINGO_WHAT_TO_ASK_VIEW }),
     /** Archived chats. */
     archive: '/mingo/archive',
     /**
@@ -294,6 +292,15 @@ export const routes = {
      */
     memory: (o?: { tab?: MingoMemoryTab; entry?: string }) =>
       withQuery('/mingo/memory', { tab: o?.tab, entry: o?.entry }),
+    /**
+     * How Mingo answers the technicians (`mingo`, the default tab) and how Fae looks and answers the customers' people
+     * (`fae`): the Settings card's Mingo AI Chat and Default Customer AI Configuration tabs, as a page of their own.
+     * `edit` opens the tab's edit form.
+     */
+    customization: (o?: { tab?: MingoCustomizationTab; edit?: boolean }) =>
+      withQuery('/mingo/customization', { tab: o?.tab, edit: o?.edit }),
+    /** What Fae may do for the customers' people, by default: Fae's guardrails. `edit` opens their edit form. */
+    settings: (o?: { edit?: boolean }) => withQuery('/mingo/settings', { edit: o?.edit }),
   },
 
   /** What needs a person's approval. SaaS only; an OSS tenant redirects it to `/notifications`. */
@@ -314,6 +321,11 @@ export const routes = {
     roadmap: '/help-center/roadmap',
     releases: '/help-center/releases',
     release: (slug: string) => withQuery('/help-center/releases/detail', { slug }),
+    // OpenSec's stories and CVE pages (flag `opensec`). `/stories` is the path the hub's page has too, so the page's
+    // topic (its path under the Help Center) is the hub's.
+    securityStories: '/help-center/stories',
+    securityStory: (slug: string) => withQuery('/help-center/stories/detail', { slug }),
+    securityCve: (cveId: string) => withQuery('/help-center/stories/cve', { id: cveId }),
     bugFixesAndEnhancements: '/help-center/bug-fixes-and-enhancements',
     tickets: '/help-center/tickets',
     faqs: '/help-center/faqs',
@@ -411,7 +423,9 @@ export const routes = {
     edit: (id: string | number, o?: { tab?: CustomerEditTab }) => withQuery('/customers/edit', { id, tab: o?.tab }),
     // A directory group. `customerId`: the customer it was opened from, which scopes its members.
     group: (id: string | number, o?: { customerId?: string | number }) =>
-      withQuery('/customers/group', { id, customerId: o?.customerId }),
+      withQuery('/customers/group', { id, [GROUP_CUSTOMER_PARAM]: o?.customerId }),
+    // A customer's possible duplicates (client identity): `id` the customer, as on its own page.
+    duplicates: (id: string | number) => withQuery('/customers/duplicates', { id }),
   },
 
   devices: {
@@ -442,7 +456,7 @@ export const routes = {
      * Devices tab (the same id its list locks).
      */
     trash: (o?: { organizationId?: string | number }) =>
-      withQuery('/devices/trash', { organizationId: o?.organizationId }),
+      withQuery('/devices/trash', { [TRASH_CUSTOMER_PARAM]: o?.organizationId }),
     /** The tenant's remote sessions on every device - a page tab beside the Devices list. */
     remoteSessions: '/devices/remote-sessions',
     new: (o?: { organizationId?: string }) => withQuery('/devices/new', { organizationId: o?.organizationId }),
@@ -608,12 +622,26 @@ export const routes = {
     root: (o?: { tab?: SettingsTab }) => withQuery('/settings', { tab: o?.tab }),
     employees: '/settings/employees',
     employeeDetails: (id: string | number) => withQuery('/settings/employees/details', { id }),
+    /** Settings → Roles (`/settings/roles`): what each role allows. `role` is the open one, by its id. */
+    roles: (o?: { role?: string }) => withQuery('/settings/roles', { role: o?.role }),
     aiSettings: (o?: { tab?: AiSettingsTab; edit?: boolean }) =>
       withQuery('/settings/ai-settings', { tab: o?.tab, edit: o?.edit }),
+    /**
+     * Whether the person at a device must approve remote access, by default for every customer: the Settings card's
+     * Device Guardrails tab as a card and page of its own on a SaaS tenant (an OSS tenant keeps the tab). `edit` opens
+     * its edit form.
+     */
+    deviceGuardrails: (o?: { edit?: boolean }) => withQuery('/settings/device-guardrails', { edit: o?.edit }),
     apiKeys: '/settings/api-keys',
+    /** Outbound webhooks: the addresses that get OpenFrame events, a tab beside API Keys. */
+    webhooks: {
+      list: '/settings/webhooks',
+    },
     sso: '/settings/sso',
     architecture: '/settings/architecture',
     downloadApps: '/settings/download-apps',
+    /** The MSP's brand on the Fae desktop app: product name, color and icons. */
+    branding: '/settings/branding',
     billingUsage: (o?: { action?: BillingUsageAction }) => withQuery('/settings/billing-usage', { action: o?.action }),
     /** Tenant-wide device logs (the per-device ones are the device's `device-logs` tab). */
     troubleshooting: '/settings/troubleshooting',
@@ -658,11 +686,8 @@ export const routes = {
     details: (id: string | number, o?: { tab?: UserDetailTab; account?: string }) =>
       withQuery('/users/details', { id, tab: o?.tab, account: o?.account }),
     edit: (id: string | number) => withQuery('/users/edit', { id }),
-    /**
-     * Link accounts (client identity, the join wizard): `id` the person it opens from; `with` the other profile, which
-     * opens the review of that pair (a Possible duplicates row) instead of the candidates.
-     */
-    link: (id: string | number, o?: { with?: string }) => withQuery('/users/link', { id, with: o?.with }),
+    /** Link Accounts (client identity): `id` the person whose second profile is looked for. */
+    link: (id: string | number) => withQuery('/users/link', { id }),
   },
 
   /**

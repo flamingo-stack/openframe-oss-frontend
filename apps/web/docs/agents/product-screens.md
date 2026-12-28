@@ -23,6 +23,7 @@ know themselves (`DevicesViewConfig` in the root layout: device URLs, image URLs
   `relay/unused-fields` cannot tell that a view stopped reading a field: drop it from the fragment in
   the same change. Where a lib union restates a schema enum, keep a compile-time check that the two
   match (`ListTablesCoverSchema` in `cloud-tenant-management/utils/tenant-presentation.ts`).
-- **Remote desktop, the session chat and the knowledge base still render the app's own markup.** The
+- **Remote desktop and the knowledge base still render the app's own markup** (the live session chat is the lib's
+  `RemoteDesktopChatPanel`). The
   lib's `RemoteDesktopView` predates #578's header and #581's recording banner, and its knowledge-base
   views predate #547. Bring the lib view up to date before switching one of these screens to it.

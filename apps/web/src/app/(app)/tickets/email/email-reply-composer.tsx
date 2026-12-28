@@ -15,6 +15,8 @@ interface EmailReplyComposerProps extends Pick<ChatInputProps, 'onSend' | 'sendi
   loading: boolean;
   /** The ticket was closed over a draft: the draft stays, and no reply goes until it is reopened. */
   closed: boolean;
+  /** Why the person may not reply at all (RBAC: "Needs Manage on Tickets"): the input is locked and says so. */
+  refusedReason?: string;
 }
 
 /**
@@ -22,7 +24,15 @@ interface EmailReplyComposerProps extends Pick<ChatInputProps, 'onSend' | 'sendi
  * the switch between email and chat, over the input, in one frame. The send goes the way the line says (the client
  * chat's transport reads it). A reply that can reach no one locks it, and so does one not known yet.
  */
-export function EmailReplyComposer({ reply, loading, closed, onSend, sending, maxLength }: EmailReplyComposerProps) {
+export function EmailReplyComposer({
+  reply,
+  loading,
+  closed,
+  refusedReason,
+  onSend,
+  sending,
+  maxLength,
+}: EmailReplyComposerProps) {
   const { channels, channel } = reply;
   const reachable = !!channels?.[channel].available;
   return (
@@ -30,9 +40,10 @@ export function EmailReplyComposer({ reply, loading, closed, onSend, sending, ma
       <ReplyChannelBar reply={reply} />
       <ChatInput
         placeholder="Write your reply..."
-        disabled={loading || closed || !reachable}
+        disabled={loading || closed || !reachable || !!refusedReason}
         disabledPlaceholder={
-          closed ? TICKET_CLOSED_REPLY : channels && !reachable ? 'Replies are not available' : 'Write your reply...'
+          refusedReason ??
+          (closed ? TICKET_CLOSED_REPLY : channels && !reachable ? 'Replies are not available' : 'Write your reply...')
         }
         onSend={onSend}
         sending={sending}

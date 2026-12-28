@@ -29,6 +29,12 @@ vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSub
 // The toolbar's tag filter and the header's Mingo action read their own data: not what these tests are about.
 vi.mock('./script/components/scripts-tag-filter', () => ({ ScriptsTagFilter: () => null }));
 vi.mock('@/app/(app)/mingo/hooks/use-generate-with-ai-action', () => ({ useGenerateWithAiAction: () => undefined }));
+// RBAC (CU-17tkuw6b73x): every action's requirement met unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 // The confirm dialogs: a button that confirms, drawn while the dialog is open.
 vi.mock('./script/components/restore-script-modal', () => ({
   RestoreScriptModal: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) =>
@@ -221,6 +227,7 @@ const button = (label: string) =>
   );
 
 beforeEach(() => {
+  denied.clear();
   stubLayoutApis();
   answerTableFlag('off');
   openAt('');
@@ -244,6 +251,7 @@ const PAGES = [
     row: 'Clear temp files',
     unarchive: 'Unarchive Script',
     mutation: 'useScriptArchiveUnarchiveMutation',
+    permission: 'SCRIPT_LIBRARY_MANAGE',
   },
   {
     name: 'the archived schedules page',
@@ -252,10 +260,11 @@ const PAGES = [
     row: 'Nightly cleanup',
     unarchive: 'Unarchive Schedule',
     mutation: 'useScheduleArchiveUnarchiveMutation',
+    permission: 'SCRIPT_RUNS_MANAGE',
   },
 ];
 
-describe.each(PAGES)('$name', ({ page, query, row, unarchive, mutation }) => {
+describe.each(PAGES)('$name', ({ page, query, row, unarchive, mutation, permission }) => {
   it("reads the first page and puts its range over the server's total in the row above the table", async () => {
     await render(page());
 
@@ -283,5 +292,13 @@ describe.each(PAGES)('$name', ({ page, query, row, unarchive, mutation }) => {
     expect(reads(mutation)[0]?.variables).toEqual({ id: expect.any(String) });
     expect(reads(query).length).toBe(before + 1);
     expect(container.textContent).toContain(row);
+  });
+
+  it('draws Unarchive disabled, with the reason around it, without $permission', async () => {
+    denied.add(permission);
+    await render(page());
+    const restore = button(unarchive);
+    expect(restore?.hasAttribute('disabled')).toBe(true);
+    expect(restore?.closest('span[tabindex="0"]')).not.toBeNull();
   });
 });

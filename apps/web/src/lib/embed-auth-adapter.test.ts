@@ -39,14 +39,16 @@ vi.mock('@/lib/token-store', () => ({
 const UPGRADE_BODY = { code: 'CLIENT_UPGRADE_REQUIRED', minBundleVersion: '1.0.120', storeUrl: 'itms-apps://x' };
 
 /** The adapter registered as the root layout does it; the lib's requests go through its `embedAuthedFetch`. */
-async function load() {
+async function load({ sessionReady = true }: { sessionReady?: boolean } = {}) {
   vi.resetModules();
   (await import('./embed-auth-adapter')).registerEmbedAuthAdapter();
-  const [{ embedAuthedFetch }, versionCheck] = await Promise.all([
+  const [{ embedAuthedFetch }, versionCheck, { markSessionReady }] = await Promise.all([
     import('@flamingo-stack/openframe-frontend-core/utils'),
     import('@/lib/version-check'),
+    import('@/lib/session-ready'),
   ]);
-  return { embedAuthedFetch, versionCheck };
+  if (sessionReady) markSessionReady();
+  return { embedAuthedFetch, versionCheck, markSessionReady };
 }
 
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -77,10 +79,25 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+describe('a read made before the session answered', () => {
+  it('goes out once the session is ready, not before', async () => {
+    const { embedAuthedFetch, markSessionReady } = await load({ sessionReady: false });
+    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }));
+
+    const read = embedAuthedFetch('/content/api/quick-actions');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    markSessionReady();
+    expect((await read).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('a request answered 426', () => {
   it('flips the update state and fails the request', async () => {
     const { embedAuthedFetch, versionCheck } = await load();
-    await expect(embedAuthedFetch('/content/api/docs/commands')).rejects.toBeInstanceOf(
+    await expect(embedAuthedFetch('/content/api/chat/commands')).rejects.toBeInstanceOf(
       versionCheck.UpdateRequiredError,
     );
     expect(versionCheck.isUpdateRequired()).toBe(true);
@@ -90,7 +107,7 @@ describe('a request answered 426', () => {
   it('catches a 426 on the retry after a 401 refresh', async () => {
     fetchMock.mockResolvedValueOnce(new Response('nope', { status: 401 }));
     const { embedAuthedFetch, versionCheck } = await load();
-    await expect(embedAuthedFetch('/content/api/docs/commands')).rejects.toBeInstanceOf(
+    await expect(embedAuthedFetch('/content/api/chat/commands')).rejects.toBeInstanceOf(
       versionCheck.UpdateRequiredError,
     );
     expect(versionCheck.isUpdateRequired()).toBe(true);
@@ -100,7 +117,7 @@ describe('a request answered 426', () => {
 
   it('refuses every later request locally, so no retry reaches the wire', async () => {
     const { embedAuthedFetch, versionCheck } = await load();
-    await expect(embedAuthedFetch('/content/api/docs/commands')).rejects.toBeInstanceOf(
+    await expect(embedAuthedFetch('/content/api/chat/commands')).rejects.toBeInstanceOf(
       versionCheck.UpdateRequiredError,
     );
     await expect(embedAuthedFetch('/content/api/tickets/stream')).rejects.toBeInstanceOf(
@@ -112,7 +129,7 @@ describe('a request answered 426', () => {
   it('is an ordinary failed response off the mobile shell', async () => {
     mocks.mobile = false;
     const { embedAuthedFetch, versionCheck } = await load();
-    const response = await embedAuthedFetch('/content/api/docs/commands');
+    const response = await embedAuthedFetch('/content/api/chat/commands');
     expect(response.status).toBe(426);
     expect(versionCheck.isUpdateRequired()).toBe(false);
   });
@@ -140,8 +157,8 @@ describe('embed auth adapter in bearer mode', () => {
 
   it('sends the stored bearer with a request', async () => {
     const { embedAuthedFetch } = await load();
-    await embedAuthedFetch('/content/api/docs/commands');
-    expect(fetchMock).toHaveBeenCalledWith('/content/api/docs/commands', withBearer);
+    await embedAuthedFetch('/content/api/chat/commands');
+    expect(fetchMock).toHaveBeenCalledWith('/content/api/chat/commands', withBearer);
   });
 
   it("draws an avatar's backend path from the gateway, fetched with the bearer", async () => {
@@ -171,7 +188,7 @@ describe('on the shared-auth host', () => {
     fetchMock.mockImplementation(() => Promise.resolve(new Response('{}')));
     const { embedAuthedFetch } = await load();
 
-    await embedAuthedFetch('/content/api/docs/commands');
+    await embedAuthedFetch('/content/api/chat/commands');
 
     // Only the adapter adds the client header.
     expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).has(CLIENT_IDENTITY_HEADER)).toBe(false);

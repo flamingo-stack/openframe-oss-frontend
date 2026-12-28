@@ -2,7 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Input, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { DataTable, Input, PageLayout, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
   CURSOR_PAGER_KEYS,
   type CursorPagerVariables,
@@ -19,6 +19,7 @@ import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/sh
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { MdmProfileStatus } from '@/generated/schema-enums';
@@ -99,6 +100,7 @@ interface ProfilesPageProps {
 /** The Configuration Profiles tab: search, the Customers and Status filters, and the profiles one page at a time. */
 export function ProfilesTable() {
   const router = useRouter();
+  const requires = usePermissionRequirement('DEVICES_MANAGE');
   // The Monitoring page owns `search` across its tabs (a tab switch clears it), so the box writes it to the URL. A
   // search or a filter drops the tab's cursor in the same write.
   const { params, setParams } = useApiParams(
@@ -132,42 +134,47 @@ export function ProfilesTable() {
   return (
     <PageLayout
       title="Configuration Profiles"
-      actions={[{ label: 'Add Profile', variant: 'accent', onClick: () => router.push(routes.monitoring.profileNew) }]}
+      actions={[
+        { label: 'Add Profile', variant: 'accent', requires, onClick: () => router.push(routes.monitoring.profileNew) },
+      ]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      <div className="flex flex-col gap-[var(--spacing-system-s)] content-md:flex-row content-md:items-center">
-        <div className="min-w-0 flex-1">
-          <Input
-            userValue
-            aria-label="Search configuration profiles"
-            placeholder="Search for Configuration Profiles"
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-            startAdornment={<SearchIcon />}
-          />
-        </div>
-        <ProfileDefaultsDialog />
-      </div>
-      <ContentErrorBoundary
-        message="Couldn't load configuration profiles."
-        resetKey={JSON.stringify([deferredSearch, deferredFilters])}
-      >
-        <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
-          <ProfilesLoading
-            query={{ search: deferredSearch, filter: deferredFilters }}
-            liveFilter={filter}
-            pager={pager}
-            pageVariables={deferredPage}
-            isPending={isPending}
-            onFilterChange={next =>
-              setParams(
-                { [CUSTOMERS_PARAM]: [...next.organizationIds], [STATUSES_PARAM]: [...next.statuses] },
-                { history: 'push' },
-              )
-            }
-          />
-        </StaleCursorBoundary>
-      </ContentErrorBoundary>
+      {/* The search pins with the column header under it (the card rows scroll with the page). */}
+      <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
+        <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] flex flex-col gap-[var(--spacing-system-s)] py-[var(--spacing-system-l)] content-md:flex-row content-md:items-center">
+          <div className="min-w-0 flex-1">
+            <Input
+              userValue
+              aria-label="Search configuration profiles"
+              placeholder="Search for Configuration Profiles"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              startAdornment={<SearchIcon />}
+            />
+          </div>
+          <ProfileDefaultsDialog requires={requires} />
+        </DataTable.Frame.Toolbar>
+        <ContentErrorBoundary
+          message="Couldn't load configuration profiles."
+          resetKey={JSON.stringify([deferredSearch, deferredFilters])}
+        >
+          <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
+            <ProfilesLoading
+              query={{ search: deferredSearch, filter: deferredFilters }}
+              liveFilter={filter}
+              pager={pager}
+              pageVariables={deferredPage}
+              isPending={isPending}
+              onFilterChange={next =>
+                setParams(
+                  { [CUSTOMERS_PARAM]: [...next.organizationIds], [STATUSES_PARAM]: [...next.statuses] },
+                  { history: 'push' },
+                )
+              }
+            />
+          </StaleCursorBoundary>
+        </ContentErrorBoundary>
+      </DataTable.Frame>
     </PageLayout>
   );
 }

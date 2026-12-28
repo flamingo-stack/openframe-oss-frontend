@@ -5,6 +5,7 @@ import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/
 import { CURSOR_PAGER_KEYS, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { notFound } from 'next/navigation';
 import { ContentErrorBoundary } from '@/app/components/shared';
+import type { IncidentsTab } from '@/lib/routes';
 import { INCIDENT_FILTER_PARAMS, IncidentsTable, NO_INCIDENT_FILTERS } from './components/incidents-table';
 import { INCIDENT_TAB_VIEWS, INCIDENTS_TABS, isIncidentsTab } from './components/incidents-tabs';
 import { GROUP_ONLY_FILTER_PARAMS, NO_GROUP_ONLY_FILTERS } from './groups/incident-groups-filters';
@@ -17,7 +18,9 @@ export default function IncidentsPage() {
   // With `incident-groups` on, a row is an incident (a problem at a customer), not one device's finding.
   // Its answer comes with the incidents gate's (one flags query) and covers it: loading while either is.
   const groupsGate = useIncidentGroupsGate();
-  const grouped = groupsGate === 'on';
+  // The flag is not on everywhere: until it answers the grouped list draws only what the per-finding one has too.
+  const unanswered = groupsGate === 'loading';
+  const grouped = groupsGate !== 'off';
   // The filter params are declared here too (owned by IncidentsTable) so a tab
   // switch can clear them — each tab starts unfiltered, and a status chosen on
   // Current means nothing on Snoozed. The switch drops the table's cursor in the
@@ -30,11 +33,8 @@ export default function IncidentsPage() {
     },
     { resetKeys: CURSOR_PAGER_KEYS, resetHistory: 'push' },
   );
-  const linkedTab = isIncidentsTab(params.tab) ? params.tab : 'current';
-  // Standalone Findings exists only beside the groups.
-  const tab = linkedTab === 'standalone' && !grouped ? 'current' : linkedTab;
-  const groupsTab = grouped && tab !== 'standalone' ? tab : null;
-  const view = groupsTab ? INCIDENT_GROUP_TAB_VIEWS[groupsTab] : INCIDENT_TAB_VIEWS[tab];
+  const tab: IncidentsTab = isIncidentsTab(params.tab) ? params.tab : 'current';
+  const view = grouped ? INCIDENT_GROUP_TAB_VIEWS[tab] : INCIDENT_TAB_VIEWS[tab];
 
   // Only a definitive "off" 404s: `notFound()` throws, and throwing while the
   // flags are merely unanswered is unrecoverable (see `use-feature-flag.ts`).
@@ -43,7 +43,7 @@ export default function IncidentsPage() {
   }
   // While the flag is unanswered the page draws itself in a loading scope: each part its own skeleton.
   return (
-    <LoadingWhen loading={groupsGate === 'loading'}>
+    <LoadingWhen loading={unanswered}>
       <div className="flex w-full flex-col">
         <div className="px-[var(--spacing-system-l)]">
           <TabNavigation
@@ -53,10 +53,10 @@ export default function IncidentsPage() {
             onTabChange={next => setParams({ tab: next, ...NO_INCIDENT_FILTERS, ...NO_GROUP_ONLY_FILTERS })}
           />
         </div>
-        {/* `resetKey`: a tab switch is a fresh start, so it clears a failure left by the tab before. */}
-        <ContentErrorBoundary title={view.title} message="Couldn't load incidents." resetKey={tab}>
-          {/* Keyed so a tab switch starts the tab fresh: its search box, confirm dialog and refetch counter. */}
-          {groupsTab ? <IncidentGroupsTable key={tab} tab={groupsTab} /> : <IncidentsTable key={tab} tab={tab} />}
+        {/* Keyed so a tab switch starts the tab fresh: it clears a failure left by the tab before, resets the tab's
+            search box, confirm dialog and refetch counter, and reads its list under a new retry key (`useRetryKey`). */}
+        <ContentErrorBoundary key={tab} title={view.title} message="Couldn't load incidents.">
+          {grouped ? <IncidentGroupsTable tab={tab} unanswered={unanswered} /> : <IncidentsTable tab={tab} />}
         </ContentErrorBoundary>
       </div>
     </LoadingWhen>

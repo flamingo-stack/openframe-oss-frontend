@@ -1,25 +1,21 @@
 'use client';
 
+import { Filter02Icon, SearchIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  ArrowRightUpIcon,
-  Filter02Icon,
-  SearchIcon,
-} from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import {
+  DataTable,
   Button,
   FilterModal,
   Input,
   LoadingWhen,
-  type PageActionButton,
   PageLayout,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMemo, useState } from 'react';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { PAGED_LISTS } from '@/lib/paged-lists';
-import { routes } from '@/lib/routes';
+import { connectTenantAction } from './connect-tenant-action';
 import { ConsentAnnouncementBanner } from './consent-announcement-banner';
 import {
   TENANT_SORT_COLUMNS,
@@ -30,22 +26,6 @@ import {
 } from './tenants-filter';
 import { TENANTS_PAGE_SIZE, TenantsTable } from './tenants-table';
 import { useTenantFilters } from './use-tenant-filters';
-
-/**
- * The "Connect Tenant" split button (Figma 1699-8249): the label opens the connect page in place,
- * the arrow in a new tab — the flow hands off to someone else's admin console.
- */
-const CONNECT_TENANT_ACTION: PageActionButton = {
-  label: 'Connect Tenant',
-  variant: 'outline',
-  href: routes.cloudTenantManagement.new(),
-  iconAction: {
-    icon: <ArrowRightUpIcon className="h-5 w-5" />,
-    'aria-label': 'Open Connect Tenant in a new tab',
-    href: routes.cloudTenantManagement.new(),
-    openInNewTab: true,
-  },
-};
 
 interface TenantListViewProps {
   /** The module's flag has not answered yet: the frame draws, the rows do not fetch. */
@@ -104,24 +84,21 @@ export function TenantListView({ loading = false }: TenantListViewProps) {
   const { options, pending } = useTenantFilters(debouncedSearch, query.filter, selections, !loading);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [isEmpty, setIsEmpty] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
+  const connect = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
 
   return (
     // No page padding here: it lives in `TenantPageShell`, around the error boundary.
     <PageLayout
       title="Cloud Tenant Management"
-      actions={[CONNECT_TENANT_ACTION]}
+      actions={[connectTenantAction(connect)]}
       actionsVariant="icon-buttons"
       contentClassName="flex flex-col"
     >
-      <div className="flex flex-col" style={containerStyle}>
+      <DataTable.Frame className="flex flex-col">
         {/* Most workspaces have no notice; one that has it reads it before the list. */}
         {!loading && <ConsentAnnouncementBanner data-loading-optional />}
         {!isEmpty && (
-          <div
-            ref={toolbarRef}
-            className="sticky top-0 z-20 -mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] bg-ods-bg p-[var(--spacing-system-l)]"
-          >
+          <DataTable.Frame.Toolbar className="-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex items-center gap-[var(--spacing-system-m)] p-[var(--spacing-system-l)]">
             <Input
               userValue
               placeholder="Search for Tenant"
@@ -141,7 +118,7 @@ export function TenantListView({ loading = false }: TenantListViewProps) {
               aria-label="Sort and filter"
               leftIcon={<Filter02Icon className="text-ods-text-primary" />}
             />
-          </div>
+          </DataTable.Frame.Toolbar>
         )}
         {/* The rows before they answer, the same for a query in flight and for the flag's own window: the table
             itself, in a loading scope, where it draws its own loading state and does not fetch. */}
@@ -153,7 +130,6 @@ export function TenantListView({ loading = false }: TenantListViewProps) {
             filters={{ options, selections, onChange: setParams, pending }}
             isPending={isPending}
             onEmptyChange={setIsEmpty}
-            stickyHeaderOffset={stickyHeaderOffset}
             pager={pager}
             pageVariables={deferredPage}
           />
@@ -184,7 +160,7 @@ export function TenantListView({ loading = false }: TenantListViewProps) {
           onSort={(sortBy, sortDirection) => setParams({ sortBy, sortDirection })}
           onSortClear={() => setParams({ sortBy: '', sortDirection: '' })}
         />
-      </div>
+      </DataTable.Frame>
     </PageLayout>
   );
 }

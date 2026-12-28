@@ -239,7 +239,7 @@ export const PUBLIC_ENV_READERS = [
 
 /**
  * Pure black, by design: a remote screen, a session recording and a live video are letterboxed on the colour of the
- * picture itself, which ODS has no token for; the AI settings preview draws a scrim over a screenshot.
+ * picture itself, which ODS has no token for.
  */
 export const BLACK_CANVAS = [
   'src/app/(app)/devices/components/remote-access/remote-access-gate-page.tsx',
@@ -247,7 +247,6 @@ export const BLACK_CANVAS = [
   'src/app/(app)/devices/components/remote-sessions/recording-player.tsx',
   'src/app/(app)/devices/details/remote-desktop/page.tsx',
   'src/app/(app)/devices/details/remote-shell/page.tsx',
-  'src/app/(app)/settings/ai-settings/components/previews/ai-settings-previews.tsx',
 ];
 
 /** The modules `src/graphql/` holds (`openframe/no-graphql-folder`). Each leaves when its operations move to their readers. */

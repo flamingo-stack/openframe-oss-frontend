@@ -6,9 +6,16 @@ import {
   Copy02Icon,
   ExternalLinkIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button, Input, Tag, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  Button,
+  Input,
+  Tag,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useCallback } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
 import { accessStateHint, checkResultTag, isReadable, providerPresentation } from '../../utils/tenant-presentation';
@@ -29,6 +36,11 @@ export interface ConsentPanelProps {
   /** New page only: unlock the domain field (the link becomes void). */
   onEditDomain?: () => void;
   disabled?: boolean;
+  /**
+   * What Check Connection and Edit Domain need (Cloud tenants Manage, RBAC: `checkDirectoryConnection` is a mutation):
+   * unmet, both are drawn disabled with the reason. Copying and opening the link stay open.
+   */
+  requires?: ActionRequirement;
 }
 
 const LINK_PLACEHOLDER: Record<ConsentMode, string> = {
@@ -70,8 +82,10 @@ export function ConsentLinkPanel({
   onCheck,
   onEditDomain,
   disabled = false,
+  requires,
 }: ConsentPanelProps) {
   const loading = useLoadingScope();
+  const locked = loading || disabled || isUnmet(requires);
   const { consentInstruction, reapproveInstruction, openLabel } = providerPresentation(provider);
   const sameWindow = useSameWindowLinks();
   const { copy } = useCopyToClipboard({ successDescription: 'Consent link copied to clipboard' });
@@ -104,15 +118,17 @@ export function ConsentLinkPanel({
           <p className="text-ods-text-secondary text-h5">Grant admin consent</p>
           {/* The connect step offers Edit Domain until the admin has consented (locked while loading). */}
           {(onEditDomain || (loading && mode === 'new')) && (
-            <Button
-              variant="link"
-              size="compact"
-              className="underline underline-offset-2"
-              onClick={onEditDomain}
-              disabled={loading || disabled}
-            >
-              Edit Domain
-            </Button>
+            <RequirementTooltip requires={requires}>
+              <Button
+                variant="link"
+                size="compact"
+                className="underline underline-offset-2"
+                onClick={onEditDomain}
+                disabled={locked}
+              >
+                Edit Domain
+              </Button>
+            </RequirementTooltip>
           )}
         </div>
       )}
@@ -156,9 +172,11 @@ export function ConsentLinkPanel({
             dots, then the verdict. The hook ignores a second click mid-probe, so
             the button stays live-looking without starting a second one.
           */}
-          <Button variant="outline" onClick={onCheck} disabled={loading || disabled} aria-busy={checking || undefined}>
-            Check Connection
-          </Button>
+          <RequirementTooltip requires={requires}>
+            <Button variant="outline" onClick={onCheck} disabled={locked} aria-busy={checking || undefined}>
+              Check Connection
+            </Button>
+          </RequirementTooltip>
           {checking && (
             <span role="status" aria-label="Checking the connection" className="flex items-center">
               <ChatTypingIndicator size="sm" dotClassName="bg-ods-text-secondary" aria-hidden="true" />

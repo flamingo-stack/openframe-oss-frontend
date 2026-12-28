@@ -21,13 +21,13 @@ import {
   BoxArchiveIcon,
   BracketCurlyIcon,
   Filter02Icon,
-  InboxArrowUpIcon,
   PenEditIcon,
   PlayIcon,
   PlusCircleIcon,
   TerminalIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
+  DataTable,
   ActionsMenuDropdown,
   type ActionsMenuGroup,
   Button,
@@ -65,17 +65,19 @@ import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-wi
 import { useMingoCreatedEpoch } from '@/app/(app)/mingo/stores/mingo-created-entities-store';
 import { employeeDetailHref } from '@/app/(app)/settings/employees/routes';
 import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { EmptyState, onboardingGuideButton, oneLineEmptyState, useRetryKey } from '@/app/components/shared';
 import { DeletedUserAvatar, isDeletedUserStatus } from '@/app/components/shared/deleted-user';
 import { LiveTable } from '@/app/components/shared/live-table';
+import { renderRowMenuPending } from '@/app/components/shared/row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { ValueText } from '@/app/components/shared/value-text';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { useStickyToolbar } from '@/app/hooks/use-sticky-toolbar';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { ScriptStatus } from '@/generated/schema-enums';
 import { scriptFiltersRefreshRelayQuery } from '@/graphql/scripts/script-filters-refresh-relay';
@@ -89,6 +91,7 @@ import { PAGED_LISTS } from '@/lib/paged-lists';
 import { decodeGlobalId } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
 import { multiSelectFilterFn } from '@/lib/table-filters';
+import { UnarchiveButton } from '../../shared/components/unarchive-button';
 import { initiatorInitials, initiatorName } from '../../shared/utils/execution-helpers';
 import {
   type FacetOption,
@@ -105,6 +108,7 @@ import { RestoreScriptModal } from './restore-script-modal';
 import { ScriptsTagFilter } from './scripts-tag-filter';
 
 const PAGE_SIZE = 20;
+const UNARCHIVE_LABEL = 'Unarchive Script';
 
 /**
  * One page of scripts per request, its cursor in the URL (`cursor`; no `@connection`: a cursor from a link must read
@@ -397,7 +401,6 @@ interface ScriptsTableContentProps {
   onEmptyChange: (isEmpty: boolean) => void;
   mobileFilterOpen: boolean;
   onMobileFilterClose: () => void;
-  stickyHeaderOffset: string;
   archived: boolean;
   /** The table's layout, from the app's one table flag: read once by the page and handed to every form of the list. */
   tableLayout: TableLayout;
@@ -417,7 +420,6 @@ function ScriptsTableContent({
   onEmptyChange,
   mobileFilterOpen,
   onMobileFilterClose,
-  stickyHeaderOffset,
   archived,
   tableLayout,
   pager,
@@ -427,6 +429,9 @@ function ScriptsTableContent({
   const environment = useRelayEnvironment();
 
   const { setArchived, isArchiving, isUnarchiving } = useScriptArchive();
+  // RBAC: running needs Manage on Script runs; editing, archiving and unarchiving need Manage on Script library.
+  const runRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
+  const libraryRequires = usePermissionRequirement('SCRIPT_LIBRARY_MANAGE');
 
   // Script whose archive/restore is awaiting confirmation in the modal (null = closed).
   const [confirmTarget, setConfirmTarget] = useState<UiScriptEntry | null>(null);
@@ -499,20 +504,16 @@ function ScriptsTableContent({
       const newTabIcon = <ArrowRightUpIcon className="h-5 w-5 text-ods-text-secondary" />;
       const mutating = isArchiving || isUnarchiving;
 
-      // An archived script has exactly one thing that can be done to it, so it gets
-      // a button rather than a menu — Run and Edit belong to scripts that are live,
-      // and a dropdown holding a single item is a click of pure ceremony.
+      // Run and Edit belong to scripts that are live.
       if (archived) {
         return (
-          <Button
-            onClick={() => setConfirmTarget(script)}
-            variant="outline"
-            size="icon"
-            leftIcon={<InboxArrowUpIcon className="h-5 w-5" />}
-            aria-label="Unarchive Script"
-            disabled={mutating}
-            className="bg-ods-card"
-          />
+          <RequirementTooltip requires={libraryRequires}>
+            <UnarchiveButton
+              label={UNARCHIVE_LABEL}
+              onClick={() => setConfirmTarget(script)}
+              disabled={mutating || isUnmet(libraryRequires)}
+            />
+          </RequirementTooltip>
         );
       }
 
@@ -523,6 +524,7 @@ function ScriptsTableContent({
         label: 'Archive Script',
         icon: <BoxArchiveIcon className="h-6 w-6 text-ods-text-secondary" />,
         disabled: mutating,
+        requires: libraryRequires,
         onClick: () => setConfirmTarget(script),
       };
 
@@ -534,6 +536,7 @@ function ScriptsTableContent({
               label: 'Run Script',
               icon: <TerminalIcon className="h-6 w-6 text-ods-text-secondary" />,
               href: runHref,
+              requires: runRequires,
               iconAction: {
                 icon: newTabIcon,
                 'aria-label': 'Open Run Script in new tab',
@@ -546,6 +549,7 @@ function ScriptsTableContent({
               label: 'Edit Script',
               icon: <PenEditIcon className="h-6 w-6 text-ods-text-secondary" />,
               href: editHref,
+              requires: libraryRequires,
               iconAction: {
                 icon: newTabIcon,
                 'aria-label': 'Open Edit Script in new tab',
@@ -560,7 +564,7 @@ function ScriptsTableContent({
 
       return <ActionsMenuDropdown groups={groups} />;
     },
-    [archived, isArchiving, isUnarchiving],
+    [archived, isArchiving, isUnarchiving, runRequires, libraryRequires],
   );
 
   // Archiving/unarchiving changes the list's MEMBERSHIP, so the derived filter
@@ -720,7 +724,6 @@ function ScriptsTableContent({
         table={table}
         pageSize={PAGE_SIZE}
         totalCount={filteredCount}
-        stickyHeaderOffset={stickyHeaderOffset}
         {...gridTableProps(tableLayout)}
         emptyState={oneLineEmptyState(
           debouncedSearch
@@ -763,16 +766,19 @@ function ScriptsTableContent({
 // The table before its first answer
 // ----------------------------------------------------------------
 
-/** The columns before the first answer: the funnels pending, no row to act on. */
-const LOADING_COLUMNS = scriptColumns({ options: null, renderRowActions: () => null });
+/** The columns before the first answer: the funnels pending, the rows' own action drawn inert. */
+const LOADING_COLUMNS = scriptColumns({ options: null, renderRowActions: renderRowMenuPending });
+const ARCHIVED_LOADING_COLUMNS = scriptColumns({
+  options: null,
+  renderRowActions: () => <UnarchiveButton label={UNARCHIVE_LABEL} />,
+});
 
 /**
- * The table's layout props, the same for the loaded table and its loading form. In the grid layout the table is the
- * page's scroll area (it fills the height under the toolbar) and keeps the viewer's column layout under the list's
- * key; `LiveTable` passes neither on while the table draws card rows.
+ * The table's layout props, the same for the loaded table and its loading form. The grid keeps the viewer's
+ * column layout under the list's key; `LiveTable` does not pass it on while the table draws card rows.
  */
 function gridTableProps(tableLayout: TableLayout) {
-  return { layout: tableLayout, maxHeight: 'fill', settings: SCRIPTS_TABLE_SETTINGS.scripts } as const;
+  return { layout: tableLayout, settings: SCRIPTS_TABLE_SETTINGS.scripts } as const;
 }
 
 /**
@@ -805,9 +811,8 @@ function ScriptsTableListReader(props: ScriptsTableContentProps) {
   if (useLoadingScope())
     return (
       <LiveTable
-        columns={LOADING_COLUMNS}
+        columns={props.archived ? ARCHIVED_LOADING_COLUMNS : LOADING_COLUMNS}
         pageSize={PAGE_SIZE}
-        stickyHeaderOffset={props.stickyHeaderOffset}
         {...gridTableProps(props.tableLayout)}
         {...controls}
       />
@@ -852,7 +857,6 @@ export function ScriptsTable({ archived = false }: ScriptsTableProps = {}) {
 
   const [isEmpty, setIsEmpty] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const { toolbarRef, containerStyle, stickyHeaderOffset } = useStickyToolbar();
   // The new grid table, behind the app's one table flag; card rows while it is off.
   const tableGate = useTableGridGate();
 
@@ -913,7 +917,8 @@ export function ScriptsTable({ archived = false }: ScriptsTableProps = {}) {
 
   // Archived list has no header actions (back button only); the active list shows
   // Archive (→ archived page) + Add Script. "Edit Categories" is intentionally omitted.
-  const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_SCRIPT);
+  const addRequires = usePermissionRequirement('SCRIPT_LIBRARY_MANAGE');
+  const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_SCRIPT, addRequires);
   const actions = useMemo(
     () =>
       archived
@@ -932,10 +937,11 @@ export function ScriptsTable({ archived = false }: ScriptsTableProps = {}) {
                 <PlusCircleIcon size={24} className={isEmpty ? 'text-ods-text-on-accent' : 'text-ods-text-secondary'} />
               ),
               onClick: handleNewScript,
+              requires: addRequires,
               iconAction: generateWithAi,
             },
           ],
-    [archived, handleNewScript, handleOpenArchive, isEmpty, generateWithAi],
+    [archived, handleNewScript, handleOpenArchive, isEmpty, generateWithAi, addRequires],
   );
 
   const mobileFilterButton = (
@@ -956,12 +962,9 @@ export function ScriptsTable({ archived = false }: ScriptsTableProps = {}) {
       actions={actions.length > 0 ? actions : undefined}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
-      <div className="flex flex-col" style={containerStyle}>
+      <DataTable.Frame className="flex flex-col">
         {!isEmpty && (
-          <div
-            ref={toolbarRef}
-            className="sticky top-0 z-20 -mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex flex-col gap-[var(--spacing-system-xxs)] bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]"
-          >
+          <DataTable.Frame.Toolbar className="-mx-[var(--spacing-system-l)] -mt-[var(--spacing-system-l)] flex flex-col gap-[var(--spacing-system-xxs)] px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">
             <ScriptsTagFilter
               search={searchInput}
               onSearchChange={setSearchInput}
@@ -970,7 +973,7 @@ export function ScriptsTable({ archived = false }: ScriptsTableProps = {}) {
               filterButton={mobileFilterButton}
               archived={archived}
             />
-          </div>
+          </DataTable.Frame.Toolbar>
         )}
 
         {/* Until the flag answers the list is its loading form: a guess would draw one table and replace it. */}
@@ -985,14 +988,13 @@ export function ScriptsTable({ archived = false }: ScriptsTableProps = {}) {
             onEmptyChange={setIsEmpty}
             mobileFilterOpen={mobileFilterOpen}
             onMobileFilterClose={() => setMobileFilterOpen(false)}
-            stickyHeaderOffset={stickyHeaderOffset}
             archived={archived}
             tableLayout={tableLayoutFor(tableGate)}
             pager={pager}
             pageVariables={deferredPage}
           />
         </LoadingWhen>
-      </div>
+      </DataTable.Frame>
     </PageLayout>
   );
 }

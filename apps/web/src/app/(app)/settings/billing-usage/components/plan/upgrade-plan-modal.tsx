@@ -5,6 +5,7 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { useState } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { upgradePlanModalQuery as UpgradePlanModalQueryType } from '@/__generated__/upgradePlanModalQuery.graphql';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { noop } from '@/app/components/shared/no-next-page';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { OpenframeProduct } from '@/generated/schema-enums';
@@ -88,16 +89,21 @@ export function UpgradePlanModal({ isOpen, onClose, onUpdated }: UpgradePlanModa
     >
       <div className="flex flex-col gap-[var(--spacing-system-l)]">
         <p className="text-ods-text-primary text-h4">Choose how you'd like to be billed.</p>
-        <UpgradePlanBody onUpdatesChange={setUpdates} />
+        {/* A failed catalog stays inside the modal, not over the whole billing page. It takes the picker off the
+            screen, so the pick goes too: Confirm Change has nothing to send. */}
+        <ContentErrorBoundary label="UpgradePlan" message="Couldn't load the plans." onError={() => setUpdates(null)}>
+          <UpgradePlanBody onUpdatesChange={setUpdates} />
+        </ContentErrorBoundary>
       </div>
     </SimpleModal>
   );
 }
 
-/** The plan picker over the catalog, with its own boundary: in its scope the reader draws its own loading form. */
+/** The plan picker over the catalog, with its own boundary: in its scope the reader draws its own loading form, its
+ * parts spaced by the modal's column as once read (`contents`). */
 function UpgradePlanBody({ onUpdatesChange }: { onUpdatesChange: (updates: ProductUpdates) => void }) {
   return (
-    <LoadingSuspense label="Loading plans">
+    <LoadingSuspense label="Loading plans" className="contents">
       <UpgradePlanReader onUpdatesChange={onUpdatesChange} />
     </LoadingSuspense>
   );
@@ -119,11 +125,13 @@ function UpgradePlanReader({ onUpdatesChange }: { onUpdatesChange: (updates: Pro
 }
 
 function UpgradePlanLive({ onUpdatesChange }: { onUpdatesChange: (updates: ProductUpdates) => void }) {
+  const retryKey = useRetryKey();
   const data = useLazyLoadQuery<UpgradePlanModalQueryType>(
     upgradePlanModalQuery,
     {},
     {
       fetchPolicy: 'store-and-network',
+      fetchKey: retryKey,
       // Opened from Billing & Usage, which PAST_DUE leaves open while the
       // subscription gate stays shut — see `subscription-gate.ts`.
       networkCacheConfig: { metadata: { skipSubscriptionGate: true } },

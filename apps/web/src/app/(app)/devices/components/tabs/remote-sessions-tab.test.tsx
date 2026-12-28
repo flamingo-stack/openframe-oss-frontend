@@ -16,6 +16,7 @@ import { emptyDescription, RemoteSessionsTab } from './remote-sessions-tab';
 const NOW = Date.parse('2026-10-08T12:00:00Z');
 
 const hooks = vi.hoisted(() => ({
+  denied: new Set<string>(),
   rows: [] as RecordingSummary[],
   mutate: vi.fn(),
   liveRows: null as LiveRows | null,
@@ -31,8 +32,11 @@ vi.mock('../../hooks/use-session-recordings', () => ({
 }));
 vi.mock('../../hooks/use-remote-session-watch-gate', () => ({ useLiveRows: () => hooks.liveRows }));
 vi.mock('@/app/hooks/use-now', () => ({ useNow: () => NOW }));
-vi.mock('@/app/hooks/use-sticky-toolbar', () => ({
-  useStickyToolbar: () => ({ toolbarRef: { current: null }, containerStyle: {}, stickyHeaderOffset: 0 }),
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({
+    met: !hooks.denied.has(permission),
+    reason: `Needs ${permission}`,
+  }),
 }));
 vi.mock('react-relay', () => ({ graphql: () => ({}), fetchQuery: vi.fn(), commitMutation: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -129,6 +133,7 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   hooks.rows = ROWS;
   hooks.liveRows = null;
+  hooks.denied.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);

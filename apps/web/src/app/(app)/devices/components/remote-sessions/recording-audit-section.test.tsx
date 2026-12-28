@@ -53,7 +53,7 @@ describe('RecordingAuditSection', () => {
   it("lists the session's events under Audit Log, left out while there are none", () => {
     renderSection(new Date(NOW - 3 * DAY).toISOString());
     expect(container.querySelector('h2')?.textContent).toBe('Audit Log');
-    expect(seen.place?.filter).toEqual({ targetTypes: ['REMOTE_SESSION'], targetIds: [SESSION] });
+    expect(seen.place?.filter).toEqual({ remoteSessionIds: [SESSION] });
     expect(seen.place?.hideWhenEmpty).toBe(true);
     expect(container.textContent).not.toContain(SESSION_PAST_RETENTION_NOTE);
   });

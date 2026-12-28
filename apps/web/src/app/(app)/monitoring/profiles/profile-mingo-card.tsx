@@ -5,6 +5,8 @@ import { Button, Card } from '@flamingo-stack/openframe-frontend-core/components
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
 import { ProfileDraftSummary } from './profile-draft-summary';
@@ -22,6 +24,9 @@ export function MingoProfileCard({
   const setDraft = useProfilePrefillStore(state => state.setDraft);
   const [openedToolId, setOpenedToolId] = useState<string>();
   const [requestingSave, setRequestingSave] = useState(false);
+  // Edit in Form opens the new profile page, which needs Manage on Devices (RBAC). Save Profile only asks Mingo in the
+  // chat, which goes through an approval: no gate.
+  const requires = usePermissionRequirement('DEVICES_MANAGE');
 
   async function requestSave() {
     setRequestingSave(true);
@@ -75,17 +80,20 @@ export function MingoProfileCard({
         >
           Save Profile
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            setDraft({ toolCallId: result.toolCallId, values: value });
-            setOpenedToolId(result.toolCallId);
-            router.push(routes.monitoring.profileNew);
-          }}
-        >
-          Edit in Form
-        </Button>
+        <RequirementTooltip requires={requires}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isUnmet(requires)}
+            onClick={() => {
+              setDraft({ toolCallId: result.toolCallId, values: value });
+              setOpenedToolId(result.toolCallId);
+              router.push(routes.monitoring.profileNew);
+            }}
+          >
+            Edit in Form
+          </Button>
+        </RequirementTooltip>
       </div>
     </section>
   );

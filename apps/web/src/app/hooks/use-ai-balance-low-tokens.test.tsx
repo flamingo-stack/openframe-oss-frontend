@@ -1,6 +1,7 @@
 /**
  * Where "running low" starts: behind `mingo-chat-usage`. Off, the fixed 1M with nothing asked; on, the Auto Top-Up
- * level once it is read; unknown (null) until then, so no surface shows a yellow it takes back.
+ * level once it is read; unknown (null) until then, so no surface shows a yellow it takes back. The level is billing:
+ * without Billing View (roles on) nothing is asked and it is the fixed 1M.
  */
 
 import { act, useEffect } from 'react';
@@ -9,8 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AI_BALANCE_LOW_TOKENS } from '@/lib/ai-balance-tone';
 import { useAiBalanceLowTokens } from './use-ai-balance-low-tokens';
 
-const { gate, query } = vi.hoisted(() => ({
+const { gate, billing, query } = vi.hoisted(() => ({
   gate: { value: 'loading' as 'loading' | 'on' | 'off' },
+  billing: { value: 'allowed' as 'loading' | 'allowed' | 'denied' },
   query: {
     enabled: [] as boolean[],
     answer: { data: {}, isLoading: true } as {
@@ -22,6 +24,7 @@ const { gate, query } = vi.hoisted(() => ({
 
 vi.mock('react-relay', () => ({ graphql: () => ({}) }));
 vi.mock('./use-feature-flag', () => ({ useFeatureFlagGate: () => gate.value }));
+vi.mock('./use-permission-gate', () => ({ usePermissionGate: () => billing.value }));
 vi.mock('./use-non-suspending-query', () => ({
   useNonSuspendingQuery: (_query: unknown, _variables: unknown, enabled: boolean) => {
     query.enabled.push(enabled);
@@ -49,6 +52,7 @@ function read(): number | null | undefined {
 describe('useAiBalanceLowTokens', () => {
   beforeEach(() => {
     gate.value = 'loading';
+    billing.value = 'allowed';
     query.enabled = [];
     query.answer = { data: {}, isLoading: true };
     last.value = undefined;
@@ -80,5 +84,19 @@ describe('useAiBalanceLowTokens', () => {
 
     query.answer = { data: { autoTopUpSettings: { enabled: true, thresholdTokens: 500_000 } }, isLoading: false };
     expect(read()).toBe(500_000);
+  });
+
+  it('is the fixed 1M without Billing View, and asks nothing', () => {
+    gate.value = 'on';
+    billing.value = 'denied';
+    expect(read()).toBe(AI_BALANCE_LOW_TOKENS);
+    expect(query.enabled.every(e => !e)).toBe(true);
+  });
+
+  it('is unknown while Billing View is not known yet, and asks nothing', () => {
+    gate.value = 'on';
+    billing.value = 'loading';
+    expect(read()).toBeNull();
+    expect(query.enabled.every(e => !e)).toBe(true);
   });
 });

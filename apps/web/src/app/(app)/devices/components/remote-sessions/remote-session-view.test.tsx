@@ -4,7 +4,8 @@
  * 404 with no Retry; any other failed read stays the "couldn't load" error.
  * With a recording, the session's events are listed and a row seeks the player,
  * Assign Ticket is offered, and the linked tickets are listed when there are any.
- * Fullscreen is the player's own element, never the document.
+ * Fullscreen is the player's own element, never the document. Assign Ticket, Keep Recording and Delete need Manage on
+ * Remote sessions (RBAC).
  */
 
 import { act } from 'react';
@@ -34,6 +35,10 @@ const playback = vi.hoisted<{
   seekToTime: vi.fn(),
 }));
 const linked = vi.hoisted(() => ({ tickets: [] as RecordingTicket[] }));
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
+}));
 // The app's one table flag (`data-table-grid`), as the real hook answers it.
 const tableFlag = vi.hoisted(() => ({ gate: 'off' as 'loading' | 'on' | 'off' }));
 // The session's audit section (it reads the audit log's gate itself), as a stand-in naming its props.
@@ -147,6 +152,7 @@ beforeEach(() => {
   linked.tickets = [];
   tableFlag.gate = 'off';
   deletion.onConfirm = null;
+  denied.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -350,6 +356,16 @@ describe('RemoteSessionView tickets', () => {
     render();
     expect(buttonLabels()).toContain('Assign Ticket');
     expect(container.textContent).not.toContain('Assigned Tickets');
+  });
+
+  it('disables Assign Ticket and Keep Recording for a role without Manage on Remote sessions', () => {
+    denied.add('REMOTE_SESSIONS_MANAGE');
+    render();
+    const header = (label: string) =>
+      Array.from(container.querySelectorAll('button')).filter(button => button.textContent === label);
+    expect(header('Assign Ticket').length).toBeGreaterThan(0);
+    expect(header('Assign Ticket').every(button => button.disabled)).toBe(true);
+    expect(header('Keep Recording').every(button => button.disabled)).toBe(true);
   });
 
   it('lists the linked tickets', () => {

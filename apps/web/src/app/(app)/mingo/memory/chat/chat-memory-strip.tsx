@@ -3,10 +3,12 @@
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { ExpandChevron } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { BrainIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { type ActionRequirement, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { replaceEqualDeep, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { formatDate } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
 import { routes } from '@/lib/routes';
@@ -49,9 +51,18 @@ function ruleCaption(rule: ChatMemoryRule, excluded: boolean): string {
 
 /**
  * Keep for a session entry not kept yet; once kept, "Saved to Memory" opens the copy it saved (the backend's
- * `savedCopy`, so a reload shows the same).
+ * `savedCopy`, so a reload shows the same). Keeping writes to Memory: `requires` is Manage on Mingo (RBAC), and unmet,
+ * Keep is drawn disabled with the reason.
  */
-function KeepAction({ entry, onKeep }: { entry: SessionMemoryEntry; onKeep: () => void }) {
+function KeepAction({
+  entry,
+  onKeep,
+  requires,
+}: {
+  entry: SessionMemoryEntry;
+  onKeep: () => void;
+  requires: ActionRequirement;
+}) {
   const { savedCopy } = entry;
   if (savedCopy) {
     return (
@@ -66,12 +77,19 @@ function KeepAction({ entry, onKeep }: { entry: SessionMemoryEntry; onKeep: () =
     );
   }
   return (
-    <Button type="button" variant="outline" size="compact" onClick={onKeep}>
-      Keep
-    </Button>
+    <RequirementTooltip requires={requires}>
+      <Button type="button" variant="outline" size="compact" disabled={isUnmet(requires)} onClick={onKeep}>
+        Keep
+      </Button>
+    </RequirementTooltip>
   );
 }
 
+/**
+ * One of the chat's rules, with Turn On / Turn Off and, on the chat's own rule, Keep. Both write (Turn Off is the
+ * backend's `setMingoChatRuleExcluded`): `manageRequires` is Manage on Mingo (RBAC), and unmet, both are drawn disabled
+ * with the reason.
+ */
 function RuleRow({
   rule,
   excluded,
@@ -79,6 +97,7 @@ function RuleRow({
   onToggle,
   session,
   onKeep,
+  manageRequires,
 }: {
   rule: ChatMemoryRule;
   excluded: boolean;
@@ -87,6 +106,7 @@ function RuleRow({
   /** The rule is this chat's own (a session entry): it can be kept beyond the chat. */
   session?: SessionMemoryEntry;
   onKeep: () => void;
+  manageRequires: ActionRequirement;
 }) {
   return (
     <li className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
@@ -95,17 +115,33 @@ function RuleRow({
         <p className="text-ods-text-secondary">{ruleCaption(rule, excluded)}</p>
       </div>
       <div className="flex shrink-0 gap-[var(--spacing-system-xxs)]">
-        {session && <KeepAction entry={session} onKeep={onKeep} />}
-        <Button type="button" variant="outline" size="compact" disabled={disabled} onClick={onToggle}>
-          {excluded ? 'Turn On' : 'Turn Off'}
-        </Button>
+        {session && <KeepAction entry={session} onKeep={onKeep} requires={manageRequires} />}
+        <RequirementTooltip requires={manageRequires}>
+          <Button
+            type="button"
+            variant="outline"
+            size="compact"
+            disabled={disabled || isUnmet(manageRequires)}
+            onClick={onToggle}
+          >
+            {excluded ? 'Turn On' : 'Turn Off'}
+          </Button>
+        </RequirementTooltip>
       </div>
     </li>
   );
 }
 
 /** A session entry that is not one of the chat's rules (a note kept for this chat only). */
-function SessionEntryRow({ entry, onKeep }: { entry: SessionMemoryEntry; onKeep: () => void }) {
+function SessionEntryRow({
+  entry,
+  onKeep,
+  keepRequires,
+}: {
+  entry: SessionMemoryEntry;
+  onKeep: () => void;
+  keepRequires: ActionRequirement;
+}) {
   return (
     <li className="flex items-start justify-between gap-[var(--spacing-system-xs)]">
       <div className="min-w-0 break-words text-h6">
@@ -115,7 +151,7 @@ function SessionEntryRow({ entry, onKeep }: { entry: SessionMemoryEntry; onKeep:
         </p>
       </div>
       <div className="shrink-0">
-        <KeepAction entry={entry} onKeep={onKeep} />
+        <KeepAction entry={entry} onKeep={onKeep} requires={keepRequires} />
       </div>
     </li>
   );
@@ -134,6 +170,7 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
   const id = useId();
   const [expanded, setExpanded] = useState(false);
   const [keeping, setKeeping] = useState<SessionMemoryEntry | null>(null);
+  const manageMingo = usePermissionRequirement('MINGO_MANAGE');
   const queryKey = memoryChatQueryKeys.context(dialogId);
   const contextQuery = useQuery({
     queryKey,
@@ -218,12 +255,18 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
                         onToggle={() => exclusion.mutate({ entryId: rule.entry.id, excluded: !excluded })}
                         session={session}
                         onKeep={() => session && setKeeping(session)}
+                        manageRequires={manageMingo}
                       />
                     );
                   })}
                   {layer.kind === 'SESSION' &&
                     otherSessionEntries.map(entry => (
-                      <SessionEntryRow key={entry.id} entry={entry} onKeep={() => setKeeping(entry)} />
+                      <SessionEntryRow
+                        key={entry.id}
+                        entry={entry}
+                        onKeep={() => setKeeping(entry)}
+                        keepRequires={manageMingo}
+                      />
                     ))}
                 </ul>
               </div>

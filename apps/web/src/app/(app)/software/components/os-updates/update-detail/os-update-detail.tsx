@@ -6,6 +6,7 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { useState } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { osUpdateDetail_osUpdate$key } from '@/__generated__/osUpdateDetail_osUpdate.graphql';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { SOFTWARE_SECTIONS } from '../../shared/software-sections';
@@ -42,10 +43,12 @@ interface OsUpdateDetailProps {
   update: osUpdateDetail_osUpdate$key | null;
   /** The update does not exist: the header without a skeleton, no summary. */
   missing?: boolean;
+  /** The pending devices that only wait for a restart, for the exploited notice. */
+  restartPendingCount?: number;
 }
 
 /** The update's title with Update All and Skip / Allow, its notices and its summary. */
-export function OsUpdateDetail({ update: ref, missing = false }: OsUpdateDetailProps) {
+export function OsUpdateDetail({ update: ref, missing = false, restartPendingCount = 0 }: OsUpdateDetailProps) {
   const update = useFragment(osUpdateDetailFragment, ref);
   const inScope = useLoadingScope();
   const handleBack = useSafeBack(routes.software.os);
@@ -53,6 +56,8 @@ export function OsUpdateDetail({ update: ref, missing = false }: OsUpdateDetailP
   const name = update ? (update.displayName ?? update.identifier) : DEFAULT_TITLE;
   const { skip, allow, busy } = useSkipOsUpdate(update?.id ?? '', name);
   const skipped = Boolean(update?.skippedAt);
+  // RBAC: Update All, Skip and Allow need Manage on Software.
+  const requires = usePermissionRequirement('SOFTWARE_MANAGE');
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)]">
@@ -71,6 +76,7 @@ export function OsUpdateDetail({ update: ref, missing = false }: OsUpdateDetailP
                   disabled: skipped,
                   onClick: () => setInstallOpen(true),
                   icon: <Rocket01Icon size={24} className="text-ods-text-secondary" />,
+                  requires,
                 },
               ]
             : undefined
@@ -81,6 +87,7 @@ export function OsUpdateDetail({ update: ref, missing = false }: OsUpdateDetailP
           update
             ? [
                 {
+                  requires,
                   items: [
                     skipped
                       ? { id: 'allow', label: 'Allow This Update', onClick: allow, disabled: busy }
@@ -94,10 +101,12 @@ export function OsUpdateDetail({ update: ref, missing = false }: OsUpdateDetailP
       {update && (
         <OsUpdateNotices
           update={update}
+          restartPendingCount={restartPendingCount}
           onAllow={allow}
           onSkip={skip}
           busy={busy}
           onUpdateAll={() => setInstallOpen(true)}
+          requires={requires}
         />
       )}
       {!missing && <OsUpdateSummary update={update ?? null} />}
