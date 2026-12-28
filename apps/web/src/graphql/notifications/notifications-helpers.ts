@@ -343,7 +343,7 @@ function presentedSeverity(
  * HTML's that stand alone, so "cpu < 10 and ram > 90" and "free<min and cpu>90" stay text.
  */
 const HTML_TAG =
-  /<(?:[!?][^>]*|\/?[a-zA-Z][^\s<>]*(?:\s+(?:[^\s=<>"']+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s<>"']+)|(?:allowfullscreen|async|autofocus|autoplay|checked|controls|default|defer|disabled|hidden|inert|ismap|loop|multiple|muted|nomodule|novalidate|nowrap|open|playsinline|readonly|required|reversed|selected)(?=[\s/>]))){0,30}\s*\/?)>/g;
+  /<(?:[!?][^>]*|\/?[a-zA-Z][^\s<>]*(?:\s+(?:[^\s=<>"']+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s<>"']+)|(?:allowfullscreen|alt|async|autofocus|autoplay|checked|compact|contenteditable|controls|crossorigin|default|defer|disabled|download|draggable|formnovalidate|hidden|inert|ismap|itemscope|loop|multiple|muted|nohref|nomodule|noresize|noshade|novalidate|nowrap|open|playsinline|popover|readonly|required|reversed|sandbox|selected|spellcheck|translate|(?:data|aria|_ng[a-z]*)-[\w.:-]+)(?=[\s/>])))*\s*\/?)>/g;
 
 /**
  * Defensive plain-text pass over notification title/description: strips common markdown

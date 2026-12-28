@@ -195,6 +195,9 @@ describe('the plain text of a title and a description', () => {
     ['**bold** ~~gone~~', 'bold gone'],
     ['<b>bold</b><br/> <a href="x">link</a><!-- note -->', 'bold link'],
     [`<a title="a>b" href='c'>link</a> <input type=text disabled/><td nowrap colspan=2>cell</td>`, 'link cell'],
+    ['<a href="/f" download>file</a> <img src=x alt crossorigin> <hr noshade/>', 'file'],
+    ['<p data-v-7ba5bd90 aria-hidden _ngcontent-ng-c12>text</p>', 'text'],
+    [`<a${' x=1'.repeat(990)}> disk full`, 'disk full'],
   ])('still strips the emphasis of %s', (text, plain) => {
     expect(stripNotificationMarkup(text)).toBe(plain);
   });
