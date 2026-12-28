@@ -7,7 +7,6 @@ import {
   contactFieldsSchema,
   contactFormFieldOfInput,
   EMAIL_INVALID_MESSAGE,
-  FROM_DIRECTORY_HINT,
   keptAliases,
   keptPhoneRows,
   NAME_REQUIRED_MESSAGE,
@@ -144,8 +143,13 @@ describe('contactErrorMessage', () => {
     expect(contactErrorMessage({ code: 'EMAIL_TAKEN', message: 'taken' })).toBe(
       'This address already belongs to another person.',
     );
-    expect(contactErrorMessage({ code: 'FIELD_NOT_EDITABLE', message: 'no' })).toBe(FROM_DIRECTORY_HINT);
     expect(contactErrorMessage({ code: 'NOT_A_CONTACT', message: 'no' })).toBe('This cannot be done for this person.');
+  });
+
+  it("names the directory that owns the field, or says 'the directory' where none is known", () => {
+    const refusal = { code: 'FIELD_NOT_EDITABLE', message: 'no' };
+    expect(contactErrorMessage(refusal, 0, 'Microsoft 365')).toBe('This comes from Microsoft 365. Change it there.');
+    expect(contactErrorMessage(refusal)).toBe('This comes from the directory. Change it there.');
   });
 
   it('tells a blank phone from too many phones', () => {

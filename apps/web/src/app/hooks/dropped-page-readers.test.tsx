@@ -106,7 +106,7 @@ import { DEVICE_PICKER_TABLE_KEY } from '@/app/components/shared/device-selector
 import { noop } from '@/app/components/shared/no-next-page';
 import { EntityTagPicker } from '@/app/components/shared/tags/entity-tag-picker';
 import { TagsEditor } from '@/app/components/shared/tags/tags-editor';
-import { DeviceLogLevel, KnowledgeBaseItemType, TagEntityType } from '@/generated/schema-enums';
+import { DeviceLogLevel, KnowledgeBaseItemType, OrgUserStatus, TagEntityType } from '@/generated/schema-enums';
 import { toGlobalId } from '@/lib/relay-id';
 import { useOnboardingStore } from '@/stores/onboarding-store';
 import { droppedPageHarness, messages } from './dropped-page.fixtures';
@@ -342,7 +342,11 @@ const harness = droppedPageHarness({
       profile: {
         __typename: 'Profile',
         id,
-        directoryAccounts: ['account-1', 'account-2'].map(account => ({ id: account, readOnlyReasons: [] })),
+        directoryAccounts: ['account-1', 'account-2'].map(account => ({
+          id: account,
+          status: OrgUserStatus.ACTIVE,
+          readOnlyReasons: [],
+        })),
         aliases: [],
         otherNames: [],
       },
@@ -595,7 +599,7 @@ describe('a reader swapped on its page', () => {
 
   it("draws a person's account again after a look at another one", async () => {
     const pick = (account: string) => () =>
-      act(async () => env.go(`/users/details?id=person-1&tab=devices&account=${account}`));
+      act(async () => env.go(`/users/details?id=person-1&tab=licences&account=${account}`));
     let opened = false;
     const back = await comesBack(
       async () => {
@@ -604,7 +608,7 @@ describe('a reader swapped on its page', () => {
         opened = true;
         await harness.settle(50);
       },
-      'userDevicesTabQuery',
+      'userLicencesTabQuery',
       pick('account-2'),
       ({ id }) => id === 'account-1',
     );

@@ -7,6 +7,8 @@ import type { UpdateProfileInput } from '@/__generated__/useProfileEditFormMutat
 import { FieldSource, ProfileField } from '@/generated/schema-enums';
 import { toCustomerOption } from '@/graphql/directory/customer-option';
 import { getFullImageUrl } from '@/lib/image-url';
+import { directoryNames, isKeptLink } from '../../utils/person-presentation';
+import { isLiveLink } from '../../utils/profile-presentation';
 import {
   type ContactCustomer,
   type ContactFormData,
@@ -15,6 +17,7 @@ import {
   keptAliases,
   type LockableContactField,
   toPhoneInputs,
+  UNNAMED_DIRECTORY,
 } from './contact-form';
 
 /**
@@ -31,6 +34,10 @@ const profileEditFormFragment = graphql`
     aliases
     notes
     editableFields
+    linkedAccounts {
+      system
+      state
+    }
     phones {
       number
       type
@@ -52,6 +59,11 @@ export interface ProfileEditRecord {
   id: string;
   displayName: string;
   editableFields: readonly string[];
+  /**
+   * Where the locked values come from: "Microsoft 365", or "Microsoft 365 and Google Workspace" for a person in both, as
+   * a value does not say which of them it is from.
+   */
+  directory: string;
   /** The customers a directory rule gives: locked, the sync owns them (D17). */
   directoryCustomers: ContactCustomer[];
   values: ContactFormData;
@@ -65,12 +77,16 @@ function toContactCustomer(link: Profile['customerLinks'][number]): ContactCusto
 }
 
 export function toProfileEditRecord(profile: Profile): ProfileEditRecord {
+  const live = profile.linkedAccounts.filter(link => isLiveLink(link.state));
+  // Deleted from every directory: what is still locked came from those.
+  const from = live.length > 0 ? live : profile.linkedAccounts.filter(link => isKeptLink(link.state));
   const directoryLinks = profile.customerLinks.filter(link => link.source === FieldSource.DIRECTORY);
   const handLinks = profile.customerLinks.filter(link => link.source !== FieldSource.DIRECTORY);
   return {
     id: profile.id,
     displayName: profile.displayName,
     editableFields: profile.editableFields,
+    directory: from.length > 0 ? directoryNames(from.map(link => link.system)) : UNNAMED_DIRECTORY,
     directoryCustomers: directoryLinks.map(toContactCustomer),
     values: {
       customerId: '',
@@ -114,9 +130,9 @@ export function profileEditNotice(record: ProfileEditRecord): { title: string; d
   return {
     title: 'Directory fields are locked',
     description:
-      'The name, title, email and the synced phones come from the directory and are refreshed at each sync: change ' +
-      'them there. The other addresses, the phones added here, the notes and the customers added here are kept in ' +
-      'OpenFrame.',
+      `The name, title, email and the synced phones come from ${record.directory} and are refreshed at each sync: ` +
+      'change them there. The other addresses, the phones added here, the notes and the customers added here are kept ' +
+      'in OpenFrame.',
   };
 }
 

@@ -10,7 +10,7 @@ import { useCreateTicket } from '../hooks/use-create-ticket';
 import type { Dialog } from '../types/dialog.types';
 import { rowRequesterLines } from './requester-cells';
 import { useRequesterColumn } from './use-requester-column';
-import { RequesterRefusedError, useTicketRowRequesters } from './use-ticket-requester';
+import { RequesterRefusedError, useRequesterOpenTickets, useTicketRowRequesters } from './use-ticket-requester';
 
 const spies = vi.hoisted(() => ({ post: vi.fn(), toast: vi.fn() }));
 const gate = vi.hoisted(() => ({ value: 'on' as 'on' | 'off' | 'loading' }));
@@ -139,6 +139,65 @@ describe('useTicketRowRequesters', () => {
     await renderHook(() => useTicketRowRequesters(['t-1'], { enabled: false }));
     await settle();
 
+    expect(spies.post).not.toHaveBeenCalled();
+  });
+});
+
+describe('useRequesterOpenTickets', () => {
+  const STATUSES = {
+    ok: true,
+    data: {
+      data: {
+        ticketStatuses: [
+          { id: 's-open', name: 'AI Assistance', kind: 'AI_ASSISTANCE', isSystem: true, position: 'a' },
+          { id: 's-done', name: 'Resolved', kind: 'RESOLVED', isSystem: true, position: 'b' },
+        ],
+      },
+    },
+  };
+  const TICKETS = { ok: true, data: { data: { tickets: { edges: [], filteredCount: 2 } } } };
+
+  /** Each read answers when the test says so. */
+  function heldReads() {
+    const answer = { statuses: (_: unknown) => {}, tickets: (_: unknown) => {} };
+    spies.post.mockImplementation(
+      (_url: string, body: { query: string }) =>
+        new Promise(resolve => {
+          answer[body.query.includes('ticketStatuses') ? 'statuses' : 'tickets'] = resolve;
+        }),
+    );
+    return answer;
+  }
+
+  it('is loading from the first render until the count lands, the statuses read included', async () => {
+    const answer = heldReads();
+    const result = await renderHook(() => useRequesterOpenTickets('p-1', { enabled: true }));
+    await settle();
+    expect(result.current).toEqual({ data: undefined, isLoading: true });
+
+    answer.statuses(STATUSES);
+    await settle();
+    expect(result.current).toEqual({ data: undefined, isLoading: true });
+
+    answer.tickets(TICKETS);
+    await settle();
+    expect(result.current).toEqual({ data: { tickets: [], filteredCount: 2 }, isLoading: false });
+    expect(bodies('statusIds')[0].variables.statusIds).toEqual(['s-open']);
+  });
+
+  it('stops loading, with no count, when the statuses cannot be read', async () => {
+    spies.post.mockResolvedValue({ ok: false, status: 500, error: 'down' });
+    const result = await renderHook(() => useRequesterOpenTickets('p-1', { enabled: true }));
+    await settle();
+
+    expect(result.current).toEqual({ data: undefined, isLoading: false });
+  });
+
+  it('reads nothing, and is not loading, without a person', async () => {
+    const result = await renderHook(() => useRequesterOpenTickets(null, { enabled: true }));
+    await settle();
+
+    expect(result.current).toEqual({ data: undefined, isLoading: false });
     expect(spies.post).not.toHaveBeenCalled();
   });
 });
