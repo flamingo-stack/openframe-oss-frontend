@@ -8,6 +8,7 @@ import { toLinkMachine } from '@/graphql/directory/link-machine-fields';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
+import { isKeptLink } from '../../utils/person-presentation';
 import { deviceAddedBy, machineName } from '../../utils/primary-user-presentation';
 import { linkedSystemName } from '../../utils/profile-presentation';
 import type { LinkRecord } from '../user-detail/link-device-modal';
@@ -43,6 +44,10 @@ export interface ProfileDeviceRow {
 
 type PersonDevice = profileDevicesSection_profile$data['devices'][number];
 export type DirectoryRecord = profileDevicesRows_record$data;
+
+/** The directories the person has an account in, one deleted there included. */
+export const directoriesOf = (profile: Pick<profileDevicesSection_profile$data, 'linkedAccounts'>) =>
+  profile.linkedAccounts.filter(link => isKeptLink(link.state)).map(link => link.system);
 
 /** The devices the person is the primary user of; `systems` are the directories they have an account in. */
 export function personDeviceRows(devices: readonly PersonDevice[], systems: readonly string[]): ProfileDeviceRow[] {

@@ -2,7 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { graphql, useFragment, useLazyLoadQuery } from 'react-relay';
 import type {
   profileDevicesSection_profile$data,
@@ -10,21 +10,13 @@ import type {
 } from '@/__generated__/profileDevicesSection_profile.graphql';
 import type { profileDevicesSectionRecordsQuery as RecordsQueryType } from '@/__generated__/profileDevicesSectionRecordsQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
-import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { markListChanged } from '@/lib/list-refresh';
-import { directoryNames, isKeptLink } from '../../utils/person-presentation';
+import { directoryNames } from '../../utils/person-presentation';
 import { LinkDeviceModal, type LinkRecord } from '../user-detail/link-device-modal';
 import { AddDeviceModal } from './add-device-modal';
 import { LoadFailed } from './load-failed';
-import { ProfileDevicesHeading } from './profile-devices-heading';
-import {
-  type DirectoryRecord,
-  devicesSubtitle,
-  directoryRecordRows,
-  directoryRecords,
-  personDeviceRows,
-} from './profile-devices-rows';
-import { ProfileDevicesTable } from './profile-devices-table';
+import { directoriesOf, directoryRecords } from './profile-devices-rows';
+import { type ProfileDevicesProps, ProfileDevicesView } from './profile-devices-view';
 import { useRefreshProfile } from './use-refresh-profile';
 
 const profileDevicesSectionFragment = graphql`
@@ -85,54 +77,7 @@ const profileDevicesSectionRecordsQuery = graphql`
 
 type Profile = profileDevicesSection_profile$data;
 
-/** The directories the person has an account in, one deleted there included. */
-const directoriesOf = (profile: Profile) =>
-  profile.linkedAccounts.filter(link => isKeptLink(link.state)).map(link => link.system);
-
-/**
- * A deprovisioned person and one in Left out cannot be given a device; nor can someone at no customer, whose devices it
- * would be one of. A contact can (7.2, 7.5).
- */
-function canBeGivenDevice(profile: Profile): boolean {
-  return !profile.notAPerson && !profile.deprovisionedSince && profile.customers.length > 0;
-}
-
-interface DevicesProps {
-  /** Null while the person is read. */
-  profile: Profile | null;
-  onAdd: () => void;
-  onLink: (record: LinkRecord) => void;
-}
-
-/** The heading and the table, from the records it is handed; `failed` stands under the person's own devices. */
-function Devices({
-  profile,
-  records,
-  failed,
-  onAdd,
-  onLink,
-}: DevicesProps & { records: readonly DirectoryRecord[]; failed?: ReactNode }) {
-  const loading = useLoadingScope();
-  const rows = profile
-    ? [...personDeviceRows(profile.devices, directoriesOf(profile)), ...directoryRecordRows(records)]
-    : [];
-  const empty = !loading && rows.length === 0;
-  return (
-    <>
-      <ProfileDevicesHeading
-        subtitle={devicesSubtitle(profile?.displayName ?? 'the person', records)}
-        onAdd={!profile || canBeGivenDevice(profile) ? onAdd : undefined}
-        disabled={!profile}
-      />
-      {/* With the records unread, "No device." is not known to be true. */}
-      {empty && !failed && <AttentionAlert variant="info" title="No device." />}
-      {!empty && <ProfileDevicesTable personId={profile?.id ?? ''} rows={rows} onLink={onLink} />}
-      {failed}
-    </>
-  );
-}
-
-interface RecordsProps extends DevicesProps {
+interface RecordsProps extends ProfileDevicesProps {
   /** How many records were linked here: each link reads them again. */
   links: number;
 }
@@ -149,13 +94,13 @@ function DevicesQuery({ profile, links, ...actions }: RecordsProps & { profile: 
   const records = (data.profile?.directoryAccounts ?? []).flatMap(account =>
     account.devices.unmanaged.map(({ directoryDevice }) => directoryDevice),
   );
-  return <Devices {...actions} profile={profile} records={directoryRecords(records)} />;
+  return <ProfileDevicesView {...actions} profile={profile} records={directoryRecords(records)} />;
 }
 
 /** In a loading scope the table draws its loading rows; a person with no directory account has no records to read. */
 function DevicesReader({ profile, links, ...actions }: RecordsProps) {
   if (useLoadingScope() || !profile || directoriesOf(profile).length === 0) {
-    return <Devices {...actions} profile={profile} records={[]} />;
+    return <ProfileDevicesView {...actions} profile={profile} records={[]} />;
   }
   return <DevicesQuery {...actions} profile={profile} links={links} />;
 }
@@ -184,13 +129,13 @@ export function ProfileDevicesSection({
   const [adding, setAdding] = useState(false);
   const [linking, setLinking] = useState<LinkRecord | null>(null);
   const [links, setLinks] = useState(0);
-  const devices: DevicesProps = { profile, onAdd: () => setAdding(true), onLink: setLinking };
+  const devices: ProfileDevicesProps = { profile, onAdd: () => setAdding(true), onLink: setLinking };
 
   return (
     <section aria-label="Devices" className="flex flex-col gap-[var(--spacing-system-m)]">
       <ContentErrorBoundary
         fallback={(retry, { isOffline }) => (
-          <Devices
+          <ProfileDevicesView
             {...devices}
             records={[]}
             failed={
