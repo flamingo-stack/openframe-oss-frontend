@@ -67,10 +67,11 @@ const tenant = vi.hoisted(() => ({ host: 'https://acme.openframe.ai' }));
 vi.mock('@/lib/runtime-config', () => ({
   runtimeEnv: { tenantHostUrl: () => tenant.host, appMode: () => 'oss-tenant' },
 }));
-vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  useAdminRoleGate: () => 'allowed',
-}));
+// RBAC (CU-17tkuw6b73x): everything is allowed unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
+);
 vi.mock('@/app/components/notifications/open-mingo-dialog', () => ({
   canOpenMingoDialogOverPage: () => false,
   openMingoDialog: vi.fn(),
@@ -148,6 +149,7 @@ beforeEach(() => {
 
 afterEach(() => {
   unmountAll();
+  denied.clear();
   answerTableFlag('loading');
   window.localStorage.clear();
 });
@@ -194,6 +196,18 @@ describe('the notifications list', () => {
     unmountAll();
     await list('read');
     expect(seen.table?.settings?.storageKey).toBe('notifications-read');
+  });
+
+  it('has no approval block under the row for a person without Mingo, who may not decide it', async () => {
+    denied.add('MINGO_VIEW');
+    answerTableFlag('on');
+    const { container } = mount(<SectionTableView rows={[APPROVAL_ROW]} rowVariant="unread" searchValue="" />);
+    await settle();
+    expect(container.textContent).toContain('Approval required');
+    expect(container.querySelector('[data-grid-sub-row]')).toBeNull();
+    expect(
+      [...container.querySelectorAll('button')].some(button => /approve|reject/i.test(button.textContent ?? '')),
+    ).toBe(false);
   });
 
   it('hands the approval block to the grid’s sub-row, which keeps it as wide as the visible table', async () => {

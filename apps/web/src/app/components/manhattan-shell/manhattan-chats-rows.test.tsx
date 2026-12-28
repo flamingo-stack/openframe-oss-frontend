@@ -7,7 +7,13 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ManhattanChatsSection, ManhattanStartWorkRow } from './manhattan-chats-sidebar';
+import { routes } from '@/lib/routes';
+import {
+  ManhattanChatsFooter,
+  ManhattanChatsSection,
+  ManhattanHomeRow,
+  ManhattanStartWorkRow,
+} from './manhattan-chats-sidebar';
 
 const { launcher, closeMenu } = vi.hoisted(() => ({
   launcher: { startNewChat: vi.fn() },
@@ -16,23 +22,31 @@ const { launcher, closeMenu } = vi.hoisted(() => ({
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/features', () => ({ TimeTrackerHeaderButton: () => null }));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/navigation', () => ({
+  TicketAlertsButton: () => null,
   NavigationSidebarActionRow: ({
     label,
     onClick,
     disabled,
     count,
     countTone,
+    href,
   }: {
     label: string;
     onClick: () => void;
     disabled?: boolean;
     count?: number;
     countTone?: string;
-  }) => (
-    <button type="button" onClick={onClick} disabled={disabled} data-count={count} data-tone={countTone}>
-      {label}
-    </button>
-  ),
+    href?: string;
+  }) =>
+    href ? (
+      <a href={href} onClick={onClick} aria-disabled={disabled}>
+        {label}
+      </a>
+    ) : (
+      <button type="button" onClick={onClick} disabled={disabled} data-count={count} data-tone={countTone}>
+        {label}
+      </button>
+    ),
   NotificationsBellButton: () => null,
 }));
 vi.mock('@/app/(app)/mingo/stores/mingo-launcher-store', () => ({
@@ -80,6 +94,38 @@ describe('ManhattanStartWorkRow', () => {
     act(() => root.render(<ManhattanStartWorkRow minimized={false} active={false} />));
     expect(button('New Chat')?.dataset.count).toBeUndefined();
     expect(button('New Chat')?.dataset.tone).toBeUndefined();
+  });
+});
+
+describe('ManhattanHomeRow', () => {
+  it('is a link to Start Work that starts no chat and closes the phone drawer', () => {
+    act(() => root.render(<ManhattanHomeRow minimized active={false} />));
+    const link = container.querySelector('a');
+    expect(link?.textContent).toBe('Start Work');
+    expect(link?.getAttribute('href')).toBe(routes.mingo.home);
+    act(() => link?.click());
+    expect(launcher.startNewChat).not.toHaveBeenCalled();
+    expect(closeMenu).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ManhattanChatsFooter', () => {
+  const footer = (onToggleCollapsed?: () => void) => (
+    <ManhattanChatsFooter
+      minimized
+      locked={false}
+      ownsHeaderCells
+      inDrawer={false}
+      onToggleCollapsed={onToggleCollapsed}
+    />
+  );
+  const toggle = () => container.querySelector('button[aria-label="Show chats"]');
+
+  it('has the button that opens the chats, and none where there are no chats to open', () => {
+    act(() => root.render(footer(vi.fn())));
+    expect(toggle()).not.toBeNull();
+    act(() => root.render(footer()));
+    expect(toggle()).toBeNull();
   });
 });
 

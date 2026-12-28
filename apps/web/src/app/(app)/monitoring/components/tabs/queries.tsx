@@ -22,6 +22,7 @@ import {
 } from '@/app/components/shared';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
 import { useClientPager } from '@/app/hooks/use-client-pager';
+import { useMingoHidden } from '@/app/hooks/use-mingo-access';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { loadErrorProps } from '@/lib/query-state';
@@ -45,6 +46,7 @@ export const QUERIES_PAGER_PARAMS = CURSOR_PAGER_KEYS.map(key => prefixedParamNa
 const LOAD_ERROR_MESSAGE = "Couldn't load queries.";
 
 export function Queries() {
+  const noMingo = useMingoHidden();
   const router = useRouter();
 
   // A search drops the tab's cursor in the same URL write (one history entry on page 2+, so Back returns to it).
@@ -152,7 +154,10 @@ export function Queries() {
           description="Real-time questions you ask across your fleet (which devices have Chrome installed, who is on an outdated OS, which machines are low on disk) will be displayed here."
           actions={[
             { icon: <SearchIcon />, label: 'Get answers across all devices in seconds' },
-            { icon: <DatabaseIcon />, label: 'Use SQL-like syntax or natural language via Mingo' },
+            {
+              icon: <DatabaseIcon />,
+              label: noMingo ? 'Use SQL-like syntax' : 'Use SQL-like syntax or natural language via Mingo',
+            },
             { icon: <HourglassClockIcon />, label: 'Save queries to rerun later or schedule them' },
           ]}
           {...guideButton}

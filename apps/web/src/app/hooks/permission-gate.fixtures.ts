@@ -1,4 +1,5 @@
 import { ACCESS_AREAS, type MeCustomers, type Permission } from '@/lib/access';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { toGlobalId } from '@/lib/relay-id';
 import type { CustomerLimit } from './use-customer-limit';
 
@@ -27,6 +28,30 @@ export function rolesOff() {
     useOwnRoleId: () => null,
     useRemoteToolsAccess: () => 'open' as const,
     usePermissionOrAdminGate: () => 'allowed' as const,
+  };
+}
+
+/**
+ * {@link rolesOff}, but for the permissions in `denied`: a person whose role lacks them. The test fills the set before
+ * it renders, and empties it after:
+ *
+ * ```ts
+ * const denied = vi.hoisted(() => new Set<string>());
+ * vi.mock('@/app/hooks/use-permission-gate', async () =>
+ *   (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied));
+ * ```
+ */
+export function allowedBut(denied: ReadonlySet<string>) {
+  const gate = (permission: Permission) => (denied.has(permission) ? ('denied' as const) : ('allowed' as const));
+  const all = rolesOff();
+  return {
+    ...all,
+    usePermissionGate: gate,
+    usePermissionLookup: () => gate,
+    useFeatureWithView: (feature: FeatureFlagGate, permission: Permission) =>
+      denied.has(permission) ? ('off' as const) : feature,
+    usePermissionRequirement: (permission: Permission) =>
+      denied.has(permission) ? { met: false, reason: `Needs ${permission}` } : all.usePermissionRequirement(),
   };
 }
 

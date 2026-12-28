@@ -15,7 +15,7 @@ const ASSISTANT_POINTS = [
 
 /**
  * "You are ready to go": the first device is enrolled and its AI assistant is
- * live. The one action hands the admin over to Mingo.
+ * live. The one action hands the admin over to Mingo, or home when they have no Mingo (`noMingo`).
  *
  * The device is the one the deploy screen watched come up; when that screen was
  * walked over (the device was enrolled on an earlier visit), the name is read
@@ -34,9 +34,10 @@ interface ReadyStepProps {
   device: FirstDevice | null;
   onStart: () => void;
   starting: boolean;
+  noMingo: boolean;
 }
 
-function ReadyStepBody({ device, onStart, starting }: ReadyStepProps) {
+function ReadyStepBody({ device, onStart, starting, noMingo }: ReadyStepProps) {
   const known = useFirstDeviceEnrollment(false);
   const first = device ?? known;
   const deviceName = first?.name ?? 'your device';
@@ -70,13 +71,17 @@ function ReadyStepBody({ device, onStart, starting }: ReadyStepProps) {
       </div>
       <Button
         variant="outline"
-        leftIcon={<AgentMark agent="mingo" className="size-5 text-ods-flamingo-cyan" color="currentColor" />}
+        leftIcon={
+          noMingo ? undefined : (
+            <AgentMark agent="mingo" className="size-5 text-ods-flamingo-cyan" color="currentColor" />
+          )
+        }
         onClick={onStart}
         loading={starting}
         disabled={starting}
         className="w-full sm:w-auto sm:min-w-[204px]"
       >
-        Start with Mingo
+        {noMingo ? 'Go to home' : 'Start with Mingo'}
       </Button>
     </>
   );

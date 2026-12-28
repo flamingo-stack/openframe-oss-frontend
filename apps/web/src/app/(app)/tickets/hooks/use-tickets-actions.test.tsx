@@ -10,6 +10,7 @@ import { useTicketsActions } from './use-tickets-actions';
 
 const denied = vi.hoisted(() => new Set<string>());
 vi.mock('@/app/hooks/use-permission-gate', () => ({
+  usePermissionGate: (permission: string) => (denied.has(permission) ? 'denied' : 'allowed'),
   usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -69,5 +70,12 @@ describe('useTicketsActions', () => {
       ['Archive Resolved Tickets', true],
     ]);
     expect(actions.canArchiveResolved).toBe(true);
+  });
+
+  it('has no Generate with AI beside New Ticket without Mingo', () => {
+    denied.add('MINGO_VIEW');
+    const [create] = read().actions;
+    expect(create).toMatchObject({ label: 'New Ticket', requires: { met: true } });
+    expect(create?.iconAction).toBeUndefined();
   });
 });

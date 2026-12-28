@@ -30,6 +30,9 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   ...(await importOriginal<Record<string, unknown>>()),
   useDownloads: () => ({ data: undefined, isLoading: false }),
 }));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('./setup-frame', () => ({
   SetupFrame: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));

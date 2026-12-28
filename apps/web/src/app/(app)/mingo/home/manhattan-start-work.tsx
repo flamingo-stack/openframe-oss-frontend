@@ -6,6 +6,8 @@ import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { CSSProperties } from 'react';
 import { useDockFileDropZone } from '@/app/components/mingo-shell/dock-file-drop';
 import { RevealTogether } from '@/app/components/shared/reveal-together';
+import { useMingoHidden } from '@/app/hooks/use-mingo-access';
+import { MINGO_PART_CLASS } from '@/lib/no-mingo-seed';
 import { GreetingText, useGreeting } from './mingo-home-greeting';
 import { NeedsYouCard, NeedsYouPanel } from './needs-you/needs-you-card';
 import { PinnedCommandButtons } from './pinned-command-buttons';
@@ -20,6 +22,7 @@ import { PinnedCommandButtons } from './pinned-command-buttons';
  * its type and spacing steps up), less what `<main>` already makes. A dock lower than the bound
  * leaves the page a few pixels above the centre, but it no longer moves when the dock lands.
  * The window's `md`, not the content's: the dock is chrome under the page and follows the window.
+ * Without Mingo there is no dock: `globals.css` takes the room back by the `<html>` mark, from the first paint.
  */
 const DOCK_RESERVE_CLASS = '[--start-work-dock-reserve:175px] md:[--start-work-dock-reserve:195px]';
 const CENTRED_ABOVE_DOCK: CSSProperties = {
@@ -44,14 +47,19 @@ const CENTRED_ABOVE_DOCK: CSSProperties = {
  *
  * Files dropped anywhere on it join the composer's tray, as on an open chat's thread
  * (`useDockFileDropZone`).
+ *
+ * For a person whose role has no Mingo (RBAC, CU-17tkuw6b73x) it is the landing page still, without Mingo: the
+ * greeting without its mark, nothing to ask, and "Needs you" with what they may open.
  */
 export function ManhattanStartWork({ live = true, variant = 'page' }: { live?: boolean; variant?: 'page' | 'column' }) {
   const column = variant === 'column';
   const Heading = column ? 'h2' : 'h1';
   const greeting = useGreeting();
   const dropZone = useDockFileDropZone();
+  const noMingo = useMingoHidden();
   return (
     <div
+      data-start-work=""
       {...dropZone.handlers}
       className={cn(
         'relative flex flex-col justify-center px-[var(--spacing-system-l)] py-[var(--spacing-system-xl)]',
@@ -63,7 +71,9 @@ export function ManhattanStartWork({ live = true, variant = 'page' }: { live?: b
       <div className="mx-auto flex w-full max-w-[800px] flex-col gap-[var(--spacing-system-l)]">
         <div className="flex flex-col items-start">
           <div className="flex items-center gap-[var(--spacing-system-m)]">
-            <AgentMark agent="mingo" className="size-8 shrink-0 content-md:size-10" />
+            {!noMingo && (
+              <AgentMark agent="mingo" className={cn('size-8 shrink-0 content-md:size-10', MINGO_PART_CLASS)} />
+            )}
             <Heading className="min-w-0 break-words text-ods-text-primary text-h2">
               <GreetingText greeting={greeting} />
             </Heading>
@@ -71,7 +81,9 @@ export function ManhattanStartWork({ live = true, variant = 'page' }: { live?: b
           <p className="mt-[var(--spacing-system-xs)] text-ods-text-secondary text-h6">
             What needs doing across your fleet today?
           </p>
-          <PinnedCommandButtons live={live} className="mt-[var(--spacing-system-m)]" />
+          {!noMingo && (
+            <PinnedCommandButtons live={live} className={cn('mt-[var(--spacing-system-m)]', MINGO_PART_CLASS)} />
+          )}
         </div>
         {live ? (
           <RevealTogether>

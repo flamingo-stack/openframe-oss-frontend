@@ -75,12 +75,26 @@ interface DeviceColumnsInput {
   } | null;
   /** `incident-source`: the Source column, with its funnel. Off: no such column. */
   withSource: boolean;
+  /** The Mingo button's column: not there for a person without Mingo. */
+  withMingo: boolean;
   renderActions: (row: DeviceIncidentRow, grid: boolean) => ReactNode;
 }
+
+const MINGO_COLUMN: ColumnDef<DeviceIncidentRow> = {
+  id: DEVICE_COLUMNS.mingo.id,
+  cell: ({ row }: Cell) => <IncidentMingoCell row={row.original} />,
+  enableSorting: false,
+  size: GRID_ACTION_COLUMN_SIZE,
+  meta: liveColumnMeta(DEVICE_COLUMNS.mingo, {
+    gridKind: 'action',
+    gridCell: ({ row }: Cell) => <IncidentMingoCell row={row.original} grid />,
+  }),
+};
 
 export function deviceIncidentColumns({
   options,
   withSource,
+  withMingo,
   renderActions,
 }: DeviceColumnsInput): ColumnDef<DeviceIncidentRow>[] {
   return [
@@ -170,16 +184,7 @@ export function deviceIncidentColumns({
         ),
       }),
     },
-    {
-      id: DEVICE_COLUMNS.mingo.id,
-      cell: ({ row }: Cell) => <IncidentMingoCell row={row.original} />,
-      enableSorting: false,
-      size: GRID_ACTION_COLUMN_SIZE,
-      meta: liveColumnMeta(DEVICE_COLUMNS.mingo, {
-        gridKind: 'action',
-        gridCell: ({ row }: Cell) => <IncidentMingoCell row={row.original} grid />,
-      }),
-    },
+    ...(withMingo ? [MINGO_COLUMN] : []),
     {
       id: DEVICE_COLUMNS.open.id,
       cell: ({ row }: Cell) => <OpenRowButton label="Open in new tab" onClick={openIncident(row.original)} />,

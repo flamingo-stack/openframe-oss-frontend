@@ -1,6 +1,10 @@
 'use client';
 
-import { AssigneeDropdown, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  AssigneeDropdown,
+  unmetRequirement,
+  useLoadingScope,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMutation } from 'react-relay';
 import type { PayloadError } from 'relay-runtime';
@@ -39,9 +43,11 @@ interface IncidentAssigneeProps {
 export function IncidentAssignee({ incident, onAssignmentChanged }: IncidentAssigneeProps) {
   const loading = useLoadingScope() || !incident;
   const { toast } = useToast();
-  const { options, isLoading, onSearchChange } = useAssigneeOptions();
-  // RBAC: assigning needs Manage on Incidents; the lib's picker takes no `disabled`, so a disabled fieldset draws it so.
-  const requires = usePermissionRequirement('INCIDENTS_MANAGE');
+  const { options, isLoading, onSearchChange, requires: people } = useAssigneeOptions();
+  // RBAC: assigning needs Manage on Incidents, and View on Users and roles to list anyone. The lib's picker takes no
+  // `disabled`, so a disabled fieldset draws it so.
+  const manageIncidents = usePermissionRequirement('INCIDENTS_MANAGE');
+  const requires = unmetRequirement(manageIncidents, people);
   const [commitAssign, isAssigning] = useMutation<AssignInsightMutationType>(assignInsightMutation);
   const [commitUnassign, isUnassigning] = useMutation<UnassignInsightMutationType>(unassignInsightMutation);
 
