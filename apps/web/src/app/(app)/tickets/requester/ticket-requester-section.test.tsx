@@ -308,6 +308,21 @@ describe('TicketRequesterSection', () => {
     expect(button('Add Contact')?.disabled).toBe(false);
   });
 
+  it('sends to Edit Ticket after any other failure: the person exists by now, so adding them again is refused', async () => {
+    serve(UNKNOWN);
+    await render('on', FROM_EMAIL);
+    await until(() => !!button('Add Contact'));
+    await addContactNamed('Maria Ortiz');
+    refusal = { code: 'SOMETHING_ELSE', message: 'server text' };
+    await contactLands();
+    await until(() => spies.toast.mock.calls.length === 2);
+
+    expect(spies.toast.mock.calls[1]?.[0]).toMatchObject({
+      title: 'Could not set the requester',
+      description: 'Pick the person on Edit Ticket.',
+    });
+  });
+
   it.each([
     ['tickets', { tickets: false, contacts: true }],
     ['contacts', { tickets: true, contacts: false }],

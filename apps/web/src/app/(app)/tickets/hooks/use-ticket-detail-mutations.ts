@@ -6,7 +6,7 @@ import { apiClient } from '@/lib/api-client';
 import type { UploadSource } from '@/lib/native-files';
 import { API_ENDPOINTS } from '../constants';
 import { DELETE_TICKET_ATTACHMENT, UPDATE_TICKET_MUTATION } from '../queries/ticket-queries';
-import { ticketWriteError } from '../requester/use-ticket-requester';
+import { RequesterRefusedError, ticketWriteError } from '../requester/use-ticket-requester';
 import type { Ticket, TicketPayload, UpdateTicketInput } from '../types/ticket.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
@@ -71,7 +71,8 @@ export function useSetTicketRequester(ticketId: string) {
     onError: err =>
       toast({
         title: 'Could not set the requester',
-        description: err instanceof Error ? err.message : 'Pick the person on Edit Ticket.',
+        // The person exists by now, so adding them again is refused: any other failure says where to pick them.
+        description: err instanceof RequesterRefusedError ? err.message : 'Pick the person on Edit Ticket.',
         variant: 'destructive',
       }),
   });

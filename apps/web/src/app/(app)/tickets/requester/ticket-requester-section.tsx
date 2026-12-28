@@ -24,10 +24,11 @@ interface TicketRequesterSectionProps {
    */
   gate: FeatureFlagGate;
   /**
-   * What Add Contact needs under "Requester unknown" (Figma 8.5): a ticket from email has a sender to add. Null on any
-   * other ticket (one from Fae with nobody signed in, 8.7) and on an archived one, which takes no changes.
+   * What Add Contact needs under "Requester unknown" (Figma 8.5): a ticket from email whose sender matched nobody. Null
+   * on any other ticket (one from Fae with nobody signed in, 8.7), on one whose sender the directory knows (their address
+   * is taken, so they are picked on Edit Ticket) and on an archived one, which takes no changes.
    */
-  addContact: { senderAddress: string | undefined; requires: ActionRequirement } | null;
+  addContact: { senderAddress: string; requires: ActionRequirement } | null;
 }
 
 /**

@@ -15,7 +15,7 @@ interface AddRequesterContactProps {
   /** The ticket's customer: a requester has to be there. None on a ticket with no customer, so the window asks. */
   organizationId: string | null;
   /** Who wrote the email the ticket came from: the window opens with this address. */
-  senderAddress: string | undefined;
+  senderAddress: string;
   /** Manage on Tickets (RBAC). The contact itself needs Manage on Cloud tenants, as on the Users list. */
   requires: ActionRequirement;
 }
