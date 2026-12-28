@@ -54,7 +54,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
   useSlashCommandRegistry: () => ({ commands }),
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/contexts', () => ({
-  useChatRuntime: () => ({ endpoints: { commandsUrl: '/content/api/docs/commands' } }),
+  useChatRuntime: () => ({ endpoints: { commandsUrl: '/content/api/chat/commands' } }),
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async () => {
   const { fakeCopyToClipboard } = await import('@/lib/__tests__/fake-copy-to-clipboard');

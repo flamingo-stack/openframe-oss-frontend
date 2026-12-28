@@ -235,6 +235,12 @@ export function onAccessRefused(listener: AccessRefusedListener): () => void {
 }
 
 /**
+ * Nobody edits the role they hold. The Roles page closes it with these words; the backend's refusal reads the same when
+ * the person was given the role after the page was read.
+ */
+export const OWN_ROLE_REASON = 'This is your own role: someone above you edits it';
+
+/**
  * Why one person may not change, remove or give another's access, in the UI's words: on a menu row, and in the message
  * of a refused change ({@link nameRefusedPermissions}).
  */
@@ -242,6 +248,7 @@ const ACCESS_REFUSAL_REASONS = {
   NO_ACCESS: 'You have no role that can change access',
   NO_PERMISSION: needsPermissionReason('USERS_AND_ROLES_MANAGE'),
   SELF: 'You cannot change your own access',
+  OWN_ROLE: OWN_ROLE_REASON,
   OWNER: 'The Owner cannot be changed or deleted',
   NOT_ACTIVE: 'This person is no longer active',
   ABOVE_YOUR_ACCESS: 'This person has more access than you',

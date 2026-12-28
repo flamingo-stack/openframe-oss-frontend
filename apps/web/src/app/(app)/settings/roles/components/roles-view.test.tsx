@@ -248,6 +248,7 @@ describe('saving', () => {
 
   it.each([
     ['GRANT_NOT_ALLOWED', { reason: 'ROLE_ABOVE_YOURS' }, 'This role allows more than your own'],
+    ['GRANT_NOT_ALLOWED', { reason: 'OWN_ROLE' }, 'This is your own role: someone above you edits it'],
     ['LEVEL_DEPENDENCY', {}, 'LEVEL_DEPENDENCY from the backend'],
   ])('a refusal (%s) keeps the edits, says why and reads the roles again', async (code, extensions, words) => {
     await openPage();
