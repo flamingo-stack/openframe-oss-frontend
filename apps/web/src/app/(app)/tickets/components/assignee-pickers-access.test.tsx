@@ -68,6 +68,8 @@ import { TakeOverTicketModal } from './take-over-ticket-modal';
 import { ticketAssigneeValue } from './ticket-assignee-value';
 
 const REASON = 'Needs View on Users and roles';
+/** A raw user id that also reads as base64 with a colon inside, as a global id does. About one ObjectId in 13 is such. */
+const COLON_DECODING_ID = 'a29957e94b8c53873a46301e';
 const TRANSITIONS = [{ id: 's-tech', name: 'Tech Required', color: '#fff' }];
 const TICKET = {
   id: 't-1',
@@ -279,16 +281,19 @@ describe('Assigned on the ticket form', () => {
     expect(asked).toEqual([]);
   });
 
-  it("Edit Ticket keeps the ticket's assignee by name, and can clear them", async () => {
-    withoutPeople();
-    await mountWithPeople(<Form ticket={{ id: 't-1', assignedTo: 'u-ann', assignedName: 'Ann Lee' }} />);
-    expect(assigned()?.value).toBe('Ann Lee');
-    expect(value()).toBe('u-ann');
-    await press(assigned());
-    expect(text()).toContain(REASON);
-    await press(document.querySelector<HTMLElement>('button[aria-label="Clear all"]'));
-    expect(value()).toBe('nobody');
-  });
+  it.each(['u-ann', COLON_DECODING_ID])(
+    "Edit Ticket keeps the ticket's assignee %s by name, and can clear them",
+    async id => {
+      withoutPeople();
+      await mountWithPeople(<Form ticket={{ id: 't-1', assignedTo: id, assignedName: 'Ann Lee' }} />);
+      expect(assigned()?.value).toBe('Ann Lee');
+      expect(value()).toBe(id);
+      await press(assigned());
+      expect(text()).toContain(REASON);
+      await press(document.querySelector<HTMLElement>('button[aria-label="Clear all"]'));
+      expect(value()).toBe('nobody');
+    },
+  );
 
   it('never shows the id of an assignee the ticket does not name', async () => {
     withoutPeople();
@@ -339,6 +344,14 @@ describe('Take Over and Reopen', () => {
     expect(options()).toHaveLength(2);
     expect(text()).not.toContain('No options');
     expect(asked).toEqual([]);
+  });
+
+  it('Take Over keeps an assignee whose id also reads as base64, and sends that id', async () => {
+    withoutPeople();
+    await mountWithPeople(takeOver({ ...TICKET, assignedTo: COLON_DECODING_ID }));
+    expect(field('Assigned')?.value).toBe('Ann Lee');
+    await press(confirm('Take Over'));
+    expect(confirmed.takeOver.mock.calls[0]?.[0]).toMatchObject({ assigneeId: COLON_DECODING_ID });
   });
 
   it('Take Over of an unassigned ticket is confirmed for the signed-in person', async () => {

@@ -9,7 +9,7 @@ import { nameWithoutAccess, type PeopleAccess, usePeopleAccess } from '@/app/hoo
 import { useUsersByIdWith } from '@/app/hooks/use-users-by-id';
 import { toUserSummary, type UserSummary } from '@/graphql/users/user-summary-fields';
 import { getFullImageUrl } from '@/lib/image-url';
-import { rawIdOf } from '@/lib/relay-id';
+import { rawIdOfType } from '@/lib/relay-id';
 import { useAuthStore } from '@/stores';
 import type { AutocompleteOption, AvatarOption } from './use-ticket-options';
 
@@ -135,7 +135,7 @@ export function useAssigneeOptionsWith(
       noOptionsText: requires.reason,
       selectedOptions: selectedIds
         .filter((id): id is string => !!id)
-        .map(rawIdOf)
+        .map(id => rawIdOfType('User', id))
         .map(id => (known?.value === id ? known : unlistedOption(id, signedIn))),
     };
   }
