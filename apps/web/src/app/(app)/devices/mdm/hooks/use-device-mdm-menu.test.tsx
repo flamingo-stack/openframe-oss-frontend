@@ -46,12 +46,17 @@ type DialogProps = { open: boolean; onClose: () => void };
 type MachineDialogProps = DialogProps & { machineId: string; name: string };
 type KeyDialogProps = DialogProps & { recoveryKey: { key: string } | null };
 
-const { gate, polls, dialogs, mounts, denied } = vi.hoisted(() => ({
+const { gate, polls, dialogs, mounts, denied, toast } = vi.hoisted(() => ({
+  toast: vi.fn(),
   gate: { current: 'on' as FeatureFlagGate },
   polls: { subscriptionOpen: true, sessionHealthy: true },
   denied: new Set<string>(),
   dialogs: {} as { lock?: DialogProps; unlock?: MachineDialogProps; wipe?: MachineDialogProps; key?: KeyDialogProps },
   mounts: { unlock: 0 },
+}));
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useToast: () => ({ toast }),
 }));
 vi.mock('./use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({
@@ -157,8 +162,8 @@ let container: HTMLDivElement;
 let root: Root;
 let environment: Environment;
 let requests: RequestParameters[];
-/** The recovery key requests on their way: a call lands the key. */
-let reveals: (() => void)[];
+/** The recovery key requests on their way. */
+let reveals: { land: () => void; refuse: () => void }[];
 let menu: ReturnType<typeof useDeviceMdmMenu>;
 
 function createEnvironment(
@@ -173,9 +178,12 @@ function createEnvironment(
       if (request.name === 'recoveryKeyDialogRevealMutation') {
         const revealRecoveryKey = { key: KEY, keyProtectorId: null, drive: 'C:', storedAt: '2026-11-20T17:02:00Z' };
         return Observable.create(sink => {
-          reveals.push(() => {
-            sink.next({ data: { revealRecoveryKey } });
-            sink.complete();
+          reveals.push({
+            land: () => {
+              sink.next({ data: { revealRecoveryKey } });
+              sink.complete();
+            },
+            refuse: () => sink.error(new Error('No recovery key stored')),
           });
         });
       }
@@ -405,12 +413,13 @@ describe('useDeviceMdmMenu', () => {
 
 describe('View Recovery Key', () => {
   const item = () => menu.items.find(({ label }) => label === 'View Recovery Key');
+  const state = () => menu.items.map(({ label, disabled }) => [label, disabled]);
   const asked = () => requests.filter(({ name }) => name === 'recoveryKeyDialogRevealMutation').length;
 
   it('asks for the key on its click only, greyed until it lands, and again on the next one', async () => {
     createEnvironment(KEY_STORED);
     await render(device('WINDOWS'));
-    expect(menu.items.map(({ label, disabled }) => [label, disabled])).toEqual([
+    expect(state()).toEqual([
       ['Lock Device', false],
       ['View Recovery Key', false],
       ['Wipe Device', false],
@@ -419,10 +428,14 @@ describe('View Recovery Key', () => {
 
     await act(async () => item()?.onClick?.());
     expect(asked()).toBe(1);
-    expect(item()?.disabled).toBe(true);
+    expect(state()).toEqual([
+      ['Lock Device', false],
+      ['View Recovery Key', true],
+      ['Wipe Device', false],
+    ]);
     expect(dialogs.key?.open).toBe(false);
 
-    await act(async () => reveals[0]?.());
+    await act(async () => reveals[0]?.land());
     expect(dialogs.key).toMatchObject({ open: true, recoveryKey: { key: KEY } });
     expect(item()?.disabled).toBe(false);
 
@@ -430,6 +443,20 @@ describe('View Recovery Key', () => {
     expect(dialogs.key).toMatchObject({ open: false, recoveryKey: null });
     await act(async () => item()?.onClick?.());
     expect(asked()).toBe(2);
+  });
+
+  it('says why a refused key does not show, opens nothing and can be asked for again', async () => {
+    toast.mockReset();
+    createEnvironment(KEY_STORED);
+    await render(device('WINDOWS'));
+    await act(async () => item()?.onClick?.());
+    await act(async () => reveals[0]?.refuse());
+
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: "Couldn't show the recovery key", variant: 'destructive' }),
+    );
+    expect(dialogs.key).toMatchObject({ open: false, recoveryKey: null });
+    expect(item()?.disabled).toBe(false);
   });
 
   it('stays beside How to Unlock on a locked PC, which opens its own dialog and asks for nothing', async () => {
@@ -448,7 +475,7 @@ describe('View Recovery Key', () => {
     await act(async () => item()?.onClick?.());
 
     await render(device('WINDOWS', 'machine-8'));
-    await act(async () => reveals[0]?.());
+    await act(async () => reveals[0]?.land());
 
     expect(dialogs.key).toMatchObject({ open: false, recoveryKey: null });
   });
