@@ -163,6 +163,7 @@ const INCIDENT_SETTINGS_TAB: TabItem = {
   id: CUSTOMER_INCIDENT_SETTINGS_TAB_ID,
   label: 'Incident Settings',
   icon: AlertTriangleIcon,
+  badge: BETA_BADGE,
   component: IncidentSettingsTab,
 };
 

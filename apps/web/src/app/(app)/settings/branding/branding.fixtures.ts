@@ -1,14 +1,39 @@
+import { crc32 } from 'node:zlib';
 import type { ClientView } from '../ai-settings/types/ai-settings';
 import type { Branding, BrandIconKey } from './types/branding';
 
-/** The start of a real PNG: its signature and the header chunk with its size, which is all the size rules read. */
+const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+export function pngChunk(type: string, data: Uint8Array): Uint8Array {
+  const chunk = new Uint8Array(data.length + 12);
+  const view = new DataView(chunk.buffer);
+  view.setUint32(0, data.length);
+  chunk.set(new TextEncoder().encode(type), 4);
+  chunk.set(data, 8);
+  view.setUint32(8 + data.length, crc32(chunk.subarray(4, 8 + data.length)));
+  return chunk;
+}
+
+/** Any chunks after a PNG's signature. */
+export function pngOf(chunks: Uint8Array[], name = 'icon.png'): File {
+  return new File([new Uint8Array(SIGNATURE), ...chunks.map(chunk => new Uint8Array(chunk))], name, {
+    type: 'image/png',
+  });
+}
+
+/** Around the picture's data: the signature (8), the header chunk (25), the data chunk's own fields (12), `IEND` (12). */
+const EMPTY_PNG_BYTES = 57;
+
+/**
+ * A whole PNG of `bytes` bytes: the header with its size, the picture's data (blank, no test decodes it) and the end.
+ */
 export function pngFile(width: number, height = width, { bytes = 64, name = 'icon.png' } = {}): File {
-  const data = new Uint8Array(Math.max(bytes, 24));
-  data.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
-  const view = new DataView(data.buffer);
-  view.setUint32(16, width);
-  view.setUint32(20, height);
-  return new File([data], name, { type: 'image/png' });
+  const header = new Uint8Array(13);
+  const view = new DataView(header.buffer);
+  view.setUint32(0, width);
+  view.setUint32(4, height);
+  const blank = new Uint8Array(bytes - EMPTY_PNG_BYTES);
+  return pngOf([pngChunk('IHDR', header), pngChunk('IDAT', blank), pngChunk('IEND', new Uint8Array())], name);
 }
 
 type Rgba = [number, number, number, number];
