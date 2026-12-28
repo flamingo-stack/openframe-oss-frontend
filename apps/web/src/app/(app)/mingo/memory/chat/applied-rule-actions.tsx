@@ -83,6 +83,7 @@ export function AppliedRuleActions({
   return (
     <>
       <ActionsMenuDropdown
+        side="top"
         groups={[{ items }]}
         triggerAriaLabel="Rule actions"
         open={menuOpen}
