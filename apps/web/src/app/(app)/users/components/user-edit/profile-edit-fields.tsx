@@ -31,6 +31,7 @@ export function ProfileEditFields({ form: { control }, record, disabled }: Profi
   const notice = record ? profileEditNotice(record) : null;
   const locked = disabled || !record;
   const fromDirectory = (field: LockableContactField) => !!record && profileFieldLocked(record, field);
+  const directoryOf = (field: LockableContactField) => (fromDirectory(field) ? record?.directory : undefined);
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-lf)]">
@@ -44,7 +45,7 @@ export function ProfileEditFields({ form: { control }, record, disabled }: Profi
           label="Name"
           placeholder="Enter Name"
           disabled={locked}
-          fromDirectory={fromDirectory('name')}
+          directory={directoryOf('name')}
           required
         />
         <ContactTextField
@@ -53,7 +54,7 @@ export function ProfileEditFields({ form: { control }, record, disabled }: Profi
           label="Job Title"
           placeholder="Enter Job Title"
           disabled={locked}
-          fromDirectory={fromDirectory('jobTitle')}
+          directory={directoryOf('jobTitle')}
         />
         <ContactTextField
           control={control}
@@ -61,14 +62,20 @@ export function ProfileEditFields({ form: { control }, record, disabled }: Profi
           label="Email"
           placeholder="name@company.com"
           disabled={locked}
-          fromDirectory={fromDirectory('email')}
+          directory={directoryOf('email')}
         />
       </div>
       <AliasesField control={control} disabled={locked || fromDirectory('aliases')} />
-      <PhonesField control={control} disabled={locked || fromDirectory('phones')} markAddedByHand />
+      <PhonesField
+        control={control}
+        disabled={locked || fromDirectory('phones')}
+        directory={record?.directory}
+        markAddedByHand
+      />
       <ProfileCustomersField
         control={control}
         directoryCustomers={record?.directoryCustomers ?? []}
+        directory={record?.directory}
         disabled={locked}
       />
       <ContactNotesField control={control} disabled={locked || fromDirectory('notes')} />

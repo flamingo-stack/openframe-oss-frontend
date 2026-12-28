@@ -7,7 +7,8 @@
  * Its first card (CU-17tkuw6h6ep): a SaaS tenant's is Device Guardrails, behind
  * `remote-access-approval`, in the place of "Guardrails & AI Settings", whose AI settings are
  * Mingo's own pages there; an OSS tenant keeps "Guardrails & AI Settings". The Branding card
- * (CU-17tkuw6c9qe) follows Download Apps once `branding-settings` is on.
+ * (CU-17tkuw6c9qe) follows Download Apps once `branding-settings` is on, the Roles card (CU-17tkuw6b73y) Employees once
+ * roles are.
  */
 
 import { act } from 'react';
@@ -110,6 +111,11 @@ describe('SettingsHub cards by permission', () => {
     expect(titles()).toEqual(
       expect.arrayContaining(['Employees', 'API Keys Management', 'SSO Configuration', 'Troubleshooting']),
     );
+    expect(titles()).not.toContain('Roles');
+    // Not drawn while the flag or `/me` is read either: it joins.
+    access.held = 'loading';
+    act(() => root.render(<SettingsHub />));
+    expect(titles()).not.toContain('Roles');
   });
 
   it('shows only the cards whose View the person holds', () => {
@@ -123,7 +129,7 @@ describe('SettingsHub cards by permission', () => {
     expect(shownWith('SETTINGS_VIEW')).toEqual(['Guardrails & AI Settings', 'Architecture Overview', 'Branding']);
     // Its page's own read needs Manage: the answer carries the client secret.
     expect(shownWith('SETTINGS_MANAGE')).toEqual(['SSO Configuration']);
-    expect(shownWith('USERS_AND_ROLES_VIEW')).toEqual(['Employees']);
+    expect(shownWith('USERS_AND_ROLES_VIEW')).toEqual(['Employees', 'Roles']);
   });
 
   it.each(['an OSS', 'a SaaS'])("on %s tenant names the permission each card's page asks for", tenant => {

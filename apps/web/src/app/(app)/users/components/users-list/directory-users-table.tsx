@@ -29,7 +29,8 @@ import { deviceNames } from './device-names';
 import { useUserFilters } from './use-user-filters';
 import type { UserRow } from './user-row-cells';
 import { USERS_PAGE_SIZE } from './users-columns';
-import { unreadPage, UsersRows, type UsersRowsList, type UsersTableFrameProps } from './users-rows';
+import { UsersRows, type UsersRowsProps } from './users-rows';
+import { unreadPage, type UsersTableFrameProps } from './users-table-frame';
 
 /**
  * One row per person (contract §1): without a customer, every user of every connected tenant; with one, the people
@@ -125,17 +126,9 @@ function toUserRow(node: PersonNode): UserRow {
   };
 }
 
-interface DirectoryUsersTableProps extends UsersTableFrameProps {
+interface DirectoryUsersTableProps extends UsersTableFrameProps, Pick<UsersRowsProps, 'onEmptyChange'> {
   /** Deferred funnel selection — feeds the queries (lags the live funnels during a refetch). */
   backendFilters: DirectoryUserFilterInput | null;
-}
-
-/** Tenant Management's list: no Phone column, its own saved layout. */
-function directoryList({
-  organizationId,
-  backendFilters,
-}: Pick<DirectoryUsersTableProps, 'organizationId' | 'backendFilters'>): UsersRowsList {
-  return { organizationId, profiles: false, filtered: backendFilters !== null };
 }
 
 /**
@@ -167,7 +160,7 @@ function DirectoryUsersTableReader(props: DirectoryUsersTableProps) {
   // The loaded table's row above the rows: the pager waiting and the auto-refresh picker.
   const controls = useLoadingPagedTable(props.position.paramPrefix);
   if (useLoadingScope()) {
-    return <UsersRows {...props} list={directoryList(props)} page={unreadPage(controls)} />;
+    return <UsersRows {...props} filtered={props.backendFilters !== null} page={unreadPage(controls)} />;
   }
   return <DirectoryUsersTableQuery {...props} />;
 }
@@ -202,7 +195,7 @@ function DirectoryUsersTableQuery({ position, ...props }: DirectoryUsersTablePro
   return (
     <UsersRows
       {...props}
-      list={directoryList(props)}
+      filtered={backendFilters !== null}
       page={{ rows, totalCount, filterOptions, pager: paged.pager, refresh: paged.refresh }}
     />
   );

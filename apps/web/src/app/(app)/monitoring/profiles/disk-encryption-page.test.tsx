@@ -363,7 +363,7 @@ describe('the Disk encryption page', () => {
     expect(dialog()?.textContent).toContain('BitLocker is required on every device in MDM of these customers.');
     expect(button('Save', dialog() ?? document)?.disabled).toBe(true);
 
-    await click(button('Remove', dialog() ?? document));
+    await click(button('Remove Northwind Logistics', dialog() ?? document));
     await click(button('Save', dialog() ?? document));
 
     expect(named('diskEncryptionCustomersDialogMutation').map(request => request.variables)).toEqual([

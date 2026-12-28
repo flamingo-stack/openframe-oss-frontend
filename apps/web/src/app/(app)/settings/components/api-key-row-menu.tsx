@@ -6,12 +6,15 @@ import {
   EyeIcon,
   PenEditIcon,
   Refresh02VrIcon,
+  TrashIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { ActionsMenuDropdown, type ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ApiKeyRecord } from '../hooks/use-api-keys';
-import { canRegenerate, isDisabledBySystem } from '../utils/api-key-status';
+import { canDelete, canRegenerate, isDisabledBySystem } from '../utils/api-key-status';
 
 const MENU_ICON = 'w-6 h-6 text-ods-text-secondary';
+/** No color class: `danger` paints label and icon via currentColor. */
+const DANGER_ICON = 'h-6 w-6';
 
 interface ApiKeyRowMenuProps {
   apiKey: ApiKeyRecord;
@@ -20,10 +23,20 @@ interface ApiKeyRowMenuProps {
   onRegenerate: (apiKey: ApiKeyRecord) => void;
   onDisable: (apiKey: ApiKeyRecord) => void;
   onEnable: (apiKey: ApiKeyRecord) => void;
+  /** Left out while roles are not drawn: the menu then has no Delete. */
+  onDelete?: (apiKey: ApiKeyRecord) => void;
 }
 
 /** A key's actions. */
-export function ApiKeyRowMenu({ apiKey, onDetails, onEdit, onRegenerate, onDisable, onEnable }: ApiKeyRowMenuProps) {
+export function ApiKeyRowMenu({
+  apiKey,
+  onDetails,
+  onEdit,
+  onRegenerate,
+  onDisable,
+  onEnable,
+  onDelete,
+}: ApiKeyRowMenuProps) {
   const actions: ActionsMenuItem[] = [
     { id: 'edit', label: 'Edit', icon: <PenEditIcon className={MENU_ICON} />, onClick: () => onEdit(apiKey) },
   ];
@@ -42,8 +55,7 @@ export function ApiKeyRowMenu({ apiKey, onDetails, onEdit, onRegenerate, onDisab
         ? {
             id: 'disable',
             label: 'Disable',
-            // No color class: `danger` paints label and icon via currentColor.
-            icon: <BannedIcon className="h-6 w-6" />,
+            icon: <BannedIcon className={DANGER_ICON} />,
             danger: true,
             onClick: () => onDisable(apiKey),
           }
@@ -54,6 +66,15 @@ export function ApiKeyRowMenu({ apiKey, onDetails, onEdit, onRegenerate, onDisab
             onClick: () => onEnable(apiKey),
           },
     );
+  }
+  if (onDelete && canDelete(apiKey)) {
+    actions.push({
+      id: 'delete',
+      label: 'Delete',
+      icon: <TrashIcon className={DANGER_ICON} />,
+      danger: true,
+      onClick: () => onDelete(apiKey),
+    });
   }
   return (
     <ActionsMenuDropdown

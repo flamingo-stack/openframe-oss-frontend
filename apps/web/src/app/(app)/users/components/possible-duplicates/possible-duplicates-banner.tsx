@@ -49,7 +49,7 @@ interface PossibleDuplicatesBannerProps {
  */
 export function PossibleDuplicatesBanner(props: PossibleDuplicatesBannerProps) {
   return (
-    <ContentErrorBoundary label="possible-duplicates" message="Couldn't load the possible duplicates.">
+    <ContentErrorBoundary label="possible-duplicates" message="Couldn't load possible duplicates.">
       <BannerLoading {...props} />
     </ContentErrorBoundary>
   );
@@ -71,7 +71,7 @@ function BannerReader(props: PossibleDuplicatesBannerProps) {
 
 function BannerQuery({ organizationId }: PossibleDuplicatesBannerProps) {
   const retryKey = useRetryKey();
-  // A decision elsewhere on the list (This is a person, Not a person, Unlink) can make or end a pair.
+  // A decision elsewhere on the list (Move to Users, Not a person, Unlink) can make or end a pair.
   const changed = useListRefreshEpoch('directoryUsers');
   // The customer page's own read, cached under this tab.
   const { organization } = useCustomerDetails(organizationId);

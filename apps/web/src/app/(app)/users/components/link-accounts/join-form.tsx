@@ -1,35 +1,28 @@
 'use client';
 
-import { ModalV2Content, RadioGroupBlock } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { ModalV2Content } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { JoinProfilesInput } from '@/__generated__/useJoinProfilesMutation.graphql';
 import { ProfileField } from '@/generated/schema-enums';
-import { Choice, NOTE_CLASSES, wrapLabels } from './join-choice';
+import { Choice, NOTE_CLASSES } from './join-choice';
 import { JoinFooter } from './join-footer';
 import { joinSide, joinValueRule, keptProfileId, shownProfileId } from './join-presentation';
 import {
-  blockedOption,
   fixedValuesText,
-  type JoinMoves,
+  JOIN_UNDO_TEXT,
   type JoinProfile,
   joinBlockText,
-  joinIntoLabel,
   joinIntoOption,
   joinIntro,
-  joinLinksNote,
-  joinMovesText,
-  joinUndoText,
+  picksKeptProfile,
 } from './join-texts';
 
-/** What `joinPreview` answers for a pair, both ways round. */
+/** What `joinPreview` answers for a pair. */
 export interface JoinPair {
   first: JoinProfile;
   second: JoinProfile;
   suggestedKeepId: string | null | undefined;
   /** Set: the pair cannot be joined, for this reason (`JoinBlock`). */
   blockedBy: string | null | undefined;
-  /** What moves when the first profile stays, and when the second one does. */
-  movesIntoFirst: JoinMoves;
-  movesIntoSecond: JoinMoves;
 }
 
 export interface JoinPicks {
@@ -53,12 +46,11 @@ interface JoinFormProps {
   onCancel: () => void;
 }
 
-/** The pair as it was read: the choices and what follows from them, or why it cannot be joined (2.5). */
+/** The pair as it was read: what the join gives and the choices it leaves, or why it cannot be joined (2.5, 2.9). */
 export function JoinForm({ pair, picks, onPick, isJoining, onJoin, onCancel }: JoinFormProps) {
   const { first, second, suggestedKeepId, blockedBy } = pair;
   const keepId = keptProfileId({ firstId: first.id, secondId: second.id }, picks.keep, suggestedKeepId);
-  const [keep, fold, moves] =
-    keepId === first.id ? [first, second, pair.movesIntoFirst] : [second, first, pair.movesIntoSecond];
+  const [keep, fold] = keepId === first.id ? [first, second] : [second, first];
 
   const blocked = joinBlockText(blockedBy, first, second);
   if (blocked) {
@@ -66,13 +58,6 @@ export function JoinForm({ pair, picks, onPick, isJoining, onJoin, onCancel }: J
       <>
         <ModalV2Content className={JOIN_FORM_CLASSES}>
           <p className="text-ods-text-primary text-h4">{blocked}</p>
-          <RadioGroupBlock
-            name="blocked-pair"
-            aria-label="Join into"
-            disabled
-            value={keepId}
-            options={wrapLabels([first, second].map(profile => ({ value: profile.id, ...blockedOption(profile) })))}
-          />
         </ModalV2Content>
         <JoinFooter onCancel={onCancel} />
       </>
@@ -81,25 +66,24 @@ export function JoinForm({ pair, picks, onPick, isJoining, onJoin, onCancel }: J
 
   const nameRule = joinValueRule(ProfileField.DISPLAY_NAME, keep, fold);
   const titleRule = joinValueRule(ProfileField.JOB_TITLE, keep, fold);
-  const linksNote = joinLinksNote(first, second);
   const fixedValues = fixedValuesText(nameRule, titleRule, [first, second]);
-  const keptName = shownProfileId(nameRule, picks.name, keepId) === first.id ? first.displayName : second.displayName;
 
   return (
     <>
       <ModalV2Content className={JOIN_FORM_CLASSES}>
         <p className="text-ods-text-primary text-h4">{joinIntro(first, second)}</p>
-        {linksNote && <p className={NOTE_CLASSES}>{linksNote}</p>}
-        <Choice
-          label={joinIntoLabel(first, second, suggestedKeepId)}
-          value={keepId}
-          onChange={keepPick => onPick({ keep: keepPick })}
-          disabled={isJoining}
-          options={[
-            { value: first.id, label: joinIntoOption(first, second) },
-            { value: second.id, label: joinIntoOption(second, first) },
-          ]}
-        />
+        {picksKeptProfile(first, second) && (
+          <Choice
+            label="Join into"
+            value={keepId}
+            onChange={keepPick => onPick({ keep: keepPick })}
+            disabled={isJoining}
+            options={[
+              { value: first.id, label: joinIntoOption(first, second) },
+              { value: second.id, label: joinIntoOption(second, first) },
+            ]}
+          />
+        )}
         {nameRule.kind === 'choice' && (
           <Choice
             label="Name"
@@ -122,10 +106,9 @@ export function JoinForm({ pair, picks, onPick, isJoining, onJoin, onCancel }: J
           />
         )}
         {fixedValues && <p className={NOTE_CLASSES}>{fixedValues}</p>}
-        <p className={NOTE_CLASSES}>{joinMovesText(keep, fold, moves)}</p>
       </ModalV2Content>
       {/* Outside the part that scrolls: on a short screen the warning stays in view, right above Join. */}
-      <p className={NOTE_CLASSES}>{joinUndoText(keptName, keep, fold)}</p>
+      <p className={NOTE_CLASSES}>{JOIN_UNDO_TEXT}</p>
       <JoinFooter
         onCancel={onCancel}
         isJoining={isJoining}

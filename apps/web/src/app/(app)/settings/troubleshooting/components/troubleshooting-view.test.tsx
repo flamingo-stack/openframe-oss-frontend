@@ -195,7 +195,7 @@ async function pickLevels(...levels: string[]) {
 
 /** The bar's chips (the lib measures a copy of them in an `aria-hidden` layer). */
 function chips() {
-  return Array.from(container.querySelectorAll<HTMLElement>('button[aria-label="Remove"]'))
+  return Array.from(container.querySelectorAll<HTMLElement>('button[aria-label^="Remove "]'))
     .filter(remove => !remove.closest('[aria-hidden="true"]'))
     .map(remove => ({ name: remove.parentElement?.textContent?.trim(), remove }));
 }
@@ -694,7 +694,7 @@ describe('TroubleshootingView', () => {
     await press(filterButton());
     for (const field of ['Customer', 'Device', 'Time Range', 'Level']) expect(modal()?.textContent).toContain(field);
     // The first field's chip: the customer, taken out in the modal only.
-    await press(modal()?.querySelector<HTMLElement>('button[aria-label="Remove"]') ?? undefined);
+    await press(modal()?.querySelector<HTMLElement>('button[aria-label^="Remove "]') ?? undefined);
     expect(spies.replace).not.toHaveBeenCalled();
 
     await press(modalButton('Apply Filters'));
@@ -734,7 +734,7 @@ describe('TroubleshootingView', () => {
     expect(spies.fetchDevicesPage.mock.lastCall?.[0].filter.organizationIds).toEqual(['org-1']);
 
     // The customer taken out of the modal's own picks: every device again, and no URL write yet.
-    await press(modal()?.querySelector<HTMLElement>('button[aria-label="Remove"]') ?? undefined);
+    await press(modal()?.querySelector<HTMLElement>('button[aria-label^="Remove "]') ?? undefined);
     expect(spies.fetchDevicesPage.mock.lastCall?.[0].filter.organizationIds).toBeUndefined();
     expect(spies.replace).not.toHaveBeenCalled();
   });

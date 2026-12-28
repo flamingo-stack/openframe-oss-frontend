@@ -47,14 +47,15 @@ const OPEN_TICKETS_ASKED = 6;
 
 /**
  * The person's open tickets: every status but Resolved and Archived. Waits for the status ids, as the lists do: an
- * empty status filter would count closed tickets.
+ * empty status filter would count closed tickets. `isLoading` holds through both reads, and ends without `data` when
+ * either fails.
  */
 export function useRequesterOpenTickets(personId: string | null, { enabled }: { enabled: boolean }) {
   const statuses = useTicketStatusesQuery({ enabled: enabled && !!personId });
   const openStatusIds = (statuses.data?.snapshot ?? [])
     .filter(status => status.kind !== TICKET_STATUS_KIND.RESOLVED && status.kind !== TICKET_STATUS_KIND.ARCHIVED)
     .map(status => status.id);
-  return useQuery<{ tickets: RequesterOpenTicket[]; filteredCount: number }>({
+  const query = useQuery<{ tickets: RequesterOpenTicket[]; filteredCount: number }>({
     queryKey: [...ticketsQueryKeys.requesterOpenTickets(personId ?? ''), openStatusIds],
     enabled: enabled && !!personId && openStatusIds.length > 0,
     staleTime: 30_000,
@@ -76,6 +77,7 @@ export function useRequesterOpenTickets(personId: string | null, { enabled }: { 
       return { tickets: tickets.edges.map(edge => edge.node), filteredCount: tickets.filteredCount };
     },
   });
+  return { data: query.data, isLoading: statuses.isLoading || query.isLoading };
 }
 
 const NO_ROW_REQUESTERS = new Map<string, TicketRowRequester>();

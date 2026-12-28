@@ -5219,6 +5219,27 @@ type Mutation {
   """
   setDefaultAccess(input: SetDefaultAccessInput!): DefaultAccess!
 
+  """
+  A custom role, up to 50 per tenant. Needs Users and roles Manage, and no level above your own.
+  Errors: ROLES_NOT_ENABLED, ROLE_NAME_TAKEN, ROLE_LIMIT, LEVEL_DEPENDENCY, GRANT_NOT_ALLOWED.
+  """
+  createRole(input: CreateRoleInput!): RolePayload!
+
+  """
+  Edits a custom role, or the levels of Technician or Read-only; Owner and Admin are locked. Needs Users and
+  roles Manage, and neither the role nor its new levels above your own. People holding the role get the new
+  levels on their next request.
+  Errors: ROLES_NOT_ENABLED, ROLE_NOT_FOUND, ROLE_LOCKED, ROLE_NAME_TAKEN, LEVEL_DEPENDENCY, VERSION_CONFLICT,
+  GRANT_NOT_ALLOWED.
+  """
+  updateRole(input: UpdateRoleInput!): RolePayload!
+
+  """
+  Deletes a custom role that no person, open invitation or API key holds. Needs Users and roles Manage.
+  Errors: ROLES_NOT_ENABLED, ROLE_NOT_FOUND, ROLE_LOCKED, ROLE_IN_USE, GRANT_NOT_ALLOWED.
+  """
+  deleteRole(input: DeleteRoleInput!): DeleteRolePayload!
+
   # openframe-saas-tenant#4284 (W2)
   "W2. Edit one account: provider fields (only those in editableFields) and local fields."
   updateDirectoryUser(input: UpdateDirectoryUserInput!): DirectoryUserPayload!
@@ -7188,6 +7209,18 @@ type Query {
   omitted or empty = every organization. `first`: 1-100, default 20. An unknown version has no devices.
   """
   osVersionDevices(osVersion: String!, organizationIds: [String!], first: Int, after: String): OsVersionDeviceConnection!
+  """
+  The permission catalogue for the role editor, generated from the code: the areas in their groups and order,
+  the levels each allows, and the dependencies between levels. Needs Users and roles View.
+  """
+  accessCatalogue: AccessCatalogue!
+  """
+  The tenant's roles: Owner, Admin, Technician and Read-only, then the custom roles by name. With the roles
+  flag off, only Owner and Admin. Needs Users and roles View.
+  """
+  roles: [Role!]!
+  """One role by id; ROLE_NOT_FOUND when unknown. Needs Users and roles View."""
+  role(id: ID!): Role!
   """
   The roles you may give to a person, an invitation or an API key: never Owner, no level above your own, and
   only Admin while the roles flag is off. Needs Users and roles Manage or API keys View.
@@ -12795,6 +12828,54 @@ enum AccessLevel {
   MANAGE
 }
 
+"""The sections of the role editor."""
+enum AccessAreaGroup {
+  DEVICES_AND_REMOTE
+  AUTOMATION
+  SERVICE_DESK
+  COMPANY
+  MINGO
+}
+
+type AccessCatalogue {
+  """The editor sections, in order."""
+  groups: [AccessCatalogueGroup!]!
+  """
+  Levels that need another level; a role that breaks one is refused with LEVEL_DEPENDENCY.
+  """
+  dependencies: [AccessDependency!]!
+}
+
+type AccessCatalogueGroup {
+  group: AccessAreaGroup!
+  """The section's areas, in order."""
+  areas: [AccessCatalogueArea!]!
+}
+
+type AccessCatalogueArea {
+  area: AccessArea!
+  """Position across all areas, from 0."""
+  order: Int!
+  """
+  The levels a role may set on it, lowest first; UNATTENDED_ACCESS has no VIEW.
+  """
+  levels: [AccessLevel!]!
+  """
+  Kept in the catalogue but not shown in the editor yet (Audit log, until the audit trail ships).
+  """
+  hiddenInEditor: Boolean!
+}
+
+"""
+area at level or above needs requiredArea at requiredLevel or above.
+"""
+type AccessDependency {
+  area: AccessArea!
+  level: AccessLevel!
+  requiredArea: AccessArea!
+  requiredLevel: AccessLevel!
+}
+
 """A role: what its holders may do, per area."""
 type Role {
   """OWNER, ADMIN, TECHNICIAN, READ_ONLY, or a custom role's id."""
@@ -12828,6 +12909,52 @@ type RoleHolders {
   invitations: Int!
   """API keys, enabled or not."""
   apiKeys: Int!
+}
+
+input AreaLevelInput {
+  area: AccessArea!
+  level: AccessLevel!
+}
+
+input CreateRoleInput {
+  """
+  Unique in the tenant ignoring case, never a built-in role's name; up to 60 characters.
+  """
+  name: String!
+  """Up to 500 characters."""
+  description: String
+  """ADMIN, TECHNICIAN or READ_ONLY: the role it was copied from."""
+  template: ID
+  """The level per area; an area left out is NONE."""
+  levels: [AreaLevelInput!]!
+}
+
+input UpdateRoleInput {
+  id: ID!
+  """
+  The version the editor loaded; null for a built-in role never edited.
+  """
+  version: Long
+  """A custom role's new name; null keeps it."""
+  name: String
+  """A custom role's new description; null keeps it."""
+  description: String
+  """
+  The new level per area, an area left out is NONE; null keeps the levels.
+  """
+  levels: [AreaLevelInput!]
+}
+
+type RolePayload {
+  role: Role!
+}
+
+input DeleteRoleInput {
+  id: ID!
+}
+
+type DeleteRolePayload {
+  deletedRoleId: ID!
 }
 
 """

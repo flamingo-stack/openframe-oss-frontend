@@ -22,6 +22,7 @@ import {
   accountAddress,
   lastSignInLabel,
   secondFactorValue,
+  statusNeedsTag,
   topAdminValue,
   userStatusTag,
   userStatusTooltip,
@@ -92,13 +93,12 @@ function liveValue(
   return read(account.details) || NOT_SET;
 }
 
-function StatusValue({ account }: { account: Account | null }) {
-  const loading = useLoadingScope();
-  const tag = account ? userStatusTag(account.status) : null;
-  const tooltip = account ? userStatusTooltip(account.statusReason, account.statusDetail) : null;
+function StatusValue({ account }: { account: Account }) {
+  const { label, variant } = userStatusTag(account.status);
+  const tooltip = userStatusTooltip(account.statusReason, account.statusDetail);
   return (
     <FloatingTooltip content={tooltip} disabled={!tooltip} as="span">
-      <Tag label={tag?.label ?? ''} variant={tag?.variant} loading={loading} />
+      {statusNeedsTag(account.status) ? <Tag label={label} variant={variant} /> : <span>{label}</span>}
     </FloatingTooltip>
   );
 }
@@ -241,7 +241,7 @@ function UserDetailsCards({ person }: { person: userDetailsTab_person$data | nul
         </DetailCell>
         <RowDivider at="narrow" />
         <DetailCell>
-          <InfoCell label="Account" value={<StatusValue account={account} />} />
+          <InfoCell label="Account" value={account ? <StatusValue account={account} /> : null} />
         </DetailCell>
         <DetailCell>
           <CustomerValue account={account} />
@@ -264,7 +264,7 @@ function UserDetailsCards({ person }: { person: userDetailsTab_person$data | nul
           <InfoCell label="Phone" value={phone} />
         </DetailCell>
       </Section>
-      {/* Four across: Second factor takes two columns (1014:1243). Two across: it pairs with Last sign-in, and
+      {/* Four across: 2FA takes two columns (1014:1243). Two across: it pairs with Last sign-in, and
           Created takes the last row (1019:3). */}
       <Section title="Access">
         <DetailCell>
@@ -288,7 +288,7 @@ function UserDetailsCards({ person }: { person: userDetailsTab_person$data | nul
         </DetailCell>
         <RowDivider at="narrow" />
         <DetailCell className="content-lg:col-span-2">
-          <InfoCell label="Second factor" value={account ? secondFactorValue(account.secondFactor) : null} />
+          <InfoCell label="2FA" value={account ? secondFactorValue(account.secondFactor) : null} />
         </DetailCell>
         <RowDivider at="wide" />
         <DetailCell>

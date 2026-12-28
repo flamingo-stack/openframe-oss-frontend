@@ -27,6 +27,7 @@ import { ApiKeyCreatedModal } from '../../components/api-key-created-modal';
 import { ApiKeyDetailsModal } from '../../components/api-key-details-modal';
 import { ApiKeyRowMenu } from '../../components/api-key-row-menu';
 import { CreateApiKeyModal } from '../../components/create-api-key-modal';
+import { DeleteApiKeyModal } from '../../components/delete-api-key-modal';
 import { DisableApiKeyModal } from '../../components/disable-api-key-modal';
 import { EditApiKeyModal } from '../../components/edit-api-key-modal';
 import { RegenerateApiKeyModal } from '../../components/regenerate-api-key-modal';
@@ -50,8 +51,17 @@ export function ApiKeysTab() {
   // The grid table, behind the app's one table flag; card rows while it is off.
   const tableGate = useTableGridGate();
   const { toast } = useToast();
-  const { items, isLoading, error, fetchApiKeys, createApiKey, updateApiKey, regenerateApiKey, setApiKeyEnabled } =
-    useApiKeys();
+  const {
+    items,
+    isLoading,
+    error,
+    fetchApiKeys,
+    createApiKey,
+    updateApiKey,
+    regenerateApiKey,
+    setApiKeyEnabled,
+    deleteApiKey,
+  } = useApiKeys();
   // The keys are read whole: a tick reads them again, keeping them on screen (the page's only table: `refresh`).
   const { control: refresh } = useAutoRefresh({ refetch: fetchApiKeys });
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -62,6 +72,7 @@ export function ApiKeysTab() {
   const [selectedKey, setSelectedKey] = useState<ApiKeyRecord | null>(null);
   const [isRegenOpen, setIsRegenOpen] = useState(false);
   const [isDisableOpen, setIsDisableOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   // The switch the backend's own rule reads: with roles on it refuses a key without an expiry, or with one over a year
   // ahead. The page mounts once `/me` has answered (`AreaGate`), so there is no loading state to draw.
   const rolesOn = backendRunsRoles(useAuthSession().me);
@@ -71,7 +82,7 @@ export function ApiKeysTab() {
   const rolesDrawn = rolesGate === 'on';
   const accessOf = useKeyAccess(items, rolesDrawn);
   // The dialogs follow the list: a key that expired while one was open changes there too. The key it was opened with
-  // stands in once the list has it no more (a regenerated key, through the closing animation).
+  // stands in once the list has it no more (a regenerated or deleted key, through the closing animation).
   const activeKey = items.find(({ id }) => id === selectedKey?.id) ?? selectedKey;
   const activeAccess = activeKey && accessOf ? accessOf(activeKey) : null;
 
@@ -122,9 +133,18 @@ export function ApiKeysTab() {
           setIsDisableOpen(true);
         }}
         onEnable={enableApiKey}
+        // Not before roles are drawn: a deleted key cannot be restored, so it comes with the rest of the RBAC UI.
+        onDelete={
+          rolesDrawn
+            ? key => {
+                setSelectedKey(key);
+                setIsDeleteOpen(true);
+              }
+            : undefined
+        }
       />
     ),
-    [openDetails, enableApiKey],
+    [openDetails, enableApiKey, rolesDrawn],
   );
 
   // Memoized for its identity, which the table instance is built on.
@@ -278,6 +298,13 @@ export function ApiKeysTab() {
             }
             refreshList();
           }}
+        />
+        <DeleteApiKeyModal
+          isOpen={isDeleteOpen}
+          onClose={() => setIsDeleteOpen(false)}
+          apiKey={activeKey}
+          remove={deleteApiKey}
+          readKeys={fetchApiKeys}
         />
       </PageLayout>
     </>
