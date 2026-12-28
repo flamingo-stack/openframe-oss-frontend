@@ -55,6 +55,14 @@ describe('checkBrandIcon refuses what the API or Fae would not take', () => {
     expect(await broken).toEqual({ ok: false, reason: 'This file could not be read as a PNG image' });
   });
 
+  // The decode is a success here, as it is in Firefox.
+  it.each(['appIcon', 'trayIconWindows', 'menuBarIconMacos'] as const)('a PNG cut in half, for %s', async key => {
+    const whole = pngFile(1024, 1024, { bytes: 4000 });
+    expect(await reasonOf(key, whole)).toBeNull();
+    const half = new File([whole.slice(0, 2000)], 'half.png', { type: 'image/png' });
+    expect(await reasonOf(key, half)).toBe('This file could not be read as a PNG image');
+  });
+
   it('a file that is gone by the time it is read', async () => {
     const gone = pngFile(1024);
     gone.slice = () => {

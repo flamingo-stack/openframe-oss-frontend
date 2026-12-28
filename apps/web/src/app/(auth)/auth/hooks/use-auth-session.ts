@@ -134,6 +134,8 @@ export interface MeResponse extends MeAccess {
     email?: string;
     firstName?: string;
     lastName?: string;
+    /** First and last name; without them the email's local part, or the id. */
+    displayName?: string;
     role?: string;
     roles?: string[];
     tenantId?: string;
@@ -282,8 +284,10 @@ export function useAuthSession() {
         email: userData.email || '',
         firstName: userData.firstName,
         lastName: userData.lastName,
+        displayName: userData.displayName,
         role: userData.role,
         roles: userData.roles,
+        roleName: backendRunsRoles(query.data) ? (query.data.role?.name ?? 'No role') : null,
         tenantId: userData.tenantId,
         tenantName: userData.tenantName,
         isSuperUser: userData.isSuperUser === true,

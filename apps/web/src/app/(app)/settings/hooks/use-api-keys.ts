@@ -1,10 +1,17 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { isGrantRefusal, noteAccessRefused } from '@/lib/access';
 import { apiClient } from '@/lib/api-client';
 
 /** Why the backend disabled a key by itself; a key its owner disabled carries none. */
 export type ApiKeyDisabledReason = 'OWNER_ACCESS_REDUCED' | 'OWNER_REMOVED' | 'EXPIRED';
+
+/** The customers a key names, by raw organization id; `all` is every one, those added later included. */
+export interface ApiKeyCustomers {
+  all: boolean;
+  organizationIds?: string[] | null;
+}
 
 export type ApiKeyRecord = {
   id: string;
@@ -20,7 +27,23 @@ export type ApiKeyRecord = {
   failedRequests: number;
   /** Set for a key the system disabled. An expired key reads `EXPIRED` here while `enabled` may still be true. */
   disabledReason?: ApiKeyDisabledReason | null;
+  /** The key's own role (RBAC); null for a key that follows its owner's role and customers. */
+  roleId?: string | null;
+  /** The key's own customers, with `roleId`. */
+  customers?: ApiKeyCustomers | null;
 };
+
+/**
+ * What a new key is created from. `roleId` and `customers` are left out for a key that follows its owner; a role
+ * without `customers` has every customer.
+ */
+export interface NewApiKey {
+  name: string;
+  description?: string;
+  expiresAt?: string | null;
+  roleId?: string;
+  customers?: ApiKeyCustomers;
+}
 
 /**
  * What a change of a key sends; `expiresAt` is left out when it does not change. An empty `description` takes the old
@@ -32,14 +55,22 @@ export interface ApiKeyChange {
   expiresAt?: string;
 }
 
+/** A key and its secret, which only the answer that creates or regenerates the key holds. */
+export interface CreatedApiKey {
+  apiKey: ApiKeyRecord;
+  fullKey: string;
+}
+
 export const KEY_DISABLED_BY_SYSTEM = 'This key was disabled by the system, create a new one';
 
 /**
  * The error of a refused request. Enabling, extending or regenerating a key the system disabled answers 409
- * `ILLEGAL_STATE` with the raw reason in its text, so the app's own sentence replaces it.
+ * `ILLEGAL_STATE` with the raw reason in its text, so the app's own sentence replaces it. A refused role or customers
+ * says why in the backend's words, and has `/me` read again.
  */
 function requestError(res: { status: number; error?: string; data?: unknown }, action: string): Error {
   const code = (res.data as { code?: unknown } | null | undefined)?.code;
+  if (isGrantRefusal(code)) noteAccessRefused(null);
   if (res.status === 409 && code === 'ILLEGAL_STATE') return new Error(KEY_DISABLED_BY_SYSTEM);
   return new Error(res.error || `Failed to ${action} (${res.status})`);
 }
@@ -51,8 +82,8 @@ function withKey(items: ApiKeyRecord[], record: ApiKeyRecord, replacedId = recor
 }
 
 /**
- * The signed-in person's API keys. Every change puts the key it returned into the list, so the list is right even when
- * the read that follows fails.
+ * The signed-in person's API keys. Every change puts the key it returned into the list, and a deleted key leaves it, so
+ * the list is right even when the read that follows fails.
  */
 export function useApiKeys() {
   const [items, setItems] = useState<ApiKeyRecord[]>([]);
@@ -79,13 +110,14 @@ export function useApiKeys() {
     }
   }, []);
 
-  const createApiKey = useCallback(async (data: { name: string; description?: string; expiresAt?: string | null }) => {
+  const createApiKey = useCallback(async ({ name, description, expiresAt, roleId, customers }: NewApiKey) => {
     const payload = {
-      name: data.name,
-      description: data.description || undefined,
-      expiresAt: data.expiresAt ?? null,
+      name,
+      description: description || undefined,
+      expiresAt: expiresAt ?? null,
+      ...(roleId && { roleId, customers }),
     };
-    const res = await apiClient.post<{ apiKey: ApiKeyRecord; fullKey: string }>('api/api-keys', payload);
+    const res = await apiClient.post<CreatedApiKey>('api/api-keys', payload);
     if (!res.ok || !res.data) throw requestError(res, 'create API key');
     const created = res.data;
     setItems(prev => withKey(prev, created.apiKey));
@@ -107,7 +139,7 @@ export function useApiKeys() {
 
   /** A new key and secret in place of `id`, which is deleted. Without `expiresAt` the new key keeps the old expiry. */
   const regenerateApiKey = useCallback(async (id: string, expiresAt?: string) => {
-    const res = await apiClient.post<{ apiKey: ApiKeyRecord; fullKey: string }>(
+    const res = await apiClient.post<CreatedApiKey>(
       `api/api-keys/${encodeURIComponent(id)}/regenerate`,
       expiresAt ? { expiresAt } : undefined,
     );
@@ -125,5 +157,22 @@ export function useApiKeys() {
     return updated;
   }, []);
 
-  return { items, isLoading, error, fetchApiKeys, createApiKey, updateApiKey, regenerateApiKey, setApiKeyEnabled };
+  /** Deletes the key and its statistics for good. */
+  const deleteApiKey = useCallback(async (id: string) => {
+    const res = await apiClient.delete(`api/api-keys/${encodeURIComponent(id)}`);
+    if (!res.ok) throw requestError(res, 'delete API key');
+    setItems(prev => prev.filter(item => item.id !== id));
+  }, []);
+
+  return {
+    items,
+    isLoading,
+    error,
+    fetchApiKeys,
+    createApiKey,
+    updateApiKey,
+    regenerateApiKey,
+    setApiKeyEnabled,
+    deleteApiKey,
+  };
 }

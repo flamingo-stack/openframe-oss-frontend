@@ -693,6 +693,7 @@ export const UPDATE_TICKET_MUTATION = `
         updatedAt
       }
       userErrors {
+        code
         field
         message
       }

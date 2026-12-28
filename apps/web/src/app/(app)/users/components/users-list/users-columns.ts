@@ -35,29 +35,6 @@ const CUSTOMER_USER_COLUMNS = {
   open: USER_COLUMNS.open,
 } satisfies Record<string, TableSkeletonColumn>;
 
-/**
- * Phone on the profiles list (`client-identity`, CONTRACT.md 0.12 §2, columns per D11): after Status, dropped below
- * `content-lg` as Devices is. No Figma frame (FE questions #2, #8); its own column sets keep Tenant Management's
- * layouts as they are.
- */
-const PHONE_COLUMN = {
-  id: 'phone',
-  header: 'Phone',
-  width: 'flex-1 min-w-0',
-  hideAt: 'lg',
-} satisfies TableSkeletonColumn;
-const CUSTOMER_PHONE_COLUMN = { ...PHONE_COLUMN, width: 'w-40 shrink-0' } satisfies TableSkeletonColumn;
-
-/**
- * This is a person on a Left out row (CONTRACT.md 0.12 §1, `markAccountAsPerson`): a button before the open column, in
- * the Left out list only. TODO(FE question #8, design): the prototype (tab 10) draws it as the row's last cell.
- */
-const LEFT_OUT_ACTION_COLUMN = {
-  id: 'thisIsAPerson',
-  width: 'flex-none',
-  align: 'right',
-} satisfies TableSkeletonColumn;
-
-export { CUSTOMER_PHONE_COLUMN, CUSTOMER_USER_COLUMNS, LEFT_OUT_ACTION_COLUMN, PHONE_COLUMN, USER_COLUMNS };
+export { CUSTOMER_USER_COLUMNS, USER_COLUMNS };
 
 export const USERS_PAGE_SIZE = 20;

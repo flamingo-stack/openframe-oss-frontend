@@ -1,20 +1,14 @@
 /** The words of the primary user of a device (17tkuw6e7w4, CONTRACT.md 0.15 t6). */
 import { describe, expect, it } from 'vitest';
-import { formatDate } from '@/lib/format-date';
-import { asInstant, parseInstant } from '@/lib/graphql-scalars';
 import {
-  canSetMachineUse,
-  howItBecameTheirs,
+  deviceAddedBy,
+  deviceModel,
   machineName,
   machineUseTag,
   primaryUserErrorsDescription,
   primaryUserSourceLabel,
-  spareLine,
   technicianName,
 } from './primary-user-presentation';
-
-const OCT_3 = asInstant('2026-10-03T09:00:00Z');
-const onOct3 = formatDate(parseInstant(OCT_3) ?? new Date(Number.NaN));
 
 describe('machineUseTag', () => {
   it('names each use and keeps an unknown one readable', () => {
@@ -23,15 +17,6 @@ describe('machineUseTag', () => {
     expect(machineUseTag('SHARED')).toEqual({ label: 'Shared', variant: 'grey' });
     expect(machineUseTag('UNASSIGNED')).toEqual({ label: 'Nobody decided', variant: 'grey' });
     expect(machineUseTag('LOANED')).toEqual({ label: 'LOANED', variant: 'grey' });
-  });
-});
-
-describe('canSetMachineUse', () => {
-  it('offers Spare and Shared only on a device with no primary user', () => {
-    expect(canSetMachineUse('PRIMARY_USER')).toBe(false);
-    expect(canSetMachineUse('SPARE')).toBe(true);
-    expect(canSetMachineUse('SHARED')).toBe(true);
-    expect(canSetMachineUse('UNASSIGNED')).toBe(true);
   });
 });
 
@@ -44,23 +29,32 @@ describe('technicianName', () => {
   });
 });
 
-describe('howItBecameTheirs', () => {
-  it('says who set it and when, and that the sync leaves it', () => {
-    expect(howItBecameTheirs('TECHNICIAN', { firstName: 'Kai', lastName: 'Novak' }, OCT_3)).toBe(
-      `Set by a technician by Kai Novak on ${onOct3}. The directory sync does not change it.`,
-    );
-    expect(howItBecameTheirs('TECHNICIAN', null, null)).toBe(
-      'Set by a technician. The directory sync does not change it.',
-    );
+describe('deviceAddedBy', () => {
+  const KAI = { firstName: 'Kai', lastName: 'Novak' };
+  const by = (source: string, setBy: typeof KAI | null, directorySources: string[], personSystems: string[]) =>
+    deviceAddedBy({ source, setBy, directorySources }, personSystems);
+
+  it('names the technician, for a device that came with a join too', () => {
+    expect(by('TECHNICIAN', KAI, ['MICROSOFT_365'], ['MICROSOFT_365'])).toBe('Kai Novak');
+    expect(by('JOIN', KAI, [], [])).toBe('Kai Novak');
+    expect(by('JOIN', null, [], [])).toBe('From a join');
   });
 
-  it('names the directory and a join', () => {
-    expect(howItBecameTheirs('DIRECTORY', null, OCT_3)).toBe('The directory names this person as the primary user.');
-    expect(howItBecameTheirs('JOIN', null, OCT_3)).toBe(`Came with a join of two profiles on ${onOct3}.`);
+  it('names the directory when only one can be meant', () => {
+    expect(by('DIRECTORY', null, ['GOOGLE_WORKSPACE'], ['MICROSOFT_365', 'GOOGLE_WORKSPACE'])).toBe('Google Workspace');
+    expect(by('DIRECTORY', null, ['MICROSOFT_365', 'GOOGLE_WORKSPACE'], ['MICROSOFT_365', 'MICROSOFT_365'])).toBe(
+      'Microsoft 365',
+    );
+    expect(by('DIRECTORY', null, [], ['MICROSOFT_365', 'GOOGLE_WORKSPACE'])).toBe('From the directory');
   });
+});
 
-  it('shows an unknown source as it came', () => {
-    expect(howItBecameTheirs('IMPORT', null, null)).toBe('IMPORT');
+describe('deviceModel', () => {
+  it('says the maker once, and only what is known', () => {
+    expect(deviceModel({ manufacturer: 'Dell', model: 'Latitude 5440' })).toBe('Dell Latitude 5440');
+    expect(deviceModel({ manufacturer: 'Dell', model: 'Dell Latitude 5440' })).toBe('Dell Latitude 5440');
+    expect(deviceModel({ manufacturer: null, model: 'Latitude 5440' })).toBe('Latitude 5440');
+    expect(deviceModel({ manufacturer: '', model: null })).toBeUndefined();
   });
 });
 
@@ -69,17 +63,6 @@ describe('primaryUserSourceLabel', () => {
     expect(primaryUserSourceLabel('TECHNICIAN')).toBe('Set by a technician');
     expect(primaryUserSourceLabel('DIRECTORY')).toBe('From the directory');
     expect(primaryUserSourceLabel('JOIN')).toBe('From a join');
-  });
-});
-
-describe('spareLine', () => {
-  it('says since when a spare waits, and where', () => {
-    expect(spareLine('SPARE', OCT_3, 'Northwind Logistics')).toBe(`Spare since ${onOct3} at Northwind Logistics`);
-    expect(spareLine('SPARE', null, null)).toBe('Spare');
-  });
-
-  it('says nobody decided on a device with no mark', () => {
-    expect(spareLine('UNASSIGNED', null, 'Northwind Logistics')).toBe('Nobody decided at Northwind Logistics');
   });
 });
 
@@ -92,6 +75,19 @@ describe('primaryUserErrorsDescription', () => {
         { code: 'SOMETHING_NEW', message: 'The API says no.' },
       ]),
     ).toBe('This device already belongs to someone else. The API says no.');
+  });
+
+  it('names the device, the person and the owner where the caller knows them', () => {
+    const taken = [{ code: 'MACHINE_HAS_PRIMARY_USER', message: '' }];
+    expect(primaryUserErrorsDescription(taken, { device: 'NW-LT-0512', owner: 'Anastasia Brooks' })).toBe(
+      'NW-LT-0512 already belongs to Anastasia Brooks. Pick another device.',
+    );
+    expect(primaryUserErrorsDescription(taken, { device: 'NW-LT-0512', owner: null })).toBe(
+      'NW-LT-0512 already belongs to someone else. Pick another device.',
+    );
+    expect(
+      primaryUserErrorsDescription([{ code: 'PRIMARY_USER_NOT_ELIGIBLE', message: '' }], { person: 'Priya Raman' }),
+    ).toBe("Priya Raman can't be the primary user of this device.");
   });
 
   it('falls back to a retry hint when a refusal has no words', () => {

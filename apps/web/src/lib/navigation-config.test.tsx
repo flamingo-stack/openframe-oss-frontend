@@ -412,7 +412,7 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
       ['monitoring', 'Monitoring', ['Incidents', 'Checks', 'Logs']],
       ['assets', 'Assets', ['Devices', 'Software']],
       ['directory', 'Directory', ['Customers', 'Users', 'Cloud Tenants']],
-      ['automation', 'Automation', ['Scripts', 'Scheduled Scripts', 'Policies', 'Configuration Profiles', 'Queries']],
+      ['automation', 'Automation', ['Scripts', 'Scheduled Scripts', 'Policies', 'MDM Profiles', 'Queries']],
       ['knowledge-base', 'Knowledge Base', []],
       ['help-center', 'Help Center', []],
       ['settings', 'Settings', []],
@@ -465,13 +465,15 @@ describe('sectioned navigation (Manhattan v2 shell)', () => {
     expect(((integrations?.icon as ReactElement).type as { name?: string }).name).toBe('CodingForkIcon');
   });
 
-  it('has no Dashboard and no Needs approval, and stamps only Memory and Checks Beta', () => {
+  it('has no Dashboard and no Needs approval, and stamps Memory, Incidents, Checks and MDM Profiles Beta', () => {
     setAppMode('saas-tenant');
     const all = getSectionedNavigationItems(ALL_ON).flatMap(item => [item, ...(item.children ?? [])]);
     expect(all.map(item => item.id)).not.toContain('dashboard');
     expect(all.filter(item => item.badge).map(item => [item.id, item.badge])).toEqual([
       ['mingo-memory', 'Beta'],
+      ['incidents', 'Beta'],
       ['checks', 'Beta'],
+      ['profiles', 'Beta'],
     ]);
   });
 

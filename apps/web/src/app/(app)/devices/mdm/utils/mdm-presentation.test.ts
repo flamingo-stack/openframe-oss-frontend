@@ -43,7 +43,7 @@ describe('mdmMenuItems', () => {
     ...overrides,
   });
 
-  it('offers Lock and Wipe in that order whatever order the actions come in, and nothing else', () => {
+  it('offers Lock, View Recovery Key and Wipe in that order whatever order the actions come in, and nothing else', () => {
     const items = mdmMenuItems(
       source({
         actions: [
@@ -60,6 +60,7 @@ describe('mdmMenuItems', () => {
     );
     expect(items).toEqual([
       { action: 'LOCK', label: 'Lock Device', disabled: false, description: undefined },
+      { action: 'VIEW_RECOVERY_KEY', label: 'View Recovery Key', disabled: false, description: undefined },
       { action: 'WIPE', label: 'Wipe Device', disabled: false, description: undefined },
     ]);
   });
@@ -83,6 +84,47 @@ describe('mdmMenuItems', () => {
       description: "Lock needs BitLocker.\nThis device isn't encrypted yet.",
     });
     expect(items[1]).toMatchObject({ disabled: false, description: undefined });
+  });
+
+  it.each([
+    ['no key is stored', 'ENROLLED', null, 'NOT_ENCRYPTED', 'OpenFrame has no recovery key for this device.'],
+    ['the PC was wiped', 'WIPED', null, 'WIPED', 'No longer available after a wipe.'],
+    ['the PC is a server', 'NOT_SUPPORTED', 'WINDOWS_SERVER', 'NOT_ENCRYPTED', 'Not available on Windows Server.'],
+  ])(
+    'greys View Recovery Key with a reason of its own where %s',
+    (_case, status, notSupportedReason, reason, caption) => {
+      const items = mdmMenuItems(
+        source({
+          status,
+          notSupportedReason,
+          actions: [{ action: 'VIEW_RECOVERY_KEY', available: false, unavailableReason: reason }],
+        }),
+        NAME,
+      );
+      expect(items).toEqual([
+        { action: 'VIEW_RECOVERY_KEY', label: 'View Recovery Key', disabled: true, description: caption },
+      ]);
+    },
+  );
+
+  it('leaves View Recovery Key enabled beside How to Unlock on a locked PC', () => {
+    const items = mdmMenuItems(
+      source({
+        status: 'LOCKED',
+        actions: [
+          { action: 'LOCK', available: false, unavailableReason: 'LOCKED' },
+          { action: 'UNLOCK', available: true },
+          { action: 'WIPE', available: false, unavailableReason: 'LOCKED' },
+          { action: 'VIEW_RECOVERY_KEY', available: true },
+        ],
+      }),
+      NAME,
+    );
+    expect(items.map(item => [item.label, item.disabled])).toEqual([
+      ['How to Unlock', false],
+      ['View Recovery Key', false],
+      ['Wipe Device', true],
+    ]);
   });
 
   it('puts How to Unlock in place of Lock on a locked PC, and Wipe cannot reach it', () => {

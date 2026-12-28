@@ -47,8 +47,8 @@ const markdownRenderer: DocumentTypeRenderers['markdown'] = (content, handlers) 
  * `/knowledge-base` page. `<DocsHubPage>` (lib) owns all the chrome, the
  * sidebar tree, scroll-spy, internal-link resolution and the in-source search
  * bar; we only supply the host seams:
- *   - the four `/content`-proxied doc endpoints (tree / content / resolve-link
- *     / search → the hub's `/api/docs/*`),
+ *   - the four `/content`-proxied endpoints (tree / content / resolve-link → the
+ *     hub's `/api/docs/*`, search → its `/api/search`),
  *   - the markdown renderer (the one renderer the lib requires), and
  *   - the in-app `baseRoute` so sidebar/internal-link navigation soft-navs to
  *     `/help-center/knowledge-base/<path>` instead of the hub origin.
@@ -70,7 +70,7 @@ export function KnowledgeBaseDocsView({ docPath }: { docPath: string }) {
       structureEndpoint={EP.docsStructure(KB_SOURCE_ID)}
       contentEndpoint={EP.docsContent(KB_SOURCE_ID)}
       resolveLinkEndpoint={EP.docsResolveLink}
-      searchEndpoint={EP.docsSearch}
+      searchEndpoint={EP.search}
       documentTypeRenderers={{ markdown: markdownRenderer }}
       backButton={{ label: 'Back to Help Center', href: HELP_CENTER_BASE }}
     />

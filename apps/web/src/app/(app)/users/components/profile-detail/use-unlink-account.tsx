@@ -36,6 +36,8 @@ export interface UnlinkTarget {
   linkedAccountId: string;
   system: string;
   signInName: string | null;
+  /** The account still lives in its directory, so unlinked it is a Left out row; a deleted one is nowhere. */
+  live: boolean;
 }
 
 /**
@@ -46,24 +48,25 @@ export function canUnlink(notAPerson: boolean, linkState: string): boolean {
   return !notAPerson && linkState !== LinkedAccountState.UNLINKED;
 }
 
-/**
- * The confirmation's words (F22, F130): the account stays in its directory; what OpenFrame drops (the link and its
- * stored key); where the account goes (Left out, unlinked by hand, never linked again by the sync); that the person
- * stays on the Users list; and where it is recorded.
- */
+/** The account by the name it signs in with, or by its directory when it has none. */
+const accountWords = (target: UnlinkTarget) => target.signInName ?? `The ${linkedSystemName(target.system)} account`;
+
+/** The confirmation's words (Figma IAM, 3.7): where the account goes, that the sync leaves it there, and who stays. */
 export function unlinkDescription(target: UnlinkTarget, name: string): string {
-  const system = linkedSystemName(target.system);
-  const account = target.signInName ? `${system} account ${target.signInName}` : `${system} account`;
-  return (
-    `The ${account} stays in ${system}. OpenFrame drops its link to ${name} and the stored key, the account shows ` +
-    `under Left out as unlinked by hand, and the sync never links it again. ${name} stays on the Users list. ` +
-    'Recorded in Access changes with your name.'
-  );
+  const leftOut = target.live ? " It moves to Left out, and the sync won't link it again." : '';
+  return `${accountWords(target)} will no longer be linked to ${name}.${leftOut} ${name} stays in Users.`;
+}
+
+/** The toast's words once it is done (3.8). */
+export function unlinkedDescription(target: UnlinkTarget, name: string): string {
+  return target.live
+    ? `${accountWords(target)} is now in Left out, and the sync won't link it to ${name} again.`
+    : `${accountWords(target)} is no longer linked to ${name}.`;
 }
 
 /**
- * Unlink (CONTRACT.md 0.12 §1, `unlinkDirectoryAccount`), on a linked account of the Accounts tab, asked before it is
- * done. The answer's profile carries the link as unlinked, so the tab shows it at once; the person stays, with every
+ * Unlink (CONTRACT.md 0.12 §1, `unlinkDirectoryAccount`), on a linked account of Accounts and Devices, asked before
+ * it is done. The answer's profile carries the link as unlinked, so the tab shows it at once; the person stays, with every
  * field editable after the last unlink. A link someone else already unlinked reads as already decided, and the person
  * is read again to show it.
  */
@@ -86,13 +89,13 @@ export function useUnlinkAccount(profile: { id: string; name: string }): {
         if (updated && userErrors.length === 0) {
           toast({
             title: 'Account unlinked',
-            description: `The ${linkedSystemName(chosen.system)} account is under Left out now. ${profile.name} stays on the Users list.`,
+            description: unlinkedDescription(chosen, profile.name),
             variant: 'success',
           });
           return;
         }
         refreshProfile(profile.id);
-        toast(decisionRefusalToast(UNLINK_FAILED, userErrors));
+        toast(decisionRefusalToast(UNLINK_FAILED, userErrors, chosen.system));
       },
       onError: error => {
         toast({
@@ -113,10 +116,10 @@ export function useUnlinkAccount(profile: { id: string; name: string }): {
         onOpenChange={open => {
           if (!open) setTarget(null);
         }}
-        title={target ? `Unlink ${linkedSystemName(target.system)} from ${profile.name}?` : ''}
+        title="Unlink Account"
         description={target ? unlinkDescription(target, profile.name) : ''}
         confirmLabel={UNLINK_LABEL}
-        variant="destructive"
+        variant="default"
         isPending={isUnlinking}
         onConfirm={() => {
           if (target) unlink(target);

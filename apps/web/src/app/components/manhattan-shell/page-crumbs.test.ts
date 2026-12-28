@@ -89,7 +89,7 @@ describe('sectionOf', () => {
   describe("a `?tab=` list: its tab's module, the same crumb as its pages'", () => {
     const policies = { label: 'Policies', href: routes.monitoring.root({ tab: 'policies' }) };
     const queries = { label: 'Queries', href: routes.monitoring.root({ tab: 'queries' }) };
-    const profiles = { label: 'Configuration Profiles', href: routes.monitoring.profiles };
+    const profiles = { label: 'MDM Profiles', href: routes.monitoring.profiles };
 
     it.each([
       ['no tab (the default tab)', '/monitoring', '', policies],

@@ -8,6 +8,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import tenantLicensesSectionQuery, {
   type tenantLicensesSectionQuery$data,
 } from '@/__generated__/tenantLicensesSectionQuery.graphql';
+import useGrantableAccessQuery from '@/__generated__/useGrantableAccessQuery.graphql';
+import useProfileCustomersQuery, {
+  type useProfileCustomersQuery$data,
+} from '@/__generated__/useProfileCustomersQuery.graphql';
 import { getRelayEnvironment, resetRelayEnvironment } from './environment';
 
 describe('getRelayEnvironment normalization', () => {
@@ -38,5 +42,24 @@ describe('getRelayEnvironment normalization', () => {
 
     const { directoryConnection } = environment.lookup(tenantA.fragment).data as tenantLicensesSectionQuery$data;
     expect(directoryConnection?.licenses.map(license => license.assigned)).toEqual([3]);
+  });
+
+  it("a customer named in someone's access leaves the customer's own record alone, though they share the id", () => {
+    const environment = getRelayEnvironment();
+    const commit = (operation: ReturnType<typeof createOperationDescriptor>, data: Record<string, unknown>) => {
+      environment.retain(operation);
+      environment.commitPayload(operation, data);
+    };
+    const customers = createOperationDescriptor(useProfileCustomersQuery, { ids: ['gid-acme'], list: true });
+    commit(customers, {
+      nodes: [{ __typename: 'Organization', id: 'gid-acme', organizationId: 'org-acme', name: 'Acme', image: null }],
+    });
+    commit(createOperationDescriptor(useGrantableAccessQuery, { list: true }), {
+      grantableRoles: [],
+      grantableCustomers: { all: false, items: [{ id: 'gid-acme', name: 'Acme' }] },
+    });
+
+    const { nodes } = environment.lookup(customers.fragment).data as useProfileCustomersQuery$data;
+    expect(nodes?.map(node => node?.__typename)).toEqual(['Organization']);
   });
 });

@@ -1,4 +1,4 @@
-import { FieldSource, PhoneType, ProfileField } from '@/generated/schema-enums';
+import { FieldSource, LinkedAccountState, LinkedSystem, PhoneType, ProfileField } from '@/generated/schema-enums';
 import { type ProfileEditRecord, toProfileEditRecord } from '../profile-edit-form';
 
 type Profile = Parameters<typeof toProfileEditRecord>[0];
@@ -10,6 +10,12 @@ export const CONTACT_FIELDS = Object.values(ProfileField);
 export const SYNCED_FIELDS = [ProfileField.ALIASES, ProfileField.NOTES, ProfileField.PHONES];
 
 const customer = (organizationId: string, name: string) => ({ organizationId, name, image: null });
+
+/** The person's account in a directory, live unless said. */
+export const link = (system: LinkedSystem, state: LinkedAccountState = LinkedAccountState.ACTIVE) => ({
+  system,
+  state,
+});
 
 /**
  * A profile as the fragment reads it, the nested `customerOption_organization` fields flat (the tests' `readInlineData`
@@ -24,6 +30,7 @@ export function profile(changes: Partial<Record<keyof Profile, unknown>> = {}): 
     aliases: ['s.okafor@acme.io'],
     notes: null,
     editableFields: CONTACT_FIELDS,
+    linkedAccounts: [],
     phones: [{ number: '+1 555 0100', type: PhoneType.WORK, source: FieldSource.HAND }],
     customerLinks: [{ source: FieldSource.HAND, customer: customer('org-1', 'Acme') }],
     ...changes,
@@ -34,6 +41,7 @@ export function profile(changes: Partial<Record<keyof Profile, unknown>> = {}): 
 export function syncedProfile(changes: Partial<Record<keyof Profile, unknown>> = {}): Profile {
   return profile({
     editableFields: SYNCED_FIELDS,
+    linkedAccounts: [link(LinkedSystem.MICROSOFT_365)],
     phones: [
       { number: '+1 555 0199', type: PhoneType.MOBILE, source: FieldSource.DIRECTORY },
       { number: '+1 555 0100', type: PhoneType.WORK, source: FieldSource.HAND },

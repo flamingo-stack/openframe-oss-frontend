@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getFullImageUrl } from '@/lib/image-url';
 import { deleteWithAuth, uploadWithAuth } from '@/lib/upload-with-auth';
 import { BRAND_ICON_KEYS, BRAND_ICONS, type BrandIconKey, type Branding } from '../types/branding';
-import { checkBrandIcon } from '../utils/check-brand-icon';
+import { checkBrandIcon, UNREADABLE } from '../utils/check-brand-icon';
 
 /** An unsaved change to one icon. */
 type IconEdit = { type: 'upload'; file: File; url: string; warnings: string[] } | { type: 'clear' };
@@ -83,8 +83,8 @@ export function useBrandIcons(branding: Branding | null) {
     const id = startPick(key);
     setChecking(prev => ({ ...prev, [key]: true }));
     const check = await checkBrandIcon(key, file);
-    // Only the menu bar preview draws a refused file.
-    const drawable = !check.ok && key === 'menuBarIconMacos' && (await isDrawable(file));
+    // Only the menu bar preview draws a refused file, and never a damaged one: Firefox would draw what is left of it.
+    const drawable = !check.ok && key === 'menuBarIconMacos' && check.reason !== UNREADABLE && (await isDrawable(file));
     if (picks.current[key] !== id) return;
 
     setChecking(prev => ({ ...prev, [key]: false }));

@@ -17,11 +17,17 @@ import { usePermissionGate, usePermissionRequirement } from '@/app/hooks/use-per
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { useClientIdentityGate } from '../../../cloud-tenant-management/components/shared/use-tenant-management-gate';
-import { PossibleDuplicates } from '../possible-duplicates/possible-duplicates';
+import { PossibleDuplicatesBanner } from '../possible-duplicates/possible-duplicates-banner';
 import { ADD_CONTACT_TITLE } from './add-contact-form';
 import { AddContactModal } from './add-contact-modal';
 import { DirectoryUsersTable } from './directory-users-table';
-import { LEFT_OUT_STATUS, pickStatuses, type ProfileListQuery, toProfileQuery } from './profiles-filter';
+import {
+  appliedStatuses,
+  LEFT_OUT_STATUS,
+  pickStatuses,
+  type ProfileListQuery,
+  toProfileQuery,
+} from './profiles-filter';
 import { ProfilesTable } from './user-profiles-table';
 import { USERS_PAGE_SIZE } from './users-columns';
 import { toFilter, type UserSelections } from './users-filter';
@@ -96,7 +102,10 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
     value => setParam('search', value),
     300,
   );
-  const [isEmpty, setIsEmpty] = useState(false);
+  // Tenant Management's list with no user at all is its placeholder alone. The profiles list keeps the title, Add Contact
+  // and the search over its own (Figma "IAM" 11.1).
+  const [directoryEmpty, setDirectoryEmpty] = useState(false);
+  const isEmpty = directoryEmpty && !profiles;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [addingContact, setAddingContact] = useState(false);
   // A person is a Cloud tenants record, on a customer's Users tab too (RBAC): without its Manage, Add Contact is drawn
@@ -107,10 +116,10 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
   const selections = useMemo<UserSelections>(
     () => ({
       customer: params.customer,
-      status: tenants === 'denied' ? params.status.filter(status => status !== LEFT_OUT_STATUS) : params.status,
+      status: appliedStatuses(params.status, { profiles, leftOut: tenants !== 'denied' }),
       license: params.license,
     }),
-    [params.customer, params.status, params.license, tenants],
+    [params.customer, params.status, params.license, profiles, tenants],
   );
   const filter = useMemo<UsersListFilter>(
     () => (profiles ? { profiles, query: toProfileQuery(selections) } : { profiles, filter: toFilter(selections) }),
@@ -118,7 +127,7 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
   );
   // On the profiles list Deprovisioned and Left out each stand alone in the Status funnel (`pickStatuses`).
   const onSelectionsChange = (next: UserSelections) =>
-    setParams(profiles ? { ...next, status: pickStatuses(params.status, next.status) } : next);
+    setParams(profiles ? { ...next, status: pickStatuses(selections.status, next.status) } : next);
   // The funnels, the search and the page are deferred together, so `isPending` covers all three.
   const { deferredFilters, deferredSearch, deferredPage, isPending } = useDeferredQuery(
     filter,
@@ -126,17 +135,16 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
     pager.variables,
   );
 
-  // A customer with no users shows the placeholder alone under its tabs (Figma 882:74121); its button adds the contact.
+  // A customer with no users shows the placeholder alone under its tabs (Figma 882:74121).
   const showTitle = !(embedded && isEmpty);
   // Add Contact (CONTRACT.md 0.12 §1, `createContact`): people are the profiles list's, so only with it.
-  const addContact = profiles ? () => setAddingContact(true) : undefined;
-  const actions: PageActionButton[] = addContact
+  const actions: PageActionButton[] = profiles
     ? [
         {
           label: ADD_CONTACT_TITLE,
           variant: 'outline',
           icon: <PlusCircleIcon size={24} className="text-ods-text-secondary" />,
-          onClick: addContact,
+          onClick: () => setAddingContact(true),
           requires: manage,
         },
       ]
@@ -151,7 +159,7 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
     >
       {/* A customer's possible duplicates (CONTRACT.md 0.12 §1): listed per customer, so only on its Users tab. */}
       {profiles && organizationId && !isEmpty && tenants === 'allowed' && (
-        <PossibleDuplicates organizationId={organizationId} />
+        <PossibleDuplicatesBanner organizationId={organizationId} />
       )}
       <DataTable.Frame className="flex flex-col">
         {!isEmpty && (
@@ -183,10 +191,8 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
               selections={selections}
               onSelectionsChange={onSelectionsChange}
               isPending={isPending}
-              onEmptyChange={setIsEmpty}
               filtersWindow={{ open: filtersOpen, onClose: () => setFiltersOpen(false) }}
               position={{ pager, pageVariables: deferredPage, paramPrefix }}
-              onAddContact={addContact}
             />
           ) : (
             <DirectoryUsersTable
@@ -196,7 +202,7 @@ export function UsersView({ organizationId, embedded = false, loading: flagLoadi
               selections={selections}
               onSelectionsChange={onSelectionsChange}
               isPending={isPending}
-              onEmptyChange={setIsEmpty}
+              onEmptyChange={setDirectoryEmpty}
               filtersWindow={{ open: filtersOpen, onClose: () => setFiltersOpen(false) }}
               position={{ pager, pageVariables: deferredPage, paramPrefix }}
             />

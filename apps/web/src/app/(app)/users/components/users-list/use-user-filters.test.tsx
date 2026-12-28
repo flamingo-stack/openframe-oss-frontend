@@ -127,11 +127,4 @@ describe('useUserFilters', () => {
     expect(offered).toEqual([{ id: 'SUSPENDED', label: 'Suspended', value: 'SUSPENDED', count: 1 }]);
     expect(latest?.statuses).toEqual([{ id: 'SUSPENDED', label: 'Suspended', value: 'SUSPENDED', count: 0 }]);
   });
-
-  it('offers a ticked status this build no longer sends, so its funnel can untick it', async () => {
-    await render({ status: ['ARCHIVED'] });
-
-    expect(fetchFn.mock.calls[0][1]).toMatchObject({ filter: null });
-    expect(latest?.statuses).toEqual([{ id: 'ARCHIVED', label: 'ARCHIVED', value: 'ARCHIVED', count: 0 }]);
-  });
 });

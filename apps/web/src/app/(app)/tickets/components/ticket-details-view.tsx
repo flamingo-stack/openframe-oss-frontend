@@ -861,7 +861,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const sidebarContent = (
     <>
       <InfoSection title="Ticket Details" rows={infoRows} />
-      <TicketRequesterSection ticketId={dialog?.id ?? ticketId} gate={requesterGate} requires={manageTickets} />
+      <TicketRequesterSection ticketId={dialog?.id ?? ticketId} gate={requesterGate} />
       <TicketAttachmentsSection
         ticketId={dialog?.id ?? ticketId}
         attachments={dialog?.attachments ?? []}

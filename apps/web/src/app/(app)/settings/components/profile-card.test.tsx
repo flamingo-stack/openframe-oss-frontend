@@ -9,9 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useOnboardingStore } from '@/stores/onboarding-store';
 import { ProfileCard } from './profile-card';
 
-const { USER, mode } = vi.hoisted(() => ({
+const { USER, mode, ownership } = vi.hoisted(() => ({
   USER: { id: 'u-1', email: 'a@b.c', firstName: 'Ann', lastName: 'Lee', emailVerified: false },
   mode: { saas: false },
+  ownership: { canTransfer: false },
 }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -34,6 +35,10 @@ vi.mock('@/graphql/onboarding/use-onboarding-mutations', () => ({
   useOnboardingMutations: () => ({ resetUser: vi.fn(), isMutating: false }),
 }));
 vi.mock('./delete-account-modal', () => ({ DeleteAccountModal: () => null }));
+vi.mock('./transfer-ownership-modal', () => ({
+  useCanTransferOwnership: () => ownership.canTransfer,
+  TransferOwnershipModal: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <p>transfer ownership</p> : null),
+}));
 vi.mock('./notification-settings-modal', () => ({ NotificationSettingsModal: () => null }));
 
 let container: HTMLDivElement;
@@ -108,6 +113,37 @@ describe('ProfileCard - Reset Onboarding', () => {
     renderCard();
 
     expect(menuLabels()).not.toContain('Reset Onboarding');
+  });
+});
+
+describe('ProfileCard - Transfer Ownership', () => {
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    ownership.canTransfer = false;
+    act(() => root.unmount());
+    container.remove();
+    document.body.innerHTML = '';
+  });
+
+  it('is offered to the Owner while roles are drawn, and opens the dialog', () => {
+    ownership.canTransfer = true;
+    renderCard();
+    expect(menuLabels()).toContain('Transfer Ownership');
+    const item = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]')).find(
+      ({ textContent }) => textContent === 'Transfer Ownership',
+    );
+    act(() => item?.click());
+    expect(container.textContent).toContain('transfer ownership');
+  });
+
+  it('is not offered to anyone else', () => {
+    renderCard();
+    expect(menuLabels()).not.toContain('Transfer Ownership');
   });
 });
 

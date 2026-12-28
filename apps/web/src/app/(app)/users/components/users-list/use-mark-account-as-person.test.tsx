@@ -1,6 +1,6 @@
 /**
- * This is a person, on a Left out row: the account becomes a person on the Users list (a new profile, or one that
- * already existed, named in the toast), and the lists read again so the row leaves Left out. An account someone else
+ * Move to Users, on a Left out row: the account becomes a person on the Users list (a new profile, or one that
+ * already existed, named in the toast with its customer), and the lists read again so the row leaves Left out. An account someone else
  * just decided reads as already decided.
  */
 
@@ -39,9 +39,10 @@ function Harness() {
   return null;
 }
 
-const ACCOUNT = { directoryAccountId: 'acc-9', name: 'Front desk' };
+const ACCOUNT = { id: 'acc-9', system: 'GOOGLE_WORKSPACE' };
+const DANA = { id: 'p-3', displayName: 'Dana Reyes', customers: [{ name: 'Acme Corp' }] };
 
-function answer(payload: { profile: { id: string; displayName: string } | null; codes?: string[] }) {
+function answer(payload: { profile: typeof DANA | null; codes?: string[] }) {
   act(() =>
     commit.mock.calls[0]?.[0].onCompleted({
       markAccountAsPerson: {
@@ -78,15 +79,21 @@ describe('useMarkAccountAsPerson', () => {
     expect([...(hook?.markingIds ?? [])]).toEqual(['acc-9']);
 
     // The profile may be one that already existed (the account's verified address belongs to it).
-    answer({ profile: { id: 'p-3', displayName: 'Dana Reyes' } });
+    answer({ profile: DANA });
 
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
     expect(toast).toHaveBeenCalledWith({
-      title: 'Added to the Users list',
-      description: 'Front desk is on the Users list as Dana Reyes.',
+      title: 'Moved to Users',
+      description: 'Dana Reyes is now a user at Acme Corp.',
       variant: 'success',
     });
     expect(hook?.markingIds.size).toBe(0);
+  });
+
+  it('names no customer for a person who has none', () => {
+    act(() => hook?.markAsPerson(ACCOUNT));
+    answer({ profile: { ...DANA, customers: [] } });
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Dana Reyes is now a user.' }));
   });
 
   it('reads an account someone else made a person as already decided, and reads the lists again', () => {
@@ -103,11 +110,11 @@ describe('useMarkAccountAsPerson', () => {
 
   it('lets the next row go while one is on its way, and each answer settles its own row', () => {
     act(() => hook?.markAsPerson(ACCOUNT));
-    act(() => hook?.markAsPerson({ directoryAccountId: 'acc-10', name: 'Reception' }));
+    act(() => hook?.markAsPerson({ ...ACCOUNT, id: 'acc-10' }));
     expect(commit).toHaveBeenCalledTimes(2);
     expect([...(hook?.markingIds ?? [])]).toEqual(['acc-9', 'acc-10']);
 
-    answer({ profile: { id: 'p-3', displayName: 'Dana Reyes' } });
+    answer({ profile: DANA });
     expect([...(hook?.markingIds ?? [])]).toEqual(['acc-10']);
   });
 
@@ -117,12 +124,17 @@ describe('useMarkAccountAsPerson', () => {
     expect(commit).toHaveBeenCalledTimes(1);
   });
 
-  it('says an account deleted in the directory cannot be added', () => {
-    act(() => hook?.markAsPerson(ACCOUNT));
-    answer({ profile: null, codes: ['ACCOUNT_DEPROVISIONED'] });
+  it.each([
+    ['ACCOUNT_DEPROVISIONED', 'GOOGLE_WORKSPACE', 'This account was deleted in Google Workspace.'],
+    ['ACCOUNT_NOT_FOUND', 'MICROSOFT_365', 'This account no longer exists in Microsoft 365.'],
+  ])("names the account's own directory in a refusal: %s in %s", (code, system, description) => {
+    act(() => hook?.markAsPerson({ id: 'acc-9', system }));
+    answer({ profile: null, codes: [code] });
 
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'This account was deleted in the directory.', variant: 'destructive' }),
-    );
+    expect(toast).toHaveBeenCalledWith({
+      title: 'Could not move this account to Users',
+      description,
+      variant: 'destructive',
+    });
   });
 });
