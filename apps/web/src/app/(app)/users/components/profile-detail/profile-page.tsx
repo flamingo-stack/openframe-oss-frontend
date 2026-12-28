@@ -21,6 +21,7 @@ import { isLiveAccount } from '../../utils/person-presentation';
 import { UserGroupsTab } from '../user-detail/user-groups-tab';
 import { UserLicencesTab } from '../user-detail/user-licences-tab';
 import { DeprovisionedNotice } from './deprovisioned-notice';
+import { tabLoadFailed, USER_LOAD_ERROR } from './load-failed';
 import { AccountPicker } from './profile-account-picker';
 import { ProfileAccountsTab } from './profile-accounts-tab';
 import { ProfileOverviewTab } from './profile-overview-tab';
@@ -72,15 +73,14 @@ function AccountTabBody({ tab, ...body }: { tab: TabItem; id: string; loading?: 
 const TICKETS_TAB: TabItem = { id: 'tickets' satisfies UserDetailTab, label: 'Tickets', icon: TicketIcon };
 const TICKETS_TAB_VIEW: Permission = 'TICKETS_VIEW';
 
+/** Figma IAM, 11.6. The Overview and Accounts and Devices are read with the person. */
 const TAB_ERRORS: Partial<Record<UserDetailTab, string>> = {
-  overview: "Couldn't load this user's overview.",
-  accounts: "Couldn't load this user's accounts and devices.",
-  tickets: "Couldn't load this user's tickets.",
-  'user-groups': "Couldn't load this user's groups.",
-  licences: "Couldn't load this user's licences.",
+  tickets: "Couldn't load tickets.",
+  'user-groups': "Couldn't load groups.",
+  licences: "Couldn't load licences.",
 };
 
-const tabError = (tabId: string) => TAB_ERRORS[tabId as UserDetailTab] ?? TAB_ERRORS.overview;
+const tabFailed = (tabId: string) => tabLoadFailed(TAB_ERRORS[tabId as UserDetailTab] ?? USER_LOAD_ERROR);
 
 /** `?account=`: the directory account Groups and Licences are for. */
 const PAGE_PARAMS = { account: { type: 'string', default: '' }, tab: { type: 'string', default: '' } } as const;
@@ -123,7 +123,7 @@ export function ProfilePage({ profile: profileKey }: { profile: profilePage_prof
         <AccountPicker accounts={accounts} selectedId={selected.id} onSelect={id => setParam('account', id)} />
         {/* Keyed by account: each tab reads and pages by the account it was given. The boundary carries the key, so an
             account picked again is read under a new retry key, and one that fails leaves the picker in place. */}
-        <ContentErrorBoundary key={selected.id} label="UserAccountTab" message={tabError(tabId)}>
+        <ContentErrorBoundary key={selected.id} label="UserAccountTab" fallback={tabFailed(tabId)}>
           <AccountTabBody tab={accountTab} id={selected.id} />
         </ContentErrorBoundary>
       </>
@@ -137,7 +137,12 @@ export function ProfilePage({ profile: profileKey }: { profile: profilePage_prof
       <div className="flex flex-1 flex-col">
         <TabNavigation tabs={tabs} staticLabels urlSync defaultTab={fallbackTab(params.tab)}>
           {activeTab => (
-            <ContentErrorBoundary key={activeTab} label="UserTab" resetKey={profile?.id} message={tabError(activeTab)}>
+            <ContentErrorBoundary
+              key={activeTab}
+              label="UserTab"
+              resetKey={profile?.id}
+              fallback={tabFailed(activeTab)}
+            >
               {body(activeTab)}
             </ContentErrorBoundary>
           )}

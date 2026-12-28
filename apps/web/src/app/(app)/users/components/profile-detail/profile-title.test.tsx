@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type TitleProps = ComponentProps<typeof TitleBlock>;
 
-const seen = vi.hoisted(() => ({ title: null as unknown, push: vi.fn(), suspend: vi.fn() }));
+const seen = vi.hoisted(() => ({ title: null as unknown, push: vi.fn(), suspend: vi.fn(), copy: vi.fn() }));
 /** The permissions the role lacks (RBAC): none unless a test takes one away. */
 const denied = vi.hoisted(() => new Set<string>());
 
@@ -36,6 +36,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast: vi.fn() }),
+  useCopyToClipboard: () => ({ copy: seen.copy, copied: false }),
 }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
@@ -69,6 +70,7 @@ const PRIYA = {
   id: 'p-1',
   displayName: 'Priya Raman',
   jobTitle: 'Operations Manager',
+  email: 'p.raman@northwind.example' as string | null,
   deprovisionedSince: null,
   notAPerson: false,
   customers: [{ name: 'Northwind Logistics' }],
@@ -84,10 +86,13 @@ function render(overrides: Partial<Record<keyof typeof PRIYA, unknown>> = {}): T
 
 const menu = (title: TitleProps) => title.menuActions?.flatMap(group => group.items) ?? [];
 const labels = (title: TitleProps) => menu(title).map(item => item.label);
+/** The items after the person's own two: what each account, then the profile, can have done to it. */
+const accountItems = (title: TitleProps) => menu(title).slice(2);
 
 beforeEach(() => {
   seen.push.mockReset();
   seen.suspend.mockReset();
+  seen.copy.mockReset();
   denied.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -130,17 +135,35 @@ describe('ProfileTitle', () => {
 });
 
 describe('the "…" menu', () => {
-  it('acts on each directory account by its name, then on the person', () => {
+  it('starts with what acts on the person, then on each directory account by its name', () => {
     const google = { ...M365, id: 'a-2', source: 'GOOGLE_WORKSPACE', status: 'SUSPENDED' };
     const title = render({ directoryAccounts: [M365, google] });
     expect(labels(title)).toEqual([
+      'Link Accounts',
+      'Copy Email Address',
       'Suspend in Microsoft 365',
       'Unsuspend in Google Workspace',
       'Edit in Microsoft 365',
       'Edit in Google Workspace',
-      'Mark as Not a Person',
+      'Move to Left Out',
     ]);
-    expect(menu(title)[0]?.description).toBe('Blocks the Microsoft 365 account.');
+    expect(accountItems(title)[0]?.description).toBe('Blocks the Microsoft 365 account.');
+  });
+
+  it('opens Link Accounts for the person, and copies their address', () => {
+    const [link, copy] = menu(render());
+    act(() => link?.onClick?.());
+    expect(seen.push).toHaveBeenCalledWith('/users/link?id=p-1');
+    act(() => copy?.onClick?.());
+    expect(seen.copy).toHaveBeenCalledWith('p.raman@northwind.example');
+  });
+
+  it('has no Copy Email Address without an address, and no Link Accounts for one marked not a person', () => {
+    expect(labels(render({ email: null }))).not.toContain('Copy Email Address');
+    expect(labels(render({ notAPerson: true })).slice(0, 2)).toEqual([
+      'Copy Email Address',
+      'Suspend in Microsoft 365',
+    ]);
   });
 
   it('offers no Suspend on an OpenFrame account, which has no provider to block it at', () => {
@@ -150,42 +173,46 @@ describe('the "…" menu', () => {
 
   it('tells two accounts of one directory apart by their address', () => {
     const second = { ...M365, id: 'a-2', email: 'priya@acme.example', signInName: 'priya@acme.example' };
-    const [first, other] = menu(render({ directoryAccounts: [M365, second] }));
+    const [first, other] = accountItems(render({ directoryAccounts: [M365, second] }));
     expect(first?.description).toBe('Blocks the Microsoft 365 account p.raman@northwind.example.');
     expect(other?.description).toBe('Blocks the Microsoft 365 account priya@acme.example.');
   });
 
   it('asks before Suspend, and gives access back at once', () => {
     const account = { accountId: 'a-1', organizationId: 'org-1', name: 'Priya Raman' };
-    const [suspend] = menu(render());
+    const [suspend] = accountItems(render());
     act(() => suspend?.onClick?.());
     expect(seen.suspend).not.toHaveBeenCalled();
     act(() => container.querySelector('button')?.click());
     expect(seen.suspend.mock.calls[0]?.slice(0, 2)).toEqual([account, true]);
 
-    const [unsuspend] = menu(render({ directoryAccounts: [{ ...M365, status: 'SUSPENDED' }] }));
+    const [unsuspend] = accountItems(render({ directoryAccounts: [{ ...M365, status: 'SUSPENDED' }] }));
     act(() => unsuspend?.onClick?.());
     expect(seen.suspend.mock.calls[1]?.slice(0, 2)).toEqual([account, false]);
   });
 
   it('gives the reason in place of the hint for an account that takes no change', () => {
-    const [suspend, edit] = menu(render({ directoryAccounts: [{ ...M365, customers: [] }] }));
+    const [suspend, edit] = accountItems(render({ directoryAccounts: [{ ...M365, customers: [] }] }));
     expect(suspend).toMatchObject({ disabled: true, requires: undefined });
     expect(edit).toMatchObject({ disabled: true, requires: undefined });
     expect(suspend?.description).not.toContain('Blocks');
     expect(edit?.description).not.toContain('Opens');
   });
 
-  it('has only Remove Contact for a contact', () => {
-    expect(labels(render({ linkedAccounts: [], directoryAccounts: [] }))).toEqual(['Remove Contact']);
+  it('ends with Remove Contact for a contact, who has no account to act on', () => {
+    expect(labels(render({ linkedAccounts: [], directoryAccounts: [] }))).toEqual([
+      'Link Accounts',
+      'Copy Email Address',
+      'Remove Contact',
+    ]);
   });
 
-  it('has nothing for a person whose links were all unlinked', () => {
+  it('has nothing more for a person whose links were all unlinked', () => {
     const title = render({
       directoryAccounts: [],
       linkedAccounts: [{ id: 'l-1', system: 'MICROSOFT_365', state: 'UNLINKED' }],
     });
-    expect(title.menuActions).toBeUndefined();
+    expect(labels(title)).toEqual(['Link Accounts', 'Copy Email Address']);
   });
 
   it('is off with the reason without Manage on Cloud tenants, the button too', () => {
@@ -193,6 +220,7 @@ describe('the "…" menu', () => {
     const title = render();
     const unmet = { met: false, reason: 'Needs CLOUD_TENANTS_MANAGE' };
     expect(title.actions?.[0]).toMatchObject({ requires: unmet });
-    expect(menu(title).map(item => item.requires)).toEqual([unmet, unmet, unmet]);
+    // A copy changes nothing, so it needs no more than the page.
+    expect(menu(title).map(item => item.requires)).toEqual([unmet, undefined, unmet, unmet, unmet]);
   });
 });

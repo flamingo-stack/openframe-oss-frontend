@@ -20,7 +20,7 @@ import { useTicketRowRequesters } from './use-ticket-requester';
 const REQUESTER_VIEW_COLUMNS = {
   ticket: { id: 'ticket', header: 'Ticket', width: 'flex-[2] min-w-0' },
   howWeKnow: { id: 'howWeKnow', header: 'How We Know', width: 'flex-1 min-w-0', hideAt: 'lg' },
-  status: { id: 'status', header: 'Status', width: 'flex-none content-md:w-40 content-md:shrink-0' },
+  status: { id: 'status', header: 'Status', width: 'flex-none content-md:w-[160px] content-md:shrink-0' },
   created: { id: 'created', header: 'Created', width: 'w-40 shrink-0', hideAt: 'md' },
 } satisfies Record<string, TableSkeletonColumn>;
 

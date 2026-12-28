@@ -81,7 +81,7 @@ export function AddDeviceField({ organizationId, picked, onPick, onReload, disab
         noOptionsText={search ? 'No device matches.' : 'No device without a primary user.'}
         disabled={!organizationId || failed || disabled}
       />
-      {failed && <SectionLoadError message="Couldn't load the devices." onRetry={onReload} />}
+      {failed && <SectionLoadError message="Couldn't load devices." onRetry={onReload} />}
     </div>
   );
 }

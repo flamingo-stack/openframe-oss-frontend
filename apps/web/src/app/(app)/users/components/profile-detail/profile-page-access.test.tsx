@@ -21,8 +21,13 @@ vi.mock('next/navigation', () => ({
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
+/** The account tabs whose read fails. */
+const failing = vi.hoisted(() => new Set<string>());
 vi.mock('../user-detail/user-groups-tab', () => ({
-  UserGroupsTab: ({ id }: { id: string }) => <output>groups of {id}</output>,
+  UserGroupsTab: ({ id }: { id: string }) => {
+    if (failing.has('groups')) throw new Error('502');
+    return <output>groups of {id}</output>;
+  },
 }));
 vi.mock('../user-detail/user-licences-tab', () => ({ UserLicencesTab: () => <output>licences</output> }));
 vi.mock('./deprovisioned-notice', () => ({ DeprovisionedNotice: () => null }));
@@ -110,6 +115,26 @@ describe("a person's tabs", () => {
     act(() => root.render(<ProfilePage profile={null} />));
     expect(drawn()).toEqual({ tabs: ALL, open: 'accounts' });
   });
+});
+
+it('says which tab could not be read under the tabs, and Try Again reads it again', () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const user = { ...CONTACT, directoryAccounts: [live('a-1')] };
+  failing.add('groups');
+  expect(open('&tab=user-groups', user).tabs).toEqual([
+    'Overview',
+    'Accounts and Devices',
+    'Groups',
+    'Licences',
+    'Tickets',
+    'Try Again',
+  ]);
+  expect(container.textContent).toContain("Couldn't load groups.Try again in a moment.");
+
+  failing.clear();
+  act(() => [...container.querySelectorAll('button')].at(-1)?.click());
+  expect(drawn().open).toBe('groups of a-1');
+  logged.mockRestore();
 });
 
 describe("a person's Tickets tab by permission", () => {

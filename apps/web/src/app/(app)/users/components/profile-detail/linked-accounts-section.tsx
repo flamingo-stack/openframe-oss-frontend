@@ -17,7 +17,7 @@ import type {
 } from '@/__generated__/linkedAccountsSection_profile.graphql';
 import type { linkedAccountsSectionConnectionsQuery as ConnectionsQueryType } from '@/__generated__/linkedAccountsSectionConnectionsQuery.graphql';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
-import { ContentErrorBoundary, SectionLoadError, useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
@@ -26,6 +26,7 @@ import { routes } from '@/lib/routes';
 import { CustomerTabHeader } from '../../../customers/components/details-tabs/customer-tab-header';
 import { linkedAccountColumns } from './linked-accounts-columns';
 import { LINK_ACCOUNTS_LABEL, type LinkedAccountRow, linkedAccountRows, nothingToLink } from './linked-accounts-rows';
+import { LoadFailed } from './load-failed';
 import { useUnlinkAccount } from './use-unlink-account';
 
 const linkedAccountsSectionFragment = graphql`
@@ -207,10 +208,10 @@ export function LinkedAccountsSection({
     <section aria-label={TITLE} className="flex flex-col gap-[var(--spacing-system-m)]">
       <ContentErrorBoundary
         resetKey={profile?.id}
-        fallback={retry => (
+        fallback={(retry, { isOffline }) => (
           <>
             <CustomerTabHeader title={TITLE} />
-            <SectionLoadError message="Couldn't load the linked accounts." onRetry={retry} />
+            <LoadFailed title="Couldn't load linked accounts." retry={retry} isOffline={isOffline} />
           </>
         )}
       >

@@ -32,9 +32,10 @@ const markNotAPersonMutation = graphql`
   }
 `;
 
-export const NOT_A_PERSON_LABEL = 'Mark as Not a Person';
+/** The menu item, its window and its button (Figma IAM, 3.4, 3.11). */
+export const NOT_A_PERSON_LABEL = 'Move to Left Out';
 
-const MARK_FAILED = 'Could not mark this as not a person';
+const MARK_FAILED = 'Could not move this to Left out';
 
 /**
  * Whether Not a person may be offered: a profile not marked yet, with a directory link that was not unlinked by hand
@@ -77,7 +78,7 @@ interface MarkedProfile {
 }
 
 /**
- * Mark as Not a Person (CONTRACT.md 0.12 §1, `markProfileNotAPerson`; Figma IAM, 3.4 and 3.11): in the title's "…" menu,
+ * Move to Left Out (CONTRACT.md 0.12 §1, `markProfileNotAPerson`; Figma IAM, 3.4 and 3.11): in the title's "…" menu,
  * asked before it is done. Offered only to a profile with a directory link that was not unlinked by hand (`markable`):
  * the backend refuses a contact and a person whose links were all unlinked (NOT_A_CONTACT). The answer's profile carries
  * the mark, so the page shows it at once; a profile someone else already marked comes back marked, with no error. A
@@ -102,7 +103,7 @@ export function useMarkNotAPerson(
         markListChanged('directoryUsers');
         if (marked && userErrors.length === 0) {
           toast({
-            title: 'Marked as not a person',
+            title: 'Moved to Left out',
             description: `${profile.name} is no longer in Users.`,
             variant: 'success',
           });
@@ -132,7 +133,7 @@ export function useMarkNotAPerson(
       {
         id: 'not-a-person',
         label: NOT_A_PERSON_LABEL,
-        description: 'For shared mailboxes, devices and service accounts. Moves the account to Left out.',
+        description: 'For shared mailboxes, devices and service accounts.',
         icon: <UserXmarkIcon className="h-5 w-5 text-ods-text-secondary" />,
         disabled: isMarking,
         onClick: () => setConfirming(true),

@@ -119,11 +119,11 @@ describe('useMarkNotAPerson', () => {
 
   it('asks first, saying where the account goes, what the device loses and how to undo it (3.11)', () => {
     act(() => root.render(<Harness markable />));
-    expect(hook?.menuItems[0]).toMatchObject({ label: 'Mark as Not a Person' });
+    expect(hook?.menuItems[0]).toMatchObject({ label: 'Move to Left Out' });
     expect(container.textContent).toBe('');
 
     act(() => hook?.menuItems[0]?.onClick?.());
-    expect(container.querySelector('h2')?.textContent).toBe('Mark as Not a Person');
+    expect(container.querySelector('h2')?.textContent).toBe('Move to Left Out');
     expect(container.textContent).toContain(
       'Scanner Room leaves Users, and its Microsoft 365 account moves to Left out.',
     );
@@ -153,9 +153,7 @@ describe('useMarkNotAPerson', () => {
       }),
     );
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Marked as not a person', variant: 'success' }),
-    );
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Moved to Left out', variant: 'success' }));
     expect(refreshProfile).not.toHaveBeenCalled();
   });
 

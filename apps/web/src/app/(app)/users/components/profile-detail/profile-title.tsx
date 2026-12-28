@@ -16,6 +16,7 @@ import { accountAddress } from '../../utils/user-presentation';
 import { EDIT_USER_ACTION, toActionAccount, USER_DETAIL_TITLE } from '../user-detail/user-detail-header';
 import { useAccountMenuItems } from './use-account-menu-items';
 import { canMarkNotAPerson, useMarkNotAPerson } from './use-mark-not-a-person';
+import { usePersonMenuItems } from './use-person-menu-items';
 import { useRemoveContact } from './use-remove-contact';
 
 const profileTitleFragment = graphql`
@@ -23,6 +24,7 @@ const profileTitleFragment = graphql`
     id
     displayName
     jobTitle
+    email
     deprovisionedSince
     notAPerson
     customers {
@@ -89,9 +91,10 @@ function PersonTitle({ profile: profileKey }: { profile: profileTitle_profile$ke
   const router = useRouter();
   const handleBack = useSafeBack(routes.users.list);
   const profile = useFragment(profileTitleFragment, profileKey);
-  // Every action here writes the person, a Cloud tenants record (RBAC): drawn disabled with the reason without its Manage.
+  // These actions write the person, a Cloud tenants record (RBAC): drawn disabled with the reason without its Manage.
   const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
   const contact = isContact(profile.linkedAccounts);
+  const person = usePersonMenuItems(profile);
   const accounts = useAccountMenuItems(
     profile.directoryAccounts.map(account => ({ ...toActionAccount(account), address: accountAddress(account) })),
     profile.displayName,
@@ -105,6 +108,7 @@ function PersonTitle({ profile: profileKey }: { profile: profileTitle_profile$ke
   );
   const removeContact = useRemoveContact({ id: profile.id, name: profile.displayName }, contact);
   const items = [
+    ...person,
     ...accounts.suspend,
     ...accounts.edit,
     ...[...notAPerson.menuItems, ...removeContact.menuItems].map(item => ({ ...item, requires: manage })),

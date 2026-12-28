@@ -41,7 +41,12 @@ vi.mock('react-relay', async importOriginal => {
       name: /(?:fragment|query|mutation)\s+(\w+)/.exec(strings.join(''))?.[1] ?? '',
     }),
     useFragment: (_fragment: unknown, key: unknown) => key,
-    useLazyLoadQuery: (query: { name: string }) => answers.current[query.name],
+    // An `Error` for an answer is a read that failed.
+    useLazyLoadQuery: (query: { name: string }) => {
+      const answer = answers.current[query.name];
+      if (answer instanceof Error) throw answer;
+      return answer;
+    },
     useMutation: (mutation: { name: string }) => [(config: object) => commit(mutation.name, config), false],
   };
 });
@@ -206,6 +211,20 @@ describe('Linked Accounts', () => {
     await click(buttons('Link Accounts')[0]);
     await click(buttons('Link Accounts: Google Workspace')[0]);
     expect(push.mock.calls).toEqual([['/users/link?id=p-1'], ['/users/link?id=p-1']]);
+  });
+
+  it('says in the section that they could not be read, the devices under it as they are, and Try Again reads them', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    answers.current.linkedAccountsSectionConnectionsQuery = new Error('502');
+    await render(person());
+    expect(text()).toContain("Couldn't load linked accounts.Try again in a moment.");
+    expect(text()).toContain('NW-LT-0455');
+
+    answers.current = connections(connection('c-1', 'MICROSOFT_365'));
+    await click(buttons('Try Again')[0]);
+    expect(text()).not.toContain("Couldn't load");
+    expect(text()).toContain('p.raman@northwind.example');
+    logged.mockRestore();
   });
 
   it('says there is nothing to link where no directory is connected', async () => {
@@ -436,12 +455,12 @@ describe('Add Device', () => {
     await open({ customers: [NORTHWIND, ACME] });
     await pick(0, 'Northwind Logistics');
     await pick(0, 'Acme');
-    expect(dialog()?.textContent).toContain("Couldn't load the devices.");
+    expect(dialog()?.textContent).toContain("Couldn't load devices.");
     expect(dialog()?.querySelectorAll('input')[1]?.disabled).toBe(true);
 
     answers.current.addDeviceFieldQuery = SPARES.addDeviceFieldQuery;
-    await click(buttons("Retry: Couldn't load the devices.")[0]);
-    expect(dialog()?.textContent).not.toContain("Couldn't load the devices.");
+    await click(buttons("Retry: Couldn't load devices.")[0]);
+    expect(dialog()?.textContent).not.toContain("Couldn't load devices.");
     await pick(1, 'NW-LT-0512');
     expect(submit()?.disabled).toBe(false);
   });

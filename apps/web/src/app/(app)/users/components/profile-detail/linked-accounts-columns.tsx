@@ -17,11 +17,11 @@ import {
 import type { LinkedAccountRow } from './linked-accounts-rows';
 
 const LINKED_ACCOUNT_COLUMNS = {
-  directory: { id: 'directory', header: 'Directory', width: 'flex-[1.5] min-w-0' },
-  signsInAs: { id: 'signsInAs', header: 'Signs In As', width: 'flex-[1.5] min-w-0', hideAt: 'md' },
-  howLinked: { id: 'howLinked', header: 'How Linked', width: 'flex-1 min-w-0', hideAt: 'lg' },
+  directory: { id: 'directory', header: 'Directory', width: 'flex-[3] min-w-0' },
+  signsInAs: { id: 'signsInAs', header: 'Signs In As', width: 'flex-[3] min-w-0', hideAt: 'md' },
+  howLinked: { id: 'howLinked', header: 'How Linked', width: 'flex-[2] min-w-0', hideAt: 'lg' },
   status: { id: 'status', header: 'Status', width: 'flex-none content-md:w-36 content-md:shrink-0' },
-  linkedOn: { id: 'linkedOn', header: 'Linked On', width: 'flex-1 min-w-0', hideAt: 'lg' },
+  linkedOn: { id: 'linkedOn', header: 'Linked On', width: 'flex-[2] min-w-0', hideAt: 'lg' },
   action: { id: 'action', width: 'w-12 shrink-0 flex-none', align: 'right' },
 } satisfies Record<string, TableSkeletonColumn>;
 

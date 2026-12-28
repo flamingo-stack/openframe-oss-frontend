@@ -10,6 +10,8 @@ const seen = vi.hoisted(() => ({
   table: null as TicketsTabTableProps | null,
   /** What the list was asked with. */
   asked: null as Record<string, unknown> | null,
+  error: null as string | null,
+  refetch: vi.fn(),
 }));
 
 vi.mock('react-relay', () => ({ graphql: () => ({}), useFragment: (_fragment: unknown, ref: unknown) => ref }));
@@ -20,7 +22,7 @@ vi.mock('../../../tickets/hooks/use-tickets-tab-params', () => ({
 vi.mock('../../../tickets/hooks/use-tickets-query', () => ({
   useTicketsQuery: (options: Record<string, unknown>) => {
     seen.asked = options;
-    return { dialogs: [], isLoading: false };
+    return { dialogs: [], isLoading: false, error: seen.error, refetch: seen.refetch };
   },
 }));
 vi.mock('../../../tickets/requester/use-requester-view-columns', () => ({
@@ -61,5 +63,20 @@ describe('ProfileTicketsTab', () => {
   it('asks for nothing while the person is read', () => {
     expect(tableFor(null)).toMatchObject({ loading: true });
     expect(seen.asked).toMatchObject({ requesterIds: [], enabled: false });
+  });
+
+  it('says in place of the table that the tickets could not be read, and Try Again reads them again', () => {
+    seen.error = 'Request failed with 502';
+    seen.table = null;
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const profile = { id: 'p-1', displayName: 'Priya Raman' } as unknown as profileTicketsTab_profile$key;
+    act(() => root.render(<ProfileTicketsTab profile={profile} />));
+    expect(container.textContent).toBe("Couldn't load tickets.Try again in a moment.Try Again");
+    expect(seen.table).toBeNull();
+    act(() => container.querySelector('button')?.click());
+    expect(seen.refetch).toHaveBeenCalledTimes(1);
+    act(() => root.unmount());
+    seen.error = null;
   });
 });

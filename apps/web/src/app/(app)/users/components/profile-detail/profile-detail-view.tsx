@@ -3,12 +3,15 @@
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { profileDetailViewQuery as ProfileDetailViewQueryType } from '@/__generated__/profileDetailViewQuery.graphql';
-import { useRetryKey } from '@/app/components/shared';
+import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { routes } from '@/lib/routes';
+import { USER_DETAIL_TITLE } from '../user-detail/user-detail-header';
 import { UserDetailView } from '../user-detail/user-detail-view';
+import { LoadFailed, USER_LOAD_ERROR } from './load-failed';
 import { ProfilePage } from './profile-page';
 
 /**
@@ -25,7 +28,25 @@ const profileDetailViewQuery = graphql`
   }
 `;
 
+/** The whole page could not be read (Figma IAM, 11.6): the way back to Users stays, no tab does. */
+const userLoadFailed = (retry: () => void, { isOffline }: { isOffline: boolean }): ReactNode => (
+  <PageLoadFailure title={USER_DETAIL_TITLE} listHref={routes.users.list}>
+    {/* The frame takes the padding off its own child, which is the block's if it is that child. */}
+    <div>
+      <LoadFailed title={USER_LOAD_ERROR} retry={retry} isOffline={isOffline} />
+    </div>
+  </PageLoadFailure>
+);
+
 export function ProfileDetailView({ id }: { id: string }) {
+  return (
+    <ContentErrorBoundary label="UserPage" fallback={userLoadFailed}>
+      <ProfileLoader id={id} />
+    </ContentErrorBoundary>
+  );
+}
+
+function ProfileLoader({ id }: { id: string }) {
   return (
     <LoadingSuspense live label="Loading user">
       <ProfileReader id={id} />
