@@ -238,13 +238,11 @@ export function useTicketClientChat({
       modelProvider: baselineModel?.provider ?? null,
       modelLabel: baselineModel?.displayName ?? null,
       onActionError: (action, error) =>
-        toast({
-          ...approvalFailureToast({
-            approve: action === 'approve',
-            error,
-            title: action === 'approve' ? 'Approval Failed' : 'Rejection Failed',
-            fallback: 'Unable to resolve request',
-          }),
+        approvalFailureToast({
+          approve: action === 'approve',
+          error,
+          title: action === 'approve' ? 'Approval Failed' : 'Rejection Failed',
+          fallback: 'Unable to resolve request',
           duration: 5000,
         }),
       debug: () => featureFlags.debugNatsChunks.enabled(),

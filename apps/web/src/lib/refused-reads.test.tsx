@@ -2,7 +2,7 @@
  * RBAC (CU-17tkuw6b73x): a read the backend refuses is asked once, through the app's own client. Each of these reads goes
  * out as a raw POST or counts its own retries, so each could lose the refusal's code, or ask again in spite of it.
  */
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, Component, type ReactNode, Suspense } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,6 +24,7 @@ import { useClientView } from '@/app/(app)/settings/ai-settings/hooks/use-client
 import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config';
 import { useBranding } from '@/app/(app)/settings/branding/hooks/use-branding';
 import { useTenantInfo } from '@/app/(app)/settings/hooks/use-tenant-info';
+import { approvalApproversQuery } from '@/app/components/approvals/approval-approvers';
 import { useAssignedItems } from '@/components/assignments/use-assigned-items';
 import { isAccessRefusal } from './access';
 import { getQueryClient } from './query-client';
@@ -123,6 +124,7 @@ const reads: Record<string, ReactNode> = {
   'the branding': read(useBranding),
   'the organization': read(useTenantInfo),
   'the assigned items': read(useAssignedItems, { itemId: 'ticket-1', itemType: 'TICKET' }),
+  'who can approve a request': read(() => useQuery(approvalApproversQuery('request-1'))),
   "a chat's title": <ChatReferenceChip id="chat-1" />,
   "Mingo's ticket picker": <TicketItems query="" selectedKeys={none} onToggle={() => undefined} atLimit={false} />,
 };

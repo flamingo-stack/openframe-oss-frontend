@@ -462,7 +462,6 @@ function useCopyDialogLink(): (dialog: DialogItem) => void {
 
 /** `onScreen`: the open chat's thread is in front of the user (the provider counts the surfaces that show it). */
 export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): MingoUnifiedChat {
-  const { toast } = useToast();
   const approvalFailureToast = useApprovalFailureToast();
   const { aiModel } = useAiModelStatus();
   const currentUserId = useAuthStore(s => s.user?.id);
@@ -508,13 +507,11 @@ export function useMingoUnifiedChatState({ onScreen }: { onScreen: boolean }): M
     // An approval the server refused (no AI budget left, already answered elsewhere, the person's role): the card goes
     // back to pending, and the user is told why instead of facing the same buttons again.
     onActionError: (action, error) =>
-      toast({
-        ...approvalFailureToast({
-          approve: action === 'approve',
-          error,
-          title: action.startsWith('approve') ? 'Approval Failed' : 'Rejection Failed',
-          fallback: 'Unable to resolve request',
-        }),
+      approvalFailureToast({
+        approve: action === 'approve',
+        error,
+        title: action.startsWith('approve') ? 'Approval Failed' : 'Rejection Failed',
+        fallback: 'Unable to resolve request',
         duration: 5000,
       }),
   });
