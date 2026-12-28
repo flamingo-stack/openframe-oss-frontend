@@ -135,12 +135,6 @@ describe('a SaaS tenant', () => {
     expect(replace).toHaveBeenCalledWith('/mingo');
   });
 
-  it('draws "What to ask Mingo?" as a new chat on the chat page', () => {
-    renderAt(routes.mingo.whatToAsk, MingoChatPage, true);
-    expect(container.textContent).toBe('chat new');
-    expect(replace).not.toHaveBeenCalled();
-  });
-
   it("renders Mingo's Customization and Settings pages", () => {
     renderAt(routes.mingo.customization({ tab: 'fae' }), MingoCustomizationPage, true);
     expect(container.textContent).toBe('customization');

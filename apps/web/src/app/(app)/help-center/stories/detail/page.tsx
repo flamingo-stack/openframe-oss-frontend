@@ -18,8 +18,6 @@ import { useOpensecGate } from '../use-opensec-gate';
 const STORY_HOST: SecurityStoryHostFacts = {
   runInMingo: command => useMingoLauncherStore.getState().draftToMingo({ text: command }),
   cveHref: routes.helpCenter.securityCve,
-  // The checkers' pages are on the hub's sites: their names are plain text here, as a release's author is.
-  checkerPages: false,
 };
 
 /** One security story. The slug is a query param: stories are CMS content, which a static export cannot prerender. */

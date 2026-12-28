@@ -25,6 +25,7 @@ import type { Permission } from '@/lib/access';
 import { BETA_BADGE } from '@/lib/beta-badge';
 import type { CustomerDetailTab } from '@/lib/routes';
 import type { CustomerDetails } from '../../hooks/use-customer-details';
+import { isArchivedCustomer } from '../../utils/map-organization';
 import { CustomerCustomAiAssistantTab } from './customer-custom-ai-assistant-tab';
 import { CustomerDetailsTab } from './customer-details-tab';
 import { CustomerDeviceGuardrailsTab } from './customer-device-guardrails-tab';
@@ -54,12 +55,14 @@ function DevicesTab({ organizationId }: CustomerTabProps) {
   return <CustomerDevicesTab organizationId={organizationId} />;
 }
 
-function UsersTab({ organizationId }: CustomerTabProps) {
-  return <CustomerUsersTab organizationId={organizationId} />;
+// Users and Groups: while the customer loads the page holds its tabs in a loading scope, where they read nothing, so a
+// `null` customer needs no state of its own here.
+function UsersTab({ organizationId, organization }: CustomerTabProps) {
+  return <CustomerUsersTab organizationId={organizationId} archived={isArchivedCustomer(organization)} />;
 }
 
-function GroupsTab({ organizationId }: CustomerTabProps) {
-  return <CustomerGroupsTab organizationId={organizationId} />;
+function GroupsTab({ organizationId, organization }: CustomerTabProps) {
+  return <CustomerGroupsTab organizationId={organizationId} archived={isArchivedCustomer(organization)} />;
 }
 
 function TicketsTab({ organizationId }: CustomerTabProps) {

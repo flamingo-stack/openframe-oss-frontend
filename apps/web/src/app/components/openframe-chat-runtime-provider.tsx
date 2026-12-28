@@ -90,9 +90,9 @@ const CHAT_SOURCE = 'openframe' as const;
  * entry point uses. A question is sent in a new chat (`sendToMingo`); the launcher
  * alone lands on a new chat on Mingo's home.
  */
-function openMingo({ prompt }: AssistantOpenRequest): void {
+function openMingo({ prompt, playbook }: AssistantOpenRequest): void {
   const launcher = useMingoLauncherStore.getState();
-  if (prompt) launcher.sendToMingo(prompt);
+  if (prompt) launcher.sendToMingo(prompt, playbook);
   else launcher.startNewChat();
 }
 

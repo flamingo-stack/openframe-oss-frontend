@@ -2,24 +2,19 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { Button, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
-import type { ReactNode } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
-import type { requesterSuggestionsDeviceQuery as DeviceQueryType } from '@/__generated__/requesterSuggestionsDeviceQuery.graphql';
 import type { requesterSuggestionsPersonQuery as PersonQueryType } from '@/__generated__/requesterSuggestionsPersonQuery.graphql';
 import { machineName } from '@/app/(app)/users/utils/primary-user-presentation';
 import { ContentErrorBoundary } from '@/app/components/shared';
-import { MachineUse } from '@/generated/schema-enums';
-import { knownValue } from '@/lib/exhaustive-map';
 import {
   devicesSuggestionLine,
   devicesToSuggest,
-  mismatchWarning,
-  type PickedDeviceUse,
   personToSuggest,
   type SuggestedDevice,
 } from './primary-user-suggestion';
 import type { PersonOption } from './requester-form';
+import { RequesterHint } from './requester-hint';
+import { usePickedDeviceUse } from './use-picked-device-use';
 
 /** The devices the picked person is the primary user of. `personId`, not `profileId`: the edge refuses the latter. */
 const requesterSuggestionsPersonQuery = graphql`
@@ -40,48 +35,8 @@ const requesterSuggestionsPersonQuery = graphql`
   }
 `;
 
-/** What the picked device is to people: its primary user and whether it is shared. */
-const requesterSuggestionsDeviceQuery = graphql`
-  query requesterSuggestionsDeviceQuery($machineId: String!) {
-    device(machineId: $machineId) {
-      id
-      machineId
-      nickname
-      displayName
-      hostname
-      use
-      primaryUser {
-        person {
-          id
-          displayName
-          jobTitle
-          email
-          customers {
-            organizationId
-            name
-          }
-        }
-      }
-    }
-  }
-`;
-
 /** How many devices of the person are offered as buttons; the line says how many there are. */
 const DEVICE_BUTTONS = 3;
-
-function Hint({ children, tone = 'secondary' }: { children: ReactNode; tone?: 'secondary' | 'warning' }) {
-  return (
-    <div
-      role={tone === 'warning' ? 'status' : undefined}
-      className={cn(
-        'flex flex-wrap items-center gap-[var(--spacing-system-xs)] text-h6',
-        tone === 'warning' ? 'text-ods-warning' : 'text-ods-text-secondary',
-      )}
-    >
-      {children}
-    </div>
-  );
-}
 
 export interface SuggestionsProps {
   requester: PersonOption | null;
@@ -113,7 +68,7 @@ function PersonDevicesQuery({
   const line = devicesSuggestionLine(requester.label, suggested);
   if (!line) return null;
   return (
-    <Hint>
+    <RequesterHint>
       <span>{`Suggested device: ${line}`}</span>
       {suggested.slice(0, DEVICE_BUTTONS).map(device => (
         <Button
@@ -127,37 +82,21 @@ function PersonDevicesQuery({
           {device.name}
         </Button>
       ))}
-    </Hint>
+    </RequesterHint>
   );
 }
 
-function DevicePrimaryUserQuery({ requester, deviceId, onPickPerson }: SuggestionsProps & { deviceId: string }) {
-  const { device } = useLazyLoadQuery<DeviceQueryType>(
-    requesterSuggestionsDeviceQuery,
-    { machineId: deviceId },
-    { fetchPolicy: 'store-or-network' },
-  );
-  const person = device?.primaryUser?.person;
-  const picked: PickedDeviceUse | null = device
-    ? {
-        name: machineName(device),
-        use: knownValue(MachineUse, device.use),
-        primaryUser: person
-          ? {
-              value: person.id,
-              label: person.displayName,
-              description: [person.jobTitle, person.email].filter(Boolean).join(' · ') || undefined,
-              customers: person.customers.map(({ organizationId, name }) => ({ organizationId, name })),
-            }
-          : null,
-      }
-    : null;
-  const suggestion = personToSuggest(picked, requester?.value);
-  const warning = mismatchWarning(picked, requester);
-  if (warning) return <Hint tone="warning">{warning}</Hint>;
+interface PrimaryUserSuggestionProps {
+  deviceId: string;
+  onPickPerson: (person: PersonOption) => void;
+}
+
+function PrimaryUserSuggestionQuery({ deviceId, onPickPerson }: PrimaryUserSuggestionProps) {
+  const picked = usePickedDeviceUse(deviceId);
+  const suggestion = personToSuggest(picked);
   if (!suggestion || !picked) return null;
   return (
-    <Hint>
+    <RequesterHint>
       <span>{`Suggested requester: ${suggestion.label}, the primary user of ${picked.name}.`}</span>
       <Button
         type="button"
@@ -168,7 +107,7 @@ function DevicePrimaryUserQuery({ requester, deviceId, onPickPerson }: Suggestio
       >
         Use
       </Button>
-    </Hint>
+    </RequesterHint>
   );
 }
 
@@ -186,29 +125,29 @@ function PersonDevices(props: SuggestionsProps & { requester: PersonOption }) {
   );
 }
 
-function DevicePrimaryUserReader(props: SuggestionsProps & { deviceId: string }) {
+function PrimaryUserSuggestionReader(props: PrimaryUserSuggestionProps) {
   if (useLoadingScope()) return null;
-  return <DevicePrimaryUserQuery {...props} />;
+  return <PrimaryUserSuggestionQuery {...props} />;
 }
 
-function DevicePrimaryUser(props: SuggestionsProps & { deviceId: string }) {
+function PrimaryUserSuggestion(props: PrimaryUserSuggestionProps) {
   return (
     <LoadingSuspense label="Loading the suggested requester">
-      <DevicePrimaryUserReader {...props} />
+      <PrimaryUserSuggestionReader {...props} />
     </LoadingSuspense>
   );
 }
 
 /**
- * Under the Requester field (prototype tab 9): the picked person's devices to use as the ticket's device, the picked
- * device's primary user to use as the requester, or a warning when the two disagree. Never blocks: the form sends
- * whatever is picked. Suggestions are buttons, not a silent fill, so nothing the technician picked changes by itself.
+ * Under the Requester field (prototype tab 9): the picked person's devices to use as the ticket's device, or, while no
+ * requester is picked, the picked device's primary user to use as one. Never blocks: the form sends whatever is picked.
+ * Suggestions are buttons, not a silent fill, so nothing the technician picked changes by itself.
  *
- * TODO(FE question #6 and design): the prototype fills the Device field itself ("Suggested because NW-LT-0455 is
- * Priya's only device."); this offers it as a button until design says which.
+ * TODO(17tkuw6hrej, design): Figma 8.1 fills the other field itself, with a line under Device ("Suggested: Priya Raman
+ * is its primary user."); this offers it as a button until design says which.
  */
 export function RequesterSuggestions(props: SuggestionsProps) {
-  const { requester, deviceId } = props;
+  const { requester, deviceId, onPickPerson } = props;
   // Each hint fails on its own, and quietly: a failed read only leaves its hint out.
   return (
     <>
@@ -217,9 +156,9 @@ export function RequesterSuggestions(props: SuggestionsProps) {
           <PersonDevices {...props} requester={requester} />
         </ContentErrorBoundary>
       )}
-      {deviceId && (
+      {deviceId && !requester && (
         <ContentErrorBoundary fallback={() => null}>
-          <DevicePrimaryUser {...props} deviceId={deviceId} />
+          <PrimaryUserSuggestion deviceId={deviceId} onPickPerson={onPickPerson} />
         </ContentErrorBoundary>
       )}
     </>

@@ -17,7 +17,7 @@ const refusal = (code: string, message = '') => ({ code, message });
 describe('decisionErrorMessage', () => {
   it.each([
     ['DUPLICATE_NOT_FOUND', 'Someone already decided this.'],
-    ['ACCOUNT_NOT_FOUND', 'This account no longer exists.'],
+    ['ACCOUNT_NOT_FOUND', 'This account no longer exists in the directory.'],
     ['ACCOUNT_ALREADY_LINKED', 'This account already belongs to a person.'],
     ['ACCOUNT_DEPROVISIONED', 'This account was deleted in the directory.'],
     ['PROFILE_NOT_FOUND', 'This person no longer exists.'],
@@ -34,7 +34,7 @@ describe('decisionErrorMessage', () => {
 
   it('says each message once', () => {
     expect(decisionErrorsDescription([refusal('ACCOUNT_NOT_FOUND'), refusal('ACCOUNT_NOT_FOUND')])).toBe(
-      'This account no longer exists.',
+      'This account no longer exists in the directory.',
     );
   });
 });

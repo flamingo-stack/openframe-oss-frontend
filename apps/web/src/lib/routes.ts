@@ -241,17 +241,6 @@ export function withMingoDialog(url: string, dialogId: string | null): string {
   return `${path}${serialized ? `?${serialized}` : ''}${hash}`;
 }
 
-/** The chat page's `?view=` for "What to ask Mingo?" ({@link routes.mingo.whatToAsk}). */
-const MINGO_WHAT_TO_ASK_VIEW = 'what-to-ask';
-
-/**
- * Whether a chat page's query is "What to ask Mingo?" ({@link routes.mingo.whatToAsk}):
- * the view, and no `?id=` yet — the pick that creates the chat gives it one.
- */
-export function isMingoWhatToAsk(query: Pick<URLSearchParams, 'get'>): boolean {
-  return query.get('view') === MINGO_WHAT_TO_ASK_VIEW && !query.get('id');
-}
-
 // --------------------------------------------------------------------------
 // The route registry
 // --------------------------------------------------------------------------
@@ -294,11 +283,6 @@ export const routes = {
      * is {@link mingoDialogLink}, which builds this.
      */
     chat: (id: string | number) => withQuery('/mingo/chat', { id }),
-    /**
-     * "What to ask Mingo?": its suggestions in a new chat on the chat page, which becomes
-     * that chat's own page ({@link routes.mingo.chat}) once a pick creates it.
-     */
-    whatToAsk: withQuery('/mingo/chat', { view: MINGO_WHAT_TO_ASK_VIEW }),
     /** Archived chats. */
     archive: '/mingo/archive',
     /**
@@ -440,6 +424,8 @@ export const routes = {
     // A directory group. `customerId`: the customer it was opened from, which scopes its members.
     group: (id: string | number, o?: { customerId?: string | number }) =>
       withQuery('/customers/group', { id, [GROUP_CUSTOMER_PARAM]: o?.customerId }),
+    // A customer's possible duplicates (client identity): `id` the customer, as on its own page.
+    duplicates: (id: string | number) => withQuery('/customers/duplicates', { id }),
   },
 
   devices: {
@@ -636,6 +622,8 @@ export const routes = {
     root: (o?: { tab?: SettingsTab }) => withQuery('/settings', { tab: o?.tab }),
     employees: '/settings/employees',
     employeeDetails: (id: string | number) => withQuery('/settings/employees/details', { id }),
+    /** Settings → Roles (`/settings/roles`): what each role allows. `role` is the open one, by its id. */
+    roles: (o?: { role?: string }) => withQuery('/settings/roles', { role: o?.role }),
     aiSettings: (o?: { tab?: AiSettingsTab; edit?: boolean }) =>
       withQuery('/settings/ai-settings', { tab: o?.tab, edit: o?.edit }),
     /**
@@ -698,11 +686,8 @@ export const routes = {
     details: (id: string | number, o?: { tab?: UserDetailTab; account?: string }) =>
       withQuery('/users/details', { id, tab: o?.tab, account: o?.account }),
     edit: (id: string | number) => withQuery('/users/edit', { id }),
-    /**
-     * Link accounts (client identity, the join wizard): `id` the person it opens from; `with` the other profile, which
-     * opens the review of that pair (a Possible duplicates row) instead of the candidates.
-     */
-    link: (id: string | number, o?: { with?: string }) => withQuery('/users/link', { id, with: o?.with }),
+    /** Link Accounts (client identity): `id` the person whose second profile is looked for. */
+    link: (id: string | number) => withQuery('/users/link', { id }),
   },
 
   /**

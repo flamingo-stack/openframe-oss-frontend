@@ -1,6 +1,7 @@
 /**
  * RBAC (CU-17tkuw6b73x): the people are the Customers area's, but the Left out accounts and a customer's possible
- * duplicates are read with View on Cloud tenants. Without it the list offers neither and sends neither request.
+ * duplicates are read with View on Cloud tenants. Without it the list offers neither and sends neither request. Add
+ * Contact writes a Cloud tenants record: without Manage it is drawn disabled.
  */
 import { act, Suspense, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -29,10 +30,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('../../../cloud-tenant-management/components/shared/use-tenant-management-gate', () => ({
   useClientIdentityGate: () => 'on',
 }));
-vi.mock('../possible-duplicates/possible-duplicates', () => ({
-  PossibleDuplicates: () => <output data-part="duplicates" />,
+vi.mock('../possible-duplicates/possible-duplicates-banner', () => ({
+  PossibleDuplicatesBanner: () => <output data-part="duplicates" />,
 }));
-vi.mock('./add-contact-modal', () => ({ AddContactModal: () => null }));
+vi.mock('./add-contact-modal', () => ({ AddContactModal: () => <output data-part="add-contact" /> }));
 vi.mock('./directory-users-table', () => ({ DirectoryUsersTable: () => null }));
 vi.mock('./user-profiles-table', async () => {
   const { useLoadingScope } = await import('@flamingo-stack/openframe-frontend-core/components/ui');
@@ -97,6 +98,18 @@ describe('UsersView', () => {
     expect(part('list')?.textContent).toBe('all ');
     openAs(null, { organizationId: 'org-1' });
     expect(part('duplicates')).toBeNull();
+  });
+
+  it('opens Add Contact only with Manage on Cloud tenants', () => {
+    const addContact = () =>
+      [...container.querySelectorAll('button')].find(button => button.textContent === 'Add Contact');
+    openAs(everythingBut('CLOUD_TENANTS_MANAGE'), {});
+    expect(addContact()?.disabled).toBe(true);
+    act(() => addContact()?.click());
+    expect(part('add-contact')).toBeNull();
+    openAs(everythingBut(), {});
+    act(() => addContact()?.click());
+    expect(part('add-contact')).not.toBeNull();
   });
 
   it.each([

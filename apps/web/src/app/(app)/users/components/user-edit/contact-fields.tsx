@@ -59,19 +59,38 @@ export function ContactTextField({
   );
 }
 
+interface ContactNotesFieldProps {
+  control: Control<ContactFormData>;
+  disabled: boolean;
+  label?: string;
+  placeholder?: string;
+  /** Add Contact: one line high until the text needs more. */
+  compact?: boolean;
+}
+
+// As high as an `Input` (its border is in the padding). A browser that cannot size a field to its text keeps the handle.
+const COMPACT_NOTES_CLASS =
+  'min-h-0 resize-none py-[calc(var(--spacing-system-sf)-1px)] [field-sizing:content] supports-[not_(field-sizing:content)]:resize-y';
+
 /** The person's notes: kept in OpenFrame for everyone, a directory never sends them. */
-export function ContactNotesField({ control, disabled }: { control: Control<ContactFormData>; disabled: boolean }) {
+export function ContactNotesField({
+  control,
+  disabled,
+  label = 'Notes',
+  placeholder = 'Anything the team should know about this person',
+  compact = false,
+}: ContactNotesFieldProps) {
   return (
     <Controller
       name="notes"
       control={control}
       render={({ field, fieldState: { error } }) => (
         <Textarea
-          label="Notes"
+          label={label}
           labelVariant="large"
-          aria-label="Notes"
-          rows={4}
-          placeholder="Anything the team should know about this person"
+          aria-label={label}
+          rows={compact ? 1 : 4}
+          placeholder={placeholder}
           value={field.value}
           onChange={field.onChange}
           onBlur={field.onBlur}
@@ -79,7 +98,7 @@ export function ContactNotesField({ control, disabled }: { control: Control<Cont
           maxLength={CONTACT_LIMITS.notes}
           invalid={!!error}
           error={error?.message}
-          className="min-h-[96px] resize-y"
+          className={compact ? COMPACT_NOTES_CLASS : 'min-h-[96px] resize-y'}
         />
       )}
     />

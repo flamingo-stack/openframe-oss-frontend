@@ -1,7 +1,6 @@
 /**
- * The requester's reads and writes against the ai-agent (17tkuw6e7w3): the rows' requesters are one `nodes` read by the
- * page's global ticket ids and only with the gate on; the Requester column is there only with the gate on; a refusal
- * keeps its code (A8); New ticket sends `requesterId` only with the gate on, where the ai-agent's schema has it.
+ * The requester's reads against the ai-agent (17tkuw6e7w3): the rows' requesters are one `nodes` read by the page's
+ * global ticket ids and only with the gate on; the Requester column is there only with the gate on. New ticket sends `requesterId` only with the gate on, where the ai-agent's schema has it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ReactNode, useState } from 'react';
@@ -11,7 +10,7 @@ import { useCreateTicket } from '../hooks/use-create-ticket';
 import type { Dialog } from '../types/dialog.types';
 import { rowRequesterLines } from './requester-cells';
 import { useRequesterColumn } from './use-requester-column';
-import { RequesterRefusedError, useChangeTicketRequester, useTicketRowRequesters } from './use-ticket-requester';
+import { RequesterRefusedError, useTicketRowRequesters } from './use-ticket-requester';
 
 const spies = vi.hoisted(() => ({ post: vi.fn(), toast: vi.fn() }));
 const gate = vi.hoisted(() => ({ value: 'on' as 'on' | 'off' | 'loading' }));
@@ -185,37 +184,6 @@ describe('useRequesterColumn', () => {
   });
 });
 
-describe('useChangeTicketRequester', () => {
-  it('sets the person through updateTicket and keeps a refusal’s code (A8)', async () => {
-    spies.post.mockResolvedValue({
-      ok: true,
-      data: {
-        data: {
-          updateTicket: {
-            ticket: null,
-            userErrors: [
-              { code: 'TICKET_REQUESTER_OTHER_CUSTOMER', field: ['requesterId'], message: 'Pick a person.' },
-            ],
-          },
-        },
-      },
-    });
-    const result = await renderHook(() => useChangeTicketRequester('t-1'));
-    await act(async () => {
-      await result.current.mutateAsync('p-9').catch(() => {});
-    });
-    await settle();
-
-    const [body] = bodies('SetTicketRequester');
-    expect(body.variables.input).toEqual({ id: 't-1', requesterId: 'p-9' });
-    expect(result.current.error).toBeInstanceOf(RequesterRefusedError);
-    expect((result.current.error as RequesterRefusedError).code).toBe('TICKET_REQUESTER_OTHER_CUSTOMER');
-    expect(result.current.error?.message).toBe(
-      "This person is not at the ticket's customer. Pick a person at this customer.",
-    );
-  });
-});
-
 describe('useCreateTicket and the requester', () => {
   const CREATED = {
     ok: true,
@@ -254,7 +222,7 @@ describe('useCreateTicket and the requester', () => {
     expect(bodies('CreateTicket')[0].variables.input).toEqual({ title: 'Printer', requesterId: 'p-1' });
   });
 
-  it('keeps a requester refusal’s code, for the form to say at the field', async () => {
+  it('tells a requester refusal apart, for the form to say at the field', async () => {
     spies.post.mockResolvedValue({
       ok: true,
       data: {
@@ -273,6 +241,8 @@ describe('useCreateTicket and the requester', () => {
     });
 
     expect(thrown).toBeInstanceOf(RequesterRefusedError);
-    expect((thrown as RequesterRefusedError).code).toBe('TICKET_REQUESTER_NOT_ELIGIBLE');
+    expect((thrown as Error).message).toBe(
+      'This person cannot be a requester: they are deprovisioned or marked Not a person.',
+    );
   });
 });

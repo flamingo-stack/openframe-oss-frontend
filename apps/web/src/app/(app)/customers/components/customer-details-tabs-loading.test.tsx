@@ -19,6 +19,7 @@ import { INCIDENT_GROUPS_FLAG } from '@/lib/feature-flags';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
 const url = vi.hoisted(() => ({ search: '' }));
+const customer = vi.hoisted(() => ({ loading: false }));
 
 // The real permission gates (RBAC, CU-17tkuw6b73x) over a person whose `/me` the test sets.
 const person = vi.hoisted((): TestPerson => ({ me: null }));
@@ -39,8 +40,10 @@ vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenVi
 vi.mock('../hooks/use-customer-details', () => ({
   customerDetailsQueryKeys: { detail: (id: string) => ['organization-detail', id] },
   useCustomerDetails: () => ({
-    organization: { id: 'org-1', organizationId: 'org-1', name: 'Northwind', status: 'ACTIVE' },
-    isLoading: false,
+    organization: customer.loading
+      ? null
+      : { id: 'org-1', organizationId: 'org-1', name: 'Northwind', status: 'ACTIVE' },
+    isLoading: customer.loading,
     error: null,
   }),
 }));
@@ -74,6 +77,7 @@ beforeEach(() => {
   stubLayoutApis();
   window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: 'saas-tenant' };
   useFeatureFlagsStore.getState().reset();
+  customer.loading = false;
   person.me = everythingBut();
   container = document.createElement('div');
   document.body.append(container);
@@ -159,6 +163,19 @@ describe("a customer's tabs while the flags are read", () => {
     answer(...EVERY_SAAS_ENVIRONMENT);
     expect(openTab()).toBe('devices');
     expect(strip()).not.toContain(ALL_TABS.find(({ id }) => id === tab)?.label);
+  });
+});
+
+describe("a customer's tabs while the customer is read", () => {
+  // Whether it is archived is not known yet, and the API refuses an archived one's lists (CU-17tkuw6h6c2).
+  it.each(['users', 'user-groups'])('holds %s in its loading form, where it reads nothing', tab => {
+    customer.loading = true;
+    answer(...EVERY_SAAS_ENVIRONMENT);
+    open(tab);
+    expect(openTab()).toBe(`${tab}, loading`);
+    customer.loading = false;
+    open(tab);
+    expect(openTab()).toBe(tab);
   });
 });
 

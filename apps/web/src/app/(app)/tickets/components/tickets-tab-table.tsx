@@ -10,7 +10,7 @@ import {
   useDataTable,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { singleColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
-import { oneLineEmptyState } from '@/app/components/shared/empty-state';
+import { EmptyState, type EmptyStateProps, oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { ResponsiveActionButton } from '@/app/components/shared/responsive-action-button';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
@@ -33,10 +33,15 @@ export interface TicketsTabTableProps {
   scope: { organizationIds: string[] } | { requesterIds: string[] };
   /** The key the tab's saved table layout is stored under. */
   gridKey: string;
-  /** The line the table shows when the scope has no open ticket. */
-  emptyText: string;
-  /** The header's New Ticket action. */
-  newTicket: { label: string; onClick: () => void };
+  /** A line under the tab's title. */
+  subtitle?: string;
+  /**
+   * What the tab shows when the scope has no open ticket: one line in the table, or a whole empty state in place of the
+   * search and the table.
+   */
+  empty: string | Pick<EmptyStateProps, 'icon' | 'title' | 'description'>;
+  /** The header's New Ticket action; none on a scope that takes no new ticket. */
+  newTicket?: { label: string; onClick: () => void };
   /**
    * True while the page around the tab is still loading (no scope yet): the tab draws its loading form and reads
    * nothing.
@@ -58,7 +63,8 @@ export interface TicketsTabTableProps {
 export function TicketsTabTable({
   scope,
   gridKey,
-  emptyText,
+  subtitle,
+  empty,
   newTicket,
   waiting = false,
   typeFilter = false,
@@ -126,45 +132,58 @@ export function TicketsTabTable({
     return <PageError message={error} onRetry={() => void refetch()} />;
   }
 
+  const filtered = !!querySearch || (withType && types.length > 0);
+  // An empty LATER page (a cursor about to be dropped) keeps the table and its pager.
+  const noTickets = !loading && !isPending && !filtered && pager.isFirstPage && tickets.length === 0;
+
   return (
     <DataTable.Frame className="flex flex-col gap-[var(--spacing-system-l)]">
       <CustomerTabHeader
         title="Tickets"
+        subtitle={subtitle}
         rightActions={
-          <ResponsiveActionButton
-            label={newTicket.label}
-            icon={<PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />}
-            onClick={newTicket.onClick}
-            requires={manageTickets}
-          />
+          newTicket && (
+            <ResponsiveActionButton
+              label={newTicket.label}
+              icon={<PlusCircleIcon className="h-5 w-5 text-ods-text-secondary" />}
+              onClick={newTicket.onClick}
+              requires={manageTickets}
+            />
+          )
         }
       />
 
-      {/* Pinned search row — vertical `py/-my` of `spacing-l` extends bg above
-          and below without adding layout space. When pinned, the bar has
-          breathing room on top, and the table's column header docks flush below. */}
-      <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search for Tickets" showDropdown={false} />
-      </DataTable.Frame.Toolbar>
+      {noTickets && typeof empty !== 'string' ? (
+        <EmptyState {...empty} />
+      ) : (
+        <>
+          {/* Pinned search row — vertical `py/-my` of `spacing-l` extends bg above
+              and below without adding layout space. When pinned, the bar has
+              breathing room on top, and the table's column header docks flush below. */}
+          <DataTable.Frame.Toolbar className="-my-[var(--spacing-system-l)] py-[var(--spacing-system-l)]">
+            <SearchInput value={search} onChange={setSearch} placeholder="Search for Tickets" showDropdown={false} />
+          </DataTable.Frame.Toolbar>
 
-      {/* The first page is a client read: the table draws its own loading state in this scope. */}
-      <LoadingWhen loading={loading}>
-        <LiveTable
-          {...tableGrid}
-          table={table}
-          pageSize={TICKETS_PAGE_SIZE}
-          isPending={isPending}
-          itemName="ticket"
-          totalCount={filteredCount}
-          // A search, or a type pick, that matched nothing says so; the tab's own line is for a scope with no open ticket.
-          emptyState={querySearch || (withType && types.length > 0) ? NO_MATCH : oneLineEmptyState(emptyText)}
-          rowHref={ticketRowHref}
-          // While the page or the first page of tickets is read the pager waits.
-          pager={loading ? null : pagerFooter}
-          refresh={refresh}
-          loadingCells={loading}
-        />
-      </LoadingWhen>
+          {/* The first page is a client read: the table draws its own loading state in this scope. */}
+          <LoadingWhen loading={loading}>
+            <LiveTable
+              {...tableGrid}
+              table={table}
+              pageSize={TICKETS_PAGE_SIZE}
+              isPending={isPending}
+              itemName="ticket"
+              totalCount={filteredCount}
+              // A search, or a type pick, that matched nothing says so; the tab's own line is for a scope with no open ticket.
+              emptyState={filtered ? NO_MATCH : typeof empty === 'string' ? oneLineEmptyState(empty) : empty}
+              rowHref={ticketRowHref}
+              // While the page or the first page of tickets is read the pager waits.
+              pager={loading ? null : pagerFooter}
+              refresh={refresh}
+              loadingCells={loading}
+            />
+          </LoadingWhen>
+        </>
+      )}
     </DataTable.Frame>
   );
 }

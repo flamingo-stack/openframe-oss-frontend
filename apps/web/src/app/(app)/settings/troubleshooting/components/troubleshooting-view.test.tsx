@@ -3,7 +3,9 @@
  * what `deviceLogs` is asked for. No device = the whole tenant (`machineIds`
  * null, never `[]`); picked devices and levels reach the variables; the
  * customer filter follows its flag; an empty answer with something narrowed
- * offers Reset, and Reset writes every param in one URL update. A pick reaches
+ * offers Reset, and Reset writes every param in one URL update. The bar names
+ * the picks, one request per kind, and the filter modal writes them all at once
+ * (the bar itself: `device-logs-toolbar.test.tsx`). A pick reaches
  * the controls at once and the query once the picks settle, both before the URL
  * does; the list shows the query in flight instead of holding the click, and
  * does not page its old rows meanwhile. Each assertion was verified to fail with
@@ -26,6 +28,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEVICE_LOG_LIST_DEBOUNCE_MS } from '@/app/(app)/devices/hooks/use-deferred-log-list';
 import { DEVICE_LOG_SEARCH_DEBOUNCE_MS } from '@/app/(app)/devices/hooks/use-device-log-filters';
+import { rawIdOf } from '@/lib/relay-id';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { TroubleshootingView } from './troubleshooting-view';
 
@@ -35,6 +38,9 @@ const spies = vi.hoisted(() => ({
   fetchDevicesPage: vi.fn(),
   loadNext: vi.fn(),
   page: { edges: [] as unknown[], hasNext: false },
+  /** The `nodes(ids:)` reads of the picks' names, by raw ids, and what they answer. */
+  namesAsked: [] as string[][],
+  names: { loading: false, nodes: {} as Record<string, object> },
 }));
 
 let searchParams = new URLSearchParams();
@@ -74,6 +80,17 @@ vi.mock('@/lib/api-client', () => ({
     get: vi.fn(),
   },
   REQUEST_TIMEOUT_MS: 30_000,
+}));
+vi.mock('@/app/hooks/use-non-suspending-query', () => ({
+  useNonSuspendingQuery: (_query: unknown, { ids }: { ids: string[] }, enabled: boolean) => {
+    if (!enabled) return { data: {}, isLoading: false };
+    const raw = ids.map(rawIdOf);
+    spies.namesAsked.push(raw);
+    return {
+      data: { nodes: spies.names.loading ? [] : raw.map(id => spies.names.nodes[id] ?? null) },
+      isLoading: spies.names.loading,
+    };
+  },
 }));
 vi.mock('@/app/(app)/devices/queries/devices-api', () => ({ fetchDevicesPage: spies.fetchDevicesPage }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
@@ -153,10 +170,52 @@ function lastVariables() {
   };
 }
 
-function levelChip(level: string) {
-  return Array.from(container.querySelectorAll<HTMLElement>('[role="button"]')).find(
-    element => element.textContent?.trim() === level,
+/** The Level column's funnel: a real button in the table's header. */
+function levelFunnel() {
+  return Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]')).find(
+    button => button.textContent?.trim() === 'Level',
   );
+}
+
+async function press(target: HTMLElement | undefined) {
+  if (!target) throw new Error('nothing to press');
+  await act(async () => target.click());
+}
+
+/** The levels ticked in the Level column's dropdown and applied. */
+async function pickLevels(...levels: string[]) {
+  await press(levelFunnel());
+  const dropdown = document.querySelector('[data-portaled-layer]');
+  if (!dropdown) throw new Error('the Level filter did not open');
+  const inDropdown = (text: string) =>
+    Array.from(dropdown.querySelectorAll('button')).find(button => button.textContent?.trim() === text);
+  for (const level of levels) await press(inDropdown(level));
+  await press(inDropdown('Apply'));
+}
+
+/** The bar's chips (the lib measures a copy of them in an `aria-hidden` layer). */
+function chips() {
+  return Array.from(container.querySelectorAll<HTMLElement>('button[aria-label="Remove"]'))
+    .filter(remove => !remove.closest('[aria-hidden="true"]'))
+    .map(remove => ({ name: remove.parentElement?.textContent?.trim(), remove }));
+}
+
+function filterButton() {
+  return container.querySelector<HTMLButtonElement>('button[aria-label^="Open filters"]') ?? undefined;
+}
+
+function modal() {
+  return document.querySelector('[role="dialog"][aria-modal="true"]');
+}
+
+function modalButton(text: string) {
+  return Array.from(modal()?.querySelectorAll('button') ?? []).find(button => button.textContent?.trim() === text);
+}
+
+/** The params the page's last URL write carries. */
+function written() {
+  const href = spies.replace.mock.calls.at(-1)?.[0] ?? '';
+  return new URLSearchParams(href.split('?')[1] ?? '');
 }
 
 function refreshButton() {
@@ -206,6 +265,26 @@ function logEdge(cursor: string) {
   };
 }
 
+/** Holds the lines asked for with a level in the filter; the returned call lets them land. */
+function holdLevelLines() {
+  let release = () => {};
+  const inFlight = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  let answered = false;
+  spies.lazyLoadQuery.mockImplementation((_node, variables) => {
+    const { levels } = variables.filter as { levels?: string[] };
+    if (levels && !answered) throw inFlight;
+    return {};
+  });
+  return () =>
+    act(async () => {
+      answered = true;
+      release();
+      await inFlight;
+    });
+}
+
 async function settle() {
   await act(async () => {
     vi.advanceTimersByTime(DEVICE_LOG_LIST_DEBOUNCE_MS);
@@ -224,6 +303,8 @@ beforeEach(() => {
   spies.lazyLoadQuery.mockReset().mockReturnValue({});
   spies.loadNext.mockReset();
   spies.page = { edges: [], hasNext: false };
+  spies.namesAsked = [];
+  spies.names = { loading: false, nodes: {} };
   observing.clear();
   spies.fetchDevicesPage.mockReset().mockResolvedValue({
     devices: [],
@@ -250,9 +331,23 @@ describe('TroubleshootingView', () => {
     // The page opens on the last hour, not the device tab's day.
     const from = Date.parse(variables.filter.from ?? '');
     expect(Math.abs(Date.now() - from - 60 * 60 * 1000)).toBeLessThan(5_000);
-    expect(container.textContent).toContain('Last hour');
+    // The window is named though nothing is picked: no chip and no count say it.
+    expect(container.textContent).toContain('Logs from the last hour');
+    expect(chips()).toEqual([]);
+    expect(filterButton()?.getAttribute('aria-label')).toBe('Open filters');
     expect(container.textContent).toContain('No logs in this range');
     expect(container.textContent).not.toContain('Reset filters');
+  });
+
+  it('names the window and offers the auto-refresh in one row under the pinned bar', async () => {
+    await mount('');
+    const row = container.querySelector('[data-table-meta]');
+    expect(row?.textContent).toContain('Logs from the last hour');
+    expect(row?.querySelector('button[aria-label^="Auto-refresh"]')).not.toBeNull();
+    // The bar holds the search and the filter button only: the row scrolls away with the lines.
+    const bar = container.querySelector('[data-table-frame-toolbar]');
+    expect(bar?.querySelector('button[aria-label^="Open filters"]')).not.toBeNull();
+    expect(bar?.querySelector('button[aria-label^="Auto-refresh"]')).toBeNull();
   });
 
   it('sends the picked devices and levels from the URL', async () => {
@@ -268,8 +363,8 @@ describe('TroubleshootingView', () => {
     await mount('customer=org-1&customer=org-2&device=m-1');
     expect(lastVariables().organizationIds).toEqual(['org-1', 'org-2']);
     expect(lastVariables().machineIds).toEqual(['m-1']);
-    // The picker is on the page, with the picked customers as its chips.
-    expect(container.textContent).toContain('org-1');
+    // Customers no one knows: their chips say the ids.
+    expect(chips().map(({ name }) => name)).toEqual(['org-1', 'org-2', 'm-1']);
 
     await act(async () => {
       root.unmount();
@@ -304,42 +399,40 @@ describe('TroubleshootingView', () => {
     expect(spies.lazyLoadQuery.mock.calls.every(([, variables]) => variables.organizationIds === null)).toBe(true);
   });
 
-  it('repaints a level chip on the click, and asks for its lines once the picks settle', async () => {
+  it('shows the levels picked in the Level column at once, and asks for their lines once the picks settle', async () => {
     await mount('');
-    const chip = levelChip('ERROR');
-    expect(chip?.getAttribute('aria-pressed')).toBe('true');
-    await act(async () => {
-      chip?.click();
-    });
-    // The URL is still the old one (the mocked router never lands a write): the chip follows the intent anyway.
-    expect(chip?.getAttribute('aria-pressed')).toBe('false');
+    await pickLevels('ERROR', 'WARN');
+    // The URL is still the old one (the mocked router never lands a write): the bar follows the intent anyway.
+    expect(chips().map(({ name }) => name)).toEqual(['ERROR', 'WARN']);
+    expect(filterButton()?.getAttribute('aria-label')).toBe('Open filters (1 applied)');
     expect(spies.replace).toHaveBeenCalledTimes(1);
-    expect(new URLSearchParams(spies.replace.mock.calls[0][0].split('?')[1] ?? '').getAll('logLevels')).toEqual([
-      'DEBUG',
-      'INFO',
-      'WARN',
-    ]);
+    expect(written().getAll('logLevels')).toEqual(['ERROR', 'WARN']);
     // The request waits out the debounce, then follows the intent too.
     expect(lastVariables().filter.levels).toBeUndefined();
     await settle();
-    expect(lastVariables().filter.levels).toEqual(['DEBUG', 'INFO', 'WARN']);
+    expect(lastVariables().filter.levels).toEqual(['ERROR', 'WARN']);
+  });
+
+  it('takes all four levels picked in the column as no filter', async () => {
+    await mount('logLevels=ERROR');
+    await pickLevels('DEBUG', 'INFO', 'WARN');
+    expect(written().getAll('logLevels')).toEqual([]);
+    expect(chips()).toEqual([]);
+    await settle();
+    expect(lastVariables().filter.levels).toBeUndefined();
   });
 
   it('asks once for a run of picks, with the last of them', async () => {
-    await mount('');
-    await act(async () => {
-      levelChip('ERROR')?.click();
-    });
-    await act(async () => {
-      levelChip('WARN')?.click();
-    });
+    await mount('logLevels=ERROR&logLevels=WARN&logLevels=INFO');
+    await press(chips()[0].remove);
+    await press(chips()[0].remove);
     await settle();
     const asked = spies.lazyLoadQuery.mock.calls.map(
       ([, variables]) => (variables.filter as { levels?: string[] }).levels,
     );
     // The first pick never became a request of its own; the second composed with it.
-    expect(asked).not.toContainEqual(['DEBUG', 'INFO', 'WARN']);
-    expect(asked.at(-1)).toEqual(['DEBUG', 'INFO']);
+    expect(asked).not.toContainEqual(['WARN', 'INFO']);
+    expect(asked.at(-1)).toEqual(['INFO']);
   });
 
   it('writes the search once the typing stops, not at a pause between words, and asks for it once', async () => {
@@ -384,9 +477,7 @@ describe('TroubleshootingView', () => {
     expect(spies.loadNext).toHaveBeenCalledTimes(1);
 
     spies.loadNext.mockClear();
-    await act(async () => {
-      levelChip('ERROR')?.click();
-    });
+    await pickLevels('ERROR');
     await act(async () => {
       for (const observer of observing) observer.intersect();
     });
@@ -395,40 +486,70 @@ describe('TroubleshootingView', () => {
 
   it('keeps the list on screen as loading while the picked lines are in flight', async () => {
     await mount('');
-    let release = () => {};
-    const inFlight = new Promise<void>(resolve => {
-      release = resolve;
-    });
-    let answered = false;
-    spies.lazyLoadQuery.mockImplementation((_node, variables) => {
-      const { levels } = variables.filter as { levels?: string[] };
-      if (levels && !answered) throw inFlight;
-      return {};
-    });
+    const land = holdLevelLines();
 
-    await act(async () => {
-      levelChip('ERROR')?.click();
-    });
-    // The click is not held by the query: the chip shows it, and the list in place of its empty
+    const funnel = levelFunnel();
+    await pickLevels('ERROR');
+    // The pick is not held by the query: its chip shows, and the list in place of its empty
     // state shows it is loading, through the debounce and the request alike, with Refresh off.
-    expect(levelChip('ERROR')?.getAttribute('aria-pressed')).toBe('false');
+    expect(chips().map(({ name }) => name)).toEqual(['ERROR']);
     expect(container.textContent).not.toContain('No logs in this range');
     expect(listLoading()).toBe(true);
     expect(refreshButton()?.disabled).toBe(true);
 
     await settle();
-    expect(lastVariables().filter.levels).toEqual(['DEBUG', 'INFO', 'WARN']);
+    expect(lastVariables().filter.levels).toEqual(['ERROR']);
     expect(listLoading()).toBe(true);
+    // The header is not part of the loading: the funnel the pick came from keeps its place and the focus.
+    expect(levelFunnel()).toBe(funnel);
+    expect(document.activeElement).toBe(funnel);
     expect(refreshButton()?.disabled).toBe(true);
 
-    await act(async () => {
-      answered = true;
-      release();
-      await inFlight;
-    });
+    await land();
     expect(container.textContent).toContain('No logs in this range');
     expect(listLoading()).toBe(false);
     expect(refreshButton()?.disabled).toBe(false);
+    expect(levelFunnel()).toBe(funnel);
+    expect(document.activeElement).toBe(funnel);
+  });
+
+  it('keeps the Level filter open, with its ticks, when the lines of an earlier pick land', async () => {
+    await mount('');
+    const land = holdLevelLines();
+    await pickLevels('ERROR');
+    await settle();
+    expect(listLoading()).toBe(true);
+
+    // Opened again before the lines are there, with one more level ticked and not applied.
+    await press(levelFunnel());
+    const dropdown = document.querySelector('[data-portaled-layer]');
+    await press(Array.from(dropdown?.querySelectorAll('button') ?? []).find(b => b.textContent?.trim() === 'WARN'));
+
+    await land();
+    expect(listLoading()).toBe(false);
+    expect(document.querySelector('[data-portaled-layer]')).toBe(dropdown);
+    expect(spies.replace).toHaveBeenCalledTimes(1);
+    await press(Array.from(dropdown?.querySelectorAll('button') ?? []).find(b => b.textContent?.trim() === 'Apply'));
+    expect(written().getAll('logLevels')).toEqual(['ERROR', 'WARN']);
+  });
+
+  it('leaves the focus and the text in the search box when the picked lines land', async () => {
+    await mount('');
+    const land = holdLevelLines();
+    await pickLevels('ERROR');
+    await settle();
+    expect(listLoading()).toBe(true);
+
+    const input = searchInput();
+    await act(async () => {
+      input.focus();
+      typeInto(input, 'dis');
+    });
+    await land();
+    expect(listLoading()).toBe(false);
+    expect(searchInput()).toBe(input);
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('dis');
   });
 
   it('answers an unknown customer with "Customer not found" and clears just that id from the URL', async () => {
@@ -447,8 +568,7 @@ describe('TroubleshootingView', () => {
       buttonByText('Clear filter')?.click();
     });
     expect(spies.replace).toHaveBeenCalledTimes(1);
-    const written = new URLSearchParams(spies.replace.mock.calls[0][0].split('?')[1] ?? '');
-    expect(written.getAll('customer')).toEqual(['org-1']);
+    expect(written().getAll('customer')).toEqual(['org-1']);
 
     // The new pick reaches the list once it settles, and the boundary lets it through.
     await settle();
@@ -469,8 +589,7 @@ describe('TroubleshootingView', () => {
     await act(async () => {
       buttonByText('Clear filter')?.click();
     });
-    const written = new URLSearchParams(spies.replace.mock.calls[0][0].split('?')[1] ?? '');
-    expect(written.getAll('device')).toEqual([]);
+    expect(written().getAll('device')).toEqual([]);
     await settle();
     expect(lastVariables().machineIds).toBeNull();
     expect(container.textContent).toContain('No logs in this range');
@@ -523,11 +642,110 @@ describe('TroubleshootingView', () => {
       reset?.click();
     });
     expect(spies.replace).toHaveBeenCalledTimes(1);
-    const [href] = spies.replace.mock.calls[0];
-    const written = new URLSearchParams(href.split('?')[1] ?? '');
-    expect(written.getAll('customer')).toEqual([]);
-    expect(written.getAll('device')).toEqual([]);
-    expect(written.getAll('logLevels')).toEqual([]);
-    expect(written.get('logRange')).toBeNull();
+    expect(written().getAll('customer')).toEqual([]);
+    expect(written().getAll('device')).toEqual([]);
+    expect(written().getAll('logLevels')).toEqual([]);
+    expect(written().get('logRange')).toBeNull();
+  });
+
+  it('names the picks of a link, one request per kind, in the chips and in the modal', async () => {
+    flags(true);
+    spies.names.nodes = {
+      'org-1': { __typename: 'Organization', organizationId: 'org-1', name: 'Acme', image: null },
+      'm-1': { __typename: 'Machine', machineId: 'm-1', nickname: "Ann's laptop", displayName: null, hostname: 'x' },
+    };
+    await mount('customer=org-1&device=m-1&device=m-gone&device=m-1');
+    // A device no one knows keeps its id.
+    expect(chips().map(({ name }) => name)).toEqual(['Acme', "Ann's laptop", 'm-gone']);
+    expect(new Set(spies.namesAsked.map(ids => ids.join()))).toEqual(new Set(['org-1', 'm-1,m-gone']));
+    expect(filterButton()?.getAttribute('aria-label')).toBe('Open filters (2 applied)');
+
+    await press(filterButton());
+    expect(modal()?.textContent).toContain('Acme');
+    expect(modal()?.textContent).toContain("Ann's laptop");
+    expect(modal()?.textContent).not.toContain('org-1');
+  });
+
+  it('says what the picks are while their names are read, not their ids', async () => {
+    flags(true);
+    spies.names.loading = true;
+    await mount('customer=org-1&device=m-1');
+    expect(chips().map(({ name }) => name)).toEqual(['Customer', 'Device']);
+  });
+
+  it('takes one customer or device back from its chip', async () => {
+    flags(true);
+    await mount('customer=org-1&customer=%20org-2&device=m-1&logSearch=disk');
+    await press(chips().find(({ name }) => name === 'org-2')?.remove);
+    expect(spies.replace).toHaveBeenCalledTimes(1);
+    expect(written().getAll('customer')).toEqual(['org-1']);
+    expect(written().getAll('device')).toEqual(['m-1']);
+
+    await press(chips().find(({ name }) => name === 'm-1')?.remove);
+    // Composed with the write before it, which the URL never landed.
+    expect(written().getAll('customer')).toEqual(['org-1']);
+    expect(written().getAll('device')).toEqual([]);
+    expect(written().get('logSearch')).toBe('disk');
+  });
+
+  it('applies the modal in one write, with every filter it was not asked to change', async () => {
+    flags(true);
+    await mount('customer=org-1&device=m-1&logLevels=ERROR&logRange=7d&logSearch=disk');
+    await press(filterButton());
+    for (const field of ['Customer', 'Device', 'Time Range', 'Level']) expect(modal()?.textContent).toContain(field);
+    // The first field's chip: the customer, taken out in the modal only.
+    await press(modal()?.querySelector<HTMLElement>('button[aria-label="Remove"]') ?? undefined);
+    expect(spies.replace).not.toHaveBeenCalled();
+
+    await press(modalButton('Apply Filters'));
+    expect(spies.replace).toHaveBeenCalledTimes(1);
+    expect(written().getAll('customer')).toEqual([]);
+    expect(written().getAll('device')).toEqual(['m-1']);
+    expect(written().getAll('logLevels')).toEqual(['ERROR']);
+    expect(written().get('logRange')).toBe('7d');
+    expect(written().get('logSearch')).toBe('disk');
+    await settle();
+    // Gone once its closing animation is over.
+    expect(modal()).toBeNull();
+    expect(lastVariables()).toMatchObject({
+      organizationIds: null,
+      machineIds: ['m-1'],
+      filter: { levels: ['ERROR'], contains: ['disk'] },
+    });
+    expect(chips().map(({ name }) => name)).toEqual(['m-1', 'Last 7 days', 'ERROR']);
+  });
+
+  it('resets the modal in one write and keeps the search text', async () => {
+    flags(true);
+    await mount('customer=org-1&device=m-1&logLevels=ERROR&logRange=7d&logSearch=disk');
+    await press(filterButton());
+    await press(modalButton('Reset Filters'));
+    expect(spies.replace).toHaveBeenCalledTimes(1);
+    expect(written().toString()).toBe('logSearch=disk');
+    expect(chips()).toEqual([]);
+  });
+
+  it("offers the picked customers' devices in the modal, before Apply", async () => {
+    flags(true);
+    await mount('customer=org-1');
+    // The page itself lists no devices: the modal's field does, once it is open.
+    expect(spies.fetchDevicesPage).not.toHaveBeenCalled();
+    await press(filterButton());
+    expect(spies.fetchDevicesPage.mock.lastCall?.[0].filter.organizationIds).toEqual(['org-1']);
+
+    // The customer taken out of the modal's own picks: every device again, and no URL write yet.
+    await press(modal()?.querySelector<HTMLElement>('button[aria-label="Remove"]') ?? undefined);
+    expect(spies.fetchDevicesPage.mock.lastCall?.[0].filter.organizationIds).toBeUndefined();
+    expect(spies.replace).not.toHaveBeenCalled();
+  });
+
+  it('has no customers while their filter is off, and leaves the param of a link alone', async () => {
+    await mount('customer=org-1&device=m-1&logLevels=ERROR');
+    expect(chips().map(({ name }) => name)).toEqual(['m-1', 'ERROR']);
+    expect(spies.namesAsked.flat()).not.toContain('org-1');
+    await press(filterButton());
+    expect(modal()?.textContent).not.toContain('Customer');
+    await press(chips().find(({ name }) => name === 'ERROR')?.remove);
+    expect(written().getAll('customer')).toEqual(['org-1']);
   });
 });

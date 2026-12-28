@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withRouteStyles } from '@flamingo-stack/openframe-frontend-core/next-styles';
+import { getPlatformCanonicalUrl } from '@flamingo-stack/openframe-frontend-core/platform-domains';
 import withBundleAnalyzer from '@next/bundle-analyzer';
 
 const projectRoot = dirname(fileURLToPath(import.meta.url));
@@ -33,6 +34,16 @@ function resolveBundleVersion() {
     return '';
   }
 }
+
+// Search engines may read the production sign-in host, `openframe.ai`, and no other: dev, QA, stage and
+// `auth.openframe.ai` run the same image and keep `src/app/robots.ts`, which blocks everything. The gateway appends
+// the visitor's host to `X-Forwarded-Host`, so only the last value counts.
+const signInHost = new URL(getPlatformCanonicalUrl('openframe-dashboard')).host;
+const signInRobots = {
+  source: '/robots.txt',
+  has: [{ type: 'header', key: 'x-forwarded-host', value: `(?:.*,\\s*)?${signInHost.replaceAll('.', '\\.')}` }],
+  destination: '/assets/openframe/sign-in-robots.txt',
+};
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -83,7 +94,7 @@ const nextConfig = {
   // NOTE: `rewrites()` is evaluated at BUILD time, so the destination is fixed
   // by the env present when `next build` runs. The deployed Docker image builds
   // with no `NEXT_PUBLIC_TENANT_HOST_URL` (`.env*` is dockerignored), so this
-  // returns [] there and the platform's same-origin reverse proxy answers
+  // leaves `/content` out there and the platform's same-origin reverse proxy answers
   // `/content/*` directly. The rewrite exists for LOCAL `next dev` / `next build`
   // (and any image built with the host set), where the dev/build-time env
   // supplies the gateway so chat works without the dev-only cross-origin hatch.
@@ -96,10 +107,8 @@ const nextConfig = {
     : {
         async rewrites() {
           const tenantHost = (process.env.NEXT_PUBLIC_TENANT_HOST_URL || '').replace(/\/+$/, '');
-          if (!tenantHost) return [];
-          return {
-            beforeFiles: [{ source: '/content/:path*', destination: `${tenantHost}/content/:path*` }],
-          };
+          const content = { source: '/content/:path*', destination: `${tenantHost}/content/:path*` };
+          return { beforeFiles: [signInRobots, ...(tenantHost ? [content] : [])] };
         },
       }),
 };

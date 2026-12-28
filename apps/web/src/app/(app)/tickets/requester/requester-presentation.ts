@@ -14,12 +14,22 @@ import type {
 /** What a ticket with no requester reads (F127): the device and the customer stay in Ticket Details, as today. */
 export const REQUESTER_UNKNOWN = 'Requester unknown';
 
+/** Who linked the requester to the ticket, on the ticket page: a technician's pick, or the email the ticket came from. */
+const LINKED_BY: Record<RequesterSource, string> = {
+  TECHNICIAN_PICK: 'Technician',
+  EMAIL_SENDER: 'Email',
+};
+
 const HOW_WE_KNOW: Record<RequesterSource, string> = {
   TECHNICIAN_PICK: 'Picked by a technician',
   EMAIL_SENDER: 'Matched from the email sender',
 };
 
-/** "How we know" (F78): picked by a technician, or matched from the email sender. Null when the ticket has none. */
+/**
+ * The line under a name in a list's Requester column (F78): picked by a technician, or matched from the email sender.
+ * Longer than the ticket page's "Linked By": "Technician" alone under a name reads as the person's role. Null when the
+ * ticket has none.
+ */
 export function howWeKnowLabel(source: RequesterSource | null | undefined): string | null {
   return source ? (HOW_WE_KNOW[source] ?? null) : null;
 }
@@ -38,8 +48,8 @@ export function isRemovedContact(person: Pick<TicketRequesterPerson, 'profileId'
 }
 
 /**
- * The Requester section's rows (prototype tab 8): name, title, email, each phone by its type, how we know, and the
- * person's other open tickets. Last sign-in waits for Phase 2 (the spec keeps it empty until then), so it has no row.
+ * The Requester section's rows (Figma 8.3): name, job title, email, each phone by its type, who linked them, and the
+ * numbers of the person's other open tickets. Last sign-in waits for Phase 2 (the spec keeps it empty until then), so it has no row.
  */
 export function requesterRows(
   requester: TicketRequester,
@@ -61,7 +71,7 @@ export function requesterRows(
     },
   ];
   if (!removed) {
-    rows.push({ id: 'requester-title', label: 'Title', value: { text: person.jobTitle?.trim() || EMPTY_VALUE } });
+    rows.push({ id: 'requester-title', label: 'Job Title', value: { text: person.jobTitle?.trim() || EMPTY_VALUE } });
     rows.push({
       id: 'requester-email',
       label: 'Email',
@@ -75,14 +85,14 @@ export function requesterRows(
       value: { text: phone.number, href: `tel:${phone.number.replace(/[^\d+]/g, '')}` },
     });
   });
-  const source = howWeKnowLabel(requester.requesterSource);
-  if (source) rows.push({ id: 'requester-source', label: 'How we know', value: { text: source } });
+  const linkedBy = requester.requesterSource && LINKED_BY[requester.requesterSource];
+  if (linkedBy) rows.push({ id: 'requester-source', label: 'Linked By', value: { text: linkedBy } });
   if (removed) rows.push({ id: 'requester-removed', label: 'Profile', value: { text: 'Contact removed' } });
   if (alsoOpen && alsoOpen.tickets.length > 0) {
     alsoOpen.tickets.forEach((ticket, index) => {
       rows.push({
         id: `requester-also-open-${ticket.ticketId}`,
-        label: index === 0 ? 'Also open' : '',
+        label: index === 0 ? 'Also Open' : '',
         value: { text: alsoOpenLabel(ticket), href: routes.tickets.dialog(ticket.ticketId) },
       });
     });
@@ -97,9 +107,9 @@ export function requesterRows(
   return rows;
 }
 
-/** The ticket as every label names it (`1042: New starter needs a laptop`). */
-function alsoOpenLabel(ticket: RequesterOpenTicket): string {
-  return formatTicketRef(ticket, ticket.ticketId);
+/** The ticket's number; one without a number goes by its title. */
+function alsoOpenLabel({ ticketNumber, title, ticketId }: RequesterOpenTicket): string {
+  return formatTicketRef(ticketNumber == null ? { title } : { ticketNumber }, ticketId);
 }
 
 /**

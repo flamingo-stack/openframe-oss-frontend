@@ -16,7 +16,7 @@ import { useIsAtTop } from '../../../hooks/use-is-at-top';
 import { uniqueRowKeys } from '../../../utils/device-log-time';
 import { DEVICE_LOGS_PAGE_SIZE, type DeviceLogRow } from './device-log-columns';
 import { type DeviceLogEntry, toDeviceLogEntry } from './device-log-entry';
-import { DeviceLogsTable } from './device-logs-table';
+import { type DeviceLogLevelFilter, DeviceLogsTable } from './device-logs-table';
 
 export type DeviceLogsFilter = NonNullable<deviceLogsListQuery$variables['filter']>;
 
@@ -83,6 +83,8 @@ interface DeviceLogsListProps {
   deviceHostname?: string;
   /** The rows lag the controls while a filter change is in flight. */
   isPending: boolean;
+  /** The Level column's filter: the controls' own levels, not the deferred list's. */
+  levelFilter: DeviceLogLevelFilter;
   /** How often the head of the list is re-read: the auto-refresh picker's interval; null when it is off. */
   refreshMs: number | null;
   hasFilters: boolean;
@@ -92,10 +94,7 @@ interface DeviceLogsListProps {
   /** The row open in the Log Details drawer, by its row id; null when the drawer is closed. */
   selectedKey: string | null;
   onSelect: (key: string, entry: DeviceLogEntry) => void;
-  /**
-   * The list's identity (its filter): a new one remounts the list INSIDE its boundary, so a filter change in a
-   * transition keeps the rows on screen. A `key` on `DeviceLogsList` itself would remount the boundary too.
-   */
+  /** The list's identity (its filter): a new one is a new visit, read again. Never a React `key`: see the list. */
   listKey?: string;
 }
 
@@ -118,9 +117,13 @@ function deviceLogRow(node: DeviceLogNode, id: string): DeviceLogRow {
 }
 
 /**
- * The list, newest first, as a table; older pages on scroll, the head re-read by the live tail. Remounted per filter
- * (`listKey`). With its own boundary: in its scope the reader draws the table's own loading rows. Its layout (cards or
- * grid) is the `TableLayoutScope` above it.
+ * The list, newest first, as a table; older pages on scroll, the head re-read by the live tail. With its own boundary:
+ * in its scope the reader draws the table's own loading rows. Its layout (cards or grid) is the `TableLayoutScope`
+ * above it.
+ *
+ * One table for every filter, never remounted per filter: the Level column's funnel lives in its header, and a remount
+ * would close it, or take the focus from it, when the lines it asked for arrive. The pagination hook starts over by
+ * itself when the query under it changes.
  *
  * Every filter is a visit of its own, read under a key of its own: a filter picked again after another would take the
  * answer its first visit left behind (docs/agents/relay.md, "A key per visit"). Counted here, above the Suspense, where
@@ -133,7 +136,7 @@ export function DeviceLogsList({ listKey, ...props }: DeviceLogsListProps) {
 
   return (
     <LoadingSuspense label="Loading logs">
-      <DeviceLogsListReader key={listKey} visit={visit.count} {...props} />
+      <DeviceLogsListReader visit={visit.count} {...props} />
     </LoadingSuspense>
   );
 }
@@ -153,6 +156,7 @@ function DeviceLogsListReader(props: DeviceLogsVisitProps) {
       <DeviceLogsTable
         rows={NO_ROWS}
         deviceHostname={props.deviceHostname}
+        levelFilter={{ ...props.levelFilter, pending: true }}
         selectedKey={null}
         onSelect={props.onSelect}
         loading
@@ -168,6 +172,7 @@ function DeviceLogsListQuery({
   filter,
   deviceHostname,
   isPending,
+  levelFilter,
   refreshMs,
   hasFilters,
   onResetFilters,
@@ -239,6 +244,7 @@ function DeviceLogsListQuery({
     <DeviceLogsTable
       rows={rows}
       deviceHostname={deviceHostname}
+      levelFilter={levelFilter}
       selectedKey={selectedKey}
       onSelect={onSelect}
       isPending={isPending}
@@ -250,8 +256,8 @@ function DeviceLogsListQuery({
         hasNextPage: hasNext && !isPending,
         isFetchingNextPage: isLoadingNext,
         onLoadMore: fetchNextPage,
+        endOfList: rows.length > 0 && !hasNext,
       }}
-      endOfList={rows.length > 0 && !hasNext}
       emptyState={{
         icon: <ClipboardListIcon />,
         title: 'No logs in this range',

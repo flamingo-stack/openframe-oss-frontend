@@ -57,7 +57,7 @@ export const LINK_ACCOUNTS_LABEL = 'Link Accounts';
 
 /**
  * The person's title: the name over the job title, the Deprovisioned mark, Edit Profile (what OpenFrame keeps of the
- * person, CONTRACT.md 0.12 §1), Link Accounts (the join wizard, on the user's page only, F13; not for a profile marked
+ * person, CONTRACT.md 0.12 §1), Link Accounts (on the user's page only, F13; not for a profile marked
  * Not a person, which is never joined), and Suspend and Edit User for the directory account the page is on (§7). A
  * contact (no directory link in any state) has Remove Contact in the "…" menu, a person with a live link Not a person.
  */

@@ -110,6 +110,17 @@ describe('a security story', () => {
     expect(href(story)).toBe('https://www.opensec.ai/stories/sharepoint-toolshell');
   });
 
+  it('sends a person named on it to their page on its own site: this app has none', () => {
+    const person = {
+      type: 'author',
+      identifier: 'ada-lovelace',
+      externalUrl: 'https://www.opensec.ai/authors/ada-lovelace',
+    };
+    for (const compose of [composeOpenframeInAppContentUrl, composeOpenframeInAppContentUrlWithStories]) {
+      expect(compose(person).href).toBe(person.externalUrl);
+    }
+  });
+
   it('changes nothing for the other records', () => {
     for (const type of ['product_release', 'roadmap_item', 'faq', 'blog_post']) {
       const input = { type, identifier: 'x-1' };

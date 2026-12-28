@@ -40,7 +40,7 @@ import { canUnlink, UNLINK_LABEL, type UnlinkTarget, useUnlinkAccount } from './
  *
  * Unlink on a linked account asks first and puts the account under Left out (`useUnlinkAccount`, F22, F130); it is
  * not offered on a link already unlinked, nor on a profile marked Not a person (the backend refuses it, NOT_A_CONTACT).
- * Link on a "Not linked" card opens the join wizard (Link accounts). No frame draws this tab (FE questions #2, #8,
+ * Link on a "Not linked" card opens Link Accounts. No frame draws this tab (FE questions #2, #8,
  * #10). Under the accounts, the devices the person is the primary user of (17tkuw6e7w4): the prototype's tab 2 is
  * "Accounts and devices".
  */
@@ -204,7 +204,7 @@ function LinkedAccountCard({
 }
 
 /**
- * A directory of the person's customers where no account is linked to this person. Link opens the join wizard
+ * A directory of the person's customers where no account is linked to this person. Link opens Link Accounts
  * (FL5, D15): phase 1 has no mutation that links an account, so the account comes with the profile it is on.
  */
 function NotLinkedCard({
@@ -306,7 +306,7 @@ function AccountCards({
   const router = useRouter();
   const onLink = profile.notAPerson ? null : () => router.push(routes.users.link(profile.id));
   const { requestUnlink, unlinking, confirmation } = useUnlinkAccount({ id: profile.id, name: profile.displayName });
-  // Unlink and Link (the join wizard) write the person (Manage on Cloud tenants, RBAC).
+  // Unlink and Link (Link Accounts) write the person (Manage on Cloud tenants, RBAC).
   const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
 
   // F138: the person's customers have no directory connected, and nothing is linked.
