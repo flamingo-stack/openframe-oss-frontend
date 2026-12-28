@@ -1,6 +1,6 @@
 import { DeviceLockState, DeviceWipeState, MdmDeviceAction, MdmStatus } from '@/generated/schema-enums';
 import type { Instant } from '@/lib/graphql-scalars';
-import type { MdmMenuItem, MdmNotice } from './mdm-presentation';
+import type { MdmDialogKind, MdmNotice } from './mdm-presentation';
 
 // Copy from Figma section 6158:250906 (frames 252979, 251110, 253064, 251194, 256750, 256978). A lock that failed has
 // no frame: its banner follows Wipe failed.
@@ -25,7 +25,7 @@ export interface MdmBannerSource {
 }
 
 /** What a banner's button opens: the device menu's How to Unlock, Lock or Wipe dialog, or Delete Device. */
-export type MdmBannerAction = MdmMenuItem['action'] | 'DELETE';
+export type MdmBannerAction = MdmDialogKind | 'DELETE';
 
 export interface MdmTabBanner {
   readonly variant: 'warning' | 'error' | 'neutral';
