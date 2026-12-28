@@ -1,6 +1,6 @@
 import type { HeldPermissions } from '@/app/hooks/use-permission-gate';
 import type { AccessLevel } from '@/generated/schema-enums';
-import { areaLabel, needsPermissionReason } from '@/lib/access';
+import { areaLabel, needsPermissionReason, OWN_ROLE_REASON } from '@/lib/access';
 import { listText } from '@/lib/list-text';
 import { type Levels, levelOf, reaches } from './level-rules';
 import type { RoleRecord } from './role-record';
@@ -80,7 +80,7 @@ export function createProblem(roles: readonly RoleRecord[], editor: Editor): str
 export function editProblem(role: RoleRecord, editor: Editor): string | undefined {
   if (role.locked) return `${role.name} always has every level, so it cannot be edited`;
   if (!editor.canManage) return 'You can see roles but not change them: that needs Manage on Users and roles';
-  if (role.id === editor.ownRoleId) return 'This is your own role: someone above you edits it';
+  if (role.id === editor.ownRoleId) return OWN_ROLE_REASON;
   return grantProblem(role, editor);
 }
 

@@ -73,6 +73,17 @@ describe('nameRefusedPermissions', () => {
     expect(listener).toHaveBeenCalledExactlyOnceWith(null);
   });
 
+  it('a change of the role the person holds reads as the Roles page says it', () => {
+    const errors = [
+      {
+        message: 'You cannot change or delete your own role',
+        extensions: { code: 'GRANT_NOT_ALLOWED', reason: 'OWN_ROLE' },
+      },
+    ];
+    nameRefusedPermissions(errors);
+    expect(errors[0].message).toBe('This is your own role: someone above you edits it');
+  });
+
   it('keeps what the backend said of a grant refused for a reason this build does not know, or for none', () => {
     const listener = listen();
     const errors = [
