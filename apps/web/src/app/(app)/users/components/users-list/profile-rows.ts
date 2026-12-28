@@ -14,7 +14,7 @@ import {
   linkedSystemName,
   mergedStatus,
 } from '../../utils/profile-presentation';
-import { userStatusTag, userStatusTooltip } from '../../utils/user-presentation';
+import { statusNeedsTag, userStatusTag, userStatusTooltip } from '../../utils/user-presentation';
 import { deviceNames } from './device-names';
 import type { ProfileListRow } from './profile-list-cells';
 
@@ -101,7 +101,7 @@ function accountStatusLine(account: profileRows_profile$data['directoryAccounts'
  */
 function listStatus(status: string): NonNullable<ProfileListRow['status']> {
   const { label, variant } = userStatusTag(status);
-  if (status === OrgUserStatus.ACTIVE || status === OrgUserStatus.PROVISIONED) return { label };
+  if (!statusNeedsTag(status)) return { label };
   return { label, variant: status === OrgUserStatus.DEPROVISIONED ? 'grey' : variant };
 }
 
