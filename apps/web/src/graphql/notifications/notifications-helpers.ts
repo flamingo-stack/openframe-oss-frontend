@@ -339,6 +339,13 @@ function presentedSeverity(
 }
 
 /**
+ * An HTML tag, by the same rule as oss-lib's `PlainText`: its name and then attributes only, each name=value or one of
+ * HTML's that stand alone, so "cpu < 10 and ram > 90" and "free<min and cpu>90" stay text.
+ */
+const HTML_TAG =
+  /<(?:[!?][^>]*|\/?[a-zA-Z][^\s<>]*(?:\s+(?:[^\s=<>"']+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s<>"']+)|(?:allowfullscreen|async|autofocus|autoplay|checked|controls|default|defer|disabled|hidden|inert|ismap|loop|multiple|muted|nomodule|novalidate|nowrap|open|playsinline|readonly|required|reversed|selected)(?=[\s/>]))){0,30}\s*\/?)>/g;
+
+/**
  * Defensive plain-text pass over notification title/description: strips common markdown
  * and HTML artifacts so previews (drawer tiles, table rows, OS toasts) never show raw
  * formatting. Canonical sanitization belongs on the BE at emission time (ClickUp 86ajn8hpg);
@@ -347,8 +354,7 @@ function presentedSeverity(
 export function stripNotificationMarkup(text: string): string {
   return (
     text
-      // HTML tags. One opens with a name, "/name", "!" or "?" right after "<", so "cpu < 10 and ram > 90" stays text.
-      .replace(/<(?:\/?[a-zA-Z]|[!?])[^>]*>/g, '')
+      .replace(HTML_TAG, '')
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1') // images -> alt text
       .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1') // links -> label
       // Bold / italic / strikethrough; an underscore counts at a word's edges only, so an address keeps its own.

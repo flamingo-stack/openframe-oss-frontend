@@ -182,6 +182,7 @@ describe('the plain text of a title and a description', () => {
     ['a word that is not Latin', 'файл_звіт_2026 готовий'],
     ['a comparison', 'Alert: cpu < 10 and ram > 90 on srv1'],
     ['a comparison without spaces', 'cpu<10 and ram>90'],
+    ['a comparison with a word', 'free<min and cpu>90'],
   ])('keeps the underscores inside a word: %s', (_name, text) => {
     expect(stripNotificationMarkup(text)).toBe(text);
   });
@@ -193,6 +194,7 @@ describe('the plain text of a title and a description', () => {
     ['**_bold italic_**', '_bold italic_'],
     ['**bold** ~~gone~~', 'bold gone'],
     ['<b>bold</b><br/> <a href="x">link</a><!-- note -->', 'bold link'],
+    [`<a title="a>b" href='c'>link</a> <input type=text disabled/><td nowrap colspan=2>cell</td>`, 'link cell'],
   ])('still strips the emphasis of %s', (text, plain) => {
     expect(stripNotificationMarkup(text)).toBe(plain);
   });
