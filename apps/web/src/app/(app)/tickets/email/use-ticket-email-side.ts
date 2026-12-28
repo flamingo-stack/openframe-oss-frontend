@@ -40,6 +40,8 @@ export interface TicketEmailSide {
   gate: FeatureFlagGate;
   /** The matched person's name, for the end user's chat messages. */
   requesterName: string | undefined;
+  /** Who wrote the email the ticket came from; none on any other ticket. */
+  senderAddress: string | undefined;
   rows: TicketEmailRows;
   reply: ReplyComposerState;
   chat: TicketChatEmail;
@@ -62,6 +64,7 @@ export function useTicketEmailSide(ticketId: string, { closed }: { closed: boole
   return {
     gate,
     requesterName: email?.requester?.name || undefined,
+    senderAddress: email?.emailOrigin?.senderAddress,
     rows: ticketEmailRows(email),
     reply: { channels, channel, onChannelChange: next => setPick({ ticketId, channel: next }) },
     chat: {

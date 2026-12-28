@@ -1,7 +1,8 @@
 'use client';
 
-import { Button, InfoSection } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { type ActionRequirement, Button, InfoSection } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { AddRequesterContact } from './add-requester-contact';
 import { otherOpenTickets, requesterRows } from './requester-presentation';
 import { useRequesterOpenTickets, useTicketRequester } from './use-ticket-requester';
 
@@ -9,7 +10,7 @@ import { useRequesterOpenTickets, useTicketRequester } from './use-ticket-reques
 const ALSO_OPEN_SHOWN = 5;
 
 /** The loading form, drawn at a typical requester's height: the rows a person with an address and a phone has. */
-const LOADING_ROWS = ['Name', 'Job Title', 'Email', 'Phone', 'Linked By'].map(label => ({
+const LOADING_ROWS = ['Name', 'Job Title', 'Email', 'Phone', 'How We Know'].map(label => ({
   id: `requester-loading-${label}`,
   label,
   value: { text: '' },
@@ -22,15 +23,20 @@ interface TicketRequesterSectionProps {
    * between environments, and a section drawn before the answer would go again where it is off.
    */
   gate: FeatureFlagGate;
+  /**
+   * What Add Contact needs under "Requester unknown" (Figma 8.5): a ticket from email has a sender to add. Null on any
+   * other ticket (one from Fae with nobody signed in, 8.7) and on an archived one, which takes no changes.
+   */
+  addContact: { senderAddress: string | undefined; requires: ActionRequirement } | null;
 }
 
 /**
- * The ticket's Requester (Figma 8.3, F77, F78, F127): who raised it, how to reach them, who linked them and their other
- * open tickets. It only reads: the name opens the person's page, and the requester is changed on Edit Ticket. A ticket
- * with none reads "Requester unknown"; its device and customer stay in Ticket Details, as today. A removed contact shows
- * the stored name and phone only.
+ * The ticket's Requester (Figma 8.3, F77, F78, F127): who raised it, how to reach them, how we know them and their other
+ * open tickets. The name opens the person's page, and the requester is changed on Edit Ticket. A ticket with none reads
+ * "Requester unknown", with Add Contact where it came from an email; its device and customer stay in Ticket Details, as
+ * today. A removed contact shows the stored name and phone only.
  */
-export function TicketRequesterSection({ ticketId, gate }: TicketRequesterSectionProps) {
+export function TicketRequesterSection({ ticketId, gate, addContact }: TicketRequesterSectionProps) {
   const enabled = gate === 'on';
   const requester = useTicketRequester(ticketId, { enabled });
   const openTickets = useRequesterOpenTickets(requester.data?.requesterPerson?.profileId ?? null, { enabled });
@@ -60,12 +66,15 @@ export function TicketRequesterSection({ ticketId, gate }: TicketRequesterSectio
     : null;
 
   return (
-    <section aria-label="Requester">
+    <section aria-label="Requester" className="flex flex-col gap-[var(--spacing-system-xsf)]">
       <InfoSection
         title="Requester"
         loading={loading}
         rows={ticket && !loading ? requesterRows(ticket, alsoOpen) : LOADING_ROWS}
       />
+      {addContact && ticket && !ticket.requesterPerson && (
+        <AddRequesterContact ticketId={ticketId} organizationId={ticket.organizationId} {...addContact} />
+      )}
     </section>
   );
 }

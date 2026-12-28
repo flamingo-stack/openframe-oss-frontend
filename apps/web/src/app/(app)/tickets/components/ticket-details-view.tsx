@@ -861,7 +861,13 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const sidebarContent = (
     <>
       <InfoSection title="Ticket Details" rows={infoRows} />
-      <TicketRequesterSection ticketId={dialog?.id ?? ticketId} gate={requesterGate} />
+      <TicketRequesterSection
+        ticketId={dialog?.id ?? ticketId}
+        gate={requesterGate}
+        addContact={
+          isFromEmail && !isArchived ? { senderAddress: emailSide.senderAddress, requires: manageTickets } : null
+        }
+      />
       <TicketAttachmentsSection
         ticketId={dialog?.id ?? ticketId}
         attachments={dialog?.attachments ?? []}

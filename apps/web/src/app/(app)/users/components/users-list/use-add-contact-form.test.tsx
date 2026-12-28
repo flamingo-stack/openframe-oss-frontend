@@ -25,15 +25,16 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/lib/list-refresh', () => ({ markListChanged }));
 
-import { useAddContactForm } from './use-add-contact-form';
+import { type AddContactOptions, useAddContactForm } from './use-add-contact-form';
 
 let container: HTMLDivElement;
 let root: Root;
 let hook: ReturnType<typeof useAddContactForm> | null;
+const onClose = vi.fn();
 const onAdded = vi.fn();
 
-function Harness({ organizationId }: { organizationId?: string }) {
-  const form = useAddContactForm(organizationId, onAdded);
+function Harness(options: Omit<AddContactOptions, 'onClose'>) {
+  const form = useAddContactForm({ ...options, onClose });
   useEffect(() => {
     hook = form;
   });
@@ -54,6 +55,7 @@ describe('useAddContactForm', () => {
     toast.mockReset();
     markListChanged.mockReset();
     push.mockReset();
+    onClose.mockReset();
     onAdded.mockReset();
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -95,7 +97,7 @@ describe('useAddContactForm', () => {
     const profile = { id: 'profile-9', displayName: 'Sam Okafor', customers: [{ name: 'Acme Corp' }] };
     act(() => commit.mock.calls[0]?.[0].onCompleted({ createContact: { profile, userErrors: [] } }));
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
-    expect(onAdded).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledExactlyOnceWith('/users/details?id=profile-9');
     expect(toast).toHaveBeenCalledWith({
       title: 'Contact added',
@@ -104,8 +106,21 @@ describe('useAddContactForm', () => {
     });
   });
 
+  it('opens with the address it is given, and hands the new profile over instead of opening its page', async () => {
+    act(() => root.render(<Harness organizationId="org-1" email="m.ortiz@northwind.co" onAdded={onAdded} />));
+    act(() => hook?.form.setValue('name', 'Maria Ortiz'));
+    await add();
+    expect(commit.mock.calls[0]?.[0].variables.input).toMatchObject({ email: 'm.ortiz@northwind.co' });
+    const profile = { id: 'profile-9', displayName: 'Maria Ortiz', customers: [{ name: 'Northwind Logistics' }] };
+    act(() => commit.mock.calls[0]?.[0].onCompleted({ createContact: { profile, userErrors: [] } }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onAdded).toHaveBeenCalledExactlyOnceWith('profile-9');
+    expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it('keeps the window open with the refusal at its field', async () => {
-    act(() => root.render(<Harness organizationId="org-1" />));
+    act(() => root.render(<Harness organizationId="org-1" onAdded={onAdded} />));
     act(() => hook?.form.setValue('name', 'Sam Okafor'));
     act(() => hook?.form.setValue('email', 'sam@acme.io'));
     await add();
@@ -115,6 +130,7 @@ describe('useAddContactForm', () => {
       }),
     );
     expect(hook?.form.getFieldState('email').error?.message).toBe('This address already belongs to another person.');
+    expect(onClose).not.toHaveBeenCalled();
     expect(onAdded).not.toHaveBeenCalled();
     expect(markListChanged).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
