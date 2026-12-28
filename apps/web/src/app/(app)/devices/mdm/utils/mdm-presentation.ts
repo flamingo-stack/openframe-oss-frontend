@@ -11,10 +11,13 @@ import { presentationFor } from '@/lib/exhaustive-map';
 // Copy from Figma section 5582:182526. The device's state is read from `DeviceMdm.status`, the one value the backend
 // derives from the enrollment state, the lock and the wipe, never from those three. LEAVING and REMOVED have no
 // design: Windows removal leaves Phase 1 (oss-lib #3365), so they draw nothing and the menu never offers
-// REMOVE_FROM_MDM or ADD_TO_MDM.
+// REMOVE_FROM_MDM or ADD_TO_MDM. No menu frame draws View Recovery Key: its label, place and captions are
+// CU-17tkuw6hwwx's.
 
 const LOCKED_CAPTION = "Commands can't reach a locked device.";
 const WIPED_CAPTION = "Can't reach a wiped device.";
+const NO_KEY_CAPTION = 'OpenFrame has no recovery key for this device.';
+const WIPED_KEY_CAPTION = 'No longer available after a wipe.';
 
 /**
  * The MDM card's value on the MDM tab, plain text. A lock or wipe that is only sent still reads Enrolled: its banner
@@ -53,8 +56,11 @@ export interface MdmMenuSource {
   }>;
 }
 
+/** The actions whose dialog opens on the click. View Recovery Key's opens once the key is there. */
+export type MdmDialogKind = typeof MdmDeviceAction.LOCK | typeof MdmDeviceAction.UNLOCK | typeof MdmDeviceAction.WIPE;
+
 export interface MdmMenuItem {
-  readonly action: typeof MdmDeviceAction.LOCK | typeof MdmDeviceAction.UNLOCK | typeof MdmDeviceAction.WIPE;
+  readonly action: MdmDialogKind | typeof MdmDeviceAction.VIEW_RECOVERY_KEY;
   readonly label: string;
   readonly disabled: boolean;
   /** Why it is greyed, under the label. Absent where the design draws no reason. */
@@ -64,6 +70,7 @@ export interface MdmMenuItem {
 const MENU_LABEL = {
   [MdmDeviceAction.LOCK]: 'Lock Device',
   [MdmDeviceAction.UNLOCK]: 'How to Unlock',
+  [MdmDeviceAction.VIEW_RECOVERY_KEY]: 'View Recovery Key',
   [MdmDeviceAction.WIPE]: 'Wipe Device',
 } satisfies Record<MdmMenuItem['action'], string>;
 
@@ -86,11 +93,16 @@ function pendingCaption(action: MdmMenuItem['action'], status: string | null | u
 /**
  * NOT_IN_MDM has no copy: Windows Server reads its own, and Home, Other MDM and enrolling are not drawn. The frame
  * breaks NOT_ENCRYPTED's line after "BitLocker."; the lib's menu description collapses the break until it renders one.
+ * For VIEW_RECOVERY_KEY the backend sends NOT_ENCRYPTED whenever OpenFrame holds no key, an encrypted PC included.
  */
 const UNAVAILABLE_CAPTION = {
-  [MdmActionUnavailableReason.NOT_ENCRYPTED]: () => "Lock needs BitLocker.\nThis device isn't encrypted yet.",
+  [MdmActionUnavailableReason.NOT_ENCRYPTED]: action =>
+    action === MdmDeviceAction.VIEW_RECOVERY_KEY
+      ? NO_KEY_CAPTION
+      : "Lock needs BitLocker.\nThis device isn't encrypted yet.",
   [MdmActionUnavailableReason.LOCKED]: () => LOCKED_CAPTION,
-  [MdmActionUnavailableReason.WIPED]: () => WIPED_CAPTION,
+  [MdmActionUnavailableReason.WIPED]: action =>
+    action === MdmDeviceAction.VIEW_RECOVERY_KEY ? WIPED_KEY_CAPTION : WIPED_CAPTION,
   [MdmActionUnavailableReason.ACTION_PENDING]: pendingCaption,
   [MdmActionUnavailableReason.NOT_IN_MDM]: () => undefined,
 } satisfies Record<
@@ -111,14 +123,14 @@ function unavailableCaption(
 }
 
 /**
- * The device menu's MDM group: Lock Device, or How to Unlock in its place while unlocking is available, then Wipe
- * Device. Recovery key, remove and add are not menu items. Empty when `actions` has neither (every system but
- * Windows), which leaves out the group and its separator.
+ * The device menu's MDM group: Lock Device, or How to Unlock in its place while unlocking is available, then View
+ * Recovery Key, then Wipe Device. Remove and add are not menu items. Empty when `actions` has none of them (every
+ * system but Windows), which leaves out the group and its separator.
  */
 export function mdmMenuItems(source: MdmMenuSource, deviceName: string): MdmMenuItem[] {
   const entryFor = (action: MdmMenuItem['action']) => source.actions.find(entry => entry.action === action);
   const lockSlot = entryFor(MdmDeviceAction.UNLOCK)?.available ? MdmDeviceAction.UNLOCK : MdmDeviceAction.LOCK;
-  return [lockSlot, MdmDeviceAction.WIPE].flatMap(action => {
+  return [lockSlot, MdmDeviceAction.VIEW_RECOVERY_KEY, MdmDeviceAction.WIPE].flatMap(action => {
     const entry = entryFor(action);
     if (!entry) return [];
     return [

@@ -66,6 +66,8 @@ const PRIYA = {
   setBy: { id: 'u-kai', firstName: 'Kai', lastName: 'Novak', email: 'kai@msp.test' },
   person: { id: 'p-priya', displayName: 'Priya Raman' },
 };
+/** The directory's own choice: no technician and no time. */
+const BY_DIRECTORY = { ...PRIYA, source: 'DIRECTORY', setBy: null, setAt: null };
 
 const machine = (use: string, primaryUser: unknown = null, machineId = 'm-1') => ({
   id: `node-${machineId}`,
@@ -73,6 +75,7 @@ const machine = (use: string, primaryUser: unknown = null, machineId = 'm-1') =>
   spareSince: null,
   use,
   primaryUser,
+  directorySources: [] as string[],
 });
 const WITH_PRIYA = machine('PRIMARY_USER', PRIYA);
 
@@ -218,11 +221,27 @@ describe('what the card draws', () => {
     });
   });
 
-  it('where the choice came from when no technician made it', async () => {
-    machines = { 'm-1': machine('PRIMARY_USER', { ...PRIYA, source: 'DIRECTORY', setBy: null, setAt: null }) };
+  it.each([
+    ['Microsoft 365', ['MICROSOFT_365']],
+    ['Google Workspace', ['GOOGLE_WORKSPACE']],
+    // The device does not say which of the two it was.
+    ['From the directory', ['MICROSOFT_365', 'GOOGLE_WORKSPACE']],
+    ['From the directory', []],
+  ])('"%s" for the choice of a directory when the device is known to %j', async (addedBy, directorySources) => {
+    machines = { 'm-1': { ...machine('PRIMARY_USER', BY_DIRECTORY), directorySources } };
     await render();
 
-    expect(menu.card).toMatchObject({ addedBy: 'From the directory', addedOn: null });
+    expect(menu.card).toMatchObject({ addedBy, addedOn: null });
+  });
+
+  it.each([
+    ['Kai Novak', PRIYA],
+    ['From a join', { ...BY_DIRECTORY, source: 'JOIN' }],
+  ])('"%s", not the directory that knows the device, when the choice is not its own', async (addedBy, primaryUser) => {
+    machines = { 'm-1': { ...machine('PRIMARY_USER', primaryUser), directorySources: ['MICROSOFT_365'] } };
+    await render();
+
+    expect(menu.card).toMatchObject({ addedBy });
   });
 
   it('asks for the device in the address before the device itself is read, and offers nothing until it is', async () => {
