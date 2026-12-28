@@ -13,7 +13,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtures';
 import { unmountAll } from '@/app/components/shared/live-table.fixtures';
-import { asked, ME, mountWithPeople, settle } from '@/app/hooks/people-access.fixtures';
+import { asked, COLON_DECODING_ID, ME, mountWithPeople, settle } from '@/app/hooks/people-access.fixtures';
 import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
@@ -68,8 +68,6 @@ import { TakeOverTicketModal } from './take-over-ticket-modal';
 import { ticketAssigneeValue } from './ticket-assignee-value';
 
 const REASON = 'Needs View on Users and roles';
-/** A raw user id that also reads as base64 with a colon inside, as a global id does. About one ObjectId in 13 is such. */
-const COLON_DECODING_ID = 'a29957e94b8c53873a46301e';
 const TRANSITIONS = [{ id: 's-tech', name: 'Tech Required', color: '#fff' }];
 const TICKET = {
   id: 't-1',

@@ -18,6 +18,7 @@ import type { profilesTableQuery as ProfilesTableQueryType } from '@/__generated
 import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
@@ -101,6 +102,7 @@ interface ProfilesPageProps {
 export function ProfilesTable() {
   const router = useRouter();
   const requires = usePermissionRequirement('DEVICES_MANAGE');
+  const defaultsRequires = useEveryCustomerRequirement('DEVICES_MANAGE');
   // The Monitoring page owns `search` across its tabs (a tab switch clears it), so the box writes it to the URL. A
   // search or a filter drops the tab's cursor in the same write.
   const { params, setParams } = useApiParams(
@@ -152,7 +154,7 @@ export function ProfilesTable() {
               startAdornment={<SearchIcon />}
             />
           </div>
-          <ProfileDefaultsDialog requires={requires} />
+          <ProfileDefaultsDialog requires={defaultsRequires} />
         </DataTable.Frame.Toolbar>
         <ContentErrorBoundary
           message="Couldn't load configuration profiles."

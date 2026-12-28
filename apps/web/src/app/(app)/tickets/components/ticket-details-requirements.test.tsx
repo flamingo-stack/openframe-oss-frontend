@@ -24,12 +24,15 @@ const record = vi.hoisted(() => ({
     refetch: () => {},
   },
 }));
+/** Who wrote the email the ticket came from, when they matched nobody. */
+const email = vi.hoisted(() => ({ unmatchedSender: undefined as string | undefined }));
 // What the role lacks, and what each part of the page was given.
 const access = vi.hoisted(() => ({ missing: new Set<string>() }));
 const seen = vi.hoisted(() => ({
   composer: undefined as Requirement | undefined,
   attachments: undefined as Requirement | undefined,
   tags: undefined as Requirement | undefined,
+  addContact: undefined as { senderAddress: string; requires: Requirement } | null | undefined,
   chatReadOnly: undefined as boolean | undefined,
   // Whether each read of the assistant's settings was let out.
   assistantReads: [] as boolean[],
@@ -92,7 +95,7 @@ vi.mock('@/app/hooks/use-user-status-map', () => ({ useUserStatusMap: () => ({ i
 vi.mock('@/components/assignments', () => ({ AssignedItemsView: Nothing, useAssignedItems: () => ({}) }));
 vi.mock('../hooks/use-ticket-detail', () => ({ useTicketDetail: () => record.current }));
 vi.mock('../email/use-ticket-email-side', () => ({
-  useTicketEmailSide: () => ({ gate: 'off', rows: { person: [], origin: [] } }),
+  useTicketEmailSide: () => ({ gate: 'off', unmatchedSender: email.unmatchedSender, rows: { person: [], origin: [] } }),
 }));
 vi.mock('../hooks/use-ticket-notes', () => ({
   useAddTicketNote: idleMutation,
@@ -119,7 +122,10 @@ vi.mock('../hooks/use-ticket-client-chat', () => ({
   },
 }));
 vi.mock('../requester/ticket-requester-section', () => ({
-  TicketRequesterSection: () => null,
+  TicketRequesterSection: ({ addContact }: { addContact: typeof seen.addContact }) => {
+    seen.addContact = addContact;
+    return null;
+  },
 }));
 vi.mock('./ticket-composer', () => ({
   TicketComposer: ({ requires }: { requires?: Requirement }) => {
@@ -186,7 +192,8 @@ beforeEach(() => {
     },
   );
   access.missing = new Set();
-  Object.assign(seen, { composer: undefined, attachments: undefined, tags: undefined });
+  email.unmatchedSender = undefined;
+  Object.assign(seen, { composer: undefined, attachments: undefined, tags: undefined, addContact: undefined });
   seen.chatReadOnly = undefined;
   seen.assistantReads = [];
   record.current = { ...record.current, ticket: TICKET, isLoading: false };
@@ -255,6 +262,27 @@ function menuRows(trigger: string): Record<string, boolean> {
   }
   return rows;
 }
+
+describe('Add Contact under an unknown requester', () => {
+  it('is offered with the address of a sender who matched nobody, and needs Manage on Tickets', () => {
+    email.unmatchedSender = 'm.ortiz@northwind.co';
+    render();
+    expect(seen.addContact).toMatchObject({ senderAddress: 'm.ortiz@northwind.co', requires: { met: true } });
+
+    access.missing.add('TICKETS_MANAGE');
+    render();
+    expect(seen.addContact?.requires).toEqual({ met: false, reason: 'Needs TICKETS_MANAGE' });
+  });
+
+  it('is not offered with no such sender, nor on an archived ticket', () => {
+    render();
+    expect(seen.addContact).toBeNull();
+
+    email.unmatchedSender = 'm.ortiz@northwind.co';
+    render(ARCHIVED);
+    expect(seen.addContact).toBeNull();
+  });
+});
 
 describe("the assistant's settings on a ticket (RBAC)", () => {
   const CUSTOMER_TICKET = { ...TICKET, organizationId: 'org-1' };

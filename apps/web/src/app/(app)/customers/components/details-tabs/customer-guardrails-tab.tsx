@@ -15,7 +15,7 @@ import { GuardrailsPresetCard } from '@/app/(app)/settings/ai-settings/component
 import { useGuardrailsTemplates } from '@/app/(app)/settings/ai-settings/components/guardrails/use-guardrails-policies';
 import { useOrganizationGuardrails } from '@/app/(app)/settings/ai-settings/components/guardrails/use-organization-guardrails';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
-import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { aiSettingsHref } from '@/lib/ai-settings-href';
 
 interface CustomerGuardrailsTabProps {
@@ -32,8 +32,8 @@ interface CustomerGuardrailsTabProps {
  */
 export function CustomerGuardrailsTab({ organizationId }: CustomerGuardrailsTabProps) {
   const router = useRouter();
-  // RBAC: the default lives in Settings, whose edit mode needs Settings Manage; drawn disabled with the reason.
-  const manageSettings = usePermissionRequirement('SETTINGS_MANAGE');
+  // RBAC: the default lives in Settings and every customer shares it; drawn disabled with the reason.
+  const manageDefault = useEveryCustomerRequirement('SETTINGS_MANAGE');
   const { guardrails, isLoading, error, refetch } = useOrganizationGuardrails(organizationId);
   // Tenant preset list (REST): resolves display names for the preset card.
   const { templates, activeTemplateId, isLoading: isTemplatesLoading } = useGuardrailsTemplates();
@@ -77,11 +77,11 @@ export function CustomerGuardrailsTab({ organizationId }: CustomerGuardrailsTabP
                 <p className="text-ods-text-secondary text-h6">This customer follows guardrails defaults.</p>
               </div>
             </div>
-            <RequirementTooltip requires={manageSettings} className="shrink-0 self-start content-md:self-auto">
+            <RequirementTooltip requires={manageDefault} className="shrink-0 self-start content-md:self-auto">
               <Button
                 variant="outline"
                 onClick={() => router.push(aiSettingsHref({ tab: 'guardrails', edit: true }))}
-                disabled={isUnmet(manageSettings)}
+                disabled={isUnmet(manageDefault)}
                 leftIcon={<PenEditIcon className="size-5 text-ods-text-secondary" />}
                 className="shrink-0 self-start content-md:self-auto"
               >

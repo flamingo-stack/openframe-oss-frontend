@@ -6,6 +6,7 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { useState } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { osUpdateDetail_osUpdate$key } from '@/__generated__/osUpdateDetail_osUpdate.graphql';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
@@ -56,8 +57,9 @@ export function OsUpdateDetail({ update: ref, missing = false, restartPendingCou
   const name = update ? (update.displayName ?? update.identifier) : DEFAULT_TITLE;
   const { skip, allow, busy } = useSkipOsUpdate(update?.id ?? '', name);
   const skipped = Boolean(update?.skippedAt);
-  // RBAC: Update All, Skip and Allow need Manage on Software.
+  // RBAC: all three need Manage on Software. Skip and Allow hold for every customer, Update All for the devices one sees.
   const requires = usePermissionRequirement('SOFTWARE_MANAGE');
+  const skipRequires = useEveryCustomerRequirement('SOFTWARE_MANAGE');
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-l)]">
@@ -87,7 +89,7 @@ export function OsUpdateDetail({ update: ref, missing = false, restartPendingCou
           update
             ? [
                 {
-                  requires,
+                  requires: skipRequires,
                   items: [
                     skipped
                       ? { id: 'allow', label: 'Allow This Update', onClick: allow, disabled: busy }
@@ -107,6 +109,7 @@ export function OsUpdateDetail({ update: ref, missing = false, restartPendingCou
           busy={busy}
           onUpdateAll={() => setInstallOpen(true)}
           requires={requires}
+          skipRequires={skipRequires}
         />
       )}
       {!missing && <OsUpdateSummary update={update ?? null} />}

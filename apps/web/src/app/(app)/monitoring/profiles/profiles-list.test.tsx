@@ -14,15 +14,16 @@ import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtures';
+import { everythingBut, limitedTo, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 import { markListChanged } from '@/lib/list-refresh';
 
-// RBAC (CU-17tkuw6b73x): every action's requirement met unless a test denies its permission.
-const denied = vi.hoisted(() => new Set<string>());
-vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
-  ...(await importOriginal<object>()),
-  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
-}));
+// RBAC (CU-17tkuw6b73x), over the real gates: a person who may do everything unless a test says otherwise.
+const person = vi.hoisted((): TestPerson => ({ me: null }));
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person),
+);
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const toast = vi.hoisted(() => vi.fn());
 
@@ -77,6 +78,9 @@ vi.mock('react-relay', async importOriginal => {
 import { WindowsProfiles } from './profiles-list';
 
 const PAGE_SIZE = 20;
+/** The table flag is left out: off. */
+const FLAGS = { roles: true, 'roles-customer-scope': true };
+const EVERY_CUSTOMER = { ...everythingBut(), customers: { all: true, items: [] } };
 
 const profile = (index: number) => ({
   id: `profile-${index}`,
@@ -179,10 +183,10 @@ async function moveInHistory(direction: 'back' | 'forward') {
 }
 
 beforeEach(() => {
-  denied.clear();
+  person.me = EVERY_CUSTOMER;
   vi.clearAllMocks();
   stubLayoutApis();
-  answerTableFlag('off');
+  answerFeatureFlags(FLAGS);
   requests = [];
   existingCount = 73;
   defaults = initialDefaults;
@@ -216,7 +220,7 @@ describe('the Configuration Profiles list', () => {
   });
 
   it('draws Add Profile and Incident Defaults disabled without Manage on Devices', async () => {
-    denied.add('DEVICES_MANAGE');
+    person.me = { ...EVERY_CUSTOMER, ...everythingBut('DEVICES_MANAGE') };
     openAt('');
     await render(<WindowsProfiles />);
 
@@ -224,6 +228,39 @@ describe('the Configuration Profiles list', () => {
     expect(button('Incident Defaults')?.disabled).toBe(true);
     await click('Incident Defaults');
     expect(dialog()).toBeNull();
+  });
+
+  // Every customer's profiles start with the defaults; a profile is made for the customers a person has.
+  it('limited to some customers: Incident Defaults is disabled with the reason, Add Profile works', async () => {
+    person.me = limitedTo('customer-a1');
+    openAt('');
+    await render(<WindowsProfiles />);
+
+    expect(button('Incident Defaults')?.disabled).toBe(true);
+    const box = button('Incident Defaults')?.closest<HTMLElement>('span[tabindex="0"]');
+    act(() => box?.focus());
+    expect(document.getElementById(box?.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      'Needs access to every customer',
+    );
+    await click('Incident Defaults');
+    expect(dialog()).toBeNull();
+
+    expect(button('Add Profile')?.disabled).toBe(false);
+    await click('Add Profile');
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the customer scope', 'roles-customer-scope'],
+    ['roles', 'roles'],
+  ])('limited to some customers, %s off: Incident Defaults opens', async (_name, flag) => {
+    person.me = limitedTo('customer-a1');
+    answerFeatureFlags({ ...FLAGS, [flag]: false });
+    openAt('');
+    await render(<WindowsProfiles />);
+
+    await click('Incident Defaults');
+    expect(dialog()).not.toBeNull();
   });
 
   it('draws the defaults controls disabled while loading and allows cancellation', async () => {

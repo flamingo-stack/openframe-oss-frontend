@@ -16,6 +16,7 @@ import { type AvatarOption, useOrganizationOptions } from '@/app/(app)/tickets/h
 import { useTicketStatusesQuery } from '@/app/(app)/tickets/statuses/hooks/use-ticket-statuses-query';
 import { TICKET_STATUS_KIND } from '@/app/(app)/tickets/utils/ticket-statistics';
 import { withOption } from '@/app/(app)/tickets/utils/with-option';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { type MailboxSettingsFormData, type StoredDefaultOptions, statusPickerId } from './mailbox-defaults';
 
 interface MailboxDefaultsFieldsProps {
@@ -30,8 +31,12 @@ interface MailboxDefaultsFieldsProps {
  * "New tickets" (Figma 4527-132452, 4679-130269): Default Customer, Default Status and Default Assignee of the tickets
  * this mailbox creates. A known sender's company wins over the Default Customer; with none, unknown senders are held.
  * Default Status offers Tech Required and the custom statuses, the statuses a ticket may be created in.
+ *
+ * A mailbox with no Default Customer takes the emails of every customer, so a person limited to some of them may pick
+ * another of theirs but not clear it (RBAC customer scope, CU-17tkuw6b742): the backend refuses that save.
  */
 export function MailboxDefaultsFields({ control, setValue, disabled = false, stored }: MailboxDefaultsFieldsProps) {
+  const mayCoverEveryCustomer = useCustomerLimit() !== 'limited';
   const [customerSearch, setCustomerSearch] = useState('');
   const debouncedCustomerSearch = useDebounce(customerSearch, 300);
   const customerOptions = useOrganizationOptions(debouncedCustomerSearch, !disabled);
@@ -92,6 +97,7 @@ export function MailboxDefaultsFields({ control, setValue, disabled = false, sto
                 }}
                 onInputChange={setCustomerSearch}
                 placeholder="Select Customer"
+                showClearAll={mayCoverEveryCustomer}
                 loading={customerOptions.isLoading}
                 disabled={disabled}
                 disableClientFilter
