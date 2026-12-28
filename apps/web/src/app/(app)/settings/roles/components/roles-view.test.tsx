@@ -35,6 +35,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
 import {
   button,
   changeRole,
+  customRole,
   field,
   goTo,
   lastSave,
@@ -94,6 +95,29 @@ describe('the list and the role beside it', () => {
     await press(roleCard('Admin'));
     expect(window.location.search).toBe('?role=ADMIN');
     expect(pushed).toHaveBeenCalledTimes(1);
+  });
+
+  it('brings the opened role into the list’s own view, wherever it was opened from', async () => {
+    // The list shows 300 px, each of the cards is 100 px high, and nothing else has a size.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this.matches('nav[aria-label="Roles"] > ul')) return new DOMRect(0, 50, 240, 300);
+      const item = this.closest('nav[aria-label="Roles"] li');
+      const list = item?.parentElement;
+      if (!item || !list) return new DOMRect();
+      return new DOMRect(0, 50 + Array.from(list.children).indexOf(item) * 100 - list.scrollTop, 240, 100);
+    });
+    server.roles = [...server.roles, ...Array.from({ length: 6 }, (_, i) => customRole(`r-${i}`, `Role ${i}`))];
+    const names = server.roles.map(({ name }) => name);
+    const scrolled = () => document.querySelector('nav[aria-label="Roles"] > ul')?.scrollTop;
+    const bottomOf = (name: string) => (names.indexOf(name) + 1) * 100;
+
+    await openPage('r-5');
+    expect(scrolled()).toBe(bottomOf('Role 5') - 300);
+    // In sight already: the list stays where it is.
+    await press(roleCard('Role 4'));
+    expect(scrolled()).toBe(bottomOf('Role 5') - 300);
+    await act(async () => goTo(`?role=${server.roles[0].id}`));
+    expect(scrolled()).toBe(0);
   });
 
   it('draws the catalogue’s sections, without the area it hides', async () => {

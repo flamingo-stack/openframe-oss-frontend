@@ -27,7 +27,7 @@ export function RoleCard({ role, isSelected, isChanged, onSelect }: RoleCardProp
       onClick={onSelect}
       className={cn(
         'flex w-full items-center gap-[var(--spacing-system-sf)] rounded-md border border-ods-border bg-ods-card p-[var(--spacing-system-sf)] text-left transition-colors',
-        'hover:bg-ods-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-accent',
+        'hover:bg-ods-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ods-accent',
         isSelected && !loading && 'content-md:border-ods-accent',
       )}
     >

@@ -138,8 +138,12 @@ describe('a new role', () => {
     await type('Name *', 'night SHIFT');
     await press(CREATE);
     expect(dialog()?.textContent).toContain('Another role has this name');
+    expect(toast.mock.lastCall).toEqual([
+      { title: 'Cannot create yet', description: 'Another role has this name', variant: 'destructive' },
+    ]);
     expect(created()).toBeUndefined();
 
+    toast.mockClear();
     await type('Name *', 'Weekend crew');
     server.refuse = refusal('ROLE_NAME_TAKEN');
     await press(CREATE);

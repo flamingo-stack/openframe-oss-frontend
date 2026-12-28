@@ -10,6 +10,7 @@ import { graphql, useMutation } from 'react-relay';
 import { z } from 'zod';
 import type { newRoleFormMutation } from '@/__generated__/newRoleFormMutation.graphql';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
+import { useGuardedSubmit } from '@/lib/form-save';
 import { getRelayErrorCodes, getRelayErrorMessage } from '@/lib/handle-api-error';
 import { createInput, firstSource, START_FROM_NOTHING } from '../utils/new-role';
 import { copyName, descriptionProblem, NAME_TAKEN, nameProblem } from '../utils/role-fields';
@@ -56,6 +57,8 @@ function newRoleSchema(takenNames: readonly string[]) {
   });
 }
 
+type NewRoleValues = z.infer<ReturnType<typeof newRoleSchema>>;
+
 /** The dialog of a new role: its name, its description, and the role its levels are copied from. */
 export function NewRoleForm({
   isOpen,
@@ -72,7 +75,8 @@ export function NewRoleForm({
   const takenNames = roles.map(role => role.name);
   const sources = roles.filter(role => grantable?.has(role.id));
   const [commit, isInFlight] = useMutation<newRoleFormMutation>(newRoleFormMutationNode);
-  const form = useForm<z.infer<ReturnType<typeof newRoleSchema>>>({
+  const submit = useGuardedSubmit();
+  const form = useForm<NewRoleValues>({
     resolver: zodResolver(newRoleSchema(takenNames)),
     defaultValues: {
       name: copied ? copyName(copied.name, takenNames) : '',
@@ -84,7 +88,7 @@ export function NewRoleForm({
   const [name, from] = form.watch(['name', 'from']);
   const source = sources.find(role => role.id === from) ?? null;
 
-  const submit = form.handleSubmit(values => {
+  const create = (values: NewRoleValues) => {
     commit({
       variables: { input: createInput(values, source, hiddenAreas) },
       updater: store => {
@@ -110,7 +114,10 @@ export function NewRoleForm({
         onRefused();
       },
     });
-  });
+  };
+
+  const handleCreate = () =>
+    submit<NewRoleValues>('Cannot create yet', (pass, fail) => void form.handleSubmit(pass, fail)(), create);
 
   return (
     <SimpleModal
@@ -124,12 +131,7 @@ export function NewRoleForm({
           <Button variant="outline" className="flex-1" onClick={onClose} disabled={isInFlight}>
             Cancel
           </Button>
-          <Button
-            className="flex-1"
-            onClick={() => void submit()}
-            disabled={!name.trim() || isInFlight}
-            loading={isInFlight}
-          >
+          <Button className="flex-1" onClick={handleCreate} disabled={!name.trim() || isInFlight} loading={isInFlight}>
             Create and edit levels
           </Button>
         </>
