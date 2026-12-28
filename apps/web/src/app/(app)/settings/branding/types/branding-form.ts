@@ -12,13 +12,14 @@ const NOTHING_VISIBLE = /^[\p{Z}\p{Cc}\p{Cf}\u2800\u3164\u115F\u1160\uFFA0]*$/u;
 
 /**
  * The name as it is saved: trimmed, and nothing at all when none of its characters can be seen (`trim` alone keeps a
- * zero-width space). The API has the same rule. Invisible characters inside a visible name stay: they join emoji.
+ * zero-width space). Invisible characters inside a visible name stay: they join emoji. Other clients of the API do not
+ * pass here, so the API needs the same rule (saas-lib `BrandingService`): change both together.
  */
 export function cleanProductName(name: string): string {
   return NOTHING_VISIBLE.test(name) ? '' : name.trim();
 }
 
-/** The API's own rule (saas-lib `BrandingService`): 3 to 40 characters once cleaned, or nothing. */
+/** The API's own length rule (saas-lib `BrandingService`): 3 to 40 characters, or nothing. */
 export const brandingFormSchema = z.object({
   productName: z
     .string()

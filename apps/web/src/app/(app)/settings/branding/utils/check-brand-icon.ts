@@ -20,7 +20,8 @@ export const UNREADABLE = 'This file could not be read as a PNG image';
 /**
  * Checks an icon before it is staged, by the rules the API refuses an upload for (saas-lib `BrandingIconValidator`) and
  * Fae's own size limit. The type is the file's first bytes, not its name, and the size is the header's, so a huge
- * picture is refused before it is decoded. A damaged file is found in the file itself (`isWholePng`). `readPixels` is the decode, a parameter for the tests (jsdom has no canvas).
+ * picture is refused before it is decoded. A damaged file is found in the file itself (`isWholePng`). `readPixels` is
+ * the decode, a parameter for the tests (jsdom has no canvas).
  */
 export async function checkBrandIcon(
   key: BrandIconKey,

@@ -112,7 +112,7 @@ export function AiSettingsLayout({
 
       {useMobileBottomBar && (
         // Equal columns, not a flex row: there a button in its reason's box and one without it come out different widths.
-        <div className="fixed bottom-0 left-0 right-0 z-50 grid auto-cols-fr grid-flow-col items-start gap-4 border-t border-ods-border bg-ods-card p-4 md:hidden">
+        <div className="fixed bottom-0 left-0 right-0 z-50 grid auto-cols-fr grid-flow-col items-start gap-[var(--spacing-system-mf)] border-t border-ods-border bg-ods-card p-[var(--spacing-system-mf)] md:hidden">
           {bottomBarActions.map((action, idx) => (
             <RequirementTooltip
               key={`mobile-${action.label ?? action.ariaLabel ?? 'action'}-${idx}`}
