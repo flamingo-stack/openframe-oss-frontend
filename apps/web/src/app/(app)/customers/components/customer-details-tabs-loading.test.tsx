@@ -123,6 +123,13 @@ const answer = (...on: string[]) =>
 
 const EVERY_SAAS_ENVIRONMENT = ['tenant-management', 'tenant-management-v2', 'remote-access-approval'];
 
+it('stamps the Memory and Incident Settings tabs Beta, and no other', () => {
+  expect(ALL_TABS.filter(tab => tab.badge).map(tab => [tab.label, tab.badge])).toEqual([
+    ['Memory', BETA_BADGE],
+    ['Incident Settings', BETA_BADGE],
+  ]);
+});
+
 describe("a customer's tabs while the flags are read", () => {
   it('draws the strip the answer keeps', () => {
     open();
