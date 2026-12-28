@@ -103,8 +103,10 @@ describe('what the gates leave alone', () => {
     expect(env.connectionsRead).toBe(false);
   });
 
-  it('keeps approvals in "Needs you" whatever the person may see', () => {
+  it('asks for approvals in "Needs you" only for a person with View on Mingo, whose answers they are', () => {
     person.me = { permissions: [] };
+    expect(read(useNeedsYouGates)).toEqual({ approvals: 'off', incidents: 'off', tickets: 'off' });
+    person.me = { permissions: ['MINGO_VIEW'] };
     expect(read(useNeedsYouGates)).toEqual({ approvals: 'on', incidents: 'off', tickets: 'off' });
   });
 });

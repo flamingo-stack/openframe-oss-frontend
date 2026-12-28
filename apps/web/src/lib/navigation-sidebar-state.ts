@@ -18,6 +18,8 @@ export const MANHATTAN_CHATS_DRAWER_WIDTH = 300;
 const SIDEBAR_MINIMIZED_STORAGE_KEY = 'of.navigationSidebar.minimized';
 /** The Manhattan v2 right navigation's expanded width (Figma 200). */
 export const MANHATTAN_NAVIGATION_EXPANDED_WIDTH = 200;
+/** Marks the left sidebar, for the first paint of a person without Mingo: its rail shows in the compact band too (`globals.css`). */
+export const MANHATTAN_START_SIDEBAR_CLASS = 'manhattan-start-sidebar';
 /** Marks the in-flow right navigation, which viewport-fixed model toasts must clear. */
 export const MANHATTAN_END_SIDEBAR_CLASS = 'manhattan-end-sidebar';
 /**

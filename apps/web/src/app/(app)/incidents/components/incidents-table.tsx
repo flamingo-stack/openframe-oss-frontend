@@ -48,6 +48,7 @@ import { LiveTable } from '@/app/components/shared/live-table';
 import { OpenRowButton } from '@/app/components/shared/open-row-button';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { useMingoHidden } from '@/app/hooks/use-mingo-access';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
@@ -198,9 +199,23 @@ interface IncidentColumnsInput {
   options: IncidentColumnOptions | null;
   deviceScoped: boolean;
   statusLocked: boolean;
+  /** The Mingo button's column: not there for a person without Mingo. */
+  withMingo: boolean;
   /** The row's transitions menu; `grid`: with the bare trigger of a grid table's action column. */
   renderRowActions: (row: IncidentRow, grid: boolean) => ReactNode;
 }
+
+/** The Mingo button, as `mingoActionFor` decides it (`IncidentTableRow`: why the cell reads nothing but the row). */
+const MINGO_COLUMN: ColumnDef<IncidentTableRow> = {
+  id: 'mingo',
+  cell: ({ row }: { row: Row<IncidentTableRow> }) => <IncidentMingoCell row={row.original} />,
+  enableSorting: false,
+  size: GRID_ACTION_COLUMN_SIZE,
+  meta: liveColumnMeta(INCIDENT_COLUMNS.mingo, {
+    gridKind: 'action',
+    gridCell: ({ row }: { row: Row<IncidentTableRow> }) => <IncidentMingoCell row={row.original} grid />,
+  }),
+};
 
 /**
  * The table's columns: the loaded table and its loading state draw the same ones.
@@ -213,6 +228,7 @@ function incidentColumns({
   options,
   deviceScoped,
   statusLocked,
+  withMingo,
   renderRowActions,
 }: IncidentColumnsInput): ColumnDef<IncidentTableRow>[] {
   // The Device column filters by CUSTOMER (its second line): the API has no
@@ -353,18 +369,7 @@ function incidentColumns({
         ),
       }),
     },
-    {
-      // The Mingo button, as `mingoActionFor` decides it (see `IncidentTableRow`
-      // for why the cell reads nothing but the row).
-      id: 'mingo',
-      cell: ({ row }: { row: Row<IncidentTableRow> }) => <IncidentMingoCell row={row.original} />,
-      enableSorting: false,
-      size: GRID_ACTION_COLUMN_SIZE,
-      meta: liveColumnMeta(INCIDENT_COLUMNS.mingo, {
-        gridKind: 'action',
-        gridCell: ({ row }: { row: Row<IncidentTableRow> }) => <IncidentMingoCell row={row.original} grid />,
-      }),
-    },
+    ...(withMingo ? [MINGO_COLUMN] : []),
     {
       id: 'open',
       cell: ({ row }: { row: Row<IncidentTableRow> }) => <IncidentOpenCell row={row.original} />,
@@ -552,6 +557,7 @@ function IncidentsTableContentLoading(props: IncidentsTableContentProps) {
 
 function IncidentsTableContentReader(props: IncidentsTableContentProps) {
   const controls = useLoadingPagedTable(props.paramPrefix);
+  const withMingo = !useMingoHidden();
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read:
   // the live table with no rows yet (funnels pending, the rows' "…" inert), its body and range drawing themselves, the
   // pager drawn, waiting, and the auto-refresh picker.
@@ -562,6 +568,7 @@ function IncidentsTableContentReader(props: IncidentsTableContentProps) {
           options: null,
           deviceScoped: props.deviceScoped,
           statusLocked: props.statuses.length === 1,
+          withMingo,
           renderRowActions: pendingRowActions(ROW_ACTIONS_LABEL),
         })}
         pageSize={PAGE_SIZE}
@@ -599,6 +606,7 @@ function IncidentsTableContentLive({
 }: IncidentsTableContentProps) {
   const { toast } = useToast();
   const mingoControls = useFixWithMingo();
+  const withMingo = !useMingoHidden();
   const requires = usePermissionRequirement('INCIDENTS_MANAGE');
 
   // One round-trip per interaction: the filter facets (`insightFilters`) ride the
@@ -689,6 +697,7 @@ function IncidentsTableContentLive({
         },
         deviceScoped,
         statusLocked,
+        withMingo,
         renderRowActions: (row: IncidentRow, grid: boolean) => {
           const items = transitionMenuItems(row, transitionTable, transition, isMutating);
           if (items.length === 0) return null;
@@ -712,6 +721,7 @@ function IncidentsTableContentLive({
       assigneeOptions,
       deviceScoped,
       statusLocked,
+      withMingo,
     ],
   );
 

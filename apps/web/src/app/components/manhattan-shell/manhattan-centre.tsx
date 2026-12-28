@@ -79,6 +79,7 @@ export function ManhattanCentre({
   enabled,
   compact = false,
   chatEnabled = true,
+  noMingo = false,
   startWorkLive = true,
   crumbRow = false,
   children,
@@ -93,6 +94,8 @@ export function ManhattanCentre({
   compact?: boolean;
   /** The session has a chat (off behind the paywall): without one every page is alone. */
   chatEnabled?: boolean;
+  /** `chatEnabled` is off because the person's role has no Mingo, not behind the paywall: the page header says which. */
+  noMingo?: boolean;
   /** Start Work in the chat column reads its blocks (`ManhattanStartWork` `live`): off while the shell holds. */
   startWorkLive?: boolean;
   children: (centre: ManhattanCentreSlots | null) => ReactNode;
@@ -306,7 +309,7 @@ export function ManhattanCentre({
             twoColumns={fitsTwoColumns}
             mode={shown}
             openDialogId={openDialogId}
-            canShowChat={chatEnabled}
+            chat={chatEnabled ? 'on' : noMingo ? 'none' : 'locked'}
             onFullScreen={() => setChatView('hidden')}
             onRestoreSplit={() => setChatView('split')}
             onShowChat={() => {

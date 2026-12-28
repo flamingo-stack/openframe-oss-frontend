@@ -1,0 +1,400 @@
+'use no memo';
+
+/**
+ * Who a ticket's assignee pickers list, by View on Users and roles (RBAC, CU-17tkuw6b73x), over the real gates and a real
+ * Relay environment. Without it the backend refuses the people reads: none is sent, a picker is drawn disabled with the
+ * reason, a form field says it in its list and can still be cleared, and Take Over and Reopen list whom the app can name.
+ */
+
+import type { BoardTicket } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { InfoSection } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { act, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtures';
+import { unmountAll } from '@/app/components/shared/live-table.fixtures';
+import { asked, ME, mountWithPeople, settle } from '@/app/hooks/people-access.fixtures';
+import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
+import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import type { useTempAttachments } from '../hooks/use-temp-attachments';
+import type { CreateTicketFormData } from '../types/create-ticket.types';
+import type { Ticket } from '../types/ticket.types';
+
+const person = vi.hoisted((): TestPerson => ({ me: null }));
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person),
+);
+vi.mock('react-relay', async importOriginal => {
+  const { withArtifacts } = await import('@/app/hooks/relay-artifacts.fixtures');
+  return withArtifacts(await importOriginal<object>());
+});
+const reopened = vi.hoisted(() => ({ ticket: null as unknown }));
+const confirmed = vi.hoisted(() => ({ takeOver: vi.fn(), reopen: vi.fn() }));
+vi.mock('../hooks/use-ticket-detail', () => ({ useTicketDetail: () => ({ ticket: reopened.ticket }) }));
+vi.mock('../hooks/use-take-over-ticket', () => ({
+  useTakeOverTicket: () => ({ isPending: false, mutate: confirmed.takeOver }),
+}));
+vi.mock('../hooks/use-reopen-ticket', () => ({
+  useReopenTicket: () => ({ isPending: false, mutate: confirmed.reopen }),
+}));
+vi.mock('../hooks/use-assign-ticket', () => ({ useAssignTicket: () => ({ isPending: false, mutate: () => {} }) }));
+vi.mock('../statuses/hooks/use-ticket-statuses-query', () => ({
+  useTicketStatusesQuery: () => ({ data: undefined, isLoading: false }),
+}));
+vi.mock('../hooks/use-ticket-options', () => ({
+  useDeviceOptions: () => ({ options: [], isLoading: false }),
+  useOrganizationOptions: () => ({ options: [], isLoading: false }),
+}));
+vi.mock('@/app/components/shared/lazy-markdown', () => ({ lazyMarkdownEditor: () => () => null }));
+vi.mock('@/components/assignments', () => ({ AssignmentsField: () => null }));
+vi.mock('./create-edit/ticket-tags-manager', () => ({ TicketTagsManager: () => null }));
+vi.mock('../requester/requester-field', () => ({
+  RequesterField: () => null,
+  useRequesterPick: () => ({ afterCustomerChange: () => {} }),
+}));
+vi.mock('../requester/edit-requester-field', () => ({ EditRequesterField: () => null }));
+vi.mock('../requester/requester-mismatch', () => ({ RequesterMismatch: () => null }));
+
+import { usePeopleAccess } from '@/app/hooks/use-people-access';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { useAssigneeOptions } from '../hooks/use-assignee-options';
+import { AssigneeFilter } from './assignee-filter';
+import { BoardAssigneePicker } from './board-assignee-picker';
+import { TicketFormFields } from './create-edit/ticket-form-fields';
+import { ReopenTicketModal } from './reopen-ticket-modal';
+import { UnassignedTicketCell } from './table-assignee-cell';
+import { TakeOverTicketModal } from './take-over-ticket-modal';
+import { ticketAssigneeValue } from './ticket-assignee-value';
+
+const REASON = 'Needs View on Users and roles';
+/** A raw user id that also reads as base64 with a colon inside, as a global id does. About one ObjectId in 13 is such. */
+const COLON_DECODING_ID = 'a29957e94b8c53873a46301e';
+const TRANSITIONS = [{ id: 's-tech', name: 'Tech Required', color: '#fff' }];
+const TICKET = {
+  id: 't-1',
+  title: 'Printer down',
+  ticketNumber: 7,
+  assignedTo: 'u-ann',
+  assignedName: 'Ann Lee',
+  availableTransitions: TRANSITIONS,
+};
+
+const withoutPeople = () => void (person.me = everythingBut('USERS_AND_ROLES_VIEW', 'USERS_AND_ROLES_MANAGE'));
+/** Who sees today's pickers. */
+const LISTING: [string, () => void][] = [
+  ['with the permission', () => {}],
+  ['with roles off', () => (withoutPeople(), answerFeatureFlags({ roles: false }))],
+];
+/** The role is not known yet: no answer about the flag. */
+const roleUnread = () => {
+  withoutPeople();
+  useFeatureFlagsStore.getState().reset();
+};
+
+beforeEach(() => {
+  stubLayoutApis();
+  Element.prototype.scrollIntoView ??= () => undefined;
+  person.me = everythingBut();
+  answerFeatureFlags({ roles: true });
+  confirmed.takeOver.mockClear();
+  confirmed.reopen.mockClear();
+});
+afterEach(() => {
+  unmountAll();
+  document.body.innerHTML = '';
+});
+
+const text = () => document.body.textContent ?? '';
+const options = () =>
+  [...document.querySelectorAll('[role="option"], [cmdk-item]')].map(option => option.textContent?.trim());
+const press = async (target: HTMLElement | null | undefined) => {
+  await act(async () => {
+    target?.focus();
+    target?.click();
+  });
+  await settle();
+};
+const type = async (input: HTMLInputElement | null, value: string) => {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    input?.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await settle(400);
+};
+/** The reason of a disabled picker, as its tooltip says it when the box around it takes the focus. */
+async function reasonOn(control: Element | null | undefined) {
+  const box = control?.closest<HTMLElement>('span[tabindex="0"]');
+  await act(async () => box?.focus());
+  await settle(400);
+  return document.querySelector('[role="tooltip"], [data-radix-popper-content-wrapper]')?.textContent ?? '';
+}
+const field = (label: string) => {
+  const caption = [...document.querySelectorAll('label, span, p')].find(node => node.textContent === label);
+  let around = caption?.parentElement;
+  while (around && !around.querySelector('input')) around = around.parentElement;
+  return around?.querySelector<HTMLInputElement>('input') ?? null;
+};
+
+function BoardCard() {
+  const manage = usePermissionRequirement('TICKETS_MANAGE');
+  const people = usePeopleAccess();
+  const assignees = [{ id: 'u-ann', name: 'Ann Lee', initials: 'AL' }];
+  return (
+    <BoardAssigneePicker ticket={{ ...TICKET, assignees } as never as BoardTicket} requires={manage} people={people} />
+  );
+}
+function TicketPageRow() {
+  const manage = usePermissionRequirement('TICKETS_MANAGE');
+  const people = useAssigneeOptions();
+  const value = ticketAssigneeValue(
+    { currentAssignee: { id: 'u-ann', name: 'Ann Lee' }, options: people.options, onAssign: () => {} },
+    manage,
+    people.requires,
+  );
+  return <InfoSection rows={[{ id: 'assigned', label: 'Assigned', value }]} />;
+}
+const PICKERS = [
+  ['board card', <BoardCard key="b" />, 'button[aria-label="Change assignee"]'],
+  ['table row', <UnassignedTicketCell key="t" ticketId="t-1" interactive />, 'button[aria-label="Assign user"]'],
+  ['ticket page', <TicketPageRow key="p" />, 'button[aria-label="Change assignee"]'],
+] as const;
+
+describe.each(PICKERS)('the picker of a %s', (_name, ui, trigger) => {
+  const button = () => document.querySelector<HTMLButtonElement>(trigger);
+
+  it('is disabled with the reason and asks for nobody without View on Users and roles', async () => {
+    withoutPeople();
+    await mountWithPeople(ui);
+    expect(button()?.matches(':disabled')).toBe(true);
+    expect(await reasonOn(button())).toContain(REASON);
+    expect(asked).toEqual([]);
+  });
+
+  it('gives the Manage reason first to someone who lacks both', async () => {
+    person.me = everythingBut('USERS_AND_ROLES_VIEW', 'USERS_AND_ROLES_MANAGE', 'TICKETS_MANAGE');
+    await mountWithPeople(ui);
+    const reason = await reasonOn(button());
+    expect(reason).toContain('Needs Manage on Tickets');
+    expect(reason).not.toContain(REASON);
+  });
+
+  it.each(LISTING)('lists the people %s', async (_state, arrange) => {
+    arrange();
+    await mountWithPeople(ui);
+    expect(asked).toContain('useAssigneeOptionsQuery');
+    expect(button()?.matches(':disabled')).toBe(false);
+    await press(button());
+    expect(text()).toContain('Sam Doe');
+  });
+
+  it('asks for nobody and gives no reason while the role is being read', async () => {
+    roleUnread();
+    await mountWithPeople(ui);
+    expect(asked).toEqual([]);
+    expect(button()?.matches(':disabled')).toBe(false);
+  });
+});
+
+it("writes the assignee's name beside the closed picker of the ticket page", async () => {
+  withoutPeople();
+  await mountWithPeople(<TicketPageRow />);
+  expect(text()).toContain('Ann Lee');
+});
+
+describe('the Assignee filter', () => {
+  function Filter({ ids }: { ids: string[] }) {
+    const [value, setValue] = useState(ids);
+    return (
+      <>
+        <AssigneeFilter value={value} onChange={setValue} />
+        <output>{value.join(',')}</output>
+      </>
+    );
+  }
+  const value = () => document.querySelector('output')?.textContent;
+
+  it('says why it lists nobody, and names a stored person without their id', async () => {
+    withoutPeople();
+    await mountWithPeople(<Filter ids={['u-me', 'u-ann']} />);
+    expect(text()).toContain('Sam Doe');
+    expect(text()).toContain('Hidden');
+    expect(document.querySelector('[data-table-pinning], body')?.textContent?.replace('u-me,u-ann', '')).not.toMatch(
+      /u-/,
+    );
+    await press(document.querySelector('input'));
+    expect(text()).toContain(REASON);
+    expect(text()).not.toContain('No options');
+    expect(asked).toEqual([]);
+  });
+
+  it('can still drop a stored person', async () => {
+    withoutPeople();
+    await mountWithPeople(<Filter ids={['u-ann']} />);
+    await press(document.querySelector('input'));
+    await press(document.querySelector<HTMLElement>('button[aria-label="Clear all"]'));
+    expect(value()).toBe('');
+  });
+
+  it.each(LISTING)('lists the people %s', async (_state, arrange) => {
+    arrange();
+    await mountWithPeople(<Filter ids={[]} />);
+    await press(document.querySelector('input'));
+    expect(text()).toContain('Ann Lee');
+    expect(text()).not.toContain(REASON);
+  });
+
+  it('asks for nobody and gives no reason while the role is being read', async () => {
+    roleUnread();
+    await mountWithPeople(<Filter ids={['u-ann']} />);
+    await press(document.querySelector('input'));
+    expect(text()).not.toMatch(/Hidden|No options|Needs View/);
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('Assigned on the ticket form', () => {
+  function Form({ ticket }: { ticket?: Partial<Ticket> }) {
+    const form = useForm<CreateTicketFormData>({ defaultValues: { title: 'Printer', assignedTo: ticket?.assignedTo } });
+    const assignedTo = useWatch({ control: form.control, name: 'assignedTo' });
+    return (
+      <>
+        <TicketFormFields
+          form={form}
+          tempAttachments={{ files: [] } as unknown as ReturnType<typeof useTempAttachments>}
+          isEditMode={!!ticket}
+          ticketLoaded={!!ticket}
+          ticket={ticket as Ticket}
+        />
+        <output>{assignedTo ?? 'nobody'}</output>
+      </>
+    );
+  }
+  const assigned = () => field('Assigned');
+  const value = () => document.querySelector('output')?.textContent;
+
+  it('New Ticket says why it lists nobody', async () => {
+    withoutPeople();
+    await mountWithPeople(<Form />);
+    await press(assigned());
+    expect(text()).toContain(REASON);
+    expect(asked).toEqual([]);
+  });
+
+  it.each(['u-ann', COLON_DECODING_ID])(
+    "Edit Ticket keeps the ticket's assignee %s by name, and can clear them",
+    async id => {
+      withoutPeople();
+      await mountWithPeople(<Form ticket={{ id: 't-1', assignedTo: id, assignedName: 'Ann Lee' }} />);
+      expect(assigned()?.value).toBe('Ann Lee');
+      expect(value()).toBe(id);
+      await press(assigned());
+      expect(text()).toContain(REASON);
+      await press(document.querySelector<HTMLElement>('button[aria-label="Clear all"]'));
+      expect(value()).toBe('nobody');
+    },
+  );
+
+  it('never shows the id of an assignee the ticket does not name', async () => {
+    withoutPeople();
+    await mountWithPeople(<Form ticket={{ id: 't-1', assignedTo: 'u-ann' }} />);
+    expect(assigned()?.value).toBe('Hidden');
+  });
+
+  it.each(LISTING)('lists the people %s', async (_state, arrange) => {
+    arrange();
+    await mountWithPeople(<Form />);
+    await press(assigned());
+    expect(text()).toContain('Ann Lee');
+    expect(text()).not.toContain(REASON);
+  });
+
+  it("keeps the ticket's assignee and asks for nobody while the role is being read", async () => {
+    roleUnread();
+    await mountWithPeople(<Form ticket={{ id: 't-1', assignedTo: 'u-ann', assignedName: 'Ann Lee' }} />);
+    expect(assigned()?.value).toBe('Ann Lee');
+    await press(assigned());
+    expect(text()).not.toMatch(/No options|Needs View/);
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('Take Over and Reopen', () => {
+  const noop = () => {};
+  const confirm = (label: string) =>
+    [...document.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === label);
+  const takeOver = (ticket: object) => <TakeOverTicketModal target={{ ticket: ticket as never }} onClose={noop} />;
+  const reopen = (ticket: object) => {
+    reopened.ticket = ticket;
+    return <ReopenTicketModal target={{ ticketId: 't-1' }} onClose={noop} />;
+  };
+  const UNASSIGNED = { ...TICKET, assignedTo: undefined, assignedName: undefined };
+
+  it.each([
+    ['Take Over', takeOver],
+    ['Reopen', reopen],
+  ])("%s lists the signed-in person and the ticket's assignee, and asks for nobody", async (_name, modal) => {
+    withoutPeople();
+    await mountWithPeople(modal(TICKET));
+    expect(field('Assigned')?.value).toBe('Ann Lee');
+    await press(field('Assigned'));
+    expect(text()).toContain('Sam Doe');
+    // A colleague's name, which only the people list could find.
+    await type(field('Assigned'), 'Bob');
+    expect(options()).toHaveLength(2);
+    expect(text()).not.toContain('No options');
+    expect(asked).toEqual([]);
+  });
+
+  it('Take Over keeps an assignee whose id also reads as base64, and sends that id', async () => {
+    withoutPeople();
+    await mountWithPeople(takeOver({ ...TICKET, assignedTo: COLON_DECODING_ID }));
+    expect(field('Assigned')?.value).toBe('Ann Lee');
+    await press(confirm('Take Over'));
+    expect(confirmed.takeOver.mock.calls[0]?.[0]).toMatchObject({ assigneeId: COLON_DECODING_ID });
+  });
+
+  it('Take Over of an unassigned ticket is confirmed for the signed-in person', async () => {
+    withoutPeople();
+    await mountWithPeople(takeOver(UNASSIGNED));
+    expect(field('Assigned')?.value).toBe('Sam Doe');
+    await press(confirm('Take Over'));
+    expect(confirmed.takeOver.mock.calls[0]?.[0]).toMatchObject({ ticketId: 't-1', assigneeId: ME.id });
+  });
+
+  it('Reopen of an unassigned ticket can be given to the signed-in person', async () => {
+    withoutPeople();
+    await mountWithPeople(reopen(UNASSIGNED));
+    expect(confirm('Reopen Ticket')?.disabled).toBe(true);
+    await press(field('Assigned'));
+    await press(
+      [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(o => o.textContent?.includes('Sam')),
+    );
+    await press(confirm('Reopen Ticket'));
+    expect(confirmed.reopen.mock.calls[0]?.[0]).toMatchObject({ assigneeId: ME.id });
+  });
+
+  it.each(
+    LISTING.flatMap(([state, arrange]) => [
+      ['Take Over', state, arrange, takeOver] as const,
+      ['Reopen', state, arrange, reopen] as const,
+    ]),
+  )('%s lists everyone %s', async (_name, _state, arrange, modal) => {
+    arrange();
+    await mountWithPeople(modal(UNASSIGNED));
+    await press(field('Assigned'));
+    expect(asked).toContain('useAssigneeOptionsQuery');
+    expect(options().join()).toContain('Ann Lee');
+  });
+
+  it.each([
+    ['Take Over', takeOver],
+    ['Reopen', reopen],
+  ])('%s asks for nobody while the role is being read', async (_name, modal) => {
+    roleUnread();
+    await mountWithPeople(modal(UNASSIGNED));
+    await press(field('Assigned'));
+    expect(text()).not.toContain('No options');
+    expect(asked).toEqual([]);
+  });
+});

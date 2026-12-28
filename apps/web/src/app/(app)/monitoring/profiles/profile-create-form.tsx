@@ -63,17 +63,25 @@ export function CreateProfileForm({
   return (
     <PageLayout
       title={NEW_PROFILE_TITLE}
-      subtitle="Upload or paste a Windows SyncML file, or describe the setting to Mingo."
+      subtitle={
+        generateWithAi
+          ? 'Upload or paste a Windows SyncML file, or describe the setting to Mingo.'
+          : 'Upload or paste a Windows SyncML file.'
+      }
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       loadingActions={loading}
       actions={[
-        {
-          label: 'Create with Mingo',
-          variant: 'outline',
-          icon: generateWithAi.icon,
-          disabled: generateWithAi.disabled,
-          onClick: () => useMingoLauncherStore.getState().startIntentChat(DIALOG_INTENT.CREATE_PROFILE),
-        },
+        ...(generateWithAi
+          ? [
+              {
+                label: 'Create with Mingo',
+                variant: 'outline' as const,
+                icon: generateWithAi.icon,
+                disabled: generateWithAi.disabled,
+                onClick: () => useMingoLauncherStore.getState().startIntentChat(DIALOG_INTENT.CREATE_PROFILE),
+              },
+            ]
+          : []),
         { label: 'Cancel', variant: 'outline', onClick: back },
         { label: 'Save Profile', variant: 'accent', onClick: () => save(), disabled: blocked },
       ]}

@@ -308,7 +308,7 @@ const LISTS: ListCase[] = [
     name: 'Setup, the ready step',
     url: '/setup',
     list: 'firstDeviceEnrollmentRelayQuery',
-    render: () => <ReadyStep device={null} onStart={noop} starting={false} />,
+    render: () => <ReadyStep device={null} onStart={noop} starting={false} noMingo={false} />,
   },
   {
     name: 'Work time',

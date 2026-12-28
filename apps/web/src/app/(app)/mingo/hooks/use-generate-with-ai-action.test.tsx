@@ -12,7 +12,13 @@ import { DIALOG_INTENT } from '../../tickets/constants';
 import { useMingoLauncherStore } from '../stores/mingo-launcher-store';
 import { useGenerateWithAiAction } from './use-generate-with-ai-action';
 
-const latest: { action: SplitButtonIconAction | null } = { action: null };
+// RBAC (CU-17tkuw6b73x): everything is allowed unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
+);
+
+const latest: { action: SplitButtonIconAction | null | undefined } = { action: null };
 /** The segment as a create button wires it: its click and its disabled state on a button. */
 function Probe({ requires }: { requires?: ActionRequirement }) {
   const action = useGenerateWithAiAction(DIALOG_INTENT.CREATE_KB_ARTICLE, requires);
@@ -20,8 +26,8 @@ function Probe({ requires }: { requires?: ActionRequirement }) {
     latest.action = action;
   });
   return (
-    <button type="button" onClick={action.onClick} disabled={action.disabled}>
-      {action.icon}
+    <button type="button" onClick={action?.onClick} disabled={action?.disabled}>
+      {action?.icon}
     </button>
   );
 }
@@ -42,6 +48,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => root.unmount());
+  denied.clear();
   useMingoLauncherStore.setState({ dockMounted: false });
 });
 
@@ -74,5 +81,12 @@ describe('useGenerateWithAiAction', () => {
     expect(action().disabled).toBe(true);
     render({ met: true, reason: 'Needs Manage on Knowledge base' });
     expect(action().disabled).toBe(false);
+  });
+
+  it('is not there for a person without Mingo: the create button stands alone', () => {
+    denied.add('MINGO_VIEW');
+    useMingoLauncherStore.setState({ dockMounted: true });
+    render();
+    expect(latest.action).toBeUndefined();
   });
 });

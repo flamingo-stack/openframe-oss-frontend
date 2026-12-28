@@ -11,11 +11,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 
-// RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
-vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
-  ...(await importOriginal<object>()),
-  usePermissionRequirement: () => ({ met: true, reason: '' }),
-}));
+// RBAC (CU-17tkuw6b73x): everything is allowed unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
+);
 const env = vi.hoisted(() => ({ queries: 0, mingoControlsRenders: 0, recreateMingoControls: false }));
 
 /** One incident, as the table's query selects it. */
@@ -185,6 +185,7 @@ describe('the incidents table and the table flag', () => {
     env.queries = 0;
     env.mingoControlsRenders = 0;
     env.recreateMingoControls = false;
+    denied.clear();
     useFeatureFlagsStore.getState().reset();
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -266,6 +267,21 @@ describe('the incidents table and the table flag', () => {
 
       act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'insights', enabled: true }]));
       expect(isCardTable(container.innerHTML)).toBe(true);
+    });
+
+    it('has no Mingo column, loading or loaded, for a person without Mingo; the other actions stay', () => {
+      denied.add('MINGO_VIEW');
+      const mingoButtons = () =>
+        [...container.querySelectorAll('button')].filter(node => /mingo/i.test(node.getAttribute('aria-label') ?? ''));
+      render(<IncidentsTable tab="current" />);
+      expect(loadingRows(container.innerHTML)).toBeGreaterThan(0);
+      expect(mingoButtons()).toEqual([]);
+
+      act(() => flag(true));
+      expect(mingoButtons()).toEqual([]);
+      const markup = container.innerHTML;
+      expect([0, 1, 2, 3, 4, 5, 6].map(index => columnWidth(markup, index))).toEqual([400, 320, 140, 240, 240, 56, 56]);
+      for (const name of ['More actions', 'Open in new tab']) expect(button(name).disabled).toBe(false);
     });
 
     it('reads nothing and draws card loading rows while the flags are out, then the grid with its rows', () => {
