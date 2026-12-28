@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/approval-approvers';
+import { APPROVAL_NEEDED_TEXT, approvalApproversQueryKeys } from '@/app/components/approvals/approval-approvers';
 import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import { apiClient } from '@/lib/api-client';
 import { getQueryClient } from '@/lib/query-client';
@@ -116,6 +116,23 @@ describe('MemoryApprovalInput', () => {
       await vi.waitFor(() => expect(alertText()).toBe('Not kept. Approval needed from Ann Lee'));
     });
     expect(post).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['nobody', []],
+    ['null, for a chat the person cannot read', null],
+  ])('keeps the card and its words when the list is %s', async (_case, approvers) => {
+    adminRole.gate = 'denied';
+    const post = answerApprovers(approvers);
+    render(REMEMBER_MEMORY_TOOL);
+    refuse(Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' }));
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(getQueryClient().getQueryState(approvalApproversQueryKeys.byRequest('req-1'))?.status).toBe('success'),
+      );
+    });
+    expect(post).toHaveBeenCalledOnce();
+    expect(alertText()).toBe(`Not kept. ${APPROVAL_NEEDED_TEXT}`);
   });
 
   it('stays without names when they come after the three seconds the toast waits', async () => {

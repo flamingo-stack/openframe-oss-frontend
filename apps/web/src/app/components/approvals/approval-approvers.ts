@@ -34,13 +34,18 @@ const MAX_NAMES = 3;
 /** How long a refusal waits for the names before it stays said without them. */
 const NAMES_DEADLINE_MS = 3_000;
 
+export const approvalApproversQueryKeys = {
+  all: ['approval-approvers'] as const,
+  byRequest: (approvalRequestId: string) => [...approvalApproversQueryKeys.all, approvalRequestId] as const,
+};
+
 /**
  * One entry per request, so the toast and the Remember or Forget card that say the same refusal share one read and one
  * deadline. `networkMode`: offline the read fails at once, instead of waiting for the connection and naming people late.
  */
 export function approvalApproversQuery(approvalRequestId: string) {
   return queryOptions({
-    queryKey: ['approval-approvers', approvalRequestId],
+    queryKey: approvalApproversQueryKeys.byRequest(approvalRequestId),
     queryFn: async (): Promise<ApprovalApprover[]> => {
       const read = apiClient.post<GraphQlResponse<{ approvalRequestApprovers: ApprovalApprover[] | null }>>(
         API_ENDPOINTS.GRAPHQL,

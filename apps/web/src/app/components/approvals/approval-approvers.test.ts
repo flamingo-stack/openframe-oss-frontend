@@ -5,6 +5,7 @@ import { getQueryClient } from '@/lib/query-client';
 import {
   APPROVAL_APPROVERS_QUERY,
   APPROVAL_NEEDED_TEXT,
+  approvalApproversQueryKeys,
   approvalNeededFrom,
   approvalNeededText,
 } from './approval-approvers';
@@ -85,7 +86,7 @@ describe('approvalNeededText', () => {
 
     answerLate({ ok: true, status: 200, data: { data: { approvalRequestApprovers: [ann] } } });
     await vi.advanceTimersByTimeAsync(0);
-    expect(getQueryClient().getQueryData(['approval-approvers', 'request-1'])).toBeUndefined();
+    expect(getQueryClient().getQueryData(approvalApproversQueryKeys.byRequest('request-1'))).toBeUndefined();
   });
 
   it('does not wait for the connection to come back', async () => {
