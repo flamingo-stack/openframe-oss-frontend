@@ -18,7 +18,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
             class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start"
           >
             <button
-              aria-controls="radix-_r_27_"
+              aria-controls="radix-_r_2a_"
               aria-expanded="false"
               aria-haspopup="dialog"
               class="group flex w-full items-center gap-[var(--spacing-system-xsf)] select-none cursor-pointer"
@@ -968,7 +968,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         class="relative"
       >
         <div
-          class="flex h-11 cursor-text items-center gap-2 rounded-[6px] border px-3 content-md:h-12 has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active"
+          class="flex h-11 cursor-text items-center gap-2 rounded-[6px] border px-3 content-md:h-12 has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent w-full hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active"
         >
           <span
             class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 group-has-[:focus]:text-ods-accent [&_svg]:size-4 content-md:[&_svg]:size-6"
@@ -1324,7 +1324,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         class="relative"
       >
         <div
-          class="flex h-11 cursor-text items-center gap-2 rounded-[6px] border px-3 content-md:h-12 has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active"
+          class="flex h-11 cursor-text items-center gap-2 rounded-[6px] border px-3 content-md:h-12 has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent w-full hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active"
         >
           <span
             class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 group-has-[:focus]:text-ods-accent [&_svg]:size-4 content-md:[&_svg]:size-6"
@@ -1782,7 +1782,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > D
         class="relative"
       >
         <div
-          class="flex h-11 cursor-text items-center gap-2 rounded-[6px] border px-3 content-md:h-12 has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active"
+          class="flex h-11 cursor-text items-center gap-2 rounded-[6px] border px-3 content-md:h-12 has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent w-full hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active"
         >
           <span
             class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 group-has-[:focus]:text-ods-accent [&_svg]:size-4 content-md:[&_svg]:size-6"
@@ -3602,7 +3602,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
           class="relative"
         >
           <div
-            class="flex h-11 cursor-text items-center gap-2 rounded-[6px] border px-3 content-md:h-12 has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active"
+            class="flex h-11 cursor-text items-center gap-2 rounded-[6px] border px-3 content-md:h-12 has-[:focus-visible]:outline-none group transition-colors duration-200 border-ods-border bg-ods-card has-[:focus]:border-ods-accent w-full hover:border-ods-border-hover hover:bg-ods-bg-hover active:border-ods-border-active active:bg-ods-bg-active"
           >
             <span
               class="flex-shrink-0 text-ods-text-secondary transition-colors duration-200 group-has-[:focus]:text-ods-accent [&_svg]:size-4 content-md:[&_svg]:size-6"
@@ -4120,7 +4120,7 @@ exports[`card rows (the default layout): the markup recorded before the grid > R
             class="flex h-12 w-full select-none items-center gap-[var(--spacing-system-xsf)] rounded-sm transition-colors duration-200 justify-start text-left content-max-lg:justify-start"
           >
             <button
-              aria-controls="radix-_r_3v_"
+              aria-controls="radix-_r_42_"
               aria-expanded="false"
               aria-haspopup="dialog"
               class="group flex w-full items-center gap-[var(--spacing-system-xsf)] select-none cursor-pointer"
