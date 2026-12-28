@@ -30,7 +30,7 @@ export default function PossibleDuplicatesPage() {
     <TenantPageShell
       key={id}
       title={POSSIBLE_DUPLICATES_TITLE}
-      errorMessage="Couldn't load the possible duplicates."
+      errorMessage="Couldn't load possible duplicates."
       listHref={routes.customers.details(id, { tab: 'users' })}
     >
       <TableLayoutScope>

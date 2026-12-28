@@ -7,7 +7,7 @@ import { linkedSystemName } from './profile-presentation';
 import { PROFILE_FOLDED_MESSAGE, PROFILE_NOT_FOUND_MESSAGE } from './refusal-messages';
 
 /**
- * The words of the decisions on client identity (CONTRACT.md 0.12 §1 and §4): Not the same person, Mark as a Person,
+ * The words of the decisions on client identity (CONTRACT.md 0.12 §1 and §4): Not the same person, Move to Users,
  * Not a person and Unlink. The messages are design's (Figma "IAM 20261225", 10.1); DUPLICATE_NOT_FOUND, which 10.1 does
  * not hold, is the contract's.
  */

@@ -11,6 +11,7 @@ import {
   deprovisionedSinceLabel,
   LEFT_OUT_TAG,
   leftOutReasonLabel,
+  linkedSystemName,
   mergedStatus,
 } from '../../utils/profile-presentation';
 import { userStatusTag, userStatusTooltip } from '../../utils/user-presentation';
@@ -66,6 +67,7 @@ const leftOutRowFragment = graphql`
     reason
     account {
       id
+      source
       displayName
       email
       signInName
@@ -94,12 +96,12 @@ function accountStatusLine(account: profileRows_profile$data['directoryAccounts'
 }
 
 /**
- * A directory status as this list draws it (Figma "IAM" 1.1, 1.3, 1.7): Active is plain words, so a tag marks only what
- * stands out, and Deprovisioned is grey here, where every row of its list has it.
+ * A directory status as this list draws it (Figma "IAM" 1.1, 1.3, 1.7): Active and Provisioned are plain words, so a tag
+ * marks only what needs attention, and Deprovisioned is grey here, where every row of its list has it.
  */
 function listStatus(status: string): NonNullable<ProfileListRow['status']> {
   const { label, variant } = userStatusTag(status);
-  if (status === OrgUserStatus.ACTIVE) return { label };
+  if (status === OrgUserStatus.ACTIVE || status === OrgUserStatus.PROVISIONED) return { label };
   return { label, variant: status === OrgUserStatus.DEPROVISIONED ? 'grey' : variant };
 }
 
@@ -159,10 +161,12 @@ export function toLeftOutRow(ref: profileRows_leftOut$key): ProfileListRow {
     customers: account.customers.map(toClaimingCustomer),
     status: LEFT_OUT_TAG,
     // The directory's own status stays readable: Left out is OpenFrame's word, not the directory's.
-    statusTooltip: [`In the directory: ${directoryStatus}`, statusDetail].filter(Boolean).join('. '),
+    statusTooltip: [`In ${linkedSystemName(account.source)}: ${directoryStatus}`, statusDetail]
+      .filter(Boolean)
+      .join('. '),
     leftOutReason: leftOutReasonLabel(reason),
     devices: deviceNames(account.devices),
     licenses: account.licenses.map(license => license.name),
-    directoryAccountId: account.id,
+    leftOutAccount: { id: account.id, system: account.source },
   };
 }
