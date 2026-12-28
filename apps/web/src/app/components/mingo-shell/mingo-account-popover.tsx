@@ -15,6 +15,7 @@ import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useLogoutConfirmStore } from '@/app/(auth)/auth/stores/logout-confirm-store';
 import { getFullImageUrl } from '@/lib/image-url';
 import { routes } from '@/lib/routes';
+import { signedInName } from '@/lib/signed-in-person';
 import { closeMobileMenu } from './mobile-menu-store';
 
 interface MingoAccountPopoverProps {
@@ -51,8 +52,7 @@ export function MingoAccountPopover({
   avatarOnly = false,
   logoutOnly = false,
 }: MingoAccountPopoverProps) {
-  const firstName = useAuthStore(state => state.user?.firstName);
-  const lastName = useAuthStore(state => state.user?.lastName);
+  const ownName = useAuthStore(state => signedInName(state.user));
   const email = useAuthStore(state => state.user?.email);
   const imageUrl = useAuthStore(state => state.user?.image?.imageUrl);
   const imageHash = useAuthStore(state => state.user?.image?.hash);
@@ -60,7 +60,7 @@ export function MingoAccountPopover({
   const ticketLive = useOptionalTicketLive();
   const unreadReplies = ticketLive?.authed ? ticketLive.unreadTotal : 0;
 
-  const name = `${firstName ?? ''} ${lastName ?? ''}`.trim() || email || 'Account';
+  const name = ownName || email || 'Account';
 
   // An item that navigates also closes the phone drawer it may sit in: a navigation to
   // the page already on screen does not move the location the layout closes it on.

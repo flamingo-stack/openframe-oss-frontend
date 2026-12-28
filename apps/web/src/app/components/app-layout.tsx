@@ -35,6 +35,7 @@ import { useNativeBackDismissible } from '@/lib/native-back';
 import { isAppShell } from '@/lib/platform';
 import { MANAGE_AI_BALANCE_ACTION, routes } from '@/lib/routes';
 import { useSessionHealthStore } from '@/lib/session-health';
+import { signedInName } from '@/lib/signed-in-person';
 import { useOnboardingStore } from '@/stores/onboarding-store';
 import { isAuthOnlyMode, isOssTenantMode, isSaasTenantMode } from '../../lib/app-mode';
 import {
@@ -155,8 +156,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   const { isReady: sessionResolved, isAuthenticated } = useAuthSession();
   const sessionReady = sessionResolved && isAuthenticated;
 
-  const userFirstName = useAuthStore(state => state.user?.firstName);
-  const userLastName = useAuthStore(state => state.user?.lastName);
+  const displayName = useAuthStore(state => signedInName(state.user));
   const userEmail = useAuthStore(state => state.user?.email);
   const userRole = useAuthStore(state => state.user?.role);
   const userImageUrl = useAuthStore(state => state.user?.image?.imageUrl);
@@ -767,11 +767,6 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
     // progress wait is bounded by `chromeLoading`'s fail-open, so the room never outlives the wait.
     topBar = <AnnouncementBarSeed />;
   }
-
-  const displayName = useMemo(
-    () => `${userFirstName || ''} ${userLastName || ''}`.trim(),
-    [userFirstName, userLastName],
-  );
 
   const avatarUrl = useMemo(() => getFullImageUrl(userImageUrl, userImageHash), [userImageUrl, userImageHash]);
 

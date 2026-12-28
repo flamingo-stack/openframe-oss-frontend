@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import type { User } from '@/app/(auth)/auth/stores';
 import { TitleLines } from '@/app/components/shared/title-lines';
 import { getFullImageUrl } from '@/lib/image-url';
+import { signedInName, signedInRoles } from '@/lib/signed-in-person';
 
 interface IdentityRowProps {
   /** The row's frame (padding, gap, border). */
@@ -95,7 +96,7 @@ interface UserIdentityRowProps {
  * its own here: the page's banner under the row asks for the verification (`EmailVerificationBanner`).
  */
 export function UserIdentityRow({ user, loading, action, className = USER_ROW_CLASS }: UserIdentityRowProps) {
-  const displayName = user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email : '';
+  const displayName = signedInName(user) || user?.email || '';
   return (
     <IdentityRow
       className={className}
@@ -104,7 +105,9 @@ export function UserIdentityRow({ user, loading, action, className = USER_ROW_CL
       name={displayName}
       avatarSrc={user ? getFullImageUrl(user.image?.imageUrl, user.image?.hash) : undefined}
       avatarVariant="round"
-      nameAside={user?.roles?.map(role => <Tag key={role} variant="outline" label={role} />) ?? null}
+      nameAside={signedInRoles(user).map(role => (
+        <Tag key={role} variant="outline" label={role} />
+      ))}
       subline={user?.email}
       emptySubline="mark"
       action={action}
