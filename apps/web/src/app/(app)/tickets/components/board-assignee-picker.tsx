@@ -1,29 +1,37 @@
 'use client';
 
 import type { BoardTicket } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { type ActionRequirement, AssigneeDropdown } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  AssigneeDropdown,
+  unmetRequirement,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { memo } from 'react';
 import { RequirementFieldset } from '@/app/components/access/requirement-fieldset';
+import type { PeopleAccess } from '@/app/hooks/use-people-access';
 import { useAssignTicket } from '../hooks/use-assign-ticket';
-import { useAssigneeOptions } from '../hooks/use-assignee-options';
+import { useAssigneeOptionsWith } from '../hooks/use-assignee-options';
 
 interface BoardAssigneePickerProps {
   ticket: BoardTicket;
   /** Manage on Tickets (RBAC): unmet, the picker is drawn disabled with the reason. */
   requires: ActionRequirement;
+  /** The access to people, read once by the board: without it there is nobody to list, and the picker says so. */
+  people: PeopleAccess;
 }
 
 /** Memoized: this sits in every card, and a board update re-renders the lanes. */
 export const BoardAssigneePicker = memo(function BoardAssigneePickerImpl({
   ticket,
   requires,
+  people,
 }: BoardAssigneePickerProps) {
-  const { options, isLoading, onSearchChange } = useAssigneeOptions();
+  const { options, isLoading, onSearchChange } = useAssigneeOptionsWith(people);
   const assign = useAssignTicket();
   const assignee = ticket.assignees?.[0];
 
   return (
-    <RequirementFieldset requires={requires}>
+    <RequirementFieldset requires={unmetRequirement(requires, people.requires)}>
       <AssigneeDropdown
         variant="compact"
         currentAssignee={

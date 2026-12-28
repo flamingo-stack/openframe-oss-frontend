@@ -5,6 +5,8 @@ import type { useUsersByIdQuery } from '@/__generated__/useUsersByIdQuery.graphq
 import { toUserSummary, type UserSummary } from '@/graphql/users/user-summary-fields';
 import { rawIdOf, toGlobalId } from '@/lib/relay-id';
 import { useNonSuspendingQuery } from './use-non-suspending-query';
+import { usePeopleAccess } from './use-people-access';
+import type { PermissionGate } from './use-permission-gate';
 
 const usersByIdQuery = graphql`
   query useUsersByIdQuery($ids: [ID!]!, $list: Boolean!) {
@@ -26,13 +28,21 @@ const usersByIdQuery = graphql`
  * Never suspends or throws (see useNonSuspendingQuery): until the answer for a new
  * id lands, that id is absent. So is an id the API does not know — a purged user,
  * who arrives already anonymized.
+ *
+ * Without View on Users and roles (RBAC) nothing is asked and nobody is known: `refused`, which is not "no such person"
+ * (see `nameWithoutAccess`).
  */
 export function useUsersById(userIds: readonly (string | null | undefined)[]) {
+  return useUsersByIdWith(usePeopleAccess().gate, userIds);
+}
+
+/** `useUsersById` for a host that has read the access to people itself (`usePeopleAccess`). */
+export function useUsersByIdWith(gate: PermissionGate, userIds: readonly (string | null | undefined)[]) {
   const ids = [...new Set(userIds.filter((id): id is string => !!id).map(rawIdOf))].sort();
   const { data, isLoading } = useNonSuspendingQuery<useUsersByIdQuery>(
     usersByIdQuery,
     { ids: ids.map(id => toGlobalId('User', id)), list: true },
-    ids.length > 0,
+    gate === 'allowed' && ids.length > 0,
   );
 
   const users = new Map<string, UserSummary>();
@@ -43,5 +53,5 @@ export function useUsersById(userIds: readonly (string | null | undefined)[]) {
     }
   }
 
-  return { users, isLoading };
+  return { users, isLoading: isLoading || (gate === 'loading' && ids.length > 0), refused: gate === 'denied' };
 }
