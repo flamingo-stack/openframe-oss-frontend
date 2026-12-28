@@ -57,6 +57,7 @@ export function TestScriptExecutionModal({ execution, onClose, onViewLogs }: Tes
   const [result, setResult] = useState<testScriptExecutionModalQuery['response']['commandExecution']>();
   const [readError, setReadError] = useState<string>();
   const [readRefused, setReadRefused] = useState(false);
+  const [monitoringDeadline] = useState(() => Date.now() + timeoutSeconds * 1000 + RESULT_GRACE_MS);
   const [monitoringExpired, setMonitoringExpired] = useState(false);
   const canReadResult = permission === 'allowed' && !readRefused;
   const resultAccessDenied = permission === 'denied' || readRefused;
@@ -64,12 +65,6 @@ export function TestScriptExecutionModal({ execution, onClose, onViewLogs }: Tes
   const resultUnavailable = awaitingResult && monitoringExpired;
   const inFlight = awaitingResult && !monitoringExpired;
   const output = result ? executionOutput({ stdout: result.stdout, stderr: result.stderr, error: result.error }) : null;
-
-  useEffect(() => {
-    if (!awaitingResult) return undefined;
-    const timer = setTimeout(() => setMonitoringExpired(true), timeoutSeconds * 1000 + RESULT_GRACE_MS);
-    return () => clearTimeout(timer);
-  }, [awaitingResult, timeoutSeconds]);
 
   useEffect(() => {
     if (!canReadResult || !subscriptionOpen || !sessionHealthy || !inFlight) return undefined;
@@ -101,8 +96,15 @@ export function TestScriptExecutionModal({ execution, onClose, onViewLogs }: Tes
       unsubscribe = () => request.unsubscribe();
     }
 
+    // Expire only after a read at or past the deadline: a paused session or a throttled tab may have
+    // missed a result that is already stored.
     function scheduleRead() {
-      timer = setTimeout(readResult, POLL_INTERVAL_MS);
+      const remaining = monitoringDeadline - Date.now();
+      if (remaining <= 0) {
+        setMonitoringExpired(true);
+        return;
+      }
+      timer = setTimeout(readResult, Math.min(POLL_INTERVAL_MS, remaining));
     }
 
     readResult();
@@ -110,7 +112,16 @@ export function TestScriptExecutionModal({ execution, onClose, onViewLogs }: Tes
       clearTimeout(timer);
       unsubscribe?.();
     };
-  }, [canReadResult, environment, executionId, inFlight, machineId, sessionHealthy, subscriptionOpen]);
+  }, [
+    canReadResult,
+    environment,
+    executionId,
+    inFlight,
+    machineId,
+    monitoringDeadline,
+    sessionHealthy,
+    subscriptionOpen,
+  ]);
 
   return (
     <SimpleModal
@@ -136,7 +147,7 @@ export function TestScriptExecutionModal({ execution, onClose, onViewLogs }: Tes
               }
               loading={isCancelling}
             >
-              Cancel execution
+              Cancel Execution
             </Button>
           )}
         </div>
@@ -150,7 +161,7 @@ export function TestScriptExecutionModal({ execution, onClose, onViewLogs }: Tes
           {resultAccessDenied ? (
             <p>You do not have permission to view this execution.</p>
           ) : resultUnavailable ? (
-            <p>The device has not confirmed the result.</p>
+            <p>{readError ?? 'The device has not confirmed the result.'}</p>
           ) : (
             <>
               {result === null ? (

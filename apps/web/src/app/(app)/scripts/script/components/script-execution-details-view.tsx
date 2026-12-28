@@ -323,10 +323,11 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
   ];
   const machineId = execution.machine?.machineId;
   const nativeExecutionId = execution.executionId;
-  const isManualRun = execution.source === ExecutionSource.MANUAL && execution.status === ScriptExecutionStatus.RUNNING;
-  if (machineId && nativeExecutionId && isManualRun) {
+  const isCancellable =
+    execution.source === ExecutionSource.MANUAL && execution.status === ScriptExecutionStatus.RUNNING;
+  if (machineId && nativeExecutionId && isCancellable) {
     actions.push({
-      label: 'Cancel execution',
+      label: 'Cancel Execution',
       variant: 'outline',
       onClick: () => cancelExecution(machineId, nativeExecutionId),
       loading: isCancelling,

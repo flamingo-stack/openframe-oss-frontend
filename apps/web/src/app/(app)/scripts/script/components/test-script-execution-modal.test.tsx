@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, type FetchFunction, Network, RecordSource, Store } from 'relay-runtime';
 import { expect, it, vi } from 'vitest';
+import { useSessionHealthStore } from '@/lib/session-health';
 import { type TestScriptExecution, TestScriptExecutionModal } from './test-script-execution-modal';
 
 const { permissionGate, toast } = vi.hoisted(() => ({
@@ -72,7 +73,7 @@ async function withExecutionModal(
 }
 
 function cancelButton(container: HTMLElement) {
-  return Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Cancel execution');
+  return Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'Cancel Execution');
 }
 
 it('waits for the device result after the cancel request and shows the partial output', async () => {
@@ -140,6 +141,57 @@ it('stops polling an unconfirmed outcome after the deadline and retains the outp
     const requestsAfterDeadline = network.mock.calls.length;
     await act(async () => vi.advanceTimersByTimeAsync(6000));
     expect(network).toHaveBeenCalledTimes(requestsAfterDeadline);
+  });
+});
+
+it('reads the result once more when the session recovers after the deadline', async () => {
+  let status = 'RUNNING';
+  const network = vi.fn<FetchFunction>(async () => ({
+    data: { commandExecution: { status, stdout: 'Final output', stderr: null, error: null } },
+  }));
+  const initialHealth = useSessionHealthStore.getState();
+  try {
+    await withExecutionModal(network, async (container, execution) => {
+      await act(async () => useSessionHealthStore.setState({ health: 'paused', pauseReason: 'transient' }));
+      status = 'SUCCESS';
+      await act(async () => vi.advanceTimersByTimeAsync(execution.timeoutSeconds * 1000 + 20000));
+      await act(async () => useSessionHealthStore.setState(initialHealth, true));
+
+      expect(container.textContent).not.toContain('The device has not confirmed the result.');
+      expect(container.textContent).toContain('Final output');
+      expect(cancelButton(container)).toBeUndefined();
+    });
+  } finally {
+    useSessionHealthStore.setState(initialHealth, true);
+  }
+});
+
+it('shows the read error instead of blaming the device when the last read fails', async () => {
+  const network = vi.fn<FetchFunction>(async () => {
+    throw new Error('Connection lost');
+  });
+  await withExecutionModal(network, async (container, execution) => {
+    await act(async () => vi.advanceTimersByTimeAsync(execution.timeoutSeconds * 1000 + 15000));
+
+    expect(cancelButton(container)).toBeUndefined();
+    expect(container.textContent).toContain('Connection lost');
+    expect(container.textContent).not.toContain('The device has not confirmed the result.');
+  });
+});
+
+it('tells the technician when the cancel request is refused', async () => {
+  const network = vi.fn<FetchFunction>(async operation =>
+    operation.operationKind === 'mutation'
+      ? { data: { cancelExecution: null }, errors: [{ message: 'Device not found' }] }
+      : { data: { commandExecution: { status: 'RUNNING', stdout: null, stderr: null, error: null } } },
+  );
+  await withExecutionModal(network, async container => {
+    await act(async () => cancelButton(container)?.click());
+
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Could not request cancellation', variant: 'destructive' }),
+    );
+    expect(cancelButton(container)?.disabled).toBe(false);
   });
 });
 

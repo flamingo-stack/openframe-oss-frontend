@@ -189,6 +189,8 @@ function ScriptRecordLoader({ scriptId, onResolved }: ScriptRecordLoaderProps) {
   return null;
 }
 
+// A test run has no scriptId, so it is only in the logs, never in the script's Execution History.
+// A new tab keeps unsaved script edits.
 function openExecutionLogs() {
   window.open(routes.logs.page, '_blank', 'noopener,noreferrer');
 }
