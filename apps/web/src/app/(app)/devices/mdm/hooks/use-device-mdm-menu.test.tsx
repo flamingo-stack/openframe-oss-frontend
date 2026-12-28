@@ -1,8 +1,8 @@
 /**
  * The device menu's MDM group: read only for a Windows device while Windows MDM is on, drawn from `DeviceMdm.actions`,
  * and greyed from the store once a Lock or Wipe answer lands, without asking again. On an open page the state is read
- * again on a timer, so an unlock or a finished wipe shows without a reload. Every item needs Manage on Devices, and the
- * state itself View on Devices (RBAC).
+ * again on a timer, so an unlock or a finished wipe shows without a reload. View Recovery Key asks for the key on its
+ * click only. Every item needs Manage on Devices, and the state itself View on Devices (RBAC).
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -29,6 +29,7 @@ vi.mock('react-relay', async importOriginal => {
   const artifacts: Record<string, unknown> = {
     useDeviceMdmMenuQuery: (await import('@/__generated__/useDeviceMdmMenuQuery.graphql')).default,
     deviceMdmMenuFields_machine: (await import('@/__generated__/deviceMdmMenuFields_machine.graphql')).default,
+    recoveryKeyDialogRevealMutation: (await import('@/__generated__/recoveryKeyDialogRevealMutation.graphql')).default,
   };
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
   return {
@@ -43,12 +44,13 @@ vi.mock('react-relay', async importOriginal => {
 
 type DialogProps = { open: boolean; onClose: () => void };
 type MachineDialogProps = DialogProps & { machineId: string; name: string };
+type KeyDialogProps = DialogProps & { recoveryKey: { key: string } | null };
 
 const { gate, polls, dialogs, mounts, denied } = vi.hoisted(() => ({
   gate: { current: 'on' as FeatureFlagGate },
   polls: { subscriptionOpen: true, sessionHealthy: true },
   denied: new Set<string>(),
-  dialogs: {} as { lock?: DialogProps; unlock?: MachineDialogProps; wipe?: MachineDialogProps },
+  dialogs: {} as { lock?: DialogProps; unlock?: MachineDialogProps; wipe?: MachineDialogProps; key?: KeyDialogProps },
   mounts: { unlock: 0 },
 }));
 vi.mock('./use-windows-mdm-gate', () => ({ useWindowsMdmGate: () => gate.current }));
@@ -81,6 +83,13 @@ vi.mock('../components/unlock-device-dialog', async () => {
 vi.mock('../components/wipe-device-dialog', () => ({
   WipeDeviceDialog: (props: MachineDialogProps) => {
     dialogs.wipe = props;
+    return null;
+  },
+}));
+vi.mock('../components/recovery-key-dialog', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  RecoveryKeyDialog: (props: KeyDialogProps) => {
+    dialogs.key = props;
     return null;
   },
 }));
@@ -133,6 +142,14 @@ const LOCKED = machine(MdmStatus.LOCKED, [
   unavailable(MdmDeviceAction.WIPE, MdmActionUnavailableReason.LOCKED),
 ]);
 
+const KEY_STORED = machine(MdmStatus.ENROLLED, [...ENROLLED.mdm.actions, available(MdmDeviceAction.VIEW_RECOVERY_KEY)]);
+const NEXT_KEY_STORED = { ...KEY_STORED, id: 'node-machine-8', machineId: 'machine-8' };
+const LOCKED_KEY_STORED = machine(MdmStatus.LOCKED, [
+  ...LOCKED.mdm.actions,
+  available(MdmDeviceAction.VIEW_RECOVERY_KEY),
+]);
+const KEY = '123456-234567-345678-456789-567890-678901-789012-890123';
+
 const device = (osType: string, machineId = 'machine-7') =>
   ({ id: `node-${machineId}`, machineId, hostname: 'NW-LT-007', osType, status: 'MANAGED' }) as unknown as Device;
 
@@ -140,6 +157,8 @@ let container: HTMLDivElement;
 let root: Root;
 let environment: Environment;
 let requests: RequestParameters[];
+/** The recovery key requests on their way: a call lands the key. */
+let reveals: (() => void)[];
 let menu: ReturnType<typeof useDeviceMdmMenu>;
 
 function createEnvironment(
@@ -147,9 +166,19 @@ function createEnvironment(
   others: Record<string, ReturnType<typeof machine>> = {},
 ) {
   requests = [];
+  reveals = [];
   environment = new Environment({
     network: Network.create((request, variables) => {
       requests.push(request);
+      if (request.name === 'recoveryKeyDialogRevealMutation') {
+        const revealRecoveryKey = { key: KEY, keyProtectorId: null, drive: 'C:', storedAt: '2026-11-20T17:02:00Z' };
+        return Observable.create(sink => {
+          reveals.push(() => {
+            sink.next({ data: { revealRecoveryKey } });
+            sink.complete();
+          });
+        });
+      }
       // machine-7 and the `others` answer: any other device's request stays in flight.
       const found = variables.machineId === 'machine-7' ? answer : others[variables.machineId as string];
       return found ? Observable.from({ data: { device: found } }) : Observable.create(() => undefined);
@@ -371,6 +400,65 @@ describe('useDeviceMdmMenu', () => {
       ['Lock Device', true, 'NW-LT-007 is about to be wiped.'],
       ['Wipe Device', true, 'Already sent. It resets at its next check-in.'],
     ]);
+  });
+});
+
+describe('View Recovery Key', () => {
+  const item = () => menu.items.find(({ label }) => label === 'View Recovery Key');
+  const asked = () => requests.filter(({ name }) => name === 'recoveryKeyDialogRevealMutation').length;
+
+  it('asks for the key on its click only, greyed until it lands, and again on the next one', async () => {
+    createEnvironment(KEY_STORED);
+    await render(device('WINDOWS'));
+    expect(menu.items.map(({ label, disabled }) => [label, disabled])).toEqual([
+      ['Lock Device', false],
+      ['View Recovery Key', false],
+      ['Wipe Device', false],
+    ]);
+    expect(asked()).toBe(0);
+
+    await act(async () => item()?.onClick?.());
+    expect(asked()).toBe(1);
+    expect(item()?.disabled).toBe(true);
+    expect(dialogs.key?.open).toBe(false);
+
+    await act(async () => reveals[0]?.());
+    expect(dialogs.key).toMatchObject({ open: true, recoveryKey: { key: KEY } });
+    expect(item()?.disabled).toBe(false);
+
+    await act(async () => dialogs.key?.onClose());
+    expect(dialogs.key).toMatchObject({ open: false, recoveryKey: null });
+    await act(async () => item()?.onClick?.());
+    expect(asked()).toBe(2);
+  });
+
+  it('stays beside How to Unlock on a locked PC, which opens its own dialog and asks for nothing', async () => {
+    createEnvironment(LOCKED_KEY_STORED);
+    await render(device('WINDOWS'));
+    expect(menu.items.map(({ label }) => label)).toEqual(['How to Unlock', 'View Recovery Key', 'Wipe Device']);
+
+    await act(async () => menu.items[0]?.onClick?.());
+    expect(dialogs.unlock?.open).toBe(true);
+    expect(asked()).toBe(0);
+  });
+
+  it('never shows a key on the device the page moved to before it landed', async () => {
+    createEnvironment(KEY_STORED, { 'machine-8': NEXT_KEY_STORED });
+    await render(device('WINDOWS'));
+    await act(async () => item()?.onClick?.());
+
+    await render(device('WINDOWS', 'machine-8'));
+    await act(async () => reveals[0]?.());
+
+    expect(dialogs.key).toMatchObject({ open: false, recoveryKey: null });
+  });
+
+  it('requires Manage on Devices', async () => {
+    denied.add('DEVICES_MANAGE');
+    createEnvironment(KEY_STORED);
+    await render(device('WINDOWS'));
+
+    expect(item()?.requires).toEqual({ met: false, reason: 'Needs DEVICES_MANAGE' });
   });
 });
 

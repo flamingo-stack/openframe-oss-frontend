@@ -1,7 +1,7 @@
 'use client';
 
 import type { ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core';
-import { EraserIcon, LockIcon, UnlockIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { EraserIcon, KeyIcon, LockIcon, UnlockIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ReactNode, useEffect, useEffectEvent, useRef } from 'react';
 import { graphql } from 'react-relay';
@@ -22,6 +22,7 @@ import {
 } from '../utils/mdm-presentation';
 import { useLastKnown } from './use-last-known';
 import { useMdmDialogs } from './use-mdm-dialogs';
+import { useRecoveryKeyDialog } from './use-recovery-key-dialog';
 import { useWindowsMdmGate } from './use-windows-mdm-gate';
 
 /** How often an open page reads the device's MDM state again: as often as it reads the device (`useDeviceDetails`). */
@@ -42,11 +43,12 @@ const useDeviceMdmMenuQuery = graphql`
 const ICON = {
   [MdmDeviceAction.LOCK]: LockIcon,
   [MdmDeviceAction.UNLOCK]: UnlockIcon,
+  [MdmDeviceAction.VIEW_RECOVERY_KEY]: KeyIcon,
   [MdmDeviceAction.WIPE]: EraserIcon,
 } satisfies Record<MdmMenuItem['action'], unknown>;
 
 export interface DeviceMdmMenu {
-  /** Lock Device (or How to Unlock) and Wipe Device; empty when the device has neither. */
+  /** Lock Device (or How to Unlock), View Recovery Key and Wipe Device; empty when the device has none of them. */
   items: ActionsMenuItem[];
   /** Why the agent's commands are greyed (a locked or wiped PC), or null. */
   commandsBlockedReason: string | null;
@@ -143,7 +145,8 @@ export function useDeviceMdmMenu(
 /**
  * The MDM group and its dialogs from a device's MDM state read elsewhere: the device page's own query
  * (`useDeviceMdmMenu`), or a device table's read of its rows (`useRowMdmSource`). Empty while `source` is null.
- * Lock, Wipe and How to Unlock (it reveals the recovery key) need Manage on Devices (RBAC).
+ * Every item needs Manage on Devices (RBAC): Lock and Wipe, and How to Unlock and View Recovery Key, which reveal the
+ * recovery key.
  */
 export function useMdmMenu(
   device: Device | null | undefined,
@@ -151,23 +154,37 @@ export function useMdmMenu(
   { iconSize }: { iconSize: string },
 ): DeviceMdmMenu {
   const { open, dialogs, name } = useMdmDialogs(device);
+  const recoveryKey = useRecoveryKeyDialog(device?.machineId ?? '');
   const requires = usePermissionRequirement('DEVICES_MANAGE');
   if (!device || !source) return { items: [], commandsBlockedReason: null, dialogs: null };
 
   const items = mdmMenuItems(source, name).map((item): ActionsMenuItem => {
-    const Icon = ICON[item.action];
+    const { action } = item;
+    const Icon = ICON[action];
     // An enabled Wipe draws its eraser red, as Delete draws its bin; a greyed item takes the row's disabled tone.
-    const tone = item.action === MdmDeviceAction.WIPE ? 'text-ods-error' : 'text-ods-text-secondary';
+    const tone = action === MdmDeviceAction.WIPE ? 'text-ods-error' : 'text-ods-text-secondary';
+    const viewsKey = action === MdmDeviceAction.VIEW_RECOVERY_KEY;
+    // Greyed while the key is on its way: a second click would be a second audit record.
+    const disabled = item.disabled || (viewsKey && recoveryKey.isRevealing);
     return {
-      id: `mdm-${item.action.toLowerCase()}`,
+      id: `mdm-${action.toLowerCase()}`,
       label: item.label,
       description: item.description,
-      disabled: item.disabled,
-      icon: <Icon className={cn(iconSize, !item.disabled && requires.met && tone)} />,
-      onClick: () => open(item.action),
+      disabled,
+      icon: <Icon className={cn(iconSize, !disabled && requires.met && tone)} />,
+      onClick: viewsKey ? recoveryKey.show : () => open(action),
       requires,
     };
   });
 
-  return { items, commandsBlockedReason: mdmCommandsBlockedReason(source.status), dialogs };
+  return {
+    items,
+    commandsBlockedReason: mdmCommandsBlockedReason(source.status),
+    dialogs: (
+      <>
+        {dialogs}
+        {recoveryKey.dialog}
+      </>
+    ),
+  };
 }
