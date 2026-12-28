@@ -175,9 +175,17 @@ describe('a chip and a card of the same record, with the server url', () => {
     {
       type: 'faq',
       id: 'q1',
-      url: 'https://www.flamingo.run/faqs#faq-item-q1',
+      url: 'https://hub.openframe.ai/faqs#faq-item-q1',
       opensAt: '/help-center/faqs#faq-item-q1',
       hostRoute: true,
+    },
+    {
+      // Another site's FAQs: this app shows OpenFrame's.
+      type: 'faq',
+      id: 'q2',
+      url: 'https://www.flamingo.run/faqs#faq-item-q2',
+      opensAt: 'https://www.flamingo.run/faqs#faq-item-q2',
+      hostRoute: false,
     },
     {
       type: 'blog_post',
