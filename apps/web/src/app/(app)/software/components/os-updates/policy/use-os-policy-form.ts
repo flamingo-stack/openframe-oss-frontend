@@ -33,7 +33,8 @@ export function useOsPolicyForm(
   onValid: (save: OsPolicySave) => void,
 ) {
   const { toast } = useToast();
-  const schema = useCustomerLimit() === 'limited' ? limitedOsPolicySchema : osPolicySchema;
+  const limit = useCustomerLimit();
+  const schema = limit === 'limited' ? limitedOsPolicySchema : osPolicySchema;
   const form = useForm<OsPolicyFormValues>({ resolver: zodResolver(schema), defaultValues: initialValues });
   const selection = usePolicyDeviceSelection(initialMachineIds);
   const { machineIds } = selection;
@@ -60,5 +61,11 @@ export function useOsPolicyForm(
     },
   );
 
-  return { form, selection, submit };
+  return {
+    form,
+    selection,
+    submit,
+    /** Not known yet whether the policy needs a customer: nothing is saved until it is. */
+    isLoadingAccess: limit === 'loading',
+  };
 }

@@ -176,7 +176,8 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
   const currentStatus = resolveCurrentStatus(ticket, statusesQuery.data?.snapshot);
 
   const ownUserId = useAuthStore(state => state.user?.id);
-  const limitedTo = useCustomerLimit() === 'limited' ? (ownUserId ?? null) : null;
+  const limit = useCustomerLimit();
+  const limitedTo = limit === 'limited' ? (ownUserId ?? '') : null;
   const form = useForm<CreateTicketFormData>({
     resolver: zodResolver(ticketFormSchema(isEditMode, limitedTo)),
     defaultValues: formDefaults(prefill),
@@ -336,6 +337,8 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
     ticketLoaded: prefillReady,
     // A new ticket filed from an incident group: Save waits for the group's devices.
     isLoadingIncidentDevices,
+    // Not known yet whether the ticket needs a customer (`limitedTo`): Save waits.
+    isLoadingAccess: limit === 'loading',
     // The whole `handleSave` run, attachment deletes and the assignments diff
     // included — the mutations' own pending flags left Save re-enabled between
     // steps, and a second click mid-save re-sent the write.

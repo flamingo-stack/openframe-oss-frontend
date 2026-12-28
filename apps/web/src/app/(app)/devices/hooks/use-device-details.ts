@@ -4,7 +4,7 @@ import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { DEVICE_RECORD } from '@/app/components/shared/page-records';
-import { useIsRecordMissing } from '@/app/components/shared/record-load-error';
+import { useIsRecordMissing } from '@/app/hooks/use-is-record-missing';
 import { useAdminRoleGate } from '@/app/hooks/use-permission-gate';
 import { retryUnlessRefused } from '@/lib/access';
 import { featureFlags } from '@/lib/feature-flags';
@@ -442,7 +442,9 @@ export function useDeviceDetails(machineId: string | null | undefined, options?:
   // `queryState` reports that one as `refreshError`.
   const { error, refreshError } = queryState(query);
 
-  const missing = useIsRecordMissing()(query.error, DEVICE_RECORD);
+  // About `error`, so like it never for a loaded device: a refused refresh must not close an open remote session. A
+  // customer taken away loads the whole app again (`CustomerAccessWatcher`).
+  const missing = useIsRecordMissing()(error && query.error, DEVICE_RECORD);
 
   // Toast only on initial load failure (no cached data), never for a device the page says is not there
   useEffect(() => {

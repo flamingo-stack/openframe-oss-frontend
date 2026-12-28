@@ -48,7 +48,8 @@ export function useNewTenantForm() {
   const [commitCreate, isCreating] = useMutation<CreateMutationType>(createMutation);
   const submit = useSubmitWithAttribution();
 
-  const needsCustomer = useCustomerLimit() === 'limited';
+  const limit = useCustomerLimit();
+  const needsCustomer = limit === 'limited';
 
   const form = useForm<TenantFormData>({
     resolver: zodResolver(needsCustomer ? limitedTenantFormSchema : tenantFormSchema),
@@ -93,5 +94,12 @@ export function useNewTenantForm() {
   // At most one customer here, and only for a limited person: Connect asks for them once the directory answers.
   const generateLink = () => submit(form, null, 'Cannot generate the link yet', onValid);
 
-  return { form, isCreating, generateLink, needsCustomer };
+  return {
+    form,
+    isCreating,
+    generateLink,
+    needsCustomer,
+    /** Not known yet whether a customer is needed: Generate waits, or a limited person could go without one. */
+    isLoadingAccess: limit === 'loading',
+  };
 }

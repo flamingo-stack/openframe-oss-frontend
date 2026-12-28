@@ -82,6 +82,13 @@ describe('useOwnCustomerIds', () => {
     person.me = limitedTo();
     expect(read(useOwnCustomerIds)).toEqual(new Set());
   });
+
+  it('lists them as soon as /me answers, while the flags are still awaited', () => {
+    setFlags('loading', 'loading');
+    expect(read(useOwnCustomerIds)).toEqual(new Set(['own-1']));
+    person.me = null;
+    expect(read(useOwnCustomerIds)).toBeNull();
+  });
 });
 
 describe('useEveryCustomerRequirement', () => {

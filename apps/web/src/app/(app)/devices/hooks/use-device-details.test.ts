@@ -214,6 +214,7 @@ describe('useDeviceDetails when a read fails', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     role.gate = 'allowed';
+    customers.limit = 'every';
     fleet.getHost.mockReset();
     api.fetchDeviceNode.mockReset();
     api.fetchDeviceUnsupportedTools.mockReset();
@@ -277,6 +278,20 @@ describe('useDeviceDetails when a read fails', () => {
     expect(read.deviceDetails?.hostname).toBe('workstation-23');
     expect(read.error).toBeNull();
     expect(read.refreshError).toBeNull();
+  });
+
+  it('a refresh refused to a limited person keeps the loaded device: it must not close an open remote session', async () => {
+    customers.limit = 'limited';
+    api.fetchDeviceNode.mockResolvedValue(LOADED_NODE);
+    await mount();
+
+    api.fetchDeviceNode.mockRejectedValue(
+      Object.assign(new Error('Access denied'), { source: { errors: [{ extensions: { code: 'FORBIDDEN' } }] } }),
+    );
+    await refresh();
+
+    expect(read).toMatchObject({ missing: false, error: null, refreshError: 'Access denied' });
+    expect(read.deviceDetails?.hostname).toBe('workstation-23');
   });
 
   it('reads the device again at once without Fleet when the role turns out to be refused', async () => {

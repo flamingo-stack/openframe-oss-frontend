@@ -22,7 +22,7 @@ export { PolicyValueCard, type PolicyValueCardProps } from './policy-value-card'
 export { QueryIsland } from './query-island';
 export { formatQueryInterval, QueriesTable, type QueriesTableProps } from './queries-table/queries-table';
 export type { QueryTableAction, QueryTableRow } from './queries-table/query-table-row';
-export { type PageRecord, RecordLoadError, useIsRecordMissing } from './record-load-error';
+export { RecordLoadError } from './record-load-error';
 export { SectionLoadError, type SectionLoadErrorProps } from './section-load-error';
 export { type SelectableTag, SelectableTagsRow } from './selectable-tags-row';
 export { liveColumnMeta, type TableSkeletonColumn } from './table-column-layout';

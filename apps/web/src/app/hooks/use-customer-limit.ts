@@ -32,9 +32,10 @@ export function customerIdsOf(customers: MeCustomers | null | undefined): Readon
 
 /**
  * The raw `organizationId`s of a limited person's customers, for a check of an id that came from outside the app (a
- * link). Null while loading and for a person with every customer.
+ * link). Null until `/me` answers and for a person with every customer. While only the flags are awaited it already
+ * lists them, as `useCustomerLimit` says `'loading'`: hold what names another customer, and refuse nothing yet.
  */
 export function useOwnCustomerIds(): ReadonlySet<string> | null {
   const { me } = useAuthSession();
-  return useCustomerLimit() === 'limited' ? customerIdsOf(me?.customers) : null;
+  return useCustomerLimit() === 'every' ? null : customerIdsOf(me?.customers);
 }

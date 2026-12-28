@@ -107,6 +107,25 @@ describe('CustomerParamsGate', () => {
     expect(address.replace).not.toHaveBeenCalled();
   });
 
+  it('holds the page while only the flags are awaited: it would ask for the outside customer and be refused', async () => {
+    useFeatureFlagsStore.getState().reset();
+    await open('/tickets?customer=other');
+    expect(container.textContent).toBe('');
+    expect(queryClient.invalidateQueries).not.toHaveBeenCalled();
+    await open('/tickets?customer=own');
+    expect(container.textContent).toBe('the page');
+
+    await open('/tickets?customer=other');
+    act(() => setScope(false));
+    expect(container.textContent).toBe('the page');
+  });
+
+  it('leaves the page its own loading state until /me answers: its requests wait for the same answer', async () => {
+    person.me = null;
+    await open('/tickets?customer=other');
+    expect(container.textContent).toBe('the page');
+  });
+
   it('checks nothing with roles-customer-scope off', async () => {
     setScope(false);
     await open('/tickets?customer=other');

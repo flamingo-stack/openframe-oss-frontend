@@ -46,6 +46,13 @@ function become(me: TestPerson['me']) {
   );
 }
 
+function setScopeOn() {
+  useFeatureFlagsStore.getState().setFlags([
+    { name: 'roles', enabled: true },
+    { name: 'roles-customer-scope', enabled: true },
+  ]);
+}
+
 const everyCustomer = { ...everythingBut(), customers: { all: true, items: [] } };
 
 beforeEach(() => {
@@ -53,10 +60,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   person.userId = 'u1';
   vi.stubGlobal('location', { ...window.location, reload });
-  useFeatureFlagsStore.getState().setFlags([
-    { name: 'roles', enabled: true },
-    { name: 'roles-customer-scope', enabled: true },
-  ]);
+  setScopeOn();
   queryClient = new QueryClient();
   root = createRoot(document.createElement('div'));
 });
@@ -121,6 +125,19 @@ describe('CustomerAccessWatcher', () => {
     person.userId = 'u2';
     become(limitedTo('c'));
     expect(touched()).toEqual([0, 0, 0]);
+  });
+
+  it('flags that arrive after /me are not a loss: an app opened offline does not load again', () => {
+    // As after a failed flags request: loaded, with no flag in it.
+    useFeatureFlagsStore.getState().reset();
+    useFeatureFlagsStore.getState().setLoaded();
+    become(limitedTo('a'));
+    act(() => setScopeOn());
+    become(limitedTo('a'));
+    expect(touched()).toEqual([0, 0, 0]);
+
+    become(limitedTo('b'));
+    expect(touched()).toEqual([1, 1, 0]);
   });
 
   it('with roles-customer-scope off it neither acts nor stores anything', () => {

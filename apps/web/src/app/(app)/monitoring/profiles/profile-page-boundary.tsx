@@ -2,8 +2,9 @@
 
 import { NotFoundError, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
-import { ContentErrorBoundary, PageLoadFailure, SectionLoadError, useIsRecordMissing } from '@/app/components/shared';
+import { ContentErrorBoundary, PageLoadFailure, SectionLoadError } from '@/app/components/shared';
 import { MDM_PROFILE_RECORD } from '@/app/components/shared/page-records';
+import { useIsRecordMissing } from '@/app/hooks/use-is-record-missing';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { MissingRecordError } from '@/lib/missing-record';
 import { routes } from '@/lib/routes';

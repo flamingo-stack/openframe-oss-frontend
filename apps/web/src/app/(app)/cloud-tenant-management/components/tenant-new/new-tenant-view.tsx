@@ -19,7 +19,7 @@ import { useNewTenantForm } from './use-new-tenant-form';
  */
 export function NewTenantView() {
   const loading = useLoadingScope();
-  const { form, isCreating, generateLink, needsCustomer } = useNewTenantForm();
+  const { form, isCreating, generateLink, needsCustomer, isLoadingAccess } = useNewTenantForm();
   // The frames draw Generate disabled until the form is complete; `mode: 'onChange'` keeps this live.
   const { isValid } = useFormState({ control: form.control });
   // The providers this deployment offers; unknown until the picker's query answers.
@@ -60,7 +60,7 @@ export function NewTenantView() {
           variant="accent"
           onClick={generateLink}
           // No provider on offer (or not known yet) leaves nothing a Generate could create.
-          disabled={!isValid || !offered || offered.length === 0}
+          disabled={!isValid || !offered || offered.length === 0 || isLoadingAccess}
           loading={isCreating}
           className="w-full content-md:w-auto"
         >

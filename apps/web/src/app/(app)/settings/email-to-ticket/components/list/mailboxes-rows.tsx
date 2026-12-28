@@ -1,9 +1,7 @@
 'use client';
 
-import { MailboxIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   type AutoRefreshControlProps,
-  Button,
   useDataTable,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -11,15 +9,12 @@ import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-
 import { useEffect } from 'react';
 import type { mailboxesTableQuery$variables } from '@/__generated__/mailboxesTableQuery.graphql';
 import { singleColumnFilter } from '@/app/(app)/software/components/shared/column-filters';
-import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
-import { EmptyState, oneLineEmptyState } from '@/app/components/shared';
+import { oneLineEmptyState } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useTableGrid } from '@/app/components/shared/table-layout-scope';
-import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
-import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
-import { routes } from '@/lib/routes';
 import { MAILBOX_COLUMNS, MAILBOX_TABLE_COLUMNS } from './mailbox-columns';
 import { getMailboxRowId, type MailboxRow, mailboxRowHref } from './mailbox-row';
+import { NoMailboxes } from './no-mailboxes';
 
 export const MAILBOXES_PAGE_SIZE = 20;
 
@@ -114,31 +109,6 @@ export function MailboxesRows({
       rowHref={mailboxRowHref}
       pager={pager}
       refresh={refresh}
-    />
-  );
-}
-
-/** Connect mailbox, disabled with the reason for a person limited to some customers: a new mailbox is for all of them. */
-function NoMailboxes() {
-  const everyCustomer = useEveryCustomerRequirement('TICKETS_MANAGE');
-  const requires = useCustomerLimit() === 'limited' ? everyCustomer : undefined;
-  return (
-    <EmptyState
-      icon={<MailboxIcon />}
-      title="No mailboxes connected yet"
-      description="Connect a support mailbox: the emails forwarded from it become tickets."
-      button={
-        <RequirementTooltip requires={requires} className="w-full content-md:w-auto">
-          <Button
-            variant="outline"
-            href={routes.settings.emailToTicket.new()}
-            disabled={isUnmet(requires)}
-            className="w-full content-md:w-auto"
-          >
-            Connect mailbox
-          </Button>
-        </RequirementTooltip>
-      }
     />
   );
 }

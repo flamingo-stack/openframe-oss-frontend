@@ -4,7 +4,7 @@
 import { Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useEffect, useRef } from 'react';
 import { Controller } from 'react-hook-form';
-import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { RequirementFieldset } from '@/app/components/access/requirement-fieldset';
 import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import type { ClientView } from '../../ai-settings/types/ai-settings';
 import type { BrandingDraft } from '../hooks/use-branding-draft';
@@ -87,11 +87,9 @@ export function BrandingEditor({ draft, view }: BrandingEditorProps) {
             name="color"
             control={form.control}
             render={({ field }) => (
-              <RequirementTooltip requires={manageColor} className="block">
-                <fieldset disabled={isUnmet(manageColor)} className="contents">
-                  <BrandColorField value={field.value} onChange={field.onChange} />
-                </fieldset>
-              </RequirementTooltip>
+              <RequirementFieldset requires={manageColor} className="block">
+                <BrandColorField value={field.value} onChange={field.onChange} />
+              </RequirementFieldset>
             )}
           />
         </div>

@@ -53,7 +53,8 @@ interface CreatedOrganization {
 
 export function useCreateCustomer() {
   const queryClient = useQueryClient();
-  const limited = useCustomerLimit() === 'limited';
+  // Not known yet counts too: one more read of `/me` costs nothing.
+  const mayBeLimited = useCustomerLimit() !== 'every';
 
   const createOrganization = useCallback(
     async (request: CreateCustomerRequest) => {
@@ -62,10 +63,10 @@ export function useCreateCustomer() {
         throw new Error(resp.error || `Request failed with status ${resp.status}`);
       }
       // The backend gives a new customer to the limited person who created it: `/me` names it from now on.
-      if (limited) invalidateAuthSession(queryClient);
+      if (mayBeLimited) invalidateAuthSession(queryClient);
       return resp.data;
     },
-    [limited, queryClient],
+    [mayBeLimited, queryClient],
   );
 
   return { createOrganization };

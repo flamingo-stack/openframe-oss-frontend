@@ -1,4 +1,4 @@
-import type { PageRecord } from './record-load-error';
+import type { PageRecord } from '@/app/hooks/use-is-record-missing';
 
 /**
  * The records whose pages read "… not found" for a limited person (`RecordLoadError`), each with the field it is read

@@ -88,6 +88,18 @@ it('a limited person: no link before a customer is picked, and the customer goes
   expect(sent()).toEqual([{ ...CONTOSO, organizationId: 'org-1' }]);
 });
 
+it('not known yet whether they are limited: no link, and none after the answer without a customer', async () => {
+  await fill('loading');
+  expect(button('Customer')).toBeUndefined();
+  expect(button('Generate')?.disabled).toBe(true);
+
+  customers.limit = 'limited';
+  await act(async () => root.render(<NewTenantView />));
+  expect(button('Generate')?.disabled).toBe(true);
+  await act(async () => button('Customer: none')?.click());
+  expect(button('Generate')?.disabled).toBe(false);
+});
+
 it('everybody else: no customer field, and nothing about a customer is sent', async () => {
   await fill('every');
   expect(button('Customer')).toBeUndefined();

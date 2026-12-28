@@ -245,6 +245,13 @@ describe('a person limited to some customers (RBAC customer scope)', () => {
     expect(button('Save Mailbox')).toBeUndefined();
   });
 
+  it('keeps the form locked until it is known whether they are limited', async () => {
+    customers.limit = 'loading';
+    await open();
+    expect(button('Save Mailbox')?.disabled).toBe(true);
+    expect(container.textContent).not.toContain('Needs access to every customer');
+  });
+
   it('edits a mailbox of one of their customers', async () => {
     customers.limit = 'limited';
     defaultOrganization = {

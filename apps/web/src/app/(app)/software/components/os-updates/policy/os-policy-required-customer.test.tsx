@@ -87,6 +87,13 @@ describe('a policy with no customer', () => {
   });
 });
 
+it('nothing is saved until it is known whether they are limited', async () => {
+  await saveWith('loading', []);
+  expect(save).not.toHaveBeenCalled();
+  await saveWith('every', []);
+  expect(save).toHaveBeenCalledOnce();
+});
+
 it('a limited person saves a policy of their customer', async () => {
   await saveWith('limited', ['org-1']);
   expect(save).toHaveBeenCalledOnce();

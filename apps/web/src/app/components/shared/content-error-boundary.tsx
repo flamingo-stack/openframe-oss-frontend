@@ -2,10 +2,11 @@
 
 import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { Component, createContext, type ReactNode, useContext, useEffect } from 'react';
+import type { PageRecord } from '@/app/hooks/use-is-record-missing';
 import { isOnline, subscribeConnectivity } from '@/lib/connectivity';
 import { isOfflineError } from '@/lib/query-state';
 import { PageLoadFailure } from './page-load-failure';
-import { type PageRecord, RecordLoadError } from './record-load-error';
+import { RecordLoadError } from './record-load-error';
 
 /**
  * The key a `ContentErrorBoundary` publishes to its subtree: new on every mount and on every retry.

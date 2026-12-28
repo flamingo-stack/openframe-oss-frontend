@@ -27,8 +27,11 @@ function customerParamPrefix(key: string): string | null {
   return null;
 }
 
-/** Values of those params that name no customer: the audit log's "events of no customer" (`NO_CUSTOMER`). */
-const NOT_A_CUSTOMER: ReadonlySet<string> = new Set(['none']);
+/**
+ * The value of a customer filter that names no customer: the audit log's events of the tenant itself. Not an id:
+ * organization ids are ObjectIds.
+ */
+export const NO_CUSTOMER = 'none';
 
 /** Pages where the param only pre-fills a form or names where Back goes: without it they are the page as it opens anyway. */
 const PREFILLED_PAGES: ReadonlySet<string> = new Set(
@@ -63,8 +66,7 @@ export function outsideCustomersOf(
   params: URLSearchParams,
   own: ReadonlySet<string>,
 ): OutsideCustomers | null {
-  const isOwn = (value: string) =>
-    value === '' || NOT_A_CUSTOMER.has(value) || own.has(rawIdOfType('Organization', value));
+  const isOwn = (value: string) => value === '' || value === NO_CUSTOMER || own.has(rawIdOfType('Organization', value));
   const next = new URLSearchParams(params);
   const ids: string[] = [];
   let emptied = false;

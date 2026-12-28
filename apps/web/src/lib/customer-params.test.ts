@@ -2,7 +2,7 @@
 // app writes a customer into is checked, whichever form the id is in.
 
 import { describe, expect, it } from 'vitest';
-import { outsideCustomersOf } from './customer-params';
+import { NO_CUSTOMER, outsideCustomersOf } from './customer-params';
 import { toGlobalId } from './relay-id';
 import { routes } from './routes';
 
@@ -19,7 +19,7 @@ describe('outsideCustomersOf', () => {
     ['their own customers', '/devices?organizationIds=own-1&organizationIds=own-2'],
     ['their own, as a global id', `/tickets?customer=${toGlobalId('Organization', 'own-1')}`],
     ['an empty param', '/tickets?customer='],
-    ["the audit log's events of no customer", '/logs?tab=audit&auditCustomer=none'],
+    ["the audit log's events of no customer", `/logs?tab=audit&auditCustomer=${NO_CUSTOMER}`],
     ['their own customer, in a list with a prefix', '/logs?tab=access&accessCustomer=own-1'],
     ['a param that only sounds alike', '/users?noncustomer=other&customerName=other'],
   ])('lets through %s', (_name, address) => {

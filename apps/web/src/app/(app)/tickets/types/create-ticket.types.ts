@@ -25,15 +25,16 @@ export const createTicketSchema = z.object({
 export const editTicketSchema = createTicketSchema.extend({ description: z.string() });
 
 /**
- * The form's schema for the signed-in person. One limited to some customers (`limitedTo`: their user id) names a
- * customer, or takes the ticket themself: the backend refuses them a ticket with neither, which only a person with
- * every customer could open.
+ * The form's schema for the signed-in person. One limited to some customers (`limitedTo`: their user id, `''` while it
+ * is not known) names a customer, or takes the ticket themself: the backend refuses them a ticket with neither, which
+ * only a person with every customer could open.
  */
 export function ticketFormSchema(isEditMode: boolean, limitedTo: string | null) {
   const schema = isEditMode ? editTicketSchema : createTicketSchema;
-  if (!limitedTo) return schema;
+  if (limitedTo === null) return schema;
   return schema.refine(
-    ({ organizationId, deviceId, assignedTo }) => !!organizationId || !!deviceId || assignedTo === limitedTo,
+    ({ organizationId, deviceId, assignedTo }) =>
+      !!organizationId || !!deviceId || (!!assignedTo && assignedTo === limitedTo),
     {
       path: ['organizationId'],
       message: 'Select a customer, or assign the ticket to yourself',

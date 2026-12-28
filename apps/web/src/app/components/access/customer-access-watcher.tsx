@@ -6,7 +6,8 @@ import { invalidateCustomerQueries } from '@/app/(app)/customers/utils/invalidat
 import { clearMingoContext, useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
 import { ticketOptionsQueryKeys } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
-import { customerIdsOf, useCustomerLimit } from '@/app/hooks/use-customer-limit';
+import { customerIdsOf } from '@/app/hooks/use-customer-limit';
+import { useCustomerScopeGate } from '@/app/hooks/use-permission-gate';
 import {
   type CustomerAccess,
   customerAccessChange,
@@ -22,20 +23,23 @@ import {
  * forgotten by loading the app again. There is no narrower way: the caches do not know which customer a record is of.
  * A customer added: only the customer lists are read again, so a half-typed form stays.
  *
+ * Only while `roles-customer-scope` is on. Off, everybody reads as having every customer, so the flags coming after `/me`
+ * (an app opened offline) would look like customers taken away and load the app again for nothing.
+ *
  * What was taken away while the app was closed left one trace, the chat's recently viewed records, kept in
  * localStorage with their names. Those go when the customers of the last visit are not all there any more.
  */
 export function CustomerAccessWatcher() {
   const queryClient = useQueryClient();
   const { me, user } = useAuthSession();
-  const limit = useCustomerLimit();
+  const scope = useCustomerScopeGate();
   const before = useRef<{ userId: string | undefined; access: CustomerAccess } | null>(null);
   const userId = user?.id ?? user?.userId;
   const customers = me?.customers;
 
   useEffect(() => {
-    if (limit === 'loading') return;
-    const access: CustomerAccess = (limit === 'limited' && customerIdsOf(customers)) || 'every';
+    if (scope !== 'on') return;
+    const access: CustomerAccess = customerIdsOf(customers) ?? 'every';
     // Another person signing in on the same document changes nothing under them: signing out clears what was read.
     const known = before.current?.userId === userId ? before.current?.access : undefined;
     before.current = { userId, access };
@@ -53,7 +57,7 @@ export function CustomerAccessWatcher() {
       void invalidateCustomerQueries(queryClient, null);
       void queryClient.invalidateQueries({ queryKey: ticketOptionsQueryKeys.allOrganizations });
     }
-  }, [limit, customers, userId, queryClient]);
+  }, [scope, customers, userId, queryClient]);
 
   return null;
 }

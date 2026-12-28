@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { ContentErrorBoundary, type PageRecord } from '@/app/components/shared';
+import { ContentErrorBoundary } from '@/app/components/shared';
+import type { PageRecord } from '@/app/hooks/use-is-record-missing';
 import { tenantPageErrorFallback } from './tenant-page-error';
 
 interface TenantPageShellProps {

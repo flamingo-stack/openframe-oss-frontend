@@ -43,6 +43,12 @@ it('says it beside the other errors, at the first Save', () => {
   expect(issues('u1', { title: '' })).toEqual(['title: Title is required', NO_CUSTOMER]);
 });
 
+it('asks for the customer while the id of the limited person is not known yet: whose ticket it is cannot be told', () => {
+  expect(issues('', { assignedTo: 'u1' })).toEqual([NO_CUSTOMER]);
+  expect(issues('', { assignedTo: '' })).toEqual([NO_CUSTOMER]);
+  expect(issues('', { organizationId: 'org-1' })).toEqual([]);
+});
+
 it('a person with every customer saves a ticket of none, as before', () => {
   expect(issues(null, {})).toEqual([]);
   expect(issues(null, { assignedTo: 'u2' }, true)).toEqual([]);
