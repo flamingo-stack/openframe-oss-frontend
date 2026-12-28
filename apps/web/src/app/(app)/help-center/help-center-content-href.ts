@@ -31,7 +31,6 @@ import {
   makeEmbedderComposeContentUrl,
   sharedPageHref,
 } from '@flamingo-stack/openframe-frontend-core/utils';
-import { useMemo } from 'react';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { isBillingHidden } from '@/lib/billing-visibility';
 import { isMobileShell } from '@/lib/platform';
@@ -93,6 +92,5 @@ export function openframeContentLinks({ hasOpensec }: { hasOpensec: boolean }): 
  * opens on its own site, which has the same story. The in-app address would be a 404 on a workspace without the pages.
  */
 export function useOpenframeContentLinks(): OpenframeContentLinks {
-  const hasOpensec = useFeatureFlag('opensec');
-  return useMemo(() => openframeContentLinks({ hasOpensec }), [hasOpensec]);
+  return openframeContentLinks({ hasOpensec: useFeatureFlag('opensec') });
 }
