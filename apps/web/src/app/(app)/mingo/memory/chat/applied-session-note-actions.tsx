@@ -8,6 +8,7 @@ import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { rawMemoryEntryId } from '../api/memory-api';
 import { memoryChatQueryKeys, type SessionMemoryEntry, setChatSessionNoteExcluded } from '../api/memory-chat-api';
+import { excludedSessionNoteIds } from './chat-memory-summary';
 import { KeepSessionMemoryAction } from './keep-session-memory-action';
 import { KeepSessionMemoryDialog } from './keep-session-memory-dialog';
 import { useChatMemoryContext } from './use-chat-memory-context';
@@ -36,7 +37,7 @@ export function AppliedSessionNoteActions({ dialogId, entryId }: { dialogId: str
   if (!context) return null;
   const entry = context.sessionEntries.find(item => item.kind === 'NOTE' && rawMemoryEntryId(item.id) === noteId);
   if (!entry) return null;
-  const excluded = context.excludedSessionNoteIds.some(id => rawMemoryEntryId(id) === noteId);
+  const excluded = excludedSessionNoteIds(context).has(noteId);
 
   return (
     <>

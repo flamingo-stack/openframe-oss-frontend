@@ -93,6 +93,43 @@ describe('MemoryHistory', () => {
     expect(container.textContent).toContain('Follow the original guide.');
   });
 
+  it('waits for the next visible page before describing a conversion between revisions 20 and 21', async () => {
+    const when = (revision: number) => new Date(Date.UTC(2026, 11, 23, 12, 45 - revision)).toISOString();
+    const details = {
+      actor: { kind: 'TECHNICIAN', user: null },
+      text: 'Shared wording',
+    };
+    api.history
+      .mockResolvedValueOnce({
+        revisions: Array.from({ length: 20 }, (_, i) => ({
+          ...details,
+          recordedAt: when(i),
+          id: 'r' + i,
+          kind: 'NOTE',
+          change: 'UPDATED',
+          validFrom: when(i),
+          validTo: i > 0 ? when(i - 1) : null,
+        })),
+        pageInfo: { hasNextPage: true, endCursor: 'another' },
+      })
+      .mockResolvedValueOnce({
+        revisions: [
+          { ...details, id: 'older', kind: 'RULE', change: 'CREATED', recordedAt: when(20), validTo: when(19) },
+        ],
+        pageInfo: { hasNextPage: false, endCursor: null },
+      });
+    await renderHistory();
+    expect(container.textContent?.match(/Updated ·/g)).toHaveLength(1);
+    expect(container.textContent).not.toContain('Made a note');
+    expect(api.history).toHaveBeenCalledOnce();
+    await act(async () => container.querySelector('button')?.click());
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    expect(container.textContent).toContain('Made a note');
+    expect(container.textContent).not.toContain('Updated ·');
+  });
+
   it('keeps the recorded change label if an intervening revision is absent', async () => {
     const details = {
       actor: { kind: 'TECHNICIAN', user: null },

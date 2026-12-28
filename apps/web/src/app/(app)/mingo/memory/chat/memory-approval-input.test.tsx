@@ -116,6 +116,10 @@ describe('MemoryApprovalInput', () => {
       { cancelRefetch: false },
     );
     expect(alertText()).toBe('Not kept. This Remember preview changed or expired.');
+    act(() => container.querySelector('button')?.click());
+    expect(alertText()).toBe('Not kept. This Remember preview changed or expired.');
+    act(() => noteApprovalOutcome('req-1'));
+    expect(alertText()).toBeNull();
   });
 
   it.each([

@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { isAccessRefusal } from '@/lib/access';
 import { formatCount } from '@/lib/format-number';
+import { pluralize } from '@/lib/pluralize';
 import { toGlobalId } from '@/lib/relay-id';
 import type { MemoryKind, MemoryScopeKind } from '../api/memory-api';
 import {
@@ -20,7 +21,8 @@ import {
 import { MemoryCustomersPicker } from '../components/memory-customers-picker';
 import { isMemoryScopeKind, rememberDraftTextError, SCOPE_AUDIENCE, scopeLabel } from '../utils/memory-presentation';
 import { rememberProposalOf } from './memory-tool-calls';
-import { RememberConflictPreview, ReplacedWording } from './remember-conflict-preview';
+import { RememberConflictPreview } from './remember-conflict-preview';
+import { ReplacedWording } from './replaced-wording';
 
 /** The backend refuses a remember longer than this (`RememberConversationMemoryRuleToolCallArguments`). */
 const MAX_TEXT_LENGTH = 4000;
@@ -38,6 +40,7 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
 }
 
 function canRetryRememberPreview(data: RememberApprovalPreview | null | undefined, error: Error | null): boolean {
+  if (data?.conflictStatus === 'LIMIT_EXCEEDED') return false;
   return data !== null && !isAccessRefusal(error) && !rememberDraftTextError(error);
 }
 
@@ -64,6 +67,11 @@ function useRememberPreview(
 }
 
 function displayableRulePreview(preview: RememberApprovalPreview | null | undefined) {
+  if (preview?.conflictStatus === 'REPLACEMENT') {
+    const targets = preview.conflicts.filter(conflict => conflict.effectiveRule === 'UNDETERMINED');
+    const ambiguousTarget = preview.conflicts.length !== 1 && targets.length !== 1;
+    if (ambiguousTarget) return { ...preview, conflictStatus: 'BLOCKED' as const };
+  }
   if (preview?.conflictStatus !== 'CONFLICT') return preview;
   const unresolved =
     preview.conflicts.length === 0 || preview.conflicts.some(rule => rule.effectiveRule === 'UNDETERMINED');
@@ -92,8 +100,8 @@ function RememberBudget({ data, checking }: { data?: RememberApprovalPreview | n
   const overBudget = data.estimatedTokens > data.maxTokens;
   return (
     <p className={cn('text-h6', overBudget ? 'text-ods-warning' : 'text-ods-text-secondary')}>
-      Once kept: {formatCount(data.ruleCount)} {data.ruleCount === 1 ? 'rule' : 'rules'} · about{' '}
-      {formatCount(data.estimatedTokens)} of {formatCount(data.maxTokens)} rule tokens
+      Once kept: {pluralize(data.ruleCount, 'rule')} · about {formatCount(data.estimatedTokens)} of{' '}
+      {formatCount(data.maxTokens)} rule tokens
       {overBudget ? ' · over the budget, so a chat may not load every rule' : ''}
     </p>
   );
@@ -158,7 +166,7 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
   }, [validDraft, changed, isRule, draft, previewId, onChange]);
 
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-s)]">
+    <div className="grid grid-cols-1 gap-[var(--spacing-system-s)]">
       <Textarea
         label="What Mingo keeps"
         labelVariant="large"

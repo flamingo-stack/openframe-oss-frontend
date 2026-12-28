@@ -251,11 +251,12 @@ export interface RememberApprovalDraft {
   scope: MemoryScopeInput;
 }
 
-export type RememberConflictStatus = 'CLEAR' | 'CONFLICT' | 'REPLACEMENT' | 'BLOCKED' | 'UNAVAILABLE';
+export type RememberConflictStatus =
+  'CLEAR' | 'CONFLICT' | 'REPLACEMENT' | 'BLOCKED' | 'LIMIT_EXCEEDED' | 'UNAVAILABLE';
 
 export interface RememberRuleConflict {
   text: string;
-  scopeKind: MemoryScope['kind'];
+  scope: MemoryScope;
   effectiveRule: 'PROPOSED' | 'EXISTING' | 'UNDETERMINED';
 }
 
@@ -268,6 +269,7 @@ export interface RememberApprovalPreview {
   conflicts: RememberRuleConflict[];
   previewId: string | null;
   checkedRuleCount: number | null;
+  checkedRuleCounts: { personal: number; customer: number; workspace: number; session: number } | null;
 }
 
 const REMEMBER_PREVIEW_QUERY = `
@@ -286,9 +288,10 @@ const REMEMBER_PREVIEW_QUERY = `
       estimatedTokens
       maxTokens
       conflictStatus
-      conflicts { text scopeKind effectiveRule }
+      conflicts { text scope { ${SCOPE_FIELDS} } effectiveRule }
       previewId
       checkedRuleCount
+      checkedRuleCounts { personal customer workspace session }
     }
   }
 `;
@@ -309,7 +312,7 @@ export async function fetchRememberApprovalPreview(
 }
 
 const rememberPreviewForCall = (approvalRequestId: string, toolExecutionRequestId: string) =>
-  ['mingo-memory', 'remember-preview', approvalRequestId, toolExecutionRequestId] as const;
+  [...memoryQueryKeys.all, 'remember-preview', approvalRequestId, toolExecutionRequestId] as const;
 
 export const memoryChatQueryKeys = {
   rememberPreviewForCall,

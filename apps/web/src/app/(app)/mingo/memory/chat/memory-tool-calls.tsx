@@ -13,7 +13,8 @@ import {
   SEARCH_MEMORY_TOOLS,
 } from '../api/memory-chat-api';
 import { isMemoryScopeKind, scopeLabel } from '../utils/memory-presentation';
-import { CustomerNames, type FoundFact, FoundFactRow } from './found-fact-row';
+import { CustomerNames } from './customer-names';
+import { type FoundFact, FoundFactRow } from './found-fact-row';
 
 /**
  * How the chat shows Mingo Memory's tool calls: in words, never as their raw arguments and JSON results (ids, hashes,

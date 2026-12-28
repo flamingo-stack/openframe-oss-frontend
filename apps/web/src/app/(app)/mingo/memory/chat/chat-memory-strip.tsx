@@ -19,7 +19,7 @@ import {
   setChatRuleExcluded,
 } from '../api/memory-chat-api';
 import { actorName, scopeLabel, scopeSubject } from '../utils/memory-presentation';
-import { chatMemorySummary } from './chat-memory-summary';
+import { chatMemorySummary, excludedSessionNoteIds } from './chat-memory-summary';
 import { KeepSessionMemoryAction } from './keep-session-memory-action';
 import { KeepSessionMemoryDialog } from './keep-session-memory-dialog';
 import { useChatMemoryContext } from './use-chat-memory-context';
@@ -157,8 +157,7 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
       </div>
     ) : null;
   }
-  const { activeRules, excludedRules, sessionEntries, excludedSessionNoteIds, totalEstimatedTokens, maxTokens } =
-    context;
+  const { activeRules, excludedRules, sessionEntries, totalEstimatedTokens, maxTokens } = context;
   const hasMemory = activeRules.length + excludedRules.length + sessionEntries.length > 0;
   if (!hasMemory) return null;
   const rules = [...activeRules, ...excludedRules];
@@ -166,7 +165,7 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
   const sessionById = new Map(sessionEntries.map(entry => [entry.id, entry]));
   const ruleIds = new Set(rules.map(rule => rule.entry.id));
   const otherSessionEntries = sessionEntries.filter(entry => !ruleIds.has(entry.id));
-  const excludedNoteIds = new Set(excludedSessionNoteIds.map(rawMemoryEntryId));
+  const excludedNoteIds = excludedSessionNoteIds(context);
   const layers = byLayer(rules);
   if (otherSessionEntries.length > 0 && !layers.some(layer => layer.kind === 'SESSION')) {
     layers.push({ kind: 'SESSION', rules: [] });
@@ -185,7 +184,9 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
         className="h-auto min-h-6 w-fit max-w-full"
       >
         <BrainIcon className="h-4 w-4 shrink-0" />
-        <span className="min-w-0 whitespace-normal text-left">Memory in this chat · {chatMemorySummary(context)}</span>
+        <span className="min-w-0 whitespace-normal text-left">
+          Memory in this chat · {chatMemorySummary(context, excludedNoteIds)}
+        </span>
         <ExpandChevron expanded={expanded} />
       </Button>
       <div id={id} hidden={!expanded}>

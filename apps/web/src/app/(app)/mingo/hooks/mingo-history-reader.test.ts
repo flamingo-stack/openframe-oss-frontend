@@ -67,3 +67,31 @@ it.each(['message-1', toGlobalId('Message', 'message-1')])(
     });
   },
 );
+
+it('recovers history with Rules on a Memory tenant predating applied session notes', async () => {
+  const unknown = Object.assign(new Error("Cannot query field 'appliedMingoSessionNotes' on type 'Message'."), {
+    refused: true,
+  });
+  flags.memoryEnabled.mockReturnValue(true);
+  const post = vi.fn().mockImplementation(async (query: string) => {
+    if (query.includes('appliedMingoSessionNotes')) throw unknown;
+    return {
+      messages: { edges: [{ node: { id: 'old-message', appliedMingoRules: [] } }], pageInfo: { hasNextPage: false } },
+    };
+  });
+  const reader = createMingoHistoryReader(post, 'ADMIN_AI_CHAT');
+  await expect(reader({ dialogId: 'dialog-1' })).resolves.toMatchObject({ messages: [{ id: 'old-message' }] });
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(post.mock.lastCall?.[0]).toContain('appliedMingoRules');
+  expect(post.mock.lastCall?.[1]).toEqual(post.mock.calls[0]?.[1]);
+});
+
+it.each([
+  Object.assign(new Error('Not authorized'), { refused: true }),
+  new Error('appliedMingoSessionNotes temporarily unavailable'),
+])('does not drop session notes and retry an unrelated failure (%s)', async failure => {
+  flags.memoryEnabled.mockReturnValue(true);
+  const post = vi.fn().mockRejectedValue(failure);
+  await expect(createMingoHistoryReader(post, 'ADMIN_AI_CHAT')({ dialogId: 'dialog-1' })).rejects.toBe(failure);
+  expect(post).toHaveBeenCalledOnce();
+});

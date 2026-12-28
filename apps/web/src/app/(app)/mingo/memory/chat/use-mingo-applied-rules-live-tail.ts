@@ -3,9 +3,8 @@
 import type { UseChatLiveTail } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useEffect, useRef } from 'react';
 import { isAccessRefusal } from '@/lib/access';
-import { featureFlags, waitForFeatureFlags } from '@/lib/feature-flags';
+import { featureFlags, featureFlagsAnswered, waitForFeatureFlags } from '@/lib/feature-flags';
 import { rawIdOfType } from '@/lib/relay-id';
-import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { fetchMessageMemoryAttribution, type MessageMemoryAttribution } from '../api/memory-attribution-api';
 
 const APPLIED_RULES = 'APPLIED_RULES';
@@ -50,7 +49,7 @@ export function withMingoAppliedRules(useLiveTail: UseChatLiveTail): UseChatLive
         if (!validMessageId) return;
         const readsCurrentDialog = read !== null && read.dialogId === dialogId;
         if (!readsCurrentDialog) return;
-        const memoryDisabled = useFeatureFlagsStore.getState().isLoaded && !featureFlags.mingoMemory.enabled();
+        const memoryDisabled = featureFlagsAnswered() && !featureFlags.mingoMemory.enabled();
         if (memoryDisabled) return;
 
         const { signal } = read.controller;

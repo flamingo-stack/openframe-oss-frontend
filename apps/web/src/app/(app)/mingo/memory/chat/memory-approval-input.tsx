@@ -19,7 +19,8 @@ import { RememberApprovalEditor } from './remember-approval-editor';
  * A Remember or Forget card's editor, and under it why the server refused its last Approve: the card goes back to
  * waiting and the toast is gone in seconds, so the approver would see the same buttons with no reason. The refusal is
  * about the answer that was sent: it goes once the approver changes it, and with the next Approve. A refusal of the
- * approver's own role reads as it does in the toast: who has to approve.
+ * approver's own role reads as it does in the toast: who has to approve. A stale preview stays
+ * visible through automatic refresh, until the next approval attempt.
  */
 export function MemoryApprovalInput(props: ApprovalInputEditorProps) {
   const { approvalRequestId, call, onChange } = props;
@@ -52,7 +53,8 @@ export function MemoryApprovalInput(props: ApprovalInputEditorProps) {
     );
   }, [approvalRequestId, call.toolExecutionRequestId, forget, queryClient, refusal, stalePreview]);
 
-  const shown = refusal && refused?.error === refusal && refused.inputKey === inputKey ? refusal : null;
+  const sameAnswer = refused?.error === refusal && refused?.inputKey === inputKey;
+  const shown = refusal && (sameAnswer || (!forget && stalePreview)) ? refusal : null;
   const byRole = shown !== null && isRoleRefusal(true, shown);
   const { data: approvers = [] } = useQuery({ ...approvalApproversQuery(approvalRequestId), enabled: byRole });
   return (

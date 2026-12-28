@@ -21,6 +21,7 @@ vi.mock(import('../api/memory-api'), async importOriginal => ({
   memoryGraphql: mocks.graphql,
 }));
 vi.mock('@/lib/feature-flags', () => ({
+  featureFlagsAnswered: () => useFeatureFlagsStore.getState().isLoaded,
   featureFlags: { mingoMemory: { enabled: mocks.enabled } },
   waitForFeatureFlags: mocks.waitForFlags,
 }));

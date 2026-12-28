@@ -1,10 +1,13 @@
 'use client';
 
+import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import { Alert, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { formatCount } from '@/lib/format-number';
+import { pluralNoun } from '@/lib/pluralize';
 import type { MemoryScopeKind } from '../api/memory-api';
 import type { RememberApprovalPreview, RememberRuleConflict } from '../api/memory-chat-api';
 import { scopeLabel } from '../utils/memory-presentation';
+import { ReplacedWording } from './replaced-wording';
 
 function ruleLayer(scope: MemoryScopeKind): string {
   return scope === 'CUSTOMER' ? 'Customer' : scopeLabel(scope);
@@ -15,20 +18,10 @@ function precedenceText(conflict: RememberRuleConflict, proposedScope: MemorySco
     case 'PROPOSED':
       return `The proposed ${ruleLayer(proposedScope)} rule will apply where both rules match.`;
     case 'EXISTING':
-      return `The saved ${ruleLayer(conflict.scopeKind)} rule will apply where both rules match.`;
+      return `The saved ${ruleLayer(conflict.scope.kind)} rule will apply where both rules match.`;
     default:
       return null;
   }
-}
-
-export function ReplacedWording({ previousText }: { previousText?: string | null }) {
-  if (!previousText) return null;
-  return (
-    <div className="flex flex-col gap-[var(--spacing-system-xxs)] text-h6">
-      <p className="text-ods-text-secondary">Replaces the rule&apos;s current wording</p>
-      <p className="whitespace-pre-wrap break-words text-ods-text-primary">{previousText}</p>
-    </div>
-  );
 }
 
 export function RememberConflictPreview({
@@ -43,7 +36,11 @@ export function RememberConflictPreview({
   onRetry?: () => void;
 }) {
   if (checking) {
-    return <p className="text-ods-text-secondary text-h6">Checking for conflicting rules…</p>;
+    return (
+      <div aria-busy="true" aria-label="Checking rule conflicts">
+        <TextLineSkeleton type="h6" className="w-3/4" />
+      </div>
+    );
   }
   const unavailable = !preview?.conflictStatus || preview.conflictStatus === 'UNAVAILABLE';
   if (unavailable) {
@@ -59,49 +56,68 @@ export function RememberConflictPreview({
     );
   }
 
-  const { conflictStatus, previousText, checkedRuleCount, conflicts } = preview;
-  const showPreviousText = conflictStatus === 'CLEAR' && previousText;
-  if (showPreviousText) return <ReplacedWording previousText={previousText} />;
+  const { conflictStatus, previousText, checkedRuleCount, checkedRuleCounts, conflicts } = preview;
+  if (conflictStatus === 'LIMIT_EXCEEDED') {
+    return (
+      <p className="text-ods-warning text-h6">
+        Too many rules to check. Narrow the scope of the draft before approving.
+      </p>
+    );
+  }
   if (conflictStatus === 'CLEAR') {
     const coverage =
       checkedRuleCount == null
         ? ''
-        : ` across ${formatCount(checkedRuleCount)} checked ${checkedRuleCount === 1 ? 'rule' : 'rules'}`;
-    return <p className="text-ods-text-secondary text-h6">No conflicts found{coverage}.</p>;
+        : ` across ${formatCount(checkedRuleCount)} checked ${pluralNoun(checkedRuleCount, 'rule')}`;
+    const breakdown = Object.entries(checkedRuleCounts ?? {})
+      .filter(([, count]) => count > 0)
+      .map(([layer, count]) => `${formatCount(count)} ${layer}`)
+      .join(' · ');
+    return (
+      <>
+        <ReplacedWording previousText={previousText} />
+        <p className="text-ods-text-secondary text-h6">
+          No conflicts found{coverage}.{breakdown && ' ' + breakdown}
+        </p>
+      </>
+    );
   }
 
   const replacing = conflictStatus === 'REPLACEMENT';
   return (
-    <div className="flex flex-col gap-[var(--spacing-system-xs)]">
+    <div className="grid grid-cols-1 gap-[var(--spacing-system-xs)]">
       {!replacing && <ReplacedWording previousText={previousText} />}
       <Alert
         variant="warning"
-        className="flex flex-col gap-[var(--spacing-system-xs)] p-[var(--spacing-system-s)] text-h6"
+        className="grid grid-cols-1 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-s)] text-h6"
       >
         <p className="font-semibold">{conflicts.length === 1 ? 'Conflicts with a saved rule' : 'Conflicting rules'}</p>
         {conflicts.map((conflict, index) => {
-          const winner = conflictStatus === 'CONFLICT' ? precedenceText(conflict, proposedScope) : null;
+          const replaced = replacing && (conflicts.length === 1 || conflict.effectiveRule === 'UNDETERMINED');
+          const winner = !replaced && conflictStatus !== 'BLOCKED' ? precedenceText(conflict, proposedScope) : null;
+          const customers = conflict.scope.organizations.map(organization => organization.name).join(', ');
           return (
             <div
-              key={`${conflict.scopeKind}-${conflict.text}-${index}`}
-              className="flex flex-col gap-[var(--spacing-system-xxs)]"
+              key={`${conflict.scope.kind}-${conflict.text}-${index}`}
+              className="grid grid-cols-1 gap-[var(--spacing-system-xxs)]"
             >
               <p className="whitespace-pre-wrap break-words">
-                <span className="font-semibold">{ruleLayer(conflict.scopeKind)}</span> · {conflict.text}
+                <span className="font-semibold">
+                  {ruleLayer(conflict.scope.kind)}
+                  {customers && ' · ' + customers}
+                </span>{' '}
+                · {conflict.text}
               </p>
+              {replaced && (
+                <p>
+                  <strong>Approving replaces this rule.</strong> The previous version stays in History.
+                </p>
+              )}
               {winner && <p className="font-semibold">{winner}</p>}
             </div>
           );
         })}
-        {replacing && (
-          <>
-            {conflicts.length === 0 && <ReplacedWording previousText={previousText} />}
-            <p>
-              <strong>Approving replaces this rule.</strong> The previous version stays in History.
-            </p>
-            <p>To keep the existing rule, edit the draft above to resolve the conflict.</p>
-          </>
-        )}
+        {replacing && <p>To keep the existing rule, edit the draft above to resolve the conflict.</p>}
         {conflictStatus === 'CONFLICT' && <p>The conflicting rules stay active wherever they still apply.</p>}
         {conflictStatus === 'BLOCKED' && <p>Edit the draft above to resolve these conflicts before approving.</p>}
       </Alert>

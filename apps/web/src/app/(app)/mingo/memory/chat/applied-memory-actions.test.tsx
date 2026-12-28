@@ -36,12 +36,12 @@ vi.mock('../components/memory-fact-modal', () => ({
   MemoryFactModal: ({ entry, isOpen }: { entry: MemoryEntry; isOpen: boolean }) =>
     isOpen && <p role="dialog">Edit {entry.currentRevision.id}</p>,
 }));
-vi.mock('../components/forget-memory-modal', () => ({
-  ForgetMemoryModal: ({ entry, isOpen, forgetOnly }: { entry: MemoryEntry; isOpen: boolean; forgetOnly: boolean }) =>
+vi.mock('../components/memory-removal-dialog', () => ({
+  FORGET_DESCRIPTION: 'Forget',
+  MemoryRemovalDialog: ({ entry, isOpen, choice }: { entry: MemoryEntry; isOpen: boolean; choice: string }) =>
     isOpen && (
       <p role="dialog">
-        Forget {entry.currentRevision.id}
-        {forgetOnly ? '' : ' or Delete'}
+        {choice === 'forget' ? 'Forget' : 'Delete'} {entry.currentRevision.id}
       </p>
     ),
 }));
@@ -156,6 +156,23 @@ async function click(label: string) {
   await act(async () => action?.click());
   await settle();
 }
+
+it('does not expose a clickable row under the pointer while refreshing the current rule', async () => {
+  let finish!: (value: MemoryEntry) => void;
+  vi.mocked(fetchMemoryEntry).mockReturnValue(
+    new Promise(resolve => {
+      finish = resolve;
+    }),
+  );
+  await render(<AppliedRuleActions entryId={RULE.id} dialogId="dialog-1" navigate={navigate} />);
+  await click('Rule actions');
+  expect(button('Manage Memory')).toBeUndefined();
+  expect(button('Edit')).toBeUndefined();
+  await act(async () => finish(RULE));
+  await settle();
+  expect(button('Edit')).toBeDefined();
+  expect(button('Manage Memory')).toBeDefined();
+});
 
 it.each(['Edit', 'Forget'])('opens %s with the current rule revision and never offers Delete', async action => {
   client.setQueryData(memoryQueryKeys.entry(RULE.id), { ...RULE, currentRevision: { id: 'old-revision' } });

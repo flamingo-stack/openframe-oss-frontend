@@ -8,16 +8,22 @@ import { rawIdOfType } from '@/lib/relay-id';
 
 /** Reads the optional history fields only while their backend feature is enabled. */
 export function createMingoHistoryReader(post: MingoGraphqlPost, chatType: MingoChatType) {
-  const read = createMingoGraphqlHistory(post, {
+  const options = {
     chatType,
     attachments: () => featureFlags.mingoChatAttachments.enabled(),
     playbookCommand: () => featureFlags.mingoPlaybooks.enabled(),
     appliedRules: () => featureFlags.mingoMemory.enabled(),
-    appliedSessionNotes: () => featureFlags.mingoMemory.enabled(),
     approvalRuleScopes: () => featureFlags.mingoMemory.enabled(),
-  });
-  return async (...args: Parameters<typeof read>) => {
-    const page = await read(...args);
+  };
+  const read = createMingoGraphqlHistory(post, { ...options, appliedSessionNotes: options.appliedRules });
+  const readWithoutSessionNotes = createMingoGraphqlHistory(post, options);
+  return async (params: Parameters<typeof read>[0]) => {
+    const page = await read(params).catch((error: unknown) => {
+      const refused = error instanceof Error && 'refused' in error && error.refused === true;
+      const missingSessionNotes = refused && error.message.includes('appliedMingoSessionNotes');
+      if (!missingSessionNotes) throw error;
+      return readWithoutSessionNotes(params);
+    });
     if (!page.messages) return page;
     return {
       ...page,

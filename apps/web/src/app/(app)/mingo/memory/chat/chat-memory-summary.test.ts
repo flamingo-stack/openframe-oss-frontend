@@ -48,5 +48,20 @@ it('counts active rules and unique usable Session entries with the reported toke
     maxTokens: 2000,
   });
 
-  expect(summary).toBe('2 session · 1 personal · 1 customer · 1 workspace · ~120 tokens · 1 turned off');
+  expect(summary).toBe('2 session · 1 personal · 1 customer · 1 workspace · ~120 rule tokens · 1 turned off');
+});
+
+it('labels the estimate as rule tokens when the only item in memory is a note', () => {
+  expect(
+    chatMemorySummary({
+      version: 1,
+      activeRules: [],
+      excludedRules: [],
+      excludedSessionNoteIds: [],
+      sessionEntries: [sessionEntry('temporary-note', 'NOTE')],
+      organizations: [],
+      totalEstimatedTokens: 0,
+      maxTokens: 2000,
+    }),
+  ).toBe('1 session · ~0 rule tokens');
 });

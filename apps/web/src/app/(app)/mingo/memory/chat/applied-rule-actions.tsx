@@ -14,8 +14,8 @@ import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { fetchMemoryEntry, type MemoryEntry, memoryQueryKeys } from '../api/memory-api';
 import { resolveManageMemoryHref } from '../api/memory-chat-api';
-import { ForgetMemoryModal } from '../components/forget-memory-modal';
 import { MemoryFactModal } from '../components/memory-fact-modal';
+import { FORGET_DESCRIPTION, MemoryRemovalDialog } from '../components/memory-removal-dialog';
 import { memorySourceDialogId } from '../utils/memory-presentation';
 
 const MENU_ICON = 'size-[var(--icon-size-icon-size)]';
@@ -70,14 +70,15 @@ export function AppliedRuleActions({
       onClick: () => openMingoDialog(sourceDialogId, { navigate }),
     });
   }
-  items.push({
-    id: 'manageMemory',
-    label: 'Manage Memory',
-    icon: <BrainIcon className={MENU_ICON} />,
-    onClick: () => {
-      void resolveManageMemoryHref(dialogId).then(navigate);
-    },
-  });
+  if (!reading)
+    items.push({
+      id: 'manageMemory',
+      label: 'Manage Memory',
+      icon: <BrainIcon className={MENU_ICON} />,
+      onClick: () => {
+        void resolveManageMemoryHref(dialogId).then(navigate);
+      },
+    });
 
   return (
     <>
@@ -105,15 +106,17 @@ export function AppliedRuleActions({
         />
       )}
       {dialog?.kind === 'forget' && (
-        <ForgetMemoryModal
+        <MemoryRemovalDialog
           key={dialog.row.currentRevision.id}
           entry={dialog.row}
-          initial="forget"
-          forgetOnly
+          choice="forget"
+          title="Forget rule"
           dialogId={dialogId ?? undefined}
           isOpen={dialog.isOpen}
           onClose={close}
-        />
+        >
+          {() => <p className="text-ods-text-secondary text-h6">{FORGET_DESCRIPTION}</p>}
+        </MemoryRemovalDialog>
       )}
     </>
   );

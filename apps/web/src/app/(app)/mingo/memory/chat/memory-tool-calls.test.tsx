@@ -8,6 +8,9 @@ vi.mock('@/app/(app)/monitoring/profiles/use-profile-customers', () => ({
   useProfileCustomers: () => ({ options: [{ value: 'org-1', label: 'Northwind' }], isLoading: false }),
 }));
 
+const peopleAccess = vi.hoisted(() => vi.fn(() => ({ gate: 'allowed' })));
+vi.mock('@/app/hooks/use-people-access', () => ({ usePeopleAccess: peopleAccess }));
+
 const userQuery = vi.hoisted(() =>
   vi.fn((_query: unknown, _variables: unknown, _enabled: boolean) => ({
     data: { nodes: [] as unknown[] },
@@ -249,6 +252,33 @@ it('batches contributors and identifies analyzer-written notes only with verifie
   expect(body).toContain('kept until');
   expect(body).toContain('No contributor');
   expect(body).not.toContain('unnamed@example.test');
+});
+
+it('keeps the note visible without requesting or exposing its contributor when access to people is denied', () => {
+  peopleAccess.mockReturnValueOnce({ gate: 'denied' });
+  userQuery.mockClear();
+  const body = renderDetails(
+    details?.({
+      toolName: 'readConversationMemoryFacts',
+      success: true,
+      result: JSON.stringify({
+        facts: [
+          {
+            factId: 'f-1',
+            kind: 'NOTE',
+            text: 'Printer VLAN',
+            contributorUserId: 'hidden-author',
+            analyzerAuthored: true,
+          },
+        ],
+      }),
+    }),
+  );
+  expect(userQuery).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.anything(), false);
+  expect(body).toContain('Printer VLAN');
+  expect(body).not.toContain('Contributor');
+  expect(body).not.toContain('hidden-author');
+  expect(body).not.toContain('Written by Mingo');
 });
 
 function contributor(id: string, firstName: string, lastName: string, email: string) {

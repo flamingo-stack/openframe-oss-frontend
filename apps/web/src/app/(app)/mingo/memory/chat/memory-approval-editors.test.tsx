@@ -50,6 +50,7 @@ function rememberResponse(overrides: Partial<RememberApprovalPreview> = {}): Api
     estimatedTokens: 900,
     maxTokens: 2000,
     checkedRuleCount: 4,
+    checkedRuleCounts: null,
     conflictStatus: 'CLEAR',
     conflicts: [],
     previewId: 'checked-draft',
@@ -338,6 +339,63 @@ describe('RememberApprovalEditor', () => {
 });
 
 describe('RememberApprovalEditor preview', () => {
+  it('keeps the previous wording with the coverage of a clear edit', async () => {
+    spies.post.mockResolvedValue(
+      rememberResponse({
+        previousText: 'Patch on Mondays',
+        checkedRuleCount: 1,
+        checkedRuleCounts: { personal: 0, customer: 1, workspace: 0, session: 0 },
+      }),
+    );
+    await render(
+      <RememberApprovalEditor approvalRequestId="req" call={rememberCall} disabled={false} onChange={vi.fn()} />,
+    );
+    await flush();
+    expect(container.textContent).toContain('Patch on Mondays');
+    expect(container.textContent).toContain('No conflicts found across 1 checked rule.');
+    expect(container.textContent).toContain('1 customer');
+  });
+
+  it('identifies the one replacement and the two customers whose exceptions remain active', async () => {
+    const customer = (name: string) => ({
+      text: 'Patch on Saturdays',
+      scope: { kind: 'CUSTOMER' as const, organizations: [{ id: name, name }] },
+      effectiveRule: 'EXISTING' as const,
+    });
+    spies.post.mockResolvedValue(
+      rememberResponse({
+        conflictStatus: 'REPLACEMENT',
+        conflicts: [
+          customer('Orchid'),
+          { text: 'Patch on Fridays', scope: { kind: 'TENANT', organizations: [] }, effectiveRule: 'UNDETERMINED' },
+          customer('Linden'),
+        ],
+      }),
+    );
+    const call = { ...rememberCall, toolCallArguments: { text: 'Patch on Sundays', visibility: 'TENANT' } };
+    await render(<RememberApprovalEditor approvalRequestId="req" call={call} disabled={false} onChange={vi.fn()} />);
+    await flush();
+    expect(spies.post.mock.calls[0]?.[1]?.query).toContain('scope { kind organizations { id name } }');
+    expect(container.textContent).toContain('Orchid');
+    expect(container.textContent).toContain('Linden');
+    expect(container.textContent?.match(/The saved Customer rule will apply/g)).toHaveLength(2);
+    expect(container.textContent?.match(/Approving replaces this rule/g)).toHaveLength(1);
+    expect(container.querySelector('strong')?.parentElement?.parentElement?.textContent).toContain('Patch on Fridays');
+  });
+
+  it('blocks approval and asks to narrow the scope instead of retrying an oversized comparison', async () => {
+    spies.post.mockResolvedValue(rememberResponse({ conflictStatus: 'LIMIT_EXCEEDED', previewId: null }));
+    const onChange = vi.fn();
+    await render(
+      <RememberApprovalEditor approvalRequestId="req" call={rememberCall} disabled={false} onChange={onChange} />,
+    );
+    await flush();
+    expect(lastState(onChange)).toEqual({ ready: false });
+    expect(container.textContent).toContain('Narrow');
+    expect(container.textContent).not.toContain('Try Again');
+    expect(container.querySelector('textarea')?.disabled).toBe(false);
+  });
+
   it('passes the replacement preview to the original Approve button and keeps Reject available during checking', async () => {
     let resolvePreview!: (result: ApiResponse) => void;
     spies.post.mockImplementation(async (_url, body) => {
@@ -373,7 +431,9 @@ describe('RememberApprovalEditor preview', () => {
       resolvePreview(
         rememberResponse({
           conflictStatus: 'REPLACEMENT',
-          conflicts: [{ text: 'Patch on Saturdays', scopeKind: 'CUSTOMER', effectiveRule: 'PROPOSED' }],
+          conflicts: [
+            { text: 'Patch on Saturdays', scope: { kind: 'CUSTOMER', organizations: [] }, effectiveRule: 'PROPOSED' },
+          ],
           previewId: 'replace-saturdays',
         }),
       );
@@ -405,7 +465,9 @@ describe('RememberApprovalEditor preview', () => {
             previousText: 'Patch on Saturdays',
             estimatedTokens: 2100,
             conflictStatus: 'REPLACEMENT',
-            conflicts: [{ text: 'Patch on Saturdays', scopeKind: 'CUSTOMER', effectiveRule: 'PROPOSED' }],
+            conflicts: [
+              { text: 'Patch on Saturdays', scope: { kind: 'CUSTOMER', organizations: [] }, effectiveRule: 'PROPOSED' },
+            ],
             previewId: 'replace-saturdays',
           })
         : customerResponse,
@@ -427,7 +489,9 @@ describe('RememberApprovalEditor preview', () => {
     spies.post.mockResolvedValue(
       rememberResponse({
         conflictStatus: 'CONFLICT',
-        conflicts: [{ text: 'Patch on Saturdays', scopeKind: 'TENANT', effectiveRule: 'PROPOSED' }],
+        conflicts: [
+          { text: 'Patch on Saturdays', scope: { kind: 'TENANT', organizations: [] }, effectiveRule: 'PROPOSED' },
+        ],
       }),
     );
     const onChange = vi.fn();
@@ -485,7 +549,9 @@ describe('RememberApprovalEditor preview', () => {
       if (text === 'Patch approved test machines') return rememberResponse({ previewId: 'checked-test-machines' });
       return rememberResponse({
         conflictStatus: 'REPLACEMENT',
-        conflicts: [{ text: 'Patch on Saturdays', scopeKind: 'CUSTOMER', effectiveRule: 'PROPOSED' }],
+        conflicts: [
+          { text: 'Patch on Saturdays', scope: { kind: 'CUSTOMER', organizations: [] }, effectiveRule: 'PROPOSED' },
+        ],
         previewId: 'replace-saturdays',
       });
     });
@@ -499,7 +565,7 @@ describe('RememberApprovalEditor preview', () => {
     await act(async () => setTextarea('Patch on Mondays'));
     expect(lastState(onChange)).toEqual({ ready: false });
     expect(container.textContent).not.toContain('Approving replaces this rule.');
-    expect(container.textContent).toContain('Checking for conflicting rules');
+    expect(container.querySelector('[aria-live="polite"] [aria-busy="true"]')).not.toBeNull();
     await settleDraft();
     expect(lastState(onChange)).toEqual({ ready: false });
 
@@ -530,7 +596,13 @@ describe('RememberApprovalEditor preview', () => {
     rememberResponse({ conflictStatus: 'BLOCKED', previewId: null }),
     rememberResponse({
       conflictStatus: 'CONFLICT',
-      conflicts: [{ text: 'A rule with unresolved precedence', scopeKind: 'PERSONAL', effectiveRule: 'UNDETERMINED' }],
+      conflicts: [
+        {
+          text: 'A rule with unresolved precedence',
+          scope: { kind: 'PERSONAL', organizations: [] },
+          effectiveRule: 'UNDETERMINED',
+        },
+      ],
     }),
     rememberResponse({ conflictStatus: 'UNAVAILABLE', previewId: null }),
     { ok: false, error: 'Preview unavailable' },
