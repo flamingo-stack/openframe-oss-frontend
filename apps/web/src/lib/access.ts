@@ -70,7 +70,23 @@ const AREA_LABELS: Record<AccessArea, string> = {
   MINGO: 'Mingo',
 };
 
-const LEVEL_LABELS: Record<Exclude<AccessLevel, 'NONE'>, string> = { VIEW: 'View', MANAGE: 'Manage' };
+const LEVEL_LABELS: Record<AccessLevel, string> = { NONE: 'None', VIEW: 'View', MANAGE: 'Manage' };
+
+/** An area as the UI names it. One added after this build is named from the backend's word: "Backup jobs". */
+export function areaLabel(area: string): string {
+  return presentationFor(AREA_LABELS, area) ?? wordOfEnum(area);
+}
+
+/** "None", "View" or "Manage". */
+export function levelLabel(level: string): string {
+  return presentationFor(LEVEL_LABELS, level) ?? wordOfEnum(level);
+}
+
+/** `BACKUP_JOBS` → "Backup jobs". */
+function wordOfEnum(value: string): string {
+  const words = value.toLowerCase().replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 /** `DEVICES_MANAGE` → the area and the level; `null` for `OWNERSHIP_TRANSFER` or a string this build does not know. */
 export function parsePermission(permission: string): { area: AccessArea; level: 'VIEW' | 'MANAGE' } | null {
