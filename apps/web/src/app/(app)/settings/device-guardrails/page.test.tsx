@@ -18,6 +18,7 @@ const { replace, state } = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace }),
   useSearchParams: () => new URLSearchParams(state.search),
+  usePathname: () => '/settings/device-guardrails',
 }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -29,6 +30,9 @@ vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
 // Who may open and edit it is not what this file is about: roles off, as every environment is today.
 vi.mock('@/app/hooks/use-permission-gate', async () =>
   (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
 );
 vi.mock('./device-guardrails-view', () => ({
   DeviceGuardrailsView: ({ loading }: { loading?: boolean }) => <p>device guardrails{loading ? ' loading' : ''}</p>,

@@ -65,8 +65,8 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
     onTurnedOn();
     onClose();
   });
-  // A policy made here is for every customer; joining the ones there are is not.
-  const newPolicyRequires = useEveryCustomerRequirement('SOFTWARE_MANAGE');
+  // A policy made here and the setting for new devices are for every customer; joining the policies there are is not.
+  const everyCustomer = useEveryCustomerRequirement('SOFTWARE_MANAGE');
   const makesPolicy = targets.some(target => target.newPolicy);
   // No device to add, but new ones do not join yet: confirming turns that on. With no policy there is none to join.
   const hasPolicies = data.osUpdatePolicies.length > 0;
@@ -131,7 +131,7 @@ export function TurnOnForAllPreview({ organizationIds, onClose, onTurnedOn }: Tu
         onClose={onClose}
         disabled={targets.length === 0 && !settingOnly}
         busy={isTurningOn}
-        requires={makesPolicy ? newPolicyRequires : undefined}
+        requires={makesPolicy || settingOnly ? everyCustomer : undefined}
         onConfirm={() => turnOn(organizationIds, { description: turnOnSummary(targets) })}
       />
     </>

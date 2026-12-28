@@ -5,6 +5,7 @@ import {
   SearchableSelect,
   type SearchableSelectOption,
   SquareAvatar,
+  unmetRequirement,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { memo, useMemo } from 'react';
@@ -45,8 +46,9 @@ function UnassignedFace({ interactive }: { interactive?: boolean }) {
  * avatar, and (when `interactive`) the same assign dropdown the board card
  * offers — one first assignment from the list. Re-assigning an owned ticket is
  * deliberately NOT offered here; that lives on the ticket details page. Without
- * Manage on Tickets (RBAC) the picker is drawn disabled with the reason; read here,
- * in the cell, so every table the shared ticket columns draw gets it.
+ * Manage on Tickets, or View on Users and roles to list anyone (RBAC), the picker is drawn
+ * disabled with the reason; read here, in the cell, so every table the shared ticket
+ * columns draw gets it.
  *
  * Memoized: one per unassigned row, re-rendered on every table update.
  */
@@ -56,7 +58,10 @@ export const UnassignedTicketCell = memo(function UnassignedTicketCellImpl({
 }: UnassignedTicketCellProps) {
   const manageTickets = usePermissionRequirement('TICKETS_MANAGE');
   // Searched on the server; an unsearched page is served from the Relay store after the first cell.
-  const { options, isLoading, onSearchChange } = useAssigneeOptions({ enabled: interactive && manageTickets.met });
+  const { options, isLoading, onSearchChange, requires } = useAssigneeOptions({
+    enabled: interactive && manageTickets.met,
+  });
+  const unmet = unmetRequirement(manageTickets, requires);
   const assign = useAssignTicket();
 
   const selectOptions = useMemo<SearchableSelectOption[]>(
@@ -89,7 +94,7 @@ export const UnassignedTicketCell = memo(function UnassignedTicketCellImpl({
   return (
     // The rows are links; the picker region opts out of row navigation.
     <div data-no-row-click className="pointer-events-auto">
-      <RequirementFieldset requires={manageTickets}>
+      <RequirementFieldset requires={unmet}>
         <SearchableSelect
           options={selectOptions}
           value={null}
@@ -106,7 +111,7 @@ export const UnassignedTicketCell = memo(function UnassignedTicketCellImpl({
               aria-label="Assign user"
               className="group flex min-w-0 cursor-pointer items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus disabled:cursor-not-allowed"
             >
-              <UnassignedFace interactive={manageTickets.met} />
+              <UnassignedFace interactive={!unmet} />
             </button>
           }
         />

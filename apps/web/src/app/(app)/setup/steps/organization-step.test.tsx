@@ -1,17 +1,23 @@
 /**
  * "Continue" on Set Up Your Organization waits for a logo or a website, at
- * least one of them; with neither the way on is "Skip this Step".
+ * least one of them; with neither the way on is "Skip this Step". The logo is every customer's, so a person limited
+ * to some of them (CU-17tkuw6b742) goes on with a website.
  */
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 
 const state = vi.hoisted(() => ({
   tenant: { name: 'Acme', website: '', image: null as { imageUrl: string } | null },
   logoUrl: undefined as string | undefined,
 }));
 
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 vi.mock('@/app/(app)/settings/hooks/use-tenant-info', () => ({
   useTenantInfo: () => ({ data: state.tenant }),
   useUpdateTenantInfo: () => ({ isPending: false, mutate: vi.fn() }),
@@ -43,6 +49,7 @@ afterEach(() => {
   container.remove();
   state.tenant = { name: 'Acme', website: '', image: null };
   state.logoUrl = undefined;
+  customers.limit = 'every';
 });
 
 function renderStep() {
@@ -69,5 +76,14 @@ describe('OrganizationStep', () => {
     state.logoUrl = '/api/tenant/image/logo.png';
     renderStep();
     expect(button('Continue')?.disabled).toBe(false);
+  });
+
+  it('closes the logo, and nothing else, to a person limited to some customers', () => {
+    customers.limit = 'limited';
+    renderStep();
+    const inputs = [...container.querySelectorAll('input')];
+    expect(inputs.filter(input => input.disabled).map(input => input.type)).toEqual(['file']);
+    expect(inputs.filter(input => !input.disabled)).toHaveLength(2);
+    expect(button('Skip this Step')?.disabled).toBe(false);
   });
 });

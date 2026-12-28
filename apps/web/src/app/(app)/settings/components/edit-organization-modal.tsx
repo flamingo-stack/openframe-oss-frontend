@@ -1,7 +1,6 @@
 'use client';
 
 import { Button, Input, Label } from '@flamingo-stack/openframe-frontend-core';
-import { ImageUploader } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
@@ -10,6 +9,7 @@ import { getFullImageUrl } from '@/lib/image-url';
 import { deleteWithAuth, uploadWithAuth } from '@/lib/upload-with-auth';
 import { TENANT_IMAGE_ENDPOINT, tenantInfoQueryKeys } from '../hooks/use-tenant-info';
 import type { TenantImage, UpdateTenantInfoInput } from '../types/tenant-info';
+import { TenantLogoUploader } from './tenant-logo-uploader';
 
 interface EditOrganizationModalProps {
   isOpen: boolean;
@@ -130,13 +130,11 @@ export function EditOrganizationModal({ isOpen, onClose, organization, onSave, i
         </>
       }
     >
-      <ImageUploader
+      <TenantLogoUploader
         value={displayImageUrl}
         onChange={handleImageChange}
         onRemove={handleImageRemove}
         loading={isImageBusy}
-        objectFit="cover"
-        maxSize={5 * 1024 * 1024}
         label="Upload organization logo"
         description="Click to upload or drag and drop"
         alt={name || 'Organization logo'}

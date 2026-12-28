@@ -4,8 +4,6 @@
 import { Input } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useEffect, useRef } from 'react';
 import { Controller } from 'react-hook-form';
-import { RequirementFieldset } from '@/app/components/access/requirement-fieldset';
-import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import type { ClientView } from '../../ai-settings/types/ai-settings';
 import type { BrandingDraft } from '../hooks/use-branding-draft';
 import { BRANDING_FORM_ID, cleanProductName, PRODUCT_NAME_MAX } from '../types/branding-form';
@@ -27,8 +25,6 @@ export function BrandingEditor({ draft, view }: BrandingEditorProps) {
   const { form, icons } = draft;
   const iconProps = { onPick: icons.pick, onClear: icons.clear };
   const menuBar = icons.fields.menuBarIconMacos;
-  // The color is Fae's default Accent Color, a default the backend saves only for a person with every customer.
-  const manageColor = useEveryCustomerRequirement('SETTINGS_MANAGE');
 
   // `inert` drops the focus. Enter in a field saves with the focus in the form, and a save that fails gives it back.
   const submittedFrom = useRef<Element | null>(null);
@@ -86,11 +82,7 @@ export function BrandingEditor({ draft, view }: BrandingEditorProps) {
           <Controller
             name="color"
             control={form.control}
-            render={({ field }) => (
-              <RequirementFieldset requires={manageColor} className="block">
-                <BrandColorField value={field.value} onChange={field.onChange} />
-              </RequirementFieldset>
-            )}
+            render={({ field }) => <BrandColorField value={field.value} onChange={field.onChange} />}
           />
         </div>
         <div className="w-full shrink-0 content-md:w-[274px]">

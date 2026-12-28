@@ -21,6 +21,9 @@ vi.mock('react-relay', () => ({
 vi.mock('@/app/hooks/use-permission-gate', async () =>
   (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
 );
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
 vi.mock('@/app/components/shared', () => ({ useRetryKey: () => 0 }));
 vi.mock('./use-add-new-devices-setting', () => ({
   useAddNewDevicesSetting: () => ({ save: env.save, saving: false }),

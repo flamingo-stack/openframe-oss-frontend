@@ -7,6 +7,7 @@ import { useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useIsFetching } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { forwardPage } from '@/app/hooks/forward-page';
+import { useMingoAccess } from '@/app/hooks/use-mingo-access';
 import { useQueryPage } from '@/app/hooks/use-query-page';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
@@ -30,10 +31,14 @@ const ARCHIVE_PAGE_SIZE = 20;
  */
 export function MingoArchiveView() {
   const router = useRouter();
+  const access = useMingoAccess();
   const pager = useCursorPager({ pageSize: ARCHIVE_PAGE_SIZE, ...PAGED_LISTS.archivedDialogs });
   const archive = useQueryPage({
     queryKey: ARCHIVE_PAGE_QUERY_KEY,
     pager,
+    // The page draws its loading form while `/me` is read (`AreaGate`): without Mingo the list would go out with the
+    // answer that takes the page away, and be refused.
+    enabled: access === 'shown',
     fetchPage: page => {
       const { first, after } = forwardPage(page, ARCHIVE_PAGE_SIZE);
       return mingoDialogs.fetchArchivedDialogs({ cursor: after ?? undefined, limit: first });

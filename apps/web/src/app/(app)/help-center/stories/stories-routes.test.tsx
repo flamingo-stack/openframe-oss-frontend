@@ -16,6 +16,16 @@ vi.mock('next/navigation', async importOriginal => ({
     throw new Error('NOT_FOUND');
   },
 }));
+// RBAC (CU-17tkuw6b73x): everything is allowed unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
+);
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useToast: () => ({ toast }),
+}));
 vi.mock('@flamingo-stack/openframe-frontend-core/components/help-center-pages', () => {
   const page = (name: string) =>
     function LibPage(props: Record<string, unknown>) {
@@ -45,6 +55,8 @@ afterEach(() => {
     useFeatureFlagsStore.getState().reset();
   });
   useMingoLauncherStore.getState().consumeDockRequest();
+  denied.clear();
+  toast.mockClear();
 });
 
 describe('the security stories routes', () => {
@@ -76,6 +88,16 @@ describe('the security stories routes', () => {
       draft: { text: '/opensec sharepoint-toolshell' },
     });
     expect(host.cveHref('CVE-2025-53770')).toBe('/help-center/stories/cve?id=CVE-2025-53770');
+  });
+
+  it("says why the story's button opens nothing for a person without Mingo", () => {
+    denied.add('MINGO_VIEW');
+    act(() => setFlag(true));
+    act(() => root.render(<SecurityStoryRoute />));
+    // Still handed over: without it the library offers to try OpenFrame instead.
+    (seen.props.host as { runInMingo: (command: string) => void }).runInMingo('/opensec sharepoint-toolshell');
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Needs View on Mingo' }));
+    expect(useMingoLauncherStore.getState().dockRequest).toBeNull();
   });
 
   it('asks for the CVE in the address', () => {

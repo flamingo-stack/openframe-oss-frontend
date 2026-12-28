@@ -15,7 +15,7 @@ import { DeviceGuardrailsView } from './device-guardrails-view';
  * would send it away for good.
  *
  * An OSS tenant keeps the Settings card's Device Guardrails tab: the address opens that tab, in its edit form when
- * asked (`?edit=true`). That form needs Settings Manage (RBAC, `EditLinkGate`).
+ * asked (`?edit=true`). That form needs Settings Manage and every customer (RBAC, `EditLinkGate`).
  */
 export default function DeviceGuardrailsPage() {
   const router = useRouter();

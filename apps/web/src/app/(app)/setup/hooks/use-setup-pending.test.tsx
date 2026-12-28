@@ -12,6 +12,9 @@ import { useOnboardingStore, type UserOnboardingProgress } from '@/stores/onboar
 import { markTourStarted } from '../lib/tour-state';
 import { type SetupPending, useSetupPending } from './use-setup-pending';
 
+const mingo = vi.hoisted(() => ({ access: 'shown' as 'loading' | 'shown' | 'hidden' }));
+vi.mock('@/app/hooks/use-mingo-access', () => ({ useMingoAccess: () => mingo.access }));
+
 const USER = 'u-1';
 
 const FRESH: UserOnboardingProgress = {
@@ -53,6 +56,7 @@ function progress(tenantCompleted: boolean, user: Partial<UserOnboardingProgress
 
 beforeEach(() => {
   answer = undefined;
+  mingo.access = 'shown';
   const map = new Map<string, string>();
   const storage = {
     getItem: (key: string) => map.get(key) ?? null,
@@ -132,5 +136,21 @@ describe('useSetupPending', () => {
     progress(true);
     act(() => markTourStarted(USER));
     expect(read()).toBe('none');
+  });
+
+  it('is never the last screen for an admin without Mingo, whom it would introduce; unknown until that is known', () => {
+    flag(true);
+    progress(true);
+    mingo.access = 'loading';
+    expect(read()).toBe('unknown');
+    mingo.access = 'hidden';
+    expect(read()).toBe('none');
+  });
+
+  it("is still the wizard for an admin without Mingo while the workspace's own setup is owed", () => {
+    flag(true);
+    progress(false);
+    mingo.access = 'hidden';
+    expect(read()).toBe('setup');
   });
 });

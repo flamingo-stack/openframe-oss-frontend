@@ -54,7 +54,7 @@ export function ensureGlobalIdForType(typename: string, value: string): string {
   return toGlobalId(typename, value);
 }
 
-/** The id INSIDE a global handle; a value that is not one comes back as is. */
+/** The id INSIDE a value known to be a global handle (a `node.id`). For one that may be raw, use `rawIdOfType`. */
 export function rawIdOf(value: string): string {
   return decodeGlobalId(value)?.rawId ?? value;
 }

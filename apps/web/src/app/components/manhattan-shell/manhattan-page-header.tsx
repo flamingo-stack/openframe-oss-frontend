@@ -6,8 +6,10 @@ import {
   type AppLayoutWorkAreaMode,
   useColumnCrumbs,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import type { ComposerRoute } from '@/app/components/mingo-shell/mingo-dock-route';
+import { MINGO_PART_CLASS } from '@/lib/no-mingo-seed';
 import { routes } from '@/lib/routes';
 import { isBelowSection, pageCrumbsOf, sectionOf, sectionTrailOf } from './page-crumbs';
 
@@ -20,8 +22,11 @@ interface ManhattanPageHeaderProps {
   twoColumns: boolean;
   mode: AppLayoutWorkAreaMode;
   openDialogId: string | null;
-  /** The session has a chat to bring back beside the page (not behind the paywall). */
-  canShowChat: boolean;
+  /**
+   * The session's chat: `on` can be brought back beside the page; `locked` waits behind the paywall, with the page;
+   * `none` is not for this person (no Mingo in their role): every page stands alone, with its breadcrumbs only.
+   */
+  chat: 'on' | 'locked' | 'none';
   onFullScreen: () => void;
   onRestoreSplit: () => void;
   /** "Close page" with a chat waiting behind: it no longer waits (`chatView` back to `split` once its page is up). */
@@ -56,7 +61,7 @@ export function ManhattanPageHeader({
   twoColumns,
   mode,
   openDialogId,
-  canShowChat,
+  chat,
   onFullScreen,
   onRestoreSplit,
   onShowChat,
@@ -73,7 +78,7 @@ export function ManhattanPageHeader({
   // The page hands them over from an effect: until then (the server's HTML, its first paint) a page under its section
   // is known by its address, and has the row with the trail's start in it. Not behind the paywall: the lock screen
   // stands in the page's place and has no trail.
-  const awaitsPage = !page && canShowChat && isBelowSection(pathname, section);
+  const awaitsPage = !page && chat !== 'locked' && isBelowSection(pathname, section);
   const push = (href: string) => router.push(href);
   const crumbs = (awaitsPage ? sectionTrailOf(section, push) : pageCrumbsOf(section, page, push)) ?? undefined;
   // The open chat alone, on its page, whether it sits beside the page or waits behind it
@@ -93,7 +98,7 @@ export function ManhattanPageHeader({
     ? undefined
     : mode === 'split'
       ? { action: 'fullscreen', label: 'Full screen page', onClick: onFullScreen }
-      : canShowChat
+      : chat === 'on'
         ? { action: 'restore-split', label: 'Show the chat beside the page', onClick: onRestoreSplit }
         : undefined;
   // The breadcrumbs start where a section's title does, 24px in (16px on a phone): no Back cell before them
@@ -107,8 +112,9 @@ export function ManhattanPageHeader({
       className={page || awaitsPage ? undefined : PAGE_HEADER_WINDOW_CLASS}
       buttons={{
         layout,
-        close: twoColumns ? { onClick: closePage, label: 'Close page' } : undefined,
-        className: PAGE_HEADER_WINDOW_CLASS,
+        close: twoColumns && chat !== 'none' ? { onClick: closePage, label: 'Close page' } : undefined,
+        // They move between the chat and the page: Mingo's, off the first paint without it (`no-mingo-seed.ts`).
+        className: cn(PAGE_HEADER_WINDOW_CLASS, MINGO_PART_CLASS),
       }}
     />
   );

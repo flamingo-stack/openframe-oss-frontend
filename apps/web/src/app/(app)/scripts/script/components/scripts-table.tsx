@@ -73,6 +73,7 @@ import { renderRowMenuPending } from '@/app/components/shared/row-menu-pending';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { ValueText } from '@/app/components/shared/value-text';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
+import { useMingoHidden } from '@/app/hooks/use-mingo-access';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
@@ -678,6 +679,7 @@ function ScriptsTableContent({
 
   const hasActiveFilters = hasTagFilter || Object.values(tableFilters).some(values => values.length > 0);
   // An empty LATER page (a cursor about to be dropped) keeps the table and its pager, so First stays reachable.
+  const noMingo = useMingoHidden();
   const showEmptyState =
     !debouncedSearch && !hasActiveFilters && !isPending && pager.isFirstPage && transformedScripts.length === 0;
 
@@ -706,11 +708,15 @@ function ScriptsTableContent({
         actions={[
           { icon: <PlayIcon />, label: 'Run on one device or push to many at once' },
           { icon: <TerminalIcon />, label: 'Write in PowerShell, Bash, Python, or Batch' },
-          {
-            // The slot's own size (16px, 24px from content-md), as its neighbours' glyphs.
-            icon: <AgentMark agent="mingo" className="size-full" />,
-            label: 'Let Mingo suggest or generate scripts for you',
-          },
+          ...(noMingo
+            ? []
+            : [
+                {
+                  // The slot's own size (16px, 24px from content-md), as its neighbours' glyphs.
+                  icon: <AgentMark agent="mingo" className="size-full" />,
+                  label: 'Let Mingo suggest or generate scripts for you',
+                },
+              ]),
         ]}
         {...guideButton}
       />

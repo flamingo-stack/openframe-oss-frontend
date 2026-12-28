@@ -36,7 +36,10 @@ const profileDefaultsDialogQuery = graphql`
   }
 `;
 
-/** Incident Defaults; without Manage on Devices (`requires`, RBAC) its button is drawn disabled with the reason. */
+/**
+ * Incident Defaults, which every customer's profiles start with. `requires` (RBAC) is Manage on Devices and every
+ * customer: unmet, the button is drawn disabled with the reason.
+ */
 export function ProfileDefaultsDialog({ requires }: { requires: ActionRequirement }) {
   const [open, setOpen] = useState(false);
   const update = useUpdateProfileDefaults();

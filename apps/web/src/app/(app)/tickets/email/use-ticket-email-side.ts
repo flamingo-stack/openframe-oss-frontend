@@ -40,6 +40,11 @@ export interface TicketEmailSide {
   gate: FeatureFlagGate;
   /** The matched person's name, for the end user's chat messages. */
   requesterName: string | undefined;
+  /**
+   * Who wrote the email the ticket came from, while the directory knows nobody by that address: a sender who can still be
+   * added as a contact. None once the sender was matched, also after the ticket's requester was taken off it.
+   */
+  unmatchedSender: string | undefined;
   rows: TicketEmailRows;
   reply: ReplyComposerState;
   chat: TicketChatEmail;
@@ -62,6 +67,7 @@ export function useTicketEmailSide(ticketId: string, { closed }: { closed: boole
   return {
     gate,
     requesterName: email?.requester?.name || undefined,
+    unmatchedSender: email?.requester ? undefined : email?.emailOrigin?.senderAddress,
     rows: ticketEmailRows(email),
     reply: { channels, channel, onChannelChange: next => setPick({ ticketId, channel: next }) },
     chat: {

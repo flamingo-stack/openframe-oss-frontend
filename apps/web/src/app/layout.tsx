@@ -13,6 +13,7 @@ import {
   mingoChatRestoringSeedScript,
   sidebarWidthFoucScript,
 } from '@/lib/navigation-sidebar-state';
+import { noMingoSeedScript } from '@/lib/no-mingo-seed';
 import { Toaster } from '@/lib/openframe-core-ui';
 import { DesktopAnalytics } from '@/lib/posthog/desktop-analytics';
 import { PostHogAnalyticsBridge } from '@/lib/posthog/posthog-analytics-bridge';
@@ -143,12 +144,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             // leaves the address here, before GTM and the attribution read it (`signup-email-seed.ts`), and so does
             // the desktop hand-off's `started_in`, kept for the sign-up in this tab (`signup-started-in.ts`). A landing
             // page's skeleton stays off the screen for a user who may owe the setup (`setup-done.ts`, CU-17tkuw6gbbk).
+            // A person whose role has no Mingo gets the shell without the chat (`no-mingo-seed.ts`, CU-17tkuw6b73x).
             __html:
               sidebarWidthFoucScript(isSaasTenantMode()) +
               (isSaasTenantMode()
                 ? workAreaShareSeedScript(MANHATTAN_WORK_AREA_STORAGE_KEY) +
                   manhattanChatClosedSeedScript() +
-                  mingoChatRestoringSeedScript()
+                  mingoChatRestoringSeedScript() +
+                  noMingoSeedScript()
                 : '') +
               setupUnknownSeedScript(landingPaths()) +
               superUserSeedScript() +

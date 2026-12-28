@@ -1,6 +1,7 @@
 /**
  * The page's Edit and Save (RBAC): every tab saves the tenant's settings, which the backend guards with Settings
- * Manage, so both carry that requirement for the layout to draw.
+ * Manage, so both carry that requirement for the layout to draw. Every customer shares those settings, so they need
+ * every customer too (CU-17tkuw6b742).
  */
 import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act, useEffect } from 'react';
@@ -27,8 +28,8 @@ let container: HTMLDivElement;
 let root: Root;
 let seen: PageActionButton[] = [];
 
-function Probe({ isEditMode, needsEveryCustomer }: { isEditMode: boolean; needsEveryCustomer?: boolean }) {
-  const actions = useAiSettingsActions({ isEditMode, onEdit: () => {}, onSave: () => {}, needsEveryCustomer });
+function Probe({ isEditMode }: { isEditMode: boolean }) {
+  const actions = useAiSettingsActions({ isEditMode, onEdit: () => {}, onSave: () => {} });
   useEffect(() => {
     seen = actions;
   });
@@ -45,8 +46,7 @@ beforeEach(() => {
 
 afterEach(() => act(() => root.unmount()));
 
-const render = (isEditMode: boolean, needsEveryCustomer?: boolean) =>
-  act(() => root.render(<Probe isEditMode={isEditMode} needsEveryCustomer={needsEveryCustomer} />));
+const render = (isEditMode: boolean) => act(() => root.render(<Probe isEditMode={isEditMode} />));
 
 describe('useAiSettingsActions', () => {
   it('asks for Settings Manage, and with it Edit carries a met requirement', () => {
@@ -67,14 +67,24 @@ describe('useAiSettingsActions', () => {
     expect(seen.map(action => [action.label, action.requires?.met])).toEqual([['Save Settings', false]]);
   });
 
-  it("a tab of every customer's defaults is closed to a person limited to some of them, the other tabs are not", () => {
+  it.each([
+    ['Edit Settings', false],
+    ['Save Settings', true],
+  ])('%s is closed to a person limited to some customers, with the reason', (label, isEditMode) => {
     customers.limit = 'limited';
-    render(false, true);
-    expect(seen[0]?.requires).toEqual({ met: false, reason: 'Needs access to every customer' });
-    render(false);
-    expect(seen[0]?.requires?.met).toBe(true);
+    render(isEditMode);
+    expect(seen.map(action => [action.label, action.requires])).toEqual([
+      [label, { met: false, reason: 'Needs access to every customer' }],
+    ]);
     customers.limit = 'every';
-    render(false, true);
+    render(isEditMode);
     expect(seen[0]?.requires?.met).toBe(true);
+  });
+
+  it("gives the role's own reason first: it applies with every customer too", () => {
+    access.manage = false;
+    customers.limit = 'limited';
+    render(false);
+    expect(seen[0]?.requires).toEqual({ met: false, reason: 'Needs Manage on Settings' });
   });
 });

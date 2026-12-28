@@ -37,7 +37,7 @@ export function pageActions(
   folderId: string | null,
   onNewFolder: () => void,
   emphasizeAddArticle: boolean,
-  generateWithAi: SplitButtonIconAction,
+  generateWithAi: SplitButtonIconAction | undefined,
   requires: ActionRequirement,
 ) {
   const actions: PageActionButton[] = [
