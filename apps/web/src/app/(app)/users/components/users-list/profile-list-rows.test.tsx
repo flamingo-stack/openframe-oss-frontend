@@ -171,6 +171,32 @@ describe('the columns in the grid', () => {
     expect(gridLineParts(container, 'status', 'tag')).toEqual(['Left out']);
     expect(gridLineParts(container, 'status', 'secondary')).toEqual(['No licence']);
   });
+
+  it.each([
+    ['profiles', null],
+    ['left-out', LEFT_OUT],
+  ])('go back to the design by Reset to default in the gear (1.8): %s', async (storageKey, query) => {
+    const openGear = (list: HTMLElement) =>
+      openMenu(list.querySelector<HTMLButtonElement>('button[aria-label="Table settings"]') ?? undefined);
+    const reset = () => document.querySelector<HTMLElement>('[data-settings-reset]');
+
+    const untouched = mountList({ rows: [PRINTER], query });
+    const designed = gridColumns(untouched);
+    await openGear(untouched);
+    expect(reset()?.textContent).toBe('Reset to default');
+    expect(reset()?.getAttribute('aria-disabled')).toBe('true');
+    unmountAll();
+
+    window.localStorage.setItem(
+      `ods-data-table:${storageKey}`,
+      JSON.stringify({ version: 1, order: [], hidden: ['phone'], sizing: {} }),
+    );
+    const changed = mountList({ rows: [PRINTER], query });
+    expect(gridColumns(changed)).toEqual(designed.filter(column => column !== 'phone'));
+    await openGear(changed);
+    await act(async () => reset()?.click());
+    expect(gridColumns(changed)).toEqual(designed);
+  });
 });
 
 describe('the card rows', () => {
