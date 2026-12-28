@@ -5,7 +5,7 @@ import type { useUnlinkAccountMutation$data } from '@/__generated__/useUnlinkAcc
 import { presentationFor } from '@/lib/exhaustive-map';
 
 /**
- * The words of the decisions on client identity (CONTRACT.md 0.12 §1 and §4): Not the same person, This is a person,
+ * The words of the decisions on client identity (CONTRACT.md 0.12 §1 and §4): Not the same person, Mark as a Person,
  * Not a person and Unlink. The messages are the contract's working copy, to be replaced by design's (FE question #8).
  */
 
@@ -20,7 +20,7 @@ type DecisionUserError = Pick<
 
 const DECISION_ERROR_MESSAGES = {
   DUPLICATE_NOT_FOUND: 'Someone already decided this.',
-  ACCOUNT_NOT_FOUND: 'This account no longer exists.',
+  ACCOUNT_NOT_FOUND: 'This account no longer exists in the directory.',
   ACCOUNT_ALREADY_LINKED: 'This account already belongs to a person.',
   ACCOUNT_DEPROVISIONED: 'This account was deleted in the directory.',
   PROFILE_NOT_FOUND: 'This person no longer exists.',

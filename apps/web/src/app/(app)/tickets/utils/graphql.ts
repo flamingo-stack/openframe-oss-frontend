@@ -43,7 +43,11 @@ interface GraphQlHttpResponse<T> {
 
 export function extractGraphQlData<T>(response: GraphQlHttpResponse<T>): T {
   if (!response.ok) {
-    throw graphQlError(response.error || `Request failed with status ${response.status}`, response.data?.errors?.[0]);
+    // The status tells a service nobody answered for from one that failed (`mingoSendFailureText`).
+    throw Object.assign(
+      graphQlError(response.error || `Request failed with status ${response.status}`, response.data?.errors?.[0]),
+      { status: response.status },
+    );
   }
 
   const gql = response.data;

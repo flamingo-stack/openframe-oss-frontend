@@ -44,9 +44,6 @@ export type ProfileListQuery =
  * A new Status pick. Deprovisioned and Left out each stand alone: `profiles` lists only deprovisioned people when
  * `deprovisioned` is set, and while Left out is ticked no other status applies to its list (CONTRACT.md 0.12 §2, O7),
  * so ticking either one clears the others, and ticking a directory status clears both.
- *
- * TODO(CONTRACT.md O7, FE question #8, design): whether a directory status can be ticked together with Left out or
- * Deprovisioned. The API has no such filter; this is the engineering default until design answers.
  */
 export function pickStatuses(previous: readonly string[], next: readonly string[]): string[] {
   const added = next.filter(value => !previous.includes(value));

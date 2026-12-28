@@ -1,28 +1,16 @@
 'use client';
 'use no memo';
 
-import { PlusCircleIcon, TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import {
-  Button,
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Tag,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { type Control, Controller, useFieldArray, useFormState } from 'react-hook-form';
-import { isAddedByHand, phoneTypeLabel } from '../../utils/profile-presentation';
-import {
-  CONTACT_LIMITS,
-  type ContactFormData,
-  EMPTY_PHONE_ROW,
-  FROM_DIRECTORY_HINT,
-  isDirectoryPhone,
-  phoneTypeChoices,
-} from './contact-form';
+import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { Button, Label, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import type { Control } from 'react-hook-form';
+import { isAddedByHand } from '../../utils/profile-presentation';
+import { type ContactFormData, EMPTY_PHONE_ROW, FROM_DIRECTORY_HINT, isDirectoryPhone } from './contact-form';
+import { PhoneNumberInput } from './phone-row/phone-number-input';
+import { PhoneTypeSelect } from './phone-row/phone-type-select';
+import { PhonesError } from './phone-row/phones-error';
+import { RemovePhoneButton } from './phone-row/remove-phone-button';
+import { usePhoneRows } from './phone-row/use-phone-rows';
 
 const PHONES_LABEL_ID = 'contact-phones-label';
 
@@ -30,21 +18,17 @@ interface PhonesFieldProps {
   control: Control<ContactFormData>;
   /** A write is in flight, or the record has not seeded the form yet. */
   disabled: boolean;
-  /** Edit Profile: the "Added by hand" mark on the phones a technician added (CONTRACT.md O8). */
+  /** The "Added by hand" mark on the phones a technician added (CONTRACT.md O8). */
   markAddedByHand?: boolean;
 }
 
 /**
- * The person's phones: a type and a number per row, a row removed by its trash button, "Add Phone" up to the limit.
- * A phone the directory synced is read-only and has no trash button: it is sent back unchanged, and the next sync
- * would restore it anyway (CONTRACT.md 0.12 §1).
+ * The person's phones on Edit Profile: a type and a number per row, a row removed by its trash button, "Add Phone" up to
+ * the limit. A phone the directory synced is read-only and has no trash button: it is sent back unchanged, and the next
+ * sync would restore it anyway (CONTRACT.md 0.12 §1). Add Contact draws its own rows (`AddContactPhones`).
  */
 export function PhonesField({ control, disabled, markAddedByHand = false }: PhonesFieldProps) {
-  const { fields, append, remove } = useFieldArray({ control, name: 'phones' });
-  // The list's own refusal (too many phones), raised by the schema or by the server.
-  const { errors } = useFormState({ control, name: 'phones' });
-  const listError = errors.phones?.root?.message ?? errors.phones?.message;
-  const full = fields.length >= CONTACT_LIMITS.phones;
+  const { fields, append, remove, full, listError } = usePhoneRows(control);
 
   return (
     <div role="group" aria-labelledby={PHONES_LABEL_ID} className="flex flex-col gap-[var(--spacing-system-sf)]">
@@ -56,74 +40,33 @@ export function PhonesField({ control, disabled, markAddedByHand = false }: Phon
         <div className="flex flex-col gap-[var(--spacing-system-lf)]">
           {fields.map((row, index) => {
             const fromDirectory = isDirectoryPhone(row);
+            const locked = disabled || fromDirectory;
             return (
               <div key={row.id} className="flex items-start gap-[var(--spacing-system-xsf)]">
                 <div className="w-[140px] shrink-0">
-                  <Controller
-                    name={`phones.${index}.type`}
-                    control={control}
-                    render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange} disabled={disabled || fromDirectory}>
-                        <SelectTrigger aria-label={`Phone ${index + 1} type`}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {phoneTypeChoices(field.value).map(type => (
-                            <SelectItem key={type} value={type}>
-                              {phoneTypeLabel(type)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
+                  <PhoneTypeSelect control={control} index={index} disabled={locked} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <Controller
-                    name={`phones.${index}.number`}
+                  <PhoneNumberInput
                     control={control}
-                    render={({ field, fieldState: { error } }) => (
-                      <Input
-                        type="tel"
-                        aria-label={`Phone ${index + 1}`}
-                        placeholder="+1-555-0123"
-                        value={field.value}
-                        onChange={field.onChange}
-                        onBlur={field.onBlur}
-                        disabled={disabled || fromDirectory}
-                        maxLength={CONTACT_LIMITS.phone}
-                        invalid={!!error}
-                        error={error?.message ?? (fromDirectory ? FROM_DIRECTORY_HINT : undefined)}
-                        errorVariant={error ? 'error' : 'muted'}
-                      />
-                    )}
+                    index={index}
+                    disabled={locked}
+                    placeholder="+1-555-0123"
+                    hint={fromDirectory ? FROM_DIRECTORY_HINT : undefined}
                   />
                 </div>
                 {markAddedByHand && row.source !== null && isAddedByHand(row.source) && (
                   <Tag label="Added by hand" variant="grey" className="mt-[10px] shrink-0" />
                 )}
                 {!fromDirectory && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    aria-label={`Remove phone ${index + 1}`}
-                    leftIcon={<TrashIcon />}
-                    className="shrink-0 [&_svg]:!text-ods-error"
-                    onClick={() => remove(index)}
-                    disabled={disabled}
-                  />
+                  <RemovePhoneButton index={index} disabled={disabled} onClick={() => remove(index)} />
                 )}
               </div>
             );
           })}
         </div>
       )}
-      {listError && (
-        <p role="alert" className="text-ods-error text-h6">
-          {listError}
-        </p>
-      )}
+      <PhonesError message={listError} />
       <Button
         type="button"
         variant="outline"

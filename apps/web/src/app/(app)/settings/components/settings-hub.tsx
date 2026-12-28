@@ -14,6 +14,7 @@ import {
   PiggyBankIcon,
   ShieldCheckIcon,
   ShieldKeyholeIcon,
+  ShieldUserIcon,
   UsersGroupIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button, LoadingWhen, Tag } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -85,6 +86,13 @@ const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     icon: UsersGroupIcon,
     title: 'Employees',
     description: 'Manage employee accounts, roles, and permissions',
+    view: 'USERS_AND_ROLES_VIEW',
+  },
+  {
+    href: routes.settings.roles(),
+    icon: ShieldUserIcon,
+    title: 'Roles',
+    description: 'What each role may do, and who holds it',
     view: 'USERS_AND_ROLES_VIEW',
   },
   {
@@ -193,8 +201,11 @@ export function SettingsHub() {
     if (item.href === routes.settings.downloadApps) {
       return !mobileShell;
     }
-    // Not at the end of the grid like the other two gated cells, so it joins once its flag says yes: drawn while
-    // loading, it would shift the cards after it on every environment where the flag is off.
+    // Not at the end of the grid like the other two gated cells, so these two join once their flag says yes: drawn while
+    // loading, they would shift the cards after them on every environment where the flag is off.
+    if (item.href === routes.settings.roles()) {
+      return typeof held !== 'string';
+    }
     if (item.href === routes.settings.branding) {
       return brandingGate === 'on';
     }

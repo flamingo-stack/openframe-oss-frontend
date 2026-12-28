@@ -12,25 +12,23 @@ import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { JoinProfilesModal } from '../link-accounts/join-profiles-modal';
-import type { DuplicatePair, DuplicateProfile } from './possible-duplicate-pair';
+import type { DuplicatePair } from './possible-duplicate-pair';
 import { DUPLICATES_PAGE_SIZE, PossibleDuplicatesTable } from './possible-duplicates-table';
-import { NOT_THE_SAME_PERSON_LABEL, useDismissDuplicate } from './use-dismiss-duplicate';
+import { useDismissDuplicate } from './use-dismiss-duplicate';
 
 export const POSSIBLE_DUPLICATES_TITLE = 'Possible Duplicates';
 
-const withEmail = ({ name, email }: DuplicateProfile) => (email ? `${name} (${email})` : name);
-
-/** The question's text: whose profiles, by address too (the two often have one name), and that it is final. */
-export function dismissQuestion({ synced, handMade }: DuplicatePair): string {
-  return `${withEmail(synced)} and ${withEmail(handMade)} stay two profiles, and they won't be suggested as a pair again.`;
+/** The question's text (2.8): the two often have one name, so each is told by where it is from. */
+export function dismissQuestion({ synced, directory, handMade }: DuplicatePair): string {
+  return `${synced.name} from ${directory} and ${handMade.name} added by hand stay two separate profiles. OpenFrame won't suggest this pair again.`;
 }
 
 /** What a row's action opened. */
 type OpenAction = { kind: 'join' | 'dismiss'; pair: DuplicatePair };
 
 /**
- * `/customers/duplicates`: a customer's possible duplicates (CONTRACT.md 0.12 §1; Figma "IAM" 2.2, 2.7), opened by
- * Review on its Users tab. Each pair is joined into one profile, or kept as two for good.
+ * `/customers/duplicates`: a customer's possible duplicates (CONTRACT.md 0.12 §1; Figma "IAM 20261225" 2.2, 2.7,
+ * 2.8), opened by Review on its Users tab. Each pair is joined into one profile, or kept as two for good.
  */
 export function PossibleDuplicatesView({
   organizationId,
@@ -100,12 +98,12 @@ export function PossibleDuplicatesView({
           onOpenChange={next => {
             if (!next && !isDismissing) close();
           }}
-          title="Keep as two profiles?"
+          title="Keep as Two Profiles?"
           description={dismissQuestion(open.pair)}
-          confirmLabel={NOT_THE_SAME_PERSON_LABEL}
-          variant="warning"
+          confirmLabel="Keep as Two Profiles"
+          variant="default"
           isPending={isDismissing}
-          onConfirm={() => dismiss(open.pair.id)}
+          onConfirm={() => dismiss(open.pair)}
         />
       )}
     </PageLayout>

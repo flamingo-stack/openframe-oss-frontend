@@ -11,7 +11,7 @@ vi.mock('react-relay', () => ({
   readInlineData: (_fragment: unknown, ref: unknown) => ref,
 }));
 
-import { DuplicateReason } from '@/generated/schema-enums';
+import { DuplicateReason, LinkedAccountState, LinkedSystem } from '@/generated/schema-enums';
 import { formatCount } from '@/lib/format-number';
 import { asInstant } from '@/lib/graphql-scalars';
 import { duplicatesCountText, duplicatesDirectory, toDuplicatePair, whatMatches } from './possible-duplicate-pair';
@@ -38,12 +38,18 @@ describe('toDuplicatePair', () => {
       id: 'dup-1',
       reasons: ['ADDRESS_MATCH'],
       createdAt: foundAt,
-      syncedProfile: { id: 'p-1', displayName: 'Dana Reyes', email: 'dana@northwind.test' },
+      syncedProfile: {
+        id: 'p-1',
+        displayName: 'Dana Reyes',
+        email: 'dana@northwind.test',
+        linkedAccounts: [{ system: LinkedSystem.GOOGLE_WORKSPACE, state: LinkedAccountState.ACTIVE }],
+      },
       handMadeProfile: { id: 'p-2', displayName: 'D. Reyes', email: null },
     } as unknown as possibleDuplicatePair_pair$key);
     expect(pair).toEqual({
       id: 'dup-1',
       synced: { id: 'p-1', name: 'Dana Reyes', email: 'dana@northwind.test' },
+      directory: 'Google Workspace',
       handMade: { id: 'p-2', name: 'D. Reyes', email: null },
       matches: 'Address',
       foundAt,

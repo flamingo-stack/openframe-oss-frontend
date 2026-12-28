@@ -8,8 +8,7 @@ import type {
 } from '@/__generated__/useJoinProfilesMutation.graphql';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
-import { joinRefusal } from './join-presentation';
-import { type JoinProfile, joinedText } from './join-texts';
+import { type JoinProfile, joinedText, joinRefusal } from './join-texts';
 
 // The kept profile comes back with what the user page reads, so the page the join opens shows the joined person
 // without a second read (CONTRACT.md 0.12 §1).
@@ -73,7 +72,7 @@ export function useJoinProfiles({ onJoined, onPairGone, onRefused }: JoinOutcome
             onJoined(profile.id);
             return;
           }
-          const refusal = joinRefusal(userErrors);
+          const refusal = joinRefusal(userErrors, keep, fold);
           if (refusal.kind === 'gone') {
             onPairGone();
             return;
