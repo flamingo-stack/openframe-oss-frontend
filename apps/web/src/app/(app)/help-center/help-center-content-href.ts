@@ -61,7 +61,8 @@ function openframeRoutes(hasOpensec: boolean): OwnRoutes {
     '/roadmap-and-releases?tab=roadmap': pages.roadmap,
     '/roadmap-and-releases?tab=delivery': pages.bugFixesAndEnhancements,
     '/roadmap-and-releases?tab=product-releases': pages.releases,
-    '/faqs': pages.faqs,
+    // Each site has its own FAQs, and this app shows OpenFrame's: another site's list opens there.
+    '/faqs': (_matched, site) => (site === null || site === 'openframe' ? pages.faqs : null),
     '/tickets': pages.tickets,
     '/trust-center': pages.trustCenter,
     ...Object.fromEntries(

@@ -42,6 +42,7 @@ describe('ownPage', () => {
       'https://www.flamingo.run/knowledge-base/openframe-cli/README.md',
       '/help-center/knowledge-base/openframe-cli/README.md',
     ],
+    ['https://hub.openframe.ai/knowledge-base/cli/run%20tests.md', '/help-center/knowledge-base/cli/run%20tests.md'],
     ['https://www.opensec.ai/stories/nemesis-iis/', '/help-center/stories/detail?slug=nemesis-iis'],
     ['https://www.opensec.ai/stories?urgency=act-today', '/help-center/stories?urgency=act-today'],
     ['https://www.opensec.ai/cves/cve-2026-14457', '/help-center/stories/cve?id=CVE-2026-14457'],
@@ -52,6 +53,9 @@ describe('ownPage', () => {
   it.each([
     'https://www.flamingo.run',
     'https://www.flamingo.run/pricing',
+    // Another site's FAQs are not the ones this app shows.
+    'https://www.flamingo.run/faqs',
+    'https://www.openmsp.ai/faqs',
     'https://hub.openframe.ai/case-studies/acme',
     'https://hub.openframe.ai/webinars/x',
     'https://www.flamingo.run/blog/openframe-vs-atera',
