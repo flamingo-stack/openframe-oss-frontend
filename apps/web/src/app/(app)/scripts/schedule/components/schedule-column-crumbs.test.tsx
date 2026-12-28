@@ -11,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import { routes } from '@/lib/routes';
 
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
 // RBAC (CU-17tkuw6b73x): roles off, every action's requirement met, as before.
 vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -81,6 +84,7 @@ vi.mock('@/app/components/shared', async () => ({
   ContentErrorBoundary: (await import('@/app/components/shared/content-error-boundary')).ContentErrorBoundary,
   NO_ITEMS: [],
   noop: () => {},
+  RecordLoadError: (await import('@/app/components/shared/record-load-error')).RecordLoadError,
   // The real key: the boundary bumps it on Try Again.
   useRetryKey: (await import('@/app/components/shared/content-error-boundary')).useRetryKey,
 }));

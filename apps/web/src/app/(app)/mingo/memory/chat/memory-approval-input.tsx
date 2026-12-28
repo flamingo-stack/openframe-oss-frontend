@@ -4,9 +4,10 @@ import type {
   ApprovalInputEditorProps,
   ApprovalInputState,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { APPROVAL_NEEDED_TEXT, useIsRoleRefusal } from '@/app/components/approvals/use-approval-failure-toast';
+import { approvalApproversQuery, approvalNeededFrom } from '@/app/components/approvals/approval-approvers';
+import { useIsRoleRefusal } from '@/app/components/approvals/use-approval-failure-toast';
 import { useMingoApprovalRefusalStore } from '../../stores/mingo-approval-refusal-store';
 import { FORGET_MEMORY_TOOL, MEMORY_REMEMBER_PREVIEW_STALE, memoryChatQueryKeys } from '../api/memory-chat-api';
 import { MemoryRefusalAlert } from '../components/memory-refusal-alert';
@@ -53,6 +54,7 @@ export function MemoryApprovalInput(props: ApprovalInputEditorProps) {
 
   const shown = refusal && refused?.error === refusal && refused.inputKey === inputKey ? refusal : null;
   const byRole = shown !== null && isRoleRefusal(true, shown);
+  const { data: approvers = [] } = useQuery({ ...approvalApproversQuery(approvalRequestId), enabled: byRole });
   return (
     <div className="grid grid-cols-1 gap-[var(--spacing-system-s)]">
       {forget ? (
@@ -65,7 +67,7 @@ export function MemoryApprovalInput(props: ApprovalInputEditorProps) {
           message={memoryApprovalRefusalText(
             shown,
             forget ? 'forget' : 'remember',
-            byRole ? APPROVAL_NEEDED_TEXT : undefined,
+            byRole ? approvalNeededFrom(approvers) : undefined,
           )}
           variant={byRole ? 'warning' : 'error'}
         />

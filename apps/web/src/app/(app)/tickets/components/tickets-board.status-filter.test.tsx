@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/use-approval-failure-toast';
+import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/approval-approvers';
 import { TicketsBoard } from './tickets-board';
 
 const STATUSES = [
@@ -27,6 +27,7 @@ const probe = vi.hoisted(() => ({
   manage: { met: true, reason: 'Needs Manage on Tickets' },
   approve: vi.fn<(requestId: string) => Promise<void>>(),
   toast: vi.fn(),
+  showToast: vi.fn(),
 }));
 
 // The held-emails notice reads its count through Relay, which vitest does not transform; the board's own tests draw
@@ -58,6 +59,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async imp
 vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => ({
   ...(await importOriginal<object>()),
   PageLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  showToast: probe.showToast,
 }));
 // The shared barrel re-exports the devices panel, whose Relay query the test transform does not compile.
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
@@ -232,7 +234,7 @@ describe('TicketsBoard approvals', () => {
     const approve = Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'approve');
     await act(async () => approve?.click());
     expect(probe.approve).toHaveBeenCalledExactlyOnceWith('request-1');
-    expect(probe.toast).toHaveBeenCalledExactlyOnceWith(
+    expect(probe.showToast).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ description: APPROVAL_NEEDED_TEXT, variant: 'warning' }),
     );
   });

@@ -9,6 +9,7 @@ import {
 import {
   ImageUploader,
   LoadingWhen,
+  NotFoundError,
   PageLayout,
   type TabItem,
   TabNavigation,
@@ -16,6 +17,8 @@ import {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { ViewGate } from '@/app/components/access/view-gate';
+import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
+import { CUSTOMER_RECORD } from '@/app/components/shared/page-records';
 import { usePermissionLookup, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { drawsNewForm } from '@/lib/feature-flags';
@@ -117,16 +120,30 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
   }, [activeTab]);
 
   const logo = useCustomerLogo({ organizationId });
-  const { form, isEditMode, customerLoaded, isSubmitting, showErrors, handleSave, refs } = useCustomerForm({
-    organizationId,
-    flushPendingLogo: logo.flushPendingUpload,
-    onInvalid: handleInvalid,
-  });
+  const { form, isEditMode, customerLoaded, customerMissing, isSubmitting, showErrors, handleSave, refs } =
+    useCustomerForm({
+      organizationId,
+      flushPendingLogo: logo.flushPendingUpload,
+      onInvalid: handleInvalid,
+    });
 
   // Editing an existing customer requires its record to have actually arrived;
   // the fields wait with the button. Creating one does not — there is nothing
   // to overwrite.
   const recordPending = isEditMode && !customerLoaded;
+
+  // Out of a limited person's reach: nothing to edit, and Back leads to the list, not to the customer that is not there.
+  if (customerMissing) {
+    return (
+      <PageLoadFailure
+        title="Edit Customer"
+        listHref={routes.customers.list()}
+        className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+      >
+        <NotFoundError message={CUSTOMER_RECORD.missing} />
+      </PageLoadFailure>
+    );
+  }
 
   const detailsForm = (
     <CustomerFormFields

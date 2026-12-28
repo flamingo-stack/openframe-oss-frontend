@@ -121,9 +121,19 @@ export function personStatus(person: {
   readonly deprovisionedSince: unknown;
   readonly linkedAccounts: readonly unknown[];
 }): string | null {
-  if (person.notAPerson) return 'Not a person';
+  if (person.notAPerson) return 'Left out';
   if (person.deprovisionedSince) return deprovisionedTag().label;
   return isContact(person.linkedAccounts) ? CONTACT_TAG.label : null;
+}
+
+const NOT_AVAILABLE = 'Not available';
+
+/**
+ * A value the directory is asked for live (Department, Manager): null where it has none, and "Not available" where
+ * `details` is absent, as the read failed.
+ */
+export function liveDetailValue(details: object | null | undefined, value: string | null | undefined): string | null {
+  return details ? value || null : NOT_AVAILABLE;
 }
 
 /**
@@ -138,6 +148,6 @@ export function adminRoleValue(
   const top = topAdminRole(topAdmin, source);
   const roles = [...(top ? [top] : []), ...(details?.otherAdminRoles ?? [])];
   if (roles.length > 0) return roles.join(', ');
-  if (!details) return 'Not available';
+  if (!details) return NOT_AVAILABLE;
   return topAdmin === TopAdminState.NOT_READABLE || !details.otherAdminRoles ? 'Not readable' : 'None';
 }

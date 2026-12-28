@@ -131,10 +131,7 @@ describe('requester refusals (A8)', () => {
     ['TICKET_REQUESTER_FORBIDDEN', 'Only a technician can set the requester.'],
     ['TICKET_REQUESTER_DISABLED', 'Requesters are not turned on for this workspace yet.'],
     ['TICKET_REQUESTER_NOT_FOUND', 'This person is no longer in the Users list. Pick someone else.'],
-    [
-      'TICKET_REQUESTER_NOT_ELIGIBLE',
-      'This person cannot be a requester: they are deprovisioned or marked Not a person.',
-    ],
+    ['TICKET_REQUESTER_NOT_ELIGIBLE', "This person can't be a requester: they are deprovisioned or in Left out."],
     ['TICKET_REQUESTER_OTHER_CUSTOMER', "This person is not at the ticket's customer. Pick a person at this customer."],
   ])('%s is a requester refusal and says so in its own words', (code, words) => {
     expect(isRequesterRefusal({ code })).toBe(true);

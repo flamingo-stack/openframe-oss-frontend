@@ -12,6 +12,7 @@ import {
   isKeptLink,
   isLiveAccount,
   linkedAccountStatus,
+  liveDetailValue,
   personStatus,
   personSubtitle,
   phoneCellLabel,
@@ -118,9 +119,7 @@ describe('the Overview', () => {
     expect(personStatus(user)).toBeNull();
     expect(personStatus({ ...user, linkedAccounts: [] })).toBe('Contact');
     expect(personStatus({ ...user, deprovisionedSince: '2026-12-01T10:00:00Z' })).toBe('Deprovisioned');
-    expect(personStatus({ ...user, notAPerson: true, deprovisionedSince: '2026-12-01T10:00:00Z' })).toBe(
-      'Not a person',
-    );
+    expect(personStatus({ ...user, notAPerson: true, deprovisionedSince: '2026-12-01T10:00:00Z' })).toBe('Left out');
   });
 
   it('lists every admin role, and tells none from not read', () => {
@@ -130,5 +129,14 @@ describe('the Overview', () => {
     expect(adminRoleValue('NO', 'MICROSOFT_365', { otherAdminRoles: [] })).toBe('None');
     expect(adminRoleValue('NO', 'MICROSOFT_365', { otherAdminRoles: null })).toBe('Not readable');
     expect(adminRoleValue('NO', 'MICROSOFT_365', null)).toBe('Not available');
+  });
+});
+
+describe('a value read live from the directory', () => {
+  it('tells a directory that has none from a read that failed', () => {
+    expect(liveDetailValue({}, 'Operations')).toBe('Operations');
+    expect(liveDetailValue({}, null)).toBeNull();
+    expect(liveDetailValue({}, '')).toBeNull();
+    expect(liveDetailValue(null, undefined)).toBe('Not available');
   });
 });

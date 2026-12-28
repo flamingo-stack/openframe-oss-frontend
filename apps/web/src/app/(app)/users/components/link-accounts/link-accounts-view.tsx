@@ -108,14 +108,14 @@ function PersonQuery({ id }: { id: string }) {
   );
 }
 
-/** The person is gone, or marked Not a person: neither is joined with anyone. */
+/** The person is gone, or in Left out: neither is joined with anyone. */
 function NoOneToJoin({ id, marked }: { id: string; marked: boolean }) {
   const handleBack = useSafeBack(routes.users.details(id));
   return (
     <PageLayout title={LINK_ACCOUNTS_TITLE} backButton={{ label: 'Back', onClick: handleBack }}>
       <EmptyState
         icon={<Link01Icon />}
-        title={marked ? 'This profile is marked Not a person' : 'This person no longer exists'}
+        title={marked ? 'This profile is in Left out' : 'This person no longer exists'}
         description={marked ? 'Only a person can be joined with another profile.' : undefined}
       />
     </PageLayout>

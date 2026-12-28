@@ -38,12 +38,7 @@ export function OverviewSummaryCells({ profile }: { profile: overviewSummaryCard
         status && { key: 'status', node: <InfoCell label="Status" value={status} /> },
         profile.customers.length > 0 && {
           key: 'customers',
-          node: (
-            <InfoCell
-              label={profile.customers.length > 1 ? 'Customers' : 'Customer'}
-              value={<CustomersValue customers={profile.customers} />}
-            />
-          ),
+          node: <InfoCell label="Customer" value={<CustomersValue customers={profile.customers} />} />,
         },
         {
           key: 'accounts',

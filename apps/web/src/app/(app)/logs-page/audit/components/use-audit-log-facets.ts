@@ -6,6 +6,7 @@ import { graphql } from 'react-relay';
 import type { AuditEventFilterInput } from '@/__generated__/auditLogTableQuery.graphql';
 import type { useAuditLogFacetsQuery as AuditLogFacetsQueryType } from '@/__generated__/useAuditLogFacetsQuery.graphql';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
+import { NO_CUSTOMER } from '@/lib/customer-params';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { type FacetRow, useSeenLabels, withSelected } from '@/lib/facet-options';
 import { AUDIT_ACTOR_TYPE_LABELS, AUDIT_OUTCOME_LABELS } from '../lib/audit-actor';
@@ -14,7 +15,6 @@ import {
   type AuditFacetAsk,
   auditFacetVariables,
   type AuditFilterColumn,
-  NO_CUSTOMER,
   noCustomerLabel,
 } from '../lib/audit-filters';
 

@@ -12,6 +12,7 @@ import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { forwardRef, type ReactNode, useImperativeHandle, useState } from 'react';
 import type { auditRow_event$key } from '@/__generated__/auditRow_event.graphql';
 import { ContentErrorBoundary } from '@/app/components/shared';
+import { NO_CUSTOMER } from '@/lib/customer-params';
 import {
   AUDIT_COLUMN_TITLES,
   AUDIT_SEARCH_PLACEHOLDER,
@@ -20,7 +21,6 @@ import {
   auditPickerBounds,
   hasAuditNarrowing,
   listsChainStartersOnly,
-  NO_CUSTOMER,
   noCustomerLabel,
 } from '../lib/audit-filters';
 import { auditListColumns, type AuditListPlace } from '../lib/audit-place';

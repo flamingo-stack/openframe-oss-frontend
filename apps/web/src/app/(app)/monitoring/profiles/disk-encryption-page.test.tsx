@@ -14,6 +14,9 @@ import type { FeatureFlagGate } from '@/lib/feature-flags';
 
 // RBAC (CU-17tkuw6b73x): every action's requirement met unless a test denies its permission.
 const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
 vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
   ...(await importOriginal<object>()),
   usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),

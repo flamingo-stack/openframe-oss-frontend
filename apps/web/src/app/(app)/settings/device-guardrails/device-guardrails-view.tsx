@@ -31,6 +31,7 @@ export function DeviceGuardrailsView({ loading = false }: DeviceGuardrailsViewPr
       const form = document.getElementById(DEVICE_GUARDRAILS_FORM_ID);
       if (form instanceof HTMLFormElement) form.requestSubmit();
     },
+    needsEveryCustomer: true,
   });
 
   return (

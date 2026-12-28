@@ -17,12 +17,12 @@ export interface CustomersInWords {
 
 export const ALL_CUSTOMERS: CustomersInWords = { customers: EVERY_CUSTOMER, customerNames: [], unnamedCustomers: 0 };
 
-/** `count` customers, of which these are the names that may be read. */
-export function customersInWords(count: number, names: readonly string[]): CustomersInWords {
+/** `count` customers, of which these are the names that may be read; `none` when there are none. */
+export function customersInWords(count: number, names: readonly string[], none = 'No customers'): CustomersInWords {
   const customerNames = [...names].sort((a, b) => a.localeCompare(b));
   const [only] = customerNames;
   return {
-    customers: count === 1 && only ? only : count === 0 ? 'No customers' : pluralize(count, 'customer'),
+    customers: count === 1 && only ? only : count === 0 ? none : pluralize(count, 'customer'),
     customerNames,
     unnamedCustomers: count - customerNames.length,
   };

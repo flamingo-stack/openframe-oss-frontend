@@ -21,6 +21,7 @@ import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
 import { devicesPageRelayQuery } from '@/graphql/devices/devices-page-relay';
 import { toRelayDeviceFilter } from '@/graphql/devices/to-relay-device-filter';
 import { apiClient } from '@/lib/api-client';
+import { MissingRecordError } from '@/lib/missing-record';
 import { getRelayEnvironment } from '@/lib/relay/environment';
 import type { Device, DeviceGraphQlNode, GraphQlResponse } from '../types/device.types';
 import { readMachineEdges } from '../utils/read-machine';
@@ -198,7 +199,7 @@ export async function fetchDeviceOrganizationCounts(filter: DeviceFilterInput = 
 export async function fetchDeviceNode(machineId: string): Promise<DeviceGraphQlNode> {
   const data = await postDeviceQuery<{ device: DeviceGraphQlNode | null }>(GET_DEVICE_QUERY, { machineId });
   if (!data.device) {
-    throw new Error('Device not found');
+    throw new MissingRecordError('Device not found');
   }
   return data.device;
 }

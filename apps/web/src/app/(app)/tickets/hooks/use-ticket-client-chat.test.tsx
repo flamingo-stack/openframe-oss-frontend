@@ -12,7 +12,7 @@ import type { UnifiedChatState, UseChatEngineConfig } from '@flamingo-stack/open
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/use-approval-failure-toast';
+import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/approval-approvers';
 import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import { apiClient } from '@/lib/api-client';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
@@ -20,8 +20,8 @@ import { EmailReplyRefusedError } from '../email/send-ticket-reply';
 import { ticketChatStore } from '../stores/ticket-chat-store';
 import { useTicketClientChat } from './use-ticket-client-chat';
 
-const { captured, engineActions, reloadHistory, service, publishEmail, chatSendFailure, toast, adminRole } = vi.hoisted(
-  () => ({
+const { captured, engineActions, reloadHistory, service, publishEmail, chatSendFailure, toast, showToast, adminRole } =
+  vi.hoisted(() => ({
     captured: {
       config: null as UseChatEngineConfig | null,
       active: undefined as boolean | undefined,
@@ -33,9 +33,9 @@ const { captured, engineActions, reloadHistory, service, publishEmail, chatSendF
     publishEmail: vi.fn(),
     chatSendFailure: vi.fn(),
     toast: vi.fn(),
+    showToast: vi.fn(),
     adminRole: { gate: 'allowed' as PermissionGate },
-  }),
-);
+  }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importOriginal => ({
   ...(await importOriginal<object>()),
@@ -46,6 +46,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
   },
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
+vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  showToast,
+}));
 vi.mock('@/app/(app)/mingo/models/use-mingo-model-pricing', () => ({ useMingoModelPricing: vi.fn() }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({ useAdminRoleGate: () => adminRole.gate }));
 vi.mock('@/lib/nats/nats-app-config', () => ({
@@ -186,7 +190,7 @@ describe('useTicketClientChat: the engine config', () => {
     adminRole.gate = 'denied';
     render('dialog-1');
     config().onActionError?.('approve', refused);
-    expect(toast).toHaveBeenNthCalledWith(3, {
+    expect(showToast).toHaveBeenCalledExactlyOnceWith({
       title: 'Could not approve',
       description: APPROVAL_NEEDED_TEXT,
       variant: 'warning',
