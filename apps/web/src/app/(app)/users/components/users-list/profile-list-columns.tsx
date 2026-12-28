@@ -24,17 +24,17 @@ import {
   ProfileUserCell,
   ProfileUserGridCell,
 } from './profile-list-cells';
-import { MARK_AS_PERSON_LABEL } from './use-mark-account-as-person';
+import { type LeftOutAccountRef, MARK_AS_PERSON_LABEL } from './use-mark-account-as-person';
 import type { UserFilterOptions } from './use-user-filters';
 import { CUSTOMER_USER_COLUMNS, USER_COLUMNS } from './users-columns';
 
 type ProfileCell = { row: Row<ProfileListRow> };
 
-/** Mark as a Person on the Left out list: the rows whose decision is on its way, and the decision itself. */
+/** Move to Users on the Left out list: the rows whose decision is on its way, and the decision itself. */
 export interface MarkAsPersonAction {
   /** The directory accounts being made a person; each of those rows waits, the others stay open. */
   markingIds: ReadonlySet<string>;
-  onMark: (directoryAccountId: string) => void;
+  onMark: (account: LeftOutAccountRef) => void;
   /** What marking needs (Manage on Cloud tenants, RBAC): unmet, the item is disabled with the reason. */
   requires?: ActionRequirement;
 }
@@ -47,7 +47,7 @@ export interface ProfileColumnsConfig {
   grid: boolean;
   /** Every row's status is a wide one: a Left out tag with its reason, or a Deprovisioned tag. */
   wideStatus: boolean;
-  /** The Left out list's row menu; null on the people, whose rows have the open button. */
+  /** The Left out list's row menu, before the open button every row has; null on the people. */
   markAsPerson: MarkAsPersonAction | null;
 }
 
@@ -69,8 +69,8 @@ const COLUMNS = {
 
 function MarkAsPersonMenu({ row, action, grid }: { row: ProfileListRow; action: MarkAsPersonAction; grid: boolean }) {
   const loading = useLoadingScope();
-  const { directoryAccountId } = row;
-  if (loading || !directoryAccountId) return <RowMenuCell grid={grid} loading />;
+  const { leftOutAccount } = row;
+  if (loading || !leftOutAccount) return <RowMenuCell grid={grid} loading />;
   const groups: ActionsMenuGroup[] = [
     {
       requires: action.requires,
@@ -78,8 +78,8 @@ function MarkAsPersonMenu({ row, action, grid }: { row: ProfileListRow; action: 
         {
           id: 'mark-as-person',
           label: MARK_AS_PERSON_LABEL,
-          disabled: action.markingIds.has(directoryAccountId),
-          onClick: () => action.onMark(directoryAccountId),
+          disabled: action.markingIds.has(leftOutAccount.id),
+          onClick: () => action.onMark(leftOutAccount),
         },
       ],
     },
@@ -145,7 +145,6 @@ export function profileColumns(config: ProfileColumnsConfig): ColumnDef<ProfileL
           },
         ]),
     {
-      // The frame's 120 clips its own Suspended tag; Provisioned is the widest one here.
       ...fact(COLUMNS.status, wideStatus ? 220 : 140, row => <ProfileStatusCell row={row} />),
       filterFn: multiSelectFilterFn,
       meta: liveColumnMeta(COLUMNS.status, {
@@ -161,6 +160,7 @@ export function profileColumns(config: ProfileColumnsConfig): ColumnDef<ProfileL
         meta: liveColumnMeta(COLUMNS.license, { filter: { options: options.licenses } }),
       }),
     },
-    markAsPerson ? menuColumn(markAsPerson) : openColumn,
+    ...(markAsPerson ? [menuColumn(markAsPerson)] : []),
+    openColumn,
   ];
 }

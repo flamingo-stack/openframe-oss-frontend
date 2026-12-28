@@ -1,6 +1,6 @@
 /**
  * The profiles list (`client-identity`, Figma "IAM" 1.1–1.7, 2.1, 11.1, 11.4): its columns in the grid and in the card
- * rows, Mark as a Person in the menu of a Left out row only, and what it shows with no rows. The Status filter in the
+ * rows, Move to Users in the menu of a Left out row only, and what it shows with no rows. The Status filter in the
  * table's header is the only way to the deprovisioned and the left out, so a list that has some keeps its table.
  */
 
@@ -68,11 +68,17 @@ const PRINTER: ProfileListRow = {
   href: '/users/details?id=acc-9',
   name: 'Printer room',
   status: { label: 'Left out', variant: 'grey' },
-  statusTooltip: 'In the directory: Active',
+  statusTooltip: 'In Microsoft 365: Active',
   leftOutReason: 'No licence',
-  directoryAccountId: 'acc-9',
+  leftOutAccount: { id: 'acc-9', system: 'MICROSOFT_365' },
 };
-const SCANNER: ProfileListRow = { ...PRINTER, id: 'left-out:acc-10', name: 'Scanner', directoryAccountId: 'acc-10' };
+const SCANNER: ProfileListRow = {
+  ...PRINTER,
+  id: 'left-out:acc-10',
+  href: '/users/details?id=acc-10',
+  name: 'Scanner',
+  leftOutAccount: { id: 'acc-10', system: 'MICROSOFT_365' },
+};
 
 const LEFT_OUT: ProfileListQuery = { list: 'leftOut', filter: {} };
 const SUSPENDED = { list: 'profiles', filter: { statuses: ['SUSPENDED'] } } as ProfileListQuery;
@@ -123,6 +129,11 @@ const openMenu = (trigger: HTMLButtonElement | undefined) =>
 /** A closed menu gives the focus back on a timer, and a menu opened before that loses it and closes. */
 const settle = () => act(async () => void (await new Promise(resolve => setTimeout(resolve, 10))));
 const menuItem = () => document.querySelector<HTMLElement>('[role="menuitem"]');
+/** The row's own controls, by name, in the order they are drawn. */
+const rowActions = (container: HTMLElement) =>
+  [...container.querySelectorAll('[data-no-row-click] button, button[aria-label^="Open "]')].map(button =>
+    button.getAttribute('aria-label'),
+  );
 
 beforeEach(() => {
   denied.clear();
@@ -175,21 +186,32 @@ describe('the card rows', () => {
   });
 });
 
-describe('Mark as a Person', () => {
-  it('is in the menu of a Left out row, which has no open button; a person has the button alone', () => {
-    const leftOut = mountList({ rows: [PRINTER], query: LEFT_OUT });
-    expect(menus(leftOut)).toHaveLength(1);
-    expect(leftOut.querySelector('[aria-label^="Open "]')).toBeNull();
+describe('Move to Users', () => {
+  it.each(['on', 'off'] as const)(
+    'is in the menu of a Left out row, before its open button; a person has the button alone (grid %s)',
+    grid => {
+      setTableGridFlag(grid);
+      const leftOut = mountList({ rows: [PRINTER], query: LEFT_OUT });
+      expect(rowActions(leftOut)).toEqual(['More actions', 'Open Printer room in new tab']);
 
-    const people = mountList({ rows: [OLIVIA], query: DEPROVISIONED });
-    expect(menus(people)).toHaveLength(0);
-    expect(people.querySelector('[aria-label="Open Olivia Grant in new tab"]')).not.toBeNull();
+      const people = mountList({ rows: [OLIVIA], query: DEPROVISIONED });
+      expect(rowActions(people)).toEqual(['Open Olivia Grant in new tab']);
+    },
+  );
+
+  it("leaves the row's open button to the account's own page", () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const container = mountList({ rows: [PRINTER], query: LEFT_OUT });
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Open Printer room in new tab"]')?.click());
+    expect(open).toHaveBeenCalledWith('/users/details?id=acc-9', '_blank', expect.anything());
+    expect(commit).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 
   it("sends the row's account, and only that row waits for the answer", async () => {
     const container = mountList({ rows: [PRINTER, SCANNER], query: LEFT_OUT });
     await openMenu(menus(container)[0]);
-    expect(menuItem()?.textContent).toBe('Mark as a Person');
+    expect(menuItem()?.textContent).toBe('Move to Users');
     await act(async () => menuItem()?.click());
     expect(commit).toHaveBeenCalledTimes(1);
     expect(commit.mock.calls[0]?.[0].variables).toEqual({ input: { directoryAccountId: 'acc-9' } });
@@ -202,7 +224,7 @@ describe('Mark as a Person', () => {
     });
     await settle();
     await openMenu(menus(container)[1]);
-    expect(menuItem()?.textContent).toBe('Mark as a Person');
+    expect(menuItem()?.textContent).toBe('Move to Users');
     expect(menuItem()?.getAttribute('aria-disabled')).not.toBe('true');
   });
 

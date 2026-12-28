@@ -37,6 +37,12 @@ describe('decisionErrorMessage', () => {
       'This account no longer exists in the directory.',
     );
   });
+
+  it("names the account's directory where the caller knows it", () => {
+    expect(decisionErrorMessage(refusal('ACCOUNT_DEPROVISIONED'), 'GOOGLE_WORKSPACE')).toBe(
+      'This account was deleted in Google Workspace.',
+    );
+  });
 });
 
 describe('decisionRefusalToast', () => {

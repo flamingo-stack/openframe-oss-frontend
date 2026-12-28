@@ -100,7 +100,7 @@ export const LEFT_OUT_TAG = { label: 'Left out', variant: 'grey' } as const sati
 export const NOT_A_PERSON_TAG = {
   label: 'Not a person',
   variant: 'grey',
-  tooltip: 'Off the Users list: its accounts are under Left out. Mark as a Person on one of them takes it back.',
+  tooltip: 'Off the Users list: its accounts are under Left out. Move to Users on one of them takes it back.',
 } as const satisfies { label: string; variant: TagVariant; tooltip: string };
 
 /** A person with no directory account: a contact, added by hand or moved from the customer record. */

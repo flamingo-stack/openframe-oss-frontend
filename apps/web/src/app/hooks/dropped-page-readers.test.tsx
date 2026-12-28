@@ -297,14 +297,14 @@ const READERS: ReaderCase[] = [
     name: "A customer's possible duplicates",
     list: 'possibleDuplicatesTableQuery',
     render: () => <PossibleDuplicatesView organizationId="org-1" />,
-    failure: "Couldn't load the possible duplicates.",
+    failure: "Couldn't load possible duplicates.",
     keeps: 'Possible Duplicates',
   },
   {
     name: 'The possible duplicates of the Users tab',
     list: 'possibleDuplicatesBannerQuery',
     render: () => <PossibleDuplicatesBanner organizationId="org-1" />,
-    failure: "Couldn't load the possible duplicates.",
+    failure: "Couldn't load possible duplicates.",
   },
   // The setup.
   {
