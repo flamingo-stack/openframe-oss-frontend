@@ -7,6 +7,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { HeaderMingoButton } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
+import { MINGO_PART_CLASS } from '@/lib/no-mingo-seed';
 import { COMPACT_BAND_FLEX } from './use-manhattan-squeeze';
 
 /** One glyph button of the bar, as the sidebars' footer buttons. */
@@ -23,6 +24,8 @@ interface ManhattanCompactBarProps {
   onOpenNavigation: () => void;
   /** Behind the paywall: the chats are not reachable (the navigation is, as the rails are). */
   chatsDisabled?: boolean;
+  /** The person's role has no Mingo: no chats button; the left rail stays beside the page instead of a drawer. */
+  noMingo?: boolean;
   /**
    * The window is not read yet (`ManhattanSqueeze.measured`): shown by the stylesheet, in the
    * compact band only, so the first paint there has the bar before the JS knows the form.
@@ -40,6 +43,7 @@ export function ManhattanCompactBar({
   onOpenChats,
   onOpenNavigation,
   chatsDisabled = false,
+  noMingo = false,
   bandOnly = false,
 }: ManhattanCompactBarProps) {
   return (
@@ -50,12 +54,14 @@ export function ManhattanCompactBar({
       )}
     >
       {/* The chats at the left, as the phone top bar has them: Mingo's button. */}
-      <HeaderMingoButton
-        onClick={onOpenChats}
-        iconOnly
-        disabled={chatsDisabled}
-        className="border-r border-ods-border-panel"
-      />
+      {!noMingo && (
+        <HeaderMingoButton
+          onClick={onOpenChats}
+          iconOnly
+          disabled={chatsDisabled}
+          className={cn('border-r border-ods-border-panel', MINGO_PART_CLASS)}
+        />
+      )}
       <div className="flex min-w-0 flex-1 items-center gap-[var(--spacing-system-xsf)] px-[var(--spacing-system-mf)]">
         <OpenframeLogoIcon
           secondaryColor="var(--color-accent-primary)"
