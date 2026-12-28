@@ -7,7 +7,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const seen = vi.hoisted(() => ({ gate: 'allowed', tickets: vi.fn(), join: null as unknown, roles: {} as unknown }));
+const seen = vi.hoisted(() => ({
+  gate: 'allowed',
+  tickets: vi.fn(),
+  join: null as unknown,
+  live: {} as object,
+  reading: false,
+}));
 
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -16,7 +22,7 @@ vi.mock('react-relay', async importOriginal => ({
   readInlineData: (_fragment: unknown, key: unknown) => key,
 }));
 vi.mock('@/app/hooks/use-non-suspending-query', () => ({
-  useNonSuspendingQuery: () => ({ data: seen.roles, isLoading: false, refetch: vi.fn() }),
+  useNonSuspendingQuery: () => ({ data: seen.live, isLoading: seen.reading, refetch: vi.fn() }),
 }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({ usePermissionGate: () => seen.gate }));
 vi.mock('../../../tickets/requester/use-ticket-requester', () => ({
@@ -45,6 +51,12 @@ const M365 = {
   secondFactor: 'ENROLLED',
   topAdmin: 'NO',
   directoryCreatedAt: '2024-03-01T10:00:00Z',
+};
+/** What Microsoft 365 answers when it is asked for the account live. */
+const DETAILS = {
+  otherAdminRoles: [],
+  department: 'Operations' as string | null,
+  manager: { displayName: 'Helen Marsh', email: 'h.marsh@northwind.example' } as object | null,
 };
 const machine = (id: string) => ({
   machine: { machineId: id, nickname: null, displayName: `NW-${id}`, hostname: null },
@@ -85,7 +97,8 @@ beforeEach(() => {
   seen.gate = 'allowed';
   seen.tickets.mockReset();
   seen.join = null;
-  seen.roles = { directoryAccount: { details: { otherAdminRoles: [] } } };
+  seen.live = { directoryAccount: { details: DETAILS } };
+  seen.reading = false;
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -117,21 +130,67 @@ describe('ProfileOverviewTab', () => {
     expect(drawn.Summary).not.toContain('Devices');
   });
 
+  it('has the department and the manager after the admin role, on Microsoft 365 only', () => {
+    const google = { ...M365, id: 'a-2', source: 'GOOGLE_WORKSPACE' };
+    const drawn = render({ directoryAccounts: [M365, google] });
+    expect(drawn['Microsoft 365']).toMatch(/Admin RoleOperationsDepartmentHelen MarshManager.*Created$/);
+    expect(drawn['Google Workspace']).toMatch(/Admin Role.*Created$/);
+    expect(drawn['Google Workspace']).not.toMatch(/Department|Manager/);
+  });
+
+  it('says a directory value is empty, or that it could not be read, and keeps the rest of the card', () => {
+    seen.live = { directoryAccount: { details: { ...DETAILS, department: null, manager: null } } };
+    expect(render()['Microsoft 365']).toContain('—Department—Manager');
+
+    seen.live = {};
+    const failed = render()['Microsoft 365'];
+    expect(failed).toContain('Not availableAdmin RoleNot availableDepartmentNot availableManager');
+    expect(failed).toContain('ActiveStatus');
+  });
+
+  it('waits for the directory in the live cells alone', () => {
+    seen.reading = true;
+    seen.live = {};
+    const drawn = render()['Microsoft 365'];
+    expect(drawn).toContain('ActiveStatus');
+    expect(drawn).toContain('Department');
+    expect(drawn).not.toContain('Not available');
+  });
+
+  it('names a manager with no name by their address', () => {
+    seen.live = {
+      directoryAccount: { details: { ...DETAILS, manager: { displayName: null, email: 'h.marsh@northwind.example' } } },
+    };
+    expect(render()['Microsoft 365']).toContain('h.marsh@northwind.exampleManager');
+  });
+
+  it('leads to the first of several customers, and names them all in its tooltip', () => {
+    const customers = [
+      { organizationId: 'org-nw', name: 'Northwind Logistics' },
+      { organizationId: 'org-acme', name: 'Acme' },
+    ];
+    expect(render({ customers }).Summary).toContain('Northwind Logistics +1Customer');
+    const customer = link('Northwind Logistics +1');
+    expect(customer?.getAttribute('href')).toBe('/customers/details?id=org-nw');
+    act(() => customer?.focus());
+    expect(document.body.textContent).toContain('Northwind Logistics, Acme');
+  });
+
   it('tells two accounts of one directory apart by their address', () => {
     const second = { ...M365, id: 'a-2', email: 'priya@acme.example', signInName: 'priya@acme.example' };
     expect(Object.keys(render({ directoryAccounts: [M365, second] }))).toEqual([
       'Contact',
-      'Microsoft 365 · p.raman@northwind.example',
-      'Microsoft 365 · priya@acme.example',
+      'Microsoft 365, p.raman@northwind.example',
+      'Microsoft 365, priya@acme.example',
       'Summary',
     ]);
   });
 
-  it('has no directory card for a deleted person or one marked not a person', () => {
+  it('has no directory card for a deleted person or one in Left out', () => {
     expect(render({ deprovisionedSince: '2026-12-01T10:00:00Z' })).not.toHaveProperty('Microsoft 365');
     expect(cards().Summary).toContain('Deprovisioned Since');
     expect(render({ notAPerson: true })).not.toHaveProperty('Microsoft 365');
-    expect(cards().Summary).toContain('Not a person');
+    expect(cards().Summary).toContain('Left out');
   });
 
   it('names the profile joined into this one, and by whom where that is known', () => {

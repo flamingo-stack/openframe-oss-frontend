@@ -130,8 +130,8 @@ function sharedSystem(first: JoinProfile, second: JoinProfile): string {
 }
 
 /**
- * Why this pair cannot be joined; null when the preview reports no block. The two that turn on an account name both
- * profiles with their addresses (2.5, 2.9), the others say what is wrong of the two (10.1).
+ * Why this pair cannot be joined, by both profiles' names and addresses (2.5, 2.9, 10.1); null when the preview reports
+ * no block.
  */
 export function joinBlockText(
   blockedBy: string | null | undefined,
@@ -144,9 +144,9 @@ export function joinBlockText(
     case JoinBlock.SAME_DIRECTORY:
       return `${pair}: each has their own ${sharedSystem(first, second)} account. To join them, unlink one of the accounts on its user page first.`;
     case JoinBlock.NOT_A_PERSON:
-      return "One of them is marked Not a person, so they can't be joined.";
+      return `${pair}: one of them is in Left out.`;
     case JoinBlock.NO_COMMON_CUSTOMER:
-      return "These two people are at different customers, so they can't be joined.";
+      return `${pair}: they have no customer in common.`;
     case JoinBlock.BOTH_HAVE_SIGN_IN:
       return `${pair}: each has a separate sign-in to Fae. They stay two profiles.`;
     default:

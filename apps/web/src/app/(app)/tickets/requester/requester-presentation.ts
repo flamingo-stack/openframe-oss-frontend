@@ -142,7 +142,8 @@ const REFUSALS: Record<string, string> = {
   TICKET_REQUESTER_FORBIDDEN: 'Only a technician can set the requester.',
   TICKET_REQUESTER_DISABLED: 'Requesters are not turned on for this workspace yet.',
   TICKET_REQUESTER_NOT_FOUND: 'This person is no longer in the Users list. Pick someone else.',
-  TICKET_REQUESTER_NOT_ELIGIBLE: 'This person cannot be a requester: they are deprovisioned or marked Not a person.',
+  // One code for both reasons, so the text names both (Figma IAM, 10.1 has one for each).
+  TICKET_REQUESTER_NOT_ELIGIBLE: "This person can't be a requester: they are deprovisioned or in Left out.",
   TICKET_REQUESTER_OTHER_CUSTOMER: "This person is not at the ticket's customer. Pick a person at this customer.",
 };
 

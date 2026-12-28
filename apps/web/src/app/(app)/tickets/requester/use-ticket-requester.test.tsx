@@ -300,8 +300,6 @@ describe('useCreateTicket and the requester', () => {
     });
 
     expect(thrown).toBeInstanceOf(RequesterRefusedError);
-    expect((thrown as Error).message).toBe(
-      'This person cannot be a requester: they are deprovisioned or marked Not a person.',
-    );
+    expect((thrown as Error).message).toBe("This person can't be a requester: they are deprovisioned or in Left out.");
   });
 });

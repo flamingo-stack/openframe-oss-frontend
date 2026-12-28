@@ -270,7 +270,7 @@ describe('useCreateTicketForm save of the requester', () => {
     await save();
 
     expect(current().form.getFieldState('requesterId').error?.message).toBe(
-      'This person cannot be a requester: they are deprovisioned or marked Not a person.',
+      "This person can't be a requester: they are deprovisioned or in Left out.",
     );
     expect(current().form.getValues('title')).toBe('New title');
     expect(ticketReads()).toBeGreaterThan(reads);
