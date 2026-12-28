@@ -71,7 +71,7 @@ function BannerReader(props: PossibleDuplicatesBannerProps) {
 
 function BannerQuery({ organizationId }: PossibleDuplicatesBannerProps) {
   const retryKey = useRetryKey();
-  // A decision elsewhere on the list (This is a person, Not a person, Unlink) can make or end a pair.
+  // A decision elsewhere on the list (Mark as a Person, Not a person, Unlink) can make or end a pair.
   const changed = useListRefreshEpoch('directoryUsers');
   // The customer page's own read, cached under this tab.
   const { organization } = useCustomerDetails(organizationId);

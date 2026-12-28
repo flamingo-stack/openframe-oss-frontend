@@ -1,5 +1,5 @@
 /**
- * Possible duplicates (17tkuw6hqk3; Figma "IAM" 2.1, 2.2, 2.7), over the real screens and a fake network:
+ * Possible duplicates (17tkuw6hqk3; Figma "IAM 20261225" 2.1, 2.2, 2.7, 2.8), over the real screens and a fake network:
  * - the banner on a customer's Users tab: how many pairs, and Review to their page; nothing at all with no pair
  * - the page: a row per pair with both profiles and what matches, an empty state, and a failed read that offers Retry
  * - Not the Same Person asks first, then the pair leaves; also when someone else decided it first
@@ -79,6 +79,8 @@ let pairs: FakePair[];
 /** The next answers of the list that fail. */
 let failures: number;
 let dismissRefusal: string | null;
+/** The access changes of the synced profile; null: they cannot be read. */
+let accessChanges: Record<string, unknown>[] | null;
 let requests: { name: string; variables: Record<string, unknown> }[];
 let container: HTMLDivElement;
 let root: Root;
@@ -122,6 +124,10 @@ function answer(name: string, variables: Record<string, unknown>) {
           : { dismissedId: id, userErrors: [] },
       },
     };
+  }
+  if (name === 'readDuplicateDecisionQuery') {
+    if (!accessChanges) return { data: null, errors: [{ message: 'Down' }] };
+    return { data: { accessChanges: { edges: accessChanges.map(node => ({ node })) } } };
   }
   const joined = server.answer(name, variables);
   if (!joined) throw new Error(`No answer for ${name}`);
@@ -184,6 +190,7 @@ beforeEach(() => {
   pairs = [DANA, OMAR];
   failures = 0;
   dismissRefusal = null;
+  accessChanges = [];
   requests = [];
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -272,10 +279,10 @@ describe('the page (2.2)', () => {
     await render(page);
     await press(byLabel(NOT_DANA));
 
-    expect(dialog()?.textContent).toContain('Keep as two profiles?');
+    expect(dialog()?.textContent).toContain('Keep as Two Profiles?');
     expect(dialog()?.textContent).toContain(
-      'Dana Reyes (p-1@northwind.test) and D. Reyes (p-2@northwind.test) stay two profiles, ' +
-        "and they won't be suggested as a pair again.",
+      'Dana Reyes from Microsoft 365 and D. Reyes added by hand stay two separate profiles. ' +
+        "OpenFrame won't suggest this pair again.",
     );
     await press(button('Cancel', dialog()));
     expect(dialog()).toBeNull();
@@ -285,7 +292,7 @@ describe('the page (2.2)', () => {
   it('takes the pair off once it is confirmed', async () => {
     await render(page);
     await press(byLabel(NOT_DANA));
-    await press(button('Not the Same Person', dialog()));
+    await press(button('Keep as Two Profiles', dialog()));
 
     expect(sent('useDismissDuplicateMutation')).toEqual([{ input: { id: 'dup-1' } }]);
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Kept as two profiles', variant: 'success' }));
@@ -294,14 +301,48 @@ describe('the page (2.2)', () => {
     expect(text()).toContain('Omar Haddad');
   });
 
-  it('takes off a pair someone else decided first, and says so', async () => {
+  it('takes off a pair someone else decided first, and says who that was', async () => {
     dismissRefusal = 'DUPLICATE_NOT_FOUND';
+    accessChanges = [
+      {
+        __typename: 'AccessChange',
+        id: 'change-1',
+        at: new Date(Date.now() - 61_000).toISOString(),
+        action: 'POSSIBLE_DUPLICATE_DISMISSED',
+        actor: { __typename: 'User', id: 'u-1', firstName: 'Kai', lastName: 'Novak', email: 'kai@msp.test' },
+        details: [{ key: 'otherProfileId', value: 'p-2' }],
+      },
+    ];
     await render(page);
     await press(byLabel(NOT_DANA));
-    await press(button('Not the Same Person', dialog()));
+    await press(button('Keep as Two Profiles', dialog()));
 
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Already decided', variant: 'info' }));
+    expect(sent('readDuplicateDecisionQuery')).toEqual([{ personId: 'p-1', first: 20 }]);
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith({
+      title: 'Already decided',
+      description: 'Kai Novak decided 1m ago that these are two different people.',
+      variant: 'info',
+    });
     expect(text()).not.toContain('Dana Reyes');
+  });
+
+  it.each([
+    ['the pair was joined instead', () => (accessChanges = [])],
+    ['it cannot be read who decided', () => (accessChanges = null)],
+  ])('says only that it is decided when %s', async (_, given) => {
+    dismissRefusal = 'DUPLICATE_NOT_FOUND';
+    given();
+    await render(page);
+    await press(byLabel(NOT_DANA));
+    await press(button('Keep as Two Profiles', dialog()));
+
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith({
+      title: 'Already decided',
+      description: 'Someone already decided this.',
+      variant: 'info',
+    });
   });
 
   it("joins the pair, and goes on to the joined person's page", async () => {

@@ -82,8 +82,8 @@ function withKey(items: ApiKeyRecord[], record: ApiKeyRecord, replacedId = recor
 }
 
 /**
- * The signed-in person's API keys. Every change puts the key it returned into the list, so the list is right even when
- * the read that follows fails.
+ * The signed-in person's API keys. Every change puts the key it returned into the list, and a deleted key leaves it, so
+ * the list is right even when the read that follows fails.
  */
 export function useApiKeys() {
   const [items, setItems] = useState<ApiKeyRecord[]>([]);
@@ -157,5 +157,22 @@ export function useApiKeys() {
     return updated;
   }, []);
 
-  return { items, isLoading, error, fetchApiKeys, createApiKey, updateApiKey, regenerateApiKey, setApiKeyEnabled };
+  /** Deletes the key and its statistics for good. */
+  const deleteApiKey = useCallback(async (id: string) => {
+    const res = await apiClient.delete(`api/api-keys/${encodeURIComponent(id)}`);
+    if (!res.ok) throw requestError(res, 'delete API key');
+    setItems(prev => prev.filter(item => item.id !== id));
+  }, []);
+
+  return {
+    items,
+    isLoading,
+    error,
+    fetchApiKeys,
+    createApiKey,
+    updateApiKey,
+    regenerateApiKey,
+    setApiKeyEnabled,
+    deleteApiKey,
+  };
 }

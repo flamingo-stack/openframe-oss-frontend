@@ -3,7 +3,8 @@
  * here: a new key says when it expires once the backend runs roles; a key the system disabled shows why and offers only
  * what still works; an expired one is regenerated with a new expiry; and the secret is shown once, whatever happens to
  * the list around it. All of it holds while roles are not drawn and once they are (CU-17tkuw6b740); what a key's own
- * role and customers add is `api-keys-access.test.tsx`.
+ * role and customers add is `api-keys-access.test.tsx`. Deleting a key that no longer works comes with roles only
+ * (CU-17tkuw6j0a6).
  */
 
 import { act } from 'react';
@@ -13,7 +14,7 @@ import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fi
 import { toDateTimeLocalValue } from '@/lib/format-date';
 import type { ApiKeyRecord } from '../../hooks/use-api-keys';
 
-const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 /** `me`: the backend runs roles; `drawn`: the UI draws them, which takes the feature flag too. */
 const session = vi.hoisted(() => ({
   me: { features: { roles: false } },
@@ -226,7 +227,7 @@ describe.each([
       expect(tableText()).toContain(tag);
       expect(tableText()).not.toContain('ACTIVE');
       await openMenu();
-      expect(menuItems().map(i => i.textContent)).toEqual(items);
+      expect(menuItems().map(i => i.textContent)).toEqual(drawn ? [...items, 'Delete'] : items);
     });
 
     it('a key its owner disabled is switched on again as before', async () => {
@@ -422,5 +423,133 @@ describe.each([
       );
       expect(dateField()).toBeNull();
     });
+  });
+});
+
+describe('deleting a key', () => {
+  const disabled = (over: Partial<ApiKeyRecord> = {}) => key({ enabled: false, ...over });
+  const other = key({ id: 'ak_2', name: 'Patch runner' });
+  const deleted = { ok: true, status: 204, data: undefined };
+  /** What the backend answers for a key that is not the person's, a deleted one included. */
+  const denied = { ok: false, status: 403, error: 'Access denied', data: { code: 'FORBIDDEN' } };
+
+  beforeEach(() => {
+    signIn({ roles: true });
+    session.drawn = true;
+  });
+
+  it.each([
+    ['an active key', 'drawn', true, key(), ['Details', 'Edit', 'Regenerate', 'Disable']],
+    ['a disabled key', 'drawn', true, disabled(), ['Details', 'Edit', 'Regenerate', 'Enable', 'Delete']],
+    ['an active key', 'not drawn', false, key(), ['Details', 'Edit', 'Regenerate', 'Disable']],
+    ['a disabled key', 'not drawn', false, disabled(), ['Details', 'Edit', 'Regenerate', 'Enable']],
+  ])('the menu of %s, roles %s', async (_key, _state, drawn, record, items) => {
+    session.drawn = drawn;
+    await page(record);
+    await openMenu();
+    expect(menuItems().map(i => i.textContent)).toEqual(items);
+  });
+
+  it.each([
+    [1280, '1,280 requests used this key.'],
+    [1, '1 request used this key.'],
+    [0, 'No request used this key.'],
+  ])('asks first, naming the key and its %d requests; Cancel sends nothing', async (totalRequests, usage) => {
+    await page(disabled({ totalRequests }), other);
+    await choose('Delete');
+    expect(dialog()?.textContent).toContain('Delete "Billing export"?');
+    expect(dialog()?.textContent).toContain(usage);
+    expect(dialog()?.textContent).toContain('The key and its statistics cannot be restored.');
+    await press('Cancel');
+    expect(dialog()).toBeUndefined();
+    expect(api.delete).not.toHaveBeenCalled();
+    expect(tableText()).toContain('Billing export');
+  });
+
+  it('the key leaves the list with the answer, even when the list cannot be read again', async () => {
+    api.delete.mockResolvedValue(deleted);
+    await page(disabled(), other);
+    await choose('Delete');
+    api.get.mockResolvedValue(refused);
+    await press('Delete key');
+    expect(api.delete.mock.calls).toEqual([['api/api-keys/ak_1']]);
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(dialog()).toBeUndefined();
+    expect(tableText()).not.toContain('Billing export');
+    expect(tableText()).toContain('Patch runner');
+    expect(toast.mock.calls).toEqual([
+      [{ title: 'API Key Deleted', description: 'Billing export was deleted.', variant: 'success' }],
+    ]);
+  });
+
+  it('the last key: the page says there are none', async () => {
+    api.delete.mockResolvedValue(deleted);
+    await page(disabled());
+    await choose('Delete');
+    api.get.mockResolvedValue(ok([]));
+    await press('Delete key');
+    expect(document.body.textContent).toContain('No API keys yet');
+  });
+
+  it('while the request runs nothing closes the dialog or sends it again', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    api.delete.mockReturnValue(new Promise(resolve => (answer = resolve)));
+    await page(disabled(), other);
+    await choose('Delete');
+    const confirm = button('Delete key', dialog());
+    await act(async () => {
+      confirm?.click();
+    });
+    await act(async () => {
+      confirm?.click();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await settle();
+    expect(api.delete).toHaveBeenCalledTimes(1);
+    expect(dialog()?.textContent).toContain('Delete "Billing export"?');
+
+    api.get.mockResolvedValue(ok([other]));
+    answer(deleted);
+    await settle();
+    expect(dialog()).toBeUndefined();
+  });
+
+  it('refused: the reason is shown, and the key and its dialog stay, to try again', async () => {
+    api.delete.mockResolvedValue(refused);
+    await page(disabled(), other);
+    await choose('Delete');
+    await press('Delete key');
+    expect(toast.mock.calls).toEqual([[{ title: 'Error', description: refused.error, variant: 'destructive' }]]);
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(tableText()).toContain('Billing export');
+
+    api.delete.mockResolvedValue(deleted);
+    api.get.mockResolvedValue(ok([other]));
+    await press('Delete key');
+    expect(dialog()).toBeUndefined();
+    expect(tableText()).not.toContain('Billing export');
+  });
+
+  it('refused and the list cannot be read: the refusal is shown, never "already deleted"', async () => {
+    api.delete.mockResolvedValue(refused);
+    await page(disabled());
+    await choose('Delete');
+    api.get.mockResolvedValue(refused);
+    await press('Delete key');
+    expect(toast.mock.calls).toEqual([[{ title: 'Error', description: refused.error, variant: 'destructive' }]]);
+    expect(tableText()).toContain('Billing export');
+  });
+
+  it('deleted elsewhere meanwhile: says so instead of "Access denied", and the key leaves the list', async () => {
+    api.delete.mockResolvedValue(denied);
+    await page(disabled(), other);
+    await choose('Delete');
+    api.get.mockResolvedValue(ok([other]));
+    await press('Delete key');
+    expect(toast.mock.calls).toEqual([
+      [{ title: 'API Key Already Deleted', description: 'Billing export is no longer in your keys.', variant: 'info' }],
+    ]);
+    expect(dialog()).toBeUndefined();
+    expect(tableText()).not.toContain('Billing export');
   });
 });

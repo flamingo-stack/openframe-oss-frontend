@@ -1,5 +1,3 @@
-import type { JoinMoves } from './join-texts';
-
 /**
  * The people of the join tests and a server that answers for them as the contract says (CONTRACT.md 0.12 §1
  * `joinPreview`, `joinProfiles`): no test of a screen that opens Join Profiles writes the preview by hand.
@@ -66,14 +64,10 @@ export const profileNode = (person: FakePerson) => ({
   })),
 });
 
-const NOTHING: JoinMoves = { directoryAccounts: 0, phones: 0, aliases: 0, devices: 0, tickets: 0 };
-
 export class JoinServer {
   people: Record<string, FakePerson> = {};
   suggestedKeepId: string | null = null;
   blockedBy: string | null = null;
-  /** What moves off a profile when it folds, by its id. */
-  moves: Record<string, Partial<JoinMoves>> = {};
   /** The next answers of `joinProfiles` that refuse; an empty list lets the join land. */
   refusals: { code: string; message: string }[][] = [];
   /** The code the preview is refused with, or null. */
@@ -89,7 +83,6 @@ export class JoinServer {
       fold: profileNode(this.people[foldId]),
       suggestedKeepId: this.suggestedKeepId,
       blockedBy: this.blockedBy,
-      moves: { ...NOTHING, ...this.moves[foldId] },
     };
   }
 
@@ -100,7 +93,7 @@ export class JoinServer {
         return { data: null, errors: [{ message: 'Refused', extensions: { code: this.previewError } }] };
       }
       const { firstId, secondId } = variables as { firstId: string; secondId: string };
-      return { data: { intoFirst: this.preview(firstId, secondId), intoSecond: this.preview(secondId, firstId) } };
+      return { data: { joinPreview: this.preview(firstId, secondId) } };
     }
     if (name === 'useJoinProfilesMutation') {
       const { keepId, foldId } = variables.input as { keepId: string; foldId: string };

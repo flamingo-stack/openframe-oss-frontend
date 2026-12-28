@@ -1,6 +1,6 @@
 /**
- * This is a person, on a Left out row: the account becomes a person on the Users list (a new profile, or one that
- * already existed, named in the toast), and the lists read again so the row leaves Left out. An account someone else
+ * Mark as a Person, on a Left out row: the account becomes a person on the Users list (a new profile, or one that
+ * already existed, named in the toast with its customer), and the lists read again so the row leaves Left out. An account someone else
  * just decided reads as already decided.
  */
 
@@ -39,9 +39,10 @@ function Harness() {
   return null;
 }
 
-const ACCOUNT = { directoryAccountId: 'acc-9', name: 'Front desk' };
+const ACCOUNT = 'acc-9';
+const DANA = { id: 'p-3', displayName: 'Dana Reyes', customers: [{ name: 'Acme Corp' }] };
 
-function answer(payload: { profile: { id: string; displayName: string } | null; codes?: string[] }) {
+function answer(payload: { profile: typeof DANA | null; codes?: string[] }) {
   act(() =>
     commit.mock.calls[0]?.[0].onCompleted({
       markAccountAsPerson: {
@@ -78,15 +79,21 @@ describe('useMarkAccountAsPerson', () => {
     expect([...(hook?.markingIds ?? [])]).toEqual(['acc-9']);
 
     // The profile may be one that already existed (the account's verified address belongs to it).
-    answer({ profile: { id: 'p-3', displayName: 'Dana Reyes' } });
+    answer({ profile: DANA });
 
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
     expect(toast).toHaveBeenCalledWith({
-      title: 'Added to the Users list',
-      description: 'Front desk is on the Users list as Dana Reyes.',
+      title: 'Marked as a person',
+      description: 'Dana Reyes is now a user at Acme Corp.',
       variant: 'success',
     });
     expect(hook?.markingIds.size).toBe(0);
+  });
+
+  it('names no customer for a person who has none', () => {
+    act(() => hook?.markAsPerson(ACCOUNT));
+    answer({ profile: { ...DANA, customers: [] } });
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Dana Reyes is now a user.' }));
   });
 
   it('reads an account someone else made a person as already decided, and reads the lists again', () => {
@@ -103,11 +110,11 @@ describe('useMarkAccountAsPerson', () => {
 
   it('lets the next row go while one is on its way, and each answer settles its own row', () => {
     act(() => hook?.markAsPerson(ACCOUNT));
-    act(() => hook?.markAsPerson({ directoryAccountId: 'acc-10', name: 'Reception' }));
+    act(() => hook?.markAsPerson('acc-10'));
     expect(commit).toHaveBeenCalledTimes(2);
     expect([...(hook?.markingIds ?? [])]).toEqual(['acc-9', 'acc-10']);
 
-    answer({ profile: { id: 'p-3', displayName: 'Dana Reyes' } });
+    answer({ profile: DANA });
     expect([...(hook?.markingIds ?? [])]).toEqual(['acc-10']);
   });
 

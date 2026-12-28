@@ -8,7 +8,7 @@ import { useId } from 'react';
 export const NOTE_CLASSES = 'text-ods-text-secondary text-h6';
 
 /** The options with labels that wrap: the block cuts a long one, and what tells the two profiles apart is at its end. */
-export const wrapLabels = (options: RadioGroupBlockOption[]): RadioGroupBlockOption[] =>
+const wrapLabels = (options: RadioGroupBlockOption[]): RadioGroupBlockOption[] =>
   options.map(option => ({
     ...option,
     label: option.label === null ? null : <span className="block whitespace-normal break-words">{option.label}</span>,
