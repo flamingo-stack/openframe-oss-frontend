@@ -267,7 +267,7 @@ describe('the page (2.2)', () => {
   it('offers Retry when the pairs fail to load', async () => {
     failures = 1;
     await render(page);
-    expect(text()).toContain("Couldn't load the possible duplicates.");
+    expect(text()).toContain("Couldn't load possible duplicates.");
 
     await press(
       [...container.querySelectorAll('button')].find(element => /retry|try again/i.test(element.textContent ?? '')),

@@ -46,12 +46,16 @@ export interface TableGridProps {
 
 /**
  * The layout props of one table, from the scope above it. `storageKey` names the viewer's saved column layout: one key
- * per table, and per column set where a table draws different columns for different hosts.
+ * per table, and per column set where a table draws different columns for different hosts. `resetToDefault` adds the
+ * gear's "Reset to default", for a table whose design draws it.
  */
-export function useTableGrid(storageKey: string): TableGridProps {
+export function useTableGrid(
+  storageKey: string,
+  { resetToDefault }: Pick<DataTableSettings, 'resetToDefault'> = {},
+): TableGridProps {
   const { layout } = useContext(TableLayoutContext);
   // A stable object: the table keys the saved layout on it.
-  const settings = useMemo(() => ({ storageKey }), [storageKey]);
+  const settings = useMemo(() => ({ storageKey, resetToDefault }), [storageKey, resetToDefault]);
   const grid = layout === 'grid';
   return { layout, settings: grid ? settings : undefined };
 }

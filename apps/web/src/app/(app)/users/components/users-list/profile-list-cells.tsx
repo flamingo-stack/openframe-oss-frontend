@@ -11,6 +11,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ClaimingCustomer } from '@/graphql/directory/customer-claim-fields';
 import { EMPTY_VALUE } from '@/lib/empty-value';
+import type { LeftOutAccountRef } from './use-mark-account-as-person';
 import { FirstPlusCountCell } from './user-row-cells';
 
 type TextTone = 'primary' | 'secondary';
@@ -27,15 +28,15 @@ export interface ProfileListRow {
   /** The first number, null when the person has none. */
   phone?: string | null;
   customers?: readonly Pick<ClaimingCustomer, 'name' | 'claim'>[];
-  /** Plain words without a `variant` (Active, Contact), a tag with one. */
+  /** Plain words without a `variant` (Active, Provisioned, Contact), a tag with one. */
   status?: { label: string; variant?: TagProps['variant'] };
   statusTooltip?: string | null;
   /** Why the account has no profile, beside its Left out tag. */
   leftOutReason?: string;
   devices?: readonly string[];
   licenses?: readonly string[];
-  /** A Left out row: the directory account behind it, which Mark as a Person makes a person. */
-  directoryAccountId?: string;
+  /** A Left out row: the directory account behind it, which Move to Users makes a person. */
+  leftOutAccount?: LeftOutAccountRef;
 }
 
 /** A fact that may be missing: the empty mark once it is read, no text (the cell's own bar) before. */
