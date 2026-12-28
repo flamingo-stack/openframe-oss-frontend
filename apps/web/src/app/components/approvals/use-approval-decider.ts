@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { mingoThreadStore } from '@/app/(app)/mingo/stores/mingo-thread-store';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useApproveRequest } from '@/app/components/notifications/use-approve-request';
+import { signedInName } from '@/lib/signed-in-person';
 import { type ApprovalDecision, settleApprovalCaches } from './approval-decisions';
 import { type ApprovalCard, decidedCard } from './approval-inbox';
 import { APPROVAL_NOTIFICATIONS_QUERY_KEY } from './use-approval-sources';
@@ -42,7 +43,7 @@ export function useApprovalDecider(): ApprovalDecider {
   const decide = async (card: ApprovalCard, approve: boolean, options?: ChatApprovalOptions) => {
     if (!(await approveRequest(card.approvalRequestId, approve, options))) throw new Error('approval request failed');
     const decision: ApprovalDecision = approve ? 'approved' : 'rejected';
-    const resolvedByName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || null;
+    const resolvedByName = signedInName(user) || user?.email || null;
     settleApprovalCaches(queryClient, card.approvalRequestId);
     if (card.dialogId && mingoThreadStore.snapshotOf(card.dialogId).messages.length > 0) {
       mingoThreadStore.updateApprovalStatus(card.dialogId, card.approvalRequestId, decision, resolvedByName);
