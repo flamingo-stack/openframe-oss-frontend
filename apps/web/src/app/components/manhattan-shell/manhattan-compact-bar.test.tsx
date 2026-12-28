@@ -29,4 +29,17 @@ describe('ManhattanCompactBar', () => {
     expect(classes).toContain('md:flex');
     expect(classes).not.toContain(COMPACT_BAND_FLEX);
   });
+
+  it('has only the logo and the menu for a person without Mingo', () => {
+    const names = (noMingo: boolean) => {
+      const container = document.createElement('div');
+      container.innerHTML = renderToString(
+        <ManhattanCompactBar onOpenChats={() => {}} onOpenNavigation={() => {}} noMingo={noMingo} />,
+      );
+      return [...container.querySelectorAll('button')].map(button => button.getAttribute('aria-label'));
+    };
+    const all = names(false);
+    expect(all).toHaveLength(2);
+    expect(names(true)).toEqual(all.slice(1));
+  });
 });

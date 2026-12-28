@@ -8,6 +8,7 @@ import { ensureGettingStartedView } from '@/app/(app)/mingo/tour/getting-started
 import { useTenantOnboardingAutoDetect } from '@/app/(app)/onboarding/hooks/use-tenant-onboarding-auto-detect';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { ContentErrorBoundary } from '@/app/components/shared/content-error-boundary';
+import { useMingoAccess } from '@/app/hooks/use-mingo-access';
 import { TenantOnboardingStep } from '@/generated/schema-enums';
 import { useOnboardingMutations } from '@/graphql/onboarding/use-onboarding-mutations';
 import { isSaasTenantMode } from '@/lib/app-mode';
@@ -42,7 +43,9 @@ const START_FAIL_OPEN_MS = 8_000;
  * to go". Either last screen, once it shows, is recorded on the server as seen
  * by this admin, so no other browser or device opens on it again. "Start with
  * Mingo" marks the tenant setup complete, records that the tour has started and
- * leaves for the dashboard with a fresh Mingo chat.
+ * leaves for the dashboard with a fresh Mingo chat. For an admin without Mingo the walk ends on "Go to home" instead,
+ * which completes the setup the same way and starts no tour, and "Everything is set up", Mingo's introduction, is not
+ * for them.
  *
  * With its own boundary: in its scope the reader draws the screen the wizard opens on (`SetupLoadingFrame`). The
  * boundary is the one element between the bare shell's column and the frame: it has to be a filling column too, or
@@ -90,6 +93,8 @@ function SetupWizardLive() {
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [device, setDevice] = useState<FirstDevice | null>(null);
   const [starting, setStarting] = useState(false);
+  const mingo = useMingoAccess();
+  const noMingo = mingo === 'hidden';
 
   const isDone = useCallback(
     (tenantStep: TenantOnboardingStep) =>
@@ -127,22 +132,26 @@ function SetupWizardLive() {
 
   const handleStart = useCallback(() => {
     setStarting(true);
-    markTourStarted(userId);
-    ensureGettingStartedView(userId);
+    if (!noMingo) {
+      markTourStarted(userId);
+      ensureGettingStartedView(userId);
+    }
     if (tenant?.completed) {
       leave();
       return;
     }
     // Meeting Mingo is the last tenant step; with it done the setup is complete.
     completeTenantStep(TenantOnboardingStep.MEET_MINGO, () => completeTenantInBackground());
-  }, [userId, tenant?.completed, leave, completeTenantStep, completeTenantInBackground]);
+  }, [userId, noMingo, tenant?.completed, leave, completeTenantStep, completeTenantInBackground]);
 
   // Leave once the server agrees the setup is complete - the dashboard redirect
   // reads the same store, and leaving earlier would bounce straight back here.
-  const tenantCompleted = tenant?.completed ?? false;
+  // And leave Mingo's introduction when it is not for this admin: they have no Mingo.
+  const introducesMingo = step === 'all-set';
+  const done = (starting && (tenant?.completed ?? false)) || (introducesMingo && noMingo);
   useEffect(() => {
-    if (starting && tenantCompleted) leave();
-  }, [starting, tenantCompleted, leave]);
+    if (done) leave();
+  }, [done, leave]);
 
   useEffect(() => {
     if (!starting) return undefined;
@@ -155,7 +164,7 @@ function SetupWizardLive() {
   // than on "Start with Mingo": an admin who leaves the screen another way has
   // seen it too. Idempotent on the server; a mark that fails waits for the next
   // visit instead of retrying in a loop.
-  const onLastScreen = step === 'ready' || step === 'all-set';
+  const onLastScreen = step === 'ready' || (introducesMingo && mingo === 'shown');
   useEffect(() => {
     if (onLastScreen && setupUnseen) markSetupSeenInBackground();
   }, [onLastScreen, setupUnseen, markSetupSeenInBackground]);
@@ -169,8 +178,8 @@ function SetupWizardLive() {
   );
 
   // No progress record yet (or the redirect is already sending this session away): the
-  // bare frame, in a loading scope.
-  if (!tenant) {
+  // bare frame, in a loading scope. The same while it is not known whether Mingo's introduction is for this admin.
+  if (!tenant || (introducesMingo && mingo !== 'shown')) {
     return (
       <LoadingWhen loading>
         <SetupLoadingFrame />
@@ -202,7 +211,7 @@ function SetupWizardLive() {
       {step === 'device' && (
         <DeployDeviceStep organizationId={customerId} onContinue={handleEnrolled} persisting={persisting} />
       )}
-      {step === 'ready' && <ReadyStep device={device} onStart={handleStart} starting={starting} />}
+      {step === 'ready' && <ReadyStep device={device} onStart={handleStart} starting={starting} noMingo={noMingo} />}
       {step === 'all-set' && <AllSetStep onStart={handleStart} starting={starting} />}
     </SetupFrame>
   );

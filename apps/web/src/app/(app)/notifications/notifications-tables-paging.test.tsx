@@ -31,6 +31,9 @@ vi.mock('next/navigation', () => ({
 }));
 // The paged table's auto-refresh timer waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => 'https://acme.openframe.ai' } }));
 vi.mock('@/app/components/notifications/open-mingo-dialog', () => ({
   canOpenMingoDialogOverPage: () => false,

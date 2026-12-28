@@ -2,6 +2,7 @@
 
 import { TimeTrackerHeaderButton } from '@flamingo-stack/openframe-frontend-core/components/features';
 import {
+  HomeIcon,
   ListBulletIcon,
   PlusCircleIcon,
   SidebarIcon,
@@ -16,6 +17,7 @@ import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-s
 import { MingoAccountPopover } from '@/app/components/mingo-shell/mingo-account-popover';
 import { MingoSidebarHistory } from '@/app/components/mingo-shell/mingo-sidebar-history';
 import { closeMobileMenu } from '@/app/components/mingo-shell/mobile-menu-store';
+import { MINGO_PART_CLASS } from '@/lib/no-mingo-seed';
 import { routes } from '@/lib/routes';
 
 /**
@@ -53,10 +55,39 @@ export function ManhattanStartWorkRow({
       active={active}
       disabled={disabled}
       minimized={minimized}
+      className={MINGO_PART_CLASS}
       onClick={() => {
         useMingoLauncherStore.getState().startNewChat();
         closeMobileMenu();
       }}
+    />
+  );
+}
+
+/**
+ * The way back to Start Work for a person whose role has no Mingo (RBAC, CU-17tkuw6b73x), who has no "New Chat" and no
+ * chat header to go through: the left rail's one row, and the first row of the phone's navigation.
+ */
+export function ManhattanHomeRow({
+  minimized,
+  active,
+  disabled = false,
+}: {
+  minimized: boolean;
+  active: boolean;
+  /** Behind the paywall, as the navigation is. */
+  disabled?: boolean;
+}) {
+  return (
+    <NavigationSidebarActionRow
+      size="sectioned"
+      icon={<HomeIcon />}
+      label="Start Work"
+      href={routes.mingo.home}
+      active={active}
+      disabled={disabled}
+      minimized={minimized}
+      onClick={closeMobileMenu}
     />
   );
 }
@@ -73,13 +104,19 @@ export function ManhattanChatsSection({ minimized, onExpand }: { minimized: bool
         icon={<ListBulletIcon />}
         label="Chats"
         minimized
+        className={MINGO_PART_CLASS}
         onClick={onExpand}
       />
     );
   }
   return (
     // `flex-1`: the sidebar's spare height, where an empty list centres (Figma 1409:305752).
-    <div className="flex flex-1 flex-col duration-300 animate-in fade-in motion-reduce:animate-none">
+    <div
+      className={cn(
+        'flex flex-1 flex-col duration-300 animate-in fade-in motion-reduce:animate-none',
+        MINGO_PART_CLASS,
+      )}
+    >
       <MingoSidebarHistory density="compact" />
     </div>
   );
@@ -96,7 +133,8 @@ interface ManhattanChatsFooterProps {
   ownsHeaderCells: boolean;
   /** Not in the phone drawer, which stays mounted from md up. */
   inDrawer: boolean;
-  onToggleCollapsed: () => void;
+  /** The collapse button's action; none without chats, where the sidebar is always the rail (no Mingo in the role). */
+  onToggleCollapsed?: () => void;
 }
 
 /** One 32px square glyph button, as the Figma footer draws them. */
@@ -130,10 +168,10 @@ export function ManhattanChatsFooter({
       <TicketAlertsButton variant="compact" href={routes.helpCenter.tickets} disabled={locked} />
     </>
   );
-  const collapse = !inDrawer && (
+  const collapse = !inDrawer && onToggleCollapsed && (
     <button
       type="button"
-      className={FOOTER_BUTTON_CLASS}
+      className={cn(FOOTER_BUTTON_CLASS, MINGO_PART_CLASS)}
       aria-label={minimized ? 'Show chats' : 'Hide chats'}
       title={minimized ? 'Show chats' : 'Hide chats'}
       onClick={onToggleCollapsed}
