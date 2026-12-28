@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { MESSAGE_TOO_LONG_TEXT } from '@/lib/chat-message-limit';
+import { extractGraphQlData } from '../../tickets/utils/graphql';
 import { MESSAGE_REFUSED_TEXT, MINGO_UNAVAILABLE_TEXT, mingoSendFailureText } from './send-failure-text';
+
+/** What a send rejects with: `runCommand` reads its answer through `extractGraphQlData`. */
+function failureOf(response: Parameters<typeof extractGraphQlData>[0]): unknown {
+  try {
+    extractGraphQlData(response);
+  } catch (error) {
+    return error;
+  }
+  throw new Error('expected a failure');
+}
 
 describe('mingoSendFailureText', () => {
   it('words the over-limit refusal as the ai-agent sends it', () => {
@@ -29,12 +40,16 @@ describe('mingoSendFailureText', () => {
   });
 
   it.each([502, 503])('says that Mingo is restarting when nobody took the message in (%i)', status => {
-    expect(mingoSendFailureText(new Error(`Request failed with status ${status}`))).toBe(MINGO_UNAVAILABLE_TEXT);
+    // With no text of its own, and with a gateway's.
+    for (const error of [undefined, 'Service Unavailable']) {
+      expect(mingoSendFailureText(failureOf({ ok: false, status, error }))).toBe(MINGO_UNAVAILABLE_TEXT);
+    }
   });
 
   it('keeps a failure that may have taken the message in, Error or not', () => {
     expect(mingoSendFailureText('Request failed with status 504')).toBe('Request failed with status 504');
-    expect(mingoSendFailureText(new Error('Request failed with status 500'))).toBe('Request failed with status 500');
+    expect(mingoSendFailureText(failureOf({ ok: false, status: 504 }))).toBe('Request failed with status 504');
+    expect(mingoSendFailureText(failureOf({ ok: false, status: 500 }))).toBe('Request failed with status 500');
   });
 
   it('does not take a sentence with a colon for a validation path', () => {

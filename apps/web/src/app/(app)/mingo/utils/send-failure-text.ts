@@ -9,9 +9,12 @@ export const MINGO_UNAVAILABLE_TEXT = 'Mingo is restarting. Wait a few seconds, 
  */
 const VALIDATION_REFUSAL = /^[a-z_$][\w$]*(?:\.[a-z_$][\w$]*)+\s*:/i;
 
-/** The gateway had nobody to give the message to (`api-client`'s words for a status with no text of its own): what a
- *  service answers for the few seconds it is being replaced. A 504 is not here: that one may still be at work on it. */
-const NOBODY_ANSWERED = /^Request failed with status 50[23]$/i;
+/** The gateway had nobody to give the message to: what a service answers for the few seconds it is being replaced. A 504
+ *  is not here: that one may still be at work on it. */
+const NOBODY_ANSWERED: ReadonlySet<unknown> = new Set([502, 503]);
+
+/** The HTTP status a failed request carries (`extractGraphQlData`). */
+const statusOf = (error: unknown): unknown => (error instanceof Error && 'status' in error ? error.status : undefined);
 
 /**
  * What a failed Mingo send leaves in the thread (`useChatEngine`'s `sendFailureText`): plain words for a refusal of
@@ -23,6 +26,6 @@ export function mingoSendFailureText(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
   if (isMessageTooLongRefusal(text)) return MESSAGE_TOO_LONG_TEXT;
   if (VALIDATION_REFUSAL.test(text.trim())) return MESSAGE_REFUSED_TEXT;
-  if (NOBODY_ANSWERED.test(text.trim())) return MINGO_UNAVAILABLE_TEXT;
+  if (NOBODY_ANSWERED.has(statusOf(error))) return MINGO_UNAVAILABLE_TEXT;
   return text;
 }
