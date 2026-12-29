@@ -38,7 +38,8 @@ interface ConfirmDialogProps {
    * `isPending` is true. Kept for backward compatibility with existing callers.
    */
   pendingLabel?: string;
-  onConfirm: () => void | Promise<void>;
+  /** None while there is nothing to confirm (the description says why): the confirm button is off, Cancel stays. */
+  onConfirm: (() => void | Promise<void>) | undefined;
   /** Optional slot between description and footer (e.g. command box, single CTA). */
   extraContent?: ReactNode;
 }
@@ -94,6 +95,7 @@ export function ConfirmDialog({
           variant={confirm.variant}
           onClick={onConfirm}
           loading={isPending}
+          disabled={!onConfirm}
           className={cn('flex-1', confirm.className)}
         >
           {confirmLabel}

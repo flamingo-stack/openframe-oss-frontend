@@ -13,7 +13,7 @@ interface MspOrganizationCardProps {
   loading?: boolean;
   /** Omitted until the org has actually loaded — see `account-settings-card`. */
   onEditOrganization?: () => void;
-  /** What editing needs (Settings Manage, RBAC): unmet, Edit is drawn disabled with the reason. */
+  /** What editing needs (Settings Manage and every customer, RBAC): unmet, Edit is drawn disabled with the reason. */
   editRequires?: ActionRequirement;
 }
 

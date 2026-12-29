@@ -3,6 +3,7 @@
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
+import { pluralize } from '@/lib/pluralize';
 import { API_ENDPOINTS } from '../constants';
 import { ARCHIVE_RESOLVED_TICKETS_MUTATION } from '../queries/ticket-queries';
 import type { TicketActivityFilter } from '../types/dialog.types';
@@ -72,7 +73,7 @@ export function useArchiveResolvedMutation() {
     onSuccess: ({ count }) => {
       toast({
         title: 'Success',
-        description: `${count} ticket${count !== 1 ? 's' : ''} archived successfully`,
+        description: `${pluralize(count, 'ticket')} archived successfully`,
         variant: 'success',
         duration: 4000,
       });

@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { useTenantLogoUpload } from '@/app/(app)/onboarding/hooks/use-tenant-logo-upload';
 import { TenantLogoUploader } from '@/app/(app)/settings/components/tenant-logo-uploader';
 import { useTenantInfo, useUpdateTenantInfo } from '@/app/(app)/settings/hooks/use-tenant-info';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { useEveryCustomerOnly } from '@/app/hooks/use-every-customer-requirement';
 import { getFullImageUrl } from '@/lib/image-url';
 import { SetupHeading } from '../components/setup-heading';
 
@@ -19,6 +21,9 @@ type Action = 'skip' | 'continue';
  *
  * "Continue" waits for something to brand with: a logo or a website, at least
  * one of them, besides the name. With neither, the way on is "Skip this Step".
+ *
+ * Every customer shares all three, so for a person limited to some customers (RBAC, CU-17tkuw6b742) the form is disabled
+ * with the reason, and "Skip this Step" is the way on.
  */
 export function OrganizationStep({
   onSkip,
@@ -35,6 +40,8 @@ export function OrganizationStep({
   const { data: tenantInfo } = useTenantInfo();
   const updateTenantInfo = useUpdateTenantInfo();
   const logo = useTenantLogoUpload();
+  const requires = useEveryCustomerOnly();
+  const inert = isUnmet(requires);
 
   const [name, setName] = useState('');
   const [website, setWebsite] = useState('');
@@ -77,24 +84,28 @@ export function OrganizationStep({
       />
       <div className="flex w-full max-w-[600px] flex-col gap-[var(--spacing-system-m)]">
         <div className="grid grid-cols-1 gap-[var(--spacing-system-m)] md:grid-cols-2">
-          <Input
-            id="setup-org-name"
-            label="Organization Name"
-            labelVariant="large"
-            value={name}
-            onChange={event => setName(event.target.value)}
-            disabled={busy}
-            placeholder={BRAND_NAME}
-          />
-          <Input
-            id="setup-org-website"
-            label="Organization Website"
-            labelVariant="large"
-            value={website}
-            onChange={event => setWebsite(event.target.value)}
-            disabled={busy}
-            placeholder="flamingo.cx"
-          />
+          <RequirementTooltip requires={requires} className="block w-full min-w-0">
+            <Input
+              id="setup-org-name"
+              label="Organization Name"
+              labelVariant="large"
+              value={name}
+              onChange={event => setName(event.target.value)}
+              disabled={busy || inert}
+              placeholder={BRAND_NAME}
+            />
+          </RequirementTooltip>
+          <RequirementTooltip requires={requires} className="block w-full min-w-0">
+            <Input
+              id="setup-org-website"
+              label="Organization Website"
+              labelVariant="large"
+              value={website}
+              onChange={event => setWebsite(event.target.value)}
+              disabled={busy || inert}
+              placeholder="flamingo.cx"
+            />
+          </RequirementTooltip>
         </div>
         <TenantLogoUploader
           value={getFullImageUrl(logo.imageUrl, logo.imageHash)}
@@ -114,14 +125,17 @@ export function OrganizationStep({
           >
             Skip this Step
           </Button>
-          <Button
-            variant="accent"
-            onClick={handleContinue}
-            loading={action === 'continue' && busy}
-            disabled={!name.trim() || !hasBranding || busy || logo.isBusy}
-          >
-            Continue
-          </Button>
+          <RequirementTooltip requires={requires} className="w-full">
+            <Button
+              variant="accent"
+              onClick={handleContinue}
+              loading={action === 'continue' && busy}
+              disabled={!name.trim() || !hasBranding || busy || logo.isBusy || inert}
+              className="w-full"
+            >
+              Continue
+            </Button>
+          </RequirementTooltip>
         </div>
       </div>
     </>
