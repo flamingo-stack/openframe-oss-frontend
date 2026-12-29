@@ -101,8 +101,9 @@ const SECURITY_STORIES_ITEM: Item = {
  * when the documents land.
  */
 export function HelpCenterMenu() {
-  const { documents, shownTypes, isLoading } = useShownLegalDocuments();
-  const loading = useLoadingScope() || isLoading;
+  const scoped = useLoadingScope();
+  const { documents, shownTypes, isLoading } = useShownLegalDocuments({ enabled: !scoped });
+  const loading = scoped || isLoading;
   const items = useFeatureFlag('opensec') ? [...ITEMS, SECURITY_STORIES_ITEM] : ITEMS;
   return (
     <div className="grid grid-cols-1 gap-[var(--spacing-system-m)] content-md:grid-cols-2">

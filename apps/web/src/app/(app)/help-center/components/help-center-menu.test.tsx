@@ -17,12 +17,12 @@ vi.mock('@/lib/app-mode', async importOriginal => ({
   isOssTenantMode: () => mode.oss,
 }));
 vi.mock('@/app/hooks/use-is-mobile-shell', () => ({ useIsMobileShell: () => false }));
-vi.mock('@flamingo-stack/openframe-frontend-core/components', async importOriginal => ({
-  ...(await importOriginal<object>()),
-  useLegalDocuments: () => ({
+vi.mock('../legal-documents', () => ({
+  useShownLegalDocuments: () => ({
     documents: legal.isLoading
       ? []
-      : [{ docType: 'security-policy', title: 'Security Policy', summary: 'How to report.' }],
+      : [{ docType: 'security', title: 'Security Policy', summary: 'How to report.', route: '/security-policy' }],
+    shownTypes: ['security'],
     isLoading: legal.isLoading,
   }),
 }));
