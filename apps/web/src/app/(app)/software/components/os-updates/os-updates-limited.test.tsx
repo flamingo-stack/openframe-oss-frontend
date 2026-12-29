@@ -49,8 +49,8 @@ vi.mock('./shared/install-updates-modal', () => ({
   InstallUpdatesModal: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <p>the install dialog</p> : null),
 }));
 vi.mock('@/app/(app)/monitoring/profiles/profile-ticket-fields', () => ({
-  ProfileTicketFields: ({ disabled }: { disabled?: boolean }) => (
-    <button type="button" disabled={disabled}>
+  ProfileTicketFields: ({ disabled, requires }: { disabled?: boolean; requires?: { met: boolean } }) => (
+    <button type="button" disabled={disabled || requires?.met === false}>
       Default Status
     </button>
   ),

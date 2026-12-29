@@ -7,6 +7,7 @@ import { ApprovalRulesPanel } from './approval-rules-panel';
 const api = vi.hoisted(() => ({ graphql: vi.fn(), toast: vi.fn() }));
 /** The permissions the role lacks (RBAC): none unless a test takes one away. */
 const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
 }));

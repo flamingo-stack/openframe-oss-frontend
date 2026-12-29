@@ -163,10 +163,9 @@ export const postMingoGraphql: MingoGraphqlPost = async <T>(
   // The first error's code rides on the rejection (`INVALID_CURSOR`: a paged list drops a cursor the server refused).
   const code = graphqlErrorCode(response.data?.errors?.[0]);
   if (!response.ok) {
-    throw Object.assign(
-      new MingoGraphqlError(response.error || `Request failed with status ${response.status}`, { refused }),
-      { code },
-    );
+    const validationMessage = refused ? response.data?.errors?.[0]?.message : undefined;
+    const message = validationMessage || response.error || `Request failed with status ${response.status}`;
+    throw Object.assign(new MingoGraphqlError(message, { refused }), { code });
   }
   const { data, errors } = response.data ?? {};
   const unresolved = !data || Object.values(data).some(value => value == null);

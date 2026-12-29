@@ -262,7 +262,7 @@ describe('apiClient GraphQL path', () => {
 
 /**
  * RBAC (CU-17tkuw6b73x): a REST 403 from a permission check names the permission (`permission`), and the message says
- * it; the session asks `/me` again. Never a sign-out: only a 401 is one.
+ * it; the session asks `/me` again. Never a sign-out here, for another tenant's session either: `/me` decides that.
  */
 describe('apiClient on a refused permission check', () => {
   function answer(status: number, body: unknown) {
@@ -308,6 +308,36 @@ describe('apiClient on a refused permission check', () => {
     expect(await apiClient.post('/api/users/u1/access', {})).toMatchObject({ error: 'Not yours to grant' });
     answer(403, { code: 'FORBIDDEN', message: 'Access denied', permission: 'DEVICES_VIEW' });
     expect(await apiClient.me()).toMatchObject({ status: 403, error: 'Access denied' });
+    expect(refused).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
+  it('reports a refused session of another tenant, on the tools proxy too, and leaves that session alone', async () => {
+    answer(403, { code: 'TENANT_MISMATCH', message: 'Token does not belong to the requested tenant' });
+    const { apiClient, refused, unsubscribe } = await loadWithListener();
+    expect(await apiClient.get('/api/devices')).toMatchObject({ status: 403, ok: false });
+    expect(await apiClient.get('/tools/fleet-server/api/v1/fleet/hosts')).toMatchObject({ status: 403, ok: false });
+    expect(refused.mock.calls).toEqual([[null], [null]]);
+    expect(mocks.forceLogout).not.toHaveBeenCalled();
+    expect(mocks.refreshTokens).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
+  it("hands /me's own refusal of another tenant's session to the session query, with one request and no more", async () => {
+    answer(403, { code: 'TENANT_MISMATCH', message: 'Token does not belong to the requested tenant' });
+    const { apiClient, refused, unsubscribe } = await loadWithListener();
+    expect(await apiClient.me()).toMatchObject({ status: 403, data: { code: 'TENANT_MISMATCH' } });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(refused).not.toHaveBeenCalled();
+    expect(mocks.forceLogout).not.toHaveBeenCalled();
+    expect(mocks.refreshTokens).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
+  it("keeps a tool's own 403 the tool's", async () => {
+    answer(403, { code: 'FORBIDDEN', message: 'forbidden' });
+    const { apiClient, refused, unsubscribe } = await loadWithListener();
+    await apiClient.get('/tools/fleet-server/api/v1/fleet/hosts');
     expect(refused).not.toHaveBeenCalled();
     unsubscribe();
   });

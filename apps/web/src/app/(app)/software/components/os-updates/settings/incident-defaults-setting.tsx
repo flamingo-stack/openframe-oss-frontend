@@ -144,7 +144,7 @@ function IncidentDefaultsCard({ value, onChange, disabled, requires }: IncidentD
             />
             {value.createTicket && (
               <RequirementTooltip requires={requires} className="block">
-                <ProfileTicketFields rule={value} onChange={onChange} disabled={disabled || isUnmet(requires)} />
+                <ProfileTicketFields rule={value} onChange={onChange} disabled={disabled} requires={requires} />
               </RequirementTooltip>
             )}
           </>
