@@ -82,6 +82,8 @@ export function statusPickerId(id: string): string {
 export interface StoredDefaultOptions {
   customer: AvatarOption | null;
   status: StatusOption | null;
+  /** Named by the mailbox itself, so also for a person who may not read the tenant's people (RBAC, CU-17tkuw6b73x). */
+  assignee: AvatarOption | null;
 }
 
 /** A saved mailbox's defaults: the form's values and the options that keep their labels. */
@@ -95,11 +97,12 @@ export function toStoredDefaults(ref: mailboxDefaults_mailbox$key): {
     defaultAssignee,
   } = readInlineData(mailboxDefaultsFragment, ref);
   const statusOption = status ? { value: statusPickerId(status.id), label: status.name, color: status.color } : null;
+  const assignee = defaultAssignee ? toUserSummary(defaultAssignee) : null;
   return {
     values: {
       defaultOrganizationId: customer?.organizationId ?? null,
       defaultStatusId: statusOption?.value ?? null,
-      defaultAssigneeId: defaultAssignee ? toUserSummary(defaultAssignee).rawId : null,
+      defaultAssigneeId: assignee?.rawId ?? null,
       blockList: [],
     },
     options: {
@@ -111,6 +114,7 @@ export function toStoredDefaults(ref: mailboxDefaults_mailbox$key): {
           }
         : null,
       status: statusOption,
+      assignee: assignee && { value: assignee.rawId, label: assignee.name, imageUrl: assignee.avatarUrl },
     },
   };
 }
