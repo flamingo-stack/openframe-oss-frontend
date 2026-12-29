@@ -6,26 +6,37 @@ import { useQuery } from '@tanstack/react-query';
 import { formatCount } from '@/lib/format-number';
 import { pluralize } from '@/lib/pluralize';
 import { memoryQueryKeys } from '../api/memory-api';
-import { fetchLoadedRulesSummary } from '../api/memory-loaded-rules-api';
+import { fetchLoadedRulesSummary, type LoadedRulesSummary } from '../api/memory-loaded-rules-api';
+import { useMemoryQueryRecovery } from '../hooks/use-memory-query-recovery';
 
-/**
- * What Mingo loads into every chat (brief 5.1): the workspace's rules, and on a customer's page that customer's, with
- * their token estimate against the cap. Personal rules and notes are said in words: the first load for their owner only,
- * the second are searched when a chat needs them.
- */
+type SummaryOrganization = { id: string; name: string | null };
+
+function loadedRulesLabel(summary: LoadedRulesSummary, organization?: SummaryOrganization): string {
+  const workspaceRules = pluralize(summary.workspaceRuleCount, 'workspace rule');
+  if (!organization) return `${workspaceRules} within budget`;
+
+  const customerName = organization.name?.trim() || 'customer';
+  const customerRules = pluralize(summary.customerRuleCount, `${customerName} rule`);
+  return `${workspaceRules} + ${customerRules} within budget`;
+}
+
 export function LoadedRulesBanner({
   organization,
   enabled = true,
+  prefix,
 }: {
-  organization?: { id: string; name: string | null };
+  organization?: SummaryOrganization;
   enabled?: boolean;
+  prefix?: string;
 }) {
   const scopeLoading = useLoadingScope();
   const organizationId = organization?.id ?? null;
+  const recovery = useMemoryQueryRecovery(prefix);
   const { data, isLoading } = useQuery({
     queryKey: memoryQueryKeys.loadedRules(organizationId),
     queryFn: ({ signal }) => fetchLoadedRulesSummary(organizationId, signal),
     enabled,
+    ...recovery,
   });
 
   const ready = !(scopeLoading || isLoading || !enabled);
@@ -34,9 +45,7 @@ export function LoadedRulesBanner({
       <div className="flex items-baseline justify-between gap-[var(--spacing-system-s)]">
         {ready ? (
           <p className="text-ods-text-primary text-h6">
-            {data
-              ? `${pluralize(data.ruleCount, 'rule')} loaded into every chat${organization ? ' about this customer' : ''}`
-              : 'Rules are loaded into every chat they apply to'}
+            {data ? loadedRulesLabel(data, organization) : 'Rules load when they apply to the chat'}
           </p>
         ) : (
           <TextLineSkeleton type="h6" as="span" className="w-56 max-w-full" />

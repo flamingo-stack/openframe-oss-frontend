@@ -1,7 +1,8 @@
 /**
  * The Tickets list's and board's header actions (RBAC, CU-17tkuw6b73x): without Manage on Tickets, New Ticket, its
  * Generate with AI half, Edit Statuses and Archive Resolved Tickets carry the unmet requirement (the lib draws them
- * disabled with the reason) and no lane offers to archive; Tickets Archive only reads. With it, nothing changes.
+ * disabled with the reason) and no lane offers to archive; Tickets Archive only reads. With it, nothing changes. What
+ * the archive takes and its dialog states: `archive-resolved.test.tsx`.
  */
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -15,8 +16,9 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('./use-archive-resolved-mutation', () => ({
-  useArchiveResolvedMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useArchiveResolvedMutation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
+vi.mock('./use-resolved-count', () => ({ useResolvedCount: () => ({ isFetching: false, isError: false }) }));
 vi.mock('./use-ticket-statistics', () => ({ useTicketStatistics: () => ({ resolvedCount: 3 }) }));
 // A mounted chat to receive Generate with AI: only the requirement can make it inert.
 vi.mock('@/app/(app)/mingo/stores/mingo-launcher-store', () => ({
@@ -31,10 +33,10 @@ afterEach(() => {
 
 type Actions = ReturnType<typeof useTicketsActions>;
 
-function read(): Actions {
+function read(params: Partial<Parameters<typeof useTicketsActions>[0]> = {}): Actions {
   let result: Actions | undefined;
   function Harness() {
-    result = useTicketsActions({ isLoading: false });
+    result = useTicketsActions({ isLoading: false, resolvedStatusId: 's-resolved', ...params });
     return null;
   }
   act(() => void mount(<Harness />));
@@ -58,6 +60,12 @@ describe('useTicketsActions', () => {
     ]);
     expect(actions.canArchiveResolved).toBe(false);
     expect(actions.manageTickets).toEqual(NEEDS);
+  });
+
+  it('gives the missing permission, not the search, as the reason: clearing the search would not help', () => {
+    denied.add('TICKETS_MANAGE');
+    const row = read({ isSearching: true }).menuActions[0]?.items.find(item => item.id === 'archive-resolved');
+    expect(row?.requires).toEqual(NEEDS);
   });
 
   it('leaves every action as it was with Manage', () => {

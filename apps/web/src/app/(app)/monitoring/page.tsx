@@ -17,19 +17,21 @@ const TAB_LIST_PARAMS = [...POLICIES_PAGER_PARAMS, ...QUERIES_PAGER_PARAMS, ...P
 export default function Monitoring() {
   // `search` is declared here too (owned by the tabs) so we can clear it on a tab switch: each tab starts with a fresh
   // search. The switch drops every tab's cursor in the same URL write (the tab remounts, which its pager's `resetOn`
-  // does not catch).
+  // does not catch). `tab` has no default: a plain `/monitoring` opens the first tab the person has, Policies for most,
+  // while a link that names a tab they may not see says so.
   const { params, setParams } = useApiParams(
     {
-      tab: { type: 'string', default: 'policies' },
+      tab: { type: 'string', default: '' },
       search: { type: 'string', default: '' },
     },
     { resetKeys: TAB_LIST_PARAMS, resetHistory: 'push' },
   );
 
-  const { tabs, loadingProfiles, accessTo, fleetDenied } = useMonitoringTabs(params.tab);
-  // RBAC: no tab this person may see is an access message: Policies and Queries only for the Owner and Admins (the
-  // Fleet proxy), or no View on Monitoring, nor on Devices for the profiles.
-  if (tabs.length === 0) {
+  const { tabs, loadingProfiles, accessTo, refused, fleetDenied } = useMonitoringTabs(params.tab);
+  // RBAC: a link to a tab this person may not see, and no tab left for them, is an access message: no View on Devices
+  // for the profiles; Policies and Queries only for the Owner and Admins (the Fleet proxy), or no View on Monitoring.
+  if (refused === PROFILES_TAB_ID) return <AreaRestrictedScreen permission="DEVICES_VIEW" />;
+  if (refused || tabs.length === 0) {
     return fleetDenied ? <AdminRoleRestrictedScreen /> : <AreaRestrictedScreen permission="MONITORING_VIEW" />;
   }
 
@@ -40,7 +42,8 @@ export default function Monitoring() {
     <div className="flex w-full flex-col">
       <div className="flex w-full flex-col">
         <MonitoringTabNavigation activeTab={activeTab} onTabChange={tab => setParams({ tab, search: '' })} />
-        {/* A refused tab is not in `tabs`, so `refused` is never drawn: the open tab is one the person has, or waits. */}
+        {/* A refused tab never gets here (the message above), so nothing is drawn for one: the open tab is one the
+            person has, or waits. */}
         <PageGate gate={accessTo(activeTab)} refused={null}>
           <LoadingWhen loading={activeTab === PROFILES_TAB_ID && loadingProfiles}>
             {TabComponent ? <TabComponent /> : null}

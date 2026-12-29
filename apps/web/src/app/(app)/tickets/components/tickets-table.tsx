@@ -135,15 +135,30 @@ export function TicketsTable({
     scrollListToTop(listRef.current);
   };
 
-  const archiveFilter = useMemo(() => ({ tagIds }), [tagIds]);
+  const statusesQuery = useTicketStatusesQuery({ enabled: !isArchived });
+  const resolvedStatusId = statusesQuery.data?.snapshot?.find(s => s.kind === 'RESOLVED')?.id;
+  // The list sends the status ids as they are: a filter that does not name Resolved lists no resolved ticket.
+  const listsResolved = !statusFilters?.length || (!!resolvedStatusId && statusFilters.includes(resolvedStatusId));
+  // Every filter the list is read with, so that "Archive Resolved" archives the resolved tickets it lists. All but the
+  // search, which the archive request does not take: it is off while there is text in the box.
+  const archiveFilter = useMemo(
+    () => ({ organizationIds, assigneeIds, tagIds, unreadOnly }),
+    [organizationIds, assigneeIds, tagIds, unreadOnly],
+  );
   const {
     actions: baseActions,
     menuActions,
     dialog: ticketsActionsDialog,
-  } = useTicketsActions({ isLoading, enabled: !isArchived, filter: archiveFilter });
+  } = useTicketsActions({
+    isLoading,
+    enabled: !isArchived,
+    resolvedStatusId: listsResolved ? resolvedStatusId : undefined,
+    filter: archiveFilter,
+    // The box, and the list still read with its last text.
+    isSearching: Boolean(search.trim() || querySearch.trim()),
+  });
 
   // Status filter options (value = status id).
-  const statusesQuery = useTicketStatusesQuery({ enabled: !isArchived });
   const statusOptions = useMemo<StatusFilterOption[] | undefined>(() => {
     if (isArchived) return undefined;
     return (statusesQuery.data?.snapshot ?? [])

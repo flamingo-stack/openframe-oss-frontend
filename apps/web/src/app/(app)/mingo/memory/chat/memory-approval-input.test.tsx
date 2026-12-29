@@ -8,7 +8,12 @@ import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import { apiClient } from '@/lib/api-client';
 import { getQueryClient } from '@/lib/query-client';
 import { noteApprovalOutcome, useMingoApprovalRefusalStore } from '../../stores/mingo-approval-refusal-store';
-import { FORGET_MEMORY_TOOL, REMEMBER_MEMORY_TOOL } from '../api/memory-chat-api';
+import {
+  FORGET_MEMORY_TOOL,
+  MEMORY_REMEMBER_PREVIEW_STALE,
+  memoryChatQueryKeys,
+  REMEMBER_MEMORY_TOOL,
+} from '../api/memory-chat-api';
 import { MemoryApprovalInput } from './memory-approval-input';
 
 // The editors themselves are covered in memory-approval-editors.test.tsx: here they only report what they would send,
@@ -94,6 +99,27 @@ describe('MemoryApprovalInput', () => {
     render(FORGET_MEMORY_TOOL);
     refuse(Object.assign(new Error('Already forgotten.'), { code: 'MEMORY_INVALID_INPUT' }));
     expect(alertText()).toBe('Nothing was forgotten. Already forgotten.');
+  });
+
+  it('refreshes only the refused Remember call once when its preview expired or changed', () => {
+    const invalidate = vi.spyOn(getQueryClient(), 'invalidateQueries');
+    render(REMEMBER_MEMORY_TOOL);
+    const error = Object.assign(new Error('This Remember preview changed or expired.'), {
+      code: MEMORY_REMEMBER_PREVIEW_STALE,
+    });
+
+    refuse(error);
+    refuse(error);
+
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith(
+      { queryKey: memoryChatQueryKeys.rememberPreviewForCall('req-1', 'exec-1') },
+      { cancelRefetch: false },
+    );
+    expect(alertText()).toBe('Not kept. This Remember preview changed or expired.');
+    act(() => container.querySelector('button')?.click());
+    expect(alertText()).toBe('Not kept. This Remember preview changed or expired.');
+    act(() => noteApprovalOutcome('req-1'));
+    expect(alertText()).toBeNull();
   });
 
   it.each([

@@ -62,6 +62,7 @@ describe('postMingoGraphql: how a failure says what the server did', () => {
       data: { errors: [unknownField] },
     });
     expect(error.refused).toBe(true);
+    expect(error.message).toBe(unknownField.message);
   });
 
   it('a 503 is not a refusal', async () => {
