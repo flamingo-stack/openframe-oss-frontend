@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiKeyDisabledReason } from '../hooks/use-api-keys';
-import { apiKeyStatus, canRegenerate, disabledExplanation, isDisabledBySystem } from './api-key-status';
+import { apiKeyStatus, canDelete, canRegenerate, disabledExplanation, isDisabledBySystem } from './api-key-status';
 
 const CREATE_ANOTHER = 'This key was disabled by the system, create a new one.';
 /** A reason a newer backend may send. */
@@ -34,6 +34,16 @@ describe('what may be done with the key', () => {
       [true, false],
       [true, false],
     ]);
+  });
+
+  it('only a key that no longer works is deleted: disabled by hand, or by the system whatever its switch says', () => {
+    expect(canDelete({ enabled: true })).toBe(false);
+    expect(canDelete({ enabled: true, disabledReason: null })).toBe(false);
+    expect(canDelete({ enabled: false })).toBe(true);
+    for (const disabledReason of ['EXPIRED', 'OWNER_ACCESS_REDUCED', 'OWNER_REMOVED', UNKNOWN] as const) {
+      expect(canDelete({ enabled: true, disabledReason })).toBe(true);
+      expect(canDelete({ enabled: false, disabledReason })).toBe(true);
+    }
   });
 });
 

@@ -37,6 +37,7 @@ import { useCustomerArchive } from '../hooks/use-customer-archive';
 import { customerDetailsQueryKeys, useCustomerDetails } from '../hooks/use-customer-details';
 import { useCustomerDeviceGuardrailsGate } from '../hooks/use-customer-device-guardrails-gate';
 import { customersQueryKeys } from '../hooks/use-customers';
+import { isArchivedCustomer } from '../utils/map-organization';
 import { ArchiveCustomerModal } from './archive-customer-modal';
 import {
   CUSTOM_AI_ASSISTANT_TAB_ID,
@@ -90,7 +91,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
     [router, pathname, searchParams],
   );
 
-  const { organization, isLoading, error } = useCustomerDetails(id);
+  const { organization, isLoading, error, missing } = useCustomerDetails(id);
 
   // The customer AI-assistant and guardrails tabs read per-org settings from the
   // openframe-saas-ai-agent service (/chat/graphql), so they're saas-tenant only.
@@ -157,7 +158,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
   const [isChecking, setIsChecking] = useState(false);
   const [isPending, setIsPending] = useState(false);
 
-  const isArchived = organization?.status === 'ARCHIVED';
+  const isArchived = isArchivedCustomer(organization);
 
   const customersList = isArchived ? routes.customers.list({ tab: 'archived' }) : routes.customers.list();
   const handleBack = useSafeBack(customersList);
@@ -260,7 +261,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
   const loading = useLoadingScope() || isLoading;
 
   // A customer that could not be read: the error under the page's title, so the header keeps its section and crumb.
-  if (!loading && error) {
+  if (!loading && error && !missing) {
     return (
       <PageLoadFailure title="Customer" listHref={customersList} className={FAILED_PAGE_CLASS}>
         <LoadError message={`Error loading customer: ${error}`} />

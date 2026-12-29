@@ -12,7 +12,9 @@ interface AutocompleteProps {
   options: PersonOption[];
   value: string | null;
   disabled?: boolean;
+  showClearAll?: boolean;
   onChange: (value: string | null) => void;
+  onSearchChange: (query: string) => void;
 }
 
 const env = vi.hoisted(() => ({
@@ -24,6 +26,7 @@ const env = vi.hoisted(() => ({
 
 vi.mock('react-relay', () => ({
   graphql: () => ({}),
+  readInlineData: (_fragment: unknown, person: unknown) => person,
   useLazyLoadQuery: (_query: unknown, variables: Record<string, unknown>) => {
     env.variables.push(variables);
     if (env.fail) throw new Error('profiles failed');
@@ -41,10 +44,13 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOri
 const PRIYA = {
   id: 'p-1',
   displayName: 'Priya Raman',
-  jobTitle: 'Office manager',
   email: 'priya@northwind.test',
+  directoryAccounts: [{ id: 'a-1' }],
   customers: [{ organizationId: 'o-1', name: 'Northwind' }],
 };
+
+/** A person with no directory account. */
+const SAM = { ...PRIYA, id: 'p-2', displayName: 'Sam Okafor', email: 'sam@okafor.test', directoryAccounts: [] };
 
 let container: HTMLDivElement;
 let root: Root;
@@ -76,21 +82,53 @@ afterEach(() => {
 });
 
 describe('RequesterPicker', () => {
-  it('offers the customer’s people, with their title and address and the customers they are at', async () => {
+  it('offers the customer’s people, each with their address and the customers they are at', async () => {
     const onChange = await render();
 
     expect(env.variables[0]).toEqual({ organizationId: 'o-1', search: null, first: 20 });
-    expect(lastField().options).toEqual([
+    expect(lastField().options.slice(1)).toEqual([
       {
         value: 'p-1',
         label: 'Priya Raman',
-        description: 'Office manager · priya@northwind.test',
+        description: 'priya@northwind.test',
         customers: [{ organizationId: 'o-1', name: 'Northwind' }],
       },
     ]);
 
     act(() => lastField().onChange('p-1'));
-    expect(onChange).toHaveBeenCalledWith(lastField().options[0]);
+    expect(onChange).toHaveBeenCalledWith(lastField().options[1]);
+  });
+
+  it('marks a person with no directory account as a contact', async () => {
+    env.answer = {
+      profiles: { edges: [{ node: SAM }, { node: { ...SAM, id: 'p-3', email: null } }] },
+    };
+    await render();
+
+    expect(
+      lastField()
+        .options.slice(1)
+        .map(option => option.description),
+    ).toEqual(['Contact, sam@okafor.test', 'Contact']);
+  });
+
+  it('opens with "No requester", the way back to none in place of a clear cross', async () => {
+    const onChange = await render({ value: 'p-1', label: 'Priya Raman', customers: [] });
+
+    expect(lastField().options[0]).toMatchObject({
+      label: 'No requester',
+      description: 'The ticket stays without a requester.',
+    });
+    expect(lastField().showClearAll).toBe(false);
+    act(() => lastField().onChange(lastField().options[0].value));
+    expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  it('leaves "No requester" out of a search', async () => {
+    await render();
+    await act(async () => lastField().onSearchChange('pri'));
+
+    expect(lastField().options.map(option => option.label)).toEqual(['Priya Raman']);
   });
 
   it('keeps the picked person, and says the read failed with Retry, when the people cannot be read', async () => {

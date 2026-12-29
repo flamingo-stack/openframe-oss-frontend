@@ -6,8 +6,8 @@ import {
   type TakeOverStatusOption,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo } from 'react';
-import { useAssigneeOptions } from '../hooks/use-assignee-options';
 import { useReopenTicket } from '../hooks/use-reopen-ticket';
+import { useRequiredAssigneeField } from '../hooks/use-required-assignee-field';
 import { useTicketDetail } from '../hooks/use-ticket-detail';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
 import { formatTicketRef } from '../utils/ticket-ref';
@@ -52,7 +52,10 @@ interface ReopenTicketModalProps {
  */
 export function ReopenTicketModal({ target, onClose, onSuccess }: ReopenTicketModalProps) {
   const { ticket } = useTicketDetail(target?.ticketId);
-  const assigneeOptions = useAssigneeOptions({ enabled: target !== null, selectedIds: [ticket?.assignedTo] });
+  const assigneeField = useRequiredAssigneeField(ticket, {
+    enabled: target !== null,
+    selectedIds: [ticket?.assignedTo],
+  });
   const { data: statusesData } = useTicketStatusesQuery();
   const reopen = useReopenTicket();
 
@@ -94,9 +97,7 @@ export function ReopenTicketModal({ target, onClose, onSuccess }: ReopenTicketMo
       onClose={onClose}
       ticketRef={ticketRef}
       statusOptions={statusOptions}
-      assigneeOptions={assigneeOptions.options.map(o => ({ label: o.label, value: o.value, imageUrl: o.imageUrl }))}
-      assigneesLoading={assigneeOptions.isLoading}
-      onAssigneeSearchChange={assigneeOptions.onSearchChange}
+      {...assigneeField}
       initialStatusId={initialStatusId}
       // Design default: restore the previous assignee. Both Status and
       // Assigned are required — with no assignee the CTA stays locked.

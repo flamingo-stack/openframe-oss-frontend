@@ -8,7 +8,7 @@ import { MingoCustomizationView } from './mingo-customization-view';
 
 /**
  * Mingo › Customization (`MingoCustomizationView`). An OSS tenant has no Mingo: there it is the dashboard. The edit
- * form by link (`?edit=true`) needs Settings Manage (RBAC, `EditLinkGate`).
+ * form by link (`?edit=true`) needs Settings Manage and every customer (RBAC, `EditLinkGate`).
  */
 export default function MingoCustomizationPage() {
   const mingo = isSaasTenantMode();

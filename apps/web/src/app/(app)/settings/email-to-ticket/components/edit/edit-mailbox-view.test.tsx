@@ -11,11 +11,17 @@ import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import type { MailboxPageFrame } from '../shared/mailbox-page-frame';
 
 const toast = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useRouter: () => router,
@@ -93,6 +99,7 @@ const senders = (from: number, to: number) =>
 /** The Block list on the server. */
 let list: Entry[];
 let setUpAt: string | null;
+let defaultOrganization: { __typename: string; id: string; [field: string]: unknown } | null;
 /** Operations the server fails as a whole. */
 let failing: Set<string>;
 /** Operations that wait for `release`. */
@@ -115,7 +122,7 @@ function answer(name: string, variables: Record<string, unknown>): unknown {
           __typename: 'Mailbox',
           id: 'mailbox-1',
           setUpAt,
-          defaultOrganization: null,
+          defaultOrganization,
           defaultStatus: null,
           defaultAssignee: null,
           sendAsSignIn: null,
@@ -212,6 +219,8 @@ const sent = () =>
 beforeEach(() => {
   list = Array.from({ length: 205 }, (_, index) => storedEntry(index));
   setUpAt = '2026-11-19T10:00:00Z';
+  defaultOrganization = null;
+  customers.limit = 'every';
   failing = new Set();
   held = new Map();
   holding = new Set();
@@ -226,6 +235,36 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+});
+
+describe('a person limited to some customers (RBAC customer scope)', () => {
+  it('reads why a mailbox of every customer is not theirs to edit, instead of a form the backend refuses', async () => {
+    customers.limit = 'limited';
+    await open();
+    expect(container.textContent).toContain('Needs access to every customer');
+    expect(button('Save Mailbox')).toBeUndefined();
+  });
+
+  it('keeps the form locked until it is known whether they are limited', async () => {
+    customers.limit = 'loading';
+    await open();
+    expect(button('Save Mailbox')?.disabled).toBe(true);
+    expect(container.textContent).not.toContain('Needs access to every customer');
+  });
+
+  it('edits a mailbox of one of their customers', async () => {
+    customers.limit = 'limited';
+    defaultOrganization = {
+      __typename: 'Organization',
+      id: 'organization-1',
+      organizationId: 'org-1',
+      name: 'Acme',
+      image: null,
+    };
+    await open();
+    expect(container.textContent).not.toContain('Needs access to every customer');
+    expect(button('Save Mailbox')?.disabled).toBe(false);
+  });
 });
 
 describe('a Block list longer than one page', () => {

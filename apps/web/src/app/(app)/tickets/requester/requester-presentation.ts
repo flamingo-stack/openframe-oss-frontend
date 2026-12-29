@@ -19,9 +19,22 @@ const HOW_WE_KNOW: Record<RequesterSource, string> = {
   EMAIL_SENDER: 'Matched from the email sender',
 };
 
-/** "How we know" (F78): picked by a technician, or matched from the email sender. Null when the ticket has none. */
+/**
+ * The line under a name in a list's Requester column (F78): picked by a technician, or matched from the email sender.
+ * Longer than under a "How We Know" caption, which it has none of. Null when the ticket has none.
+ */
 export function howWeKnowLabel(source: RequesterSource | null | undefined): string | null {
   return source ? (HOW_WE_KNOW[source] ?? null) : null;
+}
+
+const HOW_WE_KNOW_SHORT: Record<RequesterSource, string> = {
+  TECHNICIAN_PICK: 'Picked by technician',
+  EMAIL_SENDER: 'Email sender',
+};
+
+/** Under its own "How We Know" caption: on the ticket page and the person's Tickets tab (Figma IAM, 8.3 and 3.3). */
+export function howWeKnowShortLabel(source: RequesterSource | null | undefined): string | null {
+  return source ? (HOW_WE_KNOW_SHORT[source] ?? null) : null;
 }
 
 /** The requester's name; a removed contact keeps the name stored on the ticket (A20). */
@@ -38,8 +51,8 @@ export function isRemovedContact(person: Pick<TicketRequesterPerson, 'profileId'
 }
 
 /**
- * The Requester section's rows (prototype tab 8): name, title, email, each phone by its type, how we know, and the
- * person's other open tickets. Last sign-in waits for Phase 2 (the spec keeps it empty until then), so it has no row.
+ * The Requester section's rows (Figma 8.3): name, job title, email, each phone by its type, how we know them, and the
+ * numbers of the person's other open tickets. Last sign-in waits for Phase 2 (the spec keeps it empty until then), so it has no row.
  */
 export function requesterRows(
   requester: TicketRequester,
@@ -61,7 +74,7 @@ export function requesterRows(
     },
   ];
   if (!removed) {
-    rows.push({ id: 'requester-title', label: 'Title', value: { text: person.jobTitle?.trim() || EMPTY_VALUE } });
+    rows.push({ id: 'requester-title', label: 'Job Title', value: { text: person.jobTitle?.trim() || EMPTY_VALUE } });
     rows.push({
       id: 'requester-email',
       label: 'Email',
@@ -75,14 +88,14 @@ export function requesterRows(
       value: { text: phone.number, href: `tel:${phone.number.replace(/[^\d+]/g, '')}` },
     });
   });
-  const source = howWeKnowLabel(requester.requesterSource);
-  if (source) rows.push({ id: 'requester-source', label: 'How we know', value: { text: source } });
+  const howWeKnow = howWeKnowShortLabel(requester.requesterSource);
+  if (howWeKnow) rows.push({ id: 'requester-source', label: 'How We Know', value: { text: howWeKnow } });
   if (removed) rows.push({ id: 'requester-removed', label: 'Profile', value: { text: 'Contact removed' } });
   if (alsoOpen && alsoOpen.tickets.length > 0) {
     alsoOpen.tickets.forEach((ticket, index) => {
       rows.push({
         id: `requester-also-open-${ticket.ticketId}`,
-        label: index === 0 ? 'Also open' : '',
+        label: index === 0 ? 'Also Open' : '',
         value: { text: alsoOpenLabel(ticket), href: routes.tickets.dialog(ticket.ticketId) },
       });
     });
@@ -97,9 +110,9 @@ export function requesterRows(
   return rows;
 }
 
-/** The ticket as every label names it (`1042: New starter needs a laptop`). */
-function alsoOpenLabel(ticket: RequesterOpenTicket): string {
-  return formatTicketRef(ticket, ticket.ticketId);
+/** The ticket's number; one without a number goes by its title. */
+function alsoOpenLabel({ ticketNumber, title, ticketId }: RequesterOpenTicket): string {
+  return formatTicketRef(ticketNumber == null ? { title } : { ticketNumber }, ticketId);
 }
 
 /**
@@ -122,7 +135,8 @@ const REFUSALS: Record<string, string> = {
   TICKET_REQUESTER_FORBIDDEN: 'Only a technician can set the requester.',
   TICKET_REQUESTER_DISABLED: 'Requesters are not turned on for this workspace yet.',
   TICKET_REQUESTER_NOT_FOUND: 'This person is no longer in the Users list. Pick someone else.',
-  TICKET_REQUESTER_NOT_ELIGIBLE: 'This person cannot be a requester: they are deprovisioned or marked Not a person.',
+  // One code for both reasons, so the text names both (Figma IAM, 10.1 has one for each).
+  TICKET_REQUESTER_NOT_ELIGIBLE: "This person can't be a requester: they are deprovisioned or in Left out.",
   TICKET_REQUESTER_OTHER_CUSTOMER: "This person is not at the ticket's customer. Pick a person at this customer.",
 };
 

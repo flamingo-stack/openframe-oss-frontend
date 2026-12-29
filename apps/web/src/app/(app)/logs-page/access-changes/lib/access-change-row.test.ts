@@ -78,11 +78,11 @@ describe('toAccessChangeRow', () => {
 });
 
 describe('accessChangeActionLabel', () => {
-  it("names each action as today's log does", () => {
+  it("names each action as today's log does, and the moves to Users and Left out as the Users list does", () => {
     expect(accessChangeActionLabel('PROFILE_CREATED')).toBe('Profile created');
     expect(accessChangeActionLabel('DIRECTORY_ACCOUNT_LINKED')).toBe('Account linked');
-    expect(accessChangeActionLabel('ACCOUNT_MARKED_AS_PERSON')).toBe('Account marked as a person');
-    expect(accessChangeActionLabel('PROFILE_MARKED_NOT_A_PERSON')).toBe('Profile marked not a person');
+    expect(accessChangeActionLabel('ACCOUNT_MARKED_AS_PERSON')).toBe('Account moved to Users');
+    expect(accessChangeActionLabel('PROFILE_MARKED_NOT_A_PERSON')).toBe('Account moved to Left out');
     expect(accessChangeActionLabel('POSSIBLE_DUPLICATE_DISMISSED')).toBe('Possible duplicate dismissed');
     expect(accessChangeActionLabel('PROFILES_JOINED')).toBe('Profiles joined');
     expect(accessChangeActionLabel('DEVICE_PRIMARY_USER_SET')).toBe('Primary user set');
@@ -154,7 +154,7 @@ describe('accessChangeDetails', () => {
         'TECHNICIAN',
         kv({ foldedProfileId: 'p-2', foldedName: 'M. Nosan', reasons: 'SURNAME,PHONE' }),
       ),
-    ).toBe('Joined with M. Nosan (same surname, same phone number)');
+    ).toBe('Joined with M. Nosan (same surname, same phone)');
     expect(accessChangeDetails('PROFILES_JOINED', 'TECHNICIAN', kv({}))).toBe('Joined with another profile');
   });
 

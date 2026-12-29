@@ -319,7 +319,7 @@ function DockChat({ route, chat }: DockChatProps) {
   const navigate = (href: string) => router.push(href);
   const mobileShell = useIsMobileShell();
   // Mingo Memory's approval editors and followed rules, while its flag is on.
-  const memoryExtensions = useMemoryChatExtensions(navigate);
+  const memoryExtensions = useMemoryChatExtensions(navigate, chat.state.activeDialogId ?? null);
   // What the app adds to the chat: Mingo Memory's editors and rules, and the card of an audit event an answer shows.
   const hostExtensions = { ...memoryExtensions, recordCard: AUDIT_EVENT_RECORD_CARD };
   const view = dockViewOf(route);

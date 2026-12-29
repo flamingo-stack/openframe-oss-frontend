@@ -14,7 +14,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '@/lib/routes';
 import { MingoAccountPopover } from './mingo-account-popover';
 
-const { seen, live } = vi.hoisted(() => ({
+const { seen, live, signedIn } = vi.hoisted(() => ({
+  signedIn: { user: {} as Record<string, string> },
   seen: { props: null as AccountPopoverProps | null },
   live: { value: null as { authed: boolean; unreadTotal: number; nextUnreadTicketId: string | null } | null },
 }));
@@ -30,8 +31,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/tickets', () => ({
   buildTicketOpenHref: (base: string, id: string) => `${base}?ticket=${id}`,
 }));
 vi.mock('@/app/(auth)/auth/stores/auth-store', () => ({
-  useAuthStore: (selector: (state: { user: { firstName: string; lastName: string } }) => unknown) =>
-    selector({ user: { firstName: 'Ann', lastName: 'Lee' } }),
+  useAuthStore: (selector: (state: { user: Record<string, string> }) => unknown) => selector(signedIn),
 }));
 
 let container: HTMLDivElement;
@@ -47,6 +47,7 @@ function render() {
 
 beforeEach(() => {
   live.value = null;
+  signedIn.user = { firstName: 'Ann', lastName: 'Lee' };
   seen.props = null;
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -63,6 +64,12 @@ describe('MingoAccountPopover', () => {
     const items = render();
     expect(items.map(item => item.label)).toEqual(['Settings', 'Help Center', 'Log out']);
     expect(seen.props?.subtitle).toBeUndefined();
+    expect(seen.props?.name).toBe('Ann Lee');
+  });
+
+  it('names a person whose own profile may not be read by the name of /me', () => {
+    signedIn.user = { email: 'ann@acme.test', displayName: 'Ann Lee' };
+    render();
     expect(seen.props?.name).toBe('Ann Lee');
   });
 

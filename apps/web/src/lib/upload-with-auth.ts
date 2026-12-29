@@ -7,10 +7,10 @@ import { isUpdateRequired, noteUpgradeRequired, UpdateRequiredError } from './ve
 
 /**
  * What a refused upload says to the person. The backend answers with its `ErrorResponse` (`{ code, message }`), whose
- * message is written for them ("The icon must be square"); anything else (a proxy's page, an empty body) is named by
- * its status.
+ * message is written for them ("The icon must be square"); anything else (a proxy's HTML page, an empty body) is named
+ * by its status, and the body is never shown.
  */
-async function refusalMessage(action: 'Upload' | 'Delete', response: Response): Promise<string> {
+async function refusalMessage(action: 'uploaded' | 'deleted', response: Response): Promise<string> {
   const body = await response.text().catch(() => '');
   try {
     const message: unknown = (JSON.parse(body) as { message?: unknown } | null)?.message;
@@ -18,7 +18,7 @@ async function refusalMessage(action: 'Upload' | 'Delete', response: Response): 
   } catch {
     // Not JSON: the status line below.
   }
-  return `${action} failed (${response.status}): ${body || response.statusText}`;
+  return `The server answered with error ${response.status}, so the file was not ${action}`;
 }
 
 /**
@@ -57,7 +57,7 @@ export async function uploadWithAuth(endpoint: string, file: File, fieldName: st
   if (noteGatewayResponse(response)) throw new SessionGoneError();
 
   if (!response.ok) {
-    throw new Error(await refusalMessage('Upload', response));
+    throw new Error(await refusalMessage('uploaded', response));
   }
 
   const data = await response.json();
@@ -112,7 +112,7 @@ export async function deleteWithAuth(endpoint: string): Promise<void> {
   if (noteGatewayResponse(response)) throw new SessionGoneError();
 
   if (!response.ok) {
-    throw new Error(await refusalMessage('Delete', response));
+    throw new Error(await refusalMessage('deleted', response));
   }
 }
 

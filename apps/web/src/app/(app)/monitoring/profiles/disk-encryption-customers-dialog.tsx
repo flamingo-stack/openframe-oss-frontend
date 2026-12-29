@@ -1,21 +1,14 @@
 'use client';
 'use no memo';
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { graphql, useMutation } from 'react-relay';
 import { z } from 'zod';
 import type { diskEncryptionCustomersDialogMutation as DiskEncryptionCustomersDialogMutationType } from '@/__generated__/diskEncryptionCustomersDialogMutation.graphql';
+import { MdmDialog } from '@/app/(app)/devices/mdm/components/mdm-dialog';
+import { MdmDialogText } from '@/app/(app)/devices/mdm/components/mdm-dialog-text';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { markListChanged } from '@/lib/list-refresh';
@@ -36,7 +29,7 @@ const customersSchema = z.object({ organizationIds: z.array(z.string()) });
 
 type CustomersForm = z.infer<typeof customersSchema>;
 
-/** Which customers' PCs in MDM must encrypt: the built-in profile's only setting. */
+/** Which customers' PCs in MDM must encrypt (Figma 6158:252079): the built-in profile's only setting. */
 export function DiskEncryptionCustomersDialog({
   organizationIds,
   onClose,
@@ -73,31 +66,27 @@ export function DiskEncryptionCustomersDialog({
   }
 
   return (
-    <Dialog open onOpenChange={open => !open && !saving && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{`${DISK_ENCRYPTION_NAME} · customers`}</DialogTitle>
-          <DialogDescription>{DISK_ENCRYPTION_COPY.customersIntro}</DialogDescription>
-        </DialogHeader>
-        <form className="flex flex-col gap-[var(--spacing-system-m)]" onSubmit={form.handleSubmit(save)}>
-          <Controller
-            name="organizationIds"
-            control={form.control}
-            render={({ field }) => (
-              <ProfileCustomersField value={field.value} onChange={field.onChange} disabled={saving} />
-            )}
-          />
-          <AttentionAlert variant="info" title={DISK_ENCRYPTION_COPY.keepsKeys} />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="accent" disabled={!form.formState.isDirty || saving} loading={saving}>
-              Save
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <MdmDialog
+      open
+      onClose={onClose}
+      title={`${DISK_ENCRYPTION_NAME} · customers`}
+      primary={{
+        label: 'Save',
+        variant: 'accent',
+        onClick: () => void form.handleSubmit(save)(),
+        disabled: !form.formState.isDirty,
+      }}
+      pending={saving}
+    >
+      <MdmDialogText>{DISK_ENCRYPTION_COPY.customersIntro}</MdmDialogText>
+      <Controller
+        name="organizationIds"
+        control={form.control}
+        render={({ field }) => (
+          <ProfileCustomersField value={field.value} onChange={field.onChange} disabled={saving} />
+        )}
+      />
+      <AttentionAlert variant="info" title={DISK_ENCRYPTION_COPY.keepsKeys} />
+    </MdmDialog>
   );
 }

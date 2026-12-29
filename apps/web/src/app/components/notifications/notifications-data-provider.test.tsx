@@ -5,6 +5,7 @@
  * means a popup now and a push at the end of that grace.
  */
 
+import { type Notification, useNotifications } from '@flamingo-stack/openframe-frontend-core';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type ReactRelay from 'react-relay';
@@ -76,6 +77,11 @@ vi.mock('@/graphql/notifications/use-notification-mutations', () => ({
     removeNotification: vi.fn(),
   }),
 }));
+// RBAC (CU-17tkuw6b73x): everything is allowed unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
+);
 vi.mock('./use-approve-request', () => ({ useApproveRequest: () => vi.fn() }));
 vi.mock('./open-mingo-dialog', () => ({ canOpenMingoDialogOverPage: () => false, openMingoDialog: vi.fn() }));
 
@@ -347,5 +353,74 @@ describe('an announcement banner clicked in a hidden tab', () => {
     expect(h.push).toHaveBeenCalledWith('/devices?statuses=ONLINE');
     expect(h.markRead).toHaveBeenCalledWith(notificationGlobalId('n-11'));
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+/** The bell's drawer and the popups draw every tile through the context's `renderTile`. */
+describe('an approval request in the bell', () => {
+  const REQUEST: Notification = {
+    id: 'n-20',
+    title: 'Approval required',
+    createdAt: T0,
+    read: false,
+    category: 'GENERIC',
+    type: 'Approval',
+    meta: {
+      notificationType: 'MINGO_APPROVAL_REQUEST',
+      dialogId: 'd-1',
+      approvalRequestId: 'req-1',
+      toolCalls: [{ toolName: 'run_command', toolCallArguments: { command: 'whoami' } }],
+    },
+  };
+  let root: Root;
+  let container: HTMLElement;
+
+  function Tile() {
+    const { renderTile } = useNotifications();
+    return renderTile?.(REQUEST, { onComplete: vi.fn(), onSettle: vi.fn() });
+  }
+
+  const draws = async () => {
+    // The approval's commands fold by their measured height.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <RelayEnvironmentProvider environment={makeEnvironment()}>
+          <NotificationsDataProvider>
+            <Tile />
+          </NotificationsDataProvider>
+        </RelayEnvironmentProvider>,
+      );
+    });
+    const labels = Array.from(container.querySelectorAll('button'), button => button.textContent?.trim());
+    return {
+      title: container.textContent?.includes('Approval required'),
+      decides: labels.includes('Approve') && labels.includes('Reject'),
+    };
+  };
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    denied.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it('can be decided there by a person who has Mingo', async () => {
+    expect(await draws()).toEqual({ title: true, decides: true });
+  });
+
+  it('is a plain tile for a person without Mingo', async () => {
+    denied.add('MINGO_VIEW');
+    expect(await draws()).toEqual({ title: true, decides: false });
   });
 });

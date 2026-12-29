@@ -10,6 +10,7 @@ import type { FitAddon } from '@xterm/addon-fit';
 import type { Terminal } from '@xterm/xterm';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { DeviceMissingPage } from '@/app/(app)/devices/components/device-missing-page';
 import { RemoteShellDeviceBar } from '@/app/(app)/devices/components/remote-shell/remote-shell-device-bar';
 import { useDeviceLevels } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
@@ -49,7 +50,7 @@ function RemoteShellSession() {
   // In a loading scope it is not known yet whether this person may open the page (`RemoteToolsGate`): the device counts
   // as still read, so no tunnel opens, however soon it answers.
   const waiting = useLoadingScope();
-  const { deviceDetails, isLoading, error: deviceError } = useDeviceDetails(deviceId, { polling: false });
+  const { deviceDetails, isLoading, error: deviceError, missing } = useDeviceDetails(deviceId, { polling: false });
   const isDeviceLoading = waiting || isLoading;
 
   const meshcentralConnection = useMemo(
@@ -290,6 +291,8 @@ function RemoteShellSession() {
         : 'text-ods-text-secondary';
 
   const shellLabel = shellType === 'powershell' ? 'PowerShell' : 'Terminal';
+
+  if (!isDeviceLoading && missing) return <DeviceMissingPage title="Remote Shell" />;
 
   // Error state
   if (!isDeviceLoading && deviceError) {

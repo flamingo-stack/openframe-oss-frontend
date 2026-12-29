@@ -19,6 +19,8 @@ import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { type ComponentType, type ReactNode, useCallback, useState } from 'react';
 import { usePendingApprovalCountState } from '@/app/components/mingo-shell/use-pending-approval-count';
 import { useRevealHeld, useRevealPart } from '@/app/components/shared/reveal-together';
+import { useMingoHidden } from '@/app/hooks/use-mingo-access';
+import { MINGO_PART_CLASS } from '@/lib/no-mingo-seed';
 import { loadErrorProps } from '@/lib/query-state';
 import { useMingoLauncherStore } from '../../stores/mingo-launcher-store';
 import { NeedsYouApprovalsSource } from './needs-you-approvals-source';
@@ -152,6 +154,12 @@ export function NeedsYouCard() {
           onDismiss={dismiss}
         />
       )}
+      {/* No area of this person's has anything to queue (RBAC): the page says where to go instead of ending here. */}
+      {!loading && view.status === 'hidden' && (
+        <p data-loading-optional className="text-ods-text-secondary text-h4">
+          Pick a section in the navigation to get started.
+        </p>
+      )}
     </>
   );
 }
@@ -198,11 +206,14 @@ const rowClass = (index: number) => cn(ROW_CLASS, index === NEEDS_YOU_ROWS - 1 &
 function QueueRow({
   row,
   index,
+  noMingo,
   canAskMingo,
   onDismiss,
 }: {
   row: NeedsYouRow;
   index: number;
+  /** The person's role has no Mingo: no Mingo cell at all. */
+  noMingo: boolean;
   canAskMingo: boolean;
   onDismiss: (row: NeedsYouRow) => void;
 }) {
@@ -222,20 +233,22 @@ function QueueRow({
           <Tag label={row.reason} variant={tag.variant} size="compact" className={cn('max-w-full', tag.className)} />
         </div>
       </Button>
-      <FloatingTooltip content="Fix with Mingo" side="top" triggerClassName="flex">
-        <Button
-          variant="cell"
-          className={ACTION_CELL_CLASS}
-          aria-label={`Fix with Mingo: ${row.name}`}
-          disabled={!canAskMingo}
-          onClick={() => {
-            useMingoLauncherStore.getState().sendToMingo(needsYouMingoPrompt(row));
-            onDismiss(row);
-          }}
-        >
-          <AgentMark agent="mingo" className="size-6" />
-        </Button>
-      </FloatingTooltip>
+      {!noMingo && (
+        <FloatingTooltip content="Fix with Mingo" side="top" triggerClassName="flex">
+          <Button
+            variant="cell"
+            className={ACTION_CELL_CLASS}
+            aria-label={`Fix with Mingo: ${row.name}`}
+            disabled={!canAskMingo}
+            onClick={() => {
+              useMingoLauncherStore.getState().sendToMingo(needsYouMingoPrompt(row));
+              onDismiss(row);
+            }}
+          >
+            <AgentMark agent="mingo" className="size-6" />
+          </Button>
+        </FloatingTooltip>
+      )}
       <Button
         variant="cell"
         href={row.href}
@@ -250,7 +263,7 @@ function QueueRow({
 }
 
 /** A queue row while it is read: the loaded row's boxes, with a bar for each thing still coming. */
-function LoadingQueueRow({ index }: { index: number }) {
+function LoadingQueueRow({ index, noMingo }: { index: number; noMingo: boolean }) {
   return (
     <li className={rowClass(index)} data-loading-item>
       <div className={ITEM_CELL_CLASS}>
@@ -260,9 +273,11 @@ function LoadingQueueRow({ index }: { index: number }) {
       <div className={STATUS_CELL_CLASS}>
         <Tag label="" loading size="compact" />
       </div>
-      <div className={cn('flex items-center justify-center', ACTION_CELL_CLASS)}>
-        <MediaSkeleton.Icon />
-      </div>
+      {!noMingo && (
+        <div className={cn('flex items-center justify-center', ACTION_CELL_CLASS, MINGO_PART_CLASS)}>
+          <MediaSkeleton.Icon />
+        </div>
+      )}
       <div className={cn('flex items-center justify-center', ACTION_CELL_CLASS)}>
         <MediaSkeleton.Icon />
       </div>
@@ -364,6 +379,7 @@ function LoadingCategoryChip({ category }: { category: NeedsYouCategory }) {
     <Tag
       variant="outline"
       size="compact"
+      className={category === 'approvals' ? MINGO_PART_CLASS : undefined}
       data-loading-item
       icon={<Icon size={16} />}
       label={
@@ -411,6 +427,7 @@ export function NeedsYouPanel({
   loading = false,
 }: NeedsYouPanelProps) {
   const loadingForm = useLoadingScope() || loading;
+  const noMingo = useMingoHidden();
   const canAskMingo = useMingoLauncherStore(state => state.dockMounted);
   const shown = queue.slice(0, NEEDS_YOU_ROWS);
 
@@ -419,7 +436,7 @@ export function NeedsYouPanel({
     body = (
       <ul aria-hidden className="h-full">
         {Array.from({ length: NEEDS_YOU_SKELETON_ROWS }, (_slot, index) => (
-          <LoadingQueueRow key={index} index={index} />
+          <LoadingQueueRow key={index} index={index} noMingo={noMingo} />
         ))}
       </ul>
     );
@@ -429,7 +446,14 @@ export function NeedsYouPanel({
     body = (
       <ul className="h-full">
         {shown.map((row, index) => (
-          <QueueRow key={row.key} row={row} index={index} canAskMingo={canAskMingo} onDismiss={onDismiss} />
+          <QueueRow
+            key={row.key}
+            row={row}
+            index={index}
+            noMingo={noMingo}
+            canAskMingo={canAskMingo}
+            onDismiss={onDismiss}
+          />
         ))}
       </ul>
     );
@@ -454,7 +478,9 @@ export function NeedsYouPanel({
         </div>
         <div className="flex flex-wrap gap-[var(--spacing-system-xsf)]">
           {loadingForm
-            ? loadingCategories.map(category => <LoadingCategoryChip key={category} category={category} />)
+            ? loadingCategories
+                .filter(category => !(noMingo && category === 'approvals'))
+                .map(category => <LoadingCategoryChip key={category} category={category} />)
             : categories.map(entry => (
                 <CategoryChip
                   key={entry.category}

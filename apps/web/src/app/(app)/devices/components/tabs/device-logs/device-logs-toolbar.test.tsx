@@ -155,7 +155,7 @@ const type = (value: string) =>
   });
 /** The chips on screen (the lib measures a copy of them in an `aria-hidden` layer). */
 const chips = () =>
-  Array.from(container.querySelectorAll('button[aria-label="Remove"]')).filter(
+  Array.from(container.querySelectorAll('button[aria-label^="Remove "]')).filter(
     remove => !remove.closest('[aria-hidden="true"]'),
   );
 const chipNames = () => chips().map(remove => remove.parentElement?.textContent?.trim());

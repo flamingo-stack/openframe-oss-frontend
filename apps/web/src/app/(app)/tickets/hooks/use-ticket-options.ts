@@ -26,6 +26,8 @@ export interface AutocompleteOption {
 
 export interface AvatarOption extends AutocompleteOption {
   imageUrl?: string;
+  /** What the option's row reads where that is not its own name ("Assign to me"); once picked, the field reads `label`. */
+  rowLabel?: string;
 }
 
 const EMPTY_AUTOCOMPLETE_OPTIONS: AutocompleteOption[] = [];
@@ -34,6 +36,8 @@ const EMPTY_AVATAR_OPTIONS: AvatarOption[] = [];
 // Cache key builders for this hook's queries, so any surface that needs to
 // invalidate these caches imports the exact same shape.
 export const ticketOptionsQueryKeys = {
+  /** Every search of the customer options. */
+  allOrganizations: ['ticket-options', 'organizations'] as const,
   organizations: (search: string) => ['ticket-options', 'organizations', search] as const,
   tickets: (search: string, organizationId?: string, nonArchivedStatusIds?: string[]) =>
     ['ticket-options', 'tickets', search, organizationId ?? null, nonArchivedStatusIds ?? null] as const,

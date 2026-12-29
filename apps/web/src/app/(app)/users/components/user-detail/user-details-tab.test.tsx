@@ -28,6 +28,7 @@ interface AccountShape {
   signInName?: string | null;
   connection?: string | null;
   customers?: string[];
+  status?: string;
 }
 
 function account({
@@ -37,6 +38,7 @@ function account({
   signInName = email,
   connection = 'Contoso',
   customers = ['Northbridge'],
+  status = 'ACTIVE',
 }: AccountShape) {
   return {
     id,
@@ -45,7 +47,7 @@ function account({
     signInName,
     connection: connection ? { name: connection } : null,
     customers: customers.map(name => ({ organization: { organizationId: `org-${name}`, name, image: null } })),
-    status: 'ACTIVE',
+    status,
     statusReason: null,
     statusDetail: null,
     topAdmin: 'NO',
@@ -77,6 +79,38 @@ describe('UserDetailsTab', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+  });
+
+  /** The status under the "Account" label, and whether it is drawn as a tag (the library's `Tag`, a filled box). */
+  function status() {
+    const labelEl = [...container.querySelectorAll('p')].find(p => p.textContent === 'Account');
+    return {
+      text: cell('Account'),
+      tag: !!labelEl?.parentElement?.querySelector('[class*="uppercase"], [class*="bg-"]'),
+    };
+  }
+
+  it.each([
+    ['ACTIVE', 'Active'],
+    ['PROVISIONED', 'Provisioned'],
+  ])('shows %s as plain text', (value, text) => {
+    render(account({ id: 'm-1', status: value }));
+    expect(status()).toEqual({ text, tag: false });
+  });
+
+  it.each([
+    ['SUSPENDED', 'Suspended'],
+    ['DEPROVISIONED', 'Deprovisioned'],
+    ['ON_HOLD', 'ON_HOLD'],
+  ])('shows %s as a tag', (value, text) => {
+    render(account({ id: 'm-1', status: value }));
+    expect(status()).toEqual({ text, tag: true });
+  });
+
+  it('names the second factor 2FA', () => {
+    render(account({ id: 'm-1' }));
+    expect(cell('2FA')).toBeTruthy();
+    expect(cell('Second factor')).toBeUndefined();
   });
 
   it("names the customer of the open account only, not the person's other accounts'", () => {

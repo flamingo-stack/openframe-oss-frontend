@@ -14,6 +14,7 @@ const page = vi.hoisted(() => ({
   search: new URLSearchParams(),
   formOptions: [] as unknown[],
   isLoadingIncidentDevices: false,
+  isLoadingAccess: false,
 }));
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => page.search }));
@@ -29,6 +30,7 @@ vi.mock('../../hooks/use-create-ticket-form', () => ({
       isLoadingTicket: false,
       ticketLoaded: false,
       isLoadingIncidentDevices: page.isLoadingIncidentDevices,
+      isLoadingAccess: page.isLoadingAccess,
       isSubmitting: false,
       handleSave: vi.fn(),
       tempAttachments: {},
@@ -64,6 +66,7 @@ let root: Root;
 beforeEach(() => {
   page.formOptions = [];
   page.isLoadingIncidentDevices = false;
+  page.isLoadingAccess = false;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -103,4 +106,14 @@ describe('New Ticket page from an incident group', () => {
     open(FROM_GROUP);
     expect(saveButton()?.disabled).toBe(false);
   });
+});
+
+it('keeps Save disabled until it is known whether the ticket needs a customer (RBAC customer scope)', () => {
+  page.isLoadingAccess = true;
+  open(routes.tickets.new());
+  expect(saveButton()?.disabled).toBe(true);
+
+  page.isLoadingAccess = false;
+  open(routes.tickets.new());
+  expect(saveButton()?.disabled).toBe(false);
 });

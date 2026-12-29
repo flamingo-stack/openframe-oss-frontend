@@ -9,7 +9,8 @@ export const createTicketSchema = z.object({
   organizationId: z.string().nullable().optional(),
   deviceId: z.string().nullable().optional(),
   assignedTo: z.string().nullable().optional(),
-  // The person who raised the ticket (client identity, 17tkuw6e7w3): a profile id, New ticket only.
+  // The person who raised the ticket (client identity, 17tkuw6e7w3): a profile id. Editing (17tkuw6hrej), only what was
+  // chosen here: undefined leaves the requester as it is, null clears it.
   requesterId: z.string().nullable().optional(),
   tagIds: z.array(z.string()).max(20, 'Maximum 20 tags allowed'),
   // TODO: userId (reporter) — not yet supported by backend, will be added with Authentik integration
@@ -22,5 +23,25 @@ export const createTicketSchema = z.object({
 
 // An email ticket's description can be longer than a new ticket's, and updateTicket has no limit on it.
 export const editTicketSchema = createTicketSchema.extend({ description: z.string() });
+
+/**
+ * The form's schema for the signed-in person. One limited to some customers (`limitedTo`: their user id, `''` while it
+ * is not known) names a customer, or takes the ticket themself: the backend refuses them a ticket with neither, which
+ * only a person with every customer could open.
+ */
+export function ticketFormSchema(isEditMode: boolean, limitedTo: string | null) {
+  const schema = isEditMode ? editTicketSchema : createTicketSchema;
+  if (limitedTo === null) return schema;
+  return schema.refine(
+    ({ organizationId, deviceId, assignedTo }) =>
+      !!organizationId || !!deviceId || (!!assignedTo && assignedTo === limitedTo),
+    {
+      path: ['organizationId'],
+      message: 'Select a customer, or assign the ticket to yourself',
+      // Beside the other fields' errors, not only once they are gone.
+      when: () => true,
+    },
+  );
+}
 
 export type CreateTicketFormData = z.infer<typeof createTicketSchema>;

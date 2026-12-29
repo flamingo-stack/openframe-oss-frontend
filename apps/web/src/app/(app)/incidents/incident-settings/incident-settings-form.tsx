@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { usePermissionOrAdminGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import type { IncidentSettingsValues } from './incident-settings-fields';
@@ -40,14 +41,17 @@ const MIXED_SECTIONS: Record<IncidentSettingsSectionId, boolean> = { responseTim
 /**
  * One scope's Incident Settings: the tenant defaults, or a customer's, where each section takes the tenant defaults
  * or its own values (the Use tenant defaults switch). Every change saves at once. With roles on, Manage on Incidents
- * changes them and the rest see them disabled with the reason; with roles off, admins and owners, as before.
+ * changes them and the rest see them disabled with the reason; with roles off, admins and owners, as before. The tenant
+ * defaults also need every customer.
  */
 export function IncidentSettingsForm({ settings, organizationId, customerName }: IncidentSettingsFormProps) {
   const canEdit = usePermissionOrAdminGate('INCIDENTS_MANAGE') === 'allowed';
-  const requires = usePermissionRequirement('INCIDENTS_MANAGE');
+  const manage = usePermissionRequirement('INCIDENTS_MANAGE');
+  const manageDefaults = useEveryCustomerRequirement('INCIDENTS_MANAGE');
   const actions = useIncidentSettingsActions(organizationId, customerName);
   const [confirming, setConfirming] = useState<IncidentSettingsSectionId | null>(null);
   const customer = organizationId !== null;
+  const requires = customer ? manage : manageDefaults;
   const locked = !settings || !canEdit || actions.isSaving;
   const own: Record<IncidentSettingsSectionId, boolean> = {
     responseTimes: settings?.responseTimes.own ?? false,

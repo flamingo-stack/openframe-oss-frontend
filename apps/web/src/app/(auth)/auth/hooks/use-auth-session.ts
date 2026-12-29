@@ -3,6 +3,7 @@
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { clearMingoContext } from '@/app/(app)/mingo/stores/mingo-context-store';
 import { type MeAccess, onAccessRefused } from '@/lib/access';
 import { apiClient, AUTH_UNAVAILABLE_MESSAGE } from '@/lib/api-client';
 import { isSaasSharedMode } from '@/lib/app-mode';
@@ -11,6 +12,7 @@ import { forceLogout } from '@/lib/force-logout';
 import { isAppShell } from '@/lib/platform';
 import { routes } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
+import { isTenantMismatch } from '@/lib/session-health';
 import { getBiometricLockState, hasTokensSync, initTokenStore } from '@/lib/token-store';
 import { useAuthStore } from '../stores/auth-store';
 
@@ -47,7 +49,7 @@ export const authSessionQueryKey = ['auth', 'session'] as const;
  * doubles its way out to a minute, so a tab left open on a dead deployment costs
  * one cheap request a minute instead of twelve.
  *
- * A definite "no user" (401 → `null`) is NOT this case: that resolves the
+ * A definite "no user" (a 401, or another tenant's session → `null`) is NOT this case: that resolves the
  * session, and the poll below stays off for it.
  */
 const AUTH_RECHECK_BASE_MS = 5_000;
@@ -88,8 +90,9 @@ const ACCESS_RECHECK_MIN_GAP_MS = 5_000;
 let lastAccessRecheckAt = Number.NEGATIVE_INFINITY;
 
 /**
- * A request was refused for want of a permission: the person's access may have changed under the page (an admin
- * changed their role), so `/me` is asked again and every gate follows the answer. At most once per
+ * A request was refused for want of a permission, or as another tenant's session: the person's access may have changed
+ * under the page (an admin changed their role), or the browser signed in to another tenant, so `/me` is asked again
+ * and every gate follows the answer. At most once per
  * {@link ACCESS_RECHECK_MIN_GAP_MS}, however many readers of the session are mounted.
  */
 export function recheckAccessAfterRefusal(queryClient: ReturnType<typeof useQueryClient>, now = Date.now()): void {
@@ -134,6 +137,8 @@ export interface MeResponse extends MeAccess {
     email?: string;
     firstName?: string;
     lastName?: string;
+    /** First and last name; without them the email's local part, or the id. */
+    displayName?: string;
     role?: string;
     roles?: string[];
     tenantId?: string;
@@ -222,12 +227,13 @@ export function useAuthSession() {
       if (response.ok && response.data?.authenticated) {
         return response.data;
       }
-      // Only a 401 means "not signed in": resolve to null so the user is shown
-      // the sign-in page instead of a blank screen / error state. A 403 is a
+      // "Not signed in": resolve to null so the user is shown the sign-in page
+      // instead of a blank screen / error state. That is a 401, and the one 403
+      // that says the browser's session is another tenant's. Any other 403 is a
       // refusal, never a sign-out (RBAC: "sign out only on 401"), and a 503 a
       // lookup that failed (it comes with Retry-After): both fall through to the
       // error below, which keeps the session and asks again.
-      if (response.status === 401) {
+      if (response.status === 401 || isTenantMismatch(response.status, response.data)) {
         return null;
       }
       // The 401 went through a refresh that failed: not retried here (see
@@ -282,8 +288,10 @@ export function useAuthSession() {
         email: userData.email || '',
         firstName: userData.firstName,
         lastName: userData.lastName,
+        displayName: userData.displayName,
         role: userData.role,
         roles: userData.roles,
+        roleName: backendRunsRoles(query.data) ? (query.data.role?.name ?? 'No role') : null,
         tenantId: userData.tenantId,
         tenantName: userData.tenantName,
         isSuperUser: userData.isSuperUser === true,
@@ -305,9 +313,11 @@ export function useAuthSession() {
       // and we're not still loading
       const currentState = useAuthStore.getState();
       if (currentState.isAuthenticated && query.fetchStatus === 'idle' && !query.isError) {
-        // Session expired (401) - clear state
+        // Session expired (401), or it is another tenant's - clear state
         // Skip logout if query is in error state (transient 5xx/network errors)
         storeLogout();
+        // As every sign-out does: it names this tenant's devices, tickets and customers.
+        clearMingoContext();
       }
     }
   }, [

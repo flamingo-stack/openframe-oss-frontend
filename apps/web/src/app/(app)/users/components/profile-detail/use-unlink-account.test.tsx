@@ -1,6 +1,6 @@
 /**
- * Unlink, on a linked account (F22, F130): asked first, naming what is dropped and where it is recorded; afterwards the
- * account is under Left out as unlinked and the person stays on the Users list. A link someone else already unlinked
+ * Unlink, on a linked account (F22, F130; Figma IAM, 3.7, 3.8): asked first, saying where the account goes; afterwards
+ * the account is under Left out as unlinked and the person stays on the Users list. A link someone else already unlinked
  * reads as already decided, and the person is read again.
  */
 
@@ -51,9 +51,20 @@ vi.mock('@/app/components/shared/confirm-dialog', () => ({
     ) : null,
 }));
 
-import { canUnlink, type UnlinkTarget, useUnlinkAccount } from './use-unlink-account';
+import {
+  canUnlink,
+  unlinkDescription,
+  unlinkedDescription,
+  type UnlinkTarget,
+  useUnlinkAccount,
+} from './use-unlink-account';
 
-const TARGET: UnlinkTarget = { linkedAccountId: 'link-4', system: 'MICROSOFT_365', signInName: 'priya@acme.example' };
+const TARGET: UnlinkTarget = {
+  linkedAccountId: 'link-4',
+  system: 'MICROSOFT_365',
+  signInName: 'priya@acme.example',
+  live: true,
+};
 
 let container: HTMLDivElement;
 let root: Root;
@@ -99,18 +110,25 @@ describe('useUnlinkAccount', () => {
     container.remove();
   });
 
-  it('asks first, naming what is dropped, where the account goes and where it is recorded', () => {
+  it('asks first, saying where the account goes and who stays (3.7)', () => {
     expect(container.textContent).toBe('');
     act(() => hook?.requestUnlink(TARGET));
 
-    const text = container.textContent ?? '';
-    expect(text).toContain('Unlink Microsoft 365 from Priya Shah?');
-    expect(text).toContain('The Microsoft 365 account priya@acme.example stays in Microsoft 365.');
-    expect(text).toContain('drops its link to Priya Shah and the stored key');
-    expect(text).toContain('under Left out as unlinked by hand');
-    expect(text).toContain('Priya Shah stays on the Users list.');
-    expect(text).toContain('Recorded in Access changes with your name.');
+    expect(container.querySelector('h2')?.textContent).toBe('Unlink Account');
+    expect(container.querySelector('p')?.textContent).toBe(
+      "priya@acme.example will no longer be linked to Priya Shah. It moves to Left out, and the sync won't link it again. Priya Shah stays in Users.",
+    );
     expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('promises no Left out row for an account deleted in its directory', () => {
+    const deleted = { ...TARGET, live: false, signInName: null };
+    expect(unlinkDescription(deleted, 'Priya Shah')).toBe(
+      'The Microsoft 365 account will no longer be linked to Priya Shah. Priya Shah stays in Users.',
+    );
+    expect(unlinkedDescription(deleted, 'Priya Shah')).toBe(
+      'The Microsoft 365 account is no longer linked to Priya Shah.',
+    );
   });
 
   it('unlinks the account, and the lists read again: the account under Left out, the person still listed', () => {
@@ -125,7 +143,7 @@ describe('useUnlinkAccount', () => {
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
     expect(toast).toHaveBeenCalledWith({
       title: 'Account unlinked',
-      description: 'The Microsoft 365 account is under Left out now. Priya Shah stays on the Users list.',
+      description: "priya@acme.example is now in Left out, and the sync won't link it to Priya Shah again.",
       variant: 'success',
     });
     expect(container.textContent).toBe('');
@@ -143,7 +161,7 @@ describe('useUnlinkAccount', () => {
     );
     expect(toast).toHaveBeenCalledWith({
       title: 'Already decided',
-      description: 'This link no longer exists.',
+      description: 'This account is already unlinked.',
       variant: 'info',
     });
     expect(refreshProfile).toHaveBeenCalledWith('p-1');

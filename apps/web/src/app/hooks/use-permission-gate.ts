@@ -102,13 +102,14 @@ export function usePermissionRequirement(permission: Permission): { met: boolean
 /**
  * May the signed-in person use what the backend opens only to the Owner and Admin roles, whatever the permissions
  * (frontend spec, sections 6 and 10; Aliaska's answer of 22 Dec):
- * - MeshCentral, the gateway's `/ws/tools/**`: remote desktop, terminal, files, watching a live session, reboot
- *   (`useRemoteToolsAccess` adds the Remote sessions Manage it also needs);
  * - the Fleet proxy, the gateway's `/tools/**`: Monitoring's policies and queries with their live runs;
  * - creating, changing and deleting other people's time entries (`useTimeEntryRequirements`);
  * - other people's Mingo chats: the chat list's My / All Chats switch.
  *
- * The one place the UI reads `/me` `role.id`, so it is easy to replace once the backend gates these on permissions.
+ * Not MeshCentral (remote desktop, terminal, files, watching a live session, reboot), which follows Remote sessions
+ * Manage for every role (17tkuw6jdu1).
+ *
+ * The one gate that reads `/me` `role.id`, so it is easy to replace once the backend gates these on permissions.
  * With roles off it allows: today's UI, so the Owner and Admins never wait for the flag.
  */
 export function useAdminRoleGate(): PermissionGate {
@@ -119,16 +120,12 @@ export function useAdminRoleGate(): PermissionGate {
   return roles === 'loading' ? 'loading' : 'denied';
 }
 
-/** Whether MeshCentral is open to the signed-in person, or what closes it: the role first, then the permission. */
-export type RemoteToolsAccess = 'loading' | 'open' | 'role' | 'permission';
-
-/** MeshCentral (remote desktop, terminal, files, watch live, reboot): the Owner or an Admin, with Remote sessions Manage. */
-export function useRemoteToolsAccess(): RemoteToolsAccess {
-  const role = useAdminRoleGate();
-  const remote = usePermissionGate('REMOTE_SESSIONS_MANAGE');
-  if (role === 'denied') return 'role';
-  if (role === 'loading' || remote === 'loading') return 'loading';
-  return remote === 'allowed' ? 'open' : 'permission';
+/**
+ * The id of the role the signed-in person holds; null until `/me` answers, or without a role. For the Roles page only,
+ * where nobody edits the role they hold themselves. Never a gate: what a person may do is asked of the permissions.
+ */
+export function useOwnRoleId(): string | null {
+  return useAuthSession().me?.role?.id ?? null;
 }
 
 /**

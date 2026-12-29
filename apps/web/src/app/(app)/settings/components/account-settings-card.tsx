@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { getFullImageUrl } from '@/lib/image-url';
 import { queryState } from '@/lib/query-state';
 import { useTenantInfo, useUpdateTenantInfo } from '../hooks/use-tenant-info';
@@ -29,8 +29,9 @@ export function AccountSettingsCard({ onEditProfile }: AccountSettingsCardProps)
   const { hasData: tenantLoaded } = queryState(tenantQuery);
   const updateTenantInfo = useUpdateTenantInfo();
   const [isOrgModalOpen, setIsOrgModalOpen] = useState(false);
-  // The organization's name, website and logo are the tenant's settings (`updateTenantInfo`): Settings Manage (RBAC).
-  const editOrganization = usePermissionRequirement('SETTINGS_MANAGE');
+  // The organization's name, website and logo are the tenant's settings (`updateTenantInfo`): Settings Manage, and
+  // every customer, who all share them (RBAC). The row shows all three, so without them the dialog has nothing to add.
+  const editOrganization = useEveryCustomerRequirement('SETTINGS_MANAGE');
 
   const orgName = tenantInfo?.name ?? '';
   const orgWebsite = tenantInfo?.website ?? '';

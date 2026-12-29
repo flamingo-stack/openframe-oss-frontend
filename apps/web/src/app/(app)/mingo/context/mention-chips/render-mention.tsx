@@ -25,11 +25,11 @@ import {
   type OpenFrameRecordKind,
   openFrameRecordKindOf,
 } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
-import { type ChatContextItem, RecordChip } from '@flamingo-stack/openframe-frontend-core/components/chat';
+import { type ChatContextItem, InlineChip, RecordChip } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import type { ReactNode } from 'react';
 import { AUDIT_EVENT_RECORD_TYPE } from '@/app/(app)/logs-page/audit/lib/audit-mingo';
 import { routes } from '@/lib/routes';
-import { MEMORY_RULE_RECORD_TYPE } from '../../memory/chat/memory-record-type';
+import { MEMORY_RULE_RECORD_TYPE, SESSION_NOTE_RECORD_TYPE } from '../../memory/chat/memory-record-type';
 import { MDM_PROFILE_CONTEXT_KIND, MDM_PROFILE_RECORD_TYPE } from '../context-types';
 import { AuditEventRecordChip } from './audit-event-record-chip';
 import { ChatReferenceChip } from './chat-reference-chip';
@@ -55,6 +55,9 @@ export function renderMingoRecordChip({
     return (
       <RecordChip type={type} id={id} label={label || 'Saved rule'} href={routes.mingo.memory({ tab: 'rules' })} />
     );
+  }
+  if (type === SESSION_NOTE_RECORD_TYPE) {
+    return <InlineChip label="Session Note" />;
   }
   if (type === MDM_PROFILE_RECORD_TYPE) return <MdmProfileRecordChip id={id} label={label} />;
   // An audit event: named by the answer's link text, opened on its page.

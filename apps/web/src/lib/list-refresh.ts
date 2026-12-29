@@ -8,6 +8,7 @@ import { create } from 'zustand';
  * list's own row actions.
  */
 export type RefreshableList =
+  | 'users'
   | 'invitations'
   | 'scripts'
   | 'scriptSchedules'

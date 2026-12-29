@@ -47,8 +47,10 @@ interface OsUpdateNoticesProps {
   /** Skip or Allow is on its way. */
   busy: boolean;
   onUpdateAll: () => void;
-  /** What Allow, Skip and Update All need: Manage on Software (RBAC). */
+  /** What Update All needs: Manage on Software (RBAC). */
   requires: ActionRequirement;
+  /** What Skip and Allow need: every customer too, as a skipped update is skipped for all of them. */
+  skipRequires: ActionRequirement;
 }
 
 /**
@@ -63,6 +65,7 @@ export function OsUpdateNotices({
   busy,
   onUpdateAll,
   requires,
+  skipRequires,
 }: OsUpdateNoticesProps) {
   const update = useFragment(osUpdateNoticesFragment, ref);
   const notInstalled = update.pendingDeviceCount;
@@ -72,7 +75,7 @@ export function OsUpdateNotices({
         tone="info"
         title={skippedTitle(update)}
         description={`OpenFrame won't install it on the ${pluralize(notInstalled, 'device')} that ${dont(notInstalled)} have it, and won't remove it where it's installed. A device without a policy may still get it from Windows itself.`}
-        actions={[{ label: 'Allow This Update', onClick: onAllow, disabled: busy, requires }]}
+        actions={[{ label: 'Allow This Update', onClick: onAllow, disabled: busy, requires: skipRequires }]}
       />
     );
   }
@@ -85,7 +88,11 @@ export function OsUpdateNotices({
           tone="warning"
           title={unstableTitle(update.stability)}
           description={<UnstableDescription update={update} />}
-          actions={notInstalled > 0 ? [{ label: 'Skip This Update', onClick: onSkip, disabled: busy, requires }] : []}
+          actions={
+            notInstalled > 0
+              ? [{ label: 'Skip This Update', onClick: onSkip, disabled: busy, requires: skipRequires }]
+              : []
+          }
         />
       )}
       {exploited && (

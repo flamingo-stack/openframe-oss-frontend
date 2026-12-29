@@ -24,6 +24,7 @@ import {
   useDeviceOrganizations,
 } from '@/app/(app)/devices/hooks/use-device-organizations';
 import { NO_ITEMS, OrgAvatar } from '@/app/components/shared';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import type { ScheduleCriteria } from '../utils/schedule-criteria';
 
 /**
@@ -38,6 +39,14 @@ import type { ScheduleCriteria } from '../utils/schedule-criteria';
  */
 const ALL_OS_TYPES = '__all_os_types__';
 const ALL_CUSTOMERS = '__all_customers__';
+
+/**
+ * A rule with no customer. The one a person limited to some customers saves runs on those only: the backend stores
+ * their customers in it.
+ */
+function useAllCustomersLabel(): string {
+  return useCustomerLimit() === 'limited' ? 'All Your Customers' : 'All Customers';
+}
 
 /** `MOBILE_DEVICE` -> `Mobile Device`. The schema ships the enum unlabelled. */
 function humanizeDeviceType(value: string): string {
@@ -107,12 +116,13 @@ function ScheduleCriteriaFieldsView({
   organizations,
   loading,
 }: ScheduleCriteriaFieldsProps & { organizations: DeviceOrganizationOption[]; loading: boolean }) {
+  const allCustomers = useAllCustomersLabel();
   const orgOptions = useMemo<AutocompleteOption[]>(
     () => [
-      { label: 'All Customers', value: ALL_CUSTOMERS },
+      { label: allCustomers, value: ALL_CUSTOMERS },
       ...organizations.map(o => ({ label: o.name, value: o.organizationId })),
     ],
-    [organizations],
+    [organizations, allCustomers],
   );
 
   const osOptions = useMemo(() => (deviceFilters?.osTypes ?? []).map(o => o.value), [deviceFilters]);
@@ -126,7 +136,7 @@ function ScheduleCriteriaFieldsView({
           multiple
           label="Customer"
           labelVariant="large"
-          placeholder="All Customers"
+          placeholder={allCustomers}
           // "All Customers" is the VALUE of an unconstrained dimension, not a
           // prompt for one: an empty list means "every customer", which is an
           // answer, and the design renders it in primary text like any other.
@@ -240,6 +250,7 @@ function CustomCriteriaField() {
  */
 export function ScheduleCriteriaSummary({ criteria }: { criteria: ScheduleCriteria }) {
   const organizations = useDeviceOrganizations(100);
+  const allCustomers = useAllCustomersLabel();
 
   const items = useMemo<InfoCardData['items']>(() => {
     const byId = new Map(organizations.map(o => [o.organizationId, o.name]));
@@ -248,7 +259,7 @@ export function ScheduleCriteriaSummary({ criteria }: { criteria: ScheduleCriter
         label: 'Customer',
         value: criteria.organizationIds.length
           ? criteria.organizationIds.map(id => byId.get(id) ?? id).join(', ')
-          : 'All Customers',
+          : allCustomers,
       },
       // Device type is no longer editable here, so an "All Types" line would be
       // permanent furniture. Shown only when a stored rule actually carries the
@@ -264,7 +275,7 @@ export function ScheduleCriteriaSummary({ criteria }: { criteria: ScheduleCriter
       // as furniture; the
       // editor is where the gap is marked, with its "Coming Soon" tag.
     ];
-  }, [criteria, organizations]);
+  }, [criteria, organizations, allCustomers]);
 
   return <InfoCard data={{ items }} />;
 }

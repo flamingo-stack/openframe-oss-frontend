@@ -2,9 +2,11 @@
 
 import { Button, Input } from '@flamingo-stack/openframe-frontend-core';
 import { CheckCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { ImageUploader } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCallback, useState } from 'react';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { useEveryCustomerOnly } from '@/app/hooks/use-every-customer-requirement';
 import { getFullImageUrl } from '@/lib/image-url';
+import { TenantLogoUploader } from '../../settings/components/tenant-logo-uploader';
 import { useTenantInfo, useUpdateTenantInfo } from '../../settings/hooks/use-tenant-info';
 import { useTenantLogoUpload } from '../hooks/use-tenant-logo-upload';
 import { useStepActionState } from '../use-step-action-state';
@@ -13,6 +15,9 @@ import { useStepActionState } from '../use-step-action-state';
  * Inner body of the "Complete MSP Setup" onboarding step. Reuses the same tenant-info
  * data layer and core components as the settings "Edit Organization" form
  * ({@link ../../settings/components/edit-organization-modal}) so both stay in sync.
+ *
+ * Every customer shares the name, website and logo, so for a person limited to some customers (RBAC, CU-17tkuw6b742) the
+ * form is disabled with the reason; "Mark as Complete" stays.
  */
 export function MspSetupStep({
   onComplete,
@@ -26,6 +31,8 @@ export function MspSetupStep({
   const { data: tenantInfo } = useTenantInfo();
   const updateTenantInfo = useUpdateTenantInfo();
   const logo = useTenantLogoUpload();
+  const requires = useEveryCustomerOnly();
+  const inert = isUnmet(requires);
 
   const [name, setName] = useState('');
   const [website, setWebsite] = useState('');
@@ -66,36 +73,38 @@ export function MspSetupStep({
       {/* Name + Website (left) / Logo (right) */}
       <div className="flex w-full flex-col items-start gap-[var(--spacing-system-l)] content-md:flex-row">
         <div className="flex w-full min-w-0 flex-1 flex-col gap-[var(--spacing-system-l)]">
-          <Input
-            id="msp-org-name"
-            label="Organization Name"
-            labelVariant="large"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            disabled={isSaving}
-            placeholder="Organization name"
-          />
-          <Input
-            id="msp-org-website"
-            label="Organization Website"
-            labelVariant="large"
-            value={website}
-            onChange={e => setWebsite(e.target.value)}
-            disabled={isSaving}
-            placeholder="www.example.com"
-          />
+          <RequirementTooltip requires={requires} className="block w-full">
+            <Input
+              id="msp-org-name"
+              label="Organization Name"
+              labelVariant="large"
+              value={name}
+              onChange={e => setName(e.target.value)}
+              disabled={isSaving || inert}
+              placeholder="Organization name"
+            />
+          </RequirementTooltip>
+          <RequirementTooltip requires={requires} className="block w-full">
+            <Input
+              id="msp-org-website"
+              label="Organization Website"
+              labelVariant="large"
+              value={website}
+              onChange={e => setWebsite(e.target.value)}
+              disabled={isSaving || inert}
+              placeholder="www.example.com"
+            />
+          </RequirementTooltip>
         </div>
 
         <div className="w-full min-w-0 flex-1 self-stretch">
-          <ImageUploader
+          <TenantLogoUploader
             fieldLabel="Organization Logo"
             labelVariant="large"
             value={displayImageUrl}
             onChange={logo.upload}
             onRemove={logo.remove}
             loading={logo.isBusy}
-            objectFit="cover"
-            maxSize={5 * 1024 * 1024}
             label="Upload organization logo"
             description="Click to upload or drag and drop"
             alt={name || 'Organization logo'}
@@ -129,18 +138,20 @@ export function MspSetupStep({
           // stretch into the removed "Mark as Complete" slot.
           <div className="hidden content-md:block content-md:flex-1" aria-hidden />
         )}
-        <Button
-          variant="accent"
-          onClick={() => {
-            actions.begin('primary');
-            handleSave();
-          }}
-          loading={actions.primary.loading}
-          disabled={actions.primary.disabled}
-          className="w-full content-md:flex-1"
-        >
-          Save Organization
-        </Button>
+        <RequirementTooltip requires={requires} className="w-full content-md:flex-1">
+          <Button
+            variant="accent"
+            onClick={() => {
+              actions.begin('primary');
+              handleSave();
+            }}
+            loading={actions.primary.loading}
+            disabled={actions.primary.disabled || inert}
+            className="w-full content-md:flex-1"
+          >
+            Save Organization
+          </Button>
+        </RequirementTooltip>
       </div>
     </div>
   );

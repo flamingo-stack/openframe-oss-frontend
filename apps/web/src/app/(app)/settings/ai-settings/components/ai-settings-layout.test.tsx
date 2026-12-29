@@ -216,6 +216,11 @@ describe('AiSettingsLayout actions with a requirement (RBAC)', () => {
       ['Save Settings', true],
       ['Save Settings', true],
     ]);
-    expect(reasonBoxes()).toHaveLength(2);
+    // The bar's buttons keep one width whether or not one is in a box: equal columns, each filled.
+    expect(container.querySelector('.fixed')?.className).toMatch(/(?:^|\s)auto-cols-fr(?:\s|$)/);
+    expect(reasonBoxes()).toEqual([
+      expect.stringContaining('hidden md:inline-flex'),
+      expect.stringMatching(/(?:^|\s)w-full(?:\s|$)/),
+    ]);
   });
 });

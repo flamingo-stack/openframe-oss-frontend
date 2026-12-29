@@ -92,12 +92,11 @@ vi.mock('../hooks/use-fix-with-mingo', () => ({
   }),
 }));
 vi.mock('../hooks/use-incident-dialogs', () => ({ useLatestIncidentDialog: mingo.lookup }));
-// RBAC (CU-17tkuw6b73x): every requirement met unless a test denies its permission.
+// RBAC (CU-17tkuw6b73x): everything is allowed unless a test denies its permission.
 const denied = vi.hoisted(() => new Set<string>());
-vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
-  ...(await importOriginal<object>()),
-  usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
-}));
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
+);
 vi.mock('@flamingo-stack/openframe-frontend-core', async importOriginal => ({
   ...(await importOriginal<object>()),
   TitleBlock: ({ actions, loadingActions }: { actions: PageActionButton[]; loadingActions: boolean }) => (
@@ -344,6 +343,17 @@ describe('Incident Details header for a role without Manage', () => {
       ['Create Ticket', 'Needs TICKETS_MANAGE'],
       ['Resolve', 'Needs INCIDENTS_MANAGE'],
     ]);
+  });
+});
+
+describe('Mingo summary for a person without Mingo', () => {
+  it("is the incident's own text, with no button into the chat and no look for one", async () => {
+    denied.add('MINGO_VIEW');
+    mingo.lookup.mockClear();
+    await openIncident({ status: 'READY', summary: SUMMARY });
+    expect(container.querySelector('[aria-label="Mingo incident summary"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('Fix with Mingo');
+    expect(mingo.lookup).not.toHaveBeenCalled();
   });
 });
 

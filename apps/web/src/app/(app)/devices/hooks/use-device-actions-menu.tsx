@@ -10,8 +10,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
-import { usePermissionRequirement, useRemoteToolsAccess } from '@/app/hooks/use-permission-gate';
-import { ADMIN_ROLE_REASON, needsPermissionReason } from '@/lib/access';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { EditDisplayNameModal } from '../components/edit-display-name-modal';
 import type { Device } from '../types/device.types';
@@ -73,24 +72,14 @@ export interface DeviceActionsMenuItems {
 export interface UseDeviceActionsMenuResult {
   items: DeviceActionsMenuItems;
   dialogs: ReactNode;
+  /** What the device itself can take. An action only the role keeps from the person stays on: its item says why. */
   actionAvailability: DeviceActionAvailability | null;
-}
-
-/**
- * RBAC: MeshCentral (shell, desktop, files, reboot, watch live) only for the Owner and Admins with Remote sessions
- * Manage, whatever else the role allows (the gateway's `/ws/tools/**`). Why the tools are greyed, or `null`.
- */
-function useRemoteToolsBlockedReason(): string | null {
-  const access = useRemoteToolsAccess();
-  if (access === 'role') return ADMIN_ROLE_REASON;
-  if (access === 'permission') return needsPermissionReason('REMOTE_SESSIONS_MANAGE');
-  return null;
 }
 
 /** The availability with the MeshCentral tools off (`tools`), or every command off, Run Script included (`all`). */
 function withCommandsOff(
   availability: DeviceActionAvailability | null,
-  { tools, all }: { tools: boolean; all: boolean },
+  { tools = false, all = false }: { tools?: boolean; all?: boolean },
 ): DeviceActionAvailability | null {
   if (!availability || !(tools || all)) return availability;
   return {
@@ -139,7 +128,8 @@ export function useDeviceActionsMenu(
 
   const baseAvailability = device ? getDeviceActionAvailability(device) : null;
 
-  const toolsBlockedReason = useRemoteToolsBlockedReason();
+  // RBAC: MeshCentral (shell, desktop, files, reboot, watch live) needs Manage on Remote sessions, whatever the role.
+  const toolsRequires = usePermissionRequirement('REMOTE_SESSIONS_MANAGE');
   // RBAC: Run Script needs Manage on Script runs; Edit and the deletes, Manage on Devices. Unmet, the lib greys the item
   // with the reason (in place of an MDM one: the role is the first thing to ask about).
   const runScriptRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
@@ -154,13 +144,11 @@ export function useDeviceActionsMenu(
   const remoteAccessDenied = effectiveRemoteAccessMode === 'DENY_ACCESS';
   const policyAvailability =
     baseAvailability && remoteAccessDenied ? { ...baseAvailability, remoteControlEnabled: false } : baseAvailability;
-  const actionAvailability = withCommandsOff(policyAvailability, {
-    tools: !!toolsBlockedReason,
-    all: !!commandsBlockedReason,
-  });
+  const actionAvailability = withCommandsOff(policyAvailability, { all: !!commandsBlockedReason });
+  const itemAvailability = withCommandsOff(actionAvailability, { tools: !toolsRequires.met });
   const blocked = commandsBlockedReason ? { description: commandsBlockedReason } : {};
-  const toolsReason = commandsBlockedReason ?? toolsBlockedReason;
-  const toolsBlocked = toolsReason ? { description: toolsReason } : {};
+  // One reason at a time: an MDM one first, as a tool stays off there whatever the role.
+  const toolsBlocked = commandsBlockedReason ? blocked : { requires: toolsRequires };
 
   const isWindows = device ? isWindowsDevice(device) : undefined;
 
@@ -179,12 +167,12 @@ export function useDeviceActionsMenu(
   // page reads its own device, a table's rows share one read of the tenant's running sessions.
   const watchLiveSessionId = useWatchLiveSessionId(deviceId, {
     scope: policyContext === 'row' ? 'tenant' : 'device',
-    enabled: !isMobileShell && !!actionAvailability?.remoteControlEnabled,
+    enabled: !isMobileShell && !!itemAvailability?.remoteControlEnabled,
   });
 
   const base = buildDeviceMenuItems({
     deviceId,
-    availability: actionAvailability,
+    availability: itemAvailability,
     iconSize: iconSize,
     isWindows,
     withNewTabAction: true,
@@ -218,9 +206,9 @@ export function useDeviceActionsMenu(
 
   // A blocked device keeps the item, greyed with the reason (its icon takes the row's disabled tone); so does a device
   // the person could reboot but for their role.
-  const rebootBlocked = !!commandsBlockedReason || (!!toolsBlockedReason && !!policyAvailability?.rebootEnabled);
+  const rebootBlocked = !!commandsBlockedReason || !toolsRequires.met;
   const reboot: ActionsMenuItem | null =
-    actionAvailability?.rebootEnabled || rebootBlocked
+    actionAvailability?.rebootEnabled || commandsBlockedReason
       ? {
           id: 'reboot',
           label: 'Reboot Device',

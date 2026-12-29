@@ -21,10 +21,11 @@ const CUSTOMER_PAGES: ReadonlyArray<{ path: string; param: CustomerParam }> = (
     { path: routes.customers.details(''), param: 'id' },
     { path: routes.devices.trash(), param: TRASH_CUSTOMER_PARAM },
     { path: routes.customers.group(''), param: GROUP_CUSTOMER_PARAM },
+    { path: routes.customers.duplicates(''), param: 'id' },
   ] as const
 ).map(({ path, param }) => ({ path: path.split('?')[0], param }));
 
-/** The customer whose page this is (its details, its Trash, one of its groups); `null` for any other page. */
+/** The customer whose page this is (its details, its Trash, one of its groups, its duplicates); `null` otherwise. */
 function customerOf(url: URL): string | null {
   const page = CUSTOMER_PAGES.find(({ path }) => path === pathOf(url));
   return page ? url.searchParams.get(page.param) || null : null;

@@ -1,29 +1,32 @@
 'use client';
 
 import {
-  type ActionRequirement,
-  AssigneeDropdown,
   type AssigneeDropdownProps,
   type InfoSectionRow,
-  unmetRequirement,
+  TruncateText,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { RequirementFieldset } from '@/app/components/access/requirement-fieldset';
+import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
+import { isUnmet } from '@/app/components/access/requirement-tooltip';
+import { CompactAssigneePicker, type CompactAssigneePickerProps } from './compact-assignee-picker';
 
 /**
- * The ticket's Assigned row (RBAC, CU-17tkuw6b73x): the lib's picker takes no `disabled`, so without Manage on Tickets
- * it is drawn in a disabled fieldset, with the reason.
+ * The ticket's Assigned row (RBAC, CU-17tkuw6b73x). The compact picker is an avatar that says the name only in its list
+ * of people, which opens neither without Manage on Tickets nor without View on Users and roles, so there the name is
+ * written beside it.
  */
 export function ticketAssigneeValue(
   props: AssigneeDropdownProps,
-  requires: ActionRequirement,
+  { manage, people }: Pick<CompactAssigneePickerProps, 'manage' | 'people'>,
 ): InfoSectionRow['value'] {
-  if (!unmetRequirement(requires)) return { type: 'assignee', ...props };
+  if (!isUnmet(manage) && !isUnmet(people.requires)) return { type: 'assignee', ...props };
+  const assignee = props.currentAssignee;
   return {
     type: 'custom',
     content: (
-      <RequirementFieldset requires={requires}>
-        <AssigneeDropdown variant="compact" {...props} />
-      </RequirementFieldset>
+      <>
+        {assignee && <TruncateText className={cn(assignee.deleted && 'text-ods-error')}>{assignee.name}</TruncateText>}
+        <CompactAssigneePicker {...props} manage={manage} people={people} />
+      </>
     ),
   };
 }

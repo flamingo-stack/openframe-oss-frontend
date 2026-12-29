@@ -16,9 +16,9 @@ interface MdmDialogAction {
 }
 
 /**
- * The frame of the device's MDM modals (Lock, Wipe, How to unlock, the recovery key): a title, grey caption text with
- * whatever goes beside it, then two equal buttons. Not `ConfirmDialog`: these frames draw the body as captions, not
- * `text-h4`, and put an alert or an input under it.
+ * The frame of the MDM modals (a device's Lock, Wipe, How to unlock and recovery key, Disk encryption's customers): a
+ * title, grey caption text with whatever goes beside it, then two equal buttons. Not `ConfirmDialog`: these frames draw
+ * the body as captions, not `text-h4`, and put an alert or an input under it.
  */
 export function MdmDialog({
   open,

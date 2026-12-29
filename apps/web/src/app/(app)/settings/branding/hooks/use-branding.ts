@@ -2,7 +2,7 @@
 
 import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
-import { apiClient } from '@/lib/api-client';
+import { apiClient, requestFailedMessage } from '@/lib/api-client';
 import { queryState } from '@/lib/query-state';
 import type { GraphqlResponse } from '../../ai-settings/hooks/chat-graphql';
 import { GET_BRANDING_QUERY, UPDATE_BRANDING_MUTATION } from '../queries/branding-queries';
@@ -44,12 +44,18 @@ export function useBranding({ enabled = true }: { enabled?: boolean } = {}) {
   return { branding: result.data ?? null, ...queryState(result, enabled ? 'open' : 'closed'), refetch: result.refetch };
 }
 
-/** Saves the product name (`''` clears it) and returns the saved record. Throws the API's own reason. */
+/** For a refusal that came with no reason: what to do, and no cause, which is not known. Short: a toast cuts line four. */
+const NAME_NOT_SAVED = 'The name could not be saved. Try again or use a different name.';
+
+/** Saves the product name (`''` clears it) and returns the saved record. Throws the API's own reason, if it gave one. */
 export async function updateProductName(productName: string): Promise<Branding | null> {
   const response = await apiClient.post<
     GraphqlResponse<{ updateBranding: { branding: BrandingGql | null; userErrors: { message: string }[] } }>
   >('/chat/graphql', { query: UPDATE_BRANDING_MUTATION, variables: { input: { productName } } });
-  if (!response.ok || !response.data) throw new Error(response.error || 'Failed to save the product name');
+  if (!response.ok || !response.data) {
+    const hasReason = response.error && response.error !== requestFailedMessage(response.status);
+    throw new Error(hasReason ? response.error : NAME_NOT_SAVED);
+  }
   if (response.data.errors?.length) throw new Error(response.data.errors.map(e => e.message).join(', '));
   const payload = response.data.data?.updateBranding;
   if (payload?.userErrors.length) throw new Error(payload.userErrors.map(e => e.message).join(', '));

@@ -1,6 +1,6 @@
 import { authSessionQueryKey, type MeResponse } from '@/app/(auth)/auth/hooks/use-auth-session';
 import type { Permission } from '@/lib/access';
-import { featureFlags, featureFlagsReady } from '@/lib/feature-flags';
+import { featureFlags, featureFlagsAnswered } from '@/lib/feature-flags';
 import { getQueryClient } from '@/lib/query-client';
 import { permissionGateOf, rolesGateOf } from './permission-rule';
 
@@ -11,6 +11,6 @@ import { permissionGateOf, rolesGateOf } from './permission-rule';
 export function permissionAllowed(permission: Permission): boolean {
   const me = getQueryClient().getQueryData<MeResponse | null>(authSessionQueryKey);
   const answer = featureFlags.roles.enabled() ? 'on' : 'off';
-  const roles = rolesGateOf(me, featureFlagsReady() ? answer : 'loading');
+  const roles = rolesGateOf(me, featureFlagsAnswered() ? answer : 'loading');
   return permissionGateOf(me, roles, permission) === 'allowed';
 }

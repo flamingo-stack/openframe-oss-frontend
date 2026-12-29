@@ -86,3 +86,20 @@ describe('a link to Configuration Profiles while the flag is read', () => {
     expect(strip()).toContain('Configuration Profiles');
   });
 });
+
+describe('the other addresses with roles off, the flag read or not', () => {
+  it('open the tab they name, and Policies for an unknown one', () => {
+    for (const [search, tab] of [
+      ['?tab=policies', 'policies'],
+      ['?tab=queries', 'queries'],
+      ['?tab=policy', 'policies'],
+    ]) {
+      act(() => useFeatureFlagsStore.getState().reset());
+      act(() => root.render(null));
+      open(search);
+      expect(openTab()).toBe(tab);
+      answer(true);
+      expect(openTab()).toBe(tab);
+    }
+  });
+});

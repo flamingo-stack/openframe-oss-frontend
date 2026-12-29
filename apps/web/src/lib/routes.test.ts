@@ -164,6 +164,7 @@ describe('customer groups', () => {
   it('opens a group, with the customer it came from when there is one', () => {
     expect(routes.customers.group('g-1')).toBe('/customers/group?id=g-1');
     expect(routes.customers.group('g-1', { customerId: 'o-1' })).toBe('/customers/group?id=g-1&customerId=o-1');
+    expect(routes.customers.duplicates('o-1')).toBe('/customers/duplicates?id=o-1');
     expect(routes.customers.details('o-1', { tab: 'user-groups' })).toBe('/customers/details?id=o-1&tab=user-groups');
   });
 });
@@ -175,7 +176,6 @@ describe('users', () => {
     expect(routes.users.details('acc-1', { tab: 'details' })).toBe('/users/details?id=acc-1&tab=details');
     expect(routes.users.edit('acc-1')).toBe('/users/edit?id=acc-1');
     expect(routes.users.link('p-1')).toBe('/users/link?id=p-1');
-    expect(routes.users.link('p-1', { with: 'p-2' })).toBe('/users/link?id=p-1&with=p-2');
   });
 });
 

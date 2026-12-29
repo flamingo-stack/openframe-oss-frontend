@@ -38,7 +38,8 @@ interface ConfirmDialogProps {
    * `isPending` is true. Kept for backward compatibility with existing callers.
    */
   pendingLabel?: string;
-  onConfirm: () => void | Promise<void>;
+  /** None while there is nothing to confirm (the description says why): the confirm button is off, Cancel stays. */
+  onConfirm: (() => void | Promise<void>) | undefined;
   /** Optional slot between description and footer (e.g. command box, single CTA). */
   extraContent?: ReactNode;
 }
@@ -76,7 +77,8 @@ export function ConfirmDialog({
   return (
     <ModalV2 isOpen={open} onClose={handleClose} className="text-left md:max-w-[600px]">
       <ModalV2Header>
-        <ModalV2Title>{title}</ModalV2Title>
+        {/* A title that names a record wraps inside the dialog, however long the name's one word is. */}
+        <ModalV2Title className="break-words">{title}</ModalV2Title>
       </ModalV2Header>
 
       <p className="text-ods-text-primary text-h4">{description}</p>
@@ -93,6 +95,7 @@ export function ConfirmDialog({
           variant={confirm.variant}
           onClick={onConfirm}
           loading={isPending}
+          disabled={!onConfirm}
           className={cn('flex-1', confirm.className)}
         >
           {confirmLabel}

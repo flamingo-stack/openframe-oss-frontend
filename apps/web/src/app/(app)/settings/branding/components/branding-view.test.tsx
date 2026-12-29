@@ -3,8 +3,9 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import type { ClientView } from '../../ai-settings/types/ai-settings';
-import { brandingOf, clientViewOf } from '../branding.fixtures';
+import { brandingOf, clientViewOf, pngFile } from '../branding.fixtures';
 import type { Branding } from '../types/branding';
 import { BrandingView } from './branding-view';
 
@@ -18,6 +19,11 @@ const page = vi.hoisted(() => ({
   saveName: vi.fn<() => Promise<never>>(),
 }));
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<object>()),
   notFound: () => {
@@ -70,6 +76,7 @@ let root: Root;
 
 beforeEach(() => {
   Object.assign(page, { flag: 'on', roles: 'off', mayEdit: 'allowed' });
+  customers.limit = 'every';
   page.branding = { data: undefined, error: null, isOffline: false };
   page.view = { data: undefined, error: null, isOffline: false };
   page.refetch.mockClear();
@@ -184,12 +191,86 @@ describe('BrandingView access', () => {
   });
 });
 
+describe('BrandingView Save Settings, off because nothing changed', () => {
+  /** The reasons on the header's button and on the phone's bottom bar, read the keyboard's way: from their tab stops. */
+  const reasons = () =>
+    [...container.querySelectorAll<HTMLElement>('span[tabindex="0"]')]
+      .filter(box => box.textContent === 'Save Settings')
+      .map(box => {
+        act(() => box.focus());
+        const reason = document.getElementById(box.getAttribute('aria-describedby') ?? '')?.textContent;
+        act(() => box.blur());
+        return reason;
+      });
+  const NOTHING_CHANGED = 'Nothing changed, so there is nothing to save';
+
+  it('says so in the header and in the bottom bar, until something changes', () => {
+    render(brandingOf({}, 'Acme Assist'), null);
+    click('Edit Settings');
+    expect(reasons()).toEqual([NOTHING_CHANGED, NOTHING_CHANGED]);
+    typeName('Acme Help');
+    expect(reasons()).toEqual([]);
+    typeName('Acme Assist ');
+    expect(reasons()).toEqual([NOTHING_CHANGED, NOTHING_CHANGED]);
+  });
+
+  it('gives the missing permission as the reason instead', () => {
+    page.roles = 'on';
+    render(brandingOf(), null);
+    click('Edit Settings');
+    page.mayEdit = 'denied';
+    act(() => root.render(<BrandingView />));
+    expect(reasons()).toEqual(['Needs SETTINGS_MANAGE', 'Needs SETTINGS_MANAGE']);
+  });
+
+  it('a person whose customers became some of them while editing cannot save, and reads why', () => {
+    render(brandingOf(), null);
+    click('Edit Settings');
+    customers.limit = 'limited';
+    act(() => root.render(<BrandingView />));
+    expect(buttons('Save Settings').every(isOff)).toBe(true);
+    expect(reasons()).toEqual(['Needs access to every customer', 'Needs access to every customer']);
+  });
+
+  it('gives no reason while a picked icon is being checked', async () => {
+    render(brandingOf(), null);
+    click('Edit Settings');
+    const file = pngFile(1024);
+    let answerRead = (_bytes: ArrayBuffer) => {};
+    file.slice = () =>
+      Object.assign(new Blob(), { arrayBuffer: () => new Promise<ArrayBuffer>(resolve => (answerRead = resolve)) });
+    await pick('App Icon', file);
+    expect(reasons()).toEqual([]);
+    expect(buttons('Save Settings').every(isOff)).toBe(true);
+    await act(async () => {
+      answerRead(new ArrayBuffer(8));
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    expect(reasons()).toEqual([NOTHING_CHANGED, NOTHING_CHANGED]);
+  });
+});
+
 describe('BrandingView view mode', () => {
   it('says OpenFrame branding is used until something is set', () => {
     render(null, null);
     expect(text()).toContain('Using OpenFrame branding');
     render(brandingOf({}, 'Acme Assist'), null);
     expect(text()).not.toContain('Using OpenFrame branding');
+  });
+
+  it('a person limited to some customers reads the page and cannot edit it: it is the look every customer gets', () => {
+    customers.limit = 'limited';
+    render(brandingOf({}, 'Acme Assist'), clientViewOf('#1B2A4A'));
+    expect(text()).toContain('Acme Assist');
+    expect(buttons('Edit Settings').length).toBeGreaterThan(0);
+    expect(buttons('Edit Settings').every(isOff)).toBe(true);
+    click('Edit Settings');
+    expect(buttons('Save Settings')).toEqual([]);
+    expect(container.querySelector('[role="group"][aria-label="Brand Color"] input')).toBeNull();
+
+    customers.limit = 'every';
+    render(brandingOf({}, 'Acme Assist'), clientViewOf('#1B2A4A'));
+    expect(buttons('Edit Settings').some(isOff)).toBe(false);
   });
 
   it('counts a color of its own as branding', () => {
@@ -253,6 +334,19 @@ describe('BrandingView edit mode', () => {
     expect(description('App Icon')).toContain('1024 × 1024 px or larger, up to 5 MB');
     expect(group('App Icon').querySelector('img')?.getAttribute('src')).toContain('h1');
     expect(buttons('Save Settings').map(b => b.disabled)).toEqual([true, true]);
+  });
+
+  it('never draws a damaged menu bar icon, even where the browser would', async () => {
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 64, height: 64, close: () => {} }));
+    render(brandingOf({ menuBarIconMacos: 'h1' }), null);
+    click('Edit Settings');
+    const half = new File([pngFile(64, 64, { bytes: 4000 }).slice(0, 2000)], 'half.png', { type: 'image/png' });
+    await pick('Menu Bar Icon · macOS', half);
+    vi.unstubAllGlobals();
+    expect(description('Menu Bar Icon · macOS')).toContain('This file could not be read as a PNG image');
+    expect(group('Menu Bar Icon · macOS').textContent).toContain('How macOS draws it, at its real size.');
+    const drawn = [...group('Menu Bar Icon · macOS').querySelectorAll('img')].map(img => img.getAttribute('src'));
+    expect(drawn.filter(src => !src?.includes('h1'))).toEqual([]);
   });
 
   it('clears an icon back to OpenFrame', () => {

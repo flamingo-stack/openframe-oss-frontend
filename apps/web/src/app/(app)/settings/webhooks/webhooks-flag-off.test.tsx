@@ -38,7 +38,11 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionOrAdminGate: () => access.settings,
   usePermissionGate: () => access.apiKeys,
+  usePermissionRequirement: () => ({ met: true, reason: '' }),
 }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
 
 import { ApiAccessTabs } from '../components/api-access-tabs';
 import { WebhooksView } from './components/list/webhooks-view';

@@ -20,6 +20,7 @@ import { useApprovalFailureToast } from '@/app/components/approvals/use-approval
 import { NO_ITEMS } from '@/app/components/shared';
 import { FilterButton } from '@/app/components/shared/filter-button';
 import { useNow } from '@/app/hooks/use-now';
+import { usePeopleAccess } from '@/app/hooks/use-people-access';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { EMPTY_VALUE } from '@/lib/empty-value';
 import { getFullImageUrl } from '@/lib/image-url';
@@ -320,7 +321,7 @@ export function TicketsBoard({
         queryClient.invalidateQueries({ queryKey: ticketsQueryKeys.detail(ticketId) });
       } catch (error) {
         const fallback = 'Failed to update approval request';
-        toast(approvalFailureToast({ approve, error, title: 'Error', fallback }));
+        approvalFailureToast({ approve, error, title: 'Error', fallback });
       }
     },
     [handleApproveRequest, handleRejectRequest, approvalFailureToast, toast, queryClient],
@@ -366,15 +367,13 @@ export function TicketsBoard({
   const statusFilterActive = activeStatusIds.length > 0;
 
   // Every filter the lanes are fetched under, so "Archive Resolved" archives
-  // exactly the tickets the Resolved lane shows (its count is the lane total).
+  // exactly the tickets the Resolved lane shows. All but the search, which the
+  // archive request does not take: it is off while there is text in the box.
   const archiveFilter = useMemo(
     () => ({ organizationIds, assigneeIds, tagIds, unreadOnly, activity }),
     [organizationIds, assigneeIds, tagIds, unreadOnly, activity],
   );
-  const filteredResolvedTotal = useMemo(() => {
-    const resolvedId = statuses.find(s => s.kind === 'RESOLVED')?.id;
-    return resolvedId ? columnUpdates[resolvedId]?.state.total : undefined;
-  }, [statuses, columnUpdates]);
+  const resolvedStatusId = laneStatuses.find(s => s.kind === 'RESOLVED')?.id;
   const {
     actions: baseActions,
     menuActions,
@@ -384,8 +383,11 @@ export function TicketsBoard({
     manageTickets,
   } = useTicketsActions({
     isLoading: statusesLoading,
+    resolvedStatusId,
     filter: archiveFilter,
-    resolvedCountOverride: filteredResolvedTotal,
+    // The box, and the lanes still read with its last text.
+    isSearching: Boolean(search.trim() || debouncedSearch.trim()),
+    laneTotal: resolvedStatusId ? columnUpdates[resolvedStatusId]?.state.total : undefined,
   });
 
   const loadMoreRef = useRef<Record<string, () => void>>({});
@@ -627,6 +629,7 @@ export function TicketsBoard({
     return () => clearTimeout(timer);
   }, [heldMove, takeOverTarget, reopenTarget, setHeldMove]);
 
+  const people = usePeopleAccess();
   // AI-owned cards (AI Handling lane, AI/user-closed Resolved) render no
   // assign control at all - assignment stays on the dialog page. Everything
   // else gets the plain picker: outside AI Handling the AI is already stopped
@@ -635,9 +638,9 @@ export function TicketsBoard({
     (ticket: BoardTicket) => {
       // The board hands back the card object it was given, so the flag is there.
       if ('hideAssign' in ticket && ticket.hideAssign === true) return null;
-      return <BoardAssigneePicker ticket={ticket} requires={manageTickets} />;
+      return <BoardAssigneePicker ticket={ticket} requires={manageTickets} people={people} />;
     },
-    [manageTickets],
+    [manageTickets, people],
   );
 
   const handleChange = useCallback(

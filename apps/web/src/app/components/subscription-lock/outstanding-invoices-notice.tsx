@@ -5,6 +5,8 @@ import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useFragment } from 'react-relay';
 import type { outstandingInvoicesNotice_query$key } from '@/__generated__/outstandingInvoicesNotice_query.graphql';
 import { isOutstandingInvoice, toInvoiceRow } from '@/app/(app)/settings/billing-usage/components/shared/invoice-row';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { byOldestFirst, OutstandingInvoiceRow } from './outstanding-invoice-row';
 
 /** On the root type so the paywall's own query carries it: plans and money owed land in one answer. */
@@ -21,10 +23,12 @@ const outstandingInvoicesNoticeFragment = graphql`
 
 /**
  * Money still owed, on the paywall: a cancelled subscription's final usage invoice stays open after the app locks,
- * and the paywall is all the tenant can reach. Nothing while loading or when nothing is owed.
+ * and the paywall is all the tenant can reach. Nothing while loading or when nothing is owed. Without Billing Manage
+ * the same block stands under the inactive screen (`view-only-lock-content.tsx`), with Pay Invoice disabled.
  */
 export function OutstandingInvoicesNotice({ query }: { query: outstandingInvoicesNotice_query$key | null }) {
   const data = useFragment(outstandingInvoicesNoticeFragment, query);
+  const requires = usePermissionRequirement('BILLING_MANAGE');
   const invoices = (data?.subscription?.pendingInvoices ?? [])
     .map(toInvoiceRow)
     .filter(isOutstandingInvoice)
@@ -53,14 +57,16 @@ export function OutstandingInvoicesNotice({ query }: { query: outstandingInvoice
               : 'They cover usage from your previous subscription and stay open until they are paid. A new plan does not settle them.'}
           </p>
         </div>
-        <Button
-          variant="outline"
-          className="shrink-0"
-          {...(payUrl ? { href: payUrl, openInNewTab: true } : { disabled: true })}
-          rightIcon={<ExternalLinkIcon />}
-        >
-          Pay Invoice
-        </Button>
+        <RequirementTooltip requires={requires} className="shrink-0">
+          <Button
+            variant="outline"
+            className="shrink-0"
+            {...(payUrl && !isUnmet(requires) ? { href: payUrl, openInNewTab: true } : { disabled: true })}
+            rightIcon={<ExternalLinkIcon />}
+          >
+            Pay Invoice
+          </Button>
+        </RequirementTooltip>
       </div>
       {invoices.map(invoice => (
         <OutstandingInvoiceRow key={invoice.id} invoice={invoice} />

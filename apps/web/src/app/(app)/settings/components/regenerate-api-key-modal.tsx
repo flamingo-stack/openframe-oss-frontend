@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { formatDate } from '@/lib/format-date';
 import type { ApiKeyRecord } from '../hooks/use-api-keys';
+import type { KeyAccessView } from '../utils/api-key-access';
 import {
   type ApiKeyLifetime,
   DEFAULT_API_KEY_LIFETIME,
@@ -18,11 +19,27 @@ interface RegenerateApiKeyModalProps {
   apiKey: ApiKeyRecord | null;
   /** The backend runs roles: the new key has to expire within a year. */
   rolesOn: boolean;
+  /** The key's role and customers, which the new key keeps; null while roles are not drawn. */
+  access: KeyAccessView | null;
   /** `expiresAt` is the new key's expiry, given only when it cannot keep the old one. */
   onConfirm: (expiresAt?: string) => Promise<void>;
 }
 
-export function RegenerateApiKeyModal({ isOpen, onClose, apiKey, rolesOn, onConfirm }: RegenerateApiKeyModalProps) {
+/** What the new key takes over from the old one. */
+function keptAccess({ followsOwner, role, customers }: KeyAccessView): string {
+  return followsOwner
+    ? `The new key keeps following your role and customers: ${role}, ${customers}.`
+    : `The new key keeps the role and customers: ${role}, ${customers}.`;
+}
+
+export function RegenerateApiKeyModal({
+  isOpen,
+  onClose,
+  apiKey,
+  rolesOn,
+  access,
+  onConfirm,
+}: RegenerateApiKeyModalProps) {
   const [loading, setLoading] = useState(false);
   const [lifetime, setLifetime] = useState<ApiKeyLifetime>(DEFAULT_API_KEY_LIFETIME);
   // Sampled once, so a render stays pure. Read only for "more than a year ahead", where an old sample asks for an
@@ -75,15 +92,18 @@ export function RegenerateApiKeyModal({ isOpen, onClose, apiKey, rolesOn, onConf
         )
       }
       extraContent={
-        needsExpiry ? (
-          <ApiKeyExpiryPicker value={lifetime} onChange={setLifetime} disabled={loading} />
-        ) : (
-          apiKey?.expiresAt && (
-            <p className="text-ods-text-secondary text-h6">
-              The new key keeps the expiry date, {formatDate(apiKey.expiresAt)}. To change it, edit the key.
-            </p>
-          )
-        )
+        <>
+          {access && <p className="text-ods-text-secondary text-h6">{keptAccess(access)}</p>}
+          {needsExpiry ? (
+            <ApiKeyExpiryPicker value={lifetime} onChange={setLifetime} disabled={loading} />
+          ) : (
+            apiKey?.expiresAt && (
+              <p className="text-ods-text-secondary text-h6">
+                The new key keeps the expiry date, {formatDate(apiKey.expiresAt)}. To change it, edit the key.
+              </p>
+            )
+          )}
+        </>
       }
       confirmLabel="Regenerate API Key"
       pendingLabel="Regenerating..."

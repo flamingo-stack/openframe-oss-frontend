@@ -1,52 +1,44 @@
 'use client';
 'use no memo';
 
-import { Button, ModalV2Title } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { Controller } from 'react-hook-form';
 import { CustomerSelect } from '@/app/(app)/cloud-tenant-management/components/tenant-form/customer-select';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { ContactNotesField, ContactTextField } from '../user-edit/contact-fields';
-import { PhonesField } from '../user-edit/phones-field';
 import { ADD_CONTACT_TITLE } from './add-contact-form';
-import { useAddContactForm } from './use-add-contact-form';
+import { AddContactPhones } from './add-contact-phones';
+import { type AddContactOptions, useAddContactForm } from './use-add-contact-form';
 
-interface AddContactModalProps {
-  /** A customer's Users tab: the contact is that customer's. Absent on `/users`, where the form asks. */
-  organizationId?: string;
-  onClose: () => void;
-}
+const keepOpen = () => {};
 
 /**
- * Add Contact (prototype tab 1): a person with no account, such as a vendor or a shared front-desk phone. Mounted only
- * while open, so every opening starts from an empty form.
+ * Add Contact (Figma "IAM" 1.2): a person with no account, such as a vendor or a shared front-desk phone. Mounted only
+ * while open, so every opening starts from a new form. It stays open while the contact is saved: closed then, it would
+ * open the contact's page over whatever came next. A customer's Users tab and a ticket give the customer; on `/users`
+ * the form asks for it.
  */
-export function AddContactModal({ organizationId, onClose }: AddContactModalProps) {
-  const { form, isSubmitting, handleAdd } = useAddContactForm(organizationId, onClose);
+export function AddContactModal(options: AddContactOptions) {
+  const { organizationId, onClose } = options;
+  const { form, isSubmitting, handleAdd } = useAddContactForm(options);
   const { control } = form;
 
   return (
     <SimpleModal
       isOpen
-      onClose={onClose}
-      className="max-w-2xl"
-      header={
-        <>
-          <ModalV2Title>{ADD_CONTACT_TITLE}</ModalV2Title>
-          <p className="mt-1 text-ods-text-secondary text-h6">
-            A person with no account, such as a vendor or a shared phone. Everything here is kept in OpenFrame.
-          </p>
-        </>
-      }
+      onClose={isSubmitting ? keepOpen : onClose}
+      className="max-w-[600px]"
+      title={ADD_CONTACT_TITLE}
       contentClassName="flex flex-col gap-[var(--spacing-system-lf)]"
       footer={
-        <>
+        <div className="grid flex-1 grid-cols-2 gap-[var(--spacing-system-lf)]">
           <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
           <Button type="button" onClick={handleAdd} disabled={isSubmitting} loading={isSubmitting}>
             {ADD_CONTACT_TITLE}
           </Button>
-        </>
+        </div>
       }
     >
       {!organizationId && (
@@ -68,27 +60,33 @@ export function AddContactModal({ organizationId, onClose }: AddContactModalProp
       <ContactTextField
         control={control}
         name="name"
-        label="Name"
-        placeholder="Enter Name"
+        label="Full Name"
+        placeholder="First and last name"
         disabled={isSubmitting}
         required
       />
       <ContactTextField
         control={control}
-        name="jobTitle"
-        label="Job Title"
-        placeholder="Enter Job Title"
-        disabled={isSubmitting}
-      />
-      <ContactTextField
-        control={control}
         name="email"
-        label="Email"
+        label="Email (optional)"
         placeholder="name@company.com"
         disabled={isSubmitting}
       />
-      <PhonesField control={control} disabled={isSubmitting} />
-      <ContactNotesField control={control} disabled={isSubmitting} />
+      <AddContactPhones control={control} disabled={isSubmitting} />
+      <ContactTextField
+        control={control}
+        name="jobTitle"
+        label="Job Title (optional)"
+        placeholder="Job title"
+        disabled={isSubmitting}
+      />
+      <ContactNotesField
+        control={control}
+        disabled={isSubmitting}
+        label="Notes (optional)"
+        placeholder="Add a note"
+        compact
+      />
     </SimpleModal>
   );
 }

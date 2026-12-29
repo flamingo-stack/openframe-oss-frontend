@@ -26,6 +26,10 @@ build on it. A comment that says a chat opens "over the page" or "in the sheet" 
   column alone; any other page has the chat column beside it (the open chat, or Start Work when none is open), unless
   the user closed the chat or put one side full screen. From 800 to 911px (`compact`) it is one column and the sidebars
   are drawers; on a phone (below md) the page alone. The choice holds across pages, and a closed column survives a reload.
+- **Drawers in `compact`** (`use-compact-drawers.ts`, CU-17tkuw6jczw): each top bar button opens its sidebar and closes it on
+  the second click; the two replace each other, and opening either closes the notifications (the bell is in the chats' footer,
+  so those open over the chats); ⌘K opens the chat search over the page with no drawer behind it. The sidebars own their open
+  state and report it (`onOverlayOpenChange`): never set it from a click.
 - **Routes**: `/mingo`, `/mingo/chat?id=`, `/mingo/archive`, `/mingo/memory` (flag
   `ai-mingo-conversation-memory-management`; off = not found), `/mingo/customization`, `/mingo/settings`, `/approvals`; on an OSS tenant each
   redirects (`useAppModeRedirect`, ROUTES.md "App-mode routes"). Open a chat only through
@@ -116,6 +120,20 @@ build on it. A comment that says a chat opens "over the page" or "in the sheet" 
   Settings.
 - **Mingo Memory** (`(app)/mingo/memory/`, the flag above): the page, a customer's Memory tab and Manage Memory in the
   chat's ⋯; off = none of them.
+- **A person whose role has no Mingo** (RBAC, no `MINGO_VIEW`; the chat backend refuses every chat, approval and model
+  request of theirs) gets the shell without the chat: no dock, no chat column, the left sidebar as its 56px rail with
+  "Start Work" (in the navigation on a phone), page headers with breadcrumbs only, `/mingo` as the landing page.
+  `/mingo/chat`, `/mingo/archive` and `/approvals` show "No access" (`AreaGate`). Two hooks in
+  `app/hooks/use-mingo-access.ts` say which, and a new Mingo part uses one of them:
+  - **a request to `/chat/graphql` that is Mingo's waits for `useMingoAccess() === 'shown'`**, never for "not hidden":
+    a request sent while `/me` is read is refused;
+  - **an entry into the chat (a button, a column, a hint in a text) is left out while `useMingoHidden()`**, not disabled:
+    it is also true while `/me` is read again on a device whose last answer had no Mingo, so nothing flashes.
+
+  The server's HTML has the chat for everyone, so a `<head>` script marks `<html data-no-mingo>` from that kept answer
+  (`lib/no-mingo-seed.ts`) and `globals.css` keeps the chat's parts off the first paint: a new part drawn by the shell or
+  by Start Work takes `MINGO_PART_CLASS`. The kept answer is never a permission. `locked` (the paywall) is another state:
+  there the chat is drawn, disabled.
 - **Where the UI lives**: the columns, sidebars, headers and breadcrumbs in `components/manhattan-shell/`; the dock, chat
   history, account popover, phone list and page chip in `components/mingo-shell/`; Start Work in `(app)/mingo/home/`; Needs
   approval in `(app)/approvals/` and `components/approvals/`.

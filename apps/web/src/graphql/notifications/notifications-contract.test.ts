@@ -173,13 +173,15 @@ describe('incident rows', () => {
   });
 });
 
-/** The same underscore rule as the backend's plain-text pass (oss-lib `PlainText`): emphasis only at a word's edges. */
+/** The same rules as the backend's plain-text pass (oss-lib `PlainText`): emphasis only at a word's edges, a tag only with its name. */
 describe('the plain text of a title and a description', () => {
   it.each([
     ['a name with underscores', 'run_the_script finished'],
     ['an address', 'Created by jane_ann_doe@example.com'],
     ['two addresses in one sentence', 'From a_b@x.com and c_d@x.com'],
     ['a word that is not Latin', 'файл_звіт_2026 готовий'],
+    ['a comparison', 'Alert: cpu < 10 and ram > 90 on srv1'],
+    ['a comparison without spaces', 'cpu<10 and ram>90'],
   ])('keeps the underscores inside a word: %s', (_name, text) => {
     expect(stripNotificationMarkup(text)).toBe(text);
   });
@@ -190,6 +192,7 @@ describe('the plain text of a title and a description', () => {
     ['_bar_baz_ x', 'bar_baz x'],
     ['**_bold italic_**', '_bold italic_'],
     ['**bold** ~~gone~~', 'bold gone'],
+    ['<b>bold</b><br/> <a href="x">link</a><!-- note -->', 'bold link'],
   ])('still strips the emphasis of %s', (text, plain) => {
     expect(stripNotificationMarkup(text)).toBe(plain);
   });

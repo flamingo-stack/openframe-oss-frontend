@@ -2,7 +2,7 @@
 
 import type { CacheConfig, FetchFunction, IEnvironment, RequestParameters } from 'relay-runtime';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
-import { nameRefusedPermissions } from '../access';
+import { nameRefusedPermissions, noteAccessRefused } from '../access';
 import { REQUEST_TIMEOUT_MS } from '../api-client';
 import { clientIdentityHeaders } from '../client-identity';
 import { BailoutToClientRenderError } from '../client-render-bailout';
@@ -11,7 +11,13 @@ import { forceLogout } from '../force-logout';
 import { API_GRAPHQL_PATH, graphqlPath } from '../graphql-router';
 import { OfflineError } from '../query-state';
 import { runtimeEnv } from '../runtime-config';
-import { isSessionGone, markSessionPaused, noteGatewayResponse, SessionGoneError } from '../session-health';
+import {
+  isSessionGone,
+  isTenantMismatch,
+  markSessionPaused,
+  noteGatewayResponse,
+  SessionGoneError,
+} from '../session-health';
 import { waitForSessionReady } from '../session-ready';
 import { markSubscriptionLocked, waitForSubscriptionGate } from '../subscription-gate';
 import { detectTrialExpiredFromGraphqlErrors, hasTrialExpiredClassification } from '../subscription-lock-signal';
@@ -419,6 +425,11 @@ const fetchRelay: FetchFunction = async (request, variables, cacheConfig, upload
   }
 
   if (!response.ok) {
+    // As `apiClient` does: the browser is signed in to another tenant, so the session asks `/me` again. A body that
+    // does not parse (a firewall's page) says nothing about the session.
+    if (response.status === 403 && isTenantMismatch(response.status, await response.json().catch(() => null))) {
+      noteAccessRefused(null);
+    }
     throw new Error(`Relay fetch failed: ${response.status} ${response.statusText}`);
   }
 
@@ -490,6 +501,9 @@ const fetchRelay: FetchFunction = async (request, variables, cacheConfig, upload
  * - `DirectoryLicense` — the `id` is the provider's SKU id, which every customer
  *   tenant on that provider shares. Merged, one tenant's seat counts would show
  *   on another's licence row.
+ * - `CustomerRef` — a customer named in someone's access, and its `id` IS that
+ *   customer's `Organization.id`. Merged, it would turn the `Organization`
+ *   record the rest of the app reads into a `CustomerRef`.
  *
  * Returning `undefined` stores each list entry under a parent-scoped client id
  * (by field + index) instead, so colliding backend ids no longer merge. Safe
@@ -506,6 +520,7 @@ const UNNORMALIZED_TYPES = new Set([
   'DirectoryRuleValue',
   'DirectoryGroupRef',
   'DirectoryLicense',
+  'CustomerRef',
 ]);
 
 function resolveDataId(value: { readonly id?: unknown }, typeName: string): string | undefined {

@@ -8,6 +8,7 @@ import type { invitationsListTableQuery } from '@/__generated__/invitationsListT
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { readCursor, StaleCursorBoundary } from '@/app/components/shared/stale-cursor-boundary';
 import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table';
+import { useRolesGate } from '@/app/hooks/use-permission-gate';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -96,20 +97,22 @@ function InvitationsListTableLoading(props: InvitationsListTableProps) {
 }
 
 /**
- * Reads the app's table flag under the boundary, so the boundary's fallback and the read rows draw the same layout.
- * Until the flag is answered the reader below is in a loading scope: it draws its loading form and does not fetch.
+ * Reads the app's table flag and whether roles are drawn under the boundary, so the boundary's fallback and the read
+ * rows draw the same table. Until both are answered the reader below is in a loading scope: it draws its loading form and
+ * does not fetch.
  */
 function InvitationsListGate(props: InvitationsListTableProps) {
   const tableGate = useTableGridGate();
+  const rolesGate = useRolesGate();
   return (
-    <LoadingWhen loading={tableGate === 'loading'}>
-      <InvitationsListReader {...props} layout={tableLayoutFor(tableGate)} />
+    <LoadingWhen loading={tableGate === 'loading' || rolesGate === 'loading'}>
+      <InvitationsListReader {...props} layout={tableLayoutFor(tableGate)} rolesDrawn={rolesGate === 'on'} />
     </LoadingWhen>
   );
 }
 
-/** What the reader and the query take: the listing's props and the layout both of their tables draw. */
-type InvitationsListReaderProps = InvitationsListTableProps & { layout: TableLayout };
+/** What the reader and the query take: the listing's props, the layout and the columns both of their tables draw. */
+type InvitationsListReaderProps = InvitationsListTableProps & { layout: TableLayout; rolesDrawn: boolean };
 
 function InvitationsListReader(props: InvitationsListReaderProps) {
   // A top-level page (no prefix): the loaded table's row above the rows, the pager waiting and the auto-refresh picker.
@@ -127,6 +130,7 @@ function InvitationsListReader(props: InvitationsListReaderProps) {
         isPending={false}
         {...controls}
         layout={props.layout}
+        rolesDrawn={props.rolesDrawn}
       />
     );
   }
@@ -145,6 +149,7 @@ function InvitationsListQuery({
   onSelectionsChange,
   isPending,
   layout,
+  rolesDrawn,
   pager,
   pageVariables,
 }: InvitationsListReaderProps) {
@@ -172,6 +177,7 @@ function InvitationsListQuery({
       onSelectionsChange={onSelectionsChange}
       isPending={isPending}
       layout={layout}
+      rolesDrawn={rolesDrawn}
       pager={paged.pager}
       refresh={paged.refresh}
     />

@@ -254,9 +254,11 @@ export const FEATURE_FLAG_NAMES = [
   'client-identity',
   // Roles and permissions (RBAC, CU-17tkuw6b73x): the UI hides what a person may not see and disables what they may not
   // change, from `/me` `permissions` (`usePermissionGate`); the Roles page, the default access card and the invite's
-  // role picker. The UI draws roles only where `/me` also says the backend runs them (`features.roles`), so a tenant
-  // with this on and the backend off sees today's UI. Turn it on only where every service runs `enforce`. Absent
-  // everywhere until then, which reads as off.
+  // role picker. The backend reads this same flag: it is `/me` `features.roles`, and lets roles below Admin be assigned.
+  // It does not look at `openframe.access.mode`, so turn it on only where every service runs `enforce`: before that,
+  // the gateway refuses everyone below Admin. Absent everywhere until then, which reads as off. It also needs a
+  // saas-ai-agent that filters tickets by `TicketFilterInput.unassigned` (openframe-saas-tenant #5410): without View on
+  // Users and roles the tickets' Assignee filter offers "Unassigned", and an older one refuses the request.
   'roles',
   // The customer scope on top of `roles`: "for your customers" empty states, not-found outside the person's customers,
   // Monitoring hidden for a scoped person. Read from the flags only (`/me` carries no scope switch), and only with
@@ -316,25 +318,25 @@ function getFlagValue(flagName: string, envFallback: () => boolean): boolean {
 }
 
 /**
- * Whether the server has answered the flags (or terminally failed): `useFeatureFlagsReady` outside React, for a read
- * where "not answered yet" must not pass for off.
- */
-export function featureFlagsReady(): boolean {
-  return useFeatureFlagsStore.getState().isLoaded;
-}
-
-/**
  * How long a read waits for the flags before it goes on with their defaults. Well under the chat engine's 30 s wait for a
  * dialog's first page: a slow or failing flags call (two 30 s attempts) must not fail the page that waits on it.
  */
 export const FEATURE_FLAGS_WAIT_MS = 5_000;
 
 /**
+ * Whether the server has answered the flags (or terminally failed): `useFeatureFlagsReady` outside React, for a read
+ * where "not answered yet" must not pass for off.
+ */
+export function featureFlagsAnswered(): boolean {
+  return useFeatureFlagsStore.getState().isLoaded;
+}
+
+/**
  * Resolves once the server has answered the flags (or terminally failed), or after `timeoutMs`: for a read that must ask
  * for a flag-gated field from its first request, where the env fallback is only the last resort.
  */
 export function waitForFeatureFlags(timeoutMs = FEATURE_FLAGS_WAIT_MS): Promise<void> {
-  if (featureFlagsReady()) return Promise.resolve();
+  if (featureFlagsAnswered()) return Promise.resolve();
   return new Promise(resolve => {
     const unsubscribe = useFeatureFlagsStore.subscribe(state => {
       if (state.isLoaded) finish();
@@ -399,7 +401,7 @@ export const featureFlags = {
 
   /**
    * Roles (RBAC), the flag alone: `permissionAllowed` adds what `/me` says. Components use `useRolesGate`. Off opens
-   * every permission, so read it with `featureFlagsReady`.
+   * every permission, so read it with `featureFlagsAnswered`.
    */
   roles: {
     enabled(): boolean {

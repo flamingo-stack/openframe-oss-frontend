@@ -6,6 +6,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
 const views = vi.hoisted(() => ({ fail: true }));
 
@@ -22,7 +23,9 @@ vi.mock('react-relay', async importOriginal => ({
 vi.mock('@/app/(app)/users/components/users-list/users-view', () => ({ UsersView: FailingView }));
 vi.mock('@/app/(app)/users/components/groups-list/groups-view', () => ({ GroupsView: FailingView }));
 
+import type { CustomerDetails } from '../../hooks/use-customer-details';
 import { CustomerGroupsTab } from './customer-groups-tab';
+import { getCustomerTabComponent } from './customer-tabs';
 import { CustomerUsersTab } from './customer-users-tab';
 
 let container: HTMLDivElement;
@@ -55,6 +58,48 @@ describe('Customer → Users and Groups failures', () => {
     const retry = [...container.querySelectorAll('button')].find(button => /try again/i.test(button.textContent ?? ''));
     expect(retry).toBeDefined();
     act(() => retry?.click());
+    expect(container.textContent).toContain('rows');
+  });
+});
+
+describe('an archived customer’s Users and Groups (CU-17tkuw6h6c2)', () => {
+  beforeEach(() => {
+    stubLayoutApis();
+    // The API refuses both lists for a customer that is not active: drawing the list at all is the failure.
+    views.fail = true;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+  });
+
+  const open = (tab: string, status: string) => {
+    const Tab = getCustomerTabComponent(tab);
+    const organization = { organizationId: 'org-1', status } as CustomerDetails;
+    act(() => root.render(Tab && <Tab organizationId="org-1" organization={organization} />));
+  };
+
+  it.each([
+    ['users', 'No users'],
+    ['user-groups', 'No groups'],
+  ])('draws a plain state on %s and does not read the list', (tab, title) => {
+    open(tab, 'ARCHIVED');
+    expect(container.textContent).toContain(title);
+    expect(container.textContent).toContain('archived');
+    expect(container.querySelector('button')).toBeNull();
+  });
+
+  it.each(['users', 'user-groups'])('reads the list on %s once the customer is restored', tab => {
+    views.fail = false;
+    open(tab, 'ARCHIVED');
+    expect(container.textContent).not.toContain('rows');
+    open(tab, 'ACTIVE');
     expect(container.textContent).toContain('rows');
   });
 });

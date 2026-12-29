@@ -7,7 +7,6 @@ import {
   contactFieldsSchema,
   contactFormFieldOfInput,
   EMAIL_INVALID_MESSAGE,
-  FROM_DIRECTORY_HINT,
   keptAliases,
   keptPhoneRows,
   NAME_REQUIRED_MESSAGE,
@@ -71,7 +70,11 @@ describe('contactFieldsSchema', () => {
       contactFieldsSchema(),
       values({ name: 'n'.repeat(201), notes: 'n'.repeat(2001), phones: [typed('1'.repeat(51))] }),
     );
-    expect(Object.keys(found).sort()).toEqual(['name', 'notes', 'phones.0.number']);
+    expect(found).toEqual({
+      name: 'Use up to 200 characters.',
+      notes: 'Use up to 2,000 characters.',
+      'phones.0.number': 'Use up to 50 characters.',
+    });
   });
 
   it('counts the phones a save keeps, not the blank rows', () => {
@@ -129,12 +132,24 @@ describe('phoneTypeChoices', () => {
 });
 
 describe('contactErrorMessage', () => {
+  it('says what to do about a customer deleted meanwhile, and how many phones fit', () => {
+    expect(contactErrorMessage({ code: 'ORGANIZATION_NOT_FOUND', message: '' })).toBe(
+      'This customer no longer exists. Refresh the page.',
+    );
+    expect(TOO_MANY_PHONES_MESSAGE).toBe('You can add up to 10 phone numbers.');
+  });
+
   it('words each refusal with the contract working message', () => {
     expect(contactErrorMessage({ code: 'EMAIL_TAKEN', message: 'taken' })).toBe(
       'This address already belongs to another person.',
     );
-    expect(contactErrorMessage({ code: 'FIELD_NOT_EDITABLE', message: 'no' })).toBe(FROM_DIRECTORY_HINT);
     expect(contactErrorMessage({ code: 'NOT_A_CONTACT', message: 'no' })).toBe('This cannot be done for this person.');
+  });
+
+  it("names the directory that owns the field, or says 'the directory' where none is known", () => {
+    const refusal = { code: 'FIELD_NOT_EDITABLE', message: 'no' };
+    expect(contactErrorMessage(refusal, 0, 'Microsoft 365')).toBe('This comes from Microsoft 365. Change it there.');
+    expect(contactErrorMessage(refusal)).toBe('This comes from the directory. Change it there.');
   });
 
   it('tells a blank phone from too many phones', () => {

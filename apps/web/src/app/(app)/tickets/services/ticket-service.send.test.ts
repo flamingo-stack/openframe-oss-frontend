@@ -161,4 +161,16 @@ describe('ticketService.resolveApprovalRequest', () => {
     await ticketService.resolveApprovalRequest('request-2', false, { confirmation: 'Reception PC' });
     expect(sentInput()).toEqual({ id: 'request-2', approve: false });
   });
+
+  it('says which request a refusal is about, beside its code', async () => {
+    spies.post.mockResolvedValue({
+      ok: true,
+      data: { data: null, errors: [{ message: 'Access denied', extensions: { code: 'FORBIDDEN' } }] },
+    });
+    await expect(ticketService.resolveApprovalRequest('request-1', true)).rejects.toMatchObject({
+      message: 'Access denied',
+      code: 'FORBIDDEN',
+      approvalRequestId: 'request-1',
+    });
+  });
 });
