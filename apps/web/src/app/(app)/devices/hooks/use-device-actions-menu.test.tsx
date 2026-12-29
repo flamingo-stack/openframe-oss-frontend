@@ -17,7 +17,7 @@ interface DialogCallbacks {
   onForceDeleted?: () => void;
 }
 
-const { spies, dialogCallbacks, denied } = vi.hoisted(() => ({
+const { spies, dialogCallbacks, denied, watchLive } = vi.hoisted(() => ({
   spies: {
     push: vi.fn(),
     openDelete: vi.fn(),
@@ -26,6 +26,7 @@ const { spies, dialogCallbacks, denied } = vi.hoisted(() => ({
   },
   dialogCallbacks: { current: {} as DialogCallbacks },
   denied: new Set<string>(),
+  watchLive: vi.fn((_deviceId: string, _options: { enabled: boolean }) => null),
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: spies.push }) }));
@@ -36,7 +37,7 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
 vi.mock('../components/edit-display-name-modal', () => ({ EditDisplayNameModal: () => null }));
 vi.mock('./use-remote-access-approval-gate', () => ({ useRemoteAccessApprovalGate: () => 'off' }));
 vi.mock('./use-remote-access-policy', () => ({ useEffectiveDeviceRemoteAccessMode: () => undefined }));
-vi.mock('./use-watch-live-session', () => ({ useWatchLiveSessionId: () => null }));
+vi.mock('./use-watch-live-session', () => ({ useWatchLiveSessionId: watchLive }));
 vi.mock('./use-device-confirmation-dialogs', () => ({
   useDeviceConfirmationDialogs: (_device: unknown, callbacks: DialogCallbacks) => {
     dialogCallbacks.current = callbacks;
@@ -227,6 +228,15 @@ describe('useDeviceActionsMenu without Manage on Remote sessions', () => {
     }
     expect(menu.items.runScript).toMatchObject({ disabled: false });
     expect(menu.items.runScript.description).toBeUndefined();
+  });
+
+  it('reads the running sessions for Watch live only with the permission', () => {
+    act(() => root.render(<Harness target={windowsPc()} onPage />));
+    expect(watchLive).toHaveBeenLastCalledWith('machine-4', expect.objectContaining({ enabled: true }));
+
+    denied.add('REMOTE_SESSIONS_MANAGE');
+    act(() => root.render(<Harness target={windowsPc()} onPage />));
+    expect(watchLive).toHaveBeenLastCalledWith('machine-4', expect.objectContaining({ enabled: false }));
   });
 
   it('shows the MDM reason over the permission one when both apply', () => {

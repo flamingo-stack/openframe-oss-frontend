@@ -338,6 +338,24 @@ describe('useDeviceDetails when a read fails', () => {
     expect(read.deviceDetails?.sources).toEqual({ fleet: 'skipped-no-access' });
   });
 
+  it('asks MeshCentral until the permission is known, and reads again without it when it is missing', async () => {
+    remoteSessions.gate = 'loading';
+    api.fetchDeviceNode.mockResolvedValue({
+      ...LOADED_NODE,
+      toolConnections: [
+        { id: 'tc-mesh', machineId: 'machine-1', toolType: 'MESHCENTRAL', agentToolId: 'node//1', status: 'CONNECTED' },
+      ],
+    });
+    await mount();
+    expect(mesh.getMeshCentralDeviceInfo).toHaveBeenCalledOnce();
+
+    remoteSessions.gate = 'denied';
+    await mount();
+
+    expect(api.fetchDeviceNode).toHaveBeenCalledTimes(2);
+    expect(mesh.getMeshCentralDeviceInfo).toHaveBeenCalledOnce();
+  });
+
   it('leaves Fleet out of the read for a role the gate denies', async () => {
     role.gate = 'denied';
     api.fetchDeviceNode.mockResolvedValue({
