@@ -157,11 +157,12 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   );
 
   // How a link the rule above sent to a "new tab" actually opens. The lib's
-  // default is `window.open(href, '_blank')`, which the app shell's WebView drops
+  // default is `window.open(href, '_blank')`, which the mobile shell's WebView drops
   // on the floor — the link is a dead click there. Same window instead wherever
-  // that is the case (`useSameWindowLinks`); in the shell an off-origin
+  // that is the case (`useSameWindowLinks`); in that shell an off-origin
   // `location.assign` is handed to the system browser, so external content still
-  // leaves the app rather than replacing it.
+  // leaves the app rather than replacing it. The desktop shell is the reverse: it
+  // sends the `window.open` to the system browser.
   //
   // Only ever fed CROSS-ORIGIN hrefs: `decideNewTab` above is origin-based (an
   // OpenSec page we have counts as ours), so everything on our origin already resolves to `navigate` (a `router.push`).

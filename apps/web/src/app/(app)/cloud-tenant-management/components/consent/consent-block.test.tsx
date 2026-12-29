@@ -2,8 +2,9 @@
  * Pins the consent card's inert states and its one platform branch: without a
  * link copy and open are disabled, the probe is not, and the field says so; while a probe runs the
  * controls stay as drawn and only the slot beside the button changes; and "open the link" never
- * reaches for a new tab inside the app shell, where `window.open` is a dead
- * click. Each assertion was verified to fail with its guard removed.
+ * reaches for a new tab inside the mobile shell, where `window.open` is a dead
+ * click, nor for the desktop shell's own window, which the provider's page would
+ * replace. Each assertion was verified to fail with its guard removed.
  */
 
 import { act } from 'react';
@@ -12,12 +13,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DirectoryAccessState, DirectoryCapability, DirectoryProvider } from '@/generated/schema-enums';
 import { ConsentBlock, type ConsentBlockProps } from './consent-block';
 
-const { platform, toast } = vi.hoisted(() => ({ platform: { appShell: false }, toast: vi.fn() }));
+const { platform, toast } = vi.hoisted(() => ({ platform: { shell: 'web' }, toast: vi.fn() }));
 
 vi.mock('@/lib/platform', () => ({
-  isAppShell: () => platform.appShell,
-  isMobileShell: () => false,
-  isDesktopShell: () => false,
+  isMobileShell: () => platform.shell === 'mobile',
+  isDesktopShell: () => platform.shell === 'desktop',
 }));
 
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
@@ -57,7 +57,7 @@ function button(name: string): HTMLButtonElement {
 describe('ConsentBlock', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    platform.appShell = false;
+    platform.shell = 'web';
     // jsdom has no `matchMedia` (the same-window hook asks it for the viewport)
     // and no `ResizeObserver` (the `Tag` measures its label for truncation).
     window.matchMedia = () =>
@@ -155,24 +155,21 @@ describe('ConsentBlock', () => {
     expect([...container.querySelectorAll('button')].some(b => b.textContent?.trim() === 'Edit Domain')).toBe(false);
   });
 
-  it('opens the link in a new tab on the web and in the same window inside the app shell', () => {
+  it.each([
+    { shell: 'web', newWindow: true },
+    { shell: 'desktop', newWindow: true },
+    { shell: 'mobile', newWindow: false },
+  ])('opens the link from the $shell app in a new window: $newWindow', ({ shell, newWindow }) => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     const assign = vi.fn();
     const location = window.location;
     Object.defineProperty(window, 'location', { value: { ...location, assign }, writable: true, configurable: true });
 
+    platform.shell = shell;
     render({});
     act(() => button('Open in Microsoft Entra').click());
-    expect(open).toHaveBeenCalledWith(URL, '_blank', 'noopener,noreferrer');
-    expect(assign).not.toHaveBeenCalled();
-
-    platform.appShell = true;
-    act(() => root.unmount());
-    root = createRoot(container);
-    render({});
-    act(() => button('Open in Microsoft Entra').click());
-    expect(assign).toHaveBeenCalledWith(URL);
-    expect(open).toHaveBeenCalledTimes(1);
+    expect(open.mock.calls).toEqual(newWindow ? [[URL, '_blank', 'noopener,noreferrer']] : []);
+    expect(assign.mock.calls).toEqual(newWindow ? [] : [[URL]]);
 
     Object.defineProperty(window, 'location', { value: location, writable: true, configurable: true });
     open.mockRestore();

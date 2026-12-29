@@ -1,25 +1,15 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-import { isAppShell } from '@/lib/platform';
+import { useIsDesktopShell } from './use-is-desktop-shell';
+import { useIsMobileShell } from './use-is-mobile-shell';
 import { useIsMobileViewport } from './use-is-mobile-viewport';
-
-/** A document cannot change shell mid-session, so there is nothing to subscribe to. */
-function subscribe(): () => void {
-  return () => {};
-}
-
-/** Server snapshot: assume the web, then correct on hydration. */
-function getServerSnapshot(): boolean {
-  return false;
-}
 
 /**
  * Whether a link that would normally open a new tab has to stay in this window.
  *
  * Two independent reasons, both true on a phone:
  *
- *   - **The app shell has no tabs.** `target="_blank"` and `window.open()` are
+ *   - **The mobile shell has no tabs.** `target="_blank"` and `window.open()` are
  *     silently dropped by the Capacitor WKWebView, so a chip that opens a new
  *     tab is simply a dead click there — the failure this hook was written for.
  *     Shell, not viewport, because a tablet running the mobile app is a wide
@@ -30,17 +20,23 @@ function getServerSnapshot(): boolean {
  *     the conversation into a tab the user has to hunt for is worse than
  *     navigating and coming back.
  *
- * That second term is WIDTH, not device, so a desktop window dragged under md
+ * That second term is WIDTH, not device, so a desktop browser window dragged under md
  * is treated as a phone on purpose. Above md a new tab is the polite option
  * because the chat drawer sits BESIDE the page; below it the core drawer goes
  * `inset-0` at this very breakpoint (`mobileBreakpoint = 800`) and covers the
  * page it would otherwise sit next to, which is the layout the argument for a
  * new tab rests on. Wide viewports keep opening new tabs, as before.
+ *
+ * Never in the desktop shell, at any width: there both reasons are reversed. Its
+ * shell sends a new window's external URL to the system browser, while an
+ * off-origin `location.assign` loads the remote page in the app's own window,
+ * in place of the app and with no way back.
  */
 export function useSameWindowLinks(): boolean {
   const isMobileViewport = useIsMobileViewport();
-  const appShell = useSyncExternalStore(subscribe, isAppShell, getServerSnapshot);
+  const mobileShell = useIsMobileShell();
+  const desktopShell = useIsDesktopShell();
   // A link target has no "still loading" state, so an unknown viewport keeps the
   // wide-screen answer — the same thing this returned before it could be unknown.
-  return appShell || isMobileViewport === true;
+  return !desktopShell && (mobileShell || isMobileViewport === true);
 }

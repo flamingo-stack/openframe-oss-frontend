@@ -98,7 +98,7 @@ export function ConsentLinkPanel({
 
   const openLink = useCallback(() => {
     if (!url) return;
-    // `target="_blank"` is dead in the app shells' web views; the same window is
+    // `window.open` is dead in the mobile shell's web view; the same window is
     // the only way there, and the hook already says which case this is.
     if (sameWindow) {
       window.location.assign(url);

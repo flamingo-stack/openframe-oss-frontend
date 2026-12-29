@@ -6,7 +6,6 @@ import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { graphql, useFragment } from 'react-relay';
 import type { forwardingCard_mailbox$key } from '@/__generated__/forwardingCard_mailbox.graphql';
-import { useIsDesktopShell } from '@/app/hooks/use-is-desktop-shell';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
 import { mailboxProviderPresentation } from '../../utils/mailbox-presentation';
 import { ForwardingTest } from '../forwarding/forwarding-test';
@@ -36,9 +35,6 @@ export function ForwardingCard({
   const { copy } = useCopyToClipboard({ successDescription: 'Forwarding address copied' });
   const { forwardingSteps, guideUrl } = mailboxProviderPresentation(provider);
   const sameWindow = useSameWindowLinks();
-  // An off-origin same-window navigation would strand the desktop app on the provider's page, while its shell hands
-  // `target="_blank"` to the system browser (see `download-apps-view`).
-  const newTab = useIsDesktopShell() || !sameWindow;
   return (
     <section className="flex flex-col gap-[var(--spacing-system-xs)]">
       <h3 className="text-ods-text-secondary text-h5">Set up forwarding</h3>
@@ -67,7 +63,7 @@ export function ForwardingCard({
             size="compact"
             className="self-start underline underline-offset-2"
             href={guideUrl}
-            openInNewTab={newTab}
+            openInNewTab={!sameWindow}
             rightIcon={<ExternalLinkIcon size={16} className="text-ods-text-secondary" />}
           >
             Detailed Instruction
