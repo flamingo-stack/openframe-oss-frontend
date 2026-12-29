@@ -17,6 +17,8 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-with-ai-action';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { formatCount } from '@/lib/format-number';
+import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
 import { DIALOG_INTENT } from '../constants';
 import { type ArchiveResolvedFilter, useArchiveResolvedMutation } from './use-archive-resolved-mutation';
@@ -47,9 +49,7 @@ function archiveDescription(count: number | undefined, failed: boolean): string 
   if (failed) return 'Could not count the resolved tickets, so none can be archived now. Close this and try again.';
   if (count === undefined) return 'Counting the resolved tickets…';
   if (count === 0) return 'No resolved tickets match the current filters.';
-  return count === 1
-    ? 'This will archive 1 resolved ticket. It will be moved to the Tickets Archive but can be restored later.'
-    : `This will archive ${count} resolved tickets. They will be moved to the Tickets Archive but can be restored later.`;
+  return `This will archive ${pluralize(count, 'resolved ticket')}. ${count === 1 ? 'It' : 'They'} will be moved to the Tickets Archive but can be restored later.`;
 }
 
 /**
@@ -122,7 +122,7 @@ export function useTicketsActions({
     if (found > stated) {
       toast({
         title: 'More tickets were resolved',
-        description: `${found} tickets would be archived now, not ${stated}. Confirm again to archive them.`,
+        description: `${pluralize(found, 'ticket')} would be archived now, not ${formatCount(stated)}. Confirm again to archive them.`,
         variant: 'warning',
       });
       return;

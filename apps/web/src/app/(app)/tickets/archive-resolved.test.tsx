@@ -17,6 +17,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
+import { pluralize } from '@/lib/pluralize';
 
 type Variables = Record<string, unknown>;
 type Answer = { ok: boolean; status: number; data?: unknown; error?: string };
@@ -268,9 +269,9 @@ const CLOSING_MS = 250;
 type View = 'board' | 'table';
 const VIEWS: View[] = ['board', 'table'];
 
-async function open(view: View, filters = '') {
+/** The page at another address, as the browser's Back leaves it: the view stays mounted. */
+async function goTo(view: View, filters: string) {
   window.history.replaceState(null, '', `/tickets?viewMode=${view}${filters && `&${filters}`}`);
-  queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0, staleTime: 60_000 } } });
   act(() =>
     root.render(
       <QueryClientProvider client={queryClient}>
@@ -279,6 +280,10 @@ async function open(view: View, filters = '') {
     ),
   );
   await settleRequests();
+}
+async function open(view: View, filters = '') {
+  queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0, staleTime: 60_000 } } });
+  await goTo(view, filters);
 }
 async function typeSearch(value: string) {
   act(() => toolbar.search(value));
@@ -368,6 +373,12 @@ describe.each(VIEWS)('Archive Resolved on the %s', view => {
     act(() => toolbar.search('p'));
     expect(menuRow()?.disabled).toBe(true);
     expect(laneArchive()).toBeNull();
+
+    // And after the last one, while the list on screen is still the search's.
+    await typeSearch('printer');
+    act(() => toolbar.search(''));
+    expect(menuRow()?.disabled).toBe(true);
+    expect(laneArchive()).toBeNull();
   });
 
   it('keeps its row under a search that finds no resolved ticket', async () => {
@@ -424,6 +435,14 @@ describe.each(VIEWS)('Archive Resolved on the %s', view => {
     expect(dialog()).toBeNull();
   });
 
+  it('closes when a status filter takes Resolved out of the list behind it', async () => {
+    await open(view, 'tagIds=vpn');
+    await openDialog(view);
+    await goTo(view, 'tagIds=vpn&status=s-tech');
+    await settle(CLOSING_MS);
+    expect(dialog()).toBeNull();
+  });
+
   it('waits for the number before it can be confirmed, at every opening', async () => {
     await open(view, 'tagIds=vpn');
     await openDialog(view);
@@ -451,6 +470,8 @@ describe.each(VIEWS)('Archive Resolved on the %s', view => {
     holdCount = () => new Promise(resolve => (release = () => resolve(undefined)));
     act(() => confirm()?.click());
     await settle();
+    // The wait is on the button: no second press.
+    expect(confirm()?.disabled).toBe(true);
     act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     release();
     await settleRequests();
@@ -475,6 +496,7 @@ describe.each(VIEWS)('Archive Resolved on the %s', view => {
     await click(confirm());
     expect(archived()).toEqual([]);
     expect(dialog()?.textContent).toContain('Could not count the resolved tickets');
+    expect(confirm()?.disabled).toBe(true);
   });
 });
 
@@ -483,6 +505,28 @@ it('says that nothing is found, and cannot be confirmed, when no resolved ticket
   await click(menuRow());
   expect(dialog()?.textContent).toContain('No resolved tickets match the current filters');
   expect(confirm()?.disabled).toBe(true);
+});
+
+it('offers no archive on a board whose Resolved lane is empty', async () => {
+  await open('board', 'organizationIds=org-3');
+  expect(laneArchive()).toBeNull();
+  expect(menuRow()).toBeNull();
+});
+
+it('writes a large number the same way in the dialog and in the result', async () => {
+  tickets = Array.from({ length: 1234 }, (_, i) => ({
+    id: `b-${i}`,
+    title: 'Bulk',
+    status: 's-done',
+    customer: 'org-9',
+  }));
+  await open('board', 'organizationIds=org-9');
+  await openDialog('board');
+  expect(dialog()?.textContent).toContain(`This will archive ${pluralize(1234, 'resolved ticket')}.`);
+  await click(confirm());
+  expect(toast).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ description: `${pluralize(1234, 'ticket')} archived successfully` }),
+  );
 });
 
 it('archives what the board’s activity filter leaves in the lane', async () => {
