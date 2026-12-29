@@ -6,7 +6,7 @@ import { graphql, useMutation } from 'react-relay';
 import type { useSendAsSignInSignOutMutation as SignOutMutationType } from '@/__generated__/useSendAsSignInSignOutMutation.graphql';
 import type { useSendAsSignInStartMutation as StartMutationType } from '@/__generated__/useSendAsSignInStartMutation.graphql';
 import { getRelayErrorCodes } from '@/lib/handle-api-error';
-import { isAppShell } from '@/lib/platform';
+import { isDesktopShell, isMobileShell } from '@/lib/platform';
 import { mailboxRequestErrorMessage, mailboxUserErrorMessage } from '../../utils/mailbox-errors';
 
 const startMutation = graphql`
@@ -51,7 +51,8 @@ const SERVER_FAILED = 'INTERNAL_ERROR';
  * an attempt and leaves for the provider's consent page in this window; the provider sends the admin back to the
  * mailbox's Edit page, which the server builds (as Tenant Management does), with `emailSignIn`, which
  * `useSendAsSignInCheck` reads. The button keeps spinning until the page is gone, except in
- * an app shell, whose page stays.
+ * an app shell, whose page stays: both open the provider's page in the system browser, the desktop shell from a new
+ * window only (an off-origin address in its own window replaces the app).
  */
 export function useSendAsSignIn(mailboxId: string | null) {
   const { toast } = useToast();
@@ -72,8 +73,6 @@ export function useSendAsSignIn(mailboxId: string | null) {
     const fail = (description: string) => {
       toast({ title: 'Could not start the sign-in', description, variant: 'destructive' });
     };
-    // The mobile shells hand the provider's page to the system browser, so this page stays.
-    const shell = isAppShell();
     commitStart({
       variables: { input: { mailboxId } },
       onCompleted: ({ startSendAsSignIn: { authorizeUrl, userErrors } }) => {
@@ -86,7 +85,11 @@ export function useSendAsSignIn(mailboxId: string | null) {
           fail('Try again in a moment.');
           return;
         }
-        if (!shell) setLeaving(true);
+        if (isDesktopShell()) {
+          window.open(authorizeUrl, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        if (!isMobileShell()) setLeaving(true);
         window.location.assign(authorizeUrl);
       },
       onError: error =>

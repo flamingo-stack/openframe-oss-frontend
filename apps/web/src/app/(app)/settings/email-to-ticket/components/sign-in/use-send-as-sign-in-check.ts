@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { fetchQuery, type GraphQLTaggedNode, graphql, useFragment, useRelayEnvironment } from 'react-relay';
 import type { useSendAsSignInCheck_mailbox$key } from '@/__generated__/useSendAsSignInCheck_mailbox.graphql';
+import { useIsDesktopShell } from '@/app/hooks/use-is-desktop-shell';
 import { sessionPollsAllowed } from '@/lib/session-poll';
 import {
   CHECK_STILL_RUNNING,
@@ -49,6 +50,8 @@ interface UseSendAsSignInCheckArgs {
  * The way back from the provider (contract part A, "Async results: polling"): reads `emailSignIn` once and drops it
  * from the address; a refusal is said at once, PENDING follows the attempt (as does an attempt found being checked
  * when the page opens) every few seconds until its outcome is set, for at most two minutes, and says how it ended.
+ * The desktop shell's sign-in runs in the system browser and the provider returns there, so `emailSignIn` never comes
+ * to this page: an open attempt is read from the start instead, until the server names an account or an outcome.
  * Returns whether the page is waiting for that outcome, and the card's form (null while the mailbox is read).
  */
 export function useSendAsSignInCheck({ mailbox, pollQuery, showsRefusal }: UseSendAsSignInCheckArgs): {
@@ -88,26 +91,31 @@ export function useSendAsSignInCheck({ mailbox, pollQuery, showsRefusal }: UseSe
   }, [returned, mailboxId, pathname, router, toast]);
 
   const checking = attempt != null && sendAsCardForm(attempt, false) === 'checking';
+  // Ends by itself: the server reads an attempt past its expiry as EXPIRED.
+  const openInBrowser = useIsDesktopShell() && data?.sendAsSignIn != null && !decided && !checking;
   const following = ((returnedPending && !settled) || checking) && !gaveUp;
   const awaiting = following && !decided;
   // The page waited for this attempt's outcome: the one it was sent back for, or one found being checked when it opened.
   const [waited, setWaited] = useState(returnedPending);
-  if (awaiting && !waited) setWaited(true);
+  if ((awaiting || openInBrowser) && !waited) setWaited(true);
+  // This page stays through one attempt after another: a new one is followed whatever became of the last.
+  if (openInBrowser && gaveUp) setGaveUp(false);
 
   // The outcome landed for an attempt the page waited for.
   const provider = data?.provider ?? null;
   const supportAddress = data?.supportAddress ?? null;
   const account = attempt?.account;
   useEffect(() => {
+    if (openInBrowser) told.current = false;
     if (!waited || !outcome || !provider || !supportAddress || told.current) return;
     told.current = true;
     const message = outcomeToast(outcome, { provider, supportAddress, account }, showsRefusal);
     if (message) toast(message);
-  }, [waited, outcome, provider, supportAddress, account, showsRefusal, toast]);
+  }, [openInBrowser, waited, outcome, provider, supportAddress, account, showsRefusal, toast]);
 
   useEffect(() => {
-    if (!following || decided || !mailboxId) return undefined;
-    const giveUpAt = Date.now() + SIGN_IN_POLL_LIMIT_MS;
+    if (!(awaiting || openInBrowser) || !mailboxId) return undefined;
+    const giveUpAt = openInBrowser ? Number.POSITIVE_INFINITY : Date.now() + SIGN_IN_POLL_LIMIT_MS;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let request: { unsubscribe: () => void } | undefined;
@@ -141,7 +149,7 @@ export function useSendAsSignInCheck({ mailbox, pollQuery, showsRefusal }: UseSe
       if (timer) clearTimeout(timer);
       request?.unsubscribe();
     };
-  }, [following, decided, mailboxId, pollQuery, environment, toast]);
+  }, [awaiting, openInBrowser, mailboxId, pollQuery, environment, toast]);
 
   return { awaiting, form: attempt ? sendAsCardForm(attempt, awaiting) : null };
 }
