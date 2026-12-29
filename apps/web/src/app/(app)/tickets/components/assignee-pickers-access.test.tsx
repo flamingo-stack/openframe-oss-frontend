@@ -277,11 +277,12 @@ describe('the Assignee filter', () => {
   }
   const value = () => document.querySelector('output')?.textContent;
 
-  it('offers "Me" alone, and says why when someone else is typed', async () => {
+  it('offers "Me" and "Unassigned", and says why when someone else is typed', async () => {
     withoutPeople();
     await mountWithPeople(<Filter ids={[]} />);
     await press(document.querySelector('input'));
-    expect(options()).toEqual(['SDMe']);
+    // No initials: the row wears the table's empty avatar.
+    expect(options()).toEqual(['SDMe', 'Unassigned']);
     await type(document.querySelector('input'), 'Ann');
     expect(options()).toEqual([]);
     expect(text()).toContain(REASON);
@@ -292,6 +293,38 @@ describe('the Assignee filter', () => {
     expect(value()).toBe('u-me');
     expect(asked).toEqual([]);
   });
+
+  it('narrows to "Unassigned" by typing, ticks it beside "Me", and keeps its name while the text hides the row', async () => {
+    withoutPeople();
+    await mountWithPeople(<Filter ids={['u-me']} />);
+    const input = () => document.querySelector('input');
+    await press(input());
+    await type(input(), 'UNAS');
+    expect(options()).toEqual(['Unassigned']);
+    await press(document.querySelector<HTMLElement>('[role="option"]'));
+    expect(value()).toBe('u-me,unassigned');
+    await type(input(), 'sam');
+    expect(options()).toEqual(['SDMe']);
+    expect(text().replace('u-me,unassigned', '')).toContain('Unassigned');
+    expect(text().replace('u-me,unassigned', '')).not.toContain('unassigned');
+    expect(asked).toEqual([]);
+  });
+
+  it.each([...LISTING, ['while the role is being read', roleUnread] as const])(
+    'names the "Unassigned" of a link %s, lets it be cleared, and does not offer it again',
+    async (_state, arrange) => {
+      arrange();
+      await mountWithPeople(<Filter ids={['unassigned']} />);
+      expect(text().replace('unassigned', '')).toContain('Unassigned');
+      expect(asked).not.toContain('useUsersByIdQuery');
+      await press(document.querySelector('input'));
+      // A field whose role is still being read lists nothing yet.
+      expect(options()[0]).toBe(arrange === roleUnread ? undefined : 'Unassigned');
+      await press(document.querySelector<HTMLElement>('button[aria-label="Clear all"]'));
+      expect(value()).toBe('');
+      expect(options()).not.toContain('Unassigned');
+    },
+  );
 
   it('names the people a link filters by without their ids', async () => {
     withoutPeople();
@@ -317,6 +350,7 @@ describe('the Assignee filter', () => {
     await mountWithPeople(<Filter ids={[]} />);
     await press(document.querySelector('input'));
     expect(text()).toContain('Ann Lee');
+    expect(text()).not.toContain('Unassigned');
     expect(text()).not.toContain(REASON);
   });
 

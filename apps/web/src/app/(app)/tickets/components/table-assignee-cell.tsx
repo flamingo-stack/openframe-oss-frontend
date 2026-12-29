@@ -1,6 +1,5 @@
 'use client';
 
-import { UserPlusIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
   SearchableSelect,
   type SearchableSelectOption,
@@ -14,6 +13,7 @@ import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useAssignTicket } from '../hooks/use-assign-ticket';
 import { useAssigneeOptions } from '../hooks/use-assignee-options';
 import { SelfAssignMenu } from './self-assign-menu';
+import { UnassignedAvatar } from './unassigned-avatar';
 
 interface UnassignedTicketCellProps {
   ticketId: string;
@@ -29,14 +29,9 @@ interface UnassignedTicketCellProps {
 function UnassignedFace({ interactive }: { interactive?: boolean }) {
   return (
     <>
-      <span
-        className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-full border border-ods-border text-ods-text-secondary',
-          interactive && 'transition-colors group-hover:border-ods-accent group-hover:text-ods-accent',
-        )}
-      >
-        <UserPlusIcon className="size-4" />
-      </span>
+      <UnassignedAvatar
+        className={cn(interactive && 'transition-colors group-hover:border-ods-accent group-hover:text-ods-accent')}
+      />
       <span className="truncate text-ods-text-secondary text-h4">Unassigned</span>
     </>
   );

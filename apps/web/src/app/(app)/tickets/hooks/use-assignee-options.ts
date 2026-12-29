@@ -88,10 +88,10 @@ export interface AssigneeOptionsArgs {
  * (see useNonSuspendingQuery): the previous options stay on screen, with
  * `isLoading`, until the next answer lands, and a failed request leaves them.
  *
- * Without View on Users and roles (RBAC) the backend refuses the list, so nothing is asked and `requires` says why. The
- * one person who can still be chosen is the signed-in one, `me`: a compact picker offers them in its own menu
- * (`CompactAssigneePicker`), a field lists them as its `ownRow`. Typing anyone else empties the field's list, which then
- * says `noOptionsText`; a person already stored is named from `selectedOptions` and can be cleared.
+ * Without View on Users and roles (RBAC) the backend refuses the list (`refused`), so nothing is asked and `requires`
+ * says why. The one person who can still be chosen is the signed-in one, `me`: a compact picker offers them in its own
+ * menu (`CompactAssigneePicker`), a field lists them as its `ownRow`. Typing anyone else empties the field's list, which
+ * then says `noOptionsText`; a person already stored is named from `selectedOptions` and can be cleared.
  */
 export function useAssigneeOptions(args: AssigneeOptionsArgs = {}) {
   return useAssigneeOptionsWith(usePeopleAccess(), args);
@@ -138,6 +138,7 @@ export function useAssigneeOptionsWith(
     const typed = input.trim().toLowerCase();
     const listsMe = ownRow && me && [ownRow, me.label].some(name => name.toLowerCase().includes(typed));
     return {
+      refused: true,
       me,
       options: listsMe ? [me] : [],
       isLoading: false,
@@ -152,6 +153,7 @@ export function useAssigneeOptionsWith(
   }
 
   return {
+    refused: false,
     me: null,
     options: selfFirst ? sortSelfFirst(options, currentUserId) : options,
     isLoading: enabled && (gate === 'loading' || page.isLoading || selected.isLoading || input.trim() !== search),
