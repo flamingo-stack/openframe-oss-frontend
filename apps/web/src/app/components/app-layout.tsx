@@ -29,6 +29,7 @@ import { FAIL_OPEN_AFTER_MS, useFailOpen } from '@/app/hooks/use-fail-open';
 import { useFeatureFlag, useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useMingoShell } from '@/app/hooks/use-mingo-access';
 import { useNavigationFlags } from '@/app/hooks/use-navigation-flags';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { BillingNoticeType } from '@/generated/schema-enums';
 import { isBillingHidden, isBillingReadOnly } from '@/lib/billing-visibility';
 import { getFullImageUrl } from '@/lib/image-url';
@@ -300,11 +301,15 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
    * bars would send you to has a top-up or a checkout on them. And only for
    * someone who may see billing (`useBillingAccessGate`): to anyone else the
    * backend strips the money and refuses the notices, and the bars are not theirs.
+   * Nor are they for someone who may only read billing: without Billing Manage the
+   * action, and the dismissal, are refused, and Billing & Usage says the same.
    */
   const billingAccess = useBillingAccessGate();
+  const manageBilling = usePermissionRequirement('BILLING_MANAGE');
   const showBillingBars =
     billingsEnabled &&
     billingAccess === 'allowed' &&
+    manageBilling.met &&
     !isBillingHidden() &&
     !isBillingReadOnly() &&
     sessionReady &&

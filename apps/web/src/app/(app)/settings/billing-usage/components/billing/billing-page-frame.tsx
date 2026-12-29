@@ -8,6 +8,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { openBillingInBrowser } from '@/lib/billing-visibility';
 import { routes } from '@/lib/routes';
@@ -29,7 +30,7 @@ export const READ_ONLY_BILLING_ACTIONS: PageActionButton[] = [
 export const MANAGE_AI_BALANCE_LABEL = 'Manage AI Balance';
 
 /** A paid plan's header, the typical one, drawn inert until the subscription says which actions it has. */
-const PENDING_BILLING_ACTIONS: PageActionButton[] = [{ label: MANAGE_AI_BALANCE_LABEL, variant: 'outline' }];
+const PENDING_BILLING_ACTION: PageActionButton = { label: MANAGE_AI_BALANCE_LABEL, variant: 'outline' };
 
 /** The page's own layout class, for its failed state too, which `PageLoadFailure` draws. */
 export const BILLING_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
@@ -51,13 +52,15 @@ interface BillingPageFrameProps {
  */
 export function BillingPageFrame({ actions, menuActions, loadingActions = false, children }: BillingPageFrameProps) {
   const handleBack = useSafeBack(routes.settings.root());
+  // Known before the subscription is, as a rule: without Billing Manage the stand-in is drawn disabled too.
+  const requires = usePermissionRequirement('BILLING_MANAGE');
   return (
     <PageLayout
       title={BILLING_PAGE_TITLE}
       className={BILLING_PAGE_CLASS}
       backButton={{ label: 'Back to Settings', onClick: handleBack }}
       actionsVariant="menu-primary"
-      actions={loadingActions ? PENDING_BILLING_ACTIONS : actions}
+      actions={loadingActions ? [{ ...PENDING_BILLING_ACTION, requires }] : actions}
       menuActions={loadingActions ? PENDING_PAGE_MENU : menuActions}
       loadingActions={loadingActions}
     >

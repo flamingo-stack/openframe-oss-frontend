@@ -2,6 +2,8 @@
 
 import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { formatCurrency } from '@/lib/format-currency';
 import { formatDateTime } from '@/lib/format-date';
 import { type AutoTopUpStatus, SWITCHED_OFF_COPY } from './auto-top-up-status';
@@ -21,10 +23,13 @@ interface AutoTopUpNoticeProps {
  *    refill is tried at `resumesAt`.
  */
 export function AutoTopUpNotice({ status, onManage }: AutoTopUpNoticeProps) {
+  const requires = usePermissionRequirement('BILLING_MANAGE');
   const manageButton = onManage && (
-    <Button variant="outline" onClick={onManage}>
-      Manage AI Balance
-    </Button>
+    <RequirementTooltip requires={requires}>
+      <Button variant="outline" onClick={onManage} disabled={isUnmet(requires)}>
+        Manage AI Balance
+      </Button>
+    </RequirementTooltip>
   );
 
   if (status.switchedOff) {
@@ -49,7 +54,7 @@ export function AutoTopUpNotice({ status, onManage }: AutoTopUpNoticeProps) {
           <p className="text-ods-text-secondary text-h4">
             {spendLimitReachedSentence(status)}
             {resumeSentence(status)}
-            {onManage ? ' Raise the limit in Manage AI Balance to resume sooner.' : ''}
+            {onManage && !isUnmet(requires) ? ' Raise the limit in Manage AI Balance to resume sooner.' : ''}
           </p>
         </div>
         {manageButton}

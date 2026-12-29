@@ -4,10 +4,19 @@ import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => undefined }));
 
+/** What the signed-in person's role lacks. */
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
+);
+
 import { BillingPageFrame, READ_ONLY_BILLING_ACTIONS } from './billing-page-frame';
 
 beforeEach(stubLayoutApis);
-afterEach(unmountAll);
+afterEach(() => {
+  unmountAll();
+  denied.clear();
+});
 
 describe('the billing header', () => {
   it('holds the typical actions, which do nothing, until the subscription answers', () => {
@@ -21,6 +30,17 @@ describe('the billing header', () => {
     for (const action of actions) {
       expect(action.disabled || action.closest('[inert]') !== null, action.outerHTML).toBe(true);
     }
+  });
+
+  it('draws the typical action disabled as soon as the role is known to lack Billing Manage', () => {
+    const typical = () =>
+      [...mount(<BillingPageFrame loadingActions>body</BillingPageFrame>).container.querySelectorAll('button')].filter(
+        button => button.textContent === 'Manage AI Balance',
+      );
+    expect(typical().map(button => button.disabled)).not.toContain(true);
+    denied.add('BILLING_MANAGE');
+    expect(typical().map(button => button.disabled)).not.toContain(false);
+    expect(typical()).not.toHaveLength(0);
   });
 
   it('draws what the page gives it once it has answered, with no action of its own', () => {

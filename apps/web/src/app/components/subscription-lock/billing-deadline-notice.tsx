@@ -10,6 +10,7 @@ import {
   findNotice,
   useBillingNotices,
 } from '@/app/components/billing-notices/use-billing-notices';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { BillingNoticeSeverity, BillingNoticeType, SubscriptionStatus } from '@/generated/schema-enums';
 import { formatCurrency } from '@/lib/format-currency';
 import { formatDate } from '@/lib/format-date';
@@ -23,7 +24,7 @@ const NOTICE_FOR: Record<DebtStatus, BillingNoticeType> = {
 };
 
 /** What the block says, from the figures the notice carries — the same ones the billing email states. */
-function deadlineCopy(notice: BillingNotice): { title: string; description: string } | null {
+function deadlineCopy(notice: BillingNotice, mayPay: boolean): { title: string; description: string } | null {
   if (notice.type === BillingNoticeType.PAYMENT_OVERDUE && notice.suspensionDate) {
     return {
       title: notice.amountDue != null ? `${formatCurrency(notice.amountDue)} is overdue.` : 'An invoice is overdue.',
@@ -33,7 +34,9 @@ function deadlineCopy(notice: BillingNotice): { title: string; description: stri
   if (notice.type === BillingNoticeType.ACCOUNT_SUSPENDED && notice.deletionDate) {
     return {
       title: `The workspace is deleted on ${formatDate(notice.deletionDate)}.`,
-      description: 'Pay the outstanding balance before then to keep its data.',
+      description: mayPay
+        ? 'Pay the outstanding balance before then to keep its data.'
+        : 'Ask your workspace administrator to pay the outstanding balance before then to keep its data.',
     };
   }
   return null;
@@ -79,7 +82,8 @@ function DeadlineNoticeReader({ status }: { status: DebtStatus }) {
 
 function BillingDeadlineNoticeQuery({ status }: { status: DebtStatus }) {
   const notice = findNotice(useBillingNotices(), NOTICE_FOR[status]);
-  const copy = notice ? deadlineCopy(notice) : null;
+  const { met: mayPay } = usePermissionRequirement('BILLING_MANAGE');
+  const copy = notice ? deadlineCopy(notice, mayPay) : null;
   if (!notice || !copy) return null;
 
   return (
