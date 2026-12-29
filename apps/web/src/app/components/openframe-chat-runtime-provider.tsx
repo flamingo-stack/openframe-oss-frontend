@@ -19,23 +19,20 @@
  * chat cites (the `openframe-docs` knowledge base at `/help-center/knowledge-base`,
  * plus tickets / FAQ / releases / roadmap under `/help-center`), so it behaves as
  * the content HOST, not a cross-origin embedder. In host mode the lib leaves
- * relative hrefs untouched (they resolve against OUR origin) and defers the
- * new-tab decision to `navigation.decideNewTab`. Concretely, mirroring the hub:
- *   - `navigate`   — in-page doc-tree swap (`useDocNavigation`) → same-origin
- *                    `router.push` (with same-page-hash smoothing) → false for
- *                    cross-origin (lib opens externally).
- *   - `decideNewTab` — lib's `decideNewTab` with our `source`: same-platform /
- *                    same-origin → same tab; cross-platform / cross-origin → new tab.
+ * relative hrefs untouched (they resolve against OUR origin). Concretely, mirroring the hub:
+ *   - `navigate` — in-page doc-tree swap (`useDocNavigation`) → same-origin
+ *                  `router.push` (with same-page-hash smoothing) → false for
+ *                  cross-origin (lib opens externally).
+ *   - `ownPage`  — the pages of our sites this app has itself (`help-center/own-page.ts`).
  * Result: `openframe-docs` chips / cards / search results soft-nav in-app on OUR
  * origin (just like they stay on hub.openframe.ai on the hub); genuinely external
- * content (blog / podcasts / …), emitted by `composeContentUrl` as absolute hub
- * URLs, still opens in a new tab on the hub.
+ * content (blog / podcasts / …) opens at the address the server answers, in a new
+ * tab.
  */
 
 import { EntityIcon } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   isCrossOriginUrl,
-  decideNewTab as libDecideNewTab,
   newTabFeatures,
   stripSameOriginToPath,
   useEmptyStateConfig,
@@ -56,18 +53,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS, STORAGE_ORIGIN } from '@/app/(app)/help-center/endpoints';
-/**
- * Content-href seam for openframe. The type→route map is shared with the Help
- * Center pages (single source of truth in `help-center-content-href.ts`): every
- * type openframe hosts in-app — the slugged ones (product release / onboarding
- * guide) and the ones routed by explicit override (roadmap / delivery / HubSpot
- * tickets / FAQ) — resolves to a `/help-center/...` same-origin URL, so
- * host-mode nav recognizes them as in-app and soft-navs there instead of
- * bouncing the card out to the hub. Every other type (blog / podcast /
- * case-study / …) still opens OUT to its RAG-authoritative `externalUrl` on
- * the content hub.
- */
-import { useOpenframeContentLinks } from '@/app/(app)/help-center/help-center-content-href';
+import { useOwnPage } from '@/app/(app)/help-center/own-page';
 import { OpenPageRecord } from '@/app/(app)/mingo/context/open-page-record';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
@@ -132,35 +118,23 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
     [router, docNav],
   );
 
-  // New-tab decision is purely ORIGIN-based, and deliberately drops the incoming
-  // `targetPlatform`. Our `composeContentUrl` emits in-app content as RELATIVE
-  // hrefs (`isCrossOriginUrl` → false → same tab, soft-nav on our origin) and
-  // hub content as ABSOLUTE URLs (→ true → new tab). We must NOT feed
-  // `targetPlatform` into the lib rule: the RAG tags every openframe row
-  // `targetPlatform: 'openframe'` (== our `source`), which the lib's platform
-  // branch reads as "same app → same tab" — even for hub content we don't host
-  // (webinar / blog / …). That flipped a hub webinar URL to same-tab, so the click
-  // handler stripped its origin and `router.push`ed `/webinars/<id>` → 404 on our
-  // origin. Passing `targetPlatform: null` forces the lib onto its origin-compare
-  // fallback, which is exactly right once in-app=relative / hub=absolute holds.
-  const decideNewTab = useCallback<NonNullable<ChatRuntime['navigation']['decideNewTab']>>(
-    ({ href }) => libDecideNewTab({ href, targetPlatform: null, currentSource: CHAT_SOURCE }),
-    [],
-  );
-
-  // How a link the rule above sent to a "new tab" actually opens. The lib's
+  // How a link the lib sends to a "new tab" actually opens. The lib's
   // default is `window.open(href, '_blank')`, which the app shell's WebView drops
   // on the floor — the link is a dead click there. Same window instead wherever
   // that is the case (`useSameWindowLinks`); in the shell an off-origin
   // `location.assign` is handed to the system browser, so external content still
   // leaves the app rather than replacing it.
   //
-  // Only ever fed CROSS-ORIGIN hrefs: `decideNewTab` above is origin-based, and an address of a page we have too is
-  // ours before it is asked (`ownPage`), so everything on our origin already resolves to `navigate` (a `router.push`).
+  // Only ever fed CROSS-ORIGIN hrefs: a page we have too is ours before the tab is decided (`ownPage`), so everything
+  // on our origin already resolves to `navigate` (a `router.push`).
   // Synchronous, as the runtime requires — a deferred `window.open` is a blocked
   // popup on Safari.
   const sameWindow = useSameWindowLinks();
-  const { composeContentUrl, ownPage } = useOpenframeContentLinks();
+  // The session everything the hub answers is read with: before it the request is refused (a dev-ticket landing mounts
+  // this provider before the ticket is exchanged).
+  const { isReady: sessionResolved, isAuthenticated } = useAuthSession();
+  const sessionReady = sessionResolved && isAuthenticated;
+  const ownPage = useOwnPage({ enabled: sessionReady });
   const openExternal = useCallback<NonNullable<ChatRuntime['navigation']['openExternal']>>(
     href => {
       if (sameWindow) window.location.assign(href);
@@ -263,28 +237,22 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
       },
       navigation: {
         // Host mode — identical to MPH's `HubRuntimeProvider`. See the file
-        // header + the `navigate` / `decideNewTab` callbacks defined above.
+        // header + the callbacks defined above.
         mode: 'host',
         navigate,
-        decideNewTab,
         openExternal,
-        // An address of a page this app has too (a legal document, the trust center, a story on opensec.ai) opens here.
+        // A record or a written address of a page this app has too opens here.
         ownPage,
         // Where this window cannot or should not open a tab (`useSameWindowLinks`), no record's menu, a card's or a
         // chip's, offers one.
         opensTabs: !sameWindow,
       },
-      // Unified content-href seam (shared with Help Center pages): the hosted
-      // types and the Help Center overrides soft-nav into `/help-center/...`;
-      // every other type opens OUT to its hub home. See
-      // `useOpenframeContentLinks`.
-      composeContentUrl,
       source: CHAT_SOURCE,
     };
-    // `navigate` / `decideNewTab` / `openExternal` / `sameWindow` / `composeContentUrl` / `ownPage` are the only
-    // reactive deps. The last two change once, when the flags answer; `openExternal` and `sameWindow` only on a
-    // resize across the md breakpoint, so the runtime object is rebuilt about as often as never.
-  }, [navigate, decideNewTab, openExternal, sameWindow, composeContentUrl, ownPage]);
+    // These are the only reactive deps. `ownPage` changes when the flags and the hub's legal list answer; `openExternal`
+    // and `sameWindow` only on a resize across the md breakpoint, so the runtime object is rebuilt about as often as
+    // never.
+  }, [navigate, openExternal, sameWindow, ownPage]);
 
   // The lib's "ask" surfaces (the "Ask Mingo" card beside a FAQ) read the SAME
   // runtime configuration through its assistant context: whether this app's chat
@@ -303,11 +271,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   // identity an admin set in chat config (`emptyStateUrl`, the request the chat
   // panel makes), else the Mingo agent's published one (`aiAgentConfigUrl`),
   // read only once the platform is known to have none.
-  // Read once the session is in place, like everything else the shell reads:
-  // before it the request is refused (a dev-ticket landing mounts this provider
-  // before the ticket is exchanged).
-  const { isReady: sessionResolved, isAuthenticated } = useAuthSession();
-  const sessionReady = sessionResolved && isAuthenticated;
+  // Read once the session is in place (`sessionReady`), like everything else the shell reads.
   const { config: platformConfig, loaded: platformLoaded } = useEmptyStateConfig(runtime.endpoints.emptyStateUrl, {
     enabled: sessionReady,
     forPageRecord: false,

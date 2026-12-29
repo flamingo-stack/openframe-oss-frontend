@@ -94,7 +94,6 @@ const runtime = {
     mode: 'host',
     navigate: () => true,
     openExternal: () => {},
-    decideNewTab: () => false,
     opensTabs: false,
   },
   source: 'openframe',

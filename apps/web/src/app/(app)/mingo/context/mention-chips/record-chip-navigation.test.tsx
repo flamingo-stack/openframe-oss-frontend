@@ -76,7 +76,7 @@ const openExternal = vi.fn();
 function runtimeFor(opensTabs: boolean): ChatRuntime {
   return {
     endpoints: {},
-    navigation: { mode: 'host', navigate, openExternal, decideNewTab: () => false, opensTabs },
+    navigation: { mode: 'host', navigate, openExternal, opensTabs },
     source: 'openframe',
   } as unknown as ChatRuntime;
 }

@@ -1,7 +1,7 @@
 /**
  * Where the host's `navigate` sends a link, in order: a mounted document viewer swaps in place, a same-origin address
  * soft-navigates, anything else is left to the lib to open. A record's url carries no doc path, so the address alone has
- * to reach the viewer (contract 3.4): a composer hands back `/help-center/knowledge-base/<tree path>` and the navigator
+ * to reach the viewer (contract 3.4): it opens as `/help-center/knowledge-base/<tree path>`, and the navigator
  * registered at that route is what finds the node. Mounted through the app's own layout, so what is proven is what runs.
  */
 import { executeNavigationImperative, navLinkTarget } from '@flamingo-stack/openframe-frontend-core/components/chat';
@@ -38,6 +38,11 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
 vi.mock('./app-layout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('./mingo-dialog-param-bridge', () => ({ MingoDialogParamBridge: () => null }));
 vi.mock('./shell-navigator-registrar', () => ({ ShellNavigatorRegistrar: () => null }));
+// The hub's list of legal documents, read with a session this file has not.
+vi.mock('@/app/(app)/help-center/legal-documents', () => {
+  const documents = [{ docType: 'payment', route: '/payment-terms' }];
+  return { useShownLegalDocuments: () => ({ documents, shownTypes: ['payment'], isLoading: false }) };
+});
 vi.mock('@/app/(app)/mingo/context/open-page-record', () => ({ OpenPageRecord: () => null }));
 // The device status gate asks the backend through Relay; the layout's navigation is what this file tests.
 vi.mock('./device-status-support-gate', () => ({
@@ -210,7 +215,7 @@ describe('OpenframeChatRuntimeProvider navigate', () => {
     it.each([
       ['https://www.flamingo.run/payment-terms#3-plans', '/help-center/legal/payment#3-plans'],
       ['https://www.flamingo.run/trust-center', '/help-center/trust-center'],
-      ['https://www.flamingo.run/roadmap-and-releases?tab=delivery', '/help-center/bug-fixes-and-enhancements'],
+      ['https://hub.openframe.ai/roadmap', '/help-center/roadmap'],
     ])('opens %s in the app, in this tab', async (href, expected) => {
       const { follow, isNewTab } = await mountNavigation();
 
@@ -229,7 +234,7 @@ describe('OpenframeChatRuntimeProvider navigate', () => {
       follow(CVE);
       expect(mocks.push.mock.calls).toEqual([
         ['/help-center/stories/detail?slug=nemesis-iis'],
-        ['/help-center/stories/cve?id=CVE-2026-14457'],
+        ['/help-center/cves/detail?slug=CVE-2026-14457'],
       ]);
     });
 

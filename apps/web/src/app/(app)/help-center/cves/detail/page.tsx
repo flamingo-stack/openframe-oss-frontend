@@ -5,7 +5,7 @@ import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/
 import { useSearchParams } from 'next/navigation';
 import { routes } from '@/lib/routes';
 import { EP } from '../../endpoints';
-import { useOpensecGate } from '../use-opensec-gate';
+import { useOpensecGate } from '../../stories/use-opensec-gate';
 
 /**
  * One CVE, in plain words and with the stories that cite it. Reached from a story and from a vulnerability in Software;
@@ -13,7 +13,7 @@ import { useOpensecGate } from '../use-opensec-gate';
  */
 export default function SecurityCveRoute() {
   const gate = useOpensecGate();
-  const cveId = useSearchParams().get('id') ?? '';
+  const cveId = useSearchParams().get('slug') ?? '';
   return (
     <LoadingWhen loading={gate === 'loading'}>
       <SecurityStoryCvePage
