@@ -305,7 +305,8 @@ describe('TicketRequesterSection', () => {
       variant: 'destructive',
     });
     expect(text()).toContain('Requester unknown');
-    expect(button('Add Contact')?.disabled).toBe(false);
+    // The toast comes first: react-query runs `onError` before the mutation stops pending, so the button is back a tick later.
+    await until(() => button('Add Contact')?.disabled === false);
   });
 
   it('sends to Edit Ticket after any other failure: the person exists by now, so adding them again is refused', async () => {
