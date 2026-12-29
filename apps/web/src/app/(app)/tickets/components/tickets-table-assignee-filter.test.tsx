@@ -1,6 +1,6 @@
 /**
  * The ASSIGNEE header filter of the tickets table for a person without View on Users and roles (RBAC, CU-17tkuw6b73x),
- * over the real gates: "Me" alone, and whoever a link filters by as "Hidden", so that they can be unticked.
+ * over the real gates: "Me", "Unassigned", and whoever a link filters by as "Hidden", so that they can be unticked.
  */
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -84,16 +84,19 @@ beforeEach(() => {
 });
 afterEach(unmountAll);
 
-it('offers "Me" alone without View on Users and roles', async () => {
+it('offers "Me" and "Unassigned" without View on Users and roles', async () => {
   await mountWithPeople(list([]));
-  expect(labels()).toEqual(['u-me: Me']);
+  expect(labels()).toEqual(['u-me: Me', 'unassigned: Unassigned']);
   expect(asked).toEqual([]);
 });
 
-it('lists the people a link filters by too, oneself once', async () => {
-  await mountWithPeople(list(['u-ann', 'u-me']));
-  expect(labels()).toEqual(['u-me: Me', 'u-ann: Hidden']);
-});
+it.each([[['u-ann', 'u-me']], [['unassigned', 'u-ann', 'u-me']]])(
+  'lists the people a link filters by too, each row once (%j)',
+  async ids => {
+    await mountWithPeople(list(ids));
+    expect(labels()).toEqual(['u-me: Me', 'unassigned: Unassigned', 'u-ann: Hidden']);
+  },
+);
 
 it('has no row and asks for nobody while the role is being read', async () => {
   useFeatureFlagsStore.getState().reset();
@@ -109,4 +112,9 @@ it.each<[string, () => void]>([
   arrange();
   await mountWithPeople(list(['u-ann']));
   expect(labels()).toEqual(['u-me: Sam Doe', 'u-ann: Ann Lee']);
+  unmountAll();
+  // A link's filter can be read and unticked, and is nobody the people are asked for.
+  await mountWithPeople(list(['unassigned']));
+  expect(labels()).toEqual(['unassigned: Unassigned', 'u-me: Sam Doe', 'u-ann: Ann Lee']);
+  expect(asked).toEqual(['useAssigneeOptionsQuery']);
 });

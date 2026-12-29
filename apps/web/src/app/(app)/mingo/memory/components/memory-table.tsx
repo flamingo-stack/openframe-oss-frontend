@@ -151,7 +151,9 @@ export function MemoryTable({
 }: MemoryTableProps) {
   const loading = useLoadingScope();
   const tableGrid = useTableGrid(storageKey);
-  const { restore } = useMemoryMutations();
+  // `mutate` alone, not the mutation: that is a new object every render, so the columns would be too, and a new column
+  // mounts its cells again: an open row menu closes, and a closing dialog has no button to give the focus back to.
+  const { mutate: restore } = useMemoryMutations().restore;
   const { dialog, open, close } = useRowDialog<MemoryEntry, RowDialogKind>();
   // The row menu's writes need Manage on Mingo (RBAC); read once here for every row.
   const manage = usePermissionRequirement('MINGO_MANAGE');
@@ -161,7 +163,7 @@ export function MemoryTable({
   const onAction = (entry: MemoryEntry, action: MemoryRowAction) => {
     switch (action) {
       case 'restore':
-        restore.mutate(entry);
+        restore(entry);
         return;
       case 'openSource': {
         const dialogId = memorySourceDialogId(entry);

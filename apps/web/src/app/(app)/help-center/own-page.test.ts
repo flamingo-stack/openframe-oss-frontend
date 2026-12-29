@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import {
   type ChatRef,
   navLinkTarget,
-  resolveRecordDestination,
+  resolveCardDestination,
+  resolveSourceRowCTA,
 } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import type { ChatRuntime } from '@flamingo-stack/openframe-frontend-core/contexts';
 import { ownRouteOf } from '@flamingo-stack/openframe-frontend-core/utils';
@@ -58,8 +59,14 @@ const OPENS_HERE = [
   ['https://www.flamingo.run/releases/v1-5-81#notes', '/help-center/releases/detail?slug=v1-5-81#notes'],
   ['https://hub.openframe.ai/onboarding-guides/mac', '/help-center/onboarding-guides/detail?slug=mac'],
   ['https://hub.openframe.ai/faqs#faq-item-49', '/help-center/faqs#faq-item-49'],
-  ['https://hub.openframe.ai/tickets?ticket=T-1&search=T-1#ticket-T-1', '/help-center/tickets?ticket=T-1&search=T-1#ticket-T-1'],
-  ['https://www.flamingo.run/knowledge-base/openframe-cli/README.md', '/help-center/knowledge-base/openframe-cli/README.md'],
+  [
+    'https://hub.openframe.ai/tickets?ticket=T-1&search=T-1#ticket-T-1',
+    '/help-center/tickets?ticket=T-1&search=T-1#ticket-T-1',
+  ],
+  [
+    'https://www.flamingo.run/knowledge-base/openframe-cli/README.md',
+    '/help-center/knowledge-base/openframe-cli/README.md',
+  ],
   ['https://hub.openframe.ai/knowledge-base/cli/run%20tests.md', '/help-center/knowledge-base/cli/run%20tests.md'],
   ['https://www.opensec.ai/stories/nemesis-iis/', '/help-center/stories/detail?slug=nemesis-iis'],
   ['https://www.opensec.ai/stories?urgency=act-today', '/help-center/stories?urgency=act-today'],
@@ -110,27 +117,25 @@ describe('a card, a chip and a written link of one page', () => {
     source: 'openframe',
     navigation: { mode: 'host', ownPage: (href: string) => ownPage(href) },
   } as unknown as ChatRuntime;
-  const opened = (href: string) => {
-    const ref: ChatRef = { type: 'product_release', id: '86ad3qvv5', title: 'T', url: href };
-    const record = resolveRecordDestination(
-      { documentType: ref.type, id: ref.id, title: ref.title, externalUrl: ref.url },
-      runtime,
-    );
-    const written = navLinkTarget(runtime, href);
+  const opened = (url: string) => {
+    const ref: ChatRef = { type: 'product_release', id: '86ad3qvv5', title: 'T', url };
+    const card = resolveCardDestination({ chatRef: { ...ref, url: null }, item: { url }, ctx: {} });
+    const chip = resolveSourceRowCTA({ documentType: ref.type, id: ref.id, title: ref.title, externalUrl: url });
     return [
-      { href: record.url, isNewTab: record.isNewTab },
-      { href: written.href, isNewTab: written.isNewTab },
-    ];
+      navLinkTarget(runtime, card.url ?? '', card.targetPlatform),
+      navLinkTarget(runtime, chip.href ?? '', chip.targetPlatform),
+      navLinkTarget(runtime, url),
+    ].map(({ href, isNewTab }) => ({ href, isNewTab }));
   };
 
   it.each(OPENS_HERE)('%s: all in the app, in this tab', (href, expected) => {
     const here = { href: expected, isNewTab: false };
-    expect(opened(href)).toEqual([here, here]);
+    expect(opened(href)).toEqual([here, here, here]);
   });
 
   it.each(OPENS_ON_ITS_SITE)('%s: all on its site, in a new tab', href => {
     const there = { href, isNewTab: true };
-    expect(opened(href)).toEqual([there, there]);
+    expect(opened(href)).toEqual([there, there, there]);
   });
 });
 
@@ -144,8 +149,8 @@ function helpCenterPages(folder = join(__dirname), route = '/help-center'): stri
 
 it('every Help Center page is where a page of our sites opens', () => {
   // A new page fails here until the registry names it, at the path its page has on our sites.
-  const opened = Object.entries(ownPages(true, legalDocuments())).map(([, route]) =>
-    (typeof route === 'string' ? route : route('x', 'openframe'))?.split('?')[0],
+  const opened = Object.entries(ownPages(true, legalDocuments())).map(
+    ([, route]) => (typeof route === 'string' ? route : route('x', 'openframe'))?.split('?')[0],
   );
   const served = (page: string) => {
     const base = page.replace(/\/\[.*$/, '/');

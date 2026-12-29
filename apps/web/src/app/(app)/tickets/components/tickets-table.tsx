@@ -14,7 +14,8 @@ import { HeldEmailsNotice } from '@/app/(app)/settings/email-to-ticket/component
 import { FilterButton } from '@/app/components/shared/filter-button';
 import { scrollListToTop } from '@/app/components/shared/scroll-list-to-top';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
-import { ASSIGNEE_FILTER_PAGE_SIZE, useAssigneeOptions } from '../hooks/use-assignee-options';
+import { useAssigneeFilterOptions } from '../hooks/use-assignee-filter-options';
+import { ASSIGNEE_FILTER_PAGE_SIZE } from '../hooks/use-assignee-options';
 import { emphasizeNewTicketAction, useTicketsActions } from '../hooks/use-tickets-actions';
 import { TICKETS_PAGE_SIZE, useTicketsQuery } from '../hooks/use-tickets-query';
 import type { TicketListSort } from '../services/ticket-service.types';
@@ -178,12 +179,10 @@ export function TicketsTable({
   // the same list the board's Assignee autocomplete shows, flattened. The header
   // filter has no search box, so the filtered-by users are asked for by id: a
   // selection past the first page keeps its row.
-  const assigneeOptionsQuery = useAssigneeOptions({
+  const assigneeOptionsQuery = useAssigneeFilterOptions({
     enabled: !isArchived,
     selectedIds: assigneeIds,
-    selfFirst: true,
     pageSize: ASSIGNEE_FILTER_PAGE_SIZE,
-    ownRow: 'Me',
   });
   const assigneeOptions = useMemo<StatusFilterOption[] | undefined>(() => {
     if (isArchived) return undefined;
