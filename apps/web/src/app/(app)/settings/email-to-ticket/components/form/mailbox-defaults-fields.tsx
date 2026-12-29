@@ -23,7 +23,7 @@ interface MailboxDefaultsFieldsProps {
   control: Control<MailboxSettingsFormData>;
   setValue: UseFormSetValue<MailboxSettingsFormData>;
   disabled?: boolean;
-  /** A saved mailbox's customer and status, pinned into the pickers so they keep their labels. */
+  /** A saved mailbox's customer, status and assignee: the pickers name them where their own options do not. */
   stored?: StoredDefaultOptions;
 }
 
@@ -34,6 +34,9 @@ interface MailboxDefaultsFieldsProps {
  *
  * A mailbox with no Default Customer takes the emails of every customer, so a person limited to some of them may pick
  * another of theirs but not clear it (RBAC customer scope, CU-17tkuw6b742): the backend refuses that save.
+ *
+ * Without View on Users and roles (RBAC, CU-17tkuw6b73x) Default Assignee lists nobody and says why. It stays open: the
+ * stored person, named by the mailbox, can still be cleared.
  */
 export function MailboxDefaultsFields({ control, setValue, disabled = false, stored }: MailboxDefaultsFieldsProps) {
   const mayCoverEveryCustomer = useCustomerLimit() !== 'limited';
@@ -47,7 +50,11 @@ export function MailboxDefaultsFields({ control, setValue, disabled = false, sto
   );
 
   const assigneeId = useWatch({ control, name: 'defaultAssigneeId' });
-  const assigneeOptions = useAssigneeOptions({ selectedIds: [assigneeId], enabled: !disabled });
+  const assigneeOptions = useAssigneeOptions({
+    selectedIds: [assigneeId],
+    known: stored?.assignee,
+    enabled: !disabled,
+  });
 
   const statusesQuery = useTicketStatusesQuery({ enabled: !disabled });
   const statusOptions = useMemo<StatusOption[]>(
@@ -136,12 +143,16 @@ export function MailboxDefaultsFields({ control, setValue, disabled = false, sto
           name="defaultAssigneeId"
           control={control}
           render={({ field, fieldState }) => {
-            const selected = assigneeOptions.options.find(option => option.value === field.value);
+            const selected = (assigneeOptions.selectedOptions ?? assigneeOptions.options).find(
+              option => option.value === field.value,
+            );
             return (
               <Autocomplete
                 label="Default Assignee"
                 labelVariant="large"
                 options={assigneeOptions.options}
+                selectedOptions={assigneeOptions.selectedOptions}
+                noOptionsText={assigneeOptions.noOptionsText}
                 value={field.value ?? null}
                 onChange={value => field.onChange(value ?? null)}
                 onInputChange={assigneeOptions.onSearchChange}
