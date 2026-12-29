@@ -168,15 +168,19 @@ export function TicketsTable({
     selectedIds: assigneeIds,
     selfFirst: true,
     pageSize: ASSIGNEE_FILTER_PAGE_SIZE,
+    ownRow: 'Me',
   });
   const assigneeOptions = useMemo<StatusFilterOption[] | undefined>(() => {
     if (isArchived) return undefined;
-    return assigneeOptionsQuery.options.map(option => ({
+    const { options, selectedOptions = [] } = assigneeOptionsQuery;
+    // Where the people list is refused, the people a link filters by are rows too, so that they can be unticked.
+    const unlisted = selectedOptions.filter(selected => !options.some(option => option.value === selected.value));
+    return [...options, ...unlisted].map(option => ({
       id: String(option.value),
       value: String(option.value),
-      label: option.label,
+      label: option.rowLabel ?? option.label,
     }));
-  }, [isArchived, assigneeOptionsQuery.options]);
+  }, [isArchived, assigneeOptionsQuery]);
 
   const columnFilters = useMemo<ColumnFiltersState>(() => {
     const filters: ColumnFiltersState = [];

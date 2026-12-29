@@ -108,6 +108,7 @@ vi.mock('../hooks/use-assignee-options', () => ({
     options: [],
     isLoading: false,
     requires: { met: !access.missing.has('USERS_AND_ROLES_VIEW'), reason: 'Needs USERS_AND_ROLES_VIEW' },
+    me: access.missing.has('USERS_AND_ROLES_VIEW') ? { value: 'user-me', label: 'Sam Doe' } : null,
   }),
 }));
 vi.mock('../hooks/use-direct-chat', () => ({
@@ -359,15 +360,13 @@ describe('a ticket for a role without Manage on Tickets (RBAC)', () => {
     expect(menuRows('Note actions')).toEqual({ Edit: false, Delete: false });
   });
 
-  it('disables only the assignee picker without View on Users and roles, and names the assignee beside it', () => {
+  it('disables nothing without View on Users and roles, and names the assignee beside their picker', () => {
     access.missing = new Set(['USERS_AND_ROLES_VIEW']);
     render();
-    const closed = [...container.querySelectorAll('fieldset[disabled]')];
-    expect(closed.length).toBeGreaterThan(0);
-    for (const fieldset of closed) {
-      expect(fieldset.querySelector('button[aria-label="Change assignee"]')).not.toBeNull();
-      expect(fieldset.closest('span[tabindex="0"]')?.parentElement?.textContent).toContain('Maya Chen');
-    }
+    expect(container.querySelector('fieldset[disabled]')).toBeNull();
+    const pickers = [...container.querySelectorAll('button[aria-label="Change assignee"]')];
+    expect(pickers.length).toBeGreaterThan(0);
+    for (const picker of pickers) expect(picker.parentElement?.textContent).toContain('Maya Chen');
     expect(drawn('Edit Ticket')).toBe('open');
     expect(drawn('Change status')).toBe('open');
   });
