@@ -26,6 +26,8 @@ export interface AutocompleteOption {
 
 export interface AvatarOption extends AutocompleteOption {
   imageUrl?: string;
+  /** What the option's row reads where that is not its own name ("Assign to me"); once picked, the field reads `label`. */
+  rowLabel?: string;
 }
 
 const EMPTY_AUTOCOMPLETE_OPTIONS: AutocompleteOption[] = [];

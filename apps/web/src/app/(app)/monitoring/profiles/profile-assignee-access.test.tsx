@@ -4,7 +4,7 @@
  * profile's page call them by the own name or "Hidden", never by the id and never "Unassigned", and ask for nobody.
  */
 
-import { act, useState } from 'react';
+import { act, type ComponentProps, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtures';
 import { unmountAll } from '@/app/components/shared/live-table.fixtures';
@@ -61,17 +61,20 @@ const press = async (target: HTMLElement | null) => {
 };
 
 describe('Default Assignee of a rule', () => {
-  function Fields({ assigneeId, disabled }: { assigneeId: string | null; disabled?: boolean }) {
+  type Host = Pick<ComponentProps<typeof ProfileTicketFields>, 'disabled' | 'requires'>;
+  function Fields({ assigneeId, ...host }: { assigneeId: string | null } & Host) {
     const [rule, setRule] = useState({ ticketStatusId: null as string | null, ticketAssigneeId: assigneeId });
     return (
       <>
-        <ProfileTicketFields rule={rule} onChange={setRule} disabled={disabled} />
+        <ProfileTicketFields rule={rule} onChange={setRule} {...host} />
         <output>{rule.ticketAssigneeId ?? 'nobody'}</output>
       </>
     );
   }
   const field = () => document.querySelector<HTMLInputElement>('input');
   const saved = () => document.querySelector('output')?.textContent;
+  /** The rows of the open list, each with its avatar's initials. */
+  const options = () => [...document.querySelectorAll('[role="option"]')].map(option => option.textContent);
 
   it.each([
     ['someone else', ANN, 'Hidden'],
@@ -82,17 +85,48 @@ describe('Default Assignee of a rule', () => {
     expect(field()?.value).toBe(name);
     expect(saved()).toBe(id);
     await press(field());
-    expect(text()).toContain(REASON);
+    expect(options()).toEqual(['SDAssign to me']);
     await press(document.querySelector<HTMLElement>('button[aria-label="Clear all"]'));
     expect(saved()).toBe('nobody');
     expect(asked).toEqual([]);
   });
 
-  it('stays closed where its host disabled it', async () => {
+  it('can be set to oneself, and says why nobody else is there', async () => {
     withoutPeople();
-    await mountWithPeople(<Fields assigneeId={ANN} disabled />);
+    await mountWithPeople(<Fields assigneeId={ANN} />);
+    const described = document.getElementById(field()?.getAttribute('aria-describedby') ?? '');
+    expect(described?.textContent).toBe(`${REASON} to assign someone else`);
+    await press(field());
+    await press(document.querySelector<HTMLElement>('[role="option"]'));
+    expect(saved()).toBe(SELF);
+    expect(field()?.value).toBe('Sam Doe');
+    expect(asked).toEqual([]);
+  });
+
+  it('stays closed while its host saves, and is the same field with the same line under it', async () => {
+    withoutPeople();
+    let save = () => {};
+    const Host = () => {
+      const [saving, setSaving] = useState(false);
+      save = () => setSaving(true);
+      return <Fields assigneeId={ANN} disabled={saving} />;
+    };
+    await mountWithPeople(<Host />);
+    const before = field();
+    await act(async () => save());
+    expect(field()).toBe(before);
     expect(field()?.disabled).toBe(true);
     await press(field());
+    expect(options()).toEqual([]);
+    expect(text()).toContain(`${REASON} to assign someone else`);
+  });
+
+  it('is disabled with nothing about people where the rule cannot be changed: its host says why', async () => {
+    withoutPeople();
+    await mountWithPeople(<Fields assigneeId={ANN} requires={{ met: false, reason: 'Needs Manage on Software' }} />);
+    expect(field()?.disabled).toBe(true);
+    await press(field());
+    expect(options()).toEqual([]);
     expect(text()).not.toContain(REASON);
   });
 
