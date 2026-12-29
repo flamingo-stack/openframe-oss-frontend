@@ -83,6 +83,7 @@ import {
 } from './manhattan-shell/manhattan-centre';
 import { ManhattanHomeRow } from './manhattan-shell/manhattan-chats-sidebar';
 import { ManhattanCompactBar } from './manhattan-shell/manhattan-compact-bar';
+import { useCompactDrawers } from './manhattan-shell/use-compact-drawers';
 import {
   MANHATTAN_NAVIGATION_EXPANDED_WIDTH,
   MANHATTAN_NAVIGATION_FOLDS_KEY,
@@ -441,9 +442,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
       rootStyle.removeProperty(widthProperty);
     };
   }, [modelToastRailVisible]);
-  // Below two rails + 800px the v2 top bar opens the sidebars as drawers: its buttons' reveals.
-  const [chatsReveal, setChatsReveal] = useState(0);
-  const [navReveal, setNavReveal] = useState(0);
+  // Below two rails + 800px the v2 top bar opens and closes the sidebars as drawers, one at a time.
+  const compactDrawers = useCompactDrawers({ closeNotifications: notificationsCtx?.close });
   // ⌘K's reveal command (`NavigationSidebarConfig.revealSignal`): every bump shows the
   // expanded sidebar at the current width — the tablet overlay too, which a change of
   // `collapsed` cannot open while the desktop preference is already "expanded".
@@ -459,8 +459,10 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // shows ⌘K (the Help Center ask card): the key is the launcher's there.
   useHistorySearchShortcut(mingoShell && chatEnabled && !bareChrome && !forwardsKeyboard(pathname), () => {
     // Desktop: expands a collapsed sidebar (through `onCollapsedChange`); tablet: opens
-    // the overlay without touching the desktop preference.
-    setRevealSignal(signal => signal + 1);
+    // the overlay without touching the desktop preference. Under the compact top bar the
+    // search is alone over the page: a drawer opening behind it would take the cursor.
+    if (squeeze.compact) compactDrawers.closeAll();
+    else setRevealSignal(signal => signal + 1);
     // Below md the sidebar is the phone drawer; from md up the drawer is never drawn,
     // and an open state left there would show it on the way down.
     if (isMdUp === false) setMobileMenuOpen(true);
@@ -567,7 +569,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
     onNavigate: handleNavigate,
     collapsed: sidebarCollapsed,
     onCollapsedChange: setSidebarCollapsed,
-    revealSignal: revealSignal + chatsReveal,
+    revealSignal: revealSignal + compactDrawers.chats.revealSignal,
+    onOverlayOpenChange: compactDrawers.chats.onOverlayOpenChange,
     className: sidebarClassName,
   });
   const sectionedItems = useMemo(
@@ -593,7 +596,9 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
             onCollapsedChange: setNavCollapsed,
             overlay: squeeze.compact ? 'drawer' : undefined,
             desktopFromMd: true,
-            revealSignal: navReveal,
+            revealSignal: compactDrawers.navigation.revealSignal,
+            dismissSignal: compactDrawers.navigation.dismissSignal,
+            onOverlayOpenChange: compactDrawers.navigation.onOverlayOpenChange,
             className: modelToastRailVisible ? `${sidebarClassName} ${MANHATTAN_END_SIDEBAR_CLASS}` : sidebarClassName,
           }
         : undefined,
@@ -608,7 +613,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
       squeeze.compact,
       modelToastRailVisible,
       sidebarClassName,
-      navReveal,
+      compactDrawers.navigation,
     ],
   );
 
@@ -622,6 +627,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
             side: 'right',
             overlay: undefined,
             revealSignal: undefined,
+            dismissSignal: undefined,
+            onOverlayOpenChange: undefined,
             className: sidebarClassName,
             footerSlot: sidebarConfig.footerSlot,
             // The rail is not drawn on a phone, and there is no chat list to go home from: the way there is here.
@@ -973,8 +980,9 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
                         {/* Before the window is read, in the markup too: the stylesheet shows it in the compact band. */}
                         {centre && (squeeze.compact || !squeeze.measured) && (
                           <ManhattanCompactBar
-                            onOpenChats={() => setChatsReveal(n => n + 1)}
-                            onOpenNavigation={() => setNavReveal(n => n + 1)}
+                            openDrawer={compactDrawers.openDrawer}
+                            onToggleChats={() => compactDrawers.toggle('chats')}
+                            onToggleNavigation={() => compactDrawers.toggle('navigation')}
                             chatsDisabled={showLockContent}
                             noMingo={noMingo}
                             bandOnly={!squeeze.measured}
