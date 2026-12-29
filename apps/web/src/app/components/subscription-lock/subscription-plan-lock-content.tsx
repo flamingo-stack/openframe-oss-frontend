@@ -2,15 +2,18 @@
 
 import { SubscriptionSettingsView } from '@/app/(app)/settings/billing-usage/components/plan/subscription-settings-view';
 import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { SubscriptionStatus } from '@/generated/schema-enums';
 import { useSubscriptionLock } from './subscription-guard';
 import { UnpaidInvoicesScreen } from './unpaid-invoices-screen';
+import { ViewOnlyLockContent } from './view-only-lock-content';
 import { WorkspaceInactiveScreen } from './workspace-inactive-screen';
 
 /**
  * The lock screen on a build that may show payments. Three of them, in fact:
  * the paywall, the outstanding invoices of a workspace in debt, and the
- * explanation for someone whose role cannot open either.
+ * explanation for someone whose role cannot open either — or, without Billing
+ * Manage, may not buy a plan.
  *
  * Its own module, loaded lazily by `subscription-lock-content.tsx`, so the plan
  * cards, prices, invoice amounts and Stripe entry points are not in the import
@@ -32,6 +35,7 @@ import { WorkspaceInactiveScreen } from './workspace-inactive-screen';
  */
 export default function SubscriptionPlanLockContent() {
   const access = useBillingAccessGate();
+  const manageBilling = usePermissionRequirement('BILLING_MANAGE');
   const { status } = useSubscriptionLock();
 
   if (access === 'denied') {
@@ -55,9 +59,8 @@ export default function SubscriptionPlanLockContent() {
   // money, and this viewer may still turn out to be a member who never gets to
   // see it (the `denied` branch above). Waiting shows the screen, not the sum.
   const loading = access === 'loading';
-  return debtStatus ? (
-    <UnpaidInvoicesScreen status={debtStatus} loading={loading} />
-  ) : (
-    <SubscriptionSettingsView loading={loading} />
-  );
+  if (debtStatus) return <UnpaidInvoicesScreen status={debtStatus} loading={loading} />;
+  // May read billing, not change it: the paywall is a form they cannot submit.
+  if (!manageBilling.met) return <ViewOnlyLockContent />;
+  return <SubscriptionSettingsView loading={loading} />;
 }

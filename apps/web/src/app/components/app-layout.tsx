@@ -23,14 +23,13 @@ import { ContentErrorBoundary, drawNothing } from '@/app/components/shared/conte
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
 import { LogoutConfirmModal } from '@/app/components/shared/logout-confirm-modal';
 import { SidebarUpdateButton } from '@/app/components/sidebar-update-button';
-import { useBillingAccessGate } from '@/app/hooks/use-billing-access-gate';
+import { useBillingBarsVisible } from '@/app/hooks/use-billing-bars-visible';
 import { useChromeLoading } from '@/app/hooks/use-chrome-loading';
 import { FAIL_OPEN_AFTER_MS, useFailOpen } from '@/app/hooks/use-fail-open';
-import { useFeatureFlag, useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useMingoShell } from '@/app/hooks/use-mingo-access';
 import { useNavigationFlags } from '@/app/hooks/use-navigation-flags';
 import { BillingNoticeType } from '@/generated/schema-enums';
-import { isBillingHidden, isBillingReadOnly } from '@/lib/billing-visibility';
 import { getFullImageUrl } from '@/lib/image-url';
 import { useNativeBackDismissible } from '@/lib/native-back';
 import { isAppShell } from '@/lib/platform';
@@ -278,7 +277,6 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
   // Anything whose wrong value would redirect or change which surface renders needs
   // `useFeatureFlagGate` instead (see the drawer's URL sync).
   const navigationFlags = useNavigationFlags();
-  const billingsEnabled = useFeatureFlag('billings');
   /**
    * What the app-wide billing banners have to say, reported by the hydrator
    * mounted below. `default`/`null` cover both "nothing set" and "nowhere near
@@ -293,23 +291,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
    */
   const [noticeBars, setNoticeBars] = useState<NoticeBarsState>(NO_NOTICE_BARS);
   const dismissBillingNotice = useDismissBillingNotice();
-  /**
-   * Every bar exists for its action — top up the balance, activate the
-   * subscription — so they need a build that can do it: the mobile builds hide
-   * every payment surface (App Store Guideline 3.1.1) and the desktop build
-   * shows billing read-only — see `billing-visibility.ts`. Neither page these
-   * bars would send you to has a top-up or a checkout on them. And only for
-   * someone who may see billing (`useBillingAccessGate`): to anyone else the
-   * backend strips the money and refuses the notices, and the bars are not theirs.
-   */
-  const billingAccess = useBillingAccessGate();
-  const showBillingBars =
-    billingsEnabled &&
-    billingAccess === 'allowed' &&
-    !isBillingHidden() &&
-    !isBillingReadOnly() &&
-    sessionReady &&
-    !isLocked;
+  // Who they are for, and on which build: `use-billing-bars-visible.ts`.
+  const showBillingBars = useBillingBarsVisible() && sessionReady && !isLocked;
   /**
    * Devices on an OpenFrame client too old to update itself (the server's verdict). Their bar fills the `topBar`
    * slot only after the hub announcement: it is reported here whether the announcement shows.
