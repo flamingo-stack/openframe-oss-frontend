@@ -7,7 +7,7 @@
  * some of them may pick another of theirs but has no way to clear it.
  *
  * Default Assignee (CU-17tkuw6b73x): without View on Users and roles the backend refuses the people reads, so none is
- * sent and the list says why. The mailbox names its own assignee, who can still be cleared.
+ * sent: the list has oneself alone and a line says why. The mailbox names its own assignee, who can still be cleared.
  */
 
 import { act } from 'react';
@@ -113,6 +113,13 @@ const pick = (name: string) =>
       .find(option => option.textContent?.includes(name))
       ?.click(),
   );
+const typeInto = async (input: HTMLInputElement, value: string) => {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await settle();
+};
 /** What the page reads as, without the form's values this test prints beside it. */
 const text = () => {
   const page = document.body.cloneNode(true) as HTMLElement;
@@ -168,12 +175,25 @@ describe('Default Assignee', () => {
   describe('without View on Users and roles', () => {
     beforeEach(withoutPeople);
 
-    it('says why it lists nobody, and asks for nobody', async () => {
+    it('can be set to oneself, says why nobody else is there, and asks for nobody', async () => {
+      await mountWithPeople(<Form assigneeId={null} />);
+      const described = document.getElementById(field(ASSIGNEE).getAttribute('aria-describedby') ?? '');
+      expect(described?.textContent).toBe(`${REASON} to assign someone else`);
+      await openPicker(ASSIGNEE);
+      expect(options().map(option => option.textContent)).toEqual(['SDAssign to me']);
+      await pick('Assign to me');
+      expect(values()).toEqual({ customer: 'own', assignee: 'u-me' });
+      expect(field(ASSIGNEE).value).toBe('Sam Doe');
+      expect(avatar()).toBe('SD');
+      expect(asked).toEqual([]);
+    });
+
+    it('gives the reason in the list when someone else is typed', async () => {
       await mountWithPeople(<Form assigneeId={null} />);
       await openPicker(ASSIGNEE);
-      expect(text()).toContain(REASON);
-      expect(text()).not.toContain('No options');
-      expect(asked).toEqual([]);
+      await typeInto(field(ASSIGNEE), 'Ann');
+      expect(options()).toEqual([]);
+      expect(document.querySelector('[role="listbox"]')?.textContent).toBe(REASON);
     });
 
     it.each(['u-ann', COLON_DECODING_ID])("names the mailbox's assignee %s, and can clear them", async id => {
@@ -182,8 +202,7 @@ describe('Default Assignee', () => {
       expect(avatar()).toBe('AL');
       expect(values()).toEqual({ customer: 'own', assignee: id });
       await openPicker(ASSIGNEE);
-      expect(options()).toEqual([]);
-      expect(text()).toContain(REASON);
+      expect(options().map(option => option.textContent)).toEqual(['SDAssign to me']);
       await act(async () => clearButton()?.click());
       expect(values()).toEqual({ customer: 'own', assignee: null });
       expect(field(ASSIGNEE).value).toBe('');

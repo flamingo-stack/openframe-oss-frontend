@@ -40,7 +40,7 @@ function toOption({ name, rawId, avatarUrl }: UserSummary): AvatarOption {
 type SignedInUser = ReturnType<typeof useAuthStore.getState>['user'];
 
 /** A person as an option where the people list is refused: oneself by name, anyone else "Hidden". */
-export function unlistedOption(rawId: string, signedIn: SignedInUser): AvatarOption {
+function unlistedOption(rawId: string, signedIn: SignedInUser): AvatarOption {
   const image = signedIn?.id === rawId ? signedIn.image : undefined;
   return {
     label: nameWithoutAccess(rawId, signedIn),
@@ -71,6 +71,11 @@ export interface AssigneeOptionsArgs {
   enabled?: boolean;
   /** Puts the signed-in user first when the page contains them (self-assign shortcut). */
   selfFirst?: boolean;
+  /**
+   * What the signed-in person's row reads where the people list is refused, in an assignee field or in a filter: they
+   * are the one person listed there. Without it nobody is.
+   */
+  ownRow?: 'Assign to me' | 'Me';
   pageSize?: number;
 }
 
@@ -83,9 +88,10 @@ export interface AssigneeOptionsArgs {
  * (see useNonSuspendingQuery): the previous options stay on screen, with
  * `isLoading`, until the next answer lands, and a failed request leaves them.
  *
- * Without View on Users and roles (RBAC) the backend refuses the list, so nothing is asked, `options` is empty and
- * `requires` says why. A picker that takes a requirement is drawn disabled with it. A form field stays open, so that a
- * stored person can still be cleared: it says `noOptionsText` in its list and names them from `selectedOptions`.
+ * Without View on Users and roles (RBAC) the backend refuses the list, so nothing is asked and `requires` says why. The
+ * one person who can still be chosen is the signed-in one, `me`: a compact picker offers them in its own menu
+ * (`CompactAssigneePicker`), a field lists them as its `ownRow`. Typing anyone else empties the field's list, which then
+ * says `noOptionsText`; a person already stored is named from `selectedOptions` and can be cleared.
  */
 export function useAssigneeOptions(args: AssigneeOptionsArgs = {}) {
   return useAssigneeOptionsWith(usePeopleAccess(), args);
@@ -99,6 +105,7 @@ export function useAssigneeOptionsWith(
     known = null,
     enabled = true,
     selfFirst = false,
+    ownRow,
     pageSize = ASSIGNEE_OPTIONS_PAGE_SIZE,
   }: AssigneeOptionsArgs = {},
 ) {
@@ -127,8 +134,12 @@ export function useAssigneeOptionsWith(
   const options = [...missing, ...pageOptions];
 
   if (gate === 'denied') {
+    const me: AvatarOption | null = signedIn && { ...unlistedOption(signedIn.id, signedIn), rowLabel: ownRow };
+    const typed = input.trim().toLowerCase();
+    const listsMe = ownRow && me && [ownRow, me.label].some(name => name.toLowerCase().includes(typed));
     return {
-      options: [],
+      me,
+      options: listsMe ? [me] : [],
       isLoading: false,
       onSearchChange: setInput,
       requires,
@@ -136,11 +147,12 @@ export function useAssigneeOptionsWith(
       selectedOptions: selectedIds
         .filter((id): id is string => !!id)
         .map(id => rawIdOfType('User', id))
-        .map(id => (known?.value === id ? known : unlistedOption(id, signedIn))),
+        .map(id => (known?.value === id ? known : me?.value === id ? me : unlistedOption(id, signedIn))),
     };
   }
 
   return {
+    me: null,
     options: selfFirst ? sortSelfFirst(options, currentUserId) : options,
     isLoading: enabled && (gate === 'loading' || page.isLoading || selected.isLoading || input.trim() !== search),
     onSearchChange: setInput,

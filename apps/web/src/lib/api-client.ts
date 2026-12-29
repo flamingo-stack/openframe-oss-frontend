@@ -81,6 +81,7 @@ import { graphqlPath } from './graphql-router';
 import { runtimeEnv } from './runtime-config';
 import {
   isSessionGone,
+  isTenantMismatch,
   markSessionPaused,
   noteGatewayResponse,
   SESSION_GONE_MESSAGE,
@@ -388,14 +389,13 @@ class ApiClient {
       }
 
       // A refused permission check (RBAC): the message names the permission the backend did, and the session asks
-      // `/me` again (`noteAccessRefused`). Never a sign-out: only a 401 is one. Not for `/me` itself, whose own 403
-      // would only ask it again, nor for the tool proxies, whose 403 is the tool's.
-      if (response.status === 403 && toGateway && path !== ME_PATH && !TOOL_PROXY_PATH.test(url)) {
-        const refusal = readRefusal(data);
-        if (refusal) {
-          if (refusal.permission) errorMessage = permissionDeniedMessage(refusal.permission);
-          noteAccessRefused(refusal.permission);
-        }
+      // `/me` again (`noteAccessRefused`). Never a sign-out: only `/me` decides that. Not for `/me` itself, whose own
+      // 403 would only ask it again, nor for the tool proxies, whose 403 is the tool's. The gateway refuses another
+      // tenant's session on every path, the tool proxies too, and `/me` then answers that nobody is signed in here.
+      if (response.status === 403 && toGateway && path !== ME_PATH) {
+        const refusal = TOOL_PROXY_PATH.test(url) ? null : readRefusal(data);
+        if (refusal?.permission) errorMessage = permissionDeniedMessage(refusal.permission);
+        if (refusal || isTenantMismatch(response.status, data)) noteAccessRefused(refusal?.permission ?? null);
       }
 
       return {

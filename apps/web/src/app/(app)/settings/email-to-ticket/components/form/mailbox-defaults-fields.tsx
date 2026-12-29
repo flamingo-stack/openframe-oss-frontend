@@ -5,6 +5,7 @@ import { Autocomplete } from '@flamingo-stack/openframe-frontend-core/components
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { type Control, Controller, type UseFormSetValue, useWatch } from 'react-hook-form';
+import { AssignOthersReason } from '@/app/(app)/tickets/components/assign-others-reason';
 import { avatarStartAdornment, renderAvatarOption } from '@/app/(app)/tickets/components/avatar-autocomplete';
 import {
   renderStatusOption,
@@ -35,8 +36,8 @@ interface MailboxDefaultsFieldsProps {
  * A mailbox with no Default Customer takes the emails of every customer, so a person limited to some of them may pick
  * another of theirs but not clear it (RBAC customer scope, CU-17tkuw6b742): the backend refuses that save.
  *
- * Without View on Users and roles (RBAC, CU-17tkuw6b73x) Default Assignee lists nobody and says why. It stays open: the
- * stored person, named by the mailbox, can still be cleared.
+ * Without View on Users and roles (RBAC, CU-17tkuw6b73x) Default Assignee lists only oneself and says why. The stored
+ * person, named by the mailbox, can still be cleared.
  */
 export function MailboxDefaultsFields({ control, setValue, disabled = false, stored }: MailboxDefaultsFieldsProps) {
   const mayCoverEveryCustomer = useCustomerLimit() !== 'limited';
@@ -54,6 +55,7 @@ export function MailboxDefaultsFields({ control, setValue, disabled = false, sto
     selectedIds: [assigneeId],
     known: stored?.assignee,
     enabled: !disabled,
+    ownRow: 'Assign to me',
   });
 
   const statusesQuery = useTicketStatusesQuery({ enabled: !disabled });
@@ -147,24 +149,29 @@ export function MailboxDefaultsFields({ control, setValue, disabled = false, sto
               option => option.value === field.value,
             );
             return (
-              <Autocomplete
-                label="Default Assignee"
-                labelVariant="large"
-                options={assigneeOptions.options}
-                selectedOptions={assigneeOptions.selectedOptions}
-                noOptionsText={assigneeOptions.noOptionsText}
-                value={field.value ?? null}
-                onChange={value => field.onChange(value ?? null)}
-                onInputChange={assigneeOptions.onSearchChange}
-                placeholder="Select Assignee"
-                loading={assigneeOptions.isLoading}
-                disabled={disabled}
-                disableClientFilter
-                error={fieldState.error?.message}
-                invalid={!!fieldState.error}
-                startAdornment={avatarStartAdornment(selected, 'round')}
-                renderOption={renderAvatarOption('round')}
-              />
+              <AssignOthersReason requires={assigneeOptions.requires}>
+                {describedBy => (
+                  <Autocomplete
+                    label="Default Assignee"
+                    labelVariant="large"
+                    options={assigneeOptions.options}
+                    selectedOptions={assigneeOptions.selectedOptions}
+                    noOptionsText={assigneeOptions.noOptionsText}
+                    value={field.value ?? null}
+                    onChange={value => field.onChange(value ?? null)}
+                    onInputChange={assigneeOptions.onSearchChange}
+                    placeholder="Select Assignee"
+                    loading={assigneeOptions.isLoading}
+                    disabled={disabled}
+                    disableClientFilter
+                    error={fieldState.error?.message}
+                    invalid={!!fieldState.error}
+                    startAdornment={avatarStartAdornment(selected, 'round')}
+                    renderOption={renderAvatarOption('round')}
+                    aria-describedby={describedBy}
+                  />
+                )}
+              </AssignOthersReason>
             );
           }}
         />

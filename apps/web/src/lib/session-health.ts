@@ -125,6 +125,16 @@ export function noteGatewayResponse(response: Pick<Response, 'ok' | 'status' | '
 }
 
 /**
+ * The gateway's refusal of a session that belongs to another tenant: 403 `{ code: 'TENANT_MISMATCH' }`. The session
+ * cookie is set on the parent domain, so a browser signed in to one tenant sends it to every other one too. To this
+ * tenant that is "not signed in", the one 403 that is; the session itself is alive, so nothing may refresh, end or
+ * clear it. `MACHINE_TENANT_MISMATCH` is a device agent's, not a person's.
+ */
+export function isTenantMismatch(status: number, body: unknown): boolean {
+  return status === 403 && (body as { code?: unknown } | null | undefined)?.code === 'TENANT_MISMATCH';
+}
+
+/**
  * A new credential answers a `transient` pause: the refresh that failed has run
  * since. Compared on the epoch because cookie mode rotates without announcing it.
  * Never a `rejected` one — see the header.
