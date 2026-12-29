@@ -35,6 +35,7 @@ it('keeps the newer exclusion when a refetch returns an older context and opens 
     version: 1,
     activeRules: [rule],
     excludedRules: [],
+    excludedSessionNoteIds: [],
     sessionEntries: [
       {
         id: 'note-1',
@@ -99,6 +100,15 @@ it('keeps the newer exclusion when a refetch returns an older context and opens 
     expect(workspace()).not.toContain('Off in this chat');
     await click('Keep');
     expect(container.querySelector('[role="dialog"]')?.textContent).toBe('Keep note-1');
+
+    // A failed background read hides the section, not the dialog open over it.
+    vi.mocked(fetchChatMemoryContext).mockRejectedValue(new Error('offline'));
+    await act(async () => client.refetchQueries());
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    expect(container.querySelector('section')).toBeNull();
+    expect(container.querySelector('[role="dialog"]')?.textContent).toBe('Keep note-1');
   } finally {
     act(() => root.unmount());
     container.remove();
@@ -121,6 +131,7 @@ it('draws a rule kept for this chat only once, with Keep beside Turn Off', async
     version: 3,
     activeRules: [sessionRule],
     excludedRules: [],
+    excludedSessionNoteIds: [],
     sessionEntries: [
       {
         id: 'session-1',
@@ -174,6 +185,7 @@ it('draws Keep disabled with the reason without Manage on Mingo', async () => {
     version: 3,
     activeRules: [],
     excludedRules: [],
+    excludedSessionNoteIds: [],
     sessionEntries: [
       {
         id: 'note-1',
@@ -240,6 +252,7 @@ it('draws Turn Off disabled with the reason without Manage on Mingo, and sends n
       },
     ],
     excludedRules: [],
+    excludedSessionNoteIds: [],
     sessionEntries: [],
     organizations: [],
     totalEstimatedTokens: 5,
@@ -284,6 +297,7 @@ it('shows "Saved to Memory" with a link to the kept copy instead of Keep, as the
     version: 4,
     activeRules: [],
     excludedRules: [],
+    excludedSessionNoteIds: [],
     sessionEntries: [
       {
         id: 'note-1',

@@ -158,3 +158,28 @@ describe('useMonitoringTabs by role', () => {
     expect(tabsWith({ MONITORING_VIEW: 'allowed' })?.fleetDenied).toBe(false);
   });
 });
+
+describe('useMonitoringTabs for a tab the address names', () => {
+  const refused = (requested: string | undefined, gates: typeof access.gates, profiles?: typeof access.profiles) =>
+    tabsWith(gates, profiles, 'allowed', requested)?.refused;
+
+  it('says which one the person may not see', () => {
+    expect(refused('policies', { DEVICES_VIEW: 'allowed' })).toBe('policies');
+    expect(refused('queries', { DEVICES_VIEW: 'allowed' })).toBe('queries');
+    expect(refused('profiles', { MONITORING_VIEW: 'allowed' })).toBe('profiles');
+    expect(tabsWith({ MONITORING_VIEW: 'allowed' }, 'on', 'denied', 'queries')?.refused).toBe('queries');
+  });
+
+  it('refuses nothing for no tab, an unknown one, one the tenant does not have, or one they may see', () => {
+    expect(refused(undefined, { DEVICES_VIEW: 'allowed' })).toBeNull();
+    expect(refused('', { DEVICES_VIEW: 'allowed' })).toBeNull();
+    expect(refused('policy', { DEVICES_VIEW: 'allowed' })).toBeNull();
+    expect(refused('profiles', { MONITORING_VIEW: 'allowed' }, 'off')).toBeNull();
+    expect(refused('policies', { MONITORING_VIEW: 'allowed' })).toBeNull();
+  });
+
+  it('refuses nothing while the answer is read', () => {
+    expect(refused('policies', { MONITORING_VIEW: 'loading' })).toBeNull();
+    expect(refused('profiles', { DEVICES_VIEW: 'loading' })).toBeNull();
+  });
+});

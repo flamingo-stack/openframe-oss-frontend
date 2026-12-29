@@ -6,6 +6,8 @@ import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { routes } from '@/lib/routes';
 import { FORGET_MEMORY_TOOL, REMEMBER_MEMORY_TOOL } from '../api/memory-chat-api';
 import { isMemoryScopeKind, scopeSubject } from '../utils/memory-presentation';
+import { AppliedRuleActions } from './applied-rule-actions';
+import { AppliedSessionNoteActions } from './applied-session-note-actions';
 import { MemoryApprovalInput } from './memory-approval-input';
 import { MEMORY_TOOL_CALL } from './memory-tool-calls';
 
@@ -36,7 +38,7 @@ function ruleScopeLabel(rule: ChatAppliedRule): string {
  * without the choice they exist for. The editors hold multi-entry Forget until its preview is ready. Resolving the flag
  * to off removes the editors.
  */
-export function useMemoryChatExtensions(navigate: (href: string) => void): ChatHostExtensions {
+export function useMemoryChatExtensions(navigate: (href: string) => void, dialogId: string | null): ChatHostExtensions {
   const gate = useFeatureFlagGate('ai-mingo-conversation-memory-management');
   if (gate === 'off') return NO_EXTENSIONS;
   const extensions: ChatHostExtensions = {
@@ -50,6 +52,11 @@ export function useMemoryChatExtensions(navigate: (href: string) => void): ChatH
     appliedRules: {
       scopeLabel: ruleScopeLabel,
       onOpen: rule => navigate(routes.mingo.memory({ tab: 'rules', entry: rule.id })),
+      renderRuleActions: rule => (
+        <AppliedRuleActions key={rule.id} entryId={rule.id} dialogId={dialogId} navigate={navigate} />
+      ),
+      renderSessionNoteActions: note =>
+        dialogId && <AppliedSessionNoteActions key={`${dialogId}:${note.id}`} dialogId={dialogId} entryId={note.id} />,
     },
   };
 }
