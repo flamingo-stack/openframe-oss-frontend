@@ -119,6 +119,9 @@ export const ticketsQueryKeys = {
   // full Ticket shape (statusDefinition, availableTransitions) isn't clobbered by — or read from — the Dialog cache.
   editForm: (id: string) => [...ticketsQueryKeys.all, 'editForm', id] as const,
   statistics: () => [...ticketsQueryKeys.all, 'statistics'] as const,
+  /** The number one opening of the "Archive Resolved" dialog states, under the archive's filter. */
+  resolvedCount: (resolvedStatusId: string | undefined, filter: object, opening: number) =>
+    [...ticketsQueryKeys.all, 'resolved-count', resolvedStatusId, filter, opening] as const,
   statusTransitions: () => [...ticketsQueryKeys.all, 'statusTransitions'] as const,
   statusTransitionRules: () => [...ticketsQueryKeys.all, 'statusTransitionRules'] as const,
   statuses: () => [...ticketsQueryKeys.all, 'statuses'] as const,

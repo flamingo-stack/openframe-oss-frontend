@@ -37,6 +37,8 @@ interface ManhattanStartSidebarOptions {
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   revealSignal: number;
+  /** Told when the drawer opens and closes (`useCompactDrawers`). */
+  onOverlayOpenChange: (open: boolean) => void;
   /** The class of both sidebars, which hides them in the compact band until the window is read. */
   className: string;
 }
@@ -60,9 +62,10 @@ export function useManhattanStartSidebar({
   collapsed,
   onCollapsedChange,
   revealSignal,
+  onOverlayOpenChange,
   className,
 }: ManhattanStartSidebarOptions): NavigationSidebarConfig | undefined {
-  // The chats drawer closes once a chat opens from it (`ManhattanCentre`).
+  // The chats drawer closes once a chat opens from it (`ManhattanCentre`), and on the top bar's command.
   const dismissSignal = useManhattanCentreStore(s => s.chatsDismiss);
   if (!enabled) return undefined;
   return {
@@ -113,6 +116,7 @@ export function useManhattanStartSidebar({
     desktopFromMd: true,
     revealSignal,
     dismissSignal,
+    onOverlayOpenChange,
     className: `${noMingo ? 'h-full' : className} ${MANHATTAN_START_SIDEBAR_CLASS}`,
   };
 }

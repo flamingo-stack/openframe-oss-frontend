@@ -4,10 +4,12 @@ import {
   Menu01Icon,
   OpenframeLogoIcon,
   OpenframeTextIcon,
+  XmarkIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { HeaderMingoButton } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { MINGO_PART_CLASS } from '@/lib/no-mingo-seed';
+import type { CompactDrawer } from './use-compact-drawers';
 import { COMPACT_BAND_FLEX } from './use-manhattan-squeeze';
 
 /** One glyph button of the bar, as the sidebars' footer buttons. */
@@ -18,10 +20,12 @@ const BAR_BUTTON_CLASS = cn(
 );
 
 interface ManhattanCompactBarProps {
-  /** Opens the chats sidebar over the centre. */
-  onOpenChats: () => void;
-  /** Opens the navigation over the centre. */
-  onOpenNavigation: () => void;
+  /** The sidebar that is out over the centre, as it says itself (`useCompactDrawers`). */
+  openDrawer: CompactDrawer | null;
+  /** Opens the chats sidebar over the centre, or closes it. */
+  onToggleChats: () => void;
+  /** Opens the navigation over the centre, or closes it. */
+  onToggleNavigation: () => void;
   /** Behind the paywall: the chats are not reachable (the navigation is, as the rails are). */
   chatsDisabled?: boolean;
   /** The person's role has no Mingo: no chats button; the left rail stays beside the page instead of a drawer. */
@@ -37,15 +41,18 @@ interface ManhattanCompactBarProps {
  * The Manhattan v2 top bar where the two rails and the centre's 800px do not fit
  * (`ManhattanSqueeze.compact`): Mingo's button at the left opens the chats, the menu
  * button at the right opens the navigation, each as a drawer over the centre — the phone
- * top bar's order (`mobileMenuSide="end"`). From md only: below it the phone top bar serves.
+ * top bar's order (`mobileMenuSide="end"`). The bar stays uncovered over an open drawer, so a
+ * second click closes it. From md only: below it the phone top bar serves.
  */
 export function ManhattanCompactBar({
-  onOpenChats,
-  onOpenNavigation,
+  openDrawer,
+  onToggleChats,
+  onToggleNavigation,
   chatsDisabled = false,
   noMingo = false,
   bandOnly = false,
 }: ManhattanCompactBarProps) {
+  const navigationOpen = openDrawer === 'navigation';
   return (
     <div
       className={cn(
@@ -56,8 +63,11 @@ export function ManhattanCompactBar({
       {/* The chats at the left, as the phone top bar has them: Mingo's button. */}
       {!noMingo && (
         <HeaderMingoButton
-          onClick={onOpenChats}
+          onClick={onToggleChats}
           iconOnly
+          // It opens a panel, so it says "expanded" and not the button's own "pressed".
+          aria-pressed={undefined}
+          aria-expanded={openDrawer === 'chats'}
           disabled={chatsDisabled}
           className={cn('border-r border-ods-border-panel', MINGO_PART_CLASS)}
         />
@@ -73,11 +83,12 @@ export function ManhattanCompactBar({
       <button
         type="button"
         className={cn(BAR_BUTTON_CLASS, 'border-l border-ods-border-panel')}
-        onClick={onOpenNavigation}
-        aria-label="Open navigation"
+        onClick={onToggleNavigation}
+        aria-label={navigationOpen ? 'Close navigation' : 'Open navigation'}
+        aria-expanded={navigationOpen}
         title="Navigation"
       >
-        <Menu01Icon size={24} />
+        {navigationOpen ? <XmarkIcon size={24} /> : <Menu01Icon size={24} />}
       </button>
     </div>
   );
