@@ -30,7 +30,10 @@ interface SsoConfigurationDetailsModalProps {
   /** Disabling and deleting open their confirmation dialogs first. */
   onDisableRequest: () => void;
   onDeleteRequest: () => void;
-  /** What changing the configuration needs (Settings Manage, RBAC): unmet, Enable, Disable and Delete are drawn disabled with the reason. */
+  /**
+   * What changing the configuration needs (Settings Manage and every customer, RBAC): unmet, Enable, Disable and Delete
+   * are drawn disabled with the reason.
+   */
   requires?: ActionRequirement;
 }
 
