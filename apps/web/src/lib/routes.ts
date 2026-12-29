@@ -316,21 +316,24 @@ export const routes = {
     // cannot prerender them, and the native shell answers EVERY unprerendered path
     // with the root `index.html` — a `/onboarding-guides/<slug>` nav failed its RSC
     // fetch and hard-reloaded the app at `/`. A prerendered path + `?slug=` keeps it
-    // a soft-nav. See help-center-content-href.ts, which maps content cards here.
+    // a soft-nav. A link to one of our sites' pages is read off this block
+    // (`help-center/own-page.ts`): a page is at its path there, a record at `<list>/detail?slug=`.
     onboardingGuide: (slug: string) => withQuery('/help-center/onboarding-guides/detail', { slug }),
     roadmap: '/help-center/roadmap',
     releases: '/help-center/releases',
     release: (slug: string) => withQuery('/help-center/releases/detail', { slug }),
-    // OpenSec's stories and CVE pages (flag `opensec`). `/stories` is the path the hub's page has too, so the page's
-    // topic (its path under the Help Center) is the hub's.
+    // OpenSec's stories and CVE pages, at the paths they have on OpenSec too, so a page's topic (its
+    // path under the Help Center) is the hub's.
     securityStories: '/help-center/stories',
     securityStory: (slug: string) => withQuery('/help-center/stories/detail', { slug }),
-    securityCve: (cveId: string) => withQuery('/help-center/stories/cve', { id: cveId }),
+    securityCve: (cveId: string) => withQuery('/help-center/cves/detail', { slug: cveId }),
     bugFixesAndEnhancements: '/help-center/bug-fixes-and-enhancements',
     tickets: '/help-center/tickets',
     faqs: '/help-center/faqs',
     trustCenter: '/help-center/trust-center',
     knowledgeBase: '/help-center/knowledge-base',
+    /** One document, at its path in the documentation's tree. */
+    knowledgeBaseDoc: (path: string) => `/help-center/knowledge-base/${path}`,
     // One page per legal document. `[docType]` is enumerable (the route's
     // `generateStaticParams` prerenders the lib's `LEGAL_DOCUMENT_TYPES`); the
     // Help Center links the ones the hub's list says are published.

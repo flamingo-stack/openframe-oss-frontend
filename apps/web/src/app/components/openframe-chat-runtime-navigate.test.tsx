@@ -1,9 +1,10 @@
 /**
  * Where the host's `navigate` sends a link, in order: a mounted document viewer swaps in place, a same-origin address
  * soft-navigates, anything else is left to the lib to open. A record's url carries no doc path, so the address alone has
- * to reach the viewer (contract 3.4): a composer hands back `/help-center/knowledge-base/<tree path>` and the navigator
+ * to reach the viewer (contract 3.4): it opens as `/help-center/knowledge-base/<tree path>`, and the navigator
  * registered at that route is what finds the node. Mounted through the app's own layout, so what is proven is what runs.
  */
+import { executeNavigationImperative, navLinkTarget } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useDocumentTree, useDocNavigation } from '@flamingo-stack/openframe-frontend-core/components/docs';
 import {
   type AssistantRuntime,
@@ -18,7 +19,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ push: vi.fn(), selectNode: vi.fn() }));
 
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
-import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { useManhattanCentreStore } from './manhattan-shell/manhattan-centre-store';
 
 vi.mock('next/navigation', async importOriginal => ({
@@ -37,6 +37,11 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
 vi.mock('./app-layout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('./mingo-dialog-param-bridge', () => ({ MingoDialogParamBridge: () => null }));
 vi.mock('./shell-navigator-registrar', () => ({ ShellNavigatorRegistrar: () => null }));
+// The hub's list of legal documents, read with a session this file has not.
+vi.mock('@/app/(app)/help-center/legal-documents', () => {
+  const documents = [{ docType: 'payment', route: '/payment-terms' }];
+  return { useShownLegalDocuments: () => ({ documents, shownTypes: ['payment'], isLoading: false }) };
+});
 vi.mock('@/app/(app)/mingo/context/open-page-record', () => ({ OpenPageRecord: () => null }));
 // The device status gate asks the backend through Relay; the layout's navigation is what this file tests.
 vi.mock('./device-status-support-gate', () => ({
@@ -93,9 +98,15 @@ async function mountNavigation(viewer: ReactNode = <Viewer />) {
       </AppGroupLayout>,
     );
   });
-  const { navigate, decideNewTab } = seen.runtime?.navigation ?? {};
-  if (!navigate || !decideNewTab) throw new Error('no navigation');
-  return { navigate, isNewTab: (href: string) => decideNewTab({ href }) };
+  const { runtime } = seen;
+  const navigate = runtime?.navigation.navigate;
+  if (!runtime || !navigate) throw new Error('no navigation');
+  return {
+    navigate,
+    /** A link as the lib follows it: its one decision, then this app's navigation. */
+    follow: (href: string) => executeNavigationImperative({ runtime, href }),
+    isNewTab: (href: string) => navLinkTarget(runtime, href).isNewTab,
+  };
 }
 
 const mount = async (viewer?: ReactNode) => (await mountNavigation(viewer)).navigate;
@@ -191,42 +202,46 @@ describe('OpenframeChatRuntimeProvider navigate', () => {
     expect(mocks.selectNode).not.toHaveBeenCalled();
   });
 
-  describe('a link to opensec.ai', () => {
+  describe('a link to a page this app has too', () => {
     const STORY = 'https://www.opensec.ai/stories/nemesis-iis';
     const CVE = 'https://www.opensec.ai/cves/CVE-2026-14457';
-    const withFlag = (opensec: boolean) => useFeatureFlagsStore.setState({ isLoaded: true, flags: { opensec } });
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
 
-    afterEach(() => useFeatureFlagsStore.setState({ isLoaded: false, flags: {} }));
+    beforeEach(() => open.mockClear());
+
+    it.each([
+      ['https://www.flamingo.run/payment-terms#3-plans', '/help-center/legal/payment#3-plans'],
+      ['https://www.flamingo.run/trust-center', '/help-center/trust-center'],
+      ['https://hub.openframe.ai/roadmap', '/help-center/roadmap'],
+    ])('opens %s in the app, in this tab', async (href, expected) => {
+      const { follow, isNewTab } = await mountNavigation();
+
+      expect(isNewTab(href)).toBe(false);
+      follow(href);
+      expect(mocks.push.mock.calls).toEqual([[expected]]);
+      expect(open).not.toHaveBeenCalled();
+    });
 
     it('opens a story and a CVE in the app, in this tab', async () => {
-      withFlag(true);
-      const { navigate, isNewTab } = await mountNavigation();
+      const { follow, isNewTab } = await mountNavigation();
 
       expect([STORY, CVE].map(isNewTab)).toEqual([false, false]);
-      expect(navigate({ href: STORY })).toBe(true);
-      expect(navigate({ href: CVE })).toBe(true);
+      follow(STORY);
+      follow(CVE);
       expect(mocks.push.mock.calls).toEqual([
         ['/help-center/stories/detail?slug=nemesis-iis'],
-        ['/help-center/stories/cve?id=CVE-2026-14457'],
+        ['/help-center/cves/detail?slug=CVE-2026-14457'],
       ]);
     });
 
-    it("keeps OpenSec's other pages on its own site", async () => {
-      withFlag(true);
-      const { navigate, isNewTab } = await mountNavigation();
-      const developers = 'https://www.opensec.ai/developers';
+    it('keeps a page it has not on its own site, in a new tab', async () => {
+      const { follow, isNewTab } = await mountNavigation();
 
-      expect(isNewTab(developers)).toBe(true);
-      expect(navigate({ href: developers })).toBe(false);
-      expect(mocks.push).not.toHaveBeenCalled();
-    });
-
-    it('opens on its own site in a workspace without the pages', async () => {
-      withFlag(false);
-      const { navigate, isNewTab } = await mountNavigation();
-
-      expect(isNewTab(STORY)).toBe(true);
-      expect(navigate({ href: STORY })).toBe(false);
+      for (const href of ['https://www.opensec.ai/developers', 'https://www.flamingo.run/pricing']) {
+        expect(isNewTab(href)).toBe(true);
+        follow(href);
+        expect(open).toHaveBeenLastCalledWith(href, '_blank', expect.any(String));
+      }
       expect(mocks.push).not.toHaveBeenCalled();
     });
   });
