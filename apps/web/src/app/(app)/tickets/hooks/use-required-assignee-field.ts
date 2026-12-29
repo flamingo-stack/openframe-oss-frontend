@@ -1,10 +1,9 @@
 'use client';
 
 import { getFullImageUrl } from '@/lib/image-url';
-import { useAuthStore } from '@/stores';
 import type { Dialog } from '../types/dialog.types';
 import { withOption } from '../utils/with-option';
-import { type AssigneeOptionsArgs, unlistedOption, useAssigneeOptions } from './use-assignee-options';
+import { type AssigneeOptionsArgs, useAssigneeOptions } from './use-assignee-options';
 
 /** The ticket fields that name its assignee. */
 export type TicketAssigneeFields = Pick<
@@ -25,7 +24,6 @@ export function useRequiredAssigneeField(
   ticket: TicketAssigneeFields | null | undefined,
   args: Omit<AssigneeOptionsArgs, 'known'>,
 ) {
-  const signedIn = useAuthStore(state => state.user);
   const known =
     ticket?.assignedTo && ticket.assignedName
       ? {
@@ -37,9 +35,8 @@ export function useRequiredAssigneeField(
   const people = useAssigneeOptions({ ...args, known });
 
   if (people.selectedOptions) {
-    const own = signedIn ? unlistedOption(signedIn.id, signedIn) : null;
     return {
-      assigneeOptions: withOption(people.selectedOptions, own),
+      assigneeOptions: withOption(people.selectedOptions, people.me),
       assigneesLoading: false,
       onAssigneeSearchChange: keepList,
     };

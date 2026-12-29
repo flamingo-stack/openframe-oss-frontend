@@ -17,13 +17,13 @@ export function renderAvatarOption(variant: AvatarVariant) {
   // function handed back from here as a component, and an anonymous one has no
   // name to show in a stack trace or the React devtools tree.
   return function AvatarOptionRow(option: AutocompleteOption, isSelected: boolean): ReactNode {
-    const { label, imageUrl } = option as AvatarOption;
+    const { label, imageUrl, rowLabel = label } = option as AvatarOption;
     return (
       <div className="flex w-full min-w-0 items-center justify-between gap-[var(--spacing-system-xs)]">
         <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
           <SquareAvatar src={getFullImageUrl(imageUrl)} alt={label} fallback={label} size="sm" variant={variant} />
           <div className="min-w-0">
-            <TruncateText className="text-inherit">{label}</TruncateText>
+            <TruncateText className="text-inherit">{rowLabel}</TruncateText>
           </div>
         </div>
         {isSelected && <CheckIcon className="text-ods-accent" size={20} />}

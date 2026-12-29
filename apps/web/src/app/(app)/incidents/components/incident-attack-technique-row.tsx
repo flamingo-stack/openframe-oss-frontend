@@ -21,32 +21,37 @@ const incidentAttackTechniqueRowQuery = graphql`
   }
 `;
 
+interface IncidentAttackTechniqueProps {
+  incidentId: string;
+  inline?: boolean;
+}
+
 /**
  * Its own read behind its own boundary: a Tenant API older than `attackTechnique` rejects the whole query, which must
  * leave the card as it was. The fallback is an element because a falsy one renders the boundary's default error.
  */
-export function IncidentAttackTechniqueRow({ incidentId }: { incidentId: string }) {
+export function IncidentAttackTechniqueRow(props: IncidentAttackTechniqueProps) {
   return (
-    <ContentErrorBoundary resetKey={incidentId} fallback={() => <span hidden />}>
-      <IncidentAttackTechniqueIsland incidentId={incidentId} />
+    <ContentErrorBoundary resetKey={props.incidentId} fallback={() => <span hidden />}>
+      <IncidentAttackTechniqueIsland {...props} />
     </ContentErrorBoundary>
   );
 }
 
-function IncidentAttackTechniqueIsland({ incidentId }: { incidentId: string }) {
+function IncidentAttackTechniqueIsland(props: IncidentAttackTechniqueProps) {
   return (
     <LoadingSuspense className="contents" status={false}>
-      <IncidentAttackTechniqueReader incidentId={incidentId} />
+      <IncidentAttackTechniqueReader {...props} />
     </LoadingSuspense>
   );
 }
 
-function IncidentAttackTechniqueReader({ incidentId }: { incidentId: string }) {
+function IncidentAttackTechniqueReader(props: IncidentAttackTechniqueProps) {
   if (useLoadingScope()) return null;
-  return <IncidentAttackTechniqueQuery incidentId={incidentId} />;
+  return <IncidentAttackTechniqueQuery {...props} />;
 }
 
-function IncidentAttackTechniqueQuery({ incidentId }: { incidentId: string }) {
+function IncidentAttackTechniqueQuery({ incidentId, inline = false }: IncidentAttackTechniqueProps) {
   const retryKey = useRetryKey();
   const { insight } = useLazyLoadQuery<IncidentAttackTechniqueRowQueryType>(
     incidentAttackTechniqueRowQuery,
@@ -56,11 +61,12 @@ function IncidentAttackTechniqueQuery({ incidentId }: { incidentId: string }) {
   const technique = insight.attackTechnique;
   if (!technique) return null;
 
+  const link = <InfoCell label="MITRE ATT&CK" value={`${technique.id} · ${technique.name}`} href={technique.url} />;
+  if (inline) return link;
+
   return (
     <SummaryRow>
-      <SummaryCell>
-        <InfoCell label="MITRE ATT&CK" value={`${technique.id} · ${technique.name}`} href={technique.url} />
-      </SummaryCell>
+      <SummaryCell>{link}</SummaryCell>
     </SummaryRow>
   );
 }

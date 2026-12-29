@@ -639,7 +639,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     {
       id: 'assigned',
       label: 'Assigned',
-      value: ticketAssigneeValue(assigneeProps, manageTickets, assigneeOptions.requires),
+      value: ticketAssigneeValue(assigneeProps, { manage: manageTickets, people: assigneeOptions }),
     },
     {
       id: 'created',
