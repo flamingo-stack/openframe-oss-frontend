@@ -55,6 +55,22 @@ beforeEach(() => {
   tokens.bearer = true;
 });
 
+describe('isTenantMismatch', () => {
+  it.each([
+    [403, { code: 'TENANT_MISMATCH' }, true],
+    [403, { code: 'MACHINE_TENANT_MISMATCH' }, false],
+    [403, { code: 'FORBIDDEN', permission: 'DEVICES_VIEW' }, false],
+    [403, { message: 'TENANT_MISMATCH' }, false],
+    [403, undefined, false],
+    [403, null, false],
+    [403, 'TENANT_MISMATCH', false],
+    [401, { code: 'TENANT_MISMATCH' }, false],
+  ])('a %i with %j is another tenant’s session: %s', async (status, body, expected) => {
+    const health = await load();
+    expect(health.isTenantMismatch(status, body)).toBe(expected);
+  });
+});
+
 describe('session health', () => {
   it('starts healthy', async () => {
     const health = await load();
