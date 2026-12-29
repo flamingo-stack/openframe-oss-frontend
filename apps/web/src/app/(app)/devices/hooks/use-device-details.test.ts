@@ -1,9 +1,9 @@
 /**
  * Pins how the id of the user who added a device travels from the GraphQL node
  * to the device the page renders, how an OS below Fleet's minimum decides
- * whether Fleet is read at all, that a role the tool proxies refuse reads neither
- * Fleet nor MeshCentral, and that a failed background refresh keeps the loaded
- * device on screen instead of turning the page into an error.
+ * whether Fleet is read at all, that Fleet is read for the Owner and Admins only and
+ * MeshCentral for whoever has Remote sessions Manage, and that a failed background
+ * refresh keeps the loaded device on screen instead of turning the page into an error.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -18,7 +18,9 @@ const api = vi.hoisted(() => ({ fetchDeviceNode: vi.fn(), fetchDeviceUnsupported
 const fleet = vi.hoisted(() => ({ getHost: vi.fn() }));
 const toast = vi.hoisted(() => vi.fn());
 const mesh = vi.hoisted(() => ({ getMeshCentralDeviceInfo: vi.fn() }));
+/** The Owner and Admins' gate, which Fleet follows, and the one of Remote sessions Manage, which MeshCentral does. */
 const role = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied' }));
+const remoteSessions = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied' }));
 
 /** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
 const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
@@ -31,7 +33,10 @@ vi.mock('./device-unsupported-tools', () => ({ fetchDeviceUnsupportedTools: api.
 vi.mock('@/lib/fleet-api-client', () => ({ fleetApiClient: fleet }));
 vi.mock('@/lib/feature-flags', () => ({ featureFlags: { softwareManagement: { enabled: () => false } } }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
-vi.mock('@/app/hooks/use-permission-gate', () => ({ useAdminRoleGate: () => role.gate }));
+vi.mock('@/app/hooks/use-permission-gate', () => ({
+  useAdminRoleGate: () => role.gate,
+  usePermissionGate: (permission: string) => (permission === 'REMOTE_SESSIONS_MANAGE' ? remoteSessions.gate : 'denied'),
+}));
 vi.mock('@/lib/meshcentral/meshcentral-api', () => ({
   getMeshCentralDeviceInfo: mesh.getMeshCentralDeviceInfo,
   parseMeshCentralDeviceStatus: vi.fn(),
@@ -118,7 +123,7 @@ describe('fetchDeviceDetails on an OS below the Fleet minimum', () => {
   });
 });
 
-describe('fetchDeviceDetails for a role the tool proxies refuse', () => {
+describe('fetchDeviceDetails for a person the tool proxies refuse', () => {
   const live = (toolType: ToolConnection['toolType'], agentToolId: string): ToolConnection => ({
     id: `tc-${toolType}`,
     machineId: 'machine-1',
@@ -142,7 +147,7 @@ describe('fetchDeviceDetails for a role the tool proxies refuse', () => {
       toolConnections: [live('FLEET_MDM', '23'), live('MESHCENTRAL', 'node//abc')],
     });
 
-    const device = await fetchDeviceDetails('machine-1', { tools: false });
+    const device = await fetchDeviceDetails('machine-1', { fleet: false, mesh: false });
 
     expect(fleet.getHost).not.toHaveBeenCalled();
     expect(mesh.getMeshCentralDeviceInfo).not.toHaveBeenCalled();
@@ -153,9 +158,26 @@ describe('fetchDeviceDetails for a role the tool proxies refuse', () => {
   it('keeps the deploying state while Fleet is not live yet: nothing would be read anyway', async () => {
     api.fetchDeviceNode.mockResolvedValue({ ...NODE, toolConnections: [] });
 
-    const device = await fetchDeviceDetails('machine-1', { tools: false });
+    const device = await fetchDeviceDetails('machine-1', { fleet: false, mesh: false });
 
     expect(device.sources).toEqual({ fleet: 'skipped-pending' });
+  });
+
+  it('reads MeshCentral without Fleet, and Fleet without MeshCentral: each follows its own answer', async () => {
+    api.fetchDeviceNode.mockResolvedValue({
+      ...NODE,
+      toolConnections: [live('FLEET_MDM', '23'), live('MESHCENTRAL', 'node//abc')],
+    });
+
+    const withMesh = await fetchDeviceDetails('machine-1', { fleet: false, mesh: true });
+    expect(mesh.getMeshCentralDeviceInfo).toHaveBeenCalledExactlyOnceWith('node//abc');
+    expect(fleet.getHost).not.toHaveBeenCalled();
+    expect(withMesh.sources).toEqual({ fleet: 'skipped-no-access' });
+
+    const withFleet = await fetchDeviceDetails('machine-1', { fleet: true, mesh: false });
+    expect(mesh.getMeshCentralDeviceInfo).toHaveBeenCalledOnce();
+    expect(fleet.getHost).toHaveBeenCalledOnce();
+    expect(withFleet.sources).toEqual({ fleet: 'ok' });
   });
 
   it('reads both for a role they let through, as before', async () => {
@@ -214,8 +236,10 @@ describe('useDeviceDetails when a read fails', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     role.gate = 'allowed';
+    remoteSessions.gate = 'allowed';
     customers.limit = 'every';
     fleet.getHost.mockReset();
+    mesh.getMeshCentralDeviceInfo.mockReset();
     api.fetchDeviceNode.mockReset();
     api.fetchDeviceUnsupportedTools.mockReset();
     api.fetchDeviceUnsupportedTools.mockResolvedValue([]);
@@ -328,4 +352,35 @@ describe('useDeviceDetails when a read fails', () => {
     expect(fleet.getHost).not.toHaveBeenCalled();
     expect(read.deviceDetails?.sources).toEqual({ fleet: 'skipped-no-access' });
   });
+
+  it.each([
+    ['a Technician with Remote sessions Manage', 'denied', 'allowed', 0, 1],
+    ['a role with neither', 'denied', 'denied', 0, 0],
+    ['the Owner or an Admin', 'allowed', 'allowed', 1, 1],
+  ] as const)(
+    'for %s: Fleet follows the role, MeshCentral the permission',
+    async (_who, admin, remote, hosts, nodes) => {
+      role.gate = admin;
+      remoteSessions.gate = remote;
+      fleet.getHost.mockResolvedValue({ ok: true, data: { host: { id: 23, hostname: 'workstation-23' } } });
+      api.fetchDeviceNode.mockResolvedValue({
+        ...LOADED_NODE,
+        toolConnections: [
+          { id: 'tc-fleet', machineId: 'machine-1', toolType: 'FLEET_MDM', agentToolId: '23', status: 'CONNECTED' },
+          {
+            id: 'tc-mesh',
+            machineId: 'machine-1',
+            toolType: 'MESHCENTRAL',
+            agentToolId: 'node//1',
+            status: 'CONNECTED',
+          },
+        ],
+      });
+
+      await mount();
+
+      expect(fleet.getHost).toHaveBeenCalledTimes(hosts);
+      expect(mesh.getMeshCentralDeviceInfo).toHaveBeenCalledTimes(nodes);
+    },
+  );
 });

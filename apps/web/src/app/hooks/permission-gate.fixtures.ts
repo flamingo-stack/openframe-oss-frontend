@@ -26,7 +26,6 @@ export function rolesOff() {
     usePermissionRequirement: () => met,
     useAdminRoleGate: () => 'allowed' as const,
     useOwnRoleId: () => null,
-    useRemoteToolsAccess: () => 'open' as const,
     usePermissionOrAdminGate: () => 'allowed' as const,
   };
 }

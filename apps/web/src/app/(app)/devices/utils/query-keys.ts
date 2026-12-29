@@ -30,9 +30,10 @@ export const deviceQueryKeys = {
   detail: (machineId: string) => [...deviceQueryKeys.all, 'detail', machineId] as const,
   /**
    * The device page's read, under `detail` so invalidating that refreshes it. `tools`: whether it reads Fleet and
-   * MeshCentral (the role decides), so a role known only after the first read re-reads at once.
+   * MeshCentral (what the person may do decides), so an answer known only after the first read re-reads at once.
    */
-  detailRead: (machineId: string, tools: boolean) => [...deviceQueryKeys.detail(machineId), { tools }] as const,
+  detailRead: (machineId: string, tools: { fleet: boolean; mesh: boolean }) =>
+    [...deviceQueryKeys.detail(machineId), tools] as const,
   /** One device's package managers (the Tools tab's own read, outside the detail poll). */
   packageManagers: (machineId: string) => [...deviceQueryKeys.all, 'package-managers', machineId] as const,
 

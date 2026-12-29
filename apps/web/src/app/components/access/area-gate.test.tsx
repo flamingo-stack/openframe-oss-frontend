@@ -1,8 +1,8 @@
 /**
  * The page gate of an area (RBAC, CU-17tkuw6b73x): an area's pages for someone with its View, an access message for
  * anyone else (never an error), and the page's own loading state until `/me` answers, without mounting it again after.
- * The gates of the pages the backend keeps to the Owner and Admins (Fleet, MeshCentral) work the same way, with the
- * role's own message.
+ * The gate of the pages the backend keeps to the Owner and Admins (Fleet) works the same way, with the role's own
+ * message; the MeshCentral pages ask View and then Manage on Remote sessions.
  */
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act, useEffect } from 'react';
@@ -20,12 +20,14 @@ const access = vi.hoisted(() => ({
   answered: false,
   asked: [] as string[],
   role: 'loading' as 'loading' | 'allowed' | 'denied',
-  remoteTools: 'loading' as 'loading' | 'open' | 'role' | 'permission',
+  /** Set, a person with roles on who lacks these: each permission answers on its own instead of `gate`. */
+  lacks: null as string[] | null,
 }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   useAccessAnswered: () => access.answered,
   usePermissionGate: (permission: string) => {
     access.asked.push(permission);
+    if (access.lacks) return access.lacks.includes(permission) ? 'denied' : 'allowed';
     return access.gate;
   },
   usePermissionLookup: () => (permission: string) => {
@@ -33,7 +35,6 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
     return access.gate;
   },
   useAdminRoleGate: () => access.role,
-  useRemoteToolsAccess: () => access.remoteTools,
 }));
 
 /** The gated page: whether it draws in a loading scope, and how often it was mounted. */
@@ -52,6 +53,7 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   access.asked = [];
   access.answered = false;
+  access.lacks = null;
   mounted.mockClear();
   container = document.createElement('div');
   root = createRoot(container);
@@ -146,8 +148,9 @@ describe('AdminRoleGate', () => {
 });
 
 describe('RemoteToolsGate', () => {
-  function renderToolsGate(remoteTools: typeof access.remoteTools) {
-    access.remoteTools = remoteTools;
+  function renderToolsGate(lacks: string[] | null) {
+    access.gate = 'loading';
+    access.lacks = lacks;
     act(() =>
       root.render(
         <RemoteToolsGate>
@@ -157,24 +160,25 @@ describe('RemoteToolsGate', () => {
     );
   }
 
-  it('tells the page it is still loading, so it opens no tunnel, then draws it once open', () => {
-    renderToolsGate('loading');
+  it('tells the page it is still loading, so it opens no tunnel, then draws it with Manage, mounted once', () => {
+    renderToolsGate(null);
     expect(container.textContent).toBe('Remote desktop, loading');
-    renderToolsGate('open');
+    renderToolsGate([]);
     expect(container.textContent).toBe('Remote desktop');
+    expect(mounted).toHaveBeenCalledTimes(1);
   });
 
-  it('names the role for a role outside the Owner and Admins', () => {
-    renderToolsGate('role');
-    expect(container.textContent).not.toContain('Remote desktop');
-    expect(container.querySelector('h1')?.textContent).toBe(ADMIN_ROLE_RESTRICTED_TITLE);
-  });
-
-  it('names Remote sessions Manage for an Admin role without it', () => {
-    renderToolsGate('permission');
+  it('says read-only access to someone with View alone', () => {
+    renderToolsGate(['REMOTE_SESSIONS_MANAGE']);
     expect(container.textContent).not.toContain('Remote desktop');
     expect(container.querySelector('h1')?.textContent).toBe('Read-only access to Remote sessions');
-    expect(container.textContent).toContain('Your role does not include');
+    expect(container.textContent).toContain('Your role does not include Manage on Remote sessions');
+  });
+
+  it('says no access to someone without View', () => {
+    renderToolsGate(['REMOTE_SESSIONS_VIEW', 'REMOTE_SESSIONS_MANAGE']);
+    expect(container.textContent).not.toContain('Remote desktop');
+    expect(container.querySelector('h1')?.textContent).toBe('No access to Remote sessions');
   });
 });
 
