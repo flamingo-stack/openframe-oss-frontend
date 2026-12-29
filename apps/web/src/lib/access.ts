@@ -218,9 +218,10 @@ type AccessRefusedListener = (permission: string | null) => void;
 const accessRefusedListeners = new Set<AccessRefusedListener>();
 
 /**
- * The backend refused a request for want of a permission (a GraphQL `FORBIDDEN`, a REST 403). The person's access may
- * have changed under the page, so the session asks `/me` again (`use-auth-session.ts`). `permission` is the one it
- * named, or `null` when a rule-based check named none.
+ * The backend refused a request for want of a permission (a GraphQL `FORBIDDEN`, a REST 403), or the gateway did
+ * because the browser is signed in to another tenant (`isTenantMismatch`). The person's access or session may have
+ * changed under the page, so the session asks `/me` again (`use-auth-session.ts`). `permission` is the one it named,
+ * or `null` when a rule-based check, or the gateway, named none.
  */
 export function noteAccessRefused(permission: string | null): void {
   for (const listener of accessRefusedListeners) listener(permission);
