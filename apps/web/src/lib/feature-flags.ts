@@ -256,7 +256,9 @@ export const FEATURE_FLAG_NAMES = [
   // change, from `/me` `permissions` (`usePermissionGate`); the Roles page, the default access card and the invite's
   // role picker. The backend reads this same flag: it is `/me` `features.roles`, and lets roles below Admin be assigned.
   // It does not look at `openframe.access.mode`, so turn it on only where every service runs `enforce`: before that,
-  // the gateway refuses everyone below Admin. Absent everywhere until then, which reads as off.
+  // the gateway refuses everyone below Admin. Absent everywhere until then, which reads as off. It also needs a
+  // saas-ai-agent that filters tickets by `TicketFilterInput.unassigned` (openframe-saas-tenant #5410): without View on
+  // Users and roles the tickets' Assignee filter offers "Unassigned", and an older one refuses the request.
   'roles',
   // The customer scope on top of `roles`: "for your customers" empty states, not-found outside the person's customers,
   // Monitoring hidden for a scoped person. Read from the flags only (`/me` carries no scope switch), and only with
