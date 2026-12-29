@@ -273,6 +273,17 @@ describe('the Disk encryption page', () => {
       expect(body).toContain(value);
   });
 
+  it("draws a customer's name as a link to the customer, the text in the colour of its underline", async () => {
+    openAt();
+    await render();
+
+    const link = [...container.querySelectorAll('a')].find(a => a.textContent === 'Northwind Logistics');
+    expect(link?.getAttribute('href')).toBe('/customers/details?id=org-n');
+    expect(link?.className).toContain('text-ods-accent underline');
+    expect(link?.innerHTML).toContain('text-inherit');
+    expect(link?.innerHTML).not.toContain('text-ods-text-primary');
+  });
+
   it('reads the Customer and BitLocker filters from the URL', async () => {
     openAt('?customers=org-n&states=FAILED&states=PENDING');
     await render();
