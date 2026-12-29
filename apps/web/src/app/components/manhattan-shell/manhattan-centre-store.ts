@@ -52,7 +52,10 @@ interface ManhattanCentreStore {
   /** Below the two rails + 800px (`ManhattanSqueeze.compact`): one column, the sidebars as drawers. */
   compact: boolean;
   setCompact: (compact: boolean) => void;
-  /** Bumped when a chat opens in compact: the chats drawer it was picked from closes. */
+  /**
+   * Bumped when a chat opens in compact (the chats drawer it was picked from closes) and when the
+   * compact top bar closes that drawer (`useCompactDrawers`).
+   */
   chatsDismiss: number;
   dismissChats: () => void;
   /**
