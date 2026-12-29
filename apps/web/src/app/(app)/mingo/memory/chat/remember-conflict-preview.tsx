@@ -8,6 +8,7 @@ import type { MemoryScopeKind } from '../api/memory-api';
 import type { RememberApprovalPreview, RememberRuleConflict } from '../api/memory-chat-api';
 import { scopeLabel } from '../utils/memory-presentation';
 import { ReplacedWording } from './replaced-wording';
+import { replacementTarget } from './replacement-target';
 
 function ruleLayer(scope: MemoryScopeKind): string {
   return scope === 'CUSTOMER' ? 'Customer' : scopeLabel(scope);
@@ -84,16 +85,19 @@ export function RememberConflictPreview({
   }
 
   const replacing = conflictStatus === 'REPLACEMENT';
+  const target = replacing ? replacementTarget(preview) : null;
   return (
     <div className="grid grid-cols-1 gap-[var(--spacing-system-xs)]">
       {!replacing && <ReplacedWording previousText={previousText} />}
+      {/* The editor's polite live region announces it; the Alert's own role would say it twice. */}
       <Alert
+        role={undefined}
         variant="warning"
         className="grid grid-cols-1 gap-[var(--spacing-system-xs)] p-[var(--spacing-system-s)] text-h6"
       >
         <p className="font-semibold">{conflicts.length === 1 ? 'Conflicts with a saved rule' : 'Conflicting rules'}</p>
         {conflicts.map((conflict, index) => {
-          const replaced = replacing && (conflicts.length === 1 || conflict.effectiveRule === 'UNDETERMINED');
+          const replaced = conflict === target;
           const winner = !replaced && conflictStatus !== 'BLOCKED' ? precedenceText(conflict, proposedScope) : null;
           const customers = conflict.scope.organizations.map(organization => organization.name).join(', ');
           return (

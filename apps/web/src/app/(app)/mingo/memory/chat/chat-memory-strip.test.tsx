@@ -100,6 +100,15 @@ it('keeps the newer exclusion when a refetch returns an older context and opens 
     expect(workspace()).not.toContain('Off in this chat');
     await click('Keep');
     expect(container.querySelector('[role="dialog"]')?.textContent).toBe('Keep note-1');
+
+    // A failed background read hides the section, not the dialog open over it.
+    vi.mocked(fetchChatMemoryContext).mockRejectedValue(new Error('offline'));
+    await act(async () => client.refetchQueries());
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    expect(container.querySelector('section')).toBeNull();
+    expect(container.querySelector('[role="dialog"]')?.textContent).toBe('Keep note-1');
   } finally {
     act(() => root.unmount());
     container.remove();

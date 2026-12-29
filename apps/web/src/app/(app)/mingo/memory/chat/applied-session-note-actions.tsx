@@ -34,28 +34,29 @@ export function AppliedSessionNoteActions({ dialogId, entryId }: { dialogId: str
   });
 
   const context = contextQuery.isError ? null : contextQuery.data;
-  if (!context) return null;
-  const entry = context.sessionEntries.find(item => item.kind === 'NOTE' && rawMemoryEntryId(item.id) === noteId);
-  if (!entry) return null;
-  const excluded = excludedSessionNoteIds(context).has(noteId);
+  const entry = context?.sessionEntries.find(item => item.kind === 'NOTE' && rawMemoryEntryId(item.id) === noteId);
+  const excluded = context != null && excludedSessionNoteIds(context).has(noteId);
 
   return (
     <>
-      <div className="flex flex-wrap gap-[var(--spacing-system-xxs)]">
-        <KeepSessionMemoryAction entry={entry} onKeep={() => setKeeping(entry)} requires={manage} />
-        <RequirementTooltip requires={manage}>
-          <Button
-            type="button"
-            variant="outline"
-            size="compact"
-            disabled={isUnmet(manage)}
-            loading={exclusion.isPending}
-            onClick={() => exclusion.mutate(!excluded)}
-          >
-            {excluded ? 'Use in this chat' : 'Leave out of this chat'}
-          </Button>
-        </RequirementTooltip>
-      </div>
+      {entry && (
+        <div className="flex flex-wrap gap-[var(--spacing-system-xxs)]">
+          <KeepSessionMemoryAction entry={entry} onKeep={() => setKeeping(entry)} requires={manage} />
+          <RequirementTooltip requires={manage}>
+            <Button
+              type="button"
+              variant="outline"
+              size="compact"
+              disabled={isUnmet(manage)}
+              loading={exclusion.isPending}
+              onClick={() => exclusion.mutate(!excluded)}
+            >
+              {excluded ? 'Use in this chat' : 'Leave out of this chat'}
+            </Button>
+          </RequirementTooltip>
+        </div>
+      )}
+      {/* Outside the entry's check: a failed background read must not close the dialog and lose what was picked. */}
       {keeping && <KeepSessionMemoryDialog dialogId={dialogId} entry={keeping} onClose={() => setKeeping(null)} />}
     </>
   );

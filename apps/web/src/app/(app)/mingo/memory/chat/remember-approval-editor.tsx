@@ -23,6 +23,7 @@ import { isMemoryScopeKind, rememberDraftTextError, SCOPE_AUDIENCE, scopeLabel }
 import { rememberProposalOf } from './memory-tool-calls';
 import { RememberConflictPreview } from './remember-conflict-preview';
 import { ReplacedWording } from './replaced-wording';
+import { replacementTarget } from './replacement-target';
 
 /** The backend refuses a remember longer than this (`RememberConversationMemoryRuleToolCallArguments`). */
 const MAX_TEXT_LENGTH = 4000;
@@ -67,10 +68,8 @@ function useRememberPreview(
 }
 
 function displayableRulePreview(preview: RememberApprovalPreview | null | undefined) {
-  if (preview?.conflictStatus === 'REPLACEMENT') {
-    const targets = preview.conflicts.filter(conflict => conflict.effectiveRule === 'UNDETERMINED');
-    const ambiguousTarget = preview.conflicts.length !== 1 && targets.length !== 1;
-    if (ambiguousTarget) return { ...preview, conflictStatus: 'BLOCKED' as const };
+  if (preview?.conflictStatus === 'REPLACEMENT' && !replacementTarget(preview)) {
+    return { ...preview, conflictStatus: 'BLOCKED' as const };
   }
   if (preview?.conflictStatus !== 'CONFLICT') return preview;
   const unresolved =
@@ -150,6 +149,7 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
   const canRetry = canCheck && canRetryRememberPreview(preview.data, preview.error);
   const showConflictPreview = isRule && validDraft && !draftTextError;
 
+  // Before paint: Approve must not stay enabled for a frame with the previous draft's preview.
   useLayoutEffect(() => {
     const ready = validDraft && (!isRule || Boolean(previewId));
     if (!ready) {
@@ -212,7 +212,7 @@ export function RememberApprovalEditor({ approvalRequestId, call, disabled, onCh
           error={customerMissing ? 'Pick at least one customer' : undefined}
         />
       )}
-      <div aria-live="polite" data-loading-optional>
+      <div aria-live="polite" data-loading-optional className="empty:sr-only">
         {showConflictPreview && (
           <RememberConflictPreview
             preview={rulePreview}

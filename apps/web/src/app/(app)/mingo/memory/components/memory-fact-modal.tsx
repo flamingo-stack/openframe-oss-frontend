@@ -174,15 +174,13 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
     isOpen && !sessionOnly,
   );
 
-  // A refusal naming no field (a Rule over the token budget): shown beside the action until the text changes.
+  // A refusal naming no field (a Rule over the token budget): shown beside the action until the text or kind changes.
   const [refusal, setRefusal] = useState<string | null>(null);
   const form = useForm<FactValues>({
     resolver: zodResolver(factSchema),
     defaultValues: defaultValues(mode, entry, defaultOrganization),
   });
-  const scope = form.watch('scope');
-  const kind = form.watch('kind');
-  const organizationIds = form.watch('organizationIds');
+  const [scope, kind, organizationIds] = form.watch(['scope', 'kind', 'organizationIds']);
 
   const selectedCustomers = selectedCustomerOptions(
     organizationIds,
@@ -245,7 +243,10 @@ export function MemoryFactModal(props: MemoryFactModalProps) {
               kind={kind}
               originalKind={entry.kind}
               disabled={pending}
-              onChange={next => form.setValue('kind', next)}
+              onChange={next => {
+                setRefusal(null);
+                form.setValue('kind', next);
+              }}
             />
           )}
           <FactTextField control={form.control} mode={mode} disabled={pending} onEdit={() => setRefusal(null)} />

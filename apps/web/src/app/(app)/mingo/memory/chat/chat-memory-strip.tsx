@@ -125,11 +125,21 @@ function SessionEntryRow({
 }
 
 export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
+  const [keeping, setKeeping] = useState<SessionMemoryEntry | null>(null);
+  return (
+    <>
+      <ChatMemorySection dialogId={dialogId} onKeep={setKeeping} />
+      {/* Outside the section: a failed background read must not close the dialog and lose what was picked. */}
+      {keeping && <KeepSessionMemoryDialog dialogId={dialogId} entry={keeping} onClose={() => setKeeping(null)} />}
+    </>
+  );
+}
+
+function ChatMemorySection({ dialogId, onKeep }: { dialogId: string; onKeep: (entry: SessionMemoryEntry) => void }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const id = useId();
   const [expanded, setExpanded] = useState(false);
-  const [keeping, setKeeping] = useState<SessionMemoryEntry | null>(null);
   const manageMingo = usePermissionRequirement('MINGO_MANAGE');
   const queryKey = memoryChatQueryKeys.context(dialogId);
   const contextQuery = useChatMemoryContext(dialogId);
@@ -210,7 +220,7 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
                         disabled={exclusion.isPending}
                         onToggle={() => exclusion.mutate({ entryId: rule.entry.id, excluded: !excluded })}
                         session={session}
-                        onKeep={() => session && setKeeping(session)}
+                        onKeep={() => session && onKeep(session)}
                         manageRequires={manageMingo}
                       />
                     );
@@ -221,7 +231,7 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
                         key={entry.id}
                         entry={entry}
                         excluded={excludedNoteIds.has(rawMemoryEntryId(entry.id))}
-                        onKeep={() => setKeeping(entry)}
+                        onKeep={() => onKeep(entry)}
                         keepRequires={manageMingo}
                       />
                     ))}
@@ -231,7 +241,6 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
           </div>
         )}
       </div>
-      {keeping && <KeepSessionMemoryDialog dialogId={dialogId} entry={keeping} onClose={() => setKeeping(null)} />}
     </section>
   );
 }

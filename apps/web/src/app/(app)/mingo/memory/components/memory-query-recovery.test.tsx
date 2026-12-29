@@ -69,7 +69,8 @@ it('recovers approval rules and the token summary after an outage, then stops se
   await advanceTime(65_000);
   expect(container.textContent).toContain(approvalError);
   expect(container.textContent).toContain(summaryFallback);
-  expect(post).toHaveBeenCalledTimes(6);
+  // Per query: the first read and two recoveries, each with its one retry.
+  expect(post).toHaveBeenCalledTimes(12);
 
   post.mockClear();
   post.mockImplementation(async (_path, { query }: { query: string }) => ({

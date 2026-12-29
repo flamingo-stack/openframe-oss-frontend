@@ -25,6 +25,11 @@ export const FORGET_MEMORY_TOOL = 'forgetConversationMemory';
 /** The tool Mingo calls to keep a rule or a note. A Rule approval includes its checked preview ID. */
 export const REMEMBER_MEMORY_TOOL = 'rememberConversationMemoryRule';
 export const MEMORY_REMEMBER_PREVIEW_STALE = 'MEMORY_REMEMBER_PREVIEW_STALE';
+
+export function isStaleRememberPreview(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === MEMORY_REMEMBER_PREVIEW_STALE;
+}
+
 /** The tool Mingo calls to find past topics in memory (`searchConversationMemoryTopics` before it was renamed). */
 export const SEARCH_MEMORY_TOOLS = ['searchChatMemory', 'searchConversationMemoryTopics'] as const;
 /** The tool Mingo calls to read the facts of a topic it found. */

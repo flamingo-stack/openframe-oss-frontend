@@ -296,3 +296,33 @@ it('keeps an edited session rule in the same chat and offers no scope selector',
     expect.anything(),
   );
 });
+
+it('clears a refused save when the kind changes', async () => {
+  const entry = {
+    id: 'entry-1',
+    kind: 'RULE',
+    text: 'Patch on Sundays.',
+    scope: { kind: 'PERSONAL', organizations: [] },
+    targets: [],
+    allowedActions: ['EDIT'],
+  } as unknown as MemoryEntry;
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  onTestFinished(() => {
+    act(() => root.unmount());
+    container.remove();
+    update.mockReset();
+  });
+  update.mockImplementation((_input, { onError }) =>
+    onError(new MemoryWriteError('Over the rule budget.', 'MEMORY_INVALID_INPUT')),
+  );
+  await act(async () => root.render(<MemoryFactModal mode="edit" entry={entry} isOpen onClose={() => {}} />));
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+  const note = dialog?.querySelector<HTMLButtonElement>('#memory-fact-kind-NOTE');
+  ok(dialog && note);
+  await act(async () => dialog.querySelector<HTMLButtonElement>('button[type="submit"]')?.click());
+  expect(dialog.querySelector('[role="alert"]')?.textContent).toBe('Over the rule budget.');
+  act(() => note.click());
+  expect(dialog.querySelector('[role="alert"]')).toBeNull();
+});

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { approvalApproversQuery, approvalNeededFrom } from '@/app/components/approvals/approval-approvers';
 import { useIsRoleRefusal } from '@/app/components/approvals/use-approval-failure-toast';
 import { useMingoApprovalRefusalStore } from '../../stores/mingo-approval-refusal-store';
-import { FORGET_MEMORY_TOOL, MEMORY_REMEMBER_PREVIEW_STALE, memoryChatQueryKeys } from '../api/memory-chat-api';
+import { FORGET_MEMORY_TOOL, isStaleRememberPreview, memoryChatQueryKeys } from '../api/memory-chat-api';
 import { MemoryRefusalAlert } from '../components/memory-refusal-alert';
 import { memoryApprovalRefusalText } from '../utils/memory-presentation';
 import { ForgetApprovalEditor } from './forget-approval-editor';
@@ -42,7 +42,7 @@ export function MemoryApprovalInput(props: ApprovalInputEditorProps) {
   );
 
   const forget = call.toolName === FORGET_MEMORY_TOOL;
-  const stalePreview = refusal && 'code' in refusal && refusal.code === MEMORY_REMEMBER_PREVIEW_STALE;
+  const stalePreview = isStaleRememberPreview(refusal);
   useEffect(() => {
     const shouldRefreshPreview = !forget && stalePreview && refreshedRefusal.current !== refusal;
     if (!shouldRefreshPreview) return;

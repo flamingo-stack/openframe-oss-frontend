@@ -480,6 +480,8 @@ describe('RememberApprovalEditor preview', () => {
     expect(container.textContent).toContain('Patch on Saturdays');
     expect(container.textContent).toContain('Customer · Patch on Saturdays');
     expect(container.textContent).toContain('Approving replaces this rule.');
+    // The polite region announces it once: no alert nested in it.
+    expect(container.querySelector('[aria-live="polite"] [role="alert"]')).toBeNull();
     expect(container.textContent).toContain('Once kept: 4 rules');
     expect(container.textContent).toContain('over the budget');
     expect(lastState(onChange)).toMatchObject({ ready: true, input: { remember: { previewId: 'replace-saturdays' } } });

@@ -262,3 +262,15 @@ it('matches a Relay note against raw session exclusions and sends the raw ID whe
     excluded: false,
   });
 });
+
+it('keeps the Keep dialog open when a background read of the chat context fails', async () => {
+  vi.mocked(fetchChatMemoryContext).mockResolvedValueOnce(CONTEXT).mockRejectedValue(new Error('offline'));
+  await render(<AppliedSessionNoteActions dialogId="dialog-1" entryId={NOTE.id} />);
+  await click('Keep');
+  await act(async () => client.refetchQueries());
+  await settle();
+
+  expect(fetchChatMemoryContext).toHaveBeenCalledTimes(2);
+  expect(button('Leave out of this chat')).toBeUndefined();
+  expect(container.querySelector('[role="dialog"]')?.textContent).toBe('Keep current-note-revision');
+});
