@@ -24,6 +24,7 @@ import { useClientView } from '@/app/(app)/settings/ai-settings/hooks/use-client
 import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config';
 import { useBranding } from '@/app/(app)/settings/branding/hooks/use-branding';
 import { useTenantInfo } from '@/app/(app)/settings/hooks/use-tenant-info';
+import { useResolvedCount } from '@/app/(app)/tickets/hooks/use-resolved-count';
 import { approvalApproversQuery } from '@/app/components/approvals/approval-approvers';
 import { useAssignedItems } from '@/components/assignments/use-assigned-items';
 import { isAccessRefusal } from './access';
@@ -122,6 +123,12 @@ const reads: Record<string, ReactNode> = {
   "Fae's look": read(useClientView),
   "a customer's Fae settings": read(useOrganizationClientAiConfig, 'org-1'),
   'the branding': read(useBranding),
+  "the number of the archive's dialog": read(useResolvedCount, {
+    resolvedStatusId: 's-resolved',
+    filter: {},
+    opening: 1,
+    enabled: true,
+  }),
   'the organization': read(useTenantInfo),
   'the assigned items': read(useAssignedItems, { itemId: 'ticket-1', itemType: 'TICKET' }),
   'who can approve a request': read(() => useQuery(approvalApproversQuery('request-1'))),
