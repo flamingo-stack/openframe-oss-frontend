@@ -1,4 +1,7 @@
-import { type LegalDocumentSummary, toLegalDocumentSummaries } from '@flamingo-stack/openframe-frontend-core/components';
+import {
+  type LegalDocumentSummary,
+  toLegalDocumentSummaries,
+} from '@flamingo-stack/openframe-frontend-core/components';
 import {
   embedAuthedFetch,
   isLegalDocumentType,
