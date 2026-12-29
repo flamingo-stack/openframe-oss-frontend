@@ -26,6 +26,10 @@ build on it. A comment that says a chat opens "over the page" or "in the sheet" 
   column alone; any other page has the chat column beside it (the open chat, or Start Work when none is open), unless
   the user closed the chat or put one side full screen. From 800 to 911px (`compact`) it is one column and the sidebars
   are drawers; on a phone (below md) the page alone. The choice holds across pages, and a closed column survives a reload.
+- **Drawers in `compact`** (`use-compact-drawers.ts`, CU-17tkuw6jczw): each top bar button opens its sidebar and closes it on
+  the second click; the two replace each other, and opening either closes the notifications (the bell is in the chats' footer,
+  so those open over the chats); ⌘K opens the chat search over the page with no drawer behind it. The sidebars own their open
+  state and report it (`onOverlayOpenChange`): never set it from a click.
 - **Routes**: `/mingo`, `/mingo/chat?id=`, `/mingo/archive`, `/mingo/memory` (flag
   `ai-mingo-conversation-memory-management`; off = not found), `/mingo/customization`, `/mingo/settings`, `/approvals`; on an OSS tenant each
   redirects (`useAppModeRedirect`, ROUTES.md "App-mode routes"). Open a chat only through
