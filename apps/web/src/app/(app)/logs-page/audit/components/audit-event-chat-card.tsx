@@ -40,21 +40,21 @@ const CARD_CLASS =
 const LINK_CLASS =
   'block rounded-[6px] transition-colors hover:bg-ods-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-accent';
 
-/** The card's box, with the chevron at its end: the same for a loaded card and for its loading form. */
-function CardBox({ busy, children }: { busy?: boolean; children: ReactNode }) {
-  return (
-    <div className={CARD_CLASS} aria-busy={busy}>
+/**
+ * The card's frame, the chevron at its end: a link to the event's page, through the chat's navigation (the panel closes
+ * on a same-tab open). Without `link`, the box alone, busy: the card's loading form.
+ */
+function CardFrame({ link, children }: { link?: { eventId: string; label: string }; children: ReactNode }) {
+  const box = (
+    <div className={CARD_CLASS} aria-busy={link ? undefined : true}>
       {children}
       <Chevron02RightIcon aria-hidden className="size-4 shrink-0 text-ods-text-secondary" />
     </div>
   );
-}
-
-/** The card's frame: a link to the event's page, through the chat's navigation (the panel closes on a same-tab open). */
-function CardLink({ eventId, label, children }: { eventId: string; label: string; children: ReactNode }) {
+  if (!link) return box;
   return (
-    <NavLinkAnchorViaRuntime href={routes.logs.auditEvent(eventId)} className={LINK_CLASS} aria-label={label}>
-      <CardBox>{children}</CardBox>
+    <NavLinkAnchorViaRuntime href={routes.logs.auditEvent(link.eventId)} className={LINK_CLASS} aria-label={link.label}>
+      {box}
     </NavLinkAnchorViaRuntime>
   );
 }
@@ -62,9 +62,9 @@ function CardLink({ eventId, label, children }: { eventId: string; label: string
 /** A card with no event to show (archived, not found, a failed read): its words, and the event's page all the same. */
 function CardNote({ eventId, text }: { eventId: string; text: string }) {
   return (
-    <CardLink eventId={eventId} label={text}>
+    <CardFrame link={{ eventId, label: text }}>
       <span className="min-w-0 flex-1 text-ods-text-secondary text-h6">{text}</span>
-    </CardLink>
+    </CardFrame>
   );
 }
 
@@ -99,13 +99,13 @@ function AuditEventChatCardBody({ eventId, loading }: { eventId: string; loading
 function AuditEventChatCardReader({ eventId, loading }: { eventId: string; loading: boolean }) {
   if (useLoadingScope() || loading) {
     return (
-      <CardBox busy>
+      <CardFrame>
         <div className="flex min-w-0 flex-1 flex-col">
           <TextLineSkeleton type="h4" className="w-1/2" />
           <TextLineSkeleton type="h6" className="w-3/4" />
         </div>
         <Tag label="" size="stamp" loading />
-      </CardBox>
+      </CardFrame>
     );
   }
   return <AuditEventChatCardContent eventId={eventId} />;
@@ -137,7 +137,7 @@ function AuditEventChatCardContent({ eventId }: { eventId: string }) {
     .filter(Boolean)
     .join(', ');
   return (
-    <CardLink eventId={row.eventId} label={label}>
+    <CardFrame link={{ eventId: row.eventId, label }}>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
           <span className="min-w-0 truncate text-ods-text-primary text-h4">{row.actionLabel}</span>
@@ -155,6 +155,6 @@ function AuditEventChatCardContent({ eventId }: { eventId: string }) {
         </span>
       </div>
       <Tag label={outcome.label} variant={outcome.variant} size="stamp" />
-    </CardLink>
+    </CardFrame>
   );
 }

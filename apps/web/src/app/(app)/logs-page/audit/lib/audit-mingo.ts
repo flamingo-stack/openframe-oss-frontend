@@ -1,7 +1,7 @@
 import { recordLinkMarkdown } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import type { MingoQuickAction } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { AuditOutcome } from '@/generated/schema-enums';
-import { routes } from '@/lib/routes';
+import { routes, TAB_IDS } from '@/lib/routes';
 
 /**
  * An audit event as a record Mingo's messages name: `record://auditEvent/<eventId>`, the stored id the event page takes
@@ -19,6 +19,8 @@ export interface AuditEventMingoFacts {
   hasFailures: boolean;
 }
 
+const [, AUDIT_TAB] = TAB_IDS.logs;
+
 /** The audit log's pages: the Logs page's Audit log tab, and an event's page. */
 export type AuditPage = 'log' | 'event';
 
@@ -29,7 +31,7 @@ export type AuditPage = 'log' | 'event';
 export function auditPageOf(pathname: string, tab: string | null): AuditPage | undefined {
   const path = pathname.replace(/\/$/, '');
   if (path === routes.logs.auditEventPath) return 'event';
-  if (path === routes.logs.page && tab === 'audit') return 'log';
+  if (path === routes.logs.page && tab === AUDIT_TAB) return 'log';
   return undefined;
 }
 

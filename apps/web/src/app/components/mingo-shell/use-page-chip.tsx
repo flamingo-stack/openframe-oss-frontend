@@ -161,26 +161,26 @@ function PageChip({
   profilesGate: FeatureFlagGate;
   auditGate: FeatureFlagGate;
 }) {
-  const { currentPage } = resolvePageContext(href, view, {
-    windowsMdmProfiles: profilesGate !== 'off',
-    auditLog: auditGate !== 'off',
-  });
-  // Keep the chip in its loading state while a flag determines the page's name (a profile page, the audit log's).
-  const loading =
-    (profilesGate === 'loading' || auditGate === 'loading') &&
-    currentPage.title !== resolvePageContext(href, view).currentPage.title;
+  const titleWith = (unansweredOn: boolean) => {
+    const isOn = (gate: FeatureFlagGate) => gate === 'on' || (unansweredOn && gate === 'loading');
+    const flags = { windowsMdmProfiles: isOn(profilesGate), auditLog: isOn(auditGate) };
+    return resolvePageContext(href, view, flags).currentPage.title;
+  };
+  const title = titleWith(true);
+  // Loading while the page's name (a profile page's, the audit log's) depends on a flag that has not answered.
+  const loading = title !== titleWith(false);
   return (
     <Button
       variant="outline"
       size="compact"
       leftIcon={pageIcon(href.split('?')[0])}
       onClick={onAsk}
-      title={`${ASK_HINT}: ${currentPage.title}`}
-      aria-label={`${ASK_HINT}: ${currentPage.title}`}
+      title={`${ASK_HINT}: ${title}`}
+      aria-label={`${ASK_HINT}: ${title}`}
       loading={loading}
       className="shrink-0"
     >
-      <ChipLabel>{currentPage.title}</ChipLabel>
+      <ChipLabel>{title}</ChipLabel>
     </Button>
   );
 }

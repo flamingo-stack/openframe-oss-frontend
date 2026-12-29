@@ -4,14 +4,18 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMingoContextStore } from '@/app/(app)/mingo/stores/mingo-context-store';
+import type { FeatureFlagGate } from '@/lib/feature-flags';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import type { ComposerRoute } from './mingo-dock-route';
 import { useMingoSheetStore } from './mingo-sheet-store';
 import { PAGE_OVERVIEW_PROMPT, usePageChip } from './use-page-chip';
 
-vi.mock('@/app/hooks/use-permission-gate', async () =>
-  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
-);
+// `/me` not read yet holds what a permission guards (the audit log) at its loading answer.
+const { access } = vi.hoisted(() => ({ access: { read: true } }));
+vi.mock('@/app/hooks/use-permission-gate', async () => ({
+  ...(await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+  useFeatureWithView: (feature: FeatureFlagGate) => (access.read ? feature : 'loading'),
+}));
 
 // The picker's kinds, as far as the chip reads them; INSIGHT stands for a kind whose module is off.
 vi.mock('@/app/(app)/mingo/context/context-sources', () => ({
@@ -140,6 +144,28 @@ describe('usePageChip', () => {
       expect(container.textContent).toBe('Configuration Profiles');
     } finally {
       useFeatureFlagsStore.getState().reset();
+      mode.saas = false;
+    }
+  });
+
+  it("holds the audit log's chip, loading, until the access to it is read, and no page's another flag has named", () => {
+    mode.saas = true;
+    access.read = false;
+    try {
+      const flags = ['audit-log', 'data-table-grid', 'windows-mdm-profiles'];
+      useFeatureFlagsStore.getState().setFlags(flags.map(name => ({ name, enabled: true })));
+      render('page', '/logs-page/', 'tab=audit');
+      expect(named('Ask Mingo about this page: Audit log')?.disabled).toBe(true);
+
+      render('page', '/monitoring/', 'tab=profiles');
+      expect(named('Ask Mingo about this page: Configuration Profiles')?.disabled).toBe(false);
+
+      access.read = true;
+      render('page', '/logs-page/', 'tab=audit');
+      expect(named('Ask Mingo about this page: Audit log')?.disabled).toBe(false);
+    } finally {
+      useFeatureFlagsStore.getState().reset();
+      access.read = true;
       mode.saas = false;
     }
   });
