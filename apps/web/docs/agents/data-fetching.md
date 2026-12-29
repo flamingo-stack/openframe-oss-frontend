@@ -32,6 +32,10 @@ The same places feed **session health** (`src/lib/session-health.ts`), right aft
 `text/html` 410 is the shared gateway's deleted-tenant page and shows the "Workspace deleted" screen; a JSON 410 is a
 service's own answer and goes back to the caller. A 401 that survives a successful refresh pauses the session, except
 on the tool proxies (`/tools/*`), where a 401 is the tool's own answer.
+**A 403 never signs anyone out, with one exception**: `TENANT_MISMATCH` (`isTenantMismatch`, `src/lib/session-health.ts`),
+the gateway's answer to a browser signed in to another tenant, whose session cookie reaches every tenant. On `/api/me` it
+means "not signed in here" (`use-auth-session.ts`); on any other request `apiClient` and Relay ask `/api/me` again. That
+other session is alive: never refresh it, end it or clear its cookies.
 **A query that polls the gateway** uses `sessionRetry` + a gated `refetchInterval` (`sessionInterval`, or
 `sessionPollsAllowed()` first in an interval function) **and** `meta: sessionPollMeta` (`src/lib/session-poll.ts`):
 without the meta it stops on a pause and never restarts.

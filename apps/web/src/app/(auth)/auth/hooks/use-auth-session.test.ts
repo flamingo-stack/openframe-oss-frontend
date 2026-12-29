@@ -45,8 +45,9 @@ describe('shouldRetryAuthSession', () => {
 });
 
 /**
- * RBAC (CU-17tkuw6b73x): only a 401 from `/me` signs the person out. A 403 is a refusal and a 503 a lookup that failed:
- * both keep the session, as any transient failure does. A refused request elsewhere asks `/me` again, at most once
+ * RBAC (CU-17tkuw6b73x): only a 401 from `/me` signs the person out, and the 403 of a browser signed in to another
+ * tenant (`isTenantMismatch`). Any other 403 is a refusal and a 503 a lookup that failed: both keep the session, as
+ * any transient failure does. A refused request elsewhere asks `/me` again, at most once
  * per gap however many readers listen.
  */
 describe('recheckAccessAfterRefusal', () => {
