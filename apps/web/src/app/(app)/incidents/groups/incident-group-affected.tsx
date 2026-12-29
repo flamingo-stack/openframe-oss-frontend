@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Switch, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import {
   CURSOR_PAGER_KEYS,
   type CursorPagerVariables,
@@ -9,7 +9,7 @@ import {
   useCursorPager,
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { defineParamSchema } from '@flamingo-stack/openframe-frontend-core/utils';
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { incidentGroupAffectedEntitiesQuery as EntitiesQueryType } from '@/__generated__/incidentGroupAffectedEntitiesQuery.graphql';
 import type {
@@ -114,7 +114,10 @@ const incidentGroupAffectedEntitiesQuery = graphql`
   }
 `;
 
-const AFFECTED_PARAMS = defineParamSchema({ status: { type: 'array', default: [] } });
+const AFFECTED_PARAMS = defineParamSchema({
+  status: { type: 'array', default: [] },
+  findings: { type: 'boolean', default: false },
+});
 
 interface IncidentGroupAffectedProps {
   /** The raw group id: the insight filter takes it. */
@@ -140,6 +143,7 @@ export function IncidentGroupAffected(props: IncidentGroupAffectedProps) {
 
 function AffectedList(props: IncidentGroupAffectedProps) {
   const affected = useIncidentAffected();
+  const findingsId = useId();
   const { params, setParams } = useApiParams(AFFECTED_PARAMS, {
     prefix: AFFECTED_PREFIX,
     resetKeys: CURSOR_PAGER_KEYS,
@@ -150,19 +154,28 @@ function AffectedList(props: IncidentGroupAffectedProps) {
     prefix: AFFECTED_PREFIX,
     pageSize: AFFECTED_PAGE_SIZE,
     ...PAGED_LISTS.insights,
-    resetOn: JSON.stringify(chosen),
+    resetOn: JSON.stringify([chosen, params.findings]),
   });
   const chosenKey = chosen.join(',');
   const filter = useMemo<InsightFilter>(() => {
     const picked = chosenKey ? (chosenKey.split(',') as MemberStatusFilter[]) : [];
     const statuses = picked.flatMap(key => MEMBER_STATUS_FILTERS[key].statuses);
-    return { insightGroupIds: [props.insightGroupId], ...(statuses.length > 0 && { statuses }) };
-  }, [chosenKey, props.insightGroupId]);
+    return {
+      insightGroupIds: [props.insightGroupId],
+      distinctIncidentDevices: !params.findings,
+      ...(statuses.length > 0 && { statuses }),
+    };
+  }, [chosenKey, props.insightGroupId, params.findings]);
   const { deferredFilters, deferredPage, isPending } = useDeferredQuery(filter, '', pager.variables);
 
   return (
     <StaleCursorBoundary cursor={readCursor(deferredPage)} onStaleCursor={pager.dropCursor}>
+      <label htmlFor={findingsId} className="flex items-center gap-2 text-ods-text-secondary text-h5">
+        <Switch id={findingsId} checked={params.findings} onCheckedChange={findings => setParams({ findings })} />
+        Show individual findings
+      </label>
       <AffectedTableLoading
+        individualFindings={!deferredFilters.distinctIncidentDevices}
         affected={affected}
         filter={deferredFilters}
         pageVariables={deferredPage}

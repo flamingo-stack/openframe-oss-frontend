@@ -60,6 +60,11 @@ vi.mock('./resolve-incident-group-dialog', () => ({ ResolveIncidentGroupDialog: 
 // Vitest runs no Relay Babel transform, so the tags resolve to their compiled artifacts, as the transform makes them.
 vi.mock('react-relay', async importOriginal => {
   const artifacts: Record<string, unknown> = {
+    incidentGroupAffectedQuery: (await import('@/__generated__/incidentGroupAffectedQuery.graphql')).default,
+    incidentGroupAffectedEntitiesQuery: (await import('@/__generated__/incidentGroupAffectedEntitiesQuery.graphql'))
+      .default,
+    insightGroupMemberFields_affected: (await import('@/__generated__/insightGroupMemberFields_affected.graphql'))
+      .default,
     deviceIncidentGroupsTableQuery: (await import('@/__generated__/deviceIncidentGroupsTableQuery.graphql')).default,
     deviceIncidentGroupsTableSourceQuery: (await import('@/__generated__/deviceIncidentGroupsTableSourceQuery.graphql'))
       .default,
@@ -99,6 +104,7 @@ vi.mock('react-relay', async importOriginal => {
 
 import { useMingoLauncherStore } from '../../mingo/stores/mingo-launcher-store';
 import { DeviceIncidentGroupsTable } from './device-incident-groups-table';
+import { IncidentGroupAffected } from './incident-group-affected';
 
 const finding = (id: string, title: string, source: string, insightGroupId: string | null) => ({
   __typename: 'Insight',
@@ -164,7 +170,7 @@ function answerFlags(...on: FeatureFlagName[]) {
 }
 const SOURCE_ON: FeatureFlagName[] = ['incident-affected', 'incident-source'];
 
-async function render({ unanswered = false } = {}) {
+async function render({ unanswered = false, affected = false } = {}) {
   const environment = new Environment({
     network: Network.create(async (request, variables) => {
       requests.push({ name: request.name, text: request.text ?? '', variables });
@@ -180,7 +186,11 @@ async function render({ unanswered = false } = {}) {
       root.render(
         <QueryClientProvider client={client}>
           <RelayEnvironmentProvider environment={environment}>
-            <DeviceIncidentGroupsTable machineId="m-1" emptyState={<div data-never-had-one />} unanswered={waiting} />
+            {affected ? (
+              <IncidentGroupAffected insightGroupId="g-1" open onResolveDevice={vi.fn()} />
+            ) : (
+              <DeviceIncidentGroupsTable machineId="m-1" emptyState={<div data-never-had-one />} unanswered={waiting} />
+            )}
           </RelayEnvironmentProvider>
         </QueryClientProvider>,
       ),
@@ -227,6 +237,26 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   useFeatureFlagsStore.getState().reset();
+});
+
+it('lists a device once, keeping the raw findings available on a fresh page', async () => {
+  answerFlags();
+  openAt('?id=g-1&tab=affected&affectedCursor=c-20&affectedPage=2');
+  const first = finding('i-1', 'Download', 'CHECK_FAILED', 'g-1');
+  const second = finding('i-2', 'Download', 'CHECK_FAILED', 'g-1');
+  answer = answerWith([second], { NEW: 1 }, {});
+  await render({ affected: true });
+  const pages = () => requests.filter(request => request.name === 'incidentGroupAffectedQuery');
+  expect(pages()[0].variables.after).toBe('c-20');
+  expect(pages()[0].variables.filter).toEqual({ insightGroupIds: ['g-1'], distinctIncidentDevices: true });
+  expect(button('Device actions')).toHaveLength(1);
+  answer = answerWith([first, second], { NEW: 2 }, {});
+  await click(container.querySelector<HTMLElement>('[role="switch"]') ?? undefined);
+  expect(pages().at(-1)?.variables).toMatchObject({
+    filter: { insightGroupIds: ['g-1'], distinctIncidentDevices: false },
+    after: null,
+  });
+  expect(button('Device actions')).toHaveLength(2);
 });
 
 describe('Source with incident-source on', () => {
@@ -279,7 +309,12 @@ describe('Source with incident-source on', () => {
       incidentsSource: 'PROFILE_FAILED',
     });
     expect(lists().at(-1)?.variables).toMatchObject({
-      filter: { machineIds: ['m-1'], statuses: ['RESOLVED', 'ARCHIVED'], sources: ['PROFILE_FAILED'] },
+      filter: {
+        machineIds: ['m-1'],
+        distinctIncidentDevices: true,
+        statuses: ['RESOLVED', 'ARCHIVED'],
+        sources: ['PROFILE_FAILED'],
+      },
       after: null,
     });
   });
@@ -289,7 +324,12 @@ describe('Source with incident-source on', () => {
     openAt('?incidentsSource=PROFILE_FAILED&incidentsSource=NOPE&incidentsCursor=c-40&incidentsPage=3');
     await render();
 
-    const filter = { machineIds: ['m-1'], statuses: ['NEW', 'ACKNOWLEDGED', 'SNOOZED'], sources: ['PROFILE_FAILED'] };
+    const filter = {
+      machineIds: ['m-1'],
+      distinctIncidentDevices: true,
+      statuses: ['NEW', 'ACKNOWLEDGED', 'SNOOZED'],
+      sources: ['PROFILE_FAILED'],
+    };
     // The facets are counted under the same filter: the server leaves out of each count that facet's own part.
     expect(lists().map(request => request.variables)).toEqual([
       { filter, facetFilter: filter, first: 20, after: 'c-40', last: null, before: null },
@@ -330,8 +370,8 @@ describe('without incident-source', () => {
     expect(lists().map(request => request.name)).toEqual(['deviceIncidentGroupsTableQuery']);
     expect(lists()[0].text).not.toMatch(/\bsources?\b/);
     expect(lists()[0].variables).toMatchObject({
-      filter: { machineIds: ['m-1'], statuses: ['NEW', 'ACKNOWLEDGED', 'SNOOZED'] },
-      facetFilter: { machineIds: ['m-1'] },
+      filter: { machineIds: ['m-1'], distinctIncidentDevices: true, statuses: ['NEW', 'ACKNOWLEDGED', 'SNOOZED'] },
+      facetFilter: { machineIds: ['m-1'], distinctIncidentDevices: true },
     });
     expect(lists()[0].variables.filter).not.toHaveProperty('sources');
     expect(gridHeaderColumns(container)).toEqual(['incident', 'severity', 'status', 'joined']);
@@ -460,7 +500,7 @@ describe("a row's actions for a role without Manage on Incidents", () => {
     expect(button('Fix with Mingo').map(element => element.disabled)).toEqual([false, false]);
     expect(button('Open in new tab').map(element => element.disabled)).toEqual([false, false]);
     expect(firstRowMenu()).toEqual([
-      ['Resolve on This Device…Needs INCIDENTS_MANAGE', true],
+      ['Resolve Finding…Needs INCIDENTS_MANAGE', true],
       ['Open Incident', false],
     ]);
   });
@@ -470,7 +510,7 @@ describe("a row's actions for a role without Manage on Incidents", () => {
     await render();
 
     expect(firstRowMenu()).toEqual([
-      ['Resolve on This Device…', false],
+      ['Resolve Finding…', false],
       ['Open Incident', false],
     ]);
   });

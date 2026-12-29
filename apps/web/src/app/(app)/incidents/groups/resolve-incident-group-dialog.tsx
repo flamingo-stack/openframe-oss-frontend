@@ -10,22 +10,24 @@ import {
 import { useState } from 'react';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { SimpleModal } from '@/app/components/shared/simple-modal';
+import { formatDateTime } from '@/lib/format-date';
 import { pluralize } from '@/lib/pluralize';
+import { rawIdOf } from '@/lib/relay-id';
 import type { IncidentGroupMember } from './insight-group-member-fields';
 import type { IncidentGroupTarget } from './use-incident-group-actions';
 import { useOpenIncidentMembers } from './use-open-incident-members';
 
 export interface ResolveIncidentGroupTarget extends IncidentGroupTarget {
-  /** The raw id: the dialog lists the incident's open devices by it. */
+  /** The raw id: the dialog lists the incident's open findings by it. */
   insightGroupId: string;
-  /** Opaque `Insight.id`s to start with "Some devices" chosen and these ticked (a device row's Resolve). */
+  /** Opaque `Insight.id`s to start with "Some findings" chosen and these ticked (a device row's Resolve). */
   insightIds?: readonly string[];
 }
 
 interface ResolveIncidentGroupDialogProps {
   target: ResolveIncidentGroupTarget | null;
   onClose: () => void;
-  /** No `insightIds`: every open device, then the incident. */
+  /** No `insightIds`: every open finding, then the incident. */
   onResolve: (target: ResolveIncidentGroupTarget, insightIds?: readonly string[]) => void;
   isPending: boolean;
 }
@@ -33,7 +35,7 @@ interface ResolveIncidentGroupDialogProps {
 type Scope = 'all' | 'some';
 
 /**
- * "Resolve Incident": every open device at once, or only some of them, the incident resolving once none is left open.
+ * "Resolve Incident": every open finding at once, or only some of them, the incident resolving once none is left open.
  * The caller keys it on the target, so the choice starts fresh for each incident.
  */
 export function ResolveIncidentGroupDialog({ target, onClose, onResolve, isPending }: ResolveIncidentGroupDialogProps) {
@@ -56,12 +58,12 @@ export function ResolveIncidentGroupDialog({ target, onClose, onResolve, isPendi
           onClick={() => target && onResolve(target, scope === 'all' ? undefined : [...chosen])}
           className="flex-1"
         >
-          {scope === 'all' ? 'Resolve' : `Resolve ${pluralize(chosen.size, 'device')}`}
+          {scope === 'all' ? 'Resolve' : `Resolve ${pluralize(chosen.size, 'finding')}`}
         </Button>
       }
     >
       {target && (
-        <ContentErrorBoundary title="Devices" message="Couldn't load the incident's devices." resetKey={target.id}>
+        <ContentErrorBoundary title="Findings" message="Couldn't load the incident's findings." resetKey={target.id}>
           <ResolveScope
             target={target}
             scope={scope}
@@ -85,7 +87,7 @@ interface ResolveScopeProps {
 
 function ResolveScope(props: ResolveScopeProps) {
   return (
-    <LoadingSuspense label="Loading the incident's devices">
+    <LoadingSuspense label="Loading the incident's findings">
       <ResolveScopeReader {...props} />
     </LoadingSuspense>
   );
@@ -112,43 +114,54 @@ function ResolveScopeView({
 }: ResolveScopeProps & { members: IncidentGroupMember[] | null; truncated: boolean }) {
   let count = '';
   if (members) count = truncated ? ` (${members.length}+)` : ` (${members.length})`;
-  const toggle = (member: IncidentGroupMember, checked: boolean) => {
+  const offPage = [...chosen].filter(id => !members?.some(member => member.id === id));
+  const toggle = (id: string, checked: boolean) => {
     const next = new Set(chosen);
-    if (checked) next.add(member.id);
-    else next.delete(member.id);
+    if (checked) next.add(id);
+    else next.delete(id);
     onChosenChange(next);
   };
 
   return (
     <div className="flex flex-col gap-[var(--spacing-system-m)]">
       <p className="text-ods-text-secondary text-h4">
-        A resolved device leaves the incident&apos;s open devices. The incident resolves when none is left open, and any
-        open ticket linked to it is closed.
+        A device can have multiple findings. The incident resolves when no open findings remain, and any open ticket
+        linked to it is closed.
       </p>
       <RadioGroupBlock
         variant="grouped"
         value={scope}
         onValueChange={value => onScopeChange(value === 'some' ? 'some' : 'all')}
         options={[
-          { value: 'all', label: `All open devices${count}` },
-          { value: 'some', label: 'Some devices', description: 'Choose which devices are fixed.' },
+          { value: 'all', label: `All open findings${count}` },
+          { value: 'some', label: 'Some findings', description: 'Choose the findings you verified.' },
         ]}
       />
       {scope === 'some' && members && (
         <div className="flex max-h-[320px] flex-col gap-[var(--spacing-system-xs)] overflow-y-auto">
+          {offPage.map(id => (
+            <CheckboxBlock
+              key={id}
+              id={`resolve-${rawIdOf(id)}`}
+              label="Selected finding outside this page"
+              description={rawIdOf(id)}
+              checked
+              onCheckedChange={checked => toggle(id, checked === true)}
+            />
+          ))}
           {members.map(member => (
             <CheckboxBlock
               key={member.id}
               id={`resolve-${member.insightId}`}
               label={member.deviceName}
-              description={member.state === 'CLEARED' ? 'Cleared: the check is clean here now' : undefined}
+              description={`${member.joinedAt ? formatDateTime(member.joinedAt) : ''} · ${member.insightId}${member.state === 'CLEARED' ? ' · Cleared' : ''}`}
               checked={chosen.has(member.id)}
-              onCheckedChange={checked => toggle(member, checked === true)}
+              onCheckedChange={checked => toggle(member.id, checked === true)}
             />
           ))}
           {truncated && (
             <p className="text-ods-text-secondary text-h6">
-              Showing the first {members.length} open devices. Resolve them, then the next ones are listed.
+              Showing the first {members.length} open findings. Resolve them, then the next ones are listed.
             </p>
           )}
         </div>

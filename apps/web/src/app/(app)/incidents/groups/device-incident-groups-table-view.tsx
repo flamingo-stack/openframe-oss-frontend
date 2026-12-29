@@ -134,7 +134,7 @@ export function DeviceTableView({
                 ? [
                     {
                       id: 'resolve',
-                      label: 'Resolve on This Device…',
+                      label: 'Resolve Finding…',
                       icon: <CheckCircleIcon className="size-6 text-ods-text-secondary" />,
                       requires: resolveRequires,
                       onClick: () =>

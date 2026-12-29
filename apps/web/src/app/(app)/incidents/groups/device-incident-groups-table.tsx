@@ -94,7 +94,7 @@ function toDeviceIncident(
 }
 
 /**
- * One page of the device's findings, newest first, each the device's own part in an incident. The facets ride the
+ * One row per incident on this device, newest first. The facets ride the
  * same operation: the Status funnel's counts, and whether the device has any incident at all.
  */
 const deviceIncidentGroupsTableQuery = graphql`
@@ -237,7 +237,7 @@ function DeviceIncidentsList({ machineId, emptyState, unanswered, withSource }: 
     const statuses = status.filter(isMemberStatusFilter);
     // The flag off, the list reads no source, whatever the URL says: a backend without it refuses the request.
     const sources = withSource ? knownValues(InsightSource, source) : [];
-    const device: InsightFilter = { machineIds: [machineId] };
+    const device: InsightFilter = { machineIds: [machineId], distinctIncidentDevices: true };
     const filter: InsightFilter = {
       ...device,
       statuses: (statuses.length > 0 ? statuses : ACTIVE).flatMap(key => MEMBER_STATUS_FILTERS[key].statuses),

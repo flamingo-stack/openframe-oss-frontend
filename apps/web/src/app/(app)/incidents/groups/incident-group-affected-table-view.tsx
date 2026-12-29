@@ -36,6 +36,7 @@ interface AffectedPageAnswer {
 export interface AffectedTableViewProps {
   /** `incident-affected`: each row is named by what its finding is about. */
   affected: boolean;
+  individualFindings?: boolean;
   isPending: boolean;
   pager: UseCursorPagerReturn;
   /** The Status funnel's choice and its change. */
@@ -50,6 +51,7 @@ export interface AffectedTableViewProps {
 /** The Affected tab's table over one page: its Status funnel, each row's ⋯ menu, and the device page a device opens. */
 export function AffectedTableView({
   affected,
+  individualFindings,
   isPending,
   pager,
   chosen,
@@ -60,7 +62,7 @@ export function AffectedTableView({
 }: AffectedTableViewProps) {
   const router = useRouter();
   // With `incident-affected` a row may be a user or a cloud tenant: the table stops calling them devices.
-  const noun = affected ? 'item' : 'device';
+  const noun = individualFindings ? 'finding' : affected ? 'item' : 'device';
   const tableGrid = useTableGrid(AFFECTED_TABLE_KEY);
   const resolveRequires = usePermissionRequirement('INCIDENTS_MANAGE');
   const { rows, pageInfo, facets, refetch } = page;
@@ -77,7 +79,7 @@ export function AffectedTableView({
           ? [
               {
                 id: 'resolve',
-                label: `Resolve This ${kind}…`,
+                label: 'Resolve Finding…',
                 icon: <CheckCircleIcon className="size-6 text-ods-text-secondary" />,
                 requires: resolveRequires,
                 onClick: () => onResolveDevice(member),
