@@ -322,7 +322,7 @@ export const routes = {
     roadmap: '/help-center/roadmap',
     releases: '/help-center/releases',
     release: (slug: string) => withQuery('/help-center/releases/detail', { slug }),
-    // OpenSec's stories and CVE pages (flag `opensec`), at the paths they have on OpenSec too, so a page's topic (its
+    // OpenSec's stories and CVE pages, at the paths they have on OpenSec too, so a page's topic (its
     // path under the Help Center) is the hub's.
     securityStories: '/help-center/stories',
     securityStory: (slug: string) => withQuery('/help-center/stories/detail', { slug }),

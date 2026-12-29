@@ -36,7 +36,7 @@ const legalDocuments = () =>
     docType => ({ docType, title: docType, route: HUB_ROUTES[docType], published: true }) as ShownLegalDocument,
   );
 
-const ownPage = (href: string, hasOpensec = true) => ownRouteOf(href, ownPages(hasOpensec, legalDocuments()));
+const ownPage = (href: string) => ownRouteOf(href, ownPages(legalDocuments()));
 
 afterEach(() => {
   shell.mobile = false;
@@ -98,12 +98,6 @@ describe('ownPages', () => {
     expect(ownPage(href)).toBeNull();
   });
 
-  it('has no security stories in a workspace without them', () => {
-    expect(ownPage('https://www.opensec.ai/stories/nemesis-iis', false)).toBeNull();
-    expect(ownPage('https://www.opensec.ai/cves/CVE-2026-14457', false)).toBeNull();
-    expect(ownPage('https://www.opensec.ai/privacy-policy', false)).toBe('/help-center/legal/privacy');
-  });
-
   it('leaves the pages the phone apps have not on the website', () => {
     shell.mobile = true;
     expect(ownPage('https://www.flamingo.run/payment-terms')).toBeNull();
@@ -149,7 +143,7 @@ function helpCenterPages(folder = join(__dirname), route = '/help-center'): stri
 
 it('every Help Center page is where a page of our sites opens', () => {
   // A new page fails here until the registry names it, at the path its page has on our sites.
-  const opened = Object.entries(ownPages(true, legalDocuments())).map(
+  const opened = Object.entries(ownPages(legalDocuments())).map(
     ([, route]) => (typeof route === 'string' ? route : route('x', 'openframe'))?.split('?')[0],
   );
   const served = (page: string) => {

@@ -13,7 +13,6 @@ export default function ReleasesRoute() {
     <ProductReleasesListPage
       shell={false}
       releasesEndpoint={EP.productReleases}
-      basePath={`${HELP_CENTER_BASE}/releases`}
       backButton={{ label: 'Back to Help Center', href: HELP_CENTER_BASE }}
     />
   );

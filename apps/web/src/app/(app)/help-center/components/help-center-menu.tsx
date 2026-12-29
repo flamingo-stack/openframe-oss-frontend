@@ -16,7 +16,6 @@ import {
 import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { TRUST_CENTER_TITLE } from '@flamingo-stack/openframe-frontend-core/types';
 import type { ComponentType } from 'react';
-import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { isOssTenantMode } from '@/lib/app-mode';
 import { STATUS_PAGE_URL } from '@/lib/legal-urls';
 import { routes } from '@/lib/routes';
@@ -79,15 +78,13 @@ const ITEMS: Item[] = [
     description: 'Comprehensive guides and references for the OpenFrame platform.',
     Icon: BookBookmarkIcon,
   },
+  {
+    href: routes.helpCenter.securityStories,
+    title: 'Security Stories',
+    description: 'Software security problems that affect businesses, and what to do about them.',
+    Icon: NewspaperIcon,
+  },
 ];
-
-/** OpenSec's stories, in the grid only where the `opensec` flag is on. */
-const SECURITY_STORIES_ITEM: Item = {
-  href: routes.helpCenter.securityStories,
-  title: 'Security Stories',
-  description: 'Software security problems that affect businesses, and what to do about them.',
-  Icon: NewspaperIcon,
-};
 
 /**
  * The Help Center index grid. Its own items are static, app-owned copy, drawn
@@ -104,10 +101,9 @@ export function HelpCenterMenu() {
   const scoped = useLoadingScope();
   const { documents, shownTypes, isLoading } = useShownLegalDocuments({ enabled: !scoped });
   const loading = scoped || isLoading;
-  const items = useFeatureFlag('opensec') ? [...ITEMS, SECURITY_STORIES_ITEM] : ITEMS;
   return (
     <div className="grid grid-cols-1 gap-[var(--spacing-system-m)] content-md:grid-cols-2">
-      {items.map(({ href, title, description, Icon }) => (
+      {ITEMS.map(({ href, title, description, Icon }) => (
         <SettingMenuItem
           key={href}
           href={href}

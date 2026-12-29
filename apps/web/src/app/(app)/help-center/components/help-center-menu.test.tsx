@@ -6,7 +6,6 @@ import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { HelpCenterMenu } from './help-center-menu';
 
 const mode = vi.hoisted(() => ({ oss: false }));
@@ -45,21 +44,14 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  act(() => {
-    root.unmount();
-    useFeatureFlagsStore.getState().reset();
-  });
+  act(() => root.unmount());
 });
 
 describe('HelpCenterMenu Security Stories card', () => {
   const storiesLink = () => cardLinks().find(link => link.getAttribute('aria-label') === 'Security Stories');
 
-  it('is in the grid only where the flag is on', () => {
+  it('opens the stories in the app', () => {
     act(() => root.render(<HelpCenterMenu />));
-    expect(storiesLink()).toBeUndefined();
-    act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'opensec', enabled: false }]));
-    expect(storiesLink()).toBeUndefined();
-    act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'opensec', enabled: true }]));
     expect(storiesLink()?.getAttribute('href')).toBe('/help-center/stories');
   });
 });
