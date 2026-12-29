@@ -182,7 +182,10 @@ let holdCount: (() => Promise<Answer | undefined>) | undefined;
 
 const ok = (data: unknown): Answer => ({ ok: true, status: 200, data: { data } });
 
-/** The ai-agent's ticket filter: OR within a list, AND across, an empty or missing one does not narrow. */
+/**
+ * The ai-agent's ticket filter: OR within a list, AND across, an empty or missing one does not narrow. `unassigned` adds
+ * the tickets nobody has to the assignees' ones.
+ */
 function matching(filter: Variables, search?: unknown): Ticket[] {
   const within = (key: string, value: string | undefined) => {
     const wanted = filter[key] as string[] | undefined;
@@ -192,7 +195,9 @@ function matching(filter: Variables, search?: unknown): Ticket[] {
     ticket =>
       within('statusIds', ticket.status) &&
       within('organizationIds', ticket.customer) &&
-      within('assigneeIds', ticket.assignee) &&
+      (filter.unassigned
+        ? !ticket.assignee || (filter.assigneeIds as string[] | undefined)?.includes(ticket.assignee)
+        : within('assigneeIds', ticket.assignee)) &&
       within('tagIds', ticket.tag) &&
       within('activity', ticket.activity) &&
       (!filter.hasUnreadNotifications || ticket.unread) &&
@@ -337,6 +342,12 @@ describe.each(VIEWS)('Archive Resolved on the %s', view => {
     ['a tag', 'tagIds=vpn', ['t-3', 't-4']],
     ['a customer', 'organizationIds=org-2', ['t-5', 't-6', 't-7']],
     ['an assignee', 'assigneeIds=u-ann', ['t-2', 't-4', 't-5']],
+    ['nobody as the assignee', 'assigneeIds=unassigned', ['t-1', 't-3', 't-6', 't-7']],
+    [
+      'an assignee or nobody, of a customer',
+      'assigneeIds=u-ann&assigneeIds=unassigned&organizationIds=org-2',
+      ['t-5', 't-6', 't-7'],
+    ],
     ['new messages only', 'unread=true', ['t-6']],
     ['several filters', 'organizationIds=org-1&assigneeIds=u-ann&tagIds=vpn', ['t-4']],
     ['a status filter with Resolved', 'status=s-done&status=s-tech&tagIds=vpn', ['t-3', 't-4']],
