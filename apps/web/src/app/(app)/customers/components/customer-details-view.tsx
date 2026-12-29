@@ -17,7 +17,7 @@ import {
 import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { useIncidentGroupsGate } from '@/app/(app)/incidents/hooks/use-incidents-gate';
@@ -27,6 +27,7 @@ import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { usePermissionLookup, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { useAddressRouter } from '@/lib/address-router';
 import { drawsNewForm, type FeatureFlagGate } from '@/lib/feature-flags';
 import { getFullImageUrl } from '@/lib/image-url';
 import { markListChanged } from '@/lib/list-refresh';
@@ -72,7 +73,7 @@ const DETAIL_TO_EDIT_TAB: Partial<Record<CustomerDetailTab, CustomerEditTab>> = 
 const FAILED_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
-  const router = useRouter();
+  const router = useAddressRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const requestedTab = searchParams?.get('tab') ?? 'devices';

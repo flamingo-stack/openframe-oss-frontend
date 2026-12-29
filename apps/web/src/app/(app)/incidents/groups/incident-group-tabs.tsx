@@ -9,13 +9,14 @@ import {
   TabsTrigger,
   useLoadingScope,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { AuditLogList } from '@/app/(app)/logs-page/audit/components/audit-log-list';
 import { incidentAuditPlace } from '@/app/(app)/logs-page/audit/lib/audit-place';
 import { ContentErrorBoundary } from '@/app/components/shared/content-error-boundary';
 import { noop } from '@/app/components/shared/no-next-page';
 import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
+import { useAddressRouter } from '@/lib/address-router';
 import { INCIDENT_INSURANCE_PDF_FLAG } from '@/lib/feature-flags';
 import { pluralize } from '@/lib/pluralize';
 import type { IncidentDetailTab } from '@/lib/routes';
@@ -97,7 +98,7 @@ interface IncidentGroupTabsViewProps {
 function IncidentGroupTabsView({ group, activityRefresh, onResolveDevice }: IncidentGroupTabsViewProps) {
   const timelineGate = useAuditLogGate();
   const activityGate = useFeatureFlagGate(INCIDENT_INSURANCE_PDF_FLAG);
-  const router = useRouter();
+  const router = useAddressRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const offered = (tab: GroupTab) =>

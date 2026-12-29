@@ -10,15 +10,8 @@ import {
 import nextDynamic from 'next/dynamic';
 import NextImage from 'next/image';
 import NextLink from 'next/link';
-import {
-  notFound,
-  permanentRedirect,
-  redirect,
-  useParams,
-  usePathname,
-  useRouter,
-  useSearchParams,
-} from 'next/navigation';
+import { notFound, permanentRedirect, redirect, useParams, usePathname, useSearchParams } from 'next/navigation';
+import { useAddressRouter } from '@/lib/address-router';
 
 let registered = false;
 
@@ -26,7 +19,7 @@ export function registerEmbedShims() {
   if (registered) return;
   registered = true;
   registerNavigation({
-    useRouter,
+    useRouter: useAddressRouter,
     usePathname,
     useSearchParams,
     useParams,
