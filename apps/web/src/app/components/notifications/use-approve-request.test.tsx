@@ -81,4 +81,19 @@ describe('useApproveRequest', () => {
     expect(toast.mock.calls).toEqual([[error], [error]]);
     expect(apiClient.post).toHaveBeenCalledTimes(2);
   });
+
+  it('sends the approver of a saved rule to the chat, where its conflicts are checked', async () => {
+    const message = 'This Remember preview changed or expired. Refresh the preview before approving.';
+    const userErrors = [{ message, code: 'MEMORY_REMEMBER_PREVIEW_STALE' }];
+    vi.mocked(apiClient.post).mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { data: { resolveApprovalRequest: { userErrors } } },
+    });
+    const description = 'Open the chat to check this rule for conflicts and approve it there.';
+    await expect(decide(true, { fromTile: true })).rejects.toThrow(description);
+    expect(toast).not.toHaveBeenCalled();
+    await expect(decide(true)).resolves.toBe(false);
+    expect(toast).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ description }));
+  });
 });

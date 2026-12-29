@@ -321,12 +321,16 @@ function getFlagValue(flagName: string, envFallback: () => boolean): boolean {
  */
 export const FEATURE_FLAGS_WAIT_MS = 5_000;
 
+export function featureFlagsAnswered(): boolean {
+  return useFeatureFlagsStore.getState().isLoaded;
+}
+
 /**
  * Resolves once the server has answered the flags (or terminally failed), or after `timeoutMs`: for a read that must ask
  * for a flag-gated field from its first request, where the env fallback is only the last resort.
  */
 export function waitForFeatureFlags(timeoutMs = FEATURE_FLAGS_WAIT_MS): Promise<void> {
-  if (useFeatureFlagsStore.getState().isLoaded) return Promise.resolve();
+  if (featureFlagsAnswered()) return Promise.resolve();
   return new Promise(resolve => {
     const unsubscribe = useFeatureFlagsStore.subscribe(state => {
       if (state.isLoaded) finish();

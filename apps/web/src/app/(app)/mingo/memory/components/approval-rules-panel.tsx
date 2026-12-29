@@ -11,6 +11,7 @@ import {
   disableApprovalRule,
   fetchApprovalRules,
 } from '../api/approval-rules-api';
+import { useMemoryQueryRecovery } from '../hooks/use-memory-query-recovery';
 import { toolNameInWords } from '../utils/memory-presentation';
 
 /** Rows the list draws while it is read: a workspace usually approves a few tools. */
@@ -21,9 +22,11 @@ export function ApprovalRulesPanel() {
   const { toast } = useToast();
   // Disabling a standing approval is a Mingo write (`disableToolApprovalRule`, Manage on Mingo, RBAC).
   const manage = usePermissionRequirement('MINGO_MANAGE');
+  const recovery = useMemoryQueryRecovery();
   const rules = useQuery({
     queryKey: approvalRulesQueryKey,
     queryFn: ({ signal }) => fetchApprovalRules(signal),
+    ...recovery,
   });
   const active = rules.isError ? [] : (rules.data ?? []);
   const disable = useMutation({
