@@ -12,6 +12,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HelpCenterMenu } from './components/help-center-menu';
 import { EP } from './endpoints';
+import { legalDocumentsQueryKeys } from './legal-documents';
 import { LegalPageClient } from './legal/[docType]/legal-page-client';
 
 const state = vi.hoisted(() => ({ mobile: false, docType: 'payment', loading: false }));
@@ -52,7 +53,7 @@ function render(node: React.ReactNode): HTMLElement {
   document.body.append(container);
   root = createRoot(container);
   const client = new QueryClient({ defaultOptions: { queries: { retry: 3, retryDelay: 0 } } });
-  if (!state.loading) client.setQueryData(['legal-documents', EP.legalDocuments], HUB_DOCUMENTS);
+  if (!state.loading) client.setQueryData(legalDocumentsQueryKeys.list(), HUB_DOCUMENTS);
   act(() => root?.render(<QueryClientProvider client={client}>{node}</QueryClientProvider>));
   return container;
 }

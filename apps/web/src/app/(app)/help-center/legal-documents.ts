@@ -9,7 +9,6 @@ import {
   type LegalDocumentType,
 } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
 import { EP } from './endpoints';
 
@@ -23,6 +22,11 @@ import { EP } from './endpoints';
 export function shownLegalDocumentTypes(billingHidden: boolean): readonly LegalDocumentType[] {
   return billingHidden ? LEGAL_DOCUMENT_TYPES.filter(docType => docType !== 'payment') : LEGAL_DOCUMENT_TYPES;
 }
+
+export const legalDocumentsQueryKeys = {
+  all: ['legal-documents'] as const,
+  list: () => [...legalDocumentsQueryKeys.all, EP.legalDocuments] as const,
+};
 
 export type ShownLegalDocument = LegalDocumentSummary & { docType: LegalDocumentType };
 
@@ -40,19 +44,16 @@ async function fetchLegalDocuments(): Promise<LegalDocumentSummary[]> {
  */
 export function useShownLegalDocuments({ enabled = true }: { enabled?: boolean } = {}) {
   const { data, isPending } = useQuery({
-    queryKey: ['legal-documents', EP.legalDocuments],
+    queryKey: legalDocumentsQueryKeys.list(),
     queryFn: fetchLegalDocuments,
     enabled,
     staleTime: 60 * 60 * 1000,
     refetchOnWindowFocus: true,
   });
   // `isBillingHidden()`, through the hook: the pages are prerendered with no shell.
-  const billingHidden = useIsMobileShell();
-  return useMemo(() => {
-    const shownTypes = shownLegalDocumentTypes(billingHidden);
-    const documents = (data ?? []).flatMap((doc): ShownLegalDocument[] =>
-      isLegalDocumentType(doc.docType) && shownTypes.includes(doc.docType) ? [{ ...doc, docType: doc.docType }] : [],
-    );
-    return { documents, shownTypes, isLoading: isPending };
-  }, [data, billingHidden, isPending]);
+  const shownTypes = shownLegalDocumentTypes(useIsMobileShell());
+  const documents = (data ?? []).flatMap((doc): ShownLegalDocument[] =>
+    isLegalDocumentType(doc.docType) && shownTypes.includes(doc.docType) ? [{ ...doc, docType: doc.docType }] : [],
+  );
+  return { documents, shownTypes, isLoading: isPending };
 }
