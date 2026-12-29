@@ -20,7 +20,7 @@ import { RememberApprovalEditor } from './remember-approval-editor';
  * waiting and the toast is gone in seconds, so the approver would see the same buttons with no reason. The refusal is
  * about the answer that was sent: it goes once the approver changes it, and with the next Approve. A refusal of the
  * approver's own role reads as it does in the toast: who has to approve. A stale preview stays
- * visible through automatic refresh, until the next approval attempt.
+ * visible while checking, until a fresh preview replaces the refused one.
  */
 export function MemoryApprovalInput(props: ApprovalInputEditorProps) {
   const { approvalRequestId, call, onChange } = props;
@@ -33,28 +33,29 @@ export function MemoryApprovalInput(props: ApprovalInputEditorProps) {
   const [inputKey, setInputKey] = useState('null');
   const [refused, setRefused] = useState<{ error: Error; inputKey: string } | null>(null);
   if (refusal && refused?.error !== refusal) setRefused({ error: refusal, inputKey });
+  const forget = call.toolName === FORGET_MEMORY_TOOL;
+  const stalePreview = !forget && isStaleRememberPreview(refusal);
   const forward = useCallback(
     (state: ApprovalInputState) => {
-      setInputKey(JSON.stringify(state.input ?? null));
+      const awaitingFreshPreview = stalePreview && !state.ready;
+      if (!awaitingFreshPreview) setInputKey(JSON.stringify(state.input ?? null));
       onChange(state);
     },
-    [onChange],
+    [onChange, stalePreview],
   );
 
-  const forget = call.toolName === FORGET_MEMORY_TOOL;
-  const stalePreview = isStaleRememberPreview(refusal);
   useEffect(() => {
-    const shouldRefreshPreview = !forget && stalePreview && refreshedRefusal.current !== refusal;
+    const shouldRefreshPreview = stalePreview && refreshedRefusal.current !== refusal;
     if (!shouldRefreshPreview) return;
     refreshedRefusal.current = refusal;
     void queryClient.invalidateQueries(
       { queryKey: memoryChatQueryKeys.rememberPreviewForCall(approvalRequestId, call.toolExecutionRequestId) },
       { cancelRefetch: false },
     );
-  }, [approvalRequestId, call.toolExecutionRequestId, forget, queryClient, refusal, stalePreview]);
+  }, [approvalRequestId, call.toolExecutionRequestId, queryClient, refusal, stalePreview]);
 
   const sameAnswer = refused?.error === refusal && refused?.inputKey === inputKey;
-  const shown = refusal && (sameAnswer || (!forget && stalePreview)) ? refusal : null;
+  const shown = sameAnswer ? refusal : null;
   const byRole = shown !== null && isRoleRefusal(true, shown);
   const { data: approvers = [] } = useQuery({ ...approvalApproversQuery(approvalRequestId), enabled: byRole });
   return (
