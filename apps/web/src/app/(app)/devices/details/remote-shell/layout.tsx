@@ -6,8 +6,8 @@ import { routeTitle } from '@/lib/route-title';
 export const metadata: Metadata = { title: routeTitle('Remote Shell') };
 
 /**
- * RBAC (CU-17tkuw6b73x): MeshCentral, through the gateway's `/ws/tools/**`, which the backend opens only to the Owner
- * and Admins with Remote sessions Manage; anyone else sees an access message (`RemoteToolsGate`).
+ * RBAC (CU-17tkuw6b73x): MeshCentral, through the gateway's `/ws/tools/**`, which the backend opens to everyone with
+ * Remote sessions Manage; anyone else sees an access message (`RemoteToolsGate`).
  */
 export default function RemoteShellLayout({ children }: { children: ReactNode }) {
   return <RemoteToolsGate>{children}</RemoteToolsGate>;
