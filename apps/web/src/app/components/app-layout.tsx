@@ -302,7 +302,8 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
    * someone who may see billing (`useBillingAccessGate`): to anyone else the
    * backend strips the money and refuses the notices, and the bars are not theirs.
    * Nor are they for someone who may only read billing: without Billing Manage the
-   * action, and the dismissal, are refused, and Billing & Usage says the same.
+   * action, and the dismissal, are refused. Billing & Usage keeps what they may read
+   * (the balance, the trial's end, an unpaid invoice), though not that a card was declined.
    */
   const billingAccess = useBillingAccessGate();
   const manageBilling = usePermissionRequirement('BILLING_MANAGE');

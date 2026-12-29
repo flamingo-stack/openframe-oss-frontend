@@ -22,16 +22,23 @@ const viewOnlyLockContentQuery = graphql`
 export function ViewOnlyLockContent() {
   return (
     <WorkspaceInactiveScreen>
-      {/* Optional, like the debt screen's date: nothing while it loads, and a failed read costs the invoices only. */}
+      {/* Optional, like the debt screen's date: a failed read costs the invoices only. */}
       <ContentErrorBoundary label="ViewOnlyLockInvoices" fallback={drawNothing}>
-        <LoadingSuspense label="Loading unpaid invoices">
-          <OutstandingInvoicesReader />
-        </LoadingSuspense>
+        <OutstandingInvoices />
       </ContentErrorBoundary>
     </WorkspaceInactiveScreen>
   );
 }
 
+function OutstandingInvoices() {
+  return (
+    <LoadingSuspense label="Loading unpaid invoices">
+      <OutstandingInvoicesReader />
+    </LoadingSuspense>
+  );
+}
+
+/** Nothing in its loading scope: a placeholder would be a box that vanishes wherever nothing is owed. */
 function OutstandingInvoicesReader() {
   if (useLoadingScope()) return null;
   return <OutstandingInvoicesQuery />;
