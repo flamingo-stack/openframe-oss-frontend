@@ -1,6 +1,7 @@
 /**
  * The Settings hub's organization row (RBAC): Edit Organization changes the tenant's settings (`updateTenantInfo`), so
- * it needs Settings Manage; without it the button is drawn disabled with the reason, never hidden.
+ * it needs Settings Manage; without it the button is drawn disabled with the reason, never hidden. Every customer, which it
+ * needs too: `company-limited.test.tsx`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
@@ -13,6 +14,9 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
     return { met: access.manage, reason: 'Needs Manage on Settings' };
   },
 }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
 vi.mock('../hooks/use-tenant-info', () => ({
   useTenantInfo: () => ({ data: { id: 't-1', name: 'Acme MSP', website: 'acme.example', image: null } }),
   useUpdateTenantInfo: () => ({ mutateAsync: vi.fn(), isPending: false }),

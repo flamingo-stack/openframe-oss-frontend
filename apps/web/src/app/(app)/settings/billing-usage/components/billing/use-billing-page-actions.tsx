@@ -10,6 +10,7 @@ import { graphql, useFragment } from 'react-relay';
 import type { useBillingPageActions_subscription$key } from '@/__generated__/useBillingPageActions_subscription.graphql';
 import { resolveSubscriptionStatus, SubscriptionStatus } from '@/app/components/subscription-lock/subscription-status';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { planSchedule } from '../shared/plan-schedule';
 import { openExternalTab } from '../shared/stripe-window';
 import { MANAGE_AI_BALANCE_LABEL, READ_ONLY_BILLING_ACTIONS } from './billing-page-frame';
@@ -73,6 +74,9 @@ interface BillingPageActionsArgs {
  * of the two a paused assistant depends on, and what the app-wide balance bar
  * deep-links to. The plan change lives in the menu whatever the plan, so that
  * the quieter slot stays the balance.
+ *
+ * Every one of them changes billing or opens a place to pay, so each needs Billing Manage: without it they are drawn
+ * disabled with the reason. The desktop's one action changes nothing here, so it asks for nothing.
  */
 export function useBillingPageActions({
   subscription,
@@ -90,6 +94,7 @@ export function useBillingPageActions({
   const billingPortal = useBillingPortalSession();
   const cancelSubscriptionEnabled = useFeatureFlag('cancel-subscription');
   const customerPortalEnabled = useFeatureFlag('customer-portal');
+  const requires = usePermissionRequirement('BILLING_MANAGE');
 
   if (readOnly) {
     return { actions: READ_ONLY_BILLING_ACTIONS, menuActions: [] };
@@ -143,6 +148,7 @@ export function useBillingPageActions({
 
   const menuActions: ActionsMenuGroup[] = [
     {
+      requires,
       items: [
         ...(planOffered
           ? [
@@ -197,6 +203,7 @@ export function useBillingPageActions({
         variant: 'accent',
         loading: resumeSubscription.isPending,
         disabled: resumeSubscription.isPending,
+        requires,
       }
     : downgradeScheduled
       ? {
@@ -206,6 +213,7 @@ export function useBillingPageActions({
           variant: 'accent',
           loading: cancelPendingDowngrade.isPending,
           disabled: cancelPendingDowngrade.isPending,
+          requires,
         }
       : isOverdue
         ? {
@@ -218,13 +226,14 @@ export function useBillingPageActions({
               }
             },
             variant: 'accent',
+            requires,
           }
         : isTrial
-          ? { label: 'Activate Subscription', onClick: onActivate, variant: 'accent' }
+          ? { label: 'Activate Subscription', onClick: onActivate, variant: 'accent', requires }
           : null;
 
   const secondaryAction: PageActionButton | null = onManageAiBalance
-    ? { label: MANAGE_AI_BALANCE_LABEL, onClick: onManageAiBalance, variant: 'outline' }
+    ? { label: MANAGE_AI_BALANCE_LABEL, onClick: onManageAiBalance, variant: 'outline', requires }
     : null;
 
   return {

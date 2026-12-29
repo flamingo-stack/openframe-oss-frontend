@@ -66,6 +66,10 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
   },
 }));
 
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
+
 // The hooks hand back the same functions on every render, as the real ones do (the tab reads on mount, keyed on them).
 const sso = vi.hoisted(() => ({
   config: {

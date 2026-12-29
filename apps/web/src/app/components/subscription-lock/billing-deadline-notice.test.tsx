@@ -7,14 +7,24 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BillingNotice } from '@/app/components/billing-notices/use-billing-notices';
+import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { BillingNoticeSeverity, BillingNoticeType, SubscriptionStatus } from '@/generated/schema-enums';
 import { formatCurrency } from '@/lib/format-currency';
 import { formatDate } from '@/lib/format-date';
 import { asInstant } from '@/lib/graphql-scalars';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { BillingDeadlineNotice } from './billing-deadline-notice';
 
 // The `graphql` tag needs the Relay transform, which vitest has no equivalent of.
 vi.mock('react-relay', () => ({ graphql: () => ({}), useLazyLoadQuery: () => ({}) }));
+
+// Who may change billing, over the real gates.
+const person = vi.hoisted((): TestPerson => ({ me: null }));
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person),
+);
+const VIEW_ONLY = everythingBut('BILLING_MANAGE');
+const roles = (enabled: boolean) => act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'roles', enabled }]));
 
 const notices = vi.hoisted(() => ({ current: [] as BillingNotice[] }));
 vi.mock('@/app/components/billing-notices/use-billing-notices', () => ({
@@ -53,11 +63,16 @@ let root: Root;
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  person.me = everythingBut();
+  roles(true);
   container = document.createElement('div');
   root = createRoot(container);
 });
 
-afterEach(() => act(() => root.unmount()));
+afterEach(() => {
+  act(() => root.unmount());
+  useFeatureFlagsStore.getState().reset();
+});
 
 async function render(
   list: BillingNotice[],
@@ -81,6 +96,17 @@ describe('BillingDeadlineNotice', () => {
     expect(text).toContain(`The workspace is deleted on ${formatDate(DELETION)}.`);
     expect(text).not.toContain('is overdue');
     expect(container.querySelector('svg')?.getAttribute('class')).toContain('text-ods-error');
+  });
+
+  it('names who can pay to a person without Billing Manage', async () => {
+    const own = 'Pay the outstanding balance before then to keep its data.';
+    expect(await render([SUSPENDED], SubscriptionStatus.SUSPENDED)).toContain(own);
+    person.me = VIEW_ONLY;
+    const text = await render([SUSPENDED], SubscriptionStatus.SUSPENDED);
+    expect(text).toContain('Ask your workspace administrator to pay the outstanding balance before then');
+    expect(text).not.toContain(own);
+    roles(false);
+    expect(container.textContent).toContain(own);
   });
 
   it('draws nothing without its notice', async () => {

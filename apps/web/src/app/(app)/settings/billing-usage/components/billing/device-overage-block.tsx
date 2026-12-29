@@ -4,6 +4,8 @@ import { AlertTriangleIcon } from '@flamingo-stack/openframe-frontend-core/compo
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useFragment } from 'react-relay';
 import type { deviceOverageBlock_subscription$key } from '@/__generated__/deviceOverageBlock_subscription.graphql';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { formatCurrency } from '@/lib/format-currency';
 import { formatDate } from '@/lib/format-date';
 import { formatCount } from '@/lib/format-number';
@@ -43,6 +45,7 @@ interface DeviceOverageBlockProps {
 export function DeviceOverageBlock({ subscription, onUpgrade }: DeviceOverageBlockProps) {
   const data = useFragment(deviceOverageBlockFragment, subscription);
   const device = deviceAllocation(data);
+  const requires = usePermissionRequirement('BILLING_MANAGE');
 
   if (!device.overLimit) return null;
 
@@ -72,9 +75,11 @@ export function DeviceOverageBlock({ subscription, onUpgrade }: DeviceOverageBlo
           </p>
         </div>
         {billed && onUpgrade && (
-          <Button variant="accent" onClick={onUpgrade}>
-            Upgrade Plan
-          </Button>
+          <RequirementTooltip requires={requires}>
+            <Button variant="accent" onClick={onUpgrade} disabled={isUnmet(requires)}>
+              Upgrade Plan
+            </Button>
+          </RequirementTooltip>
         )}
       </div>
       {/* The plan blocks' rows, as the design has them. Used / Limit is the

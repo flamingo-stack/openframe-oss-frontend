@@ -5,12 +5,22 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { AutoTopUpNotice } from '../ai-balance/auto-top-up-notice';
 import type { AutoTopUpStatus } from '../ai-balance/auto-top-up-status';
 import { AutoTopUpSection } from './auto-top-up-section';
 
 // The `graphql` tag needs the Relay transform, which vitest has no equivalent of.
 vi.mock('react-relay', () => ({ graphql: () => ({}), readInlineData: () => ({}) }));
+
+// Who may change billing, over the real gates.
+const person = vi.hoisted((): TestPerson => ({ me: null }));
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person),
+);
+const VIEW_ONLY = everythingBut('BILLING_MANAGE');
+const roles = (enabled: boolean) => act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'roles', enabled }]));
 
 const RESUMES_AT = '2026-11-04T10:00:00Z' as AutoTopUpStatus['resumesAt'];
 
@@ -39,6 +49,8 @@ const text = () => container.textContent ?? '';
 const progress = () => container.querySelector('[role="progressbar"]');
 
 beforeEach(() => {
+  person.me = everythingBut();
+  roles(true);
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -47,6 +59,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  useFeatureFlagsStore.getState().reset();
 });
 
 describe('AutoTopUpSection', () => {
@@ -106,6 +119,30 @@ describe('AutoTopUpNotice', () => {
   it('opens Manage AI Balance from the paused notice', () => {
     const manage = vi.fn();
     render(<AutoTopUpNotice status={status({ paused: true })} onManage={manage} />);
+    act(() => container.querySelector('button')?.click());
+    expect(manage).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['paused', status({ paused: true, resumesAt: RESUMES_AT }), 'Auto top-ups resume on'],
+    [
+      'switched off',
+      status({ enabled: false, switchedOff: 'PAYMENT_FAILED' }),
+      'The last automatic charge was declined',
+    ],
+  ])('without Billing Manage, says why it is %s and offers no way to change it', (_state, shown, why) => {
+    person.me = VIEW_ONLY;
+    const manage = vi.fn();
+    render(<AutoTopUpNotice status={shown} onManage={manage} />);
+    expect(text()).toContain(why);
+    expect(text()).not.toContain('Raise the limit');
+    const button = container.querySelector('button');
+    expect(button?.disabled).toBe(true);
+    expect(button?.closest('span[tabindex="0"]')).not.toBeNull();
+    act(() => button?.click());
+    expect(manage).not.toHaveBeenCalled();
+
+    roles(false);
     act(() => container.querySelector('button')?.click());
     expect(manage).toHaveBeenCalledOnce();
   });
