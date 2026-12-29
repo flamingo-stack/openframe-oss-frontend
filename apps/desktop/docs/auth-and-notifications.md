@@ -134,8 +134,9 @@ what must survive idle:
   of those windows cannot get its answer back. It is also the only sleep signal
   that works on Windows, which has no wake observer in this shell.
 - **Push to webview.** Every shell-side token change emits
-  `native-auth:token-update` to all bundle windows, so the webview's cache mirrors
-  rotations and session death.
+  `native-auth:token-update` to every window that shows the bundle, so the webview's
+  cache mirrors rotations and session death. A window that navigated to another site is
+  skipped (see [Security model](./architecture.md#security-model)).
 - **Fresh on read.** `getTokens` refreshes first when the token is expiring, so
   the app resumes instantly after long idle instead of a 401→refresh round trip.
   `ensure_fresh` (awaits the rotation) is for callers with a person waiting;
@@ -205,9 +206,8 @@ what must survive idle:
 The bridge is shell-agnostic; the frontend feature-detects each method.
 
 **On desktop the bridge gives the page the access token and never the refresh
-token.** The shell is the only refresher, so the page has no use for it, and it is the one
-credential a script in the page could carry off and keep using after the access
-token expires. `getTokens`, `refreshTokens` and the `native-auth:token-update`
+token.** The shell is the only refresher, so the page has no use for it, and a script in
+the page could carry it off and keep using it after the access token expires. `getTokens`, `refreshTokens` and the `native-auth:token-update`
 event carry `{ accessToken }` alone (`PageTokens` in `tokens.rs`), and `start` and
 `completeSignup` the access token alone inside a `LoginOutcome` (`lib.rs`). Mobile's
 plugins still hand over both. Nor does the page get a

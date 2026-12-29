@@ -272,41 +272,44 @@ install - and it writes the command itself.
 ## Security model
 
 The threat this section is written against is a script running in the document:
-an XSS, or a script the page was tricked into loading, and the webview's CSP admits
-inline script (the static export inlines its own). Such a script runs
-with the document's origin (`tauri://localhost`), so nothing here can tell it from
-our own code. Assume one runs. What protects the machine and the session is what the
-shell itself refuses.
+an XSS, or a script the page was tricked into loading. The webview's CSP is the first
+line: it runs the bundle's own scripts and nothing else, so injected markup does not
+execute. The rest assumes one ran anyway, through a hole in the bundle's own code or a
+dependency in it. Such a script has the document's origin (`tauri://localhost`), so
+nothing here can tell it from our own code, and what protects the machine and the
+session is what the shell itself refuses.
 
-**What an inline tag can still do:**
+**What a script that runs can still do:**
 
 - Read the access token, use it, and send it anywhere until it expires, and through
   it anything the user can reach, including the registration secret.
 - Start the enrolment described under [Local agent install](#local-agent-install).
   The native dialog is the check on that, and it depends on the person reading it.
-- Likely, get a session of its own with the access token. The authorization server
-  takes a bearer token as the signed-in user on its endpoints (`oauth2ResourceServer`
-  on that chain in openframe-oss-lib's `AuthorizationServerConfig`), so a script
-  could plausibly run an authorization request with it and end with a refresh token.
-  Reasoned from the code, not run. Closing it is the auth server's to do.
+- Make access that outlives the token, when the user may: an Admin's token creates an
+  API key or invites another Admin in one request. That limit is the backend's to set.
 
 **What it cannot do:** run a command of its own through the admin prompt, get the
-refresh token or a sign-in ticket through the bridge, store a session the shell did
-not redeem, point the shell at a host outside the shared host's zone, or call a
+refresh token or a sign-in ticket through the bridge, trade the access token for a
+refresh token (the authorization server issues no code to a bearer), store a session the
+shell did not redeem, point the shell at a host outside the shared host's zone, or call a
 command the capability does not grant.
 
-- **CSP.** `tauri.conf.json`. `script-src` admits no remote host, so no `<script
-  src>` loads from outside the bundle, and it blocks `eval`. **It does not stop
-  injected code.** `script-src` has `'unsafe-inline'`, which the export's inline
-  scripts need, so an injected inline script runs, and since `connect-src` takes any
-  `https:` it can fetch code from any host and run that inline too. It is not a
-  boundary against a script already running.
-  - Tauri's asset modification is off for `script-src` and `style-src`
-    (`dangerousDisableAssetCspModification`). A hash or a nonce in a directive makes
-    browsers ignore `'unsafe-inline'` there, and Tauri would add both. With hashes on,
-    every inline script of the export but the ones it hashed is blocked; a test holds
-    this setting in place.
-  - No `'unsafe-eval'`, and no remote host in `script-src`; a test holds both.
+- **CSP.** `tauri.conf.json`. `script-src` is `'self'`, and a test holds it there. An
+  injected inline script, an `on*` attribute, a `javascript:` URL, a `<script src>` from
+  outside the bundle and `eval` are all blocked, and all but `eval` are reported in the
+  shell log ([Debugging](#debugging)). It is not a boundary against a script already
+  running.
+  - The export has inline scripts of its own, seven a page: the layout's first-paint
+    seed, the stylesheet loader, and Next's bootstrap and page data. Tauri hashes them
+    when it embeds the bundle and adds a page's hashes to that page's header, so none is
+    listed by hand. It does so only while `script-src` is not in
+    `dangerousDisableAssetCspModification`; put it back and every page is blank.
+  - `style-src` stays in that list. Tauri would add a hash or a nonce there too, and
+    either makes browsers ignore the `'unsafe-inline'` that inline styles need.
+  - Tauri also hashes every bundled `.js` file, which `'self'` admits already. So the
+    header is about 200 KB on every page and grows with the bundle. No setting turns off
+    only those; a `tauri::Assets` wrapper that drops them makes it under 1 KB, should a
+    webview refuse the size.
   - `connect-src`, `img-src`, `media-src` and `frame-src` take any `https:`, since
     tenants, presigned storage URLs, Mux and embeds are not a list this shell can know
     at build time. A script that runs can send what it can read anywhere.
@@ -334,9 +337,13 @@ command the capability does not grant.
   [NativeAuth surface](./auth-and-notifications.md#nativeauth-surface). The shell reads
   the login callback itself: it redeems a session ticket, keeps a signup ticket for the
   signup screen's two calls, and hands the page the outcome. `setTokens` stores only a
-  session the shell redeemed, named by its access token. The access token is
-  unavoidable, since every request from the page carries it, so a script that runs can
-  act as the user until it expires.
+  session the shell redeemed, named by its access token. The access token stays in the
+  page, since every request carries it. Sending the requests through the shell instead
+  would hide the token and not stop a script: it would make the same calls that way.
+- **Only the bundle is sent a token update.** Tauri keeps a page's event listeners after
+  the window navigates away, so a remote page there can receive the shell's events, with
+  no IPC and no injected script. `emit_token_update` skips a window whose loaded page is
+  not the bundle's (`BundleWindows` in `tokens.rs`).
 - **A tenant host is checked, not taken.** `native_auth_set_tenant_host` takes a
   bare `https` origin under the shared host (`tenant_origin` in `lib.rs`), the
   zone the backend issues tenants in, and its labels are only lowercase letters,
@@ -357,8 +364,9 @@ command the capability does not grant.
 ## Debugging
 
 Release builds ship without devtools. `env_init_script` forwards the webview's
-`console.error`, uncaught errors and unhandled rejections into the shell log, and
-logs a boot marker with the injected `window.__ENV` and the page origin.
+`console.error`, uncaught errors, unhandled rejections and CSP violations into the
+shell log, and logs a boot marker with the injected `window.__ENV` and the page origin.
+An `eval` violation is left out: zod probes for `eval` on every page load.
 
 | OS | Log |
 |---|---|

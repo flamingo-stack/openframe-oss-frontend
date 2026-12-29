@@ -7,8 +7,10 @@
 // `refreshTokens`, the frontend's token-refresh-manager delegates here instead
 // of calling /oauth/refresh itself.
 
+use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use base64::Engine;
@@ -16,7 +18,7 @@ use futures::FutureExt;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::{load_config, tenant_host, AppConfig, MAIN_LABEL};
+use crate::{load_config, tenant_host, AppConfig};
 
 /// Emitted to every bundle window whenever the stored tokens change from the
 /// Rust side (refresh rotation or session death). Payload: PageTokens.
@@ -230,8 +232,8 @@ impl NativeAuthTokens {
 
 /// What the webview gets of a token set: the bearer its requests need. The refresh
 /// token stays on this side of the bridge. The shell is the only refresher, so the
-/// page has no use for it, and it is the one credential a script in the page could
-/// carry off and keep using after the access token expires.
+/// page has no use for it, and a script in the page could carry it off and keep using
+/// it after the access token expires.
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PageTokens {
@@ -930,13 +932,50 @@ fn refresh_base(cfg: &AppConfig) -> Option<String> {
     crate::shared_host(cfg).or_else(|| tenant_host(cfg))
 }
 
-fn emit_token_update(app: &AppHandle, tokens: &NativeAuthTokens) {
-    let page = PageTokens::from(tokens.clone());
-    for (label, _window) in app.webview_windows() {
-        if label == MAIN_LABEL || label.starts_with("child-") {
-            let _ = app.emit_to(label.as_str(), TOKEN_UPDATE_EVENT, page.clone());
+/// Managed state: the windows whose loaded page is the bundle's.
+///
+/// Fed by page commits, not read from `window.url()`: while a navigation is pending
+/// that already names its target, so a remote page that starts one to the bundle and
+/// cancels it would pass for the bundle.
+#[derive(Default)]
+pub struct BundleWindows(Mutex<HashSet<String>>);
+
+impl BundleWindows {
+    pub fn page_committed(&self, label: &str, url: &url::Url) {
+        // Where Tauri serves the bundle. Off Windows `tauri.localhost` is a network host
+        // like any other.
+        let (scheme, host) = if cfg!(windows) {
+            ("http", "tauri.localhost")
+        } else {
+            ("tauri", "localhost")
+        };
+        let mut labels = self.0.lock().unwrap();
+        if (url.scheme(), url.host_str(), url.port()) == (scheme, Some(host), None) {
+            labels.insert(label.to_owned());
+        } else {
+            labels.remove(label);
         }
     }
+
+    fn contains(&self, label: &str) -> bool {
+        self.0.lock().unwrap().contains(label)
+    }
+}
+
+/// Only to a window that shows the bundle: Tauri keeps a page's listeners after the
+/// window navigates away, so a remote page there would be handed the token. On the main
+/// thread, where pages commit: from any other, one could between the check and the send.
+fn emit_token_update(app: &AppHandle, tokens: &NativeAuthTokens) {
+    let page = PageTokens::from(tokens.clone());
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let bundle_windows = handle.state::<BundleWindows>();
+        for (label, _window) in handle.webview_windows() {
+            if bundle_windows.contains(&label) {
+                let _ = handle.emit_to(label.as_str(), TOKEN_UPDATE_EVENT, page.clone());
+            }
+        }
+    });
 }
 
 /// Drop the session the shell is holding: custody, the notification plane, and
@@ -1783,6 +1822,7 @@ pub fn refresh_soon(app: &AppHandle, why: &'static str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::MAIN_LABEL;
 
     /// A token shaped like the gateway's: only the payload is ever read, and
     /// only for `exp` / `userId`.
@@ -2422,5 +2462,28 @@ mod tests {
         // And a cleared state can be entered afresh, backoff reset.
         assert!(gone.mark(500));
         assert!(gone.probe_due(500 + GONE_PROBE_BACKOFF_INITIAL_SECS));
+    }
+
+    #[test]
+    fn a_window_is_sent_tokens_only_while_it_shows_the_bundle() {
+        let bundle = if cfg!(windows) {
+            "http://tauri.localhost/devices/"
+        } else {
+            "tauri://localhost/devices/"
+        };
+        let windows = BundleWindows::default();
+        assert!(!windows.contains(MAIN_LABEL), "no page yet");
+        windows.page_committed("child-1", &bundle.parse().unwrap());
+        for (url, shows_bundle) in [
+            (bundle, true),
+            ("https://login.microsoftonline.com/", false),
+            (bundle, true),
+            ("http://tauri.localhost:8000/", false),
+            ("https://tauri.localhost/", false),
+        ] {
+            windows.page_committed(MAIN_LABEL, &url.parse().unwrap());
+            assert_eq!(windows.contains(MAIN_LABEL), shows_bundle, "{url}");
+            assert!(windows.contains("child-1"), "{url}");
+        }
     }
 }
