@@ -936,7 +936,8 @@ fn refresh_base(cfg: &AppConfig) -> Option<String> {
 ///
 /// Fed by page commits, not read from `window.url()`: while a navigation is pending
 /// that already names its target, so a remote page that starts one to the bundle and
-/// cancels it would pass for the bundle.
+/// cancels it would pass for the bundle. `PageLoadEvent::Started` is that commit, not the
+/// start of the navigation; by `Finished` the page can have started the next one.
 #[derive(Default)]
 pub struct BundleWindows(Mutex<HashSet<String>>);
 
@@ -2480,6 +2481,9 @@ mod tests {
             (bundle, true),
             ("http://tauri.localhost:8000/", false),
             ("https://tauri.localhost/", false),
+            ("http://localhost/", false),
+            ("tauri://other/", false),
+            ("tauri://localhost:8000/", false),
         ] {
             windows.page_committed(MAIN_LABEL, &url.parse().unwrap());
             assert_eq!(windows.contains(MAIN_LABEL), shows_bundle, "{url}");
