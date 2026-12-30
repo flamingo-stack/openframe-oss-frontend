@@ -44,7 +44,7 @@ import {
   useApiParams,       // URL state management
   useDebounce,
   useLocalStorage,
-  useTablePagination,
+  useCursorPager,       // A table the server pages by cursor
 } from '@flamingo-stack/openframe-frontend-core/hooks';
 
 // Utilities
