@@ -107,6 +107,15 @@ describe('loading', () => {
     expect(state.imported).toBe(0);
   });
 
+  it('sends an event from before it loaded once it has', async () => {
+    analytics.captureDesktopEvent('app_link_opened', { action: 'ai/playbook' });
+    expect(sdk.instance.capture).not.toHaveBeenCalled();
+    await started();
+    expect(sdk.instance.capture.mock.calls.filter(([name]) => name === 'app_link_opened')).toEqual([
+      ['app_link_opened', { action: 'ai/playbook' }],
+    ]);
+  });
+
   it('starts once, with the injected key and host', async () => {
     await started();
     analytics.startDesktopPostHog();

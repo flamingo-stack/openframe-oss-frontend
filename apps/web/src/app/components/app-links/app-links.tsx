@@ -7,14 +7,19 @@ import {
   type AppLinkTarget,
   appLinkEnvironmentOfApp,
   appLinkInBrowserUrl,
+  appLinkTransport,
 } from '@flamingo-stack/openframe-frontend-core/app-links';
+import { Button, showToast } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { desktopOsOf, detectVisitorOs } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
-import { rememberWorkspace } from '@/lib/app-links/app-link-memory';
+import { rememberDesktopApp, rememberWorkspace } from '@/lib/app-links/app-link-memory';
 import { clearWaitingAppLink, onAppLinkArrived, readWaitingAppLink } from '@/lib/app-links/waiting-app-link';
+import { launchDesktopApp } from '@/lib/desktop-auth-return';
 import { canOpenFaeApp, openFaeApp } from '@/lib/fae-app';
+import { isAppShell } from '@/lib/platform';
 import { type AppLinkResult, trackAppLinkOpened } from '@/lib/posthog/posthog-events';
 import { routes } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
@@ -80,6 +85,29 @@ function follow(link: AppLink, context: FollowContext): Followed | Promise<Follo
   return handler(link.params, context);
 }
 
+/** A link that went on in the browser of a computer the desktop app runs on: it can still open there. */
+function offerDesktopApp(link: AppLink): void {
+  if (isAppShell() || !link.action || (link.tenant && link.tenant !== workspaceHost())) return;
+  const url = appLinkTransport(
+    link,
+    desktopOsOf(detectVisitorOs(navigator.userAgent, { maxTouchPoints: navigator.maxTouchPoints })),
+  );
+  if (!url) return;
+  const openThere = () => {
+    rememberDesktopApp();
+    launchDesktopApp(url);
+  };
+  showToast({
+    title: 'Opened in your browser',
+    description: (
+      <Button variant="link" size="wrap" onClick={openThere}>
+        Open in the desktop app
+      </Button>
+    ),
+    duration: 10_000,
+  });
+}
+
 function workspaceHost(): string {
   try {
     return new URL(runtimeEnv.tenantHostUrl() || window.location.origin).hostname;
@@ -139,6 +167,7 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
         for (let waiting = readWaitingAppLink(); waiting; waiting = readWaitingAppLink()) {
           await open(waiting.link);
           clearWaitingAppLink(waiting);
+          offerDesktopApp(waiting.link);
         }
       } finally {
         followingWaiting = false;

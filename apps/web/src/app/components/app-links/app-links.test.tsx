@@ -9,6 +9,8 @@ const world = vi.hoisted(() => ({
   toast: vi.fn(),
   openFae: vi.fn(),
   track: vi.fn(),
+  offer: vi.fn(),
+  launch: vi.fn(),
   tenantHost: 'https://acme.openframe.ai',
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: world.push }) }));
@@ -16,6 +18,11 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast: world.toast }),
 }));
+vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  showToast: world.offer,
+}));
+vi.mock('@/lib/desktop-auth-return', () => ({ launchDesktopApp: world.launch }));
 vi.mock('@/lib/fae-app', () => ({ canOpenFaeApp: () => true, openFaeApp: world.openFae }));
 vi.mock('@/lib/posthog/posthog-events', () => ({ trackAppLinkOpened: world.track }));
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => world.tenantHost } }));
@@ -48,7 +55,7 @@ const draft = () => {
 };
 
 beforeEach(() => {
-  for (const mock of [world.push, world.toast, world.openFae, world.track]) mock.mockReset();
+  for (const mock of [world.push, world.toast, world.openFae, world.track, world.offer, world.launch]) mock.mockReset();
   useMingoLauncherStore.setState({ dockRequest: null });
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -111,6 +118,46 @@ describe('the link that waits', () => {
     leave(`${DEVICE}&tenant=acme.openframe.ai`);
     await render();
     expect(world.push).toHaveBeenCalledTimes(1);
+  });
+
+  it('can still open in the desktop app, on a computer that runs it', async () => {
+    const agent = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+    leave(DEVICE);
+    await render();
+    const [{ description }] = world.offer.mock.calls[0];
+    act(() => description.props.onClick());
+    expect(world.launch).toHaveBeenCalledWith('openframe-console://device/view?id=d1');
+    expect(document.cookie).toContain('of_app=1');
+
+    world.offer.mockReset();
+    agent.mockReturnValue('Mozilla/5.0 (X11; Linux x86_64)');
+    leave(DEVICE);
+    await render({ ready: false });
+    await render();
+    expect(world.offer).not.toHaveBeenCalled();
+    agent.mockRestore();
+    document.cookie = 'of_app=; Max-Age=0; Path=/';
+  });
+
+  it('follows every accepted link of the shared cases, and none that is not ours', async () => {
+    const said: string[] = [];
+    for (const { url, action, params } of APP_LINK_CASES.accepted) {
+      if (parseAppLink(url)?.app === 'fae') continue;
+      leave(url);
+      await render({ ready: false });
+      await render();
+      if (action === 'ai/playbook') said.push(url);
+      expect(action === 'ai/playbook' ? draft() : world.push.mock.lastCall?.[0], url).toContain(
+        action === 'ai/playbook' ? params.name : encodeURIComponent(params.id),
+      );
+      await act(async () => {
+        useMingoLauncherStore.getState().consumeDockRequest();
+      });
+    }
+    expect(said.length).toBeGreaterThan(0);
+    for (const url of APP_LINK_CASES.notAppLinks) expect(followInPlace(url), url).toBe(false);
   });
 
   it('never does anything a refused link asks', async () => {

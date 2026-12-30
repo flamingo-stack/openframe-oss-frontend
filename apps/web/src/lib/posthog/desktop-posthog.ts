@@ -29,6 +29,8 @@ let superProperties: Record<string, string> = {};
 /** The signed-in person's distinct id, `null` after a sign-out, `undefined` until the bridge reports either. */
 let person: string | null | undefined;
 let pageviewPending = false;
+/** Events from before the client has loaded: a link that started the app is followed at once. */
+let pendingEvents: { name: string; properties: object }[] = [];
 
 export function desktopPostHogConfig(apiHost: string): Partial<PostHogConfig> {
   return {
@@ -110,6 +112,8 @@ export function startDesktopPostHog(): void {
           registerSuperProperties(instance);
           applyPerson();
           if (pageviewPending) capturePageview();
+          for (const { name, properties } of pendingEvents) captureDesktopEvent(name, properties);
+          pendingEvents = [];
         },
       });
     })
@@ -127,6 +131,20 @@ export function captureDesktopPageview(): void {
   if (!started) return;
   if (client) capturePageview();
   else pageviewPending = true;
+}
+
+/** One product event; the app's version is on every one. Nothing outside the desktop app. */
+export function captureDesktopEvent(name: string, properties: object): void {
+  if (!isDesktopShell()) return;
+  if (!client) {
+    pendingEvents.push({ name, properties });
+    return;
+  }
+  try {
+    client.capture(name, { ...properties });
+  } catch {
+    // Analytics is best-effort.
+  }
 }
 
 /**
