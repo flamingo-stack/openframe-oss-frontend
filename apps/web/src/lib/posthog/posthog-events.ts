@@ -12,6 +12,8 @@
  * `signup_started`, `signup_completed`, `identify`.
  */
 
+import type { AppLink } from '@flamingo-stack/openframe-frontend-core/app-links';
+import { detectVisitorOs } from '@flamingo-stack/openframe-frontend-core/utils';
 import { isAppShell } from '@/lib/platform';
 
 /** dataLayer event names for the signup funnel. */
@@ -97,6 +99,16 @@ export function capturePaywallEvent(
   properties: PaywallEventProperties,
 ): void {
   captureDirect(event, properties);
+}
+
+export type AppLinkResult = 'opened' | 'refused' | 'other_workspace';
+
+/**
+ * Record that an open link was followed in the browser: what it was for and where it was clicked, never what it
+ * carried. The hub's launch page reports the ones that went to an installed app, under the same name.
+ */
+export function trackAppLinkOpened({ action, kind, source }: AppLink, result: AppLinkResult): void {
+  captureDirect('app_link_opened', { action, kind, source, system: detectVisitorOs(navigator.userAgent), result });
 }
 
 /** How long a page that has just opened waits for GTM to load PostHog. */

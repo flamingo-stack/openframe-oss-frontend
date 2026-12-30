@@ -3,6 +3,8 @@
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { rememberDesktopApp } from '@/lib/app-links/app-link-memory';
+import { clearWaitingAppLink, readWaitingAppLink, type WaitingAppLink } from '@/lib/app-links/waiting-app-link';
 import { launchDesktopApp } from '@/lib/desktop-auth-return';
 import {
   desktopDownloadAppUrl,
@@ -15,17 +17,24 @@ const DESKTOP_APP_NAME = 'OpenFrame Console';
 
 const handoffQueryKey = ['desktop-download-handoff'] as const;
 
-/** Read once per page load: the effect strips the fragment right after. */
-let openedByApp: boolean | null = null;
+/** How the page was reached. Read once per page load: the effect strips the fragment, and the link leaves with the launch. */
+interface Landing {
+  openedByApp: boolean;
+  waiting: WaitingAppLink | null;
+}
+let landing: Landing | null = null;
 
 /** The URL is read once and never watched, so there is nothing to subscribe to. */
 function subscribe(): () => void {
   return () => {};
 }
 
-function getSnapshot(): boolean {
-  openedByApp ??= window.location.hash === `#${DOWNLOAD_HANDOFF_LAUNCH_FRAGMENT}`;
-  return openedByApp;
+function getSnapshot(): Landing {
+  landing ??= {
+    openedByApp: window.location.hash === `#${DOWNLOAD_HANDOFF_LAUNCH_FRAGMENT}`,
+    waiting: readWaitingAppLink(),
+  };
+  return landing;
 }
 
 /** Prerendered HTML has no URL to read: render the frame with the button held, then the real state on hydration. */
@@ -37,12 +46,14 @@ function getServerSnapshot(): null {
  * Where the desktop app's first-launch hand-off lands, in the default browser (see
  * `lib/desktop-download-handoff.ts`). Opened by the app (the `#launch` fragment), it asks the gateway
  * for this browser's download id and launches the app's scheme with it once, or without one when
- * there is none: either way the person is taken back to the app. Any other load (a reload, a
+ * there is none, and with the open link that waits here: either way the person is taken back to the app. Any other load (a reload, a
  * restored tab) launches and looks up nothing until the button is pressed. The button is the way
  * back for a browser that blocked the launch or a prompt the person dismissed.
  */
 export default function DesktopHandoffPage() {
-  const opened = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const page = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const opened = page?.openedByApp ?? null;
+  const waiting = page?.waiting ?? null;
   const lookup = useQuery({
     queryKey: handoffQueryKey,
     queryFn: lookUpHandoffDownloadId,
@@ -51,25 +62,29 @@ export default function DesktopHandoffPage() {
     retry: false,
     staleTime: Infinity,
   });
-  const appUrl = lookup.isFetched ? desktopDownloadAppUrl(lookup.data ?? null) : null;
+  const appUrl = lookup.isFetched ? desktopDownloadAppUrl(lookup.data ?? null, waiting?.link) : null;
   const launched = useRef(false);
 
   useEffect(() => {
-    if (opened) window.history.replaceState(null, '', window.location.pathname);
+    if (!opened) return;
+    window.history.replaceState(null, '', window.location.pathname);
+    rememberDesktopApp();
   }, [opened]);
 
   useEffect(() => {
     if (!opened || !appUrl || launched.current) return;
     launched.current = true;
     launchDesktopApp(appUrl);
-  }, [opened, appUrl]);
+    // The app has the link now; the button keeps it for a launch the browser blocked.
+    if (waiting) clearWaitingAppLink(waiting);
+  }, [opened, appUrl, waiting]);
 
   const returnToApp = () => {
     if (appUrl) {
       launchDesktopApp(appUrl);
       return;
     }
-    void lookup.refetch().then(result => launchDesktopApp(desktopDownloadAppUrl(result.data ?? null)));
+    void lookup.refetch().then(result => launchDesktopApp(desktopDownloadAppUrl(result.data ?? null, waiting?.link)));
   };
 
   return (

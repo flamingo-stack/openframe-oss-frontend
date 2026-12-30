@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { markNotificationReadById } from '@/graphql/notifications/mark-notification-read-mutation';
+import { receiveAppLink } from '@/lib/app-links/waiting-app-link';
 import { primeShellVersion } from '@/lib/client-identity';
 import { startDownloadHandoff } from '@/lib/desktop-download-handoff';
 import { initKeyboardInset } from '@/lib/keyboard-inset';
@@ -10,14 +11,12 @@ import { initNativeBack } from '@/lib/native-back';
 import {
   hideSplashScreen,
   initNativeChrome,
-  onDesktopDownloadLink,
   onNativeNotificationClick,
-  takeDesktopDownloadId,
+  receiveShellAppLinks,
   takeNativeStartupNotificationClick,
 } from '@/lib/native-shell';
 import { confirmBundleBooted } from '@/lib/native-update';
 import { isAppShell, isDesktopShell, isMobileShell, shellKind } from '@/lib/platform';
-import { storeDownloadId } from '@/lib/registration-attribution';
 import { initTokenStore } from '@/lib/token-store';
 import {
   followNotificationTap,
@@ -29,8 +28,8 @@ import {
 // and drain the startup click exactly once per page, however many times the
 // component (re)mounts.
 let nativeClickHandlingInitialized = false;
-// Same for the "Open the app" link's download id.
-let downloadLinkHandlingInitialized = false;
+// Same for the links that open the app.
+let appLinkHandlingInitialized = false;
 // And for the report that this bundle booted (mobile's over-the-air updater).
 let bundleBootConfirmed = false;
 
@@ -47,11 +46,11 @@ let bundleBootConfirmed = false;
  *   the envelope's `type` + `attributes` resolve to the same action the in-app
  *   drawer would take (`followNotificationTap`): an announcement's link in the
  *   system browser, or in the app on the tenant's origin, read by the click's
- *   `notificationId`; else the route; else the notifications page. And the
- *   download id an "Open the app" link brought, stored for the signup
- *   (`registration-attribution.ts`); on an install with none, the one-time
- *   hand-off that fetches it from the browser that downloaded the app
- *   (`desktop-download-handoff.ts`).
+ *   `notificationId`; else the route; else the notifications page. And, on an
+ *   install with no download id, the one-time hand-off that fetches it from the
+ *   browser that downloaded the app (`desktop-download-handoff.ts`).
+ * - Either shell: the links that open the app, kept until `AppLinks` can follow
+ *   them, their download id stored for the signup (`app-links/waiting-app-link.ts`).
  *
  * The keyboard inset also runs on the touch web; every other step below is a
  * no-op outside a shell.
@@ -138,23 +137,13 @@ export function NativeShellInitializer() {
       })();
     }
 
-    if (isDesktopShell() && !downloadLinkHandlingInitialized) {
-      downloadLinkHandlingInitialized = true;
-      const takeDownloadId = () =>
-        takeDesktopDownloadId().then(id => {
-          if (id) storeDownloadId(id);
-        });
+    if (!appLinkHandlingInitialized) {
+      appLinkHandlingInitialized = true;
       void (async () => {
-        try {
-          await onDesktopDownloadLink(() => void takeDownloadId());
-        } catch (error) {
-          console.error('[Native Shell] download link listener failed:', error);
-        }
-        // After the listener, so a link that lands in between is taken by one of the two: a link
-        // that started the app is already waiting, one that arrives later signals.
-        await takeDownloadId();
+        await receiveShellAppLinks(receiveAppLink);
+        if (!isDesktopShell()) return;
         // After the take and the token hydration: an id a link brought, or a session, makes the
-        // hand-off unnecessary. The id it fetches comes back through the listener above.
+        // hand-off unnecessary. The id it fetches comes back as another link.
         await initTokenStore();
         startDownloadHandoff();
       })();

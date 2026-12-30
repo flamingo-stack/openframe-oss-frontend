@@ -19,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ push: vi.fn(), selectNode: vi.fn() }));
 
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
+import { useAppLinksStore } from './app-links/app-links-store';
 import { useManhattanCentreStore } from './manhattan-shell/manhattan-centre-store';
 
 vi.mock('next/navigation', async importOriginal => ({
@@ -122,6 +123,15 @@ afterEach(async () => {
 });
 
 describe('OpenframeChatRuntimeProvider navigate', () => {
+  it('follows an open link in place, never at the launch page', async () => {
+    const navigate = await mount();
+    const link = 'https://hub.openframe.ai/open/device/view?id=d1';
+
+    expect(navigate({ href: link, path: null })).toBe(true);
+    expect(useAppLinksStore.getState().clicked).toMatchObject({ action: 'device/view', params: { id: 'd1' } });
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
   it('swaps the document in place from the address alone', async () => {
     const navigate = await mount();
 

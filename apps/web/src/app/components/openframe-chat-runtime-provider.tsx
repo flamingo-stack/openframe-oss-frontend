@@ -57,6 +57,7 @@ import { useOwnPage } from '@/app/(app)/help-center/own-page';
 import { OpenPageRecord } from '@/app/(app)/mingo/context/open-page-record';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
+import { followInPlace } from '@/app/components/app-links/app-links-store';
 import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
 import { ASSISTANT_AGENT_SLUG } from '@/lib/assistant-agent';
@@ -92,6 +93,8 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   // `openframe-docs` chips / cards / search results navigate identically here.
   const navigate = useCallback<NonNullable<ChatRuntime['navigation']['navigate']>>(
     ({ href, path }) => {
+      // An open link never leaves for the launch page from inside OpenFrame.
+      if (followInPlace(href)) return true;
       const target = stripSameOriginToPath(href);
       // 1. In-page doc-tree swap when the link (`path`, else the address) is a document of a mounted viewer. An address
       //    with a fragment or a query names a place the swap would lose (it opens the document at its top), so it goes
@@ -137,6 +140,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   const ownPage = useOwnPage({ enabled: sessionReady });
   const openExternal = useCallback<NonNullable<ChatRuntime['navigation']['openExternal']>>(
     href => {
+      if (followInPlace(href)) return;
       if (sameWindow) window.location.assign(href);
       else window.open(href, '_blank', newTabFeatures(href));
     },

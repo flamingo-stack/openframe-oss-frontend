@@ -12,7 +12,8 @@ vi.mock('./platform', () => ({
   isMobileShell: () => shell.kind === 'mobile',
 }));
 
-import { canOpenFaeApp, FAE_APP_URL, openFaeApp } from './fae-app';
+import { type AppLink, parseAppLink } from '@flamingo-stack/openframe-frontend-core/app-links';
+import { canOpenFaeApp, openFaeApp } from './fae-app';
 
 afterEach(() => {
   shell.kind = 'web';
@@ -20,15 +21,18 @@ afterEach(() => {
 });
 
 describe('openFaeApp', () => {
-  it('opens the scheme the chat app claims', () => {
-    expect(FAE_APP_URL).toBe('openframe-chat://open');
+  it('carries what a link brings', () => {
+    shell.kind = 'desktop';
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    openFaeApp(parseAppLink('https://hub.openframe.ai/open/ai/playbook?name=%2Fslow-laptop&app=fae') as AppLink);
+    expect(open).toHaveBeenCalledWith('openframe-chat://ai/playbook?name=%2Fslow-laptop', '_blank');
   });
 
   it('hands the link to the desktop shell as a new window', () => {
     shell.kind = 'desktop';
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     openFaeApp();
-    expect(open).toHaveBeenCalledWith(FAE_APP_URL, '_blank');
+    expect(open).toHaveBeenCalledWith('openframe-chat://open', '_blank');
   });
 
   it('follows the link in a browser', () => {
@@ -36,7 +40,7 @@ describe('openFaeApp', () => {
     vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign });
     const open = vi.spyOn(window, 'open');
     openFaeApp();
-    expect(assign).toHaveBeenCalledWith(FAE_APP_URL);
+    expect(assign).toHaveBeenCalledWith('openframe-chat://open');
     expect(open).not.toHaveBeenCalled();
   });
 

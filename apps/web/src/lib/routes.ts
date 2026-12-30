@@ -416,6 +416,11 @@ export const routes = {
      * hands it to the app's scheme (`lib/desktop-download-handoff.ts`).
      */
     desktopHandoff: '/auth/desktop-handoff',
+    /**
+     * Where "Continue in browser" on the hub's launch page lands on the shared host when the hub does
+     * not know the workspace: the page goes to the one last signed in here, or to sign-in.
+     */
+    open: '/auth/open',
   },
 
   customers: {

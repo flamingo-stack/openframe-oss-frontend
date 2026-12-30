@@ -6,6 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { parseAppLink } from '@flamingo-stack/openframe-frontend-core/app-links';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import {
   desktopDownloadAppUrl,
@@ -154,10 +155,19 @@ describe('desktopDownloadAppUrl', () => {
     expect(desktopDownloadAppUrl(null)).toBe('openframe-console://download');
   });
 
-  it('uses the host the shell routes to its download link handler', () => {
-    // Drift between this page and download_link.rs would launch the app with a link it ignores.
-    const shell = readFileSync(resolve(import.meta.dirname, '../../../desktop/src-tauri/src/download_link.rs'), 'utf8');
-    const host = /const HOST: &str = "([^"]+)";/.exec(shell)?.[1];
-    expect(new URL(desktopDownloadAppUrl(null)).host).toBe(host);
+  it('carries the open link that waits in this browser, together with the id', () => {
+    const waiting = parseAppLink('https://hub.openframe.ai/open/ai/playbook?name=%2Fdisk-cleanup');
+    const back = parseAppLink(desktopDownloadAppUrl(DOWNLOAD_ID, waiting));
+    expect(back).toMatchObject({
+      action: 'ai/playbook',
+      params: { name: '/disk-cleanup' },
+      download: DOWNLOAD_ID,
+    });
+  });
+
+  it('uses the scheme the shell registers', () => {
+    const shell = readFileSync(resolve(import.meta.dirname, '../../../desktop/src-tauri/src/lib.rs'), 'utf8');
+    const scheme = /const URI_SCHEME: &str = "([^"]+)";/.exec(shell)?.[1];
+    expect(new URL(desktopDownloadAppUrl(null)).protocol).toBe(`${scheme}:`);
   });
 });

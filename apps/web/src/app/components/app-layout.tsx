@@ -53,6 +53,7 @@ import {
 import { CustomerAccessWatcher } from './access/customer-access-watcher';
 import { AnnouncementBarSeed } from './announcement-bar-seed';
 import { AnnouncementSlot } from './announcement-slot';
+import { AppLinks } from './app-links/app-links';
 import {
   APP_MAIN_CLASS_NAME,
   headerLoadingCells,
@@ -850,8 +851,13 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
     </PageSlot>
   );
 
+  // Past the setup and with the person's access known, so a link never lands on a page about to go away.
+  const followsLinks =
+    sessionReady && !isLocked && !dashboardHeld && !onWizard && (!mingoShell || mingoAccess !== 'loading');
+
   return (
     <>
+      <AppLinks ready={followsLinks} hasMingo={mingoShell && chatEnabled} />
       {/* `!isLocked`: the badge count is decorative, and on a locked workspace its
           request is held by the subscription gate — the Suspense below would sit on
           its fallback for the whole visit rather than resolving. */}
