@@ -853,7 +853,7 @@ fn handle_new_window(
 ) -> NewWindowResponse<tauri::Wry> {
     if is_app_link(&url) {
         if let Err(e) = open_external(url.as_str()) {
-            log::error!("failed to open {} link: {e}", url.scheme());
+            log::error!("[links] failed to open {} link: {e}", url.scheme());
         }
         return NewWindowResponse::Deny;
     }
@@ -919,7 +919,7 @@ fn handle_new_window(
     if let Err(e) = open_external(url.as_str()) {
         // The host alone: a sign-in address carries its request in the query.
         log::error!(
-            "failed to open external url at {}: {e}",
+            "[links] failed to open external url at {}: {e}",
             url.host_str().unwrap_or_default()
         );
     }
