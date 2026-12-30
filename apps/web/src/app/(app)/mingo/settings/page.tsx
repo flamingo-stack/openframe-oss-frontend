@@ -8,7 +8,7 @@ import { MingoSettingsView } from './mingo-settings-view';
 
 /**
  * Mingo › Settings (`MingoSettingsView`). An OSS tenant has no Mingo: there it is the dashboard. The edit
- * form by link (`?edit=true`) needs Settings Manage (RBAC, `EditLinkGate`).
+ * form by link (`?edit=true`) needs Settings Manage and every customer (RBAC, `EditLinkGate`).
  */
 export default function MingoSettingsPage() {
   const mingo = isSaasTenantMode();

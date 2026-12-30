@@ -9,7 +9,7 @@ import type { UseChatEngineConfig } from '@flamingo-stack/openframe-frontend-cor
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/use-approval-failure-toast';
+import { APPROVAL_NEEDED_TEXT } from '@/app/components/approvals/approval-approvers';
 import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import { apiClient } from '@/lib/api-client';
 import { getQueryClient } from '@/lib/query-client';
@@ -28,9 +28,10 @@ vi.mock('@/lib/app-mode', async importOriginal => ({
   isSaasTenantMode: () => true,
 }));
 
-const { captured, toast, flags, adminRole, tenantHost, commands, modelSelection } = vi.hoisted(() => ({
+const { captured, toast, showToast, flags, adminRole, tenantHost, commands, modelSelection } = vi.hoisted(() => ({
   captured: { config: null as UseChatEngineConfig | null },
   toast: vi.fn(),
+  showToast: vi.fn(),
   flags: new Map<string, boolean>(),
   adminRole: { gate: 'allowed' as PermissionGate },
   tenantHost: { url: 'https://acme.openframe.ai' },
@@ -54,12 +55,16 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/chat', async importO
   useSlashCommandRegistry: () => ({ commands }),
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/contexts', () => ({
-  useChatRuntime: () => ({ endpoints: { commandsUrl: '/content/api/docs/commands' } }),
+  useChatRuntime: () => ({ endpoints: { commandsUrl: '/content/api/chat/commands' } }),
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async () => {
   const { fakeCopyToClipboard } = await import('@/lib/__tests__/fake-copy-to-clipboard');
   return { useToast: () => ({ toast, dismiss: vi.fn() }), useCopyToClipboard: fakeCopyToClipboard(toast) };
 });
+vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  showToast,
+}));
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlag: (name: string) => flags.get(name) ?? false }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({ useAdminRoleGate: () => adminRole.gate }));
 vi.mock('@/app/hooks/use-ai-model', () => ({ useAiModelStatus: () => ({ aiModel: null }) }));
@@ -180,8 +185,8 @@ describe('useMingoUnifiedChatState: the engine config', () => {
     render();
     config().onActionError?.('approve', Object.assign(new Error('Access denied'), { code: 'FORBIDDEN' }));
 
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: APPROVAL_NEEDED_TEXT, variant: 'warning' }),
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ description: APPROVAL_NEEDED_TEXT, variant: 'warning', duration: 5000 }),
     );
   });
 

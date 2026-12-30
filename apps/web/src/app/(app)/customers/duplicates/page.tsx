@@ -7,6 +7,7 @@ import {
   POSSIBLE_DUPLICATES_TITLE,
   PossibleDuplicatesView,
 } from '@/app/(app)/users/components/possible-duplicates/possible-duplicates-view';
+import { CUSTOMER_RECORD } from '@/app/components/shared/page-records';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useRequiredIdParam } from '@/app/hooks/use-required-id-param';
 import { routes } from '@/lib/routes';
@@ -30,8 +31,9 @@ export default function PossibleDuplicatesPage() {
     <TenantPageShell
       key={id}
       title={POSSIBLE_DUPLICATES_TITLE}
-      errorMessage="Couldn't load the possible duplicates."
+      errorMessage="Couldn't load possible duplicates."
       listHref={routes.customers.details(id, { tab: 'users' })}
+      record={CUSTOMER_RECORD}
     >
       <TableLayoutScope>
         <PossibleDuplicatesView organizationId={id} loading={identity === 'loading'} />

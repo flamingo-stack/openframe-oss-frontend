@@ -6,19 +6,31 @@ import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/c
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import { ForwardingTestState, MailboxAction, MailboxReceivingState } from '@/generated/schema-enums';
 
 const denied = vi.hoisted(() => new Set<string>());
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: () => {} }) }));
+const mailbox = vi.hoisted(() => ({ defaultOrganization: null as { id: string } | null }));
 // Vitest runs no Relay Babel transform: the page reads this mailbox, whatever its `graphql` tags are.
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   graphql: () => ({}),
   useLazyLoadQuery: () => ({
-    mailbox: { id: 'mailbox-1', supportAddress: 'support@acme.test', setUpAt: '2026-12-01' },
+    mailbox: {
+      id: 'mailbox-1',
+      supportAddress: 'support@acme.test',
+      setUpAt: '2026-12-01',
+      defaultOrganization: mailbox.defaultOrganization,
+    },
   }),
   useFragment: () => ({
     actions: [MailboxAction.CHECK_FORWARDING],
@@ -48,6 +60,8 @@ let root: Root;
 
 beforeEach(() => {
   denied.clear();
+  customers.limit = 'every';
+  mailbox.defaultOrganization = null;
   root = createRoot(document.createElement('div'));
 });
 
@@ -68,4 +82,13 @@ it('without Manage on Tickets every action is locked, and says so', async () => 
 
 it('with it they are open, whatever the person has on Settings', async () => {
   expect(await requirements('SETTINGS_VIEW', 'SETTINGS_MANAGE')).toEqual(ACTIONS.map(label => [label, true]));
+});
+
+it('a mailbox of every customer is only read by a person limited to some of them; one of their customer is theirs', async () => {
+  customers.limit = 'limited';
+  expect(await requirements()).toEqual(ACTIONS.map(label => [label, false]));
+  expect(drawn.actions[0]?.requires?.reason).toBe('Needs access to every customer');
+
+  mailbox.defaultOrganization = { id: 'organization-1' };
+  expect(await requirements()).toEqual(ACTIONS.map(label => [label, true]));
 });

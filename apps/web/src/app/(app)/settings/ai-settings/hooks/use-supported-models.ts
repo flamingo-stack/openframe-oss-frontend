@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { extractGraphQlData } from '@/app/(app)/tickets/utils/graphql';
+import { useMingoAccess } from '@/app/hooks/use-mingo-access';
 import { apiClient } from '@/lib/api-client';
 import type { AIProvider } from '../types/ai-settings';
 import type { GraphqlResponse } from './chat-graphql';
@@ -29,9 +30,14 @@ export type SupportedModelsByProvider = Partial<Record<AIProvider, ProviderModel
 
 export const supportedModelsQueryKey = ['ai-configuration', 'supported-models'] as const;
 
-/** Model options per provider from the chat backend's configuration. */
+/**
+ * Model options per provider from the chat backend's configuration. The backend asks View on Mingo for them, on every
+ * page that names a model: without it nothing is asked, and a stored model shows its own name.
+ */
 export function useSupportedModels() {
+  const access = useMingoAccess();
   const query = useQuery({
+    enabled: access === 'shown',
     queryKey: supportedModelsQueryKey,
     queryFn: async (): Promise<SupportedModelsByProvider> => {
       const response = await apiClient.post<GraphqlResponse<{ supportedAiModels: SupportedAiModelGroupGql[] }>>(
@@ -51,7 +57,9 @@ export function useSupportedModels() {
     },
   });
 
-  return { modelsByProvider: query.data, isLoading: query.isLoading, error: query.error };
+  // Before the access is known the catalog is still awaited, though nothing is asked yet.
+  const isLoading = query.isLoading || (access === 'loading' && !query.data);
+  return { modelsByProvider: query.data, isLoading, error: query.error };
 }
 
 /** Resolves a stored model name to its display name; falls back to the raw value. */

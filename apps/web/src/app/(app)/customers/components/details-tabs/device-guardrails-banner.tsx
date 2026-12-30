@@ -4,6 +4,7 @@ import { InfoCircleIcon, PenEditIcon } from '@flamingo-stack/openframe-frontend-
 import { Button, InertWhileLoading, TextHold } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { aiSettingsHref } from '@/lib/ai-settings-href';
 import { routes } from '@/lib/routes';
@@ -41,10 +42,11 @@ export function GuardrailsBanner({
   // The defaults page holds the permission alone (OpenFrame's lock screen text is fixed), so with the message on the
   // card the button leads to the customer, where both are set.
   const editsDefaults = !isCustom && !showsMessage;
-  // RBAC: the defaults live in Settings, the customer's own values on its edit page; drawn disabled with the reason.
-  const manageSettings = usePermissionRequirement('SETTINGS_MANAGE');
+  // RBAC: the defaults live in Settings and every customer shares them, the customer's own values are on its edit page;
+  // drawn disabled with the reason.
+  const manageDefaults = useEveryCustomerRequirement('SETTINGS_MANAGE');
   const manageCustomers = usePermissionRequirement('CUSTOMERS_MANAGE');
-  const requires = editsDefaults ? manageSettings : manageCustomers;
+  const requires = editsDefaults ? manageDefaults : manageCustomers;
   const buttonLabel = editsDefaults ? 'Edit Default Guardrails' : 'Edit Guardrails';
 
   return (

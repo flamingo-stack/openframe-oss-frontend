@@ -6,6 +6,7 @@ import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/component
 import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useSearchParams } from 'next/navigation';
+import { DeviceMissingPage } from '@/app/(app)/devices/components/device-missing-page';
 import { FileManagerContainer } from '@/app/(app)/devices/details/file-manager/components/file-manager-container';
 import { useDeviceLevels } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
@@ -26,7 +27,7 @@ export default function FileManagerPage() {
   // In a loading scope it is not known yet whether this person may open the page (`RemoteToolsGate`): the device counts
   // as still read, so nothing connects, however soon it answers.
   const waiting = useLoadingScope();
-  const { deviceDetails, isLoading: isDeviceLoading, error } = useDeviceDetails(deviceId, { polling: false });
+  const { deviceDetails, isLoading: isDeviceLoading, error, missing } = useDeviceDetails(deviceId, { polling: false });
   const isLoading = waiting || isDeviceLoading;
 
   const meshcentralConnection = getToolConnection(deviceDetails?.toolConnections, 'MESHCENTRAL');
@@ -48,6 +49,8 @@ export default function FileManagerPage() {
   );
   // The header's breadcrumbs, over every state below: Devices / [<customer> /] <device> / File Manager.
   useColumnParents(useDeviceLevels(deviceId, deviceDetails, isLoading));
+
+  if (!isLoading && missing) return <DeviceMissingPage title="File Manager" />;
 
   if (!isLoading && error) {
     return (

@@ -7,6 +7,7 @@ import type { CursorPagerFooterProps } from '@flamingo-stack/openframe-frontend-
 import { useCallback, useMemo } from 'react';
 import { EmptyState } from '@/app/components/shared';
 import { LiveTable, loadingPlaceholderRows } from '@/app/components/shared/live-table';
+import { useMingoHidden } from '@/app/hooks/use-mingo-access';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
 import { NotificationApprovalSubRow } from './notification-approval-subrow';
 import { buildNotificationColumns, type NotificationRow } from './notifications-columns';
@@ -73,9 +74,11 @@ export function SectionTableView({
   // The block under a row. In the grid the table gives it the visible table's width (the lib's sub-row, from 0.0.911):
   // a long line wraps and never widens the table, and on a narrow screen the block stays in view while the cells
   // scroll sideways. So it takes no width of its own here.
+  // A person without Mingo may not decide an approval request: its row opens nothing.
+  const noMingo = useMingoHidden();
   const renderSubRow = useCallback(
-    (item: NotificationRow) => approvalBlock(item, rowVariant === 'unread' ? onMarkRead : undefined),
-    [rowVariant, onMarkRead],
+    (item: NotificationRow) => (noMingo ? null : approvalBlock(item, rowVariant === 'unread' ? onMarkRead : undefined)),
+    [rowVariant, onMarkRead, noMingo],
   );
 
   // In a loading scope the table holds one page of placeholder rows, drawn with the real cells (each cell draws its

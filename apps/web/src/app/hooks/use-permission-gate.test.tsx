@@ -17,7 +17,6 @@ import {
   usePermissionLookup,
   usePermissionOrAdminGate,
   usePermissionRequirement,
-  useRemoteToolsAccess,
   useRolesGate,
 } from './use-permission-gate';
 
@@ -230,36 +229,6 @@ describe('useAdminRoleGate (the places the backend still keeps to the Owner and 
     state.isReady = false;
     state.me = null;
     expect(read(useAdminRoleGate)).toBe('loading');
-  });
-});
-
-describe('useRemoteToolsAccess (MeshCentral)', () => {
-  it('opens to the Owner or an Admin with Remote sessions Manage', () => {
-    state.me = withRole('ADMIN', ['REMOTE_SESSIONS_MANAGE']);
-    expect(read(useRemoteToolsAccess)).toBe('open');
-    state.me = withRole('OWNER', ['REMOTE_SESSIONS_MANAGE']);
-    expect(read(useRemoteToolsAccess)).toBe('open');
-  });
-
-  it('names the role first, then the permission', () => {
-    state.me = withRole('TECHNICIAN', ['REMOTE_SESSIONS_MANAGE']);
-    expect(read(useRemoteToolsAccess)).toBe('role');
-    state.me = withRole('custom-1', []);
-    expect(read(useRemoteToolsAccess)).toBe('role');
-    state.me = withRole('ADMIN', ['REMOTE_SESSIONS_VIEW']);
-    expect(read(useRemoteToolsAccess)).toBe('permission');
-  });
-
-  it('opens with roles off and waits while the answer is pending', () => {
-    state.me = me({ roles: ['TECHNICIAN'], features: { roles: false } });
-    expect(read(useRemoteToolsAccess)).toBe('open');
-    state.flags.roles = 'loading';
-    for (const waiting of [withRole('TECHNICIAN', ['REMOTE_SESSIONS_MANAGE']), withRole('ADMIN', [])]) {
-      state.me = waiting;
-      expect(read(useRemoteToolsAccess)).toBe('loading');
-    }
-    state.me = withRole('ADMIN', ['REMOTE_SESSIONS_MANAGE']);
-    expect(read(useRemoteToolsAccess)).toBe('open');
   });
 });
 

@@ -3,15 +3,16 @@
  * person is gone.
  */
 
-import { act, useEffect } from 'react';
+import { act, type ReactNode, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { commit, toast, markListChanged, replace } = vi.hoisted(() => ({
+const { commit, toast, markListChanged, replace, refreshProfile } = vi.hoisted(() => ({
   commit: vi.fn(),
   toast: vi.fn(),
   markListChanged: vi.fn(),
   replace: vi.fn(),
+  refreshProfile: vi.fn(),
 }));
 
 vi.mock('react-relay', async importOriginal => ({
@@ -25,12 +26,27 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   useToast: () => ({ toast }),
 }));
 vi.mock('@/lib/list-refresh', () => ({ markListChanged }));
+vi.mock('./use-refresh-profile', () => ({ useRefreshProfile: () => refreshProfile }));
 vi.mock('@/app/components/shared/confirm-dialog', () => ({
-  ConfirmDialog: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) =>
+  ConfirmDialog: ({
+    open,
+    description,
+    extraContent,
+    onConfirm,
+  }: {
+    open: boolean;
+    description: string;
+    extraContent: ReactNode;
+    onConfirm: () => void;
+  }) =>
     open ? (
-      <button type="button" onClick={onConfirm}>
-        confirm
-      </button>
+      <div>
+        <p>{description}</p>
+        {extraContent}
+        <button type="button" onClick={onConfirm}>
+          confirm
+        </button>
+      </div>
     ) : null,
 }));
 
@@ -49,7 +65,7 @@ function Harness({ removable }: { removable: boolean }) {
 }
 
 function confirm() {
-  act(() => hook?.menuActions[0]?.items[0]?.onClick?.());
+  act(() => hook?.menuItems[0]?.onClick?.());
   const button = container.querySelector('button');
   act(() => button?.click());
 }
@@ -61,6 +77,7 @@ describe('useRemoveContact', () => {
     toast.mockReset();
     markListChanged.mockReset();
     replace.mockReset();
+    refreshProfile.mockReset();
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -73,23 +90,29 @@ describe('useRemoveContact', () => {
 
   it('offers nothing for a person with a directory link', () => {
     act(() => root.render(<Harness removable={false} />));
-    expect(hook?.menuActions).toEqual([]);
+    expect(hook?.menuItems).toEqual([]);
     expect(hook?.confirmation).toBeNull();
   });
 
   it('asks first, then removes the contact and leaves for the list', () => {
     act(() => root.render(<Harness removable />));
-    expect(hook?.menuActions[0]?.items[0]).toMatchObject({ label: 'Remove Contact', danger: true });
+    expect(hook?.menuItems[0]).toMatchObject({ label: 'Remove Contact', danger: true });
     expect(container.querySelector('button')).toBeNull();
 
-    confirm();
+    act(() => hook?.menuItems[0]?.onClick?.());
+    expect(container.textContent).toContain(
+      "Sam Okafor is removed from Users and can't be picked as a requester. You can't undo this.",
+    );
+    expect(container.textContent).toContain("Tickets keep the contact's name and first phone.");
+    act(() => container.querySelector('button')?.click());
     expect(commit).toHaveBeenCalledWith(expect.objectContaining({ variables: { input: { id: 'profile-1' } } }));
     act(() => commit.mock.calls[0]?.[0].onCompleted({ removeContact: { removedId: 'profile-1', userErrors: [] } }));
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
     expect(replace).toHaveBeenCalledWith('/users');
+    expect(refreshProfile).not.toHaveBeenCalled();
   });
 
-  it('stays on the page and says why when the backend refuses', () => {
+  it('says why and reads the person again when the backend refuses', () => {
     act(() => root.render(<Harness removable />));
     confirm();
     act(() =>
@@ -98,8 +121,12 @@ describe('useRemoveContact', () => {
       }),
     );
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'This cannot be done for this person.', variant: 'destructive' }),
+      expect.objectContaining({
+        description: "You can't do this for this person. Refresh the page.",
+        variant: 'destructive',
+      }),
     );
+    expect(refreshProfile).toHaveBeenCalledWith('profile-1');
     expect(replace).not.toHaveBeenCalled();
     expect(markListChanged).not.toHaveBeenCalled();
   });

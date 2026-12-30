@@ -1,10 +1,9 @@
 'use client';
 
-import { LoadError } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useSearchParams } from 'next/navigation';
-import { ContentErrorBoundary } from '@/app/components/shared';
+import { ContentErrorBoundary, RecordLoadError } from '@/app/components/shared';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { loadErrorProps } from '@/lib/query-state';
+import { SCHEDULE_RECORD } from '@/app/components/shared/page-records';
 import { routes } from '@/lib/routes';
 import { SCHEDULE_TITLE, ScheduleDetailsView } from '../../schedule/components/schedule-details-view';
 
@@ -19,9 +18,15 @@ export default function ScheduleDetailsPage() {
       resetKey={id}
       // A schedule that could not be read: the error under the page's title, so the header keeps its section and crumb
       // (CU-17tkuw6egnj). Whether it is archived is not known, so Back's way out is the schedules list.
-      fallback={(retry, { isOffline }) => (
+      fallback={(retry, { isOffline, error }) => (
         <PageLoadFailure title={SCHEDULE_TITLE} listHref={routes.scripts.schedules.list} className={PAGE_CLASS}>
-          <LoadError {...loadErrorProps(isOffline, "Couldn't load this schedule.", retry)} />
+          <RecordLoadError
+            error={error}
+            isOffline={isOffline}
+            record={SCHEDULE_RECORD}
+            message="Couldn't load this schedule."
+            onRetry={retry}
+          />
         </PageLoadFailure>
       )}
     >

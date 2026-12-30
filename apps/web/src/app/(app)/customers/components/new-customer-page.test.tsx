@@ -12,6 +12,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { authSessionQueryKey } from '@/app/(auth)/auth/hooks/use-auth-session';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import { routes } from '@/lib/routes';
 import { NewCustomerPage } from './new-customer-page';
 
@@ -24,6 +26,11 @@ const spies = vi.hoisted(() => ({
   post: vi.fn<(url: string, body?: { query?: string }) => Promise<ApiResponse>>(),
   put: vi.fn<(url: string, body: unknown) => Promise<ApiResponse>>(),
 }));
+
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: spies.replace, back: vi.fn() }),
@@ -142,6 +149,7 @@ const lastToast = () => spies.toast.mock.calls.at(-1)?.[0];
 
 beforeEach(() => {
   vi.clearAllMocks();
+  customers.limit = 'every';
   window.__ENV = { NEXT_PUBLIC_APP_MODE: 'oss-tenant' } as unknown as typeof window.__ENV;
   window.matchMedia = (() => ({
     matches: false,
@@ -215,6 +223,43 @@ describe('NewCustomerPage (edit)', () => {
       contactInformation: { contacts: RECORD.contactInformation.contacts },
     });
     expect(spies.safeBack).toHaveBeenCalledWith(expect.anything(), routes.customers.details('org-1'));
+  });
+});
+
+describe('NewCustomerPage for a person limited to some customers (CU-17tkuw6b742)', () => {
+  const noRecord = () =>
+    spies.post.mockResolvedValue({ ok: true, data: { data: { organizationByOrganizationId: null } } });
+
+  it('a customer out of their reach is not found, with nothing to fill in or save', async () => {
+    customers.limit = 'limited';
+    noRecord();
+    render('org-2');
+    await settleUntil(() => !!container.textContent?.includes('Customer not found'), 'the not found screen');
+    expect(container.querySelector('input')).toBeNull();
+    expect(container.textContent).not.toContain('Save Customer');
+  });
+
+  it('a person with every customer keeps the locked form', async () => {
+    noRecord();
+    render('org-2');
+    await settle(50);
+    expect(container.textContent).not.toContain('Customer not found');
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it.each([
+    ['limited', 1],
+    ['every', 0],
+  ] as const)('a customer made by a person with "%s" re-reads /me %i times', async (limit, times) => {
+    customers.limit = limit;
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const reads = () => invalidate.mock.calls.filter(([filters]) => filters?.queryKey === authSessionQueryKey).length;
+    render(null);
+    await settle();
+    type(input('Customer Name'), 'New One');
+    await clickSave(() => organizationRequests().length > 0, 'the create request');
+    await settle();
+    expect(reads()).toBe(times);
   });
 });
 

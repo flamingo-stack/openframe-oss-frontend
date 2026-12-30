@@ -19,23 +19,20 @@
  * chat cites (the `openframe-docs` knowledge base at `/help-center/knowledge-base`,
  * plus tickets / FAQ / releases / roadmap under `/help-center`), so it behaves as
  * the content HOST, not a cross-origin embedder. In host mode the lib leaves
- * relative hrefs untouched (they resolve against OUR origin) and defers the
- * new-tab decision to `navigation.decideNewTab`. Concretely, mirroring the hub:
- *   - `navigate`   — in-page doc-tree swap (`useDocNavigation`) → same-origin
- *                    `router.push` (with same-page-hash smoothing) → false for
- *                    cross-origin (lib opens externally).
- *   - `decideNewTab` — lib's `decideNewTab` with our `source`: same-platform /
- *                    same-origin → same tab; cross-platform / cross-origin → new tab.
+ * relative hrefs untouched (they resolve against OUR origin). Concretely, mirroring the hub:
+ *   - `navigate` — in-page doc-tree swap (`useDocNavigation`) → same-origin
+ *                  `router.push` (with same-page-hash smoothing) → false for
+ *                  cross-origin (lib opens externally).
+ *   - `ownPage`  — the pages of our sites this app has itself (`help-center/own-page.ts`).
  * Result: `openframe-docs` chips / cards / search results soft-nav in-app on OUR
  * origin (just like they stay on hub.openframe.ai on the hub); genuinely external
- * content (blog / podcasts / …), emitted by `composeContentUrl` as absolute hub
- * URLs, still opens in a new tab on the hub.
+ * content (blog / podcasts / …) opens at the address the server answers, in a new
+ * tab.
  */
 
 import { EntityIcon } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   isCrossOriginUrl,
-  decideNewTab as libDecideNewTab,
   newTabFeatures,
   stripSameOriginToPath,
   useEmptyStateConfig,
@@ -56,24 +53,11 @@ import {
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { CONTENT_ORIGIN, IMAGE_PROXY_SKIP_DOMAINS, STORAGE_ORIGIN } from '@/app/(app)/help-center/endpoints';
-/**
- * Content-href seam for openframe. The type→route map is shared with the Help
- * Center pages (single source of truth in `help-center-content-href.ts`): every
- * type openframe hosts in-app — the slugged ones (product release / onboarding
- * guide) and the ones routed by explicit override (roadmap / delivery / HubSpot
- * tickets / FAQ) — resolves to a `/help-center/...` same-origin URL, so
- * host-mode nav recognizes them as in-app and soft-navs there instead of
- * bouncing the card out to the hub. Every other type (blog / podcast /
- * case-study / …) still opens OUT to its RAG-authoritative `externalUrl` on
- * the content hub.
- */
-import { useOpenframeContentUrl } from '@/app/(app)/help-center/help-center-content-href';
-import { opensecInAppHref } from '@/app/(app)/help-center/opensec-in-app-href';
+import { useOwnPage } from '@/app/(app)/help-center/own-page';
 import { OpenPageRecord } from '@/app/(app)/mingo/context/open-page-record';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useAuthSession } from '@/app/(auth)/auth/hooks/use-auth-session';
 import { useManhattanCentreStore } from '@/app/components/manhattan-shell/manhattan-centre-store';
-import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
 import { ASSISTANT_AGENT_SLUG } from '@/lib/assistant-agent';
 import { routes } from '@/lib/routes';
@@ -103,15 +87,11 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   // page it swaps the doc in place; otherwise it finds no navigator, returns false
   // and we `router.push` instead.
   const docNav = useDocNavigation();
-  // An answer may write a story's or a CVE's address on opensec.ai as an ordinary link. While this workspace has those
-  // pages (`opensec`), such a link opens the page here. Both callbacks below ask, so the tab and the target agree.
-  const hasOpensec = useFeatureFlag('opensec');
 
   // Host-mode navigation callbacks — mirror MPH's `HubRuntimeProvider` so the
   // `openframe-docs` chips / cards / search results navigate identically here.
   const navigate = useCallback<NonNullable<ChatRuntime['navigation']['navigate']>>(
-    ({ href: linkHref, path }) => {
-      const href = (hasOpensec && opensecInAppHref(linkHref)) || linkHref;
+    ({ href, path }) => {
       const target = stripSameOriginToPath(href);
       // 1. In-page doc-tree swap when the link (`path`, else the address) is a document of a mounted viewer. An address
       //    with a fragment or a query names a place the swap would lose (it opens the document at its top), so it goes
@@ -135,40 +115,23 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
       // 3. Cross-origin → let the lib open it (new tab).
       return false;
     },
-    [router, docNav, hasOpensec],
+    [router, docNav],
   );
 
-  // New-tab decision is purely ORIGIN-based, and deliberately drops the incoming
-  // `targetPlatform`. Our `composeContentUrl` emits in-app content as RELATIVE
-  // hrefs (`isCrossOriginUrl` → false → same tab, soft-nav on our origin) and
-  // hub content as ABSOLUTE URLs (→ true → new tab). We must NOT feed
-  // `targetPlatform` into the lib rule: the RAG tags every openframe row
-  // `targetPlatform: 'openframe'` (== our `source`), which the lib's platform
-  // branch reads as "same app → same tab" — even for hub content we don't host
-  // (webinar / blog / …). That flipped a hub webinar URL to same-tab, so the click
-  // handler stripped its origin and `router.push`ed `/webinars/<id>` → 404 on our
-  // origin. Passing `targetPlatform: null` forces the lib onto its origin-compare
-  // fallback, which is exactly right once in-app=relative / hub=absolute holds.
-  const decideNewTab = useCallback<NonNullable<ChatRuntime['navigation']['decideNewTab']>>(
-    ({ href }) =>
-      !(hasOpensec && opensecInAppHref(href)) &&
-      libDecideNewTab({ href, targetPlatform: null, currentSource: CHAT_SOURCE }),
-    [hasOpensec],
-  );
-
-  // How a link the rule above sent to a "new tab" actually opens. The lib's
-  // default is `window.open(href, '_blank')`, which the app shell's WebView drops
-  // on the floor — the link is a dead click there. Same window instead wherever
-  // that is the case (`useSameWindowLinks`); in the shell an off-origin
-  // `location.assign` is handed to the system browser, so external content still
-  // leaves the app rather than replacing it.
+  // How a link the lib sends to a "new tab" actually opens. The lib's
+  // default is `window.open(href, '_blank')`; `useSameWindowLinks` says where a link
+  // has to stay in this window instead, and what each shell does with it.
   //
-  // Only ever fed CROSS-ORIGIN hrefs: `decideNewTab` above is origin-based (an
-  // OpenSec page we have counts as ours), so everything on our origin already resolves to `navigate` (a `router.push`).
+  // Only ever fed CROSS-ORIGIN hrefs: a page we have too is ours before the tab is decided (`ownPage`), so everything
+  // on our origin already resolves to `navigate` (a `router.push`).
   // Synchronous, as the runtime requires — a deferred `window.open` is a blocked
   // popup on Safari.
   const sameWindow = useSameWindowLinks();
-  const composeContentUrl = useOpenframeContentUrl();
+  // The session everything the hub answers is read with: before it the request is refused (a dev-ticket landing mounts
+  // this provider before the ticket is exchanged).
+  const { isReady: sessionResolved, isAuthenticated } = useAuthSession();
+  const sessionReady = sessionResolved && isAuthenticated;
+  const ownPage = useOwnPage({ enabled: sessionReady });
   const openExternal = useCallback<NonNullable<ChatRuntime['navigation']['openExternal']>>(
     href => {
       if (sameWindow) window.location.assign(href);
@@ -196,7 +159,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
       endpoints: {
         // Upstream paths verified live against the deployed instance
         // (2026-05-29 endpoint table).
-        chatStreamUrl: content('/api/docs/chat'),
+        chatStreamUrl: content('/api/chat'),
         // Help Center ticket agent endpoints — proxied under `/content` like
         // every other endpoint, so they route through the existing `/content/*`
         // rewrite (dev) + platform reverse-proxy (prod). No bare `/api/chat/agent/*`
@@ -212,14 +175,14 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
         // frames on the stream and in ticket-read responses.
         ticketStreamUrl: content('/api/tickets/stream'),
         ticketReadUrl: content('/api/tickets/read'),
-        commandsUrl: content('/api/docs/commands'),
+        commandsUrl: content('/api/chat/commands'),
         // Per-platform empty-state config (greeting + try-asking quick-action
         // chips + RAG-source filter), admin-edited in MPH's `/admin/chat-config`.
         // Same-origin relative `/content/*` path (see `commandsUrl`), proxied to
         // MPH. The lib fetches it at runtime because, as a cross-origin embedder,
         // we have no SSR hop to inject these as props the way MPH's in-app chat
         // does. Drives `emptyStateGreeting` + the Guide/Mingo quick-action chips.
-        emptyStateUrl: content('/api/docs/empty-state'),
+        emptyStateUrl: content('/api/chat/empty-state'),
         // Per-AGENT public config (`/api/ai-agents/<slug>`, source-keyed on
         // `agent-<slug>`), the flat superset of the empty-state whose
         // `quickActions` are that agent's own admin-curated chips — NOT the
@@ -236,7 +199,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
         // bare `/api/docs/*` against OUR origin — a route this app doesn't
         // serve. An explicit `searchEndpoint` prop (knowledge-base page)
         // still wins over these.
-        docsSearchUrl: content('/api/docs/search'),
+        searchUrl: content('/api/search'),
         docsResolveLinkUrl: content('/api/docs/resolve-link'),
         // Fetch-mode entity cards (blog, roadmap, case study, release,
         // podcast/webinar/event, …) expand their `record://<type>/<id>`
@@ -251,7 +214,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
         attachmentViewUrlPrefix: content('/api/storage/view/chat-attachments/'),
         // Identity endpoint = the MPH source route `app/api/auth/identity/route.ts`
         // (served at `/api/auth/identity`, proxied here under `/content`). The
-        // previously-used `/api/chat/identity` returns the content app's
+        // previously used address returns the content app's
         // `/_not-found` (200 HTML) on this tenant host — verified 2026-06-15 via
         // `/help-center/tickets`: the authed GET reached MPH but matched no route,
         // so `useChatIdentity` fell back to `anon` and the signed-in ticket form
@@ -271,27 +234,22 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
       },
       navigation: {
         // Host mode — identical to MPH's `HubRuntimeProvider`. See the file
-        // header + the `navigate` / `decideNewTab` callbacks defined above.
+        // header + the callbacks defined above.
         mode: 'host',
         navigate,
-        decideNewTab,
         openExternal,
+        // A record or a written address of a page this app has too opens here.
+        ownPage,
         // Where this window cannot or should not open a tab (`useSameWindowLinks`), no record's menu, a card's or a
         // chip's, offers one.
         opensTabs: !sameWindow,
       },
-      // Unified content-href seam (shared with Help Center pages): the hosted
-      // types and the Help Center overrides soft-nav into `/help-center/...`;
-      // every other type opens OUT to its hub home. See
-      // `useOpenframeContentUrl`.
-      composeContentUrl,
       source: CHAT_SOURCE,
     };
-    // `navigate` / `decideNewTab` / `openExternal` / `sameWindow` / `composeContentUrl` are the only reactive deps.
-    // The first two and the last change once, when the flags answer; the middle two only on a
-    // resize across the md breakpoint, so the runtime object is rebuilt
-    // about as often as never.
-  }, [navigate, decideNewTab, openExternal, sameWindow, composeContentUrl]);
+    // These are the only reactive deps. `ownPage` changes when the flags and the hub's legal list answer; `openExternal`
+    // and `sameWindow` only on a resize across the md breakpoint, so the runtime object is rebuilt about as often as
+    // never.
+  }, [navigate, openExternal, sameWindow, ownPage]);
 
   // The lib's "ask" surfaces (the "Ask Mingo" card beside a FAQ) read the SAME
   // runtime configuration through its assistant context: whether this app's chat
@@ -310,11 +268,7 @@ export function OpenframeChatRuntimeProvider({ children }: { children: ReactNode
   // identity an admin set in chat config (`emptyStateUrl`, the request the chat
   // panel makes), else the Mingo agent's published one (`aiAgentConfigUrl`),
   // read only once the platform is known to have none.
-  // Read once the session is in place, like everything else the shell reads:
-  // before it the request is refused (a dev-ticket landing mounts this provider
-  // before the ticket is exchanged).
-  const { isReady: sessionResolved, isAuthenticated } = useAuthSession();
-  const sessionReady = sessionResolved && isAuthenticated;
+  // Read once the session is in place (`sessionReady`), like everything else the shell reads.
   const { config: platformConfig, loaded: platformLoaded } = useEmptyStateConfig(runtime.endpoints.emptyStateUrl, {
     enabled: sessionReady,
     forPageRecord: false,

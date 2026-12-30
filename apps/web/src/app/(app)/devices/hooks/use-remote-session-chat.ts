@@ -31,6 +31,7 @@ import { isSendMessageRefusal, SEND_UNKNOWN_OUTCOME_TOAST, sendMessageRefusalToa
 import { getFullImageUrl } from '@/lib/image-url';
 import { useNatsAppConfig } from '@/lib/nats/nats-app-config';
 import { sessionPollsAllowed } from '@/lib/session-poll';
+import { signedInName } from '@/lib/signed-in-person';
 import { useRemoteAccessSession } from '../components/remote-access/remote-access-session-context';
 import {
   REMOTE_SESSION_END_USER_NAME,
@@ -60,7 +61,7 @@ export function useRemoteSessionChatTechnician(): RemoteSessionChatTechnician {
   const user = useAuthStore(s => s.user);
   return useMemo(
     () => ({
-      name: [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || 'Technician',
+      name: signedInName(user) || user?.email || 'Technician',
       avatarUrl: getFullImageUrl(user?.image?.imageUrl, user?.image?.hash),
     }),
     [user],

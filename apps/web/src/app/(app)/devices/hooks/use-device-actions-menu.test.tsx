@@ -2,13 +2,12 @@
  * The destructive items of the device actions menu: a device pending deletion offers Force Delete and no Delete, any
  * other device the reverse, and on the device's page a completed Force Delete goes to the Trash, where the record
  * now is, while Delete goes to the Devices list. A device MDM locked or wiped greys every command with the reason.
- * RBAC (CU-17tkuw6b73x): a role outside the Owner and Admins greys the MeshCentral tools with the role's reason, and
- * Run Script, Edit and the deletes carry the permission the backend checks on them.
+ * RBAC (CU-17tkuw6b73x): without Manage on Remote sessions the MeshCentral tools are greyed with that reason (who holds
+ * it: `remote-tools-access.test.tsx`), and Run Script, Edit and the deletes carry the permission the backend checks.
  */
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADMIN_ROLE_REASON, needsPermissionReason } from '@/lib/access';
 import { routes } from '@/lib/routes';
 import type { Device } from '../types/device.types';
 import { useDeviceActionsMenu } from './use-device-actions-menu';
@@ -18,7 +17,7 @@ interface DialogCallbacks {
   onForceDeleted?: () => void;
 }
 
-const { spies, dialogCallbacks, remoteTools, denied } = vi.hoisted(() => ({
+const { spies, dialogCallbacks, denied, watchLive } = vi.hoisted(() => ({
   spies: {
     push: vi.fn(),
     openDelete: vi.fn(),
@@ -26,20 +25,19 @@ const { spies, dialogCallbacks, remoteTools, denied } = vi.hoisted(() => ({
     onActionComplete: vi.fn(),
   },
   dialogCallbacks: { current: {} as DialogCallbacks },
-  remoteTools: { access: 'open' as 'loading' | 'open' | 'role' | 'permission' },
   denied: new Set<string>(),
+  watchLive: vi.fn((_deviceId: string, _options: { enabled: boolean }) => null),
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: spies.push }) }));
 vi.mock('@/app/hooks/use-is-mobile-shell', () => ({ useIsMobileShell: () => false }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
-  useRemoteToolsAccess: () => remoteTools.access,
   usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
 }));
 vi.mock('../components/edit-display-name-modal', () => ({ EditDisplayNameModal: () => null }));
 vi.mock('./use-remote-access-approval-gate', () => ({ useRemoteAccessApprovalGate: () => 'off' }));
 vi.mock('./use-remote-access-policy', () => ({ useEffectiveDeviceRemoteAccessMode: () => undefined }));
-vi.mock('./use-watch-live-session', () => ({ useWatchLiveSessionId: () => null }));
+vi.mock('./use-watch-live-session', () => ({ useWatchLiveSessionId: watchLive }));
 vi.mock('./use-device-confirmation-dialogs', () => ({
   useDeviceConfirmationDialogs: (_device: unknown, callbacks: DialogCallbacks) => {
     dialogCallbacks.current = callbacks;
@@ -97,7 +95,6 @@ function render(status: string, onPage = false) {
 beforeEach(() => {
   vi.clearAllMocks();
   dialogCallbacks.current = {};
-  remoteTools.access = 'open';
   denied.clear();
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -208,7 +205,8 @@ describe('useDeviceActionsMenu on a device MDM keeps commands from', () => {
   });
 });
 
-describe('useDeviceActionsMenu for a role that may not use the remote tools', () => {
+describe('useDeviceActionsMenu without Manage on Remote sessions', () => {
+  const REASON = 'Needs REMOTE_SESSIONS_MANAGE';
   const windowsPc = () =>
     ({
       ...device('MANAGED', 'ONLINE'),
@@ -219,57 +217,44 @@ describe('useDeviceActionsMenu for a role that may not use the remote tools', ()
     }) as Device;
 
   it('greys Remote Shell, Remote Control, Manage Files and Reboot with the reason, and keeps Run Script', () => {
-    remoteTools.access = 'role';
+    denied.add('REMOTE_SESSIONS_MANAGE');
     act(() => root.render(<Harness target={windowsPc()} onPage />));
 
-    expect(menu.actionAvailability).toMatchObject({
-      runScriptEnabled: true,
-      manageFilesEnabled: false,
-      remoteShellEnabled: false,
-      remoteControlEnabled: false,
-      rebootEnabled: false,
-    });
-    for (const item of [menu.items.manageFiles, menu.items.remoteShell, menu.items.remoteControl, menu.items.reboot]) {
-      expect(item).toMatchObject({ disabled: true, description: ADMIN_ROLE_REASON });
+    // The device itself can take them, so its page keeps the items (Manage Files is left out only of an offline one).
+    expect(menu.actionAvailability).toMatchObject({ runScriptEnabled: true, manageFilesEnabled: true });
+    const { manageFiles, remoteShell, remoteControl, reboot } = menu.items;
+    for (const item of [manageFiles, remoteShell, ...(remoteShell.submenu ?? []), remoteControl, reboot]) {
+      expect(item).toMatchObject({ disabled: true, requires: { met: false, reason: REASON } });
     }
-    expect(menu.items.remoteShell.submenu?.every(shell => shell.description === ADMIN_ROLE_REASON)).toBe(true);
     expect(menu.items.runScript).toMatchObject({ disabled: false });
     expect(menu.items.runScript.description).toBeUndefined();
   });
 
-  it('names the missing permission, not the role, for an Admin role without Remote sessions Manage', () => {
-    remoteTools.access = 'permission';
+  it('reads the running sessions for Watch live only with the permission', () => {
     act(() => root.render(<Harness target={windowsPc()} onPage />));
+    expect(watchLive).toHaveBeenLastCalledWith('machine-4', expect.objectContaining({ enabled: true }));
 
-    const reason = needsPermissionReason('REMOTE_SESSIONS_MANAGE');
-    for (const item of [menu.items.manageFiles, menu.items.remoteShell, menu.items.remoteControl, menu.items.reboot]) {
-      expect(item).toMatchObject({ disabled: true, description: reason });
-    }
-    expect(menu.items.runScript).toMatchObject({ disabled: false });
+    denied.add('REMOTE_SESSIONS_MANAGE');
+    act(() => root.render(<Harness target={windowsPc()} onPage />));
+    expect(watchLive).toHaveBeenLastCalledWith('machine-4', expect.objectContaining({ enabled: false }));
   });
 
-  it('shows the MDM reason over the role reason when both apply', () => {
-    remoteTools.access = 'role';
+  it('shows the MDM reason over the permission one when both apply', () => {
+    denied.add('REMOTE_SESSIONS_MANAGE');
     const LOCKED = "Commands can't reach a locked device.";
     act(() => root.render(<Harness target={windowsPc()} onPage commandsBlockedReason={LOCKED} />));
 
-    expect(menu.items.remoteShell).toMatchObject({ disabled: true, description: LOCKED });
-    expect(menu.items.reboot).toMatchObject({ disabled: true, description: LOCKED });
+    for (const item of [menu.items.remoteShell, menu.items.reboot]) {
+      expect(item).toMatchObject({ disabled: true, description: LOCKED });
+      expect(item?.requires).toBeUndefined();
+    }
   });
 
-  it('adds no Reboot item for the role on a device that cannot reboot anyway', () => {
-    remoteTools.access = 'role';
+  it('adds no Reboot item on a device that cannot reboot anyway', () => {
+    denied.add('REMOTE_SESSIONS_MANAGE');
     render('MANAGED');
 
     expect(menu.items.reboot).toBeNull();
-  });
-
-  it('leaves the tools enabled while the role is still loading', () => {
-    remoteTools.access = 'loading';
-    act(() => root.render(<Harness target={windowsPc()} onPage />));
-
-    expect(menu.items.remoteShell).toMatchObject({ disabled: false });
-    expect(menu.items.remoteShell.description).toBeUndefined();
   });
 });
 

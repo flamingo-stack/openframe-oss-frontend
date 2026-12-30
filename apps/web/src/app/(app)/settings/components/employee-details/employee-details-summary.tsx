@@ -5,6 +5,7 @@ import { graphql, useFragment } from 'react-relay';
 import type { employeeDetailsSummary_user$key } from '@/__generated__/employeeDetailsSummary_user.graphql';
 import { DeletedUserAvatar } from '@/app/components/shared/deleted-user';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { useRolesGate } from '@/app/hooks/use-permission-gate';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { EMPTY_VALUE } from '@/lib/empty-value';
@@ -40,7 +41,8 @@ export function EmployeeDetailsSummary({ user }: { user: employeeDetailsSummary_
   const data = useFragment(employeeDetailsSummaryFragment, user);
   const { name, email, avatarUrl, deleted } = data ? toUserSummary(data) : NO_SUMMARY;
   const rolesOn = useRolesGate() === 'on';
-  const access = rolesOn && data ? userAccess(data) : null;
+  const viewer = useCustomerLimit();
+  const access = rolesOn && data ? userAccess(data, viewer) : null;
   const status = <EmployeeStatusTag status={data?.status ?? null} />;
 
   if (deleted) {

@@ -32,6 +32,7 @@ import { resolveCurrentStatus } from '../../utils/resolve-current-status';
 import { isStatusLockedByPendingApproval, STATUS_LOCKED_BY_APPROVAL_REASON } from '../../utils/status-lock';
 import { TICKET_STATUS_KIND } from '../../utils/ticket-statistics';
 import { withOption } from '../../utils/with-option';
+import { AssignOthersReason } from '../assign-others-reason';
 import { avatarStartAdornment, renderAvatarOption } from '../avatar-autocomplete';
 import { renderStatusOption, type StatusOption, statusStartAdornment } from '../status-autocomplete';
 import { TicketDescription } from '../ticket-description';
@@ -77,9 +78,6 @@ export function TicketFormFields({
   const selectedAssigneeId = useWatch({ control, name: 'assignedTo' });
   const lockOrgAndDevice = isEditMode && !!selectedDeviceId;
   const { customers, devices } = useCustomerDeviceOptions({ organizationId: selectedOrgId, ticket, prefill });
-  // The picked assignee is asked for by id, so it keeps its label when a search
-  // moves it off the page.
-  const assigneeOptions = useAssigneeOptions({ selfFirst: true, selectedIds: [selectedAssigneeId] });
 
   const ticketAssignee = useMemo<AvatarOption | null>(() => {
     if (ticket?.assignedTo) {
@@ -94,10 +92,21 @@ export function TicketFormFields({
     }
     return null;
   }, [ticket, prefill]);
-  // The ticket's own assignee from its snapshot: a label before the lookup answers.
+  // The picked assignee is asked for by id, so it keeps its label when a search
+  // moves it off the page.
+  const assigneeOptions = useAssigneeOptions({
+    selfFirst: true,
+    selectedIds: [selectedAssigneeId],
+    // A label that is only the id is no name.
+    known: ticketAssignee?.label === ticketAssignee?.value ? null : ticketAssignee,
+    ownRow: 'Assign to me',
+  });
+  // The ticket's own assignee from its snapshot: a label before the lookup answers. Not offered where the list is
+  // refused: the field then lists only oneself and says why.
+  const peopleRefused = assigneeOptions.selectedOptions !== undefined;
   const assigneeOptionsList = useMemo(
-    () => withOption(assigneeOptions.options, ticketAssignee),
-    [assigneeOptions.options, ticketAssignee],
+    () => (peopleRefused ? assigneeOptions.options : withOption(assigneeOptions.options, ticketAssignee)),
+    [peopleRefused, assigneeOptions.options, ticketAssignee],
   );
 
   const statusesQuery = useTicketStatusesQuery({ enabled: true });
@@ -210,21 +219,30 @@ export function TicketFormFields({
           name="assignedTo"
           control={control}
           render={({ field }) => {
-            const selectedAssignee = assigneeOptionsList.find(o => o.value === field.value);
+            const selectedAssignee = (assigneeOptions.selectedOptions ?? assigneeOptionsList).find(
+              o => o.value === field.value,
+            );
             return (
-              <Autocomplete
-                label="Assigned"
-                labelVariant="large"
-                options={assigneeOptionsList}
-                value={field.value ?? null}
-                onChange={field.onChange}
-                onInputChange={assigneeOptions.onSearchChange}
-                placeholder="Select Assignee"
-                loading={assigneeOptions.isLoading}
-                disableClientFilter
-                startAdornment={avatarStartAdornment(selectedAssignee, 'round')}
-                renderOption={renderAssigneeOption}
-              />
+              <AssignOthersReason requires={assigneeOptions.requires}>
+                {describedBy => (
+                  <Autocomplete
+                    label="Assigned"
+                    labelVariant="large"
+                    options={assigneeOptionsList}
+                    selectedOptions={assigneeOptions.selectedOptions}
+                    noOptionsText={assigneeOptions.noOptionsText}
+                    value={field.value ?? null}
+                    onChange={field.onChange}
+                    onInputChange={assigneeOptions.onSearchChange}
+                    placeholder="Select Assignee"
+                    loading={assigneeOptions.isLoading}
+                    disableClientFilter
+                    startAdornment={avatarStartAdornment(selectedAssignee, 'round')}
+                    renderOption={renderAssigneeOption}
+                    aria-describedby={describedBy}
+                  />
+                )}
+              </AssignOthersReason>
             );
           }}
         />

@@ -16,13 +16,15 @@ import {
 } from '@/stores/onboarding-store';
 import { SetupWizard } from './setup-wizard';
 
-const { replace, completeTenantStep, completeTenantInBackground, markSetupSeenInBackground, mode } = vi.hoisted(() => ({
-  replace: vi.fn(),
-  completeTenantStep: vi.fn(),
-  completeTenantInBackground: vi.fn(),
-  markSetupSeenInBackground: vi.fn(),
-  mode: { saas: false },
-}));
+const { replace, completeTenantStep, completeTenantInBackground, markSetupSeenInBackground, markTourStarted, mode } =
+  vi.hoisted(() => ({
+    replace: vi.fn(),
+    completeTenantStep: vi.fn(),
+    completeTenantInBackground: vi.fn(),
+    markSetupSeenInBackground: vi.fn(),
+    markTourStarted: vi.fn(),
+    mode: { saas: false },
+  }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push: vi.fn() }) }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
@@ -44,7 +46,12 @@ vi.mock('@/app/(app)/onboarding/hooks/use-tenant-onboarding-auto-detect', () => 
 vi.mock('@/graphql/onboarding/use-onboarding-mutations', () => ({
   useOnboardingMutations: () => ({ completeTenantStep, completeTenantInBackground, markSetupSeenInBackground }),
 }));
-vi.mock('../lib/tour-state', () => ({ markTourStarted: vi.fn() }));
+// RBAC (CU-17tkuw6b73x): everything is allowed unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
+);
+vi.mock('../lib/tour-state', () => ({ markTourStarted }));
 vi.mock('./setup-frame', () => ({
   SetupFrame: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
@@ -59,9 +66,9 @@ vi.mock('../steps/organization-step', () => ({ OrganizationStep: () => <div>Set 
 vi.mock('../steps/customer-step', () => ({ CustomerStep: () => <div>Your First Customer</div> }));
 vi.mock('../steps/deploy-device-step', () => ({ DeployDeviceStep: () => <div>Deploy First Device</div> }));
 vi.mock('../steps/ready-step', () => ({
-  ReadyStep: ({ onStart }: { onStart: () => void }) => (
+  ReadyStep: ({ onStart, noMingo }: { onStart: () => void; noMingo: boolean }) => (
     <button type="button" onClick={onStart}>
-      You are ready to go
+      {noMingo ? 'Go to home' : 'You are ready to go'}
     </button>
   ),
 }));
@@ -118,6 +125,8 @@ beforeEach(() => {
   completeTenantStep.mockReset();
   completeTenantInBackground.mockReset();
   markSetupSeenInBackground.mockReset();
+  markTourStarted.mockReset();
+  denied.clear();
   mode.saas = false;
   useOnboardingStore.getState().reset();
   useAuthStore.setState({ user: { id: 'u-1', email: 'ann@example.com' } } as never);
@@ -179,5 +188,35 @@ describe('SetupWizard and the last screen', () => {
     click('Everything is set up');
 
     expect(replace).toHaveBeenCalledWith(routes.mingo.home);
+    expect(markTourStarted).toHaveBeenCalledWith('u-1');
+  });
+
+  it('for an admin without Mingo ends on "Go to home": the setup is completed the same way and no tour starts', () => {
+    mode.saas = true;
+    denied.add('MINGO_VIEW');
+    progress(
+      { ...SET_UP_TENANT, completedSteps: SET_UP_TENANT.completedSteps.slice(0, 3), completed: false },
+      FRESH_USER,
+    );
+    render();
+    click('Continue');
+    click('Go to home');
+
+    expect(completeTenantStep).toHaveBeenCalledWith(TenantOnboardingStep.MEET_MINGO, expect.any(Function));
+    expect(markTourStarted).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    act(() => useOnboardingStore.getState().setTenant(SET_UP_TENANT));
+    expect(replace).toHaveBeenCalledWith(routes.mingo.home);
+  });
+
+  it('sends an admin without Mingo on from "Everything is set up", which stays unseen for the day they have it', () => {
+    mode.saas = true;
+    denied.add('MINGO_VIEW');
+    progress(SET_UP_TENANT, FRESH_USER);
+    render();
+
+    expect(container.textContent).not.toContain('Everything is set up');
+    expect(replace).toHaveBeenCalledWith(routes.mingo.home);
+    expect(markSetupSeenInBackground).not.toHaveBeenCalled();
   });
 });

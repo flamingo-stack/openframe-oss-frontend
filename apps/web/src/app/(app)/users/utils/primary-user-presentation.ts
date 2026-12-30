@@ -2,14 +2,13 @@ import { type DeviceNameSource, getDeviceName } from '@flamingo-stack/openframe-
 import type { TagProps } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { MachineUse, PrimaryUserSource } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
-import { formatDate } from '@/lib/format-date';
-import { type Instant, parseInstant } from '@/lib/graphql-scalars';
+import { linkedSystemName } from './profile-presentation';
+import { ORGANIZATION_NOT_FOUND_MESSAGE, PROFILE_FOLDED_MESSAGE, PROFILE_NOT_FOUND_MESSAGE } from './refusal-messages';
 
 /**
  * The words of the primary user of a device (17tkuw6e7w4, CONTRACT.md 0.15 t6): what a device is to people
- * (`Machine.use`), how it became a person's (`PrimaryUserSource`), and the refusals of its three mutations. The copy is
- * the prototype's (tab 2, "How it became her"; the Change dialog) and the contract's working messages, until design's
- * (FE question #8).
+ * (`Machine.use`), how it became a person's (`PrimaryUserSource`), and the refusals of its three mutations (Figma IAM,
+ * 10.1).
  */
 
 type TagVariant = NonNullable<TagProps['variant']>;
@@ -38,29 +37,6 @@ export function technicianName(user: Technician | null | undefined): string | nu
   return [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email || null;
 }
 
-/** "by Kai Novak on 3 Oct 2026": the parts that are known. */
-function byAndWhen(setBy: Technician | null | undefined, setAt: Instant | null | undefined): string {
-  const name = technicianName(setBy);
-  const at = setAt ? parseInstant(setAt) : null;
-  return [name && `by ${name}`, at && `on ${formatDate(at)}`].filter(Boolean).join(' ');
-}
-
-const HOW_IT_BECAME_THEIRS = {
-  [PrimaryUserSource.TECHNICIAN]: (by: string) =>
-    `Set by a technician${by ? ` ${by}` : ''}. The directory sync does not change it.`,
-  [PrimaryUserSource.DIRECTORY]: () => 'The directory names this person as the primary user.',
-  [PrimaryUserSource.JOIN]: (by: string) => `Came with a join of two profiles${by ? ` ${by}` : ''}.`,
-} satisfies Record<PrimaryUserSource, (by: string) => string>;
-
-/** How a device became the person's (prototype tab 2, the WHY column; F23, F137). */
-export function howItBecameTheirs(
-  source: string,
-  setBy: Technician | null | undefined,
-  setAt: Instant | null | undefined,
-): string {
-  return presentationFor(HOW_IT_BECAME_THEIRS, source)?.(byAndWhen(setBy, setAt)) ?? source;
-}
-
 /** The short form, for the device card's Added By: "Set by a technician", "From the directory", "From a join". */
 const SOURCE_LABELS = {
   [PrimaryUserSource.TECHNICIAN]: 'Set by a technician',
@@ -73,32 +49,62 @@ export function primaryUserSourceLabel(source: string): string {
 }
 
 /**
- * The line under a device the Change dialog offers (prototype: "spare since 3 Oct at Northwind Logistics"): a spare
- * says since when, a device nobody decided on says so.
+ * Added By in the person's list of devices (Figma IAM, 3.2): the technician, also for a device that came with a join.
+ * For one the directory named, that directory, when only one can be meant: the one the device is in, else the only
+ * one the person is in.
  */
-export function spareLine(use: string, spareSince: Instant | null | undefined, customerName: string | null): string {
-  const at = spareSince ? parseInstant(spareSince) : null;
-  const where = customerName ? ` at ${customerName}` : '';
-  if (use === MachineUse.SPARE) return at ? `Spare since ${formatDate(at)}${where}` : `Spare${where}`;
-  return `Nobody decided${where}`;
+export function deviceAddedBy(
+  device: { source: string; setBy: Technician | null | undefined; directorySources: readonly string[] },
+  personSystems: readonly string[],
+): string {
+  const technician = technicianName(device.setBy);
+  if (technician) return technician;
+  if (device.source === PrimaryUserSource.DIRECTORY) {
+    const [only] = [device.directorySources, [...new Set(personSystems)]].find(({ length }) => length === 1) ?? [];
+    if (only) return linkedSystemName(only);
+  }
+  return primaryUserSourceLabel(device.source);
 }
 
-const PRIMARY_USER_ERROR_MESSAGES = {
-  MACHINE_NOT_FOUND: 'This device no longer exists.',
-  MACHINE_HAS_PRIMARY_USER: 'This device already belongs to someone else.',
-  PRIMARY_USER_NOT_ELIGIBLE: 'This person cannot be the primary user of this device.',
-  PROFILE_NOT_FOUND: 'This person no longer exists.',
-  PROFILE_FOLDED: 'This person was joined with another. Open the other profile.',
-} as const;
+/** What a refusal is about, where the caller knows it: the person's page names the device, the person and its owner. */
+export interface RefusalContext {
+  device?: string;
+  person?: string;
+  /** Who has the device; null when it could not be read. */
+  owner?: string | null;
+}
 
-/** The words for one refusal: the contract's message for its code, the API's own for a code this build does not know. */
-export function primaryUserErrorMessage(error: { code: string; message: string }): string {
-  return presentationFor(PRIMARY_USER_ERROR_MESSAGES, error.code) ?? (error.message || 'Try again in a moment.');
+const PRIMARY_USER_ERROR_MESSAGES: Record<string, (context: RefusalContext) => string> = {
+  MACHINE_NOT_FOUND: () => 'This device no longer exists.',
+  MACHINE_HAS_PRIMARY_USER: ({ device, owner }) =>
+    device
+      ? `${device} already belongs to ${owner ?? 'someone else'}. Pick another device.`
+      : 'This device already belongs to someone else.',
+  PRIMARY_USER_NOT_ELIGIBLE: ({ person }) => `${person ?? 'This person'} can't be the primary user of this device.`,
+  PROFILE_NOT_FOUND: () => PROFILE_NOT_FOUND_MESSAGE,
+  PROFILE_FOLDED: () => PROFILE_FOLDED_MESSAGE,
+  ORGANIZATION_NOT_FOUND: () => ORGANIZATION_NOT_FOUND_MESSAGE,
+};
+
+/**
+ * The words for one refusal (Figma IAM, 10.1): the design's message for its code, the API's own for a code this build
+ * does not know.
+ */
+export function primaryUserErrorMessage(
+  error: { code: string; message: string },
+  context: RefusalContext = {},
+): string {
+  return (
+    presentationFor(PRIMARY_USER_ERROR_MESSAGES, error.code)?.(context) ?? (error.message || 'Try again in a moment.')
+  );
 }
 
 /** Every refusal's words, each once. */
-export function primaryUserErrorsDescription(errors: readonly { code: string; message: string }[]): string {
-  return [...new Set(errors.map(primaryUserErrorMessage))].join(' ');
+export function primaryUserErrorsDescription(
+  errors: readonly { code: string; message: string }[],
+  context?: RefusalContext,
+): string {
+  return [...new Set(errors.map(error => primaryUserErrorMessage(error, context)))].join(' ');
 }
 
 /**
@@ -107,4 +113,12 @@ export function primaryUserErrorsDescription(errors: readonly { code: string; me
  */
 export function machineName(machine: DeviceNameSource & { machineId: string }): string {
   return getDeviceName(machine) || machine.machineId;
+}
+
+/** "Dell Latitude 5440": the maker is left out where the model already starts with it, and what is not known is too. */
+export function deviceModel(machine: { manufacturer?: string | null; model?: string | null }): string | undefined {
+  const maker = machine.manufacturer?.trim() ?? '';
+  const model = machine.model?.trim() ?? '';
+  if (maker && model.toLowerCase().startsWith(maker.toLowerCase())) return model;
+  return [maker, model].filter(Boolean).join(' ') || undefined;
 }

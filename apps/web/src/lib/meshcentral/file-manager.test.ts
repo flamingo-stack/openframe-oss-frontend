@@ -15,11 +15,17 @@ const tunnel = vi.hoisted(() => ({
   starts: 0,
   onBinaryData: (_bytes: Uint8Array): void => {},
   onStateChange: (_state: number): void => {},
+  onFailed: (): void => {},
 }));
 
 vi.mock('./meshcentral-tunnel', () => ({
   MeshTunnel: class {
-    constructor(options: { onBinaryData: (bytes: Uint8Array) => void; onStateChange: (state: number) => void }) {
+    constructor(options: {
+      onBinaryData: (bytes: Uint8Array) => void;
+      onStateChange: (state: number) => void;
+      onFailed: () => void;
+    }) {
+      tunnel.onFailed = options.onFailed;
       tunnel.onBinaryData = options.onBinaryData;
       tunnel.onStateChange = options.onStateChange;
     }
@@ -97,6 +103,19 @@ describe('MeshCentralFileManager.deleteItems', () => {
 
     answerListing(ls, []);
     await expect(outcome).resolves.toBeUndefined();
+  });
+});
+
+describe('MeshCentralFileManager connection', () => {
+  it('fails when the tunnel gives up, and is not left disconnected (CU-17tkuw6jbb6)', async () => {
+    const onStateChange = vi.fn();
+    await connect({ onStateChange });
+    tunnel.onStateChange(1);
+    tunnel.onStateChange(0);
+    expect(onStateChange).toHaveBeenLastCalledWith('disconnected');
+
+    tunnel.onFailed();
+    expect(onStateChange).toHaveBeenLastCalledWith('failed');
   });
 });
 

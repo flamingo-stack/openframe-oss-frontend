@@ -11,6 +11,7 @@ import { EMPTY_VALUE } from '@/lib/empty-value';
 import { formatDateTime } from '@/lib/format-date';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
+import { IncidentAttackTechniqueRow } from '../components/incident-attack-technique-row';
 import { IncidentCheckLinkCell } from '../components/incident-check-link-cell';
 import { SummaryCell } from '../components/incident-summary-cell';
 import { SummaryRow } from '../components/incident-summary-row';
@@ -173,11 +174,14 @@ function DetailsPanelView({ group, lead, onAssignmentChanged }: DetailsPanelView
           <InfoCell loading={loading} value={group ? (member?.appliesTo ?? EMPTY_VALUE) : ''} label="Applies to" />
         </SummaryCell>
         <SummaryCell>
-          {loading || group?.check ? (
-            <IncidentCheckLinkCell check={group?.check ?? undefined} />
-          ) : (
-            <InfoCell value={EMPTY_VALUE} label="Check" />
-          )}
+          <div className="flex min-w-0 flex-col gap-[var(--spacing-system-xs)]">
+            {loading || group?.check ? (
+              <IncidentCheckLinkCell check={group?.check ?? undefined} />
+            ) : (
+              <InfoCell value={EMPTY_VALUE} label="Check" />
+            )}
+            {member && <IncidentAttackTechniqueRow incidentId={member.id} inline />}
+          </div>
         </SummaryCell>
         <SummaryCell>
           <InfoCell

@@ -33,17 +33,24 @@ const shell = vi.hoisted(() => {
         options?: unknown;
         onStateChange: (state: number, tunnelKey: string) => void;
         onData: (data: string) => void;
+        onFailed: () => void;
       };
       started: boolean;
+      stopped: boolean;
       state: number;
       sent: string[];
       /** The relay's state as the real tunnel reports it, through `onStateChange`. */
       move: (state: number) => void;
     }>,
     deviceLoading: false,
+    /** The device is out of a limited person's reach. */
+    deviceMissing: false,
     /** In a loading scope: not known yet whether this person may open the page (`RemoteToolsGate`). */
     waiting: false,
     controls: 0,
+    /** Terminals built, and whether the next one fails to. */
+    terminals: 0,
+    terminalFails: false,
     /** The page's query string: `shellType=powershell` opens the PowerShell mode. */
     search: 'id=machine-1',
     /**
@@ -61,7 +68,10 @@ vi.mock('@xterm/xterm', async () => {
       cols = 120;
       rows = 30;
       loadAddon() {}
-      open() {}
+      open() {
+        if (shell.terminalFails) throw new Error('Failed to load the terminal');
+        shell.terminals += 1;
+      }
       focus() {}
       write() {}
       onData() {
@@ -92,6 +102,7 @@ vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
     getCachedAuthCookie() {
       return null;
     }
+    forgetTunnel() {}
     close() {
       shell.authCookie.reject(new Error('Client closing'));
       shell.openSession.reject(new Error('Failed to establish control connection'));
@@ -102,6 +113,7 @@ vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
 vi.mock('@/lib/meshcentral/meshcentral-tunnel', () => ({
   MeshTunnel: class {
     started = false;
+    stopped = false;
     state = 0;
     /** What the page typed into the shell, decoded. */
     sent: string[] = [];
@@ -111,7 +123,9 @@ vi.mock('@/lib/meshcentral/meshcentral-tunnel', () => ({
     start() {
       this.started = true;
     }
-    stop() {}
+    stop() {
+      this.stopped = true;
+    }
     sendBinary(data: Uint8Array) {
       this.sent.push(new TextDecoder().decode(data));
     }
@@ -156,14 +170,29 @@ const DEVICE = {
   organization: 'Acme',
   toolConnections: [{ toolType: 'MESHCENTRAL', agentToolId: 'node//agent-1', status: 'CONNECTED' }],
 };
+// The page of a device out of a limited person's reach (RBAC customer scope): its own parts are not under test here.
+vi.mock('@/app/(app)/devices/components/device-missing-page', () => ({
+  DeviceMissingPage: ({ title }: { title: string }) => <p>{`${title}: device not found`}</p>,
+}));
 vi.mock('@/app/(app)/devices/hooks/use-device-details', () => ({
   useDeviceDetails: () =>
     shell.deviceLoading
       ? { deviceDetails: null, isLoading: true, error: null }
-      : { deviceDetails: DEVICE, isLoading: false, error: null },
+      : shell.deviceMissing
+        ? { deviceDetails: null, isLoading: false, error: 'Access denied', missing: true }
+        : { deviceDetails: DEVICE, isLoading: false, error: null },
 }));
 vi.mock('@/app/(app)/devices/components/remote-shell/remote-shell-device-bar', () => ({
-  RemoteShellDeviceBar: () => null,
+  RemoteShellDeviceBar: ({ status, onRetry }: { status: ReactNode; onRetry?: () => void }) => (
+    <div>
+      <p data-testid="status">{status}</p>
+      {onRetry && (
+        <button data-testid="retry" onClick={onRetry}>
+          Retry
+        </button>
+      )}
+    </div>
+  ),
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
@@ -211,8 +240,11 @@ beforeEach(() => {
   shell.toasts.length = 0;
   shell.tunnels.length = 0;
   shell.deviceLoading = false;
+  shell.deviceMissing = false;
   shell.waiting = false;
   shell.controls = 0;
+  shell.terminals = 0;
+  shell.terminalFails = false;
   shell.search = 'id=machine-1';
   vi.stubGlobal(
     'ResizeObserver',
@@ -247,6 +279,13 @@ describe('RemoteShellPage', () => {
     expect(shell.tunnels).toHaveLength(1);
     expect(shell.tunnels[0].started).toBe(true);
     expect(shell.tunnels[0].params).toMatchObject({ authCookie: 'cookie-1', options: { cols: 120, rows: 30 } });
+  });
+
+  it("a device out of a limited person's reach is not there, and nothing connects to it (CU-17tkuw6b742)", async () => {
+    shell.deviceMissing = true;
+    const container = await renderPage();
+    expect(container.textContent).toBe('Remote Shell: device not found');
+    expect(shell.controls).toBe(0);
   });
 
   it('connects to nothing in a loading scope, the device already read (RBAC): the role is not known yet', async () => {
@@ -303,6 +342,89 @@ describe('RemoteShellPage', () => {
       { title: 'Remote Shell failed', description: 'Timed out waiting for authcookie', variant: 'destructive' },
     ]);
     expect(logged).toHaveBeenCalledWith('[RemoteShell] connection failed:', expect.any(Error));
+  });
+});
+
+describe('RemoteShellPage when the connection fails (CU-17tkuw6jbb6)', () => {
+  const statusOf = (page: HTMLElement) => page.querySelector('[data-testid="status"]')?.textContent;
+  const retryOf = (page: HTMLElement) => page.querySelector<HTMLButtonElement>('[data-testid="retry"]');
+
+  async function openShell() {
+    const page = await renderPage();
+    shell.authCookie.resolve({ authCookie: 'cookie-1' });
+    shell.xterm.resolve();
+    await settle();
+    return page;
+  }
+
+  it('offers Retry once the tunnel gives up, and Retry connects with a new session and tunnel', async () => {
+    const page = await openShell();
+    const [first] = shell.tunnels;
+    act(() => first.move(1));
+    act(() => first.move(0));
+    expect(retryOf(page)).toBeNull();
+
+    act(() => first.params.onFailed());
+    expect(statusOf(page)).toBe('Connection failed');
+    expect(shell.toasts).toEqual([expect.objectContaining({ title: 'Remote Shell failed', variant: 'destructive' })]);
+
+    // Closing the first session rejects the gates it waited on: the second gets its own.
+    const { authCookie, openSession } = shell;
+    shell.authCookie = shell.gate<{ authCookie: string }>();
+    shell.authCookie.resolve({ authCookie: 'cookie-2' });
+    shell.openSession = shell.gate<void>();
+    shell.openSession.resolve();
+    authCookie.promise.catch(() => {});
+    openSession.promise.catch(() => {});
+    act(() => retryOf(page)?.click());
+    await settle();
+
+    expect(first.stopped).toBe(true);
+    expect(shell.controls).toBe(2);
+    // The terminal stays, with its output.
+    expect(shell.terminals).toBe(1);
+    expect(shell.tunnels).toHaveLength(2);
+    expect(shell.tunnels[1].started).toBe(true);
+    expect(shell.tunnels[1].params.authCookie).toBe('cookie-2');
+    expect(retryOf(page)).toBeNull();
+  });
+
+  it('takes Retry back when the tunnel dials again by itself', async () => {
+    const page = await openShell();
+    act(() => shell.tunnels[0].params.onFailed());
+    expect(retryOf(page)).not.toBeNull();
+
+    act(() => shell.tunnels[0].move(1));
+    expect(retryOf(page)).toBeNull();
+    expect(statusOf(page)).toBe('Connecting');
+  });
+
+  it('builds the terminal again on Retry when it could not load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    shell.terminalFails = true;
+    const page = await openShell();
+    expect(shell.tunnels).toEqual([]);
+    expect(statusOf(page)).toBe('Connection failed');
+
+    shell.terminalFails = false;
+    shell.authCookie = shell.gate<{ authCookie: string }>();
+    shell.authCookie.resolve({ authCookie: 'cookie-2' });
+    act(() => retryOf(page)?.click());
+    await settle();
+
+    expect(shell.terminals).toBe(1);
+    expect(shell.tunnels).toHaveLength(1);
+    expect(shell.tunnels[0].started).toBe(true);
+    expect(retryOf(page)).toBeNull();
+  });
+
+  it('offers Retry when the session never opened', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const page = await renderPage();
+    shell.authCookie.reject(new Error('Timed out waiting for authcookie'));
+    await settle();
+
+    expect(retryOf(page)).not.toBeNull();
   });
 });
 

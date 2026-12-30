@@ -19,17 +19,17 @@ const HIDDEN_ON_A_PHONE = 'max-[911px]:hidden';
 const noop = () => {};
 
 /** The page column as the shell lays it out on one column: the header, then the page. */
-function column(pathname: string, page: ReactNode, { locked = false } = {}) {
+function column(pathname: string, page: ReactNode, { locked = false, noMingo = false, twoColumns = false } = {}) {
   return (
     <ColumnBackSlot enabled>
       <ManhattanPageHeader
         route={composerRouteOf(pathname)}
         pathname={pathname}
         search=""
-        twoColumns={false}
+        twoColumns={twoColumns}
         mode="page"
         openDialogId={null}
-        canShowChat={!locked}
+        chat={locked ? 'locked' : noMingo ? 'none' : 'on'}
         onFullScreen={noop}
         onRestoreSplit={noop}
         onShowChat={noop}
@@ -101,6 +101,20 @@ describe('ManhattanPageHeader in the server HTML', () => {
     container.innerHTML = renderToString(column(routes.tickets.statuses, <p>Subscription ended</p>, { locked: true }));
     expect(header()?.className).toContain(HIDDEN_ON_A_PHONE);
     expect(links()).toEqual([]);
+  });
+
+  it('has the row for a person without Mingo too, whose page stands alone with no button to the chat or away', () => {
+    const page = column(routes.tickets.statuses, STATUSES, { noMingo: true, twoColumns: true });
+    container.innerHTML = renderToString(page);
+    expect(header()?.className).not.toContain(HIDDEN_ON_A_PHONE);
+    expect(links()).toEqual([['Tickets', routes.tickets.list]]);
+    expect(header()?.querySelectorAll('button')).toHaveLength(0);
+
+    container.innerHTML = renderToString(column(routes.tickets.statuses, STATUSES, { twoColumns: true }));
+    expect([...(header()?.querySelectorAll('button') ?? [])].map(node => node.getAttribute('aria-label'))).toEqual([
+      'Show the chat beside the page',
+      'Close page',
+    ]);
   });
 
   it('keeps the row, a way back to the section, when the page turns out to have nothing to show', async () => {

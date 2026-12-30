@@ -12,7 +12,9 @@ import {
   isOutstandingInvoice,
   toInvoiceRow,
 } from '@/app/(app)/settings/billing-usage/components/shared/invoice-row';
+import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { SubscriptionStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { BillingDeadlineNotice } from './billing-deadline-notice';
@@ -44,6 +46,7 @@ type DebtStatus = typeof SubscriptionStatus.PAST_DUE | typeof SubscriptionStatus
 
 interface DebtCopy {
   title: string;
+  /** What happened; who can put it right follows (`PAY_REMEDY`, `ASK_REMEDY`). */
   description: string;
   /** The backend says money is owed, but there is no open invoice to pay. */
   nothingOutstanding: string;
@@ -53,18 +56,21 @@ const DEBT_COPY: Record<DebtStatus, DebtCopy> = {
   [SubscriptionStatus.PAST_DUE]: {
     title: 'Your Invoice Is Overdue',
     description:
-      "An invoice is past its due date, so the dashboard is locked until it's paid. Your agents keep working in the meantime. Pay the outstanding balance to restore access instantly.",
+      "An invoice is past its due date, so the dashboard is locked until it's paid. Your agents keep working in the meantime.",
     nothingOutstanding:
       "The dashboard is locked over an overdue invoice, and we can't find an open one to settle. Contact support and we'll sort it out.",
   },
   [SubscriptionStatus.SUSPENDED]: {
     title: 'Your Organization Has Been Suspended',
-    description:
-      "The invoice wasn't paid within 30 days, so access to OpenFrame has been paused. Pay the outstanding balance to restore access instantly.",
+    description: "The invoice wasn't paid within 30 days, so access to OpenFrame has been paused.",
     nothingOutstanding:
       "This workspace's access is paused and we can't find an open invoice to settle. Contact support and we'll sort it out.",
   },
 };
+
+/** The way out, for someone who may pay (Billing Manage) and for someone who may only read billing. */
+const PAY_REMEDY = 'Pay the outstanding balance to restore access instantly.';
+const ASK_REMEDY = 'Ask your workspace administrator to pay the outstanding balance to restore access.';
 
 /**
  * How many invoice rows the list draws while it is read (the outstanding invoices are not paged): one, because at
@@ -205,6 +211,8 @@ interface UnpaidInvoicesMainProps extends UnpaidInvoicesScreenProps {
 
 function UnpaidInvoicesMain({ status, invoices, unavailable = false }: UnpaidInvoicesMainProps) {
   const copy = DEBT_COPY[status];
+  // Paying is a change of billing; opening an invoice from its row is reading it.
+  const requires = usePermissionRequirement('BILLING_MANAGE');
   const loading = useLoadingScope() || (invoices == null && !unavailable);
   // The oldest outstanding invoice with a payment link — the lock counts from
   // the oldest, and an invoice Stripe has not finalized has no link yet,
@@ -223,7 +231,7 @@ function UnpaidInvoicesMain({ status, invoices, unavailable = false }: UnpaidInv
             ? INVOICES_UNAVAILABLE_DESCRIPTION
             : nothingOutstanding
               ? copy.nothingOutstanding
-              : copy.description}
+              : `${copy.description} ${isUnmet(requires) ? ASK_REMEDY : PAY_REMEDY}`}
         </p>
       </div>
 
@@ -251,12 +259,14 @@ function UnpaidInvoicesMain({ status, invoices, unavailable = false }: UnpaidInv
                 Open Billing & Usage
               </Button>
             )}
-            <Button
-              {...(payUrl ? { href: payUrl, openInNewTab: true } : { disabled: true })}
-              rightIcon={<ExternalLinkIcon />}
-            >
-              Pay Invoice
-            </Button>
+            <RequirementTooltip requires={requires}>
+              <Button
+                {...(payUrl && !isUnmet(requires) ? { href: payUrl, openInNewTab: true } : { disabled: true })}
+                rightIcon={<ExternalLinkIcon />}
+              >
+                Pay Invoice
+              </Button>
+            </RequirementTooltip>
             {/* Under the actions and out of the flow: it appears only once the invoices answer, so it must move
                 nothing on this vertically centred screen. */}
             {nothingPayable && (

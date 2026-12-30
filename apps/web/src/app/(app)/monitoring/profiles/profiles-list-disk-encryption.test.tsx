@@ -16,6 +16,9 @@ vi.mock('@/app/hooks/use-permission-gate', async importOriginal => ({
   ...(await importOriginal<object>()),
   usePermissionRequirement: () => ({ met: true, reason: '' }),
 }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const gate = vi.hoisted(() => ({ current: 'on' as FeatureFlagGate }));
 const auto = vi.hoisted(() => ({ tick: null as (() => Promise<unknown>) | null }));

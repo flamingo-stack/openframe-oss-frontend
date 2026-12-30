@@ -38,6 +38,7 @@ import {
 import type { Dialog, DialogOwnerEnum, TicketActivityState, TicketType } from '../types/dialog.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
+import { ticketFilterInput } from '../utils/ticket-filter-input';
 import type {
   CreateDialogParams,
   FetchBoardColumnByStatusIdParams,
@@ -251,36 +252,6 @@ function normalizeTicketToDialog(ticket: TicketNode): Dialog {
   };
 }
 
-/** A ticket list's `TicketFilterInput`: only the filters that narrow (an empty list or `false` sends none). */
-function ticketListFilter(params: Omit<FetchTicketsParams, 'cursor' | 'limit'>): Record<string, unknown> {
-  const filter: Record<string, unknown> = {};
-  if (params.statusIds.length) {
-    filter.statusIds = params.statusIds;
-  }
-  if (params.organizationIds?.length) {
-    filter.organizationIds = params.organizationIds;
-  }
-  if (params.deviceIds?.length) {
-    filter.deviceIds = params.deviceIds;
-  }
-  if (params.requesterIds?.length) {
-    filter.requesterIds = params.requesterIds;
-  }
-  if (params.assigneeIds?.length) {
-    filter.assigneeIds = params.assigneeIds;
-  }
-  if (params.tagIds?.length) {
-    filter.tagIds = params.tagIds;
-  }
-  if (params.unreadOnly) {
-    filter.hasUnreadNotifications = true;
-  }
-  if (params.types?.length) {
-    filter.types = params.types;
-  }
-  return filter;
-}
-
 /** A ticket connection as a page of the list's rows. */
 function ticketsPageOf(connection: TicketsResponse['tickets'] | undefined): TicketsPage {
   return {
@@ -300,7 +271,7 @@ export class TicketService implements TicketServiceInterface {
     const response = await apiClient.post<GraphQlResponse<TicketsResponse>>(API_ENDPOINTS.GRAPHQL, {
       query: GET_TICKETS_QUERY,
       variables: {
-        filter: ticketListFilter(params),
+        filter: ticketFilterInput(params),
         first: params.limit,
         after: params.cursor || undefined,
         search: params.search || undefined,
@@ -320,7 +291,7 @@ export class TicketService implements TicketServiceInterface {
       {
         query: withType ? GET_TICKETS_PAGE_WITH_TYPE_QUERY : GET_TICKETS_PAGE_QUERY,
         variables: {
-          filter: ticketListFilter(params),
+          filter: ticketFilterInput(params),
           // The pager's pair for this page; the other pair is null (the server reads backward when either of
           // `last` / `before` is set).
           first: page.first,
@@ -341,15 +312,10 @@ export class TicketService implements TicketServiceInterface {
     const response = await apiClient.post<GraphQlResponse<TicketsResponse>>(API_ENDPOINTS.GRAPHQL, {
       query: GET_BOARD_COLUMN_TICKETS_QUERY,
       variables: {
-        statusId: params.statusId,
+        filter: ticketFilterInput({ ...params, statusIds: [params.statusId] }),
         limit: params.limit,
         cursor: params.cursor,
         search: params.search || undefined,
-        organizationIds: params.organizationIds?.length ? params.organizationIds : undefined,
-        assigneeIds: params.assigneeIds?.length ? params.assigneeIds : undefined,
-        tagIds: params.tagIds?.length ? params.tagIds : undefined,
-        hasUnreadNotifications: params.unreadOnly || undefined,
-        activity: params.activity?.length ? params.activity : undefined,
       },
     });
 
@@ -575,7 +541,13 @@ export class TicketService implements TicketServiceInterface {
       // The PC's name typed on a Mingo wipe's card: saas-tenant approves wipeWindowsDevice only with it.
       ...(approve && options?.confirmation ? { confirmation: options.confirmation } : {}),
     };
-    await runCommand('resolveApprovalRequest', MINGO_RESOLVE_APPROVAL_REQUEST_MUTATION, input);
+    try {
+      await runCommand('resolveApprovalRequest', MINGO_RESOLVE_APPROVAL_REQUEST_MUTATION, input);
+    } catch (error) {
+      // Which request was refused: the chat engine hands its host the error alone, and who can approve it is read by its
+      // id (`approvalNeededText`).
+      throw error instanceof Error ? Object.assign(error, { approvalRequestId: requestId }) : error;
+    }
     // Every surface decides through here, so this is where the Needs approval page and its
     // badge learn that a request is settled, whichever surface settled it.
     noteApprovalDecision(requestId, approve);

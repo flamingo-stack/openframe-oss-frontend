@@ -5,6 +5,7 @@ import { Autocomplete } from '@flamingo-stack/openframe-frontend-core/components
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { type Control, Controller, type UseFormSetValue, useWatch } from 'react-hook-form';
+import { AssignOthersReason } from '@/app/(app)/tickets/components/assign-others-reason';
 import { avatarStartAdornment, renderAvatarOption } from '@/app/(app)/tickets/components/avatar-autocomplete';
 import {
   renderStatusOption,
@@ -16,13 +17,14 @@ import { type AvatarOption, useOrganizationOptions } from '@/app/(app)/tickets/h
 import { useTicketStatusesQuery } from '@/app/(app)/tickets/statuses/hooks/use-ticket-statuses-query';
 import { TICKET_STATUS_KIND } from '@/app/(app)/tickets/utils/ticket-statistics';
 import { withOption } from '@/app/(app)/tickets/utils/with-option';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { type MailboxSettingsFormData, type StoredDefaultOptions, statusPickerId } from './mailbox-defaults';
 
 interface MailboxDefaultsFieldsProps {
   control: Control<MailboxSettingsFormData>;
   setValue: UseFormSetValue<MailboxSettingsFormData>;
   disabled?: boolean;
-  /** A saved mailbox's customer and status, pinned into the pickers so they keep their labels. */
+  /** A saved mailbox's customer, status and assignee: the pickers name them where their own options do not. */
   stored?: StoredDefaultOptions;
 }
 
@@ -30,8 +32,15 @@ interface MailboxDefaultsFieldsProps {
  * "New tickets" (Figma 4527-132452, 4679-130269): Default Customer, Default Status and Default Assignee of the tickets
  * this mailbox creates. A known sender's company wins over the Default Customer; with none, unknown senders are held.
  * Default Status offers Tech Required and the custom statuses, the statuses a ticket may be created in.
+ *
+ * A mailbox with no Default Customer takes the emails of every customer, so a person limited to some of them may pick
+ * another of theirs but not clear it (RBAC customer scope, CU-17tkuw6b742): the backend refuses that save.
+ *
+ * Without View on Users and roles (RBAC, CU-17tkuw6b73x) Default Assignee lists only oneself and says why. The stored
+ * person, named by the mailbox, can still be cleared.
  */
 export function MailboxDefaultsFields({ control, setValue, disabled = false, stored }: MailboxDefaultsFieldsProps) {
+  const mayCoverEveryCustomer = useCustomerLimit() !== 'limited';
   const [customerSearch, setCustomerSearch] = useState('');
   const debouncedCustomerSearch = useDebounce(customerSearch, 300);
   const customerOptions = useOrganizationOptions(debouncedCustomerSearch, !disabled);
@@ -42,7 +51,12 @@ export function MailboxDefaultsFields({ control, setValue, disabled = false, sto
   );
 
   const assigneeId = useWatch({ control, name: 'defaultAssigneeId' });
-  const assigneeOptions = useAssigneeOptions({ selectedIds: [assigneeId], enabled: !disabled });
+  const assigneeOptions = useAssigneeOptions({
+    selectedIds: [assigneeId],
+    known: stored?.assignee,
+    enabled: !disabled,
+    ownRow: 'Assign to me',
+  });
 
   const statusesQuery = useTicketStatusesQuery({ enabled: !disabled });
   const statusOptions = useMemo<StatusOption[]>(
@@ -92,6 +106,7 @@ export function MailboxDefaultsFields({ control, setValue, disabled = false, sto
                 }}
                 onInputChange={setCustomerSearch}
                 placeholder="Select Customer"
+                showClearAll={mayCoverEveryCustomer}
                 loading={customerOptions.isLoading}
                 disabled={disabled}
                 disableClientFilter
@@ -130,24 +145,33 @@ export function MailboxDefaultsFields({ control, setValue, disabled = false, sto
           name="defaultAssigneeId"
           control={control}
           render={({ field, fieldState }) => {
-            const selected = assigneeOptions.options.find(option => option.value === field.value);
+            const selected = (assigneeOptions.selectedOptions ?? assigneeOptions.options).find(
+              option => option.value === field.value,
+            );
             return (
-              <Autocomplete
-                label="Default Assignee"
-                labelVariant="large"
-                options={assigneeOptions.options}
-                value={field.value ?? null}
-                onChange={value => field.onChange(value ?? null)}
-                onInputChange={assigneeOptions.onSearchChange}
-                placeholder="Select Assignee"
-                loading={assigneeOptions.isLoading}
-                disabled={disabled}
-                disableClientFilter
-                error={fieldState.error?.message}
-                invalid={!!fieldState.error}
-                startAdornment={avatarStartAdornment(selected, 'round')}
-                renderOption={renderAvatarOption('round')}
-              />
+              <AssignOthersReason requires={assigneeOptions.requires}>
+                {describedBy => (
+                  <Autocomplete
+                    label="Default Assignee"
+                    labelVariant="large"
+                    options={assigneeOptions.options}
+                    selectedOptions={assigneeOptions.selectedOptions}
+                    noOptionsText={assigneeOptions.noOptionsText}
+                    value={field.value ?? null}
+                    onChange={value => field.onChange(value ?? null)}
+                    onInputChange={assigneeOptions.onSearchChange}
+                    placeholder="Select Assignee"
+                    loading={assigneeOptions.isLoading}
+                    disabled={disabled}
+                    disableClientFilter
+                    error={fieldState.error?.message}
+                    invalid={!!fieldState.error}
+                    startAdornment={avatarStartAdornment(selected, 'round')}
+                    renderOption={renderAvatarOption('round')}
+                    aria-describedby={describedBy}
+                  />
+                )}
+              </AssignOthersReason>
             );
           }}
         />

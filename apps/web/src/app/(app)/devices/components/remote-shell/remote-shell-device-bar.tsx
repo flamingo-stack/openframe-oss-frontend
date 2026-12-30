@@ -18,6 +18,8 @@ interface RemoteShellDeviceBarProps {
   status: ReactNode;
   onDisconnect: () => void;
   disconnectDisabled: boolean;
+  /** Given once the connection failed: Retry takes the place of Disconnect. */
+  onRetry?: () => void;
 }
 
 /**
@@ -30,6 +32,7 @@ export function RemoteShellDeviceBar({
   status,
   onDisconnect,
   disconnectDisabled,
+  onRetry,
 }: RemoteShellDeviceBarProps) {
   const loading = useLoadingScope();
   return (
@@ -48,14 +51,20 @@ export function RemoteShellDeviceBar({
       {/* Action buttons */}
       <div className="flex items-center gap-4">
         {loading ? <TextLineSkeleton type="h6" className="w-20" /> : status}
-        <Button
-          onClick={onDisconnect}
-          variant="outline"
-          className={DISCONNECT_CLASS}
-          disabled={loading || disconnectDisabled}
-        >
-          Disconnect
-        </Button>
+        {onRetry ? (
+          <Button onClick={onRetry} variant="outline">
+            Retry
+          </Button>
+        ) : (
+          <Button
+            onClick={onDisconnect}
+            variant="outline"
+            className={DISCONNECT_CLASS}
+            disabled={loading || disconnectDisabled}
+          >
+            Disconnect
+          </Button>
+        )}
       </div>
     </div>
   );

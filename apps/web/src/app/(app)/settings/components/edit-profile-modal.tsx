@@ -12,6 +12,7 @@ import { SimpleModal } from '@/app/components/shared/simple-modal';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { getFullImageUrl } from '@/lib/image-url';
 import { toGlobalId } from '@/lib/relay-id';
+import { isOwnNameRead, signedInName, signedInRoles } from '@/lib/signed-in-person';
 import { deleteWithAuth, uploadWithAuth } from '@/lib/upload-with-auth';
 
 const editProfileModalMutationNode = graphql`
@@ -41,6 +42,9 @@ export function EditProfileModal({ isOpen, onClose, user }: EditProfileModalProp
   const [commit, isSaving] = useMutation<editProfileModalMutation>(editProfileModalMutationNode);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  // The names the form opened with: only what the person changed is sent. A role that may not read its own profile
+  // opens the form without them, and an empty field sent as `''` would erase the name they have.
+  const [opened, setOpened] = useState({ firstName: '', lastName: '', isNameRead: true });
   const [imageUrl, setImageUrl] = useState<string | undefined>();
   const [imageHash, setImageHash] = useState<string | undefined>();
   const [isImageBusy, setIsImageBusy] = useState(false);
@@ -55,6 +59,7 @@ export function EditProfileModal({ isOpen, onClose, user }: EditProfileModalProp
     if (isOpen && user) {
       setFirstName(user.firstName || '');
       setLastName(user.lastName || '');
+      setOpened({ firstName: user.firstName || '', lastName: user.lastName || '', isNameRead: isOwnNameRead(user) });
       setImageUrl(user.image?.imageUrl);
       setImageHash(user.image?.hash);
     }
@@ -129,7 +134,13 @@ export function EditProfileModal({ isOpen, onClose, user }: EditProfileModalProp
   const handleSave = () => {
     if (!user?.id) return;
     commit({
-      variables: { input: { id: toGlobalId('User', user.id), firstName, lastName } },
+      variables: {
+        input: {
+          id: toGlobalId('User', user.id),
+          ...(firstName !== opened.firstName && { firstName }),
+          ...(lastName !== opened.lastName && { lastName }),
+        },
+      },
       onCompleted: ({ updateUser: { user: saved } }) => {
         updateUser({ firstName: saved.firstName ?? '', lastName: saved.lastName ?? '' });
         toast({
@@ -150,7 +161,8 @@ export function EditProfileModal({ isOpen, onClose, user }: EditProfileModalProp
     });
   };
 
-  const primaryRole = user?.roles?.[0] || 'User';
+  const primaryRole = signedInRoles(user)[0] || 'User';
+  const unreadName = opened.isNameRead ? '' : signedInName(user);
   const displayImageUrl = getFullImageUrl(imageUrl, imageHash);
 
   return (
@@ -218,6 +230,11 @@ export function EditProfileModal({ isOpen, onClose, user }: EditProfileModalProp
             placeholder="Last name"
           />
         </div>
+        {unreadName && (
+          <p className="col-span-2 text-ods-text-secondary text-h6">
+            Your name is {unreadName}. Leave a field empty to keep it.
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-6">

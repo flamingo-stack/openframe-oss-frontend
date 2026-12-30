@@ -45,6 +45,9 @@ export const MONITORING_TABS: TabItem[] = [
  * Configuration Profiles are not on everywhere, so while their gate is read (`loadingProfiles`, drawn the same way) only
  * a link to them (`requested`, the URL's tab) keeps the tab, or the strip would draw one that then goes; so does having
  * no other tab to draw.
+ *
+ * `refused` is the tab `requested` names when this person may not see it (CU-17tkuw6jczt): the page says so, or another
+ * tab would open under its name. Null for no tab, an unknown one and one this tenant does not have.
  */
 export function useMonitoringTabs(requested?: string) {
   const gate = useWindowsMdmProfilesGate();
@@ -60,10 +63,13 @@ export function useMonitoringTabs(requested?: string) {
   const hasFleetTabs = fleetTabs !== 'denied';
   const hasProfiles =
     devices !== 'denied' && (gate === 'on' || (gate === 'loading' && (requested === PROFILES_TAB_ID || !hasFleetTabs)));
+  const accessTo = (tab: string): PermissionGate => (tab === PROFILES_TAB_ID ? devices : fleetTabs);
+  const named = MONITORING_TABS.find(tab => tab.id === requested && (tab.id !== PROFILES_TAB_ID || gate !== 'off'))?.id;
   return {
     tabs: MONITORING_TABS.filter(tab => (tab.id === PROFILES_TAB_ID ? hasProfiles : hasFleetTabs)),
     loadingProfiles: gate === 'loading',
-    accessTo: (tab: string): PermissionGate => (tab === PROFILES_TAB_ID ? devices : fleetTabs),
+    accessTo,
+    refused: named !== undefined && accessTo(named) === 'denied' ? named : null,
     fleetDenied: monitoring === 'allowed' && fleet === 'denied',
   };
 }

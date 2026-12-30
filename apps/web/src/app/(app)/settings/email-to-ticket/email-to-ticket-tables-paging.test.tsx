@@ -21,10 +21,16 @@ import { useForm } from 'react-hook-form';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, Network, RecordSource, Store } from 'relay-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import { answerTableFlag, stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
 const router = vi.hoisted(() => ({ push: () => {}, replace: () => {}, back: () => {} }));
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 // The page's own router. The core library's hooks (the URL params, the pager, the auto-refresh) read and write the
 // document's location through the library's navigation shim, so a test puts the URL there (`openAt`) and reads it back.
 vi.mock('next/navigation', () => ({
@@ -325,6 +331,43 @@ describe('the Mailboxes list and RBAC (mailboxes belong to Tickets)', () => {
     expect(container.textContent).toContain('support-1@acme.test');
     expect(connect()?.getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('for a person limited to some customers Connect mailbox is disabled: a new mailbox is for every customer', async () => {
+    customers.limit = 'limited';
+    openAt(PATH);
+    await render(<MailboxesView />);
+    customers.limit = 'every';
+
+    expect(container.textContent).toContain('support-1@acme.test');
+    expect(connect()?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it.each([
+    ['limited to some customers', 'limited', [], ['true', 'true']],
+    ['with every customer', 'every', [], [null, null]],
+    // The list's own button is as it was before the customer scope: only the page's action follows the role.
+    ['with every customer and Tickets View only', 'every', ['TICKETS_MANAGE'], ['true', null]],
+  ] as const)(
+    'with no mailbox yet, both Connect mailbox buttons for a person %s',
+    async (_who, limit, missing, both) => {
+      access.missing = new Set(missing);
+      const answer = ANSWERS.mailboxesTableQuery;
+      ANSWERS.mailboxesTableQuery = {
+        mailboxes: { filteredCount: 0, edges: [], pageInfo: { ...PAGE_INFO, hasNextPage: false } },
+      };
+      customers.limit = limit;
+      try {
+        openAt(PATH);
+        await render(<MailboxesView />);
+        expect(container.textContent).toContain('No mailboxes connected yet');
+        const links = [...container.querySelectorAll('a')].filter(a => a.textContent?.trim() === 'Connect mailbox');
+        expect(links.map(link => link.getAttribute('aria-disabled'))).toEqual(both);
+      } finally {
+        ANSWERS.mailboxesTableQuery = answer;
+        customers.limit = 'every';
+      }
+    },
+  );
 });
 
 describe("a mailbox's Block list", () => {

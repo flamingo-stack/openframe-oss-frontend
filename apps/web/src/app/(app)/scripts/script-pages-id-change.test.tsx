@@ -7,8 +7,17 @@
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 
 const url = vi.hoisted(() => ({ search: '' }));
+
+/** The backend's answer for a schedule of a customer the person does not have. */
+const OUTSIDE = vi.hoisted(
+  () => () =>
+    Object.assign(new Error('refused'), {
+      source: { errors: [{ path: ['scriptSchedule'], extensions: { code: 'NOT_FOUND' } }] },
+    }),
+);
 
 const stubView = vi.hoisted(
   () =>
@@ -16,12 +25,18 @@ const stubView = vi.hoisted(
     async (importOriginal: () => Promise<Record<string, unknown>>) => {
       function View(props: Record<string, string>) {
         if (props[prop] === 'missing') throw new Error('no such record');
+        if (props[prop] === 'outside') throw OUTSIDE();
         return <p>{`${name} ${props[prop]}`}</p>;
       }
       return { ...(await importOriginal()), [isDefault ? 'default' : name]: View };
     },
 );
 
+/** Whether the signed-in person is limited to some customers (RBAC customer scope, CU-17tkuw6b742). */
+const customers = vi.hoisted(() => ({ limit: 'every' as CustomerLimit }));
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(customers),
+);
 // Vitest runs no Relay Babel transform, and the views' modules declare `graphql` tags at module scope.
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -88,5 +103,20 @@ describe.each([
 
     expect(back).toContain(`${view} real`);
     expect(back).not.toContain(failure);
+  });
+});
+
+describe.each([
+  ['Schedule details', ScheduleDetailsPage],
+  ['Schedule Devices', ScheduleDevicesPage],
+] as const)("%s of a schedule out of a limited person's reach (CU-17tkuw6b742)", (_name, Page) => {
+  it('reads "Schedule not found" for them, the page\'s own failure for everybody else', () => {
+    expect(render(Page, 'outside')).not.toContain('Schedule not found');
+
+    customers.limit = 'limited';
+    const text = render(Page, 'outside');
+    customers.limit = 'every';
+    expect(text).toContain('Schedule not found');
+    expect(text).not.toMatch(/try again/i);
   });
 });

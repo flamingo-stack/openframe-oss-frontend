@@ -15,6 +15,9 @@ import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixt
 const url = vi.hoisted(() => ({ search: '' }));
 const safeBack = vi.hoisted(() => vi.fn());
 
+vi.mock('@/app/hooks/use-customer-limit', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
+);
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
   usePathname: () => '/settings/device-guardrails',

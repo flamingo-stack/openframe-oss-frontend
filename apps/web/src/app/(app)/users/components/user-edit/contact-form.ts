@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { FieldSource, PhoneType } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { formatCount } from '@/lib/format-number';
+import { ORGANIZATION_NOT_FOUND_MESSAGE } from '../../utils/refusal-messages';
 
 /**
  * What Add Contact and Edit Profile share (CONTRACT.md 0.12 §1 and §4): the fields of a person that OpenFrame keeps, the
@@ -81,8 +82,13 @@ export const CUSTOMER_REQUIRED_MESSAGE = 'A person needs at least one customer.'
 export const TOO_MANY_ALIASES_MESSAGE = `Add at most ${CONTACT_LIMITS.aliases} addresses.`;
 export const PICK_CUSTOMER_MESSAGE = 'Pick a customer.';
 
-/** What a locked field says under it: the contract's message for `FIELD_NOT_EDITABLE`. */
-export const FROM_DIRECTORY_HINT = 'This comes from the directory. Change it there.';
+/** The words for a person's directories where none is known by name. */
+export const UNNAMED_DIRECTORY = 'the directory';
+
+/** What a locked field says under it, and `FIELD_NOT_EDITABLE` (Figma IAM, 10.1): "This comes from Microsoft 365. …" */
+export function fromDirectoryHint(directory: string): string {
+  return `This comes from ${directory}. Change it there.`;
+}
 
 const tooLong = (max: number) => `Use up to ${formatCount(max)} characters.`;
 
@@ -182,23 +188,24 @@ export interface ContactUserError {
 // join suggestion). Until PM answers: the working message at the email field, with no link.
 const ERROR_MESSAGES = {
   PROFILE_NOT_FOUND: 'This person no longer exists.',
-  ORGANIZATION_NOT_FOUND: 'This customer no longer exists. Refresh the page.',
+  ORGANIZATION_NOT_FOUND: ORGANIZATION_NOT_FOUND_MESSAGE,
   NAME_REQUIRED: NAME_REQUIRED_MESSAGE,
   EMAIL_INVALID: EMAIL_INVALID_MESSAGE,
   EMAIL_TAKEN: 'This address already belongs to another person.',
   PHONE_INVALID: PHONE_INVALID_MESSAGE,
   CUSTOMER_REQUIRED: CUSTOMER_REQUIRED_MESSAGE,
-  FIELD_NOT_EDITABLE: FROM_DIRECTORY_HINT,
   NOT_A_CONTACT: 'This cannot be done for this person.',
   PROFILE_FOLDED: 'This person was joined with another. Open the other profile.',
 } as const;
 
 /**
  * The words for a refusal: the contract's working message for its code, the API's own for a code this build does not
- * know. `PHONE_INVALID` has two: a blank number, or more than 10 phones (`phonesSent`).
+ * know. `PHONE_INVALID` has two: a blank number, or more than 10 phones (`phonesSent`). `directory` names the one that
+ * owns the person's fields.
  */
-export function contactErrorMessage(error: ContactUserError, phonesSent = 0): string {
+export function contactErrorMessage(error: ContactUserError, phonesSent = 0, directory = UNNAMED_DIRECTORY): string {
   if (error.code === 'PHONE_INVALID' && phonesSent > CONTACT_LIMITS.phones) return TOO_MANY_PHONES_MESSAGE;
+  if (error.code === 'FIELD_NOT_EDITABLE') return fromDirectoryHint(directory);
   return presentationFor(ERROR_MESSAGES, error.code) ?? (error.message || 'Try again in a moment.');
 }
 
@@ -223,10 +230,11 @@ export function placeContactErrors(
   errors: readonly ContactUserError[],
   phonesSent: number,
   setError: (field: keyof ContactFormData, message: string) => void,
+  directory?: string,
 ): string {
   const messages: string[] = [];
   for (const error of errors) {
-    const message = contactErrorMessage(error, phonesSent);
+    const message = contactErrorMessage(error, phonesSent, directory);
     const field = contactFormFieldOfInput(error.field);
     if (field) setError(field, message);
     if (!messages.includes(message)) messages.push(message);

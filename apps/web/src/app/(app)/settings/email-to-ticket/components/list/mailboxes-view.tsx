@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { MailboxReceivingState, SortDirection } from '@/generated/schema-enums';
@@ -41,11 +41,11 @@ function toSort(direction: 'asc' | 'desc' | null): MailboxesSort {
  * Over the list, while any email is held: "{n} emails are waiting for review" with Review (`HeldEmailsNotice`).
  *
  * RBAC: mailboxes belong to Tickets, as the held emails do. The area's layout asks for its View; connecting one needs
- * its Manage.
+ * its Manage, and every customer: a mailbox starts with no Default Customer.
  */
 export function MailboxesView({ loading = false }: { loading?: boolean }) {
   const handleBack = useSafeBack(routes.settings.root());
-  const manageMailboxes = usePermissionRequirement('TICKETS_MANAGE');
+  const manageMailboxes = useEveryCustomerRequirement('TICKETS_MANAGE');
   const { params, setParam } = useApiParams(
     {
       search: { type: 'string', default: '' },

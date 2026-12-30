@@ -254,9 +254,11 @@ export const FEATURE_FLAG_NAMES = [
   'client-identity',
   // Roles and permissions (RBAC, CU-17tkuw6b73x): the UI hides what a person may not see and disables what they may not
   // change, from `/me` `permissions` (`usePermissionGate`); the Roles page, the default access card and the invite's
-  // role picker. The UI draws roles only where `/me` also says the backend runs them (`features.roles`), so a tenant
-  // with this on and the backend off sees today's UI. Turn it on only where every service runs `enforce`. Absent
-  // everywhere until then, which reads as off.
+  // role picker. The backend reads this same flag: it is `/me` `features.roles`, and lets roles below Admin be assigned.
+  // It does not look at `openframe.access.mode`, so turn it on only where every service runs `enforce`: before that,
+  // the gateway refuses everyone below Admin. Absent everywhere until then, which reads as off. It also needs a
+  // saas-ai-agent that filters tickets by `TicketFilterInput.unassigned` (openframe-saas-tenant #5410): without View on
+  // Users and roles the tickets' Assignee filter offers "Unassigned", and an older one refuses the request.
   'roles',
   // The customer scope on top of `roles`: "for your customers" empty states, not-found outside the person's customers,
   // Monitoring hidden for a scoped person. Read from the flags only (`/me` carries no scope switch), and only with
@@ -267,11 +269,6 @@ export const FEATURE_FLAG_NAMES = [
   // `/settings/branding` 404s; a brand already saved stays on the devices, so clear it before turning this off. Absent
   // on stage / prod until Fae's clean-up of old Windows notifications is released there.
   'branding-settings',
-  // OpenSec in the app (CU-17tkuw6grp2): the security stories and the CVE pages in the Help Center
-  // (`/help-center/stories*`), read from the content hub like the releases. Off = no Help Center card, those routes are
-  // not found, a story cited in a chat opens on its own site, and a vulnerability's "More Details" opens NVD. On for
-  // dev / qa, absent elsewhere until OpenSec is announced, which reads as off.
-  'opensec',
   'webhooks-settings',
 ] as const;
 
@@ -321,12 +318,16 @@ function getFlagValue(flagName: string, envFallback: () => boolean): boolean {
  */
 export const FEATURE_FLAGS_WAIT_MS = 5_000;
 
+export function featureFlagsAnswered(): boolean {
+  return useFeatureFlagsStore.getState().isLoaded;
+}
+
 /**
  * Resolves once the server has answered the flags (or terminally failed), or after `timeoutMs`: for a read that must ask
  * for a flag-gated field from its first request, where the env fallback is only the last resort.
  */
 export function waitForFeatureFlags(timeoutMs = FEATURE_FLAGS_WAIT_MS): Promise<void> {
-  if (useFeatureFlagsStore.getState().isLoaded) return Promise.resolve();
+  if (featureFlagsAnswered()) return Promise.resolve();
   return new Promise(resolve => {
     const unsubscribe = useFeatureFlagsStore.subscribe(state => {
       if (state.isLoaded) finish();

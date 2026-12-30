@@ -159,6 +159,19 @@ describe('useBrandingDraft save', () => {
     expect(api.sent).toEqual([]);
   });
 
+  it('takes a name nobody can see for an empty one, and clears a saved name with it', async () => {
+    await open(null, null);
+    type('productName', '\u200b\u200b\u200b');
+    expect(draft().canSave).toBe(false);
+    expect(draft().preview.productName).toBe('OpenFrame');
+    act(() => root.unmount());
+
+    await open(brandingOf({}, 'Acme Assist'), clientViewOf('#111111'));
+    type('productName', '\u00a0\u200b\u00a0');
+    await save();
+    expect(api.sent).toEqual(['name ']);
+  });
+
   it('keeps only the failed part staged and sends only it the next time', async () => {
     await open(null, clientViewOf('#111111'));
     type('productName', 'Acme Assist');

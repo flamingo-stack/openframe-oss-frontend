@@ -53,6 +53,11 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async imp
   },
   PolicySummaryCards: () => null,
 }));
+// RBAC (CU-17tkuw6b73x): everything is allowed unless a test denies its permission.
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).allowedBut(denied),
+);
 vi.mock('./hooks/use-policies', () => {
   const refetch = () => undefined;
   const deletePolicy = () => undefined;
@@ -231,6 +236,7 @@ describe('the monitoring tables and the table flag', () => {
 
   beforeEach(() => {
     env.policiesTable = null;
+    denied.clear();
     env.policies = [POLICY];
     env.policyDevices = [POLICY_DEVICE];
     env.queryDevices = [QUERY_DEVICE];
@@ -390,6 +396,17 @@ describe('the monitoring tables and the table flag', () => {
       // A loading table names no column, and keeps both action columns so nothing moves when the rows arrive.
       expect(markup).toContain('data-grid-header-loading');
       expect([2, 3].map(index => columnWidth(markup, index))).toEqual([56, 56]);
+    });
+
+    it('offers Mingo in the empty state only to a person who has it', () => {
+      env.queries = [];
+      flag(true);
+      render(<Queries />);
+      expect(container.textContent).toContain('Use SQL-like syntax or natural language via Mingo');
+      denied.add('MINGO_VIEW');
+      render(<Queries key="without" />);
+      expect(container.textContent).toContain('Use SQL-like syntax');
+      expect(container.textContent).not.toContain('Mingo');
     });
   });
 

@@ -31,6 +31,12 @@ const { push, seen, fetchArchivedDialogs } = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 // The auto-refresh (30s by default) waits for the subscription's answer: no guard is mounted here.
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => false }));
+// RBAC (CU-17tkuw6b73x): roles are off unless a test says what the person's access to Mingo is.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
+const mingo = vi.hoisted(() => ({ access: 'shown' as 'loading' | 'shown' | 'hidden' }));
+vi.mock('@/app/hooks/use-mingo-access', () => ({ useMingoAccess: () => mingo.access }));
 vi.mock('@flamingo-stack/openframe-frontend-core', () => ({
   PageLayout: ({ title, children }: { title: string; children: ReactNode }) => (
     <main>
@@ -98,6 +104,7 @@ function pager() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mingo.access = 'shown';
   seen.archive = null;
   openAt();
   container = document.createElement('div');
@@ -232,5 +239,11 @@ describe('MingoArchiveView', () => {
 
     act(() => archive().onSelectDialog('d-1'));
     expect(push).toHaveBeenCalledWith(routes.mingo.chat('d-1'));
+  });
+
+  it.each(['loading', 'hidden'] as const)('asks for nothing while access to Mingo is %s', async access => {
+    mingo.access = access;
+    await render();
+    expect(fetchArchivedDialogs).not.toHaveBeenCalled();
   });
 });

@@ -9,6 +9,7 @@ import {
   useOrganizationOptions,
   useTicketSearchOptions,
 } from '@/app/(app)/tickets/hooks/use-ticket-options';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 
 export interface TicketCustomerSeed {
   ticketId?: string | null;
@@ -49,15 +50,19 @@ export function useTicketCustomerSelection({ enabled = true }: { enabled?: boole
   const [ticketSeed, setTicketSeed] = useState<TicketSearchOption | null>(null);
   const [customerSeed, setCustomerSeed] = useState<AvatarOption | null>(null);
 
+  // The tracker is on every page: without View on Tickets the chat backend refuses the statuses and the search there.
+  const ticketsGate = usePermissionGate('TICKETS_VIEW');
+
   // `enabled` is what lets a host mount this hook unconditionally and still pay
   // nothing for it — the time-tracker host is mounted on every page so that its
   // provider never changes the tree shape (see `TimeTrackerHostProvider`), and
   // while it is disabled neither option list may fetch.
-  const { options: ticketOptionsRaw, isLoading: ticketsLoading } = useTicketSearchOptions(
+  const { options: ticketOptionsRaw, isLoading: ticketsSearched } = useTicketSearchOptions(
     ticketSearch,
     customerId ?? undefined,
-    enabled,
+    enabled && ticketsGate === 'allowed',
   );
+  const ticketsLoading = ticketsSearched || (enabled && ticketsGate === 'loading');
   const { options: customerOptionsRaw, isLoading: customersLoading } = useOrganizationOptions(customerSearch, enabled);
 
   const ticketOptions = useMemo(() => withSeed(ticketOptionsRaw, ticketSeed), [ticketOptionsRaw, ticketSeed]);

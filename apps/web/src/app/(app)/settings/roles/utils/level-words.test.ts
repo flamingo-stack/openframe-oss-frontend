@@ -21,6 +21,13 @@ describe('what a level allows', () => {
     expect(sections.map(({ group }) => group).sort()).toEqual(Object.values(AccessAreaGroup).sort());
   });
 
+  it('keeps "only Owner and Admin" for the Fleet proxy: sessions are open to every role with the level', () => {
+    const adminOnly = Object.values(AccessArea).filter(area =>
+      whatLevelAllows(area, 'MANAGE')?.includes('only Owner and Admin'),
+    );
+    expect(adminOnly).toEqual(['MONITORING']);
+  });
+
   it('is "No access" at None; nothing is made up for an area or a level of a newer backend', () => {
     expect(whatLevelAllows('DEVICES', 'NONE')).toBe('No access');
     expect(whatLevelAllows('UNATTENDED_ACCESS', 'VIEW')).toBeUndefined();

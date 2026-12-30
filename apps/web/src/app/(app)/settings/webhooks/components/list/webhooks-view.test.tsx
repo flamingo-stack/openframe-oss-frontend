@@ -6,7 +6,7 @@ import { answerFeatureFlags } from '@/app/components/shared/feature-flags.fixtur
 import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
-const access = vi.hoisted(() => ({ current: { view: 'allowed', manage: true } }));
+const access = vi.hoisted(() => ({ current: { view: 'allowed', manage: true, requires: { met: true, reason: '' } } }));
 
 vi.mock('react-relay', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -57,14 +57,14 @@ describe('the loading list', () => {
     ['has them while the access is not known', 'loading', false, true],
     ['has none for a person who may only look, as the list then', 'allowed', false, false],
   ])('%s', (_name, view, manage, menus) => {
-    access.current = { view, manage };
+    Object.assign(access.current, { view, manage });
     const { container } = mount(<WebhooksView />);
     expect(container.querySelector('[data-testid="row-menu"]') !== null).toBe(menus);
   });
 });
 
 it('gives the focus back to Add Webhook when its dialog closes', async () => {
-  access.current = { view: 'allowed', manage: true };
+  Object.assign(access.current, { view: 'allowed', manage: true });
   const { container } = mount(<WebhooksView />);
   document.body.append(container);
   const add = [...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Add Webhook');

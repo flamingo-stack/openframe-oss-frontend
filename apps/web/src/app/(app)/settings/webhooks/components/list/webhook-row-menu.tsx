@@ -9,7 +9,11 @@ import {
   Send01Icon,
   TrashIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { ActionsMenuDropdown, type ActionsMenuItem } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import {
+  type ActionRequirement,
+  ActionsMenuDropdown,
+  type ActionsMenuItem,
+} from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRef } from 'react';
 import type { DeliveryFacts, WebhookDialog } from '../../utils/webhook-dialog';
 import type { WebhookRow } from '../../utils/webhook-row';
@@ -27,12 +31,14 @@ export type OpenWebhookDialog = (dialog: WebhookDialog, opener?: HTMLElement | n
 interface WebhookRowMenuProps {
   webhook: WebhookRow;
   delivery: DeliveryFacts;
+  /** What every action needs: unmet, each is disabled with the reason. */
+  requires: ActionRequirement;
   onOpen: OpenWebhookDialog;
   onEnable: (webhook: WebhookRow) => void;
 }
 
 /** A webhook's actions. Enabling applies at once; everything else opens its dialog. */
-export function WebhookRowMenu({ webhook, delivery, onOpen, onEnable }: WebhookRowMenuProps) {
+export function WebhookRowMenu({ webhook, delivery, requires, onOpen, onEnable }: WebhookRowMenuProps) {
   const trigger = useRef<HTMLSpanElement>(null);
   const open = (dialog: WebhookDialog) => onOpen(dialog, trigger.current?.querySelector('button') ?? null);
   const enabled = webhook.state === 'active' || webhook.state === 'failing';
@@ -88,7 +94,7 @@ export function WebhookRowMenu({ webhook, delivery, onOpen, onEnable }: WebhookR
   ];
   return (
     <span ref={trigger} className="contents">
-      <ActionsMenuDropdown groups={[{ items }]} />
+      <ActionsMenuDropdown groups={[{ requires, items }]} />
     </span>
   );
 }

@@ -15,6 +15,7 @@ import { LockedScreen } from '@/app/components/shared/locked-screen';
 import { noop } from '@/app/components/shared/no-next-page';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { resolveSubscriptionStatus, SubscriptionStatus } from '@/app/components/subscription-lock/subscription-status';
+import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { OpenframeProduct } from '@/generated/schema-enums';
 import { loadErrorProps } from '@/lib/query-state';
 import { MANAGE_AI_BALANCE_ACTION, routes } from '@/lib/routes';
@@ -133,6 +134,9 @@ export function BillingUsageScreen({ data, onRefetch: refetch }: BillingUsageScr
   // does — the header's single action leaves for the web app instead (see
   // `isBillingReadOnly()` in `billing-visibility.ts`; the hook, as this draws).
   const readOnly = useIsBillingReadOnly();
+  // Billing Manage, a different thing from the read-only build: without it the actions are drawn, disabled with the
+  // reason, and the dialogs they open are not on the page.
+  const manageBilling = usePermissionRequirement('BILLING_MANAGE');
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const [activateModalOpen, setActivateModalOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -272,40 +276,46 @@ export function BillingUsageScreen({ data, onRefetch: refetch }: BillingUsageScr
         }
       />
 
-      {/* Raises an invoice and opens it, or saves the refill arrangement; the
-          balance moves once an invoice is paid, which is when the page's next
-          fetch reads it. Nothing to refetch here. */}
-      <ManageAiBalanceModal isOpen={aiBalanceModalOpen} onClose={closeAiBalanceModal} />
+      {/* Only with Billing Manage: neither `?action=` in the address nor a dialog left open when the permission was
+          taken away offers a change the backend refuses. */}
+      {manageBilling.met && (
+        <>
+          {/* Raises an invoice and opens it, or saves the refill arrangement; the
+              balance moves once an invoice is paid, which is when the page's next
+              fetch reads it. Nothing to refetch here. */}
+          <ManageAiBalanceModal isOpen={aiBalanceModalOpen} onClose={closeAiBalanceModal} />
 
-      <UpgradePlanModal
-        isOpen={planModalOpen}
-        onClose={() => setPlanModalOpen(false)}
-        onUpdated={() => {
-          setPlanModalOpen(false);
-          refetch();
-        }}
-      />
+          <UpgradePlanModal
+            isOpen={planModalOpen}
+            onClose={() => setPlanModalOpen(false)}
+            onUpdated={() => {
+              setPlanModalOpen(false);
+              refetch();
+            }}
+          />
 
-      {/* Leaves for Stripe in a new tab; the subscription it activates lands on
-          the page's next fetch, not through this modal. */}
-      <ActivateSubscriptionModal
-        isOpen={activateModalOpen}
-        status={status}
-        onClose={() => setActivateModalOpen(false)}
-      />
+          {/* Leaves for Stripe in a new tab; the subscription it activates lands on
+              the page's next fetch, not through this modal. */}
+          <ActivateSubscriptionModal
+            isOpen={activateModalOpen}
+            status={status}
+            onClose={() => setActivateModalOpen(false)}
+          />
 
-      {cancelling && subscription && (
-        <CancelSubscriptionFlow
-          subscription={subscription}
-          onClose={() => setCancelling(false)}
-          // "Find a Plan that Fits" — the plan picker is right here now, so the
-          // offer hands off to it instead of sending the user to another page.
-          onChangePlan={() => {
-            setCancelling(false);
-            openPlanModal();
-          }}
-          onCancelled={refetch}
-        />
+          {cancelling && subscription && (
+            <CancelSubscriptionFlow
+              subscription={subscription}
+              onClose={() => setCancelling(false)}
+              // "Find a Plan that Fits" — the plan picker is right here now, so the
+              // offer hands off to it instead of sending the user to another page.
+              onChangePlan={() => {
+                setCancelling(false);
+                openPlanModal();
+              }}
+              onCancelled={refetch}
+            />
+          )}
+        </>
       )}
     </BillingPageFrame>
   );

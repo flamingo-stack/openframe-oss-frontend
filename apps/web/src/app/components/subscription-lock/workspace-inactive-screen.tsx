@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ReactNode } from 'react';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
 import { OpenframeLockup } from '@/app/components/shared/openframe-lockup';
@@ -18,6 +19,8 @@ interface WorkspaceInactiveScreenProps {
    * Inside a loading scope it does so by itself.
    */
   loading?: boolean;
+  /** What this viewer may still read, under the actions (the unpaid invoices, `view-only-lock-content.tsx`). */
+  children?: ReactNode;
 }
 
 const DEFAULT_DESCRIPTION =
@@ -31,8 +34,8 @@ const DEFAULT_DESCRIPTION =
  *     (`isBillingHidden()`, see `billing-visibility.ts`);
  *   - the desktop build, where billing is read-only: same screen, plus an
  *     `action` that opens the web app's billing page for those who may use it;
- *   - anyone whose role cannot open billing, on any build — renewing is for the
- *     workspace owner and admins (`use-billing-access-gate.ts`). They get the
+ *   - anyone whose role cannot open billing, or may only read it, on any build —
+ *     renewing is for the workspace owner and admins (`use-billing-access-gate.ts`). They get the
  *     default copy too, as the design (1779:20200) has it: it names who can act,
  *     and a member has nothing to do with which billing state caused it.
  *
@@ -52,24 +55,43 @@ const DEFAULT_DESCRIPTION =
  * on the native builds. The DEFAULT copy is deliberately subscription-agnostic
  * for the same reason.
  */
-export function WorkspaceInactiveScreen({ title, description, action, loading }: WorkspaceInactiveScreenProps = {}) {
+export function WorkspaceInactiveScreen({
+  title,
+  description,
+  action,
+  loading,
+  children,
+}: WorkspaceInactiveScreenProps = {}) {
   return (
-    <div className="flex min-h-full flex-col items-center justify-between p-[var(--spacing-system-xl)]">
+    <div
+      className={cn(
+        'flex min-h-full flex-col items-center justify-between p-[var(--spacing-system-xl)]',
+        // Taller than a phone's screen with something under the actions, the bands would touch.
+        children && 'gap-[var(--spacing-system-xl)]',
+      )}
+    >
       <OpenframeLockup />
 
-      <div className="flex w-full max-w-[600px] flex-col items-center gap-[var(--spacing-system-xl)]">
-        <div className="flex flex-col gap-[var(--spacing-system-xs)] text-center">
-          <h1 className="text-ods-text-primary text-h2">{title ?? 'Workspace access is inactive'}</h1>
-          <LoadingParagraph text={description ?? DEFAULT_DESCRIPTION} loading={loading} label="Checking your access" />
-        </div>
+      <div className="flex w-full flex-col items-center gap-[var(--spacing-system-xl)]">
+        <div className="flex w-full max-w-[600px] flex-col items-center gap-[var(--spacing-system-xl)]">
+          <div className="flex flex-col gap-[var(--spacing-system-xs)] text-center">
+            <h1 className="text-ods-text-primary text-h2">{title ?? 'Workspace access is inactive'}</h1>
+            <LoadingParagraph
+              text={description ?? DEFAULT_DESCRIPTION}
+              loading={loading}
+              label="Checking your access"
+            />
+          </div>
 
-        {/* The remedy, when there is one, then a re-check — this is the surface a
+          {/* The remedy, when there is one, then a re-check — this is the surface a
             user sits on while waiting for an admin to fix things elsewhere — and
             a sign-out. */}
-        <InactiveScreenActions
-          className="flex w-full flex-col items-stretch gap-[var(--spacing-system-m)] content-sm:w-auto content-sm:flex-row content-sm:flex-wrap content-sm:justify-center [&>button]:content-sm:min-w-40"
-          leading={action}
-        />
+          <InactiveScreenActions
+            className="flex w-full flex-col items-stretch gap-[var(--spacing-system-m)] content-sm:w-auto content-sm:flex-row content-sm:flex-wrap content-sm:justify-center [&>button]:content-sm:min-w-40"
+            leading={action}
+          />
+        </div>
+        {children}
       </div>
 
       <div className="flex flex-col items-center gap-[var(--spacing-system-xs)]">

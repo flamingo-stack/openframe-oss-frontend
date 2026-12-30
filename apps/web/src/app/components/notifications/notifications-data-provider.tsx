@@ -44,6 +44,7 @@ import type { notificationsDrawerRelayQuery as NotificationsDrawerRelayQueryType
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { ContentErrorBoundary, drawNothing, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { HydratorBoundary } from '@/app/components/shared/hydrator-boundary';
+import { useMingoHidden } from '@/app/hooks/use-mingo-access';
 import { NotificationReadStatus, type NotificationSeverity } from '@/generated/schema-enums';
 import { cancelPendingPushMutation } from '@/graphql/notifications/cancel-pending-push-mutation';
 import {
@@ -384,6 +385,7 @@ function NotificationsDataInner({
   }, [router]);
 
   const approveRequest = useApproveRequest({ fromTile: true });
+  const noMingo = useMingoHidden();
 
   const decideApproval = useCallback(
     async (approvalRequestId: string, approve: boolean, options?: ChatApprovalOptions) => {
@@ -394,10 +396,11 @@ function NotificationsDataInner({
 
   const renderTile = useCallback<RenderNotificationTile>(
     (notification, helpers) => {
-      if (isApprovalNotification(notification) && getApprovalMeta(notification)) {
+      // An approval request sent before this person's role lost Mingo: a plain tile, as they may not decide it.
+      if (!noMingo && isApprovalNotification(notification) && getApprovalMeta(notification)) {
         return <ApprovalTileWithNavigation notification={notification} helpers={helpers} onDecide={decideApproval} />;
       }
-      // Non-approval tiles get the default look, made clickable only when they resolve to an action.
+      // Any other tile gets the default look, made clickable only when they resolve to an action.
       if (resolveNotificationAction(notification)) {
         return (
           <NavigationTileWrapper notification={notification} helpers={helpers}>
@@ -412,7 +415,7 @@ function NotificationsDataInner({
       }
       return undefined;
     },
-    [decideApproval],
+    [decideApproval, noMingo],
   );
 
   return (

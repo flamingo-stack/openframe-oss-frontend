@@ -2,6 +2,7 @@
 
 import type { MingoDialogNode } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { keepPreviousData, type QueryClient, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMingoAccess } from '@/app/hooks/use-mingo-access';
 import { retryUnlessRefused } from '@/lib/access';
 import { apiClient } from '@/lib/api-client';
 import { extractGraphQlData, type GraphQlResponse } from '../../tickets/utils/graphql';
@@ -43,9 +44,11 @@ export function refreshIncidentDialog(
   return queryClient.fetchQuery({ ...latestIncidentDialogQuery(insightId), staleTime: 0 });
 }
 
+/** Not asked for a person without Mingo (`useMingoAccess`): the chat backend refuses them. */
 export function useLatestIncidentDialog(insightId: string) {
+  const enabled = useMingoAccess() === 'shown';
   // One retry: the default three hold the action on its skeleton for ~7s before it can offer Retry.
-  return useQuery({ ...latestIncidentDialogQuery(insightId), retry: retryUnlessRefused(1) });
+  return useQuery({ ...latestIncidentDialogQuery(insightId), enabled, retry: retryUnlessRefused(1) });
 }
 
 /** Per incident: the chat, null for none, undefined while the lookup is pending. */
@@ -61,9 +64,11 @@ const NO_LOOKUP: IncidentDialogLookup = {};
  * fresh query list and combine per render churned the observer, and the rows
  * need a stable answer object.) `keepPreviousData` keeps the known rows
  * answered while a scrolled-in page adds ids. A failed lookup does not block the rest of the table.
+ * Not asked for a person without Mingo, as {@link useLatestIncidentDialog}.
  */
 export function useLatestIncidentDialogs(insightIds: readonly string[]): IncidentDialogLookup {
   const queryClient = useQueryClient();
+  const access = useMingoAccess();
   const ids = [...new Set(insightIds)].sort();
   const query = useQuery({
     queryKey: ['mingo-dialogs', 'insights', ids],
@@ -76,7 +81,7 @@ export function useLatestIncidentDialogs(insightIds: readonly string[]): Inciden
       );
       return Object.fromEntries(entries);
     },
-    enabled: ids.length > 0,
+    enabled: ids.length > 0 && access === 'shown',
     staleTime: DIALOG_LOOKUP_STALE_MS,
     placeholderData: keepPreviousData,
   });

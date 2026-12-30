@@ -139,8 +139,8 @@ export function pageRestrictedTitle(permission: Permission): string {
 }
 
 /**
- * The roles the backend lets into a few places whatever the permissions: MeshCentral (`/ws/tools/**`), the Fleet proxy
- * (`/tools/**`) and changes to other people's time entries (`TimeEntryAccess`). The catalogue has no level for them.
+ * The roles the backend lets into a few places whatever the permissions: the Fleet proxy (`/tools/**`) and changes to
+ * other people's time entries (`TimeEntryAccess`). The catalogue has no level for them.
  */
 const ADMIN_ROLE_IDS: ReadonlySet<string> = new Set(['OWNER', 'ADMIN']);
 
@@ -149,13 +149,38 @@ export function isAdminOrOwnerRole(role: MeRole | null | undefined): boolean {
   return role != null && ADMIN_ROLE_IDS.has(role.id);
 }
 
-/** The reason on an action only the Owner and Admins may use (remote tools, other people's time entries). */
+/** The reason on an action only the Owner and Admins may use (other people's time entries). */
 export const ADMIN_ROLE_REASON = 'Only the Owner and Admins can use this';
 
 /** The title and message of a page only the Owner and Admins may open. */
 export const ADMIN_ROLE_RESTRICTED_TITLE = 'Owner and Admins only';
 export const ADMIN_ROLE_RESTRICTED_MESSAGE =
   'Only the Owner and Admins can open this page, whatever the role allows. Ask your administrator if you need it.';
+
+/**
+ * The reason on an action the backend opens only to a person with every customer, whatever the role: it changes what
+ * every customer shares (a tenant-wide default, a mailbox for all of them).
+ */
+export const EVERY_CUSTOMER_REASON = 'Needs access to every customer';
+
+/**
+ * Whether the area is closed to a person limited to some customers, whatever their role: Monitoring, whose policies and
+ * queries run across the whole tenant (design doc #55, decision 2). `/me` leaves its permissions out for them.
+ */
+export function needsEveryCustomer(permission: Permission): boolean {
+  return parsePermission(permission)?.area === 'MONITORING';
+}
+
+/** The access message where it is the person's customers that close something, not their role. */
+export function everyCustomerMessage(subject: string): string {
+  return `${subject} covers every customer, and you have access to some of them. Ask your administrator for access.`;
+}
+
+/** That message on a page of such an area. */
+export function everyCustomerPageMessage(permission: Permission): string {
+  const area = parsePermission(permission)?.area;
+  return everyCustomerMessage(area ? AREA_LABELS[area] : 'This page');
+}
 
 /** The backend's `/me` role: a built-in one (`OWNER`, `ADMIN`, `TECHNICIAN`, `READ_ONLY`) or a custom one's id. */
 export interface MeRole {
@@ -193,9 +218,10 @@ type AccessRefusedListener = (permission: string | null) => void;
 const accessRefusedListeners = new Set<AccessRefusedListener>();
 
 /**
- * The backend refused a request for want of a permission (a GraphQL `FORBIDDEN`, a REST 403). The person's access may
- * have changed under the page, so the session asks `/me` again (`use-auth-session.ts`). `permission` is the one it
- * named, or `null` when a rule-based check named none.
+ * The backend refused a request for want of a permission (a GraphQL `FORBIDDEN`, a REST 403), or the gateway did
+ * because the browser is signed in to another tenant (`isTenantMismatch`). The person's access or session may have
+ * changed under the page, so the session asks `/me` again (`use-auth-session.ts`). `permission` is the one it named,
+ * or `null` when a rule-based check, or the gateway, named none.
  */
 export function noteAccessRefused(permission: string | null): void {
   for (const listener of accessRefusedListeners) listener(permission);
@@ -210,6 +236,12 @@ export function onAccessRefused(listener: AccessRefusedListener): () => void {
 }
 
 /**
+ * Nobody edits the role they hold. The Roles page closes it with these words; the backend's refusal reads the same when
+ * the person was given the role after the page was read.
+ */
+export const OWN_ROLE_REASON = 'This is your own role: someone above you edits it';
+
+/**
  * Why one person may not change, remove or give another's access, in the UI's words: on a menu row, and in the message
  * of a refused change ({@link nameRefusedPermissions}).
  */
@@ -217,6 +249,7 @@ const ACCESS_REFUSAL_REASONS = {
   NO_ACCESS: 'You have no role that can change access',
   NO_PERMISSION: needsPermissionReason('USERS_AND_ROLES_MANAGE'),
   SELF: 'You cannot change your own access',
+  OWN_ROLE: OWN_ROLE_REASON,
   OWNER: 'The Owner cannot be changed or deleted',
   NOT_ACTIVE: 'This person is no longer active',
   ABOVE_YOUR_ACCESS: 'This person has more access than you',

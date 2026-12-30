@@ -41,7 +41,7 @@ import type { startTimerMutation as StartTimerMutationType } from '@/__generated
 import { useClientView } from '@/app/(app)/settings/ai-settings/hooks/use-client-view';
 import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/hooks/use-organization-ai-config';
 import { getProviderModelLabel, useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
-import { NotesSection, useTitleSkeletonLines } from '@/app/components/shared';
+import { useTitleSkeletonLines } from '@/app/components/shared';
 import { usePermissionGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
@@ -74,7 +74,6 @@ import { useDirectChat } from '../hooks/use-direct-chat';
 import { useTicketClientChat } from '../hooks/use-ticket-client-chat';
 import { useTicketColumnParents } from '../hooks/use-ticket-column-parents';
 import { useTicketDetail } from '../hooks/use-ticket-detail';
-import { useAddTicketNote, useDeleteTicketNote, useUpdateTicketNote } from '../hooks/use-ticket-notes';
 import { useTransitionTicket } from '../hooks/use-transition-ticket';
 import { TicketRequesterSection } from '../requester/ticket-requester-section';
 import { useTicketStatusesQuery } from '../statuses/hooks/use-ticket-statuses-query';
@@ -96,6 +95,7 @@ import { TicketAttachmentsSection } from './ticket-attachments-section';
 import { TicketComposer } from './ticket-composer';
 import { TicketDescription } from './ticket-description';
 import { TICKET_PAGE_CLASS, TicketDetailsLoadFailure } from './ticket-details-load-failure';
+import { TicketNotesSection } from './ticket-notes-section';
 import { TicketNotificationsAutoReader } from './ticket-notifications-auto-reader';
 import { TicketTagsSection } from './ticket-tags-section';
 
@@ -217,9 +217,6 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const refetchDialog = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ticketsQueryKeys.detail(ticketId) });
   }, [queryClient, ticketId]);
-  const addNoteMutation = useAddTicketNote(ticketId);
-  const updateNoteMutation = useUpdateTicketNote(ticketId);
-  const deleteNoteMutation = useDeleteTicketNote(ticketId);
 
   const assignTicketMutation = useAssignTicket();
   const assigneeOptions = useAssigneeOptions();
@@ -256,19 +253,6 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     },
     [dialog, assignTicketMutation, openTakeOver],
   );
-
-  // Transform backend notes to core UI TicketNote format
-  const uiNotes = useMemo(() => {
-    if (!dialog?.notes) return [];
-    return dialog.notes.map(note => ({
-      id: note.id,
-      text: note.content,
-      authorName: note.authorName || 'Unknown',
-      authorAvatar: getFullImageUrl(note.authorImageUrl, note.authorImageHash),
-      createdAt: note.createdAt,
-      isOwn: currentUser?.id === note.authorId,
-    }));
-  }, [dialog, currentUser]);
 
   // The URL param is the ticket ID; messages belong to the linked dialog. Held until the email-to-ticket flag answers:
   // the history's first page asks for emails as emails only where the backend has them.
@@ -655,7 +639,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
     {
       id: 'assigned',
       label: 'Assigned',
-      value: ticketAssigneeValue(assigneeProps, manageTickets),
+      value: ticketAssigneeValue(assigneeProps, { manage: manageTickets, people: assigneeOptions }),
     },
     {
       id: 'created',
@@ -861,21 +845,22 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const sidebarContent = (
     <>
       <InfoSection title="Ticket Details" rows={infoRows} />
-      <TicketRequesterSection ticketId={dialog?.id ?? ticketId} gate={requesterGate} />
+      <TicketRequesterSection
+        ticketId={dialog?.id ?? ticketId}
+        gate={requesterGate}
+        addContact={
+          emailSide.unmatchedSender && !isArchived
+            ? { senderAddress: emailSide.unmatchedSender, requires: manageTickets }
+            : null
+        }
+      />
       <TicketAttachmentsSection
         ticketId={dialog?.id ?? ticketId}
         attachments={dialog?.attachments ?? []}
         requires={manageTickets}
       />
       <TicketTagsSection ticketId={dialog?.id ?? ticketId} tags={dialog?.tags ?? []} requires={manageTickets} />
-      <NotesSection
-        notes={uiNotes}
-        isAddingNote={addNoteMutation.isPending}
-        onAddNote={text => addNoteMutation.mutate({ content: text })}
-        onEditNote={(id, text) => updateNoteMutation.mutate({ id, content: text })}
-        onDeleteNote={id => deleteNoteMutation.mutate(id)}
-        requires={manageTickets}
-      />
+      <TicketNotesSection ticketId={ticketId} notes={dialog?.notes ?? []} requires={manageTickets} />
     </>
   );
 

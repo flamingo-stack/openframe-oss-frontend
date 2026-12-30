@@ -6,6 +6,7 @@ import { graphql, useMutation } from 'react-relay';
 import type { useTagMutations_CreateTagMutation as CreateTagMutationType } from '@/__generated__/useTagMutations_CreateTagMutation.graphql';
 import type { useTagMutations_DeleteTagMutation as DeleteTagMutationType } from '@/__generated__/useTagMutations_DeleteTagMutation.graphql';
 import type { useTagMutations_UpdateTagMutation as UpdateTagMutationType } from '@/__generated__/useTagMutations_UpdateTagMutation.graphql';
+import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 
 const createTagMutation = graphql`
   mutation useTagMutations_CreateTagMutation(
@@ -94,8 +95,14 @@ export function useUpdateTagMutation() {
   return { updateTag, isInFlight };
 }
 
+/**
+ * Deletes a tag for every customer that uses it, so a person limited to some (RBAC customer scope) may not:
+ * `mayDelete` is false and a picker draws no delete button (the lib's pickers have no place for a reason on it).
+ * Creating a tag and assigning one stay open to them.
+ */
 export function useDeleteTagMutation() {
   const { toast } = useToast();
+  const mayDelete = useCustomerLimit() !== 'limited';
   const [commit, isInFlight] = useMutation<DeleteTagMutationType>(deleteTagMutation);
 
   const deleteTag = useCallback(
@@ -117,5 +124,5 @@ export function useDeleteTagMutation() {
     [commit, toast],
   );
 
-  return { deleteTag, isInFlight };
+  return { deleteTag, isInFlight, mayDelete };
 }

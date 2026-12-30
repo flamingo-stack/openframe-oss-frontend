@@ -83,7 +83,7 @@ import { OsVersionDevicesModal } from '@/app/(app)/software/components/os-update
 import { OsVersionsSection } from '@/app/(app)/software/components/os-updates/overview/os-versions-section';
 import { OsUpdateDevicesSection } from '@/app/(app)/software/components/os-updates/update-detail/os-update-devices';
 import { SoftwarePageShell } from '@/app/(app)/software/components/shared/software-page-shell';
-import { ProfileJoinNote } from '@/app/(app)/users/components/profile-detail/profile-join-note';
+import { useProfileJoin } from '@/app/(app)/users/components/profile-detail/use-profile-join';
 import UsersPage from '@/app/(app)/users/page';
 import { noop } from '@/app/components/shared/no-next-page';
 import { KnowledgeBaseItemType } from '@/generated/schema-enums';
@@ -114,6 +114,12 @@ interface ListCase {
 function OpenIncidentMembers() {
   const { members } = useOpenIncidentMembers('group-1');
   return <span>{members.length} open devices</span>;
+}
+
+/** A person's latest join, as the Summary card of their page reads it. */
+function LatestJoin() {
+  const join = useProfileJoin('profile-1');
+  return <span>{join ? `Joined with ${join.foldedName}` : 'Never joined'}</span>;
 }
 
 const OS_VERSION = { osVersion: '10.0.19045', edition: null, deviceCount: 3, endOfSupportAt: null, supportEnded: null };
@@ -285,10 +291,10 @@ const LISTS: ListCase[] = [
     ),
   },
   {
-    name: "A person's join note",
-    url: '/users/profile?id=profile-1',
-    list: 'profileJoinNoteQuery',
-    render: () => <ProfileJoinNote profileId="profile-1" />,
+    name: "A person's latest join",
+    url: '/users/details?id=profile-1',
+    list: 'useProfileJoinQuery',
+    render: () => <LatestJoin />,
   },
   // The setup wizard's two steps that read the first device, each with its own boundary; a return to the wizard
   // walks to them again.
@@ -302,7 +308,7 @@ const LISTS: ListCase[] = [
     name: 'Setup, the ready step',
     url: '/setup',
     list: 'firstDeviceEnrollmentRelayQuery',
-    render: () => <ReadyStep device={null} onStart={noop} starting={false} />,
+    render: () => <ReadyStep device={null} onStart={noop} starting={false} noMingo={false} />,
   },
   {
     name: 'Work time',
