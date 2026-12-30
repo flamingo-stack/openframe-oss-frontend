@@ -3,7 +3,8 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { asInstant } from '@/lib/graphql-scalars';
-import { fetchChatMemoryContext, setChatRuleExcluded } from '../api/memory-chat-api';
+import type { MemoryScopeKind } from '../api/memory-api';
+import { fetchChatMemoryContext, memoryChatQueryKeys, setChatRuleExcluded } from '../api/memory-chat-api';
 import { ChatMemoryStrip } from './chat-memory-strip';
 
 vi.mock(import('../api/memory-chat-api'), async importOriginal => ({
@@ -342,4 +343,71 @@ it('shows "Saved to Memory" with a link to the kept copy instead of Keep, as the
     container.remove();
     client.clear();
   }
+});
+
+it('draws nothing while a chat is read, unless a rule already known reaches every chat', async () => {
+  const context = (kind: MemoryScopeKind) => ({
+    version: 1,
+    activeRules: [
+      {
+        entry: {
+          id: 'rule-1',
+          text: 'Use the stable release',
+          scope: { kind, organizations: [] },
+          author: { kind: 'TECHNICIAN' as const, user: { id: 'u-1', firstName: 'Anna', lastName: 'Smith' } },
+          updatedAt: asInstant('2026-12-01T10:00:00Z'),
+        },
+        tokenEstimate: 5,
+      },
+    ],
+    excludedRules: [],
+    excludedSessionNoteIds: [],
+    sessionEntries: [],
+    organizations: [],
+    totalEstimatedTokens: 5,
+    maxTokens: 2000,
+  });
+  vi.mocked(fetchChatMemoryContext).mockReturnValue(new Promise(() => {}));
+  const open = (known: ReturnType<typeof context> | null) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    if (known) client.setQueryData(memoryChatQueryKeys.context('another-chat'), known);
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <ChatMemoryStrip dialogId="new-chat" />
+        </QueryClientProvider>,
+      ),
+    );
+    return {
+      client,
+      hasBar: () => container.querySelector('[aria-hidden]') !== null,
+      close: () => {
+        act(() => root.unmount());
+        client.clear();
+      },
+    };
+  };
+  const barWith = (known: ReturnType<typeof context> | null) => {
+    const chat = open(known);
+    const bar = chat.hasBar();
+    chat.close();
+    return bar;
+  };
+  expect(barWith(null)).toBe(false);
+  expect(barWith(context('SESSION'))).toBe(false);
+  expect(barWith(context('CUSTOMER'))).toBe(false);
+  expect(barWith(context('TENANT'))).toBe(true);
+  expect(barWith(context('PERSONAL'))).toBe(true);
+
+  // Another chat's memory lands while this one is still read: the line is held from then on.
+  const chat = open(null);
+  expect(chat.hasBar()).toBe(false);
+  await act(async () => {
+    chat.client.setQueryData(memoryChatQueryKeys.context('another-chat'), context('TENANT'));
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  expect(chat.hasBar()).toBe(true);
+  chat.close();
 });
