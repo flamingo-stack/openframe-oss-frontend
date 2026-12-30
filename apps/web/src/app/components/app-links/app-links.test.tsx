@@ -159,12 +159,21 @@ describe('the link that waits', () => {
       .mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
     leave(DEVICE);
     await render();
-    const [{ description }] = world.offer.mock.calls[0];
+    const [{ description, position }] = world.offer.mock.calls[0];
+    // The usual corner is where the message box and its Send button are.
+    expect(position).toMatch(/^top/);
     act(() => description.props.onClick());
     expect(world.launch).toHaveBeenCalledWith('openframe-console://device/view?id=d1');
     expect(document.cookie).toContain('of_app=1');
 
+    // Fae was opened, so nothing opened in the browser.
     world.offer.mockReset();
+    leave(`${PLAYBOOK}&app=fae`);
+    await render({ ready: false });
+    await render();
+    expect(world.openFae).toHaveBeenCalledTimes(1);
+    expect(world.offer).not.toHaveBeenCalled();
+
     agent.mockReturnValue('Mozilla/5.0 (X11; Linux x86_64)');
     leave(DEVICE);
     await render({ ready: false });

@@ -109,7 +109,7 @@ function follow(link: AppLink, context: FollowContext): Followed | Promise<Follo
 
 /** A link that went on in the browser of a computer the desktop app runs on: it can still open there. */
 function offerDesktopApp(link: AppLink): void {
-  if (isAppShell() || !link.action || (link.tenant && link.tenant !== workspaceHost())) return;
+  if (isAppShell() || !link.action || link.app === 'fae' || (link.tenant && link.tenant !== workspaceHost())) return;
   const url = appLinkTransport(
     link,
     desktopOsOf(detectVisitorOs(navigator.userAgent, { maxTouchPoints: navigator.maxTouchPoints })),
@@ -127,6 +127,8 @@ function offerDesktopApp(link: AppLink): void {
       </Button>
     ),
     duration: 10_000,
+    // Not in the usual corner: it would cover the message box the link just wrote into, and its Send button.
+    position: 'top-center',
   });
 }
 
