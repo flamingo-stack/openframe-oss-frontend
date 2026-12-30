@@ -165,6 +165,12 @@ describe('desktopDownloadAppUrl', () => {
     });
   });
 
+  it('never goes to Fae, whatever waits', () => {
+    const waiting = parseAppLink('https://hub.openframe.ai/open/ai/playbook?name=%2Fslow-laptop&app=fae');
+    expect(waiting?.app).toBe('fae');
+    expect(desktopDownloadAppUrl(DOWNLOAD_ID, waiting)).toBe(`openframe-console://download?id=${DOWNLOAD_ID}`);
+  });
+
   it('uses the scheme the shell registers', () => {
     const shell = readFileSync(resolve(import.meta.dirname, '../../../desktop/src-tauri/src/lib.rs'), 'utf8');
     const scheme = /const URI_SCHEME: &str = "([^"]+)";/.exec(shell)?.[1];

@@ -15,7 +15,7 @@ import { desktopOsOf, detectVisitorOs } from '@flamingo-stack/openframe-frontend
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
-import { rememberDesktopApp, rememberWorkspace } from '@/lib/app-links/app-link-memory';
+import { chooseDesktopApp, rememberWorkspace } from '@/lib/app-links/app-link-memory';
 import { clearWaitingAppLink, onAppLinkArrived, readWaitingAppLink } from '@/lib/app-links/waiting-app-link';
 import { launchDesktopApp } from '@/lib/desktop-auth-return';
 import { canOpenFaeApp, openFaeApp } from '@/lib/fae-app';
@@ -28,6 +28,8 @@ import { useAppLinksStore } from './app-links-store';
 
 /** Resolves when `subscribe` says it is done, or when a later link takes this one's place (`superseded`). */
 function settled(subscribe: (done: () => void) => () => void, superseded?: AbortSignal): Promise<void> {
+  // One already aborted never says so again.
+  if (superseded?.aborted) return Promise.resolve();
   return new Promise(resolve => {
     let stop = () => {};
     const done = () => {
@@ -116,7 +118,7 @@ function offerDesktopApp(link: AppLink): void {
   );
   if (!url) return;
   const openThere = () => {
-    rememberDesktopApp();
+    chooseDesktopApp();
     launchDesktopApp(url);
   };
   showToast({

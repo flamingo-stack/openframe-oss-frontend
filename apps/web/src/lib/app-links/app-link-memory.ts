@@ -31,6 +31,12 @@ export function rememberDesktopApp(): void {
   writeAppLinkCookie(APP_LINK_COOKIES.app, '1', APP_LINK_MEMORY_SECONDS);
 }
 
+/** Someone picked the desktop app over this browser: links open there from now on, whatever "Always" said before. */
+export function chooseDesktopApp(): void {
+  rememberDesktopApp();
+  writeAppLinkCookie(APP_LINK_COOKIES.openIn, '', 0);
+}
+
 /** Someone is signed in to this workspace here. */
 export function rememberWorkspace(): void {
   if (isAppShell()) return;

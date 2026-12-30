@@ -162,9 +162,12 @@ describe('the link that waits', () => {
     const [{ description, position }] = world.offer.mock.calls[0];
     // The usual corner is where the message box and its Send button are.
     expect(position).toMatch(/^top/);
+    document.cookie = 'of_open_in=browser';
     act(() => description.props.onClick());
     expect(world.launch).toHaveBeenCalledWith('openframe-console://device/view?id=d1');
     expect(document.cookie).toContain('of_app=1');
+    // An earlier "Always in the browser" ends here: it had no other way back.
+    expect(document.cookie).not.toContain('of_open_in');
 
     // Fae was opened, so nothing opened in the browser.
     world.offer.mockReset();

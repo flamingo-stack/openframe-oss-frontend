@@ -93,5 +93,7 @@ export async function lookUpHandoffDownloadId(): Promise<string | null> {
  * with the open link that waits here (someone tapped it, then installed the app).
  */
 export function desktopDownloadAppUrl(downloadId: string | null, waiting: AppLink | null = null): string {
-  return desktopAppUrl({ ...(waiting ?? openAppLink()), download: downloadId });
+  // A link for Fae is not this app's: its address would start Fae.
+  const link = waiting?.app === 'console' ? waiting : openAppLink();
+  return desktopAppUrl({ ...link, download: downloadId });
 }

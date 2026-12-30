@@ -10,6 +10,7 @@
  * shared auth bridge.
  */
 
+import { parseAppLink } from '@flamingo-stack/openframe-frontend-core/app-links';
 import type { PendingSsoIdentity } from './auth-api-client';
 import { isAppShell, isDesktopShell, isMobileShell } from './platform';
 
@@ -880,14 +881,26 @@ export function onDesktopUpdateError(callback: (error: DesktopUpdateError) => vo
   return listenDesktop('update:error', callback);
 }
 
-/** Marks the link that started the phone app as taken, for as long as its WebView lives: a reload asks again. */
-const LAUNCH_LINK_KEY = 'of_launch_link';
+/**
+ * The open links this phone app took, for as long as its WebView lives. A reloaded page asks for the launch URL again,
+ * and gets the address that started the app (Android) or the latest one (iOS), taken or not.
+ */
+const TAKEN_LINKS_KEY = 'of_taken_links';
+
+function takenLinks(): string[] {
+  try {
+    const stored: unknown = JSON.parse(window.sessionStorage.getItem(TAKEN_LINKS_KEY) ?? '[]');
+    return Array.isArray(stored) ? stored.filter(link => typeof link === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 /** The desktop shell's link commands and event: `apps/desktop/src-tauri/src/pending_link.rs`. */
 async function receiveDesktopAppLinks(receive: (address: string) => void): Promise<void> {
   const invoke = tauriInvoke();
   if (!invoke) return;
-  const takeHeld = async () => {
+  const takeOne = async () => {
     try {
       const address = await invoke('pending_app_link');
       if (typeof address !== 'string') return;
@@ -899,6 +912,9 @@ async function receiveDesktopAppLinks(receive: (address: string) => void): Promi
       console.error('[Native Shell] pending_app_link failed:', error);
     }
   };
+  // One at a time: a second look before the first one's clear would hand the same link over twice.
+  let taking = Promise.resolve();
+  const takeHeld = () => (taking = taking.then(takeOne));
   try {
     await listenDesktop('app-link:received', () => void takeHeld());
   } catch (error) {
@@ -913,22 +929,25 @@ async function receivePhoneAppLinks(receive: (address: string) => void): Promise
   const app = appPlugin();
   if (!app) return;
   const take = (url: string) => {
-    window.sessionStorage.setItem(LAUNCH_LINK_KEY, url);
+    // The phone hands over every address the app was opened with, a sign-in return and its ticket included: that one
+    // reads as a link that asks for nothing.
+    const link = parseAppLink(url);
+    if (!link?.action && !link?.download) return;
+    window.sessionStorage.setItem(TAKEN_LINKS_KEY, JSON.stringify([...new Set([...takenLinks(), url])]));
     receive(url);
   };
   void app.addListener('appUrlOpen', ({ url }) => take(url));
   try {
     const launch = await app.getLaunchUrl();
-    // The shell answers the same launch URL for as long as it runs, a reloaded page included.
-    if (launch?.url && window.sessionStorage.getItem(LAUNCH_LINK_KEY) !== launch.url) take(launch.url);
+    if (launch?.url && !takenLinks().includes(launch.url)) take(launch.url);
   } catch (error) {
     console.error('[Native Shell] getLaunchUrl failed:', error);
   }
 }
 
 /**
- * Hands over every address the shell was opened with, the one that started the app and those that come while it runs.
- * Resolves once the first is in. `receive` tells an open link from anything else (a phone's sign-in return).
+ * Hands over every open link the shell was opened with, the one that started the app and those that come while it runs.
+ * Resolves once the first is in.
  */
 export async function receiveShellAppLinks(receive: (address: string) => void): Promise<void> {
   if (isDesktopShell()) await receiveDesktopAppLinks(receive);

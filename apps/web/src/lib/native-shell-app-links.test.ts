@@ -56,6 +56,17 @@ describe('the desktop shell', () => {
     expect(held).toBeNull();
   });
 
+  it('hands one over once when its signal comes while it is being taken', async () => {
+    held = LINK;
+    const receive = vi.fn();
+    const starting = receiveShellAppLinks(receive);
+    await Promise.resolve();
+    signal();
+    await starting;
+    await new Promise(resolve => setTimeout(resolve));
+    expect(receive).toHaveBeenCalledTimes(1);
+  });
+
   it('hands over one that comes while it runs', async () => {
     held = null;
     const receive = vi.fn();
@@ -106,6 +117,31 @@ describe('the phone app', () => {
     await receiveShellAppLinks(receive);
     expect(receive).toHaveBeenCalledTimes(2);
   });
+});
+
+it('a phone reload never brings back the first link once another came (Android keeps answering it)', async () => {
+  const first = 'https://hub.openframe.ai/open/device/view?id=d1';
+  const second = 'https://hub.openframe.ai/open/ticket/view?id=t1';
+  let open: (event: { url: string }) => void = () => {};
+  shell.kind = 'mobile';
+  globals.Capacitor = {
+    Plugins: {
+      App: {
+        addListener: (_event: string, listener: typeof open) => {
+          open = listener;
+        },
+        getLaunchUrl: () => Promise.resolve({ url: first }),
+      },
+    },
+  };
+  const receive = vi.fn();
+  await receiveShellAppLinks(receive);
+  open({ url: second });
+  open({ url: 'openframe-console://auth?devTicket=secret' });
+  await receiveShellAppLinks(receive);
+  expect(receive.mock.calls).toEqual([[first], [second]]);
+  // A sign-in return is not a link, and its ticket is kept nowhere.
+  expect(JSON.stringify({ ...window.sessionStorage })).not.toContain('secret');
 });
 
 it('a browser has no shell to ask', async () => {
