@@ -127,9 +127,9 @@ to discover against, are out of scope for this shell.
   Matching is done against a live window's origin rather than a hardcoded one, so
   it is correct across platforms and in dev. External http(s) opens in the system
   browser; that now includes tenant-origin links, since app content no longer
-  lives there. Companion-app links (`APP_LINK_SCHEMES`: `openframe-chat://`, Fae's
-  "Open Fae") are handed to the OS, which opens the app that claims the scheme.
-  Other schemes are blocked.
+  lives there. Links to other apps (`APP_LINK_SCHEMES`: `openframe-chat://`, Fae's
+  "Open Fae", and `mailto:`) are handed to the OS, which opens the app that claims
+  the scheme. Other schemes are blocked.
 - **An event reaches the window it names because the page asks for it.** Tauri
   hands an `emit_to(label, …)` event to every page listener registered with no
   target, in any window. The page registers each listener for its own window's

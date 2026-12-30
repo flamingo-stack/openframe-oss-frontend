@@ -22,11 +22,8 @@ import { routes } from '@/lib/routes';
  *   the app you are already running. It hides the section only; the request still
  *   runs, since the mobile section reads the same answer. The HOOK, not the bare
  *   predicate, because it gates a rendered subtree.
- * - `openStoresInNewTab`: a narrow browser window navigates in place (the viewport
- *   term of `useSameWindowLinks`), but the store links must always open OUT of the
- *   desktop shell. It routes `target="_blank"` to the system browser, while a
- *   same-window off-origin navigation would strand the app window on apps.apple.com
- *   with no chrome to come back from.
+ * - `openStoresInNewTab`: a narrow browser window navigates in place, the desktop
+ *   shell always opens the stores in the system browser (`useSameWindowLinks`).
  */
 export function DownloadAppsView() {
   const sameWindow = useSameWindowLinks();
@@ -40,7 +37,7 @@ export function DownloadAppsView() {
         subtitle="One account, every screen. Install OpenFrame where you work."
         backButton={{ label: 'Back', href: routes.settings.root() }}
         showDesktop={!desktopShell}
-        openStoresInNewTab={desktopShell || !sameWindow}
+        openStoresInNewTab={!sameWindow}
       />
     </div>
   );

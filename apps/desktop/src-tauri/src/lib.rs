@@ -833,12 +833,13 @@ fn spawn_show_fallback(window: &WebviewWindow) {
     });
 }
 
-/// Schemes of the companion apps a page may hand a link to; the OS opens
+/// Schemes of the other apps a page may hand a link to; the OS opens
 /// whichever app claims the scheme. Nothing else outside http(s) leaves the app.
 ///
+/// - `mailto` — an email address in a chat answer.
 /// - `openframe-chat` — Fae, the end-user chat the agent installs on the device.
 ///   "Open Fae" in the Getting Started tour opens `openframe-chat://open`.
-const APP_LINK_SCHEMES: &[&str] = &["openframe-chat"];
+const APP_LINK_SCHEMES: &[&str] = &["mailto", "openframe-chat"];
 
 /// Whether a link is for one of the [`APP_LINK_SCHEMES`] apps.
 fn is_app_link(url: &url::Url) -> bool {
@@ -847,7 +848,7 @@ fn is_app_link(url: &url::Url) -> bool {
 
 /// Routes `window.open` / `target="_blank"` requests, which a webview otherwise drops:
 /// bundle pages open in a new in-app window, external http(s) links open in the
-/// system browser, companion-app links ([`APP_LINK_SCHEMES`]) go to the OS, other
+/// system browser, links to other apps ([`APP_LINK_SCHEMES`]) go to the OS, other
 /// schemes are blocked.
 ///
 /// "In-app" means the target origin matches a live window that already hosts
@@ -863,7 +864,7 @@ fn handle_new_window(
 ) -> NewWindowResponse<tauri::Wry> {
     if is_app_link(&url) {
         if let Err(e) = open_external(url.as_str()) {
-            log::error!("failed to open app link {url}: {e}");
+            log::error!("[links] failed to open {} link: {e}", url.scheme());
         }
         return NewWindowResponse::Deny;
     }
@@ -927,7 +928,11 @@ fn handle_new_window(
         return NewWindowResponse::Deny;
     }
     if let Err(e) = open_external(url.as_str()) {
-        log::error!("failed to open external url {url}: {e}");
+        // The host alone: a sign-in address carries its request in the query.
+        log::error!(
+            "[links] failed to open external url at {}: {e}",
+            url.host_str().unwrap_or_default()
+        );
     }
     NewWindowResponse::Deny
 }
@@ -2463,10 +2468,11 @@ mod tests {
         }
     }
 
-    // "Open Fae" hands openframe-chat:// to the OS; any other non-web scheme
-    // stays blocked, this app's own included.
+    // "Open Fae" hands openframe-chat:// to the OS, an email address mailto:; any
+    // other non-web scheme stays blocked, this app's own included.
     #[test]
-    fn only_companion_app_schemes_are_app_links() {
+    fn only_fae_and_mail_links_are_app_links() {
+        assert!(is_app_link(&parse("mailto:kai@acme.test?subject=Hi")));
         assert!(is_app_link(&parse("openframe-chat://open")));
         assert!(!is_app_link(&parse("openframe-console://auth?devTicket=x")));
         assert!(!is_app_link(&parse("file:///etc/passwd")));

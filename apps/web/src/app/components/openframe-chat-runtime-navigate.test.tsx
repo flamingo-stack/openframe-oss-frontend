@@ -15,8 +15,9 @@ import {
 import { act, type ReactNode, useContext, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ShellKind } from '@/lib/platform';
 
-const mocks = vi.hoisted(() => ({ push: vi.fn(), selectNode: vi.fn() }));
+const mocks = vi.hoisted(() => ({ push: vi.fn(), selectNode: vi.fn(), shell: 'web' as ShellKind }));
 
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useManhattanCentreStore } from './manhattan-shell/manhattan-centre-store';
@@ -26,7 +27,11 @@ vi.mock('next/navigation', async importOriginal => ({
   useRouter: () => ({ push: mocks.push }),
   usePathname: () => '/help-center/knowledge-base',
 }));
-vi.mock('@/app/hooks/use-same-window-links', () => ({ useSameWindowLinks: () => false }));
+vi.mock('@/lib/platform', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  isMobileShell: () => mocks.shell === 'mobile',
+  isDesktopShell: () => mocks.shell === 'desktop',
+}));
 vi.mock('@/app/(auth)/auth/hooks/use-auth-session', () => ({
   useAuthSession: () => ({ isReady: false, isAuthenticated: false }),
 }));
@@ -99,13 +104,15 @@ async function mountNavigation(viewer: ReactNode = <Viewer />) {
     );
   });
   const { runtime } = seen;
-  const navigate = runtime?.navigation.navigate;
-  if (!runtime || !navigate) throw new Error('no navigation');
+  const { navigate, openExternal, opensTabs } = runtime?.navigation ?? {};
+  if (!runtime || !navigate || !openExternal) throw new Error('no navigation');
   return {
     navigate,
     /** A link as the lib follows it: its one decision, then this app's navigation. */
     follow: (href: string) => executeNavigationImperative({ runtime, href }),
     isNewTab: (href: string) => navLinkTarget(runtime, href).isNewTab,
+    openExternal,
+    opensTabs,
   };
 }
 
@@ -114,6 +121,7 @@ const mount = async (viewer?: ReactNode) => (await mountNavigation(viewer)).navi
 beforeEach(() => {
   mocks.push.mockReset();
   mocks.selectNode.mockReset();
+  mocks.shell = 'web';
 });
 
 afterEach(async () => {
@@ -244,6 +252,32 @@ describe('OpenframeChatRuntimeProvider navigate', () => {
       }
       expect(mocks.push).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('OpenframeChatRuntimeProvider openExternal', () => {
+  // The desktop shell sends a new window's external address to the system browser; in its own window the page would
+  // replace the app. The mobile shell has no tabs and opens the address from its own window.
+  it.each<{ shell: ShellKind; newWindow: boolean }>([
+    { shell: 'web', newWindow: true },
+    { shell: 'desktop', newWindow: true },
+    { shell: 'mobile', newWindow: false },
+  ])('from the $shell app opens an external link in a new window: $newWindow', async ({ shell, newWindow }) => {
+    mocks.shell = shell;
+    const { openExternal, opensTabs } = await mountNavigation();
+    const href = 'https://www.flamingo.run/blog/openframe-vs-atera';
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const assign = vi.fn();
+    const location = window.location;
+    Object.defineProperty(window, 'location', { value: { ...location, assign }, writable: true, configurable: true });
+
+    openExternal(href);
+    expect(open.mock.calls.map(([url, target]) => [url, target])).toEqual(newWindow ? [[href, '_blank']] : []);
+    expect(assign.mock.calls).toEqual(newWindow ? [] : [[href]]);
+    expect(opensTabs).toBe(newWindow);
+
+    Object.defineProperty(window, 'location', { value: location, writable: true, configurable: true });
+    open.mockRestore();
   });
 });
 
