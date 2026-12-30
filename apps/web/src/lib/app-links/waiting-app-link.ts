@@ -18,7 +18,8 @@ import { isAppShell } from '../platform';
 import { storeDownloadId } from '../registration-attribution';
 import { writeAppLinkCookie } from './app-link-memory';
 
-const STORAGE_KEY = 'of_open';
+/** The cookie's own name, for the apps that keep the link in storage. */
+const STORAGE_KEY = APP_LINK_COOKIES.link;
 
 const arrived = new Set<() => void>();
 

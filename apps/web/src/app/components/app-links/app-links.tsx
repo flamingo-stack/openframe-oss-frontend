@@ -26,13 +26,8 @@ import { runtimeEnv } from '@/lib/runtime-config';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { useAppLinksStore } from './app-links-store';
 
-/**
- * Resolves once the message box took the draft: until then a reload would lose it, so the link still waits. A later
- * link ends the wait (`superseded`), so a message box that never opens holds back no other link.
- */
-function draftTaken(text: string, superseded?: AbortSignal): Promise<void> {
-  useMingoLauncherStore.getState().draftToMingo({ text });
-  const ours = useMingoLauncherStore.getState().dockRequest;
+/** Resolves when `subscribe` says it is done, or when a later link takes this one's place (`superseded`). */
+function settled(subscribe: (done: () => void) => () => void, superseded?: AbortSignal): Promise<void> {
   return new Promise(resolve => {
     let stop = () => {};
     const done = () => {
@@ -40,11 +35,28 @@ function draftTaken(text: string, superseded?: AbortSignal): Promise<void> {
       superseded?.removeEventListener('abort', done);
       resolve();
     };
-    stop = useMingoLauncherStore.subscribe(({ dockRequest }) => {
-      if (dockRequest !== ours) done();
-    });
+    stop = subscribe(done);
     superseded?.addEventListener('abort', done);
   });
+}
+
+/**
+ * Writes the command and waits until the message box took it: until then a reload would lose it, so the link still
+ * waits. A later link takes the command back, so a message box that opens late writes nothing nobody asked for any more.
+ */
+async function draftTaken(text: string, superseded?: AbortSignal): Promise<void> {
+  const launcher = useMingoLauncherStore;
+  launcher.getState().draftToMingo({ text });
+  const ours = launcher.getState().dockRequest;
+  await settled(done => launcher.subscribe(({ dockRequest }) => dockRequest !== ours && done()), superseded);
+  if (launcher.getState().dockRequest === ours) launcher.getState().consumeDockRequest();
+}
+
+/** Offers a link of another workspace in the browser and waits for the answer: until then a reload would lose it. */
+async function offeredElsewhere(link: AppLink, superseded?: AbortSignal): Promise<void> {
+  useAppLinksStore.getState().setElsewhere(link);
+  await settled(done => useAppLinksStore.subscribe(({ elsewhere }) => elsewhere !== link && done()), superseded);
+  if (useAppLinksStore.getState().elsewhere === link) useAppLinksStore.getState().setElsewhere(null);
 }
 
 interface FollowContext {
@@ -152,8 +164,8 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
         return;
       }
       if (link.tenant && link.tenant !== workspaceHost()) {
-        setElsewhere(link);
         trackAppLinkOpened(link, 'other_workspace');
+        await offeredElsewhere(link, superseded);
         return;
       }
       const result = await follow(link, {
@@ -164,7 +176,7 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
       });
       if (!superseded?.aborted) trackAppLinkOpened(link, result);
     },
-    [push, toast, hasMingo, setElsewhere],
+    [push, toast, hasMingo],
   );
 
   useEffect(() => {

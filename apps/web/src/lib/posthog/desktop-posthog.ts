@@ -111,6 +111,7 @@ export function startDesktopPostHog(): void {
     return;
   }
   started = true;
+  unavailable = false;
   void Promise.all([import('posthog-js/dist/module.slim.no-external'), nativeShellVersion()])
     .then(([{ default: posthog }, shellVersion]) => {
       superProperties = { app_platform: 'desktop', app_version: shellVersion ?? clientBundleVersion() };

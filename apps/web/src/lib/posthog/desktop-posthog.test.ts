@@ -123,7 +123,10 @@ describe('loading', () => {
     analytics.captureDesktopEvent('app_link_opened', { action: 'after' });
     state.key = 'phc_test';
     await started();
-    expect(sdk.instance.capture.mock.calls.filter(([name]) => name === 'app_link_opened')).toEqual([]);
+    analytics.captureDesktopEvent('app_link_opened', { action: 'started' });
+    expect(sdk.instance.capture.mock.calls.filter(([name]) => name === 'app_link_opened')).toEqual([
+      ['app_link_opened', { action: 'started' }],
+    ]);
   });
 
   it('starts once, with the injected key and host', async () => {

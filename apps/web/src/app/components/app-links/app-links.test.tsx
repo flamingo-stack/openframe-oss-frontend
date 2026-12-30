@@ -96,6 +96,8 @@ describe('the link that waits', () => {
     expect(world.push).toHaveBeenCalledWith(expect.stringMatching(/^\/devices\/details\?id=d1/));
     expect(waiting()).toBe(false);
     expect(world.track.mock.calls.map(([link]) => link.action)).toEqual(['device/view']);
+    // A message box that opens now writes nothing.
+    expect(draft()).toBeNull();
     window.localStorage.clear();
   });
 
@@ -134,8 +136,11 @@ describe('the link that waits', () => {
     leave(`${DEVICE}&tenant=other.openframe.ai`);
     await render();
     expect(world.push).not.toHaveBeenCalled();
+    // Until it is answered a reload asks again.
+    expect(waiting()).toBe(true);
     const button = container.querySelector('button');
-    act(() => button?.click());
+    await act(async () => button?.click());
+    expect(waiting()).toBe(false);
     const url = new URL(String(open.mock.calls[0]?.[0]));
     expect(url.origin + url.pathname).toBe('https://hub.openframe.ai/api/open/continue');
     expect(parseAppLink(url.searchParams.get('link'))).toMatchObject({ tenant: 'other.openframe.ai' });
