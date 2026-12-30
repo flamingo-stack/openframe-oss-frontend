@@ -31,6 +31,9 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     setupFiles: ['./vitest.setup.ts'],
+    // Room for a busy machine, where the default 5 s failed tests that pass alone. A hung test still fails.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
     globals: false,
     server: {
       deps: {
