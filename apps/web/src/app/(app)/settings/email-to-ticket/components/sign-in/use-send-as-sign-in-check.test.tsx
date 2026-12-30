@@ -15,13 +15,14 @@ import type {
   useSendAsSignInCheck_mailbox$key,
 } from '@/__generated__/useSendAsSignInCheck_mailbox.graphql';
 import { MailboxProvider, MailboxReplyState, SendAsSignInOutcome } from '@/generated/schema-enums';
+import type { ShellKind } from '@/lib/platform';
 import type { SendAsCardForm } from '../../utils/send-as-presentation';
 
 const nav = vi.hoisted(() => ({ replace: vi.fn() }));
 const relay = vi.hoisted(() => ({ fetchQuery: vi.fn() }));
 const toast = vi.hoisted(() => vi.fn());
 const session = vi.hoisted(() => ({ allowed: true }));
-const platform = vi.hoisted(() => ({ shell: 'web' }));
+const platform = vi.hoisted(() => ({ shell: 'web' as ShellKind }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: nav.replace }),
@@ -294,6 +295,15 @@ describe('useSendAsSignInCheck', () => {
       expect(seen.awaiting).toBe(true);
     });
 
+    it('reads an open attempt again after a failed read', async () => {
+      relay.fetchQuery.mockReturnValue({
+        subscribe: ({ error }: { error: (error: Error) => void }) => (error(new Error('Failed')), { unsubscribe() {} }),
+      });
+      await render({ mailbox: OPEN });
+      await advance(SIGN_IN_POLL_MS * 4);
+      expect(relay.fetchQuery).toHaveBeenCalledTimes(4);
+    });
+
     it('reads nothing while no attempt is open', async () => {
       await render({ mailbox: NOBODY });
       await advance(SIGN_IN_POLL_MS * 3);
@@ -301,7 +311,7 @@ describe('useSendAsSignInCheck', () => {
     });
   });
 
-  it.each(['web', 'mobile'])('does not read an open attempt on %s', async shell => {
+  it.each<ShellKind>(['web', 'mobile'])('does not read an open attempt on %s', async shell => {
     platform.shell = shell;
     await render({ mailbox: OPEN });
     await advance(SIGN_IN_POLL_MS * 3);

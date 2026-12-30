@@ -14,8 +14,9 @@ import {
 import { act, type ReactNode, useContext, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ShellKind } from '@/lib/platform';
 
-const mocks = vi.hoisted(() => ({ push: vi.fn(), selectNode: vi.fn(), shell: 'web' }));
+const mocks = vi.hoisted(() => ({ push: vi.fn(), selectNode: vi.fn(), shell: 'web' as ShellKind }));
 
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
@@ -239,8 +240,8 @@ describe('OpenframeChatRuntimeProvider navigate', () => {
 
 describe('OpenframeChatRuntimeProvider openExternal', () => {
   // The desktop shell sends a new window's external address to the system browser; in its own window the page would
-  // replace the app. The mobile shell is the reverse.
-  it.each([
+  // replace the app. The mobile shell has no tabs and opens the address from its own window.
+  it.each<{ shell: ShellKind; newWindow: boolean }>([
     { shell: 'web', newWindow: true },
     { shell: 'desktop', newWindow: true },
     { shell: 'mobile', newWindow: false },

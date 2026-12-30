@@ -11,13 +11,14 @@
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import type { ShellKind } from '@/lib/platform';
 import { mailboxRequestErrorMessage } from '../../utils/mailbox-errors';
 
 const spies = vi.hoisted(() => ({
   start: vi.fn(),
   signOut: vi.fn(),
   toast: vi.fn(),
-  shell: 'web',
+  shell: 'web' as ShellKind,
 }));
 
 // The `graphql` tag needs the Relay transform, which vitest lacks: the tag hands back its text, so each mutation is
@@ -90,7 +91,7 @@ describe('useSendAsSignIn: Sign in', () => {
     expect(spies.toast).not.toHaveBeenCalled();
   });
 
-  it('keeps the page of the mobile shell, which hands an address of another origin to the system browser', () => {
+  it('keeps the page of the mobile shell, which opens an address of another origin in the in-app browser', () => {
     spies.shell = 'mobile';
     render();
     startAnswering({ authorizeUrl: '#provider-consent', userErrors: [] });

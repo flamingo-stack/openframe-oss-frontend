@@ -1,19 +1,19 @@
 /**
  * Pins the consent card's inert states and its one platform branch: without a
  * link copy and open are disabled, the probe is not, and the field says so; while a probe runs the
- * controls stay as drawn and only the slot beside the button changes; and "open the link" never
- * reaches for a new tab inside the mobile shell, where `window.open` is a dead
- * click, nor for the desktop shell's own window, which the provider's page would
- * replace. Each assertion was verified to fail with its guard removed.
+ * controls stay as drawn and only the slot beside the button changes; and "open the link" stays in
+ * the window of the mobile shell, which has no tabs, and never uses the desktop shell's own window,
+ * which the provider's page would replace. Each assertion was verified to fail with its guard removed.
  */
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DirectoryAccessState, DirectoryCapability, DirectoryProvider } from '@/generated/schema-enums';
+import type { ShellKind } from '@/lib/platform';
 import { ConsentBlock, type ConsentBlockProps } from './consent-block';
 
-const { platform, toast } = vi.hoisted(() => ({ platform: { shell: 'web' }, toast: vi.fn() }));
+const { platform, toast } = vi.hoisted(() => ({ platform: { shell: 'web' as ShellKind }, toast: vi.fn() }));
 
 vi.mock('@/lib/platform', () => ({
   isMobileShell: () => platform.shell === 'mobile',
@@ -155,7 +155,7 @@ describe('ConsentBlock', () => {
     expect([...container.querySelectorAll('button')].some(b => b.textContent?.trim() === 'Edit Domain')).toBe(false);
   });
 
-  it.each([
+  it.each<{ shell: ShellKind; newWindow: boolean }>([
     { shell: 'web', newWindow: true },
     { shell: 'desktop', newWindow: true },
     { shell: 'mobile', newWindow: false },

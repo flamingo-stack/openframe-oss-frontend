@@ -50,9 +50,9 @@ const SERVER_FAILED = 'INTERNAL_ERROR';
  * Sign in and Sign Out of the send-only sign-in (contract part A, `startSendAsSignIn`, `signOutSendAs`). Sign in opens
  * an attempt and leaves for the provider's consent page in this window; the provider sends the admin back to the
  * mailbox's Edit page, which the server builds (as Tenant Management does), with `emailSignIn`, which
- * `useSendAsSignInCheck` reads. The button keeps spinning until the page is gone, except in
- * an app shell, whose page stays: both open the provider's page in the system browser, the desktop shell from a new
- * window only (an off-origin address in its own window replaces the app).
+ * `useSendAsSignInCheck` reads. The button keeps spinning until the page is gone, except in an app shell, whose page
+ * stays: the mobile shell opens the provider's page in the in-app browser, the desktop shell in the system browser,
+ * from a new window only (`useSameWindowLinks`).
  */
 export function useSendAsSignIn(mailboxId: string | null) {
   const { toast } = useToast();

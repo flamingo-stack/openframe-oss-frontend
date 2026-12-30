@@ -9,13 +9,13 @@ import { useIsMobileViewport } from './use-is-mobile-viewport';
  *
  * Two independent reasons, both true on a phone:
  *
- *   - **The mobile shell has no tabs.** `target="_blank"` and `window.open()` are
- *     silently dropped by the Capacitor WKWebView, so a chip that opens a new
- *     tab is simply a dead click there — the failure this hook was written for.
- *     Shell, not viewport, because a tablet running the mobile app is a wide
- *     viewport with the same dead click. In that shell an off-origin
- *     `location.assign` is handed to the system browser (see `performLogout`),
- *     so external links still leave the app the way they should.
+ *   - **The mobile shell has no tabs.** On iOS a new window for a page of our
+ *     own is silently dropped (see `FullFormLink`), so a chip that opens one is
+ *     simply a dead click — the failure this hook was written for.
+ *     Shell, not viewport, because an iPad running the mobile app is a wide
+ *     viewport with the same dead click. An off-origin `location.assign` opens
+ *     in the in-app browser (`ExternalLinksPlugin`), so an external link does
+ *     not replace the app's page.
  *   - **A narrow window has tabs but shouldn't use one here.** Backgrounding
  *     the conversation into a tab the user has to hunt for is worse than
  *     navigating and coming back.

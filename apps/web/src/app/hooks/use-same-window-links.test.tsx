@@ -1,5 +1,5 @@
 /**
- * Which window a link that would open a new tab uses, per shell and width: the mobile shell drops new windows, a narrow
+ * Which window a link that would open a new tab uses, per shell and width: the mobile shell has no tabs, a narrow
  * browser should not use one, and the desktop shell must always use one, or the remote page replaces the app.
  */
 

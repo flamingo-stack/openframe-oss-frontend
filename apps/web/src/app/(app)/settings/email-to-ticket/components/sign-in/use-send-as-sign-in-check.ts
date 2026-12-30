@@ -32,15 +32,18 @@ const useSendAsSignInCheckFragment = graphql`
   }
 `;
 
-/** How often an attempt being checked is read again. */
+/** How often an attempt is read again. */
 export const SIGN_IN_POLL_MS = 3_000;
-/** The client follows a sign-in for up to 2 minutes, both providers (contract part A, Open point 13). */
+/**
+ * The client follows a check for up to 2 minutes, both providers (contract part A, Open point 13). It does not bound an
+ * attempt still open in the system browser: the server ends that one.
+ */
 export const SIGN_IN_POLL_LIMIT_MS = 120_000;
 
 interface UseSendAsSignInCheckArgs {
   /** Null while the mailbox is read. */
   mailbox: useSendAsSignInCheck_mailbox$key | null;
-  /** A query of this mailbox taking `$id`, read again while the check runs: the caller's, spreading what it shows. */
+  /** The caller's query of this mailbox by `$id`, spreading what it shows; read again while an attempt is followed. */
   pollQuery: GraphQLTaggedNode;
   /** The page draws a refused Send As itself (the card's red alert); without the card it is said in a toast. */
   showsRefusal: boolean;
@@ -93,9 +96,9 @@ export function useSendAsSignInCheck({ mailbox, pollQuery, showsRefusal }: UseSe
   const checking = attempt != null && sendAsCardForm(attempt, false) === 'checking';
   // Ends by itself: the server reads an attempt past its expiry as EXPIRED.
   const openInBrowser = useIsDesktopShell() && data?.sendAsSignIn != null && !decided && !checking;
-  const following = ((returnedPending && !settled) || checking) && !gaveUp;
-  const awaiting = following && !decided;
-  // The page waited for this attempt's outcome: the one it was sent back for, or one found being checked when it opened.
+  const awaiting = ((returnedPending && !settled) || checking) && !gaveUp && !decided;
+  // The page waited for this attempt's outcome: the one it was sent back for, one found being checked when it opened,
+  // or one open in the system browser.
   const [waited, setWaited] = useState(returnedPending);
   if ((awaiting || openInBrowser) && !waited) setWaited(true);
   // This page stays through one attempt after another: a new one is followed whatever became of the last.
