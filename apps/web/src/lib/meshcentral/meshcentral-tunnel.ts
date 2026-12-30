@@ -69,7 +69,7 @@ export class MeshTunnel {
        * stops the relay (`onFailed`) instead of a token refresh and a redial.
        */
       shouldReconnect?: (event: CloseEvent) => boolean;
-      /** Redials in a row before the relay gives up (`onFailed`); default the manager's. */
+      /** Redials in a row without an answer from the device before the relay gives up (`onFailed`); default the manager's. */
       maxReconnectAttempts?: number;
     } & TunnelCallbacks,
   ) {
@@ -120,6 +120,8 @@ export class MeshTunnel {
       binaryType: 'arraybuffer',
       enableMessageQueue: true,
       refreshTokenBeforeReconnect: true,
+      // MeshCentral opens the browser's socket whether or not the device answers, and closes it when the device does not.
+      resetAttemptsOnOpen: false,
       ...(this.params.shouldReconnect && { shouldReconnect: this.params.shouldReconnect }),
       ...(this.params.maxReconnectAttempts !== undefined && { maxReconnectAttempts: this.params.maxReconnectAttempts }),
       onBeforeReconnect: async () => {
@@ -218,6 +220,7 @@ export class MeshTunnel {
         this.sendRaw(String(this.params.protocol ?? 1));
         this.setState(3);
         this.isHandshakeComplete = true;
+        this.wsManager?.resetReconnectAttempts();
         return;
       }
       // During handshake, ignore other messages
@@ -272,6 +275,8 @@ export class MeshTunnel {
   }
 
   sendCtrl(obj: unknown) {
+    // The manager dials again for a message sent after it gave up: a terminal resize would restart a stopped relay.
+    if (this.wsManager?.getState() === 'failed') return;
     try {
       const data = JSON.stringify(obj);
       this.wsManager?.send(data);
