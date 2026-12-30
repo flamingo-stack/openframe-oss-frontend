@@ -446,10 +446,14 @@ const BOARD_CARD_TICKET_FRAGMENT = `
   }
 `;
 
+/**
+ * One lane of the board. The whole filter is one variable, as in the list's queries: a field written in the document is
+ * refused by a backend that does not know it even while nobody filters by it.
+ */
 export const GET_BOARD_COLUMN_TICKETS_QUERY = `
-  query GetBoardColumnTickets($statusId: ID!, $limit: Int!, $cursor: String, $search: String, $organizationIds: [ID!], $assigneeIds: [ID!], $tagIds: [ID!], $hasUnreadNotifications: Boolean, $activity: [TicketActivityFilter!]) {
+  query GetBoardColumnTickets($filter: TicketFilterInput, $limit: Int!, $cursor: String, $search: String) {
     tickets(
-      filter: { statusIds: [$statusId], organizationIds: $organizationIds, assigneeIds: $assigneeIds, tagIds: $tagIds, hasUnreadNotifications: $hasUnreadNotifications, activity: $activity }
+      filter: $filter
       first: $limit
       after: $cursor
       search: $search

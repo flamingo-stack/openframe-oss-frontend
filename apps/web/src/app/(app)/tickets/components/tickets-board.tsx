@@ -367,15 +367,13 @@ export function TicketsBoard({
   const statusFilterActive = activeStatusIds.length > 0;
 
   // Every filter the lanes are fetched under, so "Archive Resolved" archives
-  // exactly the tickets the Resolved lane shows (its count is the lane total).
+  // exactly the tickets the Resolved lane shows. All but the search, which the
+  // archive request does not take: it is off while there is text in the box.
   const archiveFilter = useMemo(
     () => ({ organizationIds, assigneeIds, tagIds, unreadOnly, activity }),
     [organizationIds, assigneeIds, tagIds, unreadOnly, activity],
   );
-  const filteredResolvedTotal = useMemo(() => {
-    const resolvedId = statuses.find(s => s.kind === 'RESOLVED')?.id;
-    return resolvedId ? columnUpdates[resolvedId]?.state.total : undefined;
-  }, [statuses, columnUpdates]);
+  const resolvedStatusId = laneStatuses.find(s => s.kind === 'RESOLVED')?.id;
   const {
     actions: baseActions,
     menuActions,
@@ -385,8 +383,11 @@ export function TicketsBoard({
     manageTickets,
   } = useTicketsActions({
     isLoading: statusesLoading,
+    resolvedStatusId,
     filter: archiveFilter,
-    resolvedCountOverride: filteredResolvedTotal,
+    // The box, and the lanes still read with its last text.
+    isSearching: Boolean(search.trim() || debouncedSearch.trim()),
+    laneTotal: resolvedStatusId ? columnUpdates[resolvedStatusId]?.state.total : undefined,
   });
 
   const loadMoreRef = useRef<Record<string, () => void>>({});

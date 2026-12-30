@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { LoadingLine } from '@/app/components/shared/loading-line';
 import { useFeatureFlag } from '@/app/hooks/use-feature-flag';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import { type BillingMetricType, BillingProvisioningState } from '@/generated/schema-enums';
 import { formatDateTime } from '@/lib/format-date';
 import { useBillingProvisioningStatus } from './use-billing-provisioning-status';
@@ -33,7 +34,8 @@ interface TestClockPanelProps {
  * Hidden — and, critically, silent — unless the server-driven `test-clock` feature
  * flag is on. The backend keeps that flag in sync with `openframe.billing.test-clock.enabled`,
  * which strips these fields from the schema when off, so an ungated render would fire
- * requests that fail GraphQL validation on prod.
+ * requests that fail GraphQL validation on prod. Hidden and silent without Billing Manage too: the backend asks for
+ * it even to read the clock.
  *
  * It has its own boundaries: a failed read costs the panel, not the billing page; in a loading scope (the boundary's
  * own, or the billing page drawn while it loads) the reader draws the panel without its query, like every other part of
@@ -41,8 +43,9 @@ interface TestClockPanelProps {
  */
 export function TestClockPanel({ onClockChanged }: TestClockPanelProps) {
   const testClockEnabled = useFeatureFlag('test-clock');
+  const manageBilling = usePermissionGate('BILLING_MANAGE');
 
-  if (!testClockEnabled) return null;
+  if (!testClockEnabled || manageBilling !== 'allowed') return null;
 
   return (
     <ContentErrorBoundary label="TestClock" message="Couldn't load the test clock.">

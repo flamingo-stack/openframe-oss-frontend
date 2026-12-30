@@ -37,6 +37,7 @@ export interface FetchTicketsParams {
    * gate is on: the backend refuses the key elsewhere.
    */
   requesterIds?: string[];
+  /** Raw user ids, and `UNASSIGNED` (`ticketFilterInput`). */
   assigneeIds?: string[];
   tagIds?: string[];
   // Sent as `TicketFilterInput.hasUnreadNotifications: true`; the backend

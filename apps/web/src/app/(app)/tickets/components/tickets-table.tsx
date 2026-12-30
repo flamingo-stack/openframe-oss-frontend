@@ -14,7 +14,8 @@ import { HeldEmailsNotice } from '@/app/(app)/settings/email-to-ticket/component
 import { FilterButton } from '@/app/components/shared/filter-button';
 import { scrollListToTop } from '@/app/components/shared/scroll-list-to-top';
 import { useGridTableProps } from '@/app/hooks/use-table-layout';
-import { ASSIGNEE_FILTER_PAGE_SIZE, useAssigneeOptions } from '../hooks/use-assignee-options';
+import { useAssigneeFilterOptions } from '../hooks/use-assignee-filter-options';
+import { ASSIGNEE_FILTER_PAGE_SIZE } from '../hooks/use-assignee-options';
 import { emphasizeNewTicketAction, useTicketsActions } from '../hooks/use-tickets-actions';
 import { TICKETS_PAGE_SIZE, useTicketsQuery } from '../hooks/use-tickets-query';
 import type { TicketListSort } from '../services/ticket-service.types';
@@ -135,15 +136,30 @@ export function TicketsTable({
     scrollListToTop(listRef.current);
   };
 
-  const archiveFilter = useMemo(() => ({ tagIds }), [tagIds]);
+  const statusesQuery = useTicketStatusesQuery({ enabled: !isArchived });
+  const resolvedStatusId = statusesQuery.data?.snapshot?.find(s => s.kind === 'RESOLVED')?.id;
+  // The list sends the status ids as they are: a filter that does not name Resolved lists no resolved ticket.
+  const listsResolved = !statusFilters?.length || (!!resolvedStatusId && statusFilters.includes(resolvedStatusId));
+  // Every filter the list is read with, so that "Archive Resolved" archives the resolved tickets it lists. All but the
+  // search, which the archive request does not take: it is off while there is text in the box.
+  const archiveFilter = useMemo(
+    () => ({ organizationIds, assigneeIds, tagIds, unreadOnly }),
+    [organizationIds, assigneeIds, tagIds, unreadOnly],
+  );
   const {
     actions: baseActions,
     menuActions,
     dialog: ticketsActionsDialog,
-  } = useTicketsActions({ isLoading, enabled: !isArchived, filter: archiveFilter });
+  } = useTicketsActions({
+    isLoading,
+    enabled: !isArchived,
+    resolvedStatusId: listsResolved ? resolvedStatusId : undefined,
+    filter: archiveFilter,
+    // The box, and the list still read with its last text.
+    isSearching: Boolean(search.trim() || querySearch.trim()),
+  });
 
   // Status filter options (value = status id).
-  const statusesQuery = useTicketStatusesQuery({ enabled: !isArchived });
   const statusOptions = useMemo<StatusFilterOption[] | undefined>(() => {
     if (isArchived) return undefined;
     return (statusesQuery.data?.snapshot ?? [])
@@ -163,12 +179,10 @@ export function TicketsTable({
   // the same list the board's Assignee autocomplete shows, flattened. The header
   // filter has no search box, so the filtered-by users are asked for by id: a
   // selection past the first page keeps its row.
-  const assigneeOptionsQuery = useAssigneeOptions({
+  const assigneeOptionsQuery = useAssigneeFilterOptions({
     enabled: !isArchived,
     selectedIds: assigneeIds,
-    selfFirst: true,
     pageSize: ASSIGNEE_FILTER_PAGE_SIZE,
-    ownRow: 'Me',
   });
   const assigneeOptions = useMemo<StatusFilterOption[] | undefined>(() => {
     if (isArchived) return undefined;

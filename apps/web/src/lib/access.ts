@@ -139,8 +139,8 @@ export function pageRestrictedTitle(permission: Permission): string {
 }
 
 /**
- * The roles the backend lets into a few places whatever the permissions: MeshCentral (`/ws/tools/**`), the Fleet proxy
- * (`/tools/**`) and changes to other people's time entries (`TimeEntryAccess`). The catalogue has no level for them.
+ * The roles the backend lets into a few places whatever the permissions: the Fleet proxy (`/tools/**`) and changes to
+ * other people's time entries (`TimeEntryAccess`). The catalogue has no level for them.
  */
 const ADMIN_ROLE_IDS: ReadonlySet<string> = new Set(['OWNER', 'ADMIN']);
 
@@ -149,7 +149,7 @@ export function isAdminOrOwnerRole(role: MeRole | null | undefined): boolean {
   return role != null && ADMIN_ROLE_IDS.has(role.id);
 }
 
-/** The reason on an action only the Owner and Admins may use (remote tools, other people's time entries). */
+/** The reason on an action only the Owner and Admins may use (other people's time entries). */
 export const ADMIN_ROLE_REASON = 'Only the Owner and Admins can use this';
 
 /** The title and message of a page only the Owner and Admins may open. */

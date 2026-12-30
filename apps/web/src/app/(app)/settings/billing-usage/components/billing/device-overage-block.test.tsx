@@ -8,8 +8,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { deviceOverageBlock_subscription$key } from '@/__generated__/deviceOverageBlock_subscription.graphql';
+import { everythingBut, type TestPerson } from '@/app/hooks/permission-gate.fixtures';
 import { formatCurrency } from '@/lib/format-currency';
 import { formatDate } from '@/lib/format-date';
+import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
 import { DeviceOverageBlock } from './device-overage-block';
 
 // The `graphql` tag needs the Relay transform, which vitest has no equivalent of;
@@ -19,6 +21,14 @@ vi.mock('react-relay', () => ({
   useFragment: (_fragment: unknown, ref: unknown) => ref,
   readInlineData: (_fragment: unknown, ref: unknown) => ref,
 }));
+
+// Who may change billing, over the real gates.
+const person = vi.hoisted((): TestPerson => ({ me: null }));
+vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person),
+);
+const VIEW_ONLY = everythingBut('BILLING_MANAGE');
+const roles = (enabled: boolean) => act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'roles', enabled }]));
 
 const OVER = {
   devicesUsed: 162,
@@ -76,6 +86,8 @@ function upgradeButton() {
 
 describe('DeviceOverageBlock', () => {
   beforeEach(() => {
+    person.me = everythingBut();
+    roles(true);
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -84,6 +96,7 @@ describe('DeviceOverageBlock', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    useFeatureFlagsStore.getState().reset();
   });
 
   it('pay-as-you-go on: promises the overage at PAYG rates, with its cost, its date and the upgrade', () => {
@@ -92,7 +105,19 @@ describe('DeviceOverageBlock', () => {
     expect(text).toContain('billed at pay-as-you-go rates');
     expect(text).toContain(`Overage Payment${formatCurrency(62)}`);
     expect(text).toContain(`Next Billing${formatDate(PERIOD_END)}`);
-    expect(upgradeButton()).toBeDefined();
+    expect(upgradeButton()?.disabled).toBe(false);
+  });
+
+  it('without Billing Manage: the same figures, the upgrade disabled with the reason a keyboard can reach', () => {
+    const allowed = render(subscription(OVER, 'ACTIVE'));
+    person.me = VIEW_ONLY;
+
+    expect(render(subscription(OVER, 'ACTIVE'))).toBe(allowed);
+    expect(upgradeButton()?.disabled).toBe(true);
+    expect(upgradeButton()?.closest('span[tabindex="0"]')).not.toBeNull();
+
+    roles(false);
+    expect(upgradeButton()?.disabled).toBe(false);
   });
 
   it('pay-as-you-go expired by a cancellation: no PAYG promise, access restricted, end date, no upgrade', () => {

@@ -12,7 +12,8 @@ import type { AvatarOption } from '../hooks/use-ticket-options';
 
 export type AvatarVariant = 'round' | 'square';
 
-export function renderAvatarOption(variant: AvatarVariant) {
+/** An option as its avatar and name. `avatarOf` draws the avatar of an option that is nobody's (`null`: the usual one). */
+export function renderAvatarOption(variant: AvatarVariant, avatarOf?: (option: AutocompleteOption) => ReactNode) {
   // Named rather than an arrow: `react/display-name` sees any JSX-returning
   // function handed back from here as a component, and an anonymous one has no
   // name to show in a stack trace or the React devtools tree.
@@ -21,7 +22,9 @@ export function renderAvatarOption(variant: AvatarVariant) {
     return (
       <div className="flex w-full min-w-0 items-center justify-between gap-[var(--spacing-system-xs)]">
         <div className="flex min-w-0 items-center gap-[var(--spacing-system-xs)]">
-          <SquareAvatar src={getFullImageUrl(imageUrl)} alt={label} fallback={label} size="sm" variant={variant} />
+          {avatarOf?.(option) ?? (
+            <SquareAvatar src={getFullImageUrl(imageUrl)} alt={label} fallback={label} size="sm" variant={variant} />
+          )}
           <div className="min-w-0">
             <TruncateText className="text-inherit">{rowLabel}</TruncateText>
           </div>

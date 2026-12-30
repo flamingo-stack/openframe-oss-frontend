@@ -6,6 +6,11 @@ export type WebSocketState = 'disconnected' | 'connecting' | 'connected' | 'reco
 export interface WebSocketManagerOptions {
   url: string | (() => string);
   maxReconnectAttempts?: number;
+  /**
+   * Whether an open socket starts the attempts over (default). `false` when an open socket does not mean the far end
+   * answered: the owner then calls `resetReconnectAttempts()` once it does.
+   */
+  resetAttemptsOnOpen?: boolean;
   reconnectBackoff?: number[];
   onStateChange?: (state: WebSocketState) => void;
   onMessage?: (event: MessageEvent) => void;
@@ -53,6 +58,7 @@ export class WebSocketManager {
   constructor(options: WebSocketManagerOptions) {
     this.options = {
       maxReconnectAttempts: 10,
+      resetAttemptsOnOpen: true,
       reconnectBackoff: [1000, 2000, 4000, 8000, 16000, 30000],
       onStateChange: () => {
         // noop
@@ -151,7 +157,7 @@ export class WebSocketManager {
     this.socket.onopen = event => {
       this.isConnecting = false;
       this.setState('connected');
-      this.reconnectAttempt = 0;
+      if (this.options.resetAttemptsOnOpen) this.resetReconnectAttempts();
       this.lastConnectTime = Date.now();
 
       if (this.reconnectTimer) {
@@ -291,6 +297,10 @@ export class WebSocketManager {
         }
       }
     }
+  }
+
+  resetReconnectAttempts() {
+    this.reconnectAttempt = 0;
   }
 
   reconnect() {

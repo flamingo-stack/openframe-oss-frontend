@@ -5,16 +5,14 @@ import { EP, HELP_CENTER_BASE } from '../endpoints';
 
 /**
  * Releases LIST — one-line mount of the lib's ready-made `<ProductReleasesListPage>`.
- * Card → detail navigation flows through the section's `composeContentUrl`
- * (product_release is a hosted type) into the in-app `/help-center/releases/<slug>`
- * route; `basePath` is the fallback prefix.
+ * A card opens the release the server names, on the in-app detail route
+ * (`own-page.ts`).
  */
 export default function ReleasesRoute() {
   return (
     <ProductReleasesListPage
       shell={false}
       releasesEndpoint={EP.productReleases}
-      basePath={`${HELP_CENTER_BASE}/releases`}
       backButton={{ label: 'Back to Help Center', href: HELP_CENTER_BASE }}
     />
   );

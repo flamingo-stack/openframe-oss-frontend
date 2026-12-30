@@ -8,23 +8,23 @@ import type { PermissionGate } from '@/app/hooks/use-permission-gate';
 import { apiClient } from '@/lib/api-client';
 import { getQueryClient } from '@/lib/query-client';
 import { noteApprovalOutcome, useMingoApprovalRefusalStore } from '../../stores/mingo-approval-refusal-store';
-import { FORGET_MEMORY_TOOL, REMEMBER_MEMORY_TOOL } from '../api/memory-chat-api';
+import {
+  FORGET_MEMORY_TOOL,
+  MEMORY_REMEMBER_PREVIEW_STALE,
+  memoryChatQueryKeys,
+  REMEMBER_MEMORY_TOOL,
+} from '../api/memory-chat-api';
 import { MemoryApprovalInput } from './memory-approval-input';
 
-// The editors themselves are covered in memory-approval-editors.test.tsx: here they only report what they would send,
-// once on mount (as the real ones do from an effect) and on "Edit".
+const draft = { text: 'Patch on Mondays', kind: 'RULE', scope: { kind: 'TENANT' } } as const;
+let reportInput: ApprovalInputEditorProps['onChange'];
+
 function FakeEditor({ onChange }: ApprovalInputEditorProps) {
-  useEffect(() => onChange({ ready: true }), [onChange]);
-  return (
-    <button
-      type="button"
-      onClick={() =>
-        onChange({ ready: true, input: { remember: { text: 'Shorter', kind: 'RULE', scope: { kind: 'TENANT' } } } })
-      }
-    >
-      Edit
-    </button>
-  );
+  useEffect(() => {
+    reportInput = onChange;
+    onChange({ ready: true, input: { remember: { ...draft, previewId: 'original' } } });
+  }, [onChange]);
+  return null;
 }
 const adminRole = vi.hoisted(() => ({ gate: 'allowed' as PermissionGate }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({ useAdminRoleGate: () => adminRole.gate }));
@@ -96,6 +96,30 @@ describe('MemoryApprovalInput', () => {
     expect(alertText()).toBe('Nothing was forgotten. Already forgotten.');
   });
 
+  it('refreshes only the refused Remember call once when its preview expired or changed', () => {
+    const invalidate = vi.spyOn(getQueryClient(), 'invalidateQueries');
+    render(REMEMBER_MEMORY_TOOL);
+    const error = Object.assign(new Error('This Remember preview changed or expired.'), {
+      code: MEMORY_REMEMBER_PREVIEW_STALE,
+    });
+
+    refuse(error);
+    refuse(error);
+
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith(
+      { queryKey: memoryChatQueryKeys.rememberPreviewForCall('req-1', 'exec-1') },
+      { cancelRefetch: false },
+    );
+    expect(alertText()).toBe('Not kept. This Remember preview changed or expired.');
+    act(() => reportInput({ ready: false }));
+    expect(alertText()).toBe('Not kept. This Remember preview changed or expired.');
+    act(() => reportInput({ ready: true, input: { remember: { ...draft, previewId: 'fresh' } } }));
+    expect(alertText()).toBeNull();
+    act(() => reportInput({ ready: true, input: { remember: { ...draft, text: 'Shorter' } } }));
+    expect(alertText()).toBeNull();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     { tool: REMEMBER_MEMORY_TOOL, lead: 'Not kept.' },
     { tool: FORGET_MEMORY_TOOL, lead: 'Nothing was forgotten.' },
@@ -156,7 +180,7 @@ describe('MemoryApprovalInput', () => {
   it('lets the refusal go once the approver changes the answer, and with the next Approve', () => {
     render(REMEMBER_MEMORY_TOOL);
     refuse(Object.assign(new Error('This rule is too long, shorten it.'), { code: 'BAD_REQUEST' }));
-    act(() => container.querySelector('button')?.click());
+    act(() => reportInput({ ready: true, input: { remember: { ...draft, text: 'Shorter' } } }));
     expect(alertText()).toBeNull();
 
     refuse(Object.assign(new Error('This rule is too long, shorten it.'), { code: 'BAD_REQUEST' }));

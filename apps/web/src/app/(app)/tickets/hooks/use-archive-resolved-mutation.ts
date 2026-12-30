@@ -3,12 +3,14 @@
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
+import { pluralize } from '@/lib/pluralize';
 import { API_ENDPOINTS } from '../constants';
 import { ARCHIVE_RESOLVED_TICKETS_MUTATION } from '../queries/ticket-queries';
 import type { TicketActivityFilter } from '../types/dialog.types';
 import type { GraphQlResponse } from '../utils/graphql';
 import { extractGraphQlData } from '../utils/graphql';
 import { invalidateAllDialogs, ticketsQueryKeys } from '../utils/query-keys';
+import { ticketFilterInput } from '../utils/ticket-filter-input';
 
 interface ArchiveResolvedPayload {
   archiveResolvedTickets: {
@@ -36,15 +38,7 @@ export function useArchiveResolvedMutation() {
     mutationFn: async (filter: ArchiveResolvedFilter): Promise<{ count: number }> => {
       const response = await apiClient.post<GraphQlResponse<ArchiveResolvedPayload>>(API_ENDPOINTS.GRAPHQL, {
         query: ARCHIVE_RESOLVED_TICKETS_MUTATION,
-        variables: {
-          filter: {
-            organizationIds: filter.organizationIds?.length ? filter.organizationIds : undefined,
-            assigneeIds: filter.assigneeIds?.length ? filter.assigneeIds : undefined,
-            tagIds: filter.tagIds?.length ? filter.tagIds : undefined,
-            hasUnreadNotifications: filter.unreadOnly || undefined,
-            activity: filter.activity?.length ? filter.activity : undefined,
-          },
-        },
+        variables: { filter: ticketFilterInput(filter) },
       });
 
       const data = extractGraphQlData(response);
@@ -72,7 +66,7 @@ export function useArchiveResolvedMutation() {
     onSuccess: ({ count }) => {
       toast({
         title: 'Success',
-        description: `${count} ticket${count !== 1 ? 's' : ''} archived successfully`,
+        description: `${pluralize(count, 'ticket')} archived successfully`,
         variant: 'success',
         duration: 4000,
       });

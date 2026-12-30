@@ -77,9 +77,8 @@ export const HELP_CENTER_BASE = routes.helpCenter.root;
 
 /** Route the knowledge-base docs hub (`<DocsHubPage>`) is mounted under — base
  *  page + its `[...path]` deep-link route. Lives here (a dep-light module) so
- *  both the page and the content composer that addresses the chat's doc chips
- *  (`help-center-content-href.ts`) share one SSOT without pulling the client
- *  `DocsHubPage` module into the chat bundle. */
+ *  what only links there reads it without pulling the client `DocsHubPage`
+ *  module into its bundle. */
 export const KNOWLEDGE_BASE_ROUTE = routes.helpCenter.knowledgeBase;
 
 export const EP = {
@@ -115,6 +114,8 @@ export const EP = {
   downloads: `${CONTENT_BASE}${DOWNLOADS_API_PATH}`,
   // FAQs: the list every lib FAQ block reads (`CONTENT_ENDPOINTS.faqsUrl`), the shared pages' own blocks included.
   faqs: `${CONTENT}/faqs`,
+  // Related content: what a guide, a release and a story end with (`CONTENT_ENDPOINTS.relatedContentUrl`).
+  relatedContent: `${CONTENT}/related-content`,
   // Icon images: `<icons>/<name>?theme=light|dark` draws a library icon as a PNG (`CONTENT_ENDPOINTS.iconsUrl`; the lib's
   // `entityIconImages` builds the urls).
   icons: `${CONTENT}/icons`,
@@ -169,6 +170,8 @@ export const CONTENT_ENDPOINTS: EndpointsRuntime = {
   // Where the Help Center's FAQs are served: every shared page (roadmap, releases, legal, …) draws its own
   // FAQ block from it, for the page's topic. No page passes anything.
   faqsUrl: EP.faqs,
+  // With it, a guide, a release and a story end with their related content and FAQ, drawn by the lib as well.
+  relatedContentUrl: EP.relatedContent,
   // Where a library icon is served as an image (`<base>/<name>?theme=light|dark`), for anything that shows an icon outside React.
   iconsUrl: EP.icons,
   // The YouTube player draws the sharpest poster each video has (`<base>/<videoId>`), else hqdefault.

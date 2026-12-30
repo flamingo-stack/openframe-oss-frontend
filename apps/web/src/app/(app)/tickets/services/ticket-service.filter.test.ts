@@ -4,7 +4,13 @@
  * reads an empty list as "no filter", but an absent key is what the schema contract is).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GET_TICKETS_PAGE_QUERY, GET_TICKETS_PAGE_WITH_TYPE_QUERY, GET_TICKETS_QUERY } from '../queries/ticket-queries';
+import {
+  GET_BOARD_COLUMN_TICKETS_QUERY,
+  GET_TICKETS_PAGE_QUERY,
+  GET_TICKETS_PAGE_WITH_TYPE_QUERY,
+  GET_TICKETS_QUERY,
+} from '../queries/ticket-queries';
+import { UNASSIGNED } from '../utils/ticket-filter-input';
 import { ticketService } from './index';
 
 const spies = vi.hoisted(() => ({ post: vi.fn() }));
@@ -194,5 +200,66 @@ describe('ticketService.fetchTicketsPage and ticket types', () => {
     const page = await ticketService.fetchTicketsPage({ statusIds: ['st-1'], page: FIRST_PAGE, withType: true });
 
     expect(page.dialogs.map(dialog => dialog.type)).toEqual(['INCIDENT', 'SUPPORT_REQUEST', undefined, undefined]);
+  });
+});
+
+describe('the board lane and the tickets nobody has (CU-17tkuw6b73x)', () => {
+  beforeEach(() => {
+    spies.post.mockReset();
+    spies.post.mockResolvedValue(EMPTY_PAGE);
+  });
+  const lane = { statusId: 'st-1', limit: 20 };
+  const page = { statusIds: ['st-1'], page: FIRST_PAGE };
+
+  it('reads a lane by one filter variable, with every filter of the board', async () => {
+    await ticketService.fetchBoardColumnByStatusId({
+      ...lane,
+      cursor: 'c-1',
+      search: 'printer',
+      organizationIds: ['org-1'],
+      assigneeIds: ['u-1'],
+      tagIds: ['tag-1'],
+      unreadOnly: true,
+      activity: ['STALE'],
+    });
+
+    expect(sentBody()).toEqual({
+      query: GET_BOARD_COLUMN_TICKETS_QUERY,
+      variables: {
+        filter: {
+          statusIds: ['st-1'],
+          organizationIds: ['org-1'],
+          assigneeIds: ['u-1'],
+          tagIds: ['tag-1'],
+          hasUnreadNotifications: true,
+          activity: ['STALE'],
+        },
+        limit: 20,
+        cursor: 'c-1',
+        search: 'printer',
+      },
+    });
+  });
+
+  it.each([
+    ['a lane', (assigneeIds?: string[]) => ticketService.fetchBoardColumnByStatusId({ ...lane, assigneeIds })],
+    ['the table', (assigneeIds?: string[]) => ticketService.fetchTicketsPage({ ...page, assigneeIds })],
+  ])('asks %s for nobody’s tickets by a key of its own, beside the people’s', async (_list, read) => {
+    await read([UNASSIGNED]);
+    expect(sentFilter()).toEqual({ statusIds: ['st-1'], unassigned: true });
+
+    await read(['u-me', UNASSIGNED]);
+    expect(sentFilter()).toEqual({ statusIds: ['st-1'], assigneeIds: ['u-me'], unassigned: true });
+  });
+
+  // A saas-ai-agent without the field refuses a request that names it, in its document or in its variables.
+  it.each([
+    ['a lane', (assigneeIds?: string[]) => ticketService.fetchBoardColumnByStatusId({ ...lane, assigneeIds })],
+    ['the table', (assigneeIds?: string[]) => ticketService.fetchTicketsPage({ ...page, assigneeIds })],
+  ])('never names the key to %s while the filter is off', async (_list, read) => {
+    for (const assigneeIds of [undefined, [], ['u-me']]) {
+      await read(assigneeIds);
+      expect(JSON.stringify(sentBody())).not.toMatch(/unassigned/i);
+    }
   });
 });

@@ -37,6 +37,10 @@ const state = vi.hoisted(() => ({
   onManageAiBalance: undefined as (() => void) | null | undefined,
 }));
 
+// Who may change billing is `billing-usage-content.permissions.test.tsx`: everyone here may.
+vi.mock('@/app/hooks/use-permission-gate', async () =>
+  (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+);
 vi.mock('react-relay', () => ({ graphql: () => ({}), readInlineData: () => ({}), useLazyLoadQuery: vi.fn() }));
 // The read-only build is the desktop shell (`isBillingReadOnly()`), the one with no billing the phone's (`isBillingHidden()`).
 vi.mock('@/lib/platform', async importOriginal => ({

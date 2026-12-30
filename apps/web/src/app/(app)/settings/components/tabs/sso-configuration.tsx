@@ -26,7 +26,8 @@ import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
-import { usePermissionGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
+import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
+import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
@@ -67,8 +68,8 @@ function SecondaryText({ text }: { text: string }) {
 
 /**
  * The edit button: static chrome, drawn real and inert on a loading row. `grid`: its form in the grid table's action
- * column, the 40px button with no border or fill of its own (the column is its box). `requires` (Settings Manage,
- * RBAC): unmet, drawn disabled with the reason as its tooltip.
+ * column, the 40px button with no border or fill of its own (the column is its box). `requires` (Settings Manage and
+ * every customer, RBAC): unmet, drawn disabled with the reason as its tooltip.
  */
 function EditProviderButton({
   displayName,
@@ -166,10 +167,11 @@ export function SsoConfigurationTab() {
   const tableGate = useTableGridGate();
   // RBAC: the providers and the OpenFrame login are the tenant's settings (Settings Manage). Open access for your
   // domains is a Users and roles setting (`/config/global/domain`): its read needs that area's View, so without it
-  // nothing is asked and the row is not drawn, and its switch needs that area's Manage.
-  const manage = usePermissionRequirement('SETTINGS_MANAGE');
+  // nothing is asked and the row is not drawn, and its switch needs that area's Manage. How people sign in holds for the
+  // whole company, so changing any of it needs every customer too; a limited person reads the page as it is.
+  const manage = useEveryCustomerRequirement('SETTINGS_MANAGE');
   const domainAccess = usePermissionGate('USERS_AND_ROLES_VIEW');
-  const openAccess = usePermissionRequirement('USERS_AND_ROLES_MANAGE');
+  const openAccess = useEveryCustomerRequirement('USERS_AND_ROLES_MANAGE');
 
   const loadData = useCallback(async () => {
     setIsLoading(true);

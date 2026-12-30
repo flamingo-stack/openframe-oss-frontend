@@ -145,6 +145,8 @@ let summary: Record<string, unknown>;
 let devices: DevicesPage;
 /** What `mdmPlatforms` answers: the Windows entry, or a GraphQL error (Fleet's config could not be read). */
 let platforms: { connected: boolean; enrolledDevices: number } | 'fleet-error';
+/** What the save of the customers waits for: rejected, the save fails. */
+let saveAnswer: Promise<void> | undefined;
 let requests: { name: string; variables: Record<string, unknown> }[];
 let environment: Environment;
 let container: HTMLDivElement;
@@ -174,6 +176,7 @@ async function render({ reuse = false } = {}) {
         if (request.name === 'diskEncryptionDeviceTableQuery')
           return { data: { windowsDiskEncryptionDevices: devices } };
         if (request.name === 'diskEncryptionCustomersDialogMutation') {
+          await saveAnswer;
           summary = { ...summary, organizationIds: (variables.input as { organizationIds: string[] }).organizationIds };
           return { data: { updateWindowsDiskEncryption: summary } };
         }
@@ -229,6 +232,7 @@ beforeEach(() => {
   content.mdUp = true;
   subscription.open = false;
   requests = [];
+  saveAnswer = undefined;
   devices = DEVICES;
   platforms = { connected: true, enrolledDevices: 24 };
   summary = {
@@ -267,6 +271,17 @@ describe('the Disk encryption page', () => {
     expect(body.indexOf('NW-LT-012')).toBeLessThan(body.indexOf('HL-WS-205'));
     for (const value of ['Northwind Logistics', 'Failed', 'No TPM found', 'Harbor Logistics', 'Encrypted'])
       expect(body).toContain(value);
+  });
+
+  it("draws a customer's name as a link to the customer, the text in the colour of its underline", async () => {
+    openAt();
+    await render();
+
+    const link = [...container.querySelectorAll('a')].find(a => a.textContent === 'Northwind Logistics');
+    expect(link?.getAttribute('href')).toBe('/customers/details?id=org-n');
+    expect(link?.className).toContain('text-ods-accent underline');
+    expect(link?.innerHTML).toContain('text-inherit');
+    expect(link?.innerHTML).not.toContain('text-ods-text-primary');
   });
 
   it('reads the Customer and BitLocker filters from the URL', async () => {
@@ -375,6 +390,57 @@ describe('the Disk encryption page', () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
     expect(dialog()).toBeNull();
     expect(named('diskEncryptionDeviceTableQuery').length).toBeGreaterThan(1);
+  });
+
+  // The old dialog grew to the width of the customers in its field: Cancel and Save were cut off (CU-17tkuw6je24).
+  it('opens Edit Customers in the frame of the MDM dialogs: 600 px, Cancel and Save half of it each', async () => {
+    openAt();
+    await render();
+    await click(button('Edit Customers'));
+
+    expect(dialog()?.className).toContain('md:max-w-[600px]');
+    for (const label of ['Cancel', 'Save'])
+      expect(button(label, dialog() ?? document)?.className.split(' ')).toContain('flex-1');
+  });
+
+  it('closes on Cancel and on Escape, saving nothing', async () => {
+    openAt();
+    await render();
+    for (const close of [
+      () => button('Cancel', dialog() ?? document)?.click(),
+      () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    ]) {
+      await click(button('Edit Customers'));
+      await click(button('Remove Northwind Logistics', dialog() ?? document));
+      act(() => void close());
+      await settle();
+      expect(dialog()).toBeNull();
+    }
+    expect(named('diskEncryptionCustomersDialogMutation')).toHaveLength(0);
+  });
+
+  it('stays open while the customers are being saved, and keeps the choice when they could not be', async () => {
+    let refuse = () => {};
+    saveAnswer = new Promise((_, reject) => {
+      refuse = () => reject(new Error('Fleet did not answer'));
+    });
+    openAt();
+    await render();
+    await click(button('Edit Customers'));
+    await click(button('Remove Northwind Logistics', dialog() ?? document));
+    await click(button('Save', dialog() ?? document));
+
+    expect(button('Cancel', dialog() ?? document)?.disabled).toBe(true);
+    expect(dialog()?.querySelectorAll('button[disabled]').length).toBeGreaterThanOrEqual(2);
+    act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await settle();
+    expect(dialog()).toBeTruthy();
+
+    refuse();
+    await settle();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
+    expect(button('Remove Northwind Logistics', dialog() ?? document)).toBeUndefined();
+    expect(button('Save', dialog() ?? document)?.disabled).toBe(false);
   });
 
   it('draws Edit Customers disabled without Manage on Devices', async () => {

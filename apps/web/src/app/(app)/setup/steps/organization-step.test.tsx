@@ -1,7 +1,7 @@
 /**
  * "Continue" on Set Up Your Organization waits for a logo or a website, at
- * least one of them; with neither the way on is "Skip this Step". The logo is every customer's, so a person limited
- * to some of them (CU-17tkuw6b742) goes on with a website.
+ * least one of them; with neither the way on is "Skip this Step". For a person limited to some customers
+ * (CU-17tkuw6b742) it is the only way on, whatever the workspace has.
  */
 
 import { act } from 'react';
@@ -78,12 +78,14 @@ describe('OrganizationStep', () => {
     expect(button('Continue')?.disabled).toBe(false);
   });
 
-  it('closes the logo, and nothing else, to a person limited to some customers', () => {
+  it('closes the whole form to a person limited to some customers, and keeps Skip open', () => {
     customers.limit = 'limited';
+    state.tenant = { name: 'Acme', website: 'acme.com', image: null };
     renderStep();
     const inputs = [...container.querySelectorAll('input')];
-    expect(inputs.filter(input => input.disabled).map(input => input.type)).toEqual(['file']);
-    expect(inputs.filter(input => !input.disabled)).toHaveLength(2);
+    expect(inputs).toHaveLength(3);
+    expect(inputs.every(input => input.disabled)).toBe(true);
+    expect(button('Continue')?.disabled).toBe(true);
     expect(button('Skip this Step')?.disabled).toBe(false);
   });
 });

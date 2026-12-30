@@ -36,7 +36,6 @@ const runtime = {
       spies.push(href);
       return true;
     },
-    decideNewTab: () => false,
     // Where links stay in this window (no new-tab segment): the chip's own target is what is under test.
     opensTabs: false,
   },

@@ -18,10 +18,9 @@ const LEVEL_WORDS = {
   },
   REMOTE_SESSIONS: {
     VIEW: 'See the session list and recordings',
-    MANAGE:
-      'Start attended sessions; keep, release and delete recordings. For now only Owner and Admin can start sessions',
+    MANAGE: 'Start attended sessions; keep, release and delete recordings',
   },
-  UNATTENDED_ACCESS: { MANAGE: 'Start a session with nobody at the device. For now only Owner and Admin can' },
+  UNATTENDED_ACCESS: { MANAGE: 'Start a session with nobody at the device' },
   SOFTWARE: {
     VIEW: 'See inventory, versions and vulnerabilities on devices in scope',
     MANAGE: 'Install, update and adopt software; bundles and software schedules; patching',

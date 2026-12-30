@@ -1,25 +1,18 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useRemoteToolsAccess } from '@/app/hooks/use-permission-gate';
-import { AdminRoleRestrictedScreen } from './admin-role-restricted-screen';
-import { AreaRestrictedScreen } from './area-restricted-screen';
-import { PageGate } from './page-gate';
+import { AreaGate } from './area-gate';
 
 /**
- * The gate of a MeshCentral page (remote desktop, terminal, files, watch live): `useRemoteToolsAccess`. A role outside
- * the Owner and Admins reads the role's message; an Admin's role without Remote sessions Manage, the area's. These pages
- * open a tunnel or ask the device's user for access on their own, so each of them also waits for the loading scope.
+ * The gate of a MeshCentral page (remote desktop, terminal, files, watch live): Manage on Remote sessions, whatever the
+ * role. No area gate stands above these pages (they are a device's), so View is asked first: "Read-only access" is said
+ * only to someone who has it. They open a tunnel or ask the device's user for access on their own, so each of them also
+ * waits for the loading scope.
  */
 export function RemoteToolsGate({ children }: { children: ReactNode }) {
-  const access = useRemoteToolsAccess();
-  if (access === 'permission') return <AreaRestrictedScreen permission="REMOTE_SESSIONS_MANAGE" />;
   return (
-    <PageGate
-      gate={access === 'loading' ? 'loading' : access === 'role' ? 'denied' : 'allowed'}
-      refused={<AdminRoleRestrictedScreen />}
-    >
-      {children}
-    </PageGate>
+    <AreaGate permission="REMOTE_SESSIONS_VIEW">
+      <AreaGate permission="REMOTE_SESSIONS_MANAGE">{children}</AreaGate>
+    </AreaGate>
   );
 }
