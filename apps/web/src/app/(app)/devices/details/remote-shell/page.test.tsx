@@ -33,8 +33,10 @@ const shell = vi.hoisted(() => {
         options?: unknown;
         onStateChange: (state: number, tunnelKey: string) => void;
         onData: (data: string) => void;
+        onFailed: () => void;
       };
       started: boolean;
+      stopped: boolean;
       state: number;
       sent: string[];
       /** The relay's state as the real tunnel reports it, through `onStateChange`. */
@@ -94,6 +96,7 @@ vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
     getCachedAuthCookie() {
       return null;
     }
+    forgetTunnel() {}
     close() {
       shell.authCookie.reject(new Error('Client closing'));
       shell.openSession.reject(new Error('Failed to establish control connection'));
@@ -104,6 +107,7 @@ vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
 vi.mock('@/lib/meshcentral/meshcentral-tunnel', () => ({
   MeshTunnel: class {
     started = false;
+    stopped = false;
     state = 0;
     /** What the page typed into the shell, decoded. */
     sent: string[] = [];
@@ -113,7 +117,9 @@ vi.mock('@/lib/meshcentral/meshcentral-tunnel', () => ({
     start() {
       this.started = true;
     }
-    stop() {}
+    stop() {
+      this.stopped = true;
+    }
     sendBinary(data: Uint8Array) {
       this.sent.push(new TextDecoder().decode(data));
     }
@@ -171,7 +177,16 @@ vi.mock('@/app/(app)/devices/hooks/use-device-details', () => ({
         : { deviceDetails: DEVICE, isLoading: false, error: null },
 }));
 vi.mock('@/app/(app)/devices/components/remote-shell/remote-shell-device-bar', () => ({
-  RemoteShellDeviceBar: () => null,
+  RemoteShellDeviceBar: ({ status, onRetry }: { status: ReactNode; onRetry?: () => void }) => (
+    <div>
+      <p data-testid="status">{status}</p>
+      {onRetry && (
+        <button data-testid="retry" onClick={onRetry}>
+          Retry
+        </button>
+      )}
+    </div>
+  ),
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
@@ -319,6 +334,68 @@ describe('RemoteShellPage', () => {
       { title: 'Remote Shell failed', description: 'Timed out waiting for authcookie', variant: 'destructive' },
     ]);
     expect(logged).toHaveBeenCalledWith('[RemoteShell] connection failed:', expect.any(Error));
+  });
+});
+
+describe('RemoteShellPage when the connection fails (CU-17tkuw6jbb6)', () => {
+  const statusOf = (page: HTMLElement) => page.querySelector('[data-testid="status"]')?.textContent;
+  const retryOf = (page: HTMLElement) => page.querySelector<HTMLButtonElement>('[data-testid="retry"]');
+
+  async function openShell() {
+    const page = await renderPage();
+    shell.authCookie.resolve({ authCookie: 'cookie-1' });
+    shell.xterm.resolve();
+    await settle();
+    return page;
+  }
+
+  it('offers Retry once the tunnel gives up, and Retry connects with a new session and tunnel', async () => {
+    const page = await openShell();
+    const [first] = shell.tunnels;
+    act(() => first.move(1));
+    act(() => first.move(0));
+    expect(retryOf(page)).toBeNull();
+
+    act(() => first.params.onFailed());
+    expect(statusOf(page)).toBe('Connection failed');
+    expect(shell.toasts).toEqual([expect.objectContaining({ title: 'Remote Shell failed', variant: 'destructive' })]);
+
+    // Closing the first session rejects the gates it waited on: the second gets its own.
+    const { authCookie, openSession } = shell;
+    shell.authCookie = shell.gate<{ authCookie: string }>();
+    shell.authCookie.resolve({ authCookie: 'cookie-2' });
+    shell.openSession = shell.gate<void>();
+    shell.openSession.resolve();
+    authCookie.promise.catch(() => {});
+    openSession.promise.catch(() => {});
+    act(() => retryOf(page)?.click());
+    await settle();
+
+    expect(first.stopped).toBe(true);
+    expect(shell.controls).toBe(2);
+    expect(shell.tunnels).toHaveLength(2);
+    expect(shell.tunnels[1].started).toBe(true);
+    expect(shell.tunnels[1].params.authCookie).toBe('cookie-2');
+    expect(retryOf(page)).toBeNull();
+  });
+
+  it('takes Retry back when the tunnel dials again by itself', async () => {
+    const page = await openShell();
+    act(() => shell.tunnels[0].params.onFailed());
+    expect(retryOf(page)).not.toBeNull();
+
+    act(() => shell.tunnels[0].move(1));
+    expect(retryOf(page)).toBeNull();
+    expect(statusOf(page)).toBe('Connecting');
+  });
+
+  it('offers Retry when the session never opened', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const page = await renderPage();
+    shell.authCookie.reject(new Error('Timed out waiting for authcookie'));
+    await settle();
+
+    expect(retryOf(page)).not.toBeNull();
   });
 });
 

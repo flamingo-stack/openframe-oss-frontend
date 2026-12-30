@@ -12,6 +12,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DeviceMissingPage } from '@/app/(app)/devices/components/device-missing-page';
 import { RemoteShellDeviceBar } from '@/app/(app)/devices/components/remote-shell/remote-shell-device-bar';
+import { RemoteShellStatus } from '@/app/(app)/devices/components/remote-shell/remote-shell-status';
 import { useDeviceLevels } from '@/app/(app)/devices/hooks/use-device-column-parents';
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { getMeshCentralBlockedCopy, getToolConnectionState } from '@/app/(app)/devices/utils/tool-connection-status';
@@ -94,6 +95,9 @@ function RemoteShellSession() {
   const controlRef = useRef<MeshControlClient | null>(null);
   const [state, setState] = useState<TunnelState>(0);
   const [connecting, setConnecting] = useState(false);
+  /** Nothing dials any more: the session did not open, or the tunnel ran out of attempts. */
+  const [failed, setFailed] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   /** The shell of the current connection has printed something: PowerShell mode types its start command only then. */
   const [hasReceivedData, setHasReceivedData] = useState(false);
   /**
@@ -192,12 +196,16 @@ function RemoteShellSession() {
   }, [state, shellType, hasReceivedData]);
 
   useEffect(() => {
+    // retryNonce connects again after a failure (Retry button).
+    void retryNonce;
     if (!isPageReady || !meshcentralAgentId) return undefined;
 
     let isDisposed = false;
     let control: MeshControlClient | undefined;
+    let tunnel: MeshTunnel | undefined;
     (async () => {
       setConnecting(true);
+      setFailed(false);
       try {
         control = new MeshControlClient();
         controlRef.current = control;
@@ -205,7 +213,7 @@ function RemoteShellSession() {
         const term = await terminalReadyRef.current;
         if (isDisposed) return;
         if (!term) throw new Error('Terminal not initialized');
-        const tunnel = new MeshTunnel({
+        tunnel = new MeshTunnel({
           authCookie,
           nodeId: meshcentralAgentId,
           protocol: 1,
@@ -249,8 +257,18 @@ function RemoteShellSession() {
               // A new connection is a new CMD: PowerShell mode types its start command again after its first output.
               powershellCommandSentRef.current = false;
               setHasReceivedData(false);
+              // Back on the tab or online, a tunnel that gave up dials again by itself.
+              setFailed(false);
             }
             setState(s);
+          },
+          onFailed: () => {
+            setFailed(true);
+            toastRef.current({
+              title: 'Remote Shell failed',
+              description: "Couldn't connect to the device. Check that it is online and try again.",
+              variant: 'destructive',
+            });
           },
         });
         tunnelRef.current = tunnel;
@@ -265,6 +283,7 @@ function RemoteShellSession() {
         // Closing the control client on unmount rejects whatever it was waiting on.
         if (isDisposed) return;
         console.error('[RemoteShell] connection failed:', e);
+        setFailed(true);
         toastRef.current({ title: 'Remote Shell failed', description: (e as Error).message, variant: 'destructive' });
       } finally {
         setConnecting(false);
@@ -274,21 +293,14 @@ function RemoteShellSession() {
       isDisposed = true;
       controlRef.current = null;
       control?.close();
+      tunnel?.stop();
     };
-  }, [isPageReady, meshcentralAgentId]);
+  }, [isPageReady, meshcentralAgentId, retryNonce]);
 
   const handleBack = () => {
     tunnelRef.current?.stop();
     safeBackToDevice();
   };
-
-  const statusText = state === 3 ? 'Connected' : state === 2 ? 'Open' : state === 1 ? 'Connecting' : 'Idle';
-  const statusColor =
-    state === 3
-      ? 'text-ods-success'
-      : state === 1 || state === 2
-        ? 'text-ods-text-secondary'
-        : 'text-ods-text-secondary';
 
   const shellLabel = shellType === 'powershell' ? 'PowerShell' : 'Terminal';
 
@@ -331,14 +343,10 @@ function RemoteShellSession() {
         <RemoteShellDeviceBar
           title={deviceName || `Device ${deviceId}`}
           subtitle={`${shellLabel}${organizationName ? ` \u2022 ${organizationName}` : ''}`}
-          status={
-            <span className={`text-h6 ${statusColor}`}>
-              {statusText}
-              {connecting ? '\u2026' : ''}
-            </span>
-          }
+          status={<RemoteShellStatus state={state} connecting={connecting} failed={failed} />}
           onDisconnect={() => tunnelRef.current?.stop()}
           disconnectDisabled={state !== 3}
+          onRetry={failed ? () => setRetryNonce(n => n + 1) : undefined}
         />
 
         {/* Terminal */}

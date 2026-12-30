@@ -220,6 +220,7 @@ export class MeshCentralFileManager {
         if (state === 0) this.controlClient?.forgetTunnel(tunnelKey);
         this.handleTunnelStateChange(state);
       },
+      onFailed: () => this.setState('failed'),
     });
 
     this.tunnel.start();

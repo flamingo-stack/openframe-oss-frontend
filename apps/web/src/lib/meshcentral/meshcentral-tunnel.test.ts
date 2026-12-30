@@ -40,6 +40,11 @@ class FakeSocket {
     this.onclose?.({ code: 1006, reason: '', wasClean: false });
   }
 
+  /** The device joined the relay: MeshCentral says so with `c`. */
+  pair() {
+    this.onmessage?.({ data: 'c' });
+  }
+
   closeWith(code: number, reason: string) {
     this.readyState = FakeSocket.CLOSED;
     this.onclose?.({ code, reason, wasClean: true });
@@ -89,6 +94,79 @@ describe('MeshTunnel relay id', () => {
     expect(announced).toEqual([first.relayId, second.relayId]);
 
     tunnel.stop();
+  });
+});
+
+describe('MeshTunnel attempts to a device that does not answer (CU-17tkuw6jbb6)', () => {
+  const MAX = 3;
+  let onFailed: ReturnType<typeof vi.fn<() => void>>;
+  let tunnel: MeshTunnel;
+
+  beforeEach(() => {
+    FakeSocket.instances = [];
+    vi.useFakeTimers();
+    vi.stubGlobal('WebSocket', FakeSocket);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    onFailed = vi.fn<() => void>();
+    tunnel = new MeshTunnel({
+      authCookie: 'cookie',
+      nodeId: 'node',
+      maxReconnectAttempts: MAX,
+      onFailed,
+      onData: () => {},
+    });
+    tunnel.start();
+  });
+
+  afterEach(() => {
+    tunnel.stop();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** The server takes the browser's socket, waits for the device and closes; then the redial, if there is one. */
+  async function openAndClose({ paired = false } = {}) {
+    const socket = FakeSocket.instances.at(-1) as FakeSocket;
+    socket.open();
+    if (paired) socket.pair();
+    socket.drop();
+    await vi.advanceTimersByTimeAsync(40_000);
+  }
+
+  it('gives up when every relay opens and none pairs', async () => {
+    for (let i = 0; i < MAX; i++) await openAndClose();
+    expect(FakeSocket.instances).toHaveLength(MAX + 1);
+    expect(onFailed).not.toHaveBeenCalled();
+
+    await openAndClose();
+    await vi.advanceTimersByTimeAsync(3_600_000);
+
+    expect(FakeSocket.instances).toHaveLength(MAX + 1);
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    expect(tunnel.getState()).toBe(0);
+  });
+
+  it('starts the attempts over once the device answers', async () => {
+    for (let i = 0; i < MAX; i++) await openAndClose();
+    await openAndClose({ paired: true });
+    for (let i = 0; i < MAX - 1; i++) await openAndClose();
+    expect(onFailed).not.toHaveBeenCalled();
+    expect(FakeSocket.instances).toHaveLength(2 * MAX + 1);
+
+    await openAndClose();
+    expect(onFailed).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays stopped when a control message is sent after it gave up (a terminal resize)', async () => {
+    for (let i = 0; i <= MAX; i++) await openAndClose();
+    expect(onFailed).toHaveBeenCalledTimes(1);
+
+    tunnel.sendCtrl({ ctrlChannel: 102938, type: 'termsize', cols: 80, rows: 24 });
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(FakeSocket.instances).toHaveLength(MAX + 1);
   });
 });
 
