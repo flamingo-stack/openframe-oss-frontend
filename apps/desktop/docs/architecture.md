@@ -61,9 +61,9 @@ server would have:
 
   No GTM id (CU-17tkuw6abhg). The web app's container loads GA4, PostHog with session
   recording, surveys and dead-click capture, and a pixel tag on every page view, all
-  held in the app's one long-lived page, and any inline tag added to the container
-  could call the shell's commands. `GoogleTagManager` in `apps/web` renders nothing in
-  the desktop shell as well.
+  held in the app's one long-lived page, and a tag that ran there could call the
+  shell's commands. The CSP blocks the container's script too, and `GoogleTagManager`
+  in `apps/web` renders nothing in the desktop shell.
 
   Analytics is a bundled PostHog client that sends events only (CU-17tkuw6ax32,
   `desktop-posthog.ts` in `apps/web`): PostHog's slim build that never loads a script,
@@ -135,9 +135,9 @@ to discover against, are out of scope for this shell.
   target, in any window. The page registers each listener for its own window's
   label (`tauriEventApi` in `apps/web/src/lib/native-shell.ts`), so an event
   emitted to `MAIN_LABEL` stays in the main window; one every window needs is
-  emitted to each of them (`emit_token_update`). On macOS a child's `listen`,
-  like its `invoke`, arrives labelled `main` (see Capabilities below), so Tauri
-  files its listeners in the main webview and the child hears none of these
+  emitted to each that shows the bundle (`emit_token_update`). On macOS a child's
+  `listen`, like its `invoke`, arrives labelled `main` (see Capabilities below), so
+  Tauri files its listeners in the main webview and the child hears none of these
   events, scoped or not.
 - **No white flash.** Windows are created hidden with a dark background colour and
   revealed on `PageLoadEvent::Finished`, with a timer as a safety net.

@@ -156,8 +156,8 @@ static WINDOW_COUNTER: AtomicUsize = AtomicUsize::new(0);
 ///
 /// Addressed to the main window only, and a page listener registered through
 /// `tauriEventApi` (native-shell.ts) hears only events addressed to its own
-/// window. For child windows to hear it too, emit to each window, as
-/// `tokens::emit_token_update` does.
+/// window. For child windows to hear it too, emit to each window that shows the
+/// bundle, as `tokens::emit_token_update` does.
 ///
 /// Consumed by `onNativeShellResumed` in the frontend's native-shell.ts.
 const RESUME_EVENT: &str = "shell:resumed";

@@ -18,7 +18,7 @@ use futures::FutureExt;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::{load_config, tenant_host, AppConfig};
+use crate::{load_config, notifications::lock, tenant_host, AppConfig};
 
 /// Emitted to every bundle window whenever the stored tokens change from the
 /// Rust side (refresh rotation or session death). Payload: PageTokens.
@@ -949,7 +949,7 @@ impl BundleWindows {
         } else {
             ("tauri", "localhost")
         };
-        let mut labels = self.0.lock().unwrap();
+        let mut labels = lock(&self.0);
         if (url.scheme(), url.host_str(), url.port()) == (scheme, Some(host), None) {
             labels.insert(label.to_owned());
         } else {
@@ -958,7 +958,7 @@ impl BundleWindows {
     }
 
     fn contains(&self, label: &str) -> bool {
-        self.0.lock().unwrap().contains(label)
+        lock(&self.0).contains(label)
     }
 }
 
@@ -2465,7 +2465,7 @@ mod tests {
     }
 
     #[test]
-    fn a_window_is_sent_tokens_only_while_it_shows_the_bundle() {
+    fn a_window_counts_as_the_bundles_only_while_it_shows_the_bundle() {
         let bundle = if cfg!(windows) {
             "http://tauri.localhost/devices/"
         } else {

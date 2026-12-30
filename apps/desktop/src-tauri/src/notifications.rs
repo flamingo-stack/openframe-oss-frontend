@@ -605,9 +605,7 @@ pub(crate) fn string_field(value: &serde_json::Value, key: &str) -> Option<Strin
 /// A poisoned lock is not a reason to take the process down: every mutex behind
 /// this guards state whose invariants survive a panicking holder — each critical
 /// section is a single read or replace — and a panic that poisoned one has
-/// already been reported. Callers are display state here, the pending login
-/// sender in `lib.rs`, the registration in `autostart.rs`, and
-/// `notification_actions`, which guards its own.
+/// already been reported.
 pub(crate) fn lock<T>(mutex: &StdMutex<T>) -> MutexGuard<'_, T> {
     mutex
         .lock()
