@@ -153,8 +153,8 @@ static WINDOW_COUNTER: AtomicUsize = AtomicUsize::new(0);
 ///
 /// Addressed to the main window only, and a page listener registered through
 /// `tauriEventApi` (native-shell.ts) hears only events addressed to its own
-/// window. For child windows to hear it too, emit to each window, as
-/// `tokens::emit_token_update` does.
+/// window. For child windows to hear it too, emit to each window that shows the
+/// bundle, as `tokens::emit_token_update` does.
 ///
 /// Consumed by `onNativeShellResumed` in the frontend's native-shell.ts.
 const RESUME_EVENT: &str = "shell:resumed";
@@ -678,6 +678,12 @@ window.__OPENFRAME_SHELL__ = {{
     var r = e.reason;
     forward('error', 'unhandledrejection: ' + ((r && (r.stack || r.message)) || r));
   }});
+  // Not eval: zod probes for it on every boot. Not the query: it can carry a token.
+  window.addEventListener('securitypolicyviolation', function (e) {{
+    if (e.blockedURI !== 'eval') {{
+      forward('error', 'CSP blocked ' + e.blockedURI.split('?')[0] + ' by ' + e.effectiveDirective);
+    }}
+  }});
   var origError = console.error.bind(console);
   console.error = function () {{
     var parts = Array.prototype.slice.call(arguments).map(function (a) {{
@@ -789,11 +795,17 @@ fn reopen_main_window(app: &AppHandle) {
 /// Reveal the window once its page has painted, so the user never sees the
 /// webview's default white background flash before the dark UI renders. Also
 /// closes the notification click gate again for each new document: the
-/// webview's `notification:click` listener does not survive a page load.
+/// webview's `notification:click` listener does not survive a page load. And
+/// records whether that document is the bundle's, which decides who is sent tokens.
 fn handle_page_load(window: WebviewWindow, payload: PageLoadPayload<'_>) {
     match payload.event() {
-        PageLoadEvent::Started if window.label() == MAIN_LABEL => {
-            notifications::reset_click_gate(window.app_handle());
+        PageLoadEvent::Started => {
+            let app = window.app_handle();
+            app.state::<tokens::BundleWindows>()
+                .page_committed(window.label(), payload.url());
+            if window.label() == MAIN_LABEL {
+                notifications::reset_click_gate(app);
+            }
         }
         PageLoadEvent::Finished => {
             let _ = window.show();
@@ -802,7 +814,6 @@ fn handle_page_load(window: WebviewWindow, payload: PageLoadPayload<'_>) {
                 set_main_presence(window.app_handle(), true);
             }
         }
-        _ => {}
     }
 }
 
@@ -819,12 +830,13 @@ fn spawn_show_fallback(window: &WebviewWindow) {
     });
 }
 
-/// Schemes of the companion apps a page may hand a link to; the OS opens
+/// Schemes of the other apps a page may hand a link to; the OS opens
 /// whichever app claims the scheme. Nothing else outside http(s) leaves the app.
 ///
+/// - `mailto` — an email address in a chat answer.
 /// - `openframe-chat` — Fae, the end-user chat the agent installs on the device.
 ///   "Open Fae" in the Getting Started tour opens `openframe-chat://open`.
-const APP_LINK_SCHEMES: &[&str] = &["openframe-chat"];
+const APP_LINK_SCHEMES: &[&str] = &["mailto", "openframe-chat"];
 
 /// Whether a link is for one of the [`APP_LINK_SCHEMES`] apps.
 fn is_app_link(url: &url::Url) -> bool {
@@ -833,7 +845,7 @@ fn is_app_link(url: &url::Url) -> bool {
 
 /// Routes `window.open` / `target="_blank"` requests, which a webview otherwise drops:
 /// bundle pages open in a new in-app window, external http(s) links open in the
-/// system browser, companion-app links ([`APP_LINK_SCHEMES`]) go to the OS, other
+/// system browser, links to other apps ([`APP_LINK_SCHEMES`]) go to the OS, other
 /// schemes are blocked.
 ///
 /// "In-app" means the target origin matches a live window that already hosts
@@ -849,7 +861,7 @@ fn handle_new_window(
 ) -> NewWindowResponse<tauri::Wry> {
     if is_app_link(&url) {
         if let Err(e) = open_external(url.as_str()) {
-            log::error!("failed to open app link {url}: {e}");
+            log::error!("[links] failed to open {} link: {e}", url.scheme());
         }
         return NewWindowResponse::Deny;
     }
@@ -913,7 +925,11 @@ fn handle_new_window(
         return NewWindowResponse::Deny;
     }
     if let Err(e) = open_external(url.as_str()) {
-        log::error!("failed to open external url {url}: {e}");
+        // The host alone: a sign-in address carries its request in the query.
+        log::error!(
+            "[links] failed to open external url at {}: {e}",
+            url.host_str().unwrap_or_default()
+        );
     }
     NewWindowResponse::Deny
 }
@@ -1874,6 +1890,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AuthState::default())
         .manage(tokens::TokenLifecycle::default())
+        .manage(tokens::BundleWindows::default())
         .manage(updater::UpdateManager::default())
         .manage(installer::InstallerState::default())
         .manage(pending_link::PendingLink::default())
@@ -2370,42 +2387,22 @@ mod tests {
         assert!(count > 10, "parsed only {count} commands");
     }
 
-    /// A hash or a nonce in a directive makes browsers ignore `'unsafe-inline'` there,
-    /// and then every inline script of the export is blocked: a blank page. So Tauri
-    /// must not touch `script-src` while it admits inline script.
+    /// The page runs the bundle's own files and the inline scripts Tauri hashed at
+    /// build time, nothing else. With `script-src` back in the disabled list Tauri adds
+    /// no hashes and the app is a blank page; without `style-src` there, its style hash
+    /// would switch off the `'unsafe-inline'` that inline styles need.
     #[test]
-    fn the_csp_admits_no_remote_script_and_tauri_leaves_it_alone() {
+    fn the_csp_runs_only_the_bundles_own_scripts() {
         let conf: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         let security = &conf["app"]["security"];
-        for csp in [&security["csp"], &security["devCsp"]] {
-            let script_src = csp["script-src"].as_str().unwrap();
-            assert!(script_src.contains("'unsafe-inline'"), "{script_src}");
-            assert!(!script_src.contains("'unsafe-eval'"), "{script_src}");
-            assert!(
-                !script_src
-                    .split_whitespace()
-                    .any(|source| source == "https:"),
-                "{script_src}"
-            );
-            // No third-party tag loads in the app (CU-17tkuw6abhg): an inline script can
-            // call this shell's commands, so the page runs only the bundle's own code.
-            assert!(
-                !script_src
-                    .split_whitespace()
-                    .any(|source| source.starts_with("https://")),
-                "{script_src}"
-            );
+        for csp in ["csp", "devCsp"] {
+            assert_eq!(security[csp]["script-src"], "'self'", "{csp}");
         }
-        let untouched = security["dangerousDisableAssetCspModification"]
-            .as_array()
-            .unwrap();
-        for directive in ["script-src", "style-src"] {
-            assert!(
-                untouched.contains(&serde_json::json!(directive)),
-                "{directive}"
-            );
-        }
+        assert_eq!(
+            security["dangerousDisableAssetCspModification"],
+            serde_json::json!(["style-src"])
+        );
     }
 
     /// `devCsp` is `csp` plus loopback, so a source added to one alone cannot work in
@@ -2464,10 +2461,11 @@ mod tests {
         }
     }
 
-    // "Open Fae" hands openframe-chat:// to the OS; any other non-web scheme
-    // stays blocked, this app's own included.
+    // "Open Fae" hands openframe-chat:// to the OS, an email address mailto:; any
+    // other non-web scheme stays blocked, this app's own included.
     #[test]
-    fn only_companion_app_schemes_are_app_links() {
+    fn only_fae_and_mail_links_are_app_links() {
+        assert!(is_app_link(&parse("mailto:kai@acme.test?subject=Hi")));
         assert!(is_app_link(&parse("openframe-chat://open")));
         assert!(!is_app_link(&parse("openframe-console://auth?devTicket=x")));
         assert!(!is_app_link(&parse("file:///etc/passwd")));

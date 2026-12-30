@@ -12,7 +12,6 @@ import {
 import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { graphql, useFragment } from 'react-relay';
 import type { tenantConsentIssues_connection$key } from '@/__generated__/tenantConsentIssues_connection.graphql';
-import { useIsDesktopShell } from '@/app/hooks/use-is-desktop-shell';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
 import {
   consentIssueCode,
@@ -52,9 +51,6 @@ interface TroubleshootingDetailsProps {
 
 function TroubleshootingDetails({ code, correlationId, occurredAt, report }: TroubleshootingDetailsProps) {
   const sameWindow = useSameWindowLinks();
-  // An off-origin same-window navigation would strand the desktop app on Microsoft's page, while its
-  // shell hands `target="_blank"` to the system browser (see `download-apps-view`).
-  const newTab = useIsDesktopShell() || !sameWindow;
   const { copy: copyCorrelationId } = useCopyToClipboard({ successDescription: 'Correlation ID copied to clipboard' });
   const { copy: copyReport } = useCopyToClipboard({
     successDescription: 'Troubleshooting details copied to clipboard',
@@ -80,7 +76,7 @@ function TroubleshootingDetails({ code, correlationId, occurredAt, report }: Tro
                       variant="transparent"
                       size="icon-sm"
                       href={lookupUrl}
-                      openInNewTab={newTab}
+                      openInNewTab={!sameWindow}
                       aria-label={`Look up ${code} in Microsoft's error reference`}
                     >
                       <ExternalLinkIcon className="text-ods-text-secondary" />

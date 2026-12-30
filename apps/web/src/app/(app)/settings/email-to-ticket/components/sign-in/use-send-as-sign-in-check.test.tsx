@@ -3,6 +3,8 @@
  * - `emailSignIn` is read once and leaves the address; a refusal is said at once
  * - PENDING (or an attempt found being checked) is read again every 3 s until its outcome is set, for at most 2 minutes
  * - the outcome of an attempt the page waited for is said once; a paused session is not asked
+ * - the desktop shell, whose provider page is in the system browser, reads an open attempt from the start; the web and
+ *   the mobile shell do not
  */
 
 import { act, StrictMode, useEffect } from 'react';
@@ -13,12 +15,14 @@ import type {
   useSendAsSignInCheck_mailbox$key,
 } from '@/__generated__/useSendAsSignInCheck_mailbox.graphql';
 import { MailboxProvider, MailboxReplyState, SendAsSignInOutcome } from '@/generated/schema-enums';
+import type { ShellKind } from '@/lib/platform';
 import type { SendAsCardForm } from '../../utils/send-as-presentation';
 
 const nav = vi.hoisted(() => ({ replace: vi.fn() }));
 const relay = vi.hoisted(() => ({ fetchQuery: vi.fn() }));
 const toast = vi.hoisted(() => vi.fn());
 const session = vi.hoisted(() => ({ allowed: true }));
+const platform = vi.hoisted(() => ({ shell: 'web' as ShellKind }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: nav.replace }),
@@ -34,6 +38,7 @@ vi.mock('react-relay', () => ({
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/lib/session-poll', () => ({ sessionPollsAllowed: () => session.allowed }));
+vi.mock('@/lib/platform', () => ({ isDesktopShell: () => platform.shell === 'desktop' }));
 
 import { SIGN_IN_POLL_LIMIT_MS, SIGN_IN_POLL_MS, useSendAsSignInCheck } from './use-send-as-sign-in-check';
 
@@ -50,6 +55,8 @@ const NOBODY: Mailbox = {
   replyState: MailboxReplyState.NOT_CONNECTED,
   sendAsSignIn: null,
 };
+/** Someone is on the provider's page: no account and no outcome yet. */
+const OPEN: Mailbox = { ...NOBODY, sendAsSignIn: { outcome: null, account: null } };
 /** The token is in and the check at consent has not decided yet. */
 const BEING_CHECKED: Mailbox = { ...NOBODY, sendAsSignIn: { outcome: null, account: 'kai@acme.test' } };
 const decided = (
@@ -100,6 +107,7 @@ beforeEach(() => {
   });
   toast.mockReset();
   session.allowed = true;
+  platform.shell = 'web';
   container = document.createElement('div');
   root = createRoot(container);
 });
@@ -239,6 +247,77 @@ describe('useSendAsSignInCheck', () => {
     session.allowed = true;
     await advance(SIGN_IN_POLL_MS);
     expect(relay.fetchQuery).toHaveBeenCalledTimes(1);
+  });
+
+  describe('in the desktop shell', () => {
+    beforeEach(() => {
+      platform.shell = 'desktop';
+    });
+
+    it('reads an open attempt until the provider answered, then follows its check and says how it ended', async () => {
+      await render({ mailbox: OPEN });
+      // The sign-in stays on offer: the browser tab may have been closed.
+      expect(seen.awaiting).toBe(false);
+      expect(seen.form).toBe('sign-in');
+      // The provider's page may take longer than the check does.
+      await advance(SIGN_IN_POLL_LIMIT_MS * 2);
+      expect(relay.fetchQuery).toHaveBeenCalledTimes((SIGN_IN_POLL_LIMIT_MS * 2) / SIGN_IN_POLL_MS);
+      expect(toast).not.toHaveBeenCalled();
+
+      await render({ mailbox: BEING_CHECKED });
+      expect(seen.awaiting).toBe(true);
+      expect(seen.form).toBe('checking');
+      await render({ mailbox: decided(SendAsSignInOutcome.GRANTED, MailboxReplyState.CONNECTED) });
+      expect(seen.form).toBe('granted');
+      expect(toast).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'Signed in' }));
+      relay.fetchQuery.mockClear();
+      await advance(SIGN_IN_POLL_MS * 3);
+      expect(relay.fetchQuery).not.toHaveBeenCalled();
+    });
+
+    it('says how each attempt ended, one after another on the same page', async () => {
+      await render({ mailbox: OPEN });
+      await render({ mailbox: decided(SendAsSignInOutcome.CONSENT_DECLINED) });
+      expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Sign-in cancelled' }));
+      await render({ mailbox: OPEN });
+      await render({ mailbox: decided(SendAsSignInOutcome.EXPIRED) });
+      expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Sign-in expired' }));
+      expect(toast).toHaveBeenCalledTimes(2);
+    });
+
+    it('follows the check of a new attempt after it gave up on the last', async () => {
+      await render({ mailbox: BEING_CHECKED });
+      await advance(SIGN_IN_POLL_LIMIT_MS + SIGN_IN_POLL_MS * 2);
+      expect(saidStillChecking()).toBe(true);
+      expect(seen.awaiting).toBe(false);
+      await render({ mailbox: OPEN });
+      await render({ mailbox: BEING_CHECKED });
+      expect(seen.awaiting).toBe(true);
+    });
+
+    it('reads an open attempt again after a failed read', async () => {
+      relay.fetchQuery.mockReturnValue({
+        subscribe: ({ error }: { error: (error: Error) => void }) => (error(new Error('Failed')), { unsubscribe() {} }),
+      });
+      await render({ mailbox: OPEN });
+      await advance(SIGN_IN_POLL_MS * 4);
+      expect(relay.fetchQuery).toHaveBeenCalledTimes(4);
+    });
+
+    it('reads nothing while no attempt is open', async () => {
+      await render({ mailbox: NOBODY });
+      await advance(SIGN_IN_POLL_MS * 3);
+      expect(relay.fetchQuery).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each<ShellKind>(['web', 'mobile'])('does not read an open attempt on %s', async shell => {
+    platform.shell = shell;
+    await render({ mailbox: OPEN });
+    await advance(SIGN_IN_POLL_MS * 3);
+    expect(relay.fetchQuery).not.toHaveBeenCalled();
+    await render({ mailbox: decided(SendAsSignInOutcome.EXPIRED) });
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it('a decided attempt found on the page is not followed', async () => {

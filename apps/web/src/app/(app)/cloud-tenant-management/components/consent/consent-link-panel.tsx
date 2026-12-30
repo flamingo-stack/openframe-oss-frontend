@@ -98,8 +98,7 @@ export function ConsentLinkPanel({
 
   const openLink = useCallback(() => {
     if (!url) return;
-    // `target="_blank"` is dead in the app shells' web views; the same window is
-    // the only way there, and the hook already says which case this is.
+    // Which window each shell needs, and why, is in `useSameWindowLinks`.
     if (sameWindow) {
       window.location.assign(url);
       return;

@@ -2,21 +2,23 @@
  * Sign in and Sign Out of the send-only sign-in (contract part A):
  * - Sign in leaves for the provider's page with no return of its own (the server builds it), and spins until the page
  *   is gone
- * - an app shell's page stays, so nothing keeps spinning
+ * - an app shell's page stays, so nothing keeps spinning; the desktop shell opens the provider's page from a new window
+ *   and never in its own
  * - a page the browser kept comes back from the provider without the spinner
  * - a refusal, an attempt with no address to go to and a failed request each say why
  */
 
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import type { ShellKind } from '@/lib/platform';
 import { mailboxRequestErrorMessage } from '../../utils/mailbox-errors';
 
 const spies = vi.hoisted(() => ({
   start: vi.fn(),
   signOut: vi.fn(),
   toast: vi.fn(),
-  shell: false,
+  shell: 'web' as ShellKind,
 }));
 
 // The `graphql` tag needs the Relay transform, which vitest lacks: the tag hands back its text, so each mutation is
@@ -28,7 +30,10 @@ vi.mock('react-relay', () => ({
     mutation.includes('startSendAsSignIn') ? [spies.start, false] : [spies.signOut, false],
 }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', () => ({ useToast: () => ({ toast: spies.toast }) }));
-vi.mock('@/lib/platform', () => ({ isAppShell: () => spies.shell }));
+vi.mock('@/lib/platform', () => ({
+  isMobileShell: () => spies.shell === 'mobile',
+  isDesktopShell: () => spies.shell === 'desktop',
+}));
 
 import { useSendAsSignIn } from './use-send-as-sign-in';
 
@@ -36,6 +41,7 @@ const MAILBOX_ID = 'TWFpbGJveDox';
 
 let container: HTMLDivElement;
 let root: Root;
+let open: MockInstance<typeof window.open>;
 const seen: Partial<ReturnType<typeof useSendAsSignIn>> = {};
 
 function Probe({ mailboxId }: { mailboxId: string | null }) {
@@ -61,14 +67,16 @@ function relayError(message: string, code: string): Error {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  spies.shell = false;
+  spies.shell = 'web';
   window.history.replaceState(null, '', '/settings/email-to-ticket/details');
+  open = vi.spyOn(window, 'open').mockImplementation(() => null);
   container = document.createElement('div');
   root = createRoot(container);
 });
 
 afterEach(() => {
   act(() => root.unmount());
+  open.mockRestore();
 });
 
 describe('useSendAsSignIn: Sign in', () => {
@@ -78,16 +86,27 @@ describe('useSendAsSignIn: Sign in', () => {
     startAnswering({ authorizeUrl: '#provider-consent', userErrors: [] });
     expect(lastCall(spies.start).variables).toEqual({ input: { mailboxId: MAILBOX_ID } });
     expect(window.location.hash).toBe('#provider-consent');
+    expect(open).not.toHaveBeenCalled();
     expect(seen.isStarting).toBe(true);
     expect(spies.toast).not.toHaveBeenCalled();
   });
 
-  it('keeps the page of an app shell, whose provider page opens in the system browser', () => {
-    spies.shell = true;
+  it('keeps the page of the mobile shell, which opens an address of another origin in the in-app browser', () => {
+    spies.shell = 'mobile';
     render();
     startAnswering({ authorizeUrl: '#provider-consent', userErrors: [] });
     expect(lastCall(spies.start).variables).toEqual({ input: { mailboxId: MAILBOX_ID } });
     expect(window.location.hash).toBe('#provider-consent');
+    expect(open).not.toHaveBeenCalled();
+    expect(seen.isStarting).toBe(false);
+  });
+
+  it("opens the provider's page from a new window in the desktop shell, whose own window stays on the page", () => {
+    spies.shell = 'desktop';
+    render();
+    startAnswering({ authorizeUrl: '#provider-consent', userErrors: [] });
+    expect(open).toHaveBeenCalledExactlyOnceWith('#provider-consent', '_blank', 'noopener,noreferrer');
+    expect(window.location.hash).toBe('');
     expect(seen.isStarting).toBe(false);
   });
 

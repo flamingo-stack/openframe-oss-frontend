@@ -328,7 +328,6 @@ export const LEGACY_GRAPHQL_FOLDER = [
   'src/graphql/scripts/execution-fields.ts',
   'src/graphql/scripts/remove-all-devices-from-schedule-mutation.ts',
   'src/graphql/scripts/remove-devices-from-schedule-mutation.ts',
-  'src/graphql/scripts/run-command-mutation.ts',
   'src/graphql/scripts/run-script-mutation.ts',
   'src/graphql/scripts/schedule-device-filters-relay.ts',
   'src/graphql/scripts/schedule-device-picker-relay.ts',

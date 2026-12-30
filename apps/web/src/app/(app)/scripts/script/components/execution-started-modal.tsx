@@ -9,20 +9,9 @@ interface ExecutionStartedModalProps {
   scriptName: string;
   /** Footer CTA — navigates to where the run's results can be tracked. */
   onViewResults: () => void;
-  /** CTA label. Defaults to the execution-history wording. */
-  viewLabel?: string;
-  /** Where results are tracked — completes the body sentence. */
-  resultsLocation?: string;
 }
 
-export function ExecutionStartedModal({
-  isOpen,
-  onClose,
-  scriptName,
-  onViewResults,
-  viewLabel = 'View Execution History',
-  resultsLocation = 'execution history',
-}: ExecutionStartedModalProps) {
+export function ExecutionStartedModal({ isOpen, onClose, scriptName, onViewResults }: ExecutionStartedModalProps) {
   return (
     <SimpleModal
       isOpen={isOpen}
@@ -35,14 +24,14 @@ export function ExecutionStartedModal({
             Close
           </Button>
           <Button onClick={onViewResults} className="flex-1">
-            {viewLabel}
+            View Execution History
           </Button>
         </>
       }
     >
       <p className="text-ods-text-primary text-h4">
         Script <span className="text-ods-accent">{scriptName}</span> has been accepted for execution. You can track its
-        progress and view the results in the {resultsLocation}.
+        progress and view the results in the execution history.
       </p>
     </SimpleModal>
   );
