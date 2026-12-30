@@ -101,9 +101,10 @@ android {
     // goes in src/{prod,stage,dev}/google-services.json.
     flavorDimensions "env"
     productFlavors {
-        prod  { dimension "env" }                                 // ai.openframe.mobile
-        stage { dimension "env"; applicationIdSuffix ".stage" }   // ai.openframe.mobile.stage
-        dev   { dimension "env"; applicationIdSuffix ".dev" }     // ai.openframe.mobile.dev
+        // `linkHost`: the site whose `/open/` links this build takes (AndroidManifest.xml).
+        prod  { dimension "env"; manifestPlaceholders = [linkHost: "hub.openframe.ai"] }                                       // ai.openframe.mobile
+        stage { dimension "env"; applicationIdSuffix ".stage"; manifestPlaceholders = [linkHost: "hub.openframe.miami"] }      // ai.openframe.mobile.stage
+        dev   { dimension "env"; applicationIdSuffix ".dev"; manifestPlaceholders = [linkHost: "hub.qa.openframe.build"] }     // ai.openframe.mobile.dev
     }
 }
 
