@@ -31,6 +31,13 @@ let person: string | null | undefined;
 let pageviewPending = false;
 /** Events from before the client has loaded: a link that started the app is followed at once. */
 let pendingEvents: { name: string; properties: object }[] = [];
+/** This build has no analytics, or they failed to load: nothing is kept for a client that never comes. */
+let unavailable = false;
+
+function giveUp(): void {
+  unavailable = true;
+  pendingEvents = [];
+}
 
 export function desktopPostHogConfig(apiHost: string): Partial<PostHogConfig> {
   return {
@@ -99,7 +106,10 @@ export function startDesktopPostHog(): void {
   if (started || !isDesktopShell()) return;
   const key = runtimeEnv.posthogKey();
   const host = runtimeEnv.posthogHost();
-  if (!key || !host) return;
+  if (!key || !host) {
+    giveUp();
+    return;
+  }
   started = true;
   void Promise.all([import('posthog-js/dist/module.slim.no-external'), nativeShellVersion()])
     .then(([{ default: posthog }, shellVersion]) => {
@@ -118,6 +128,7 @@ export function startDesktopPostHog(): void {
       });
     })
     .catch((error: unknown) => {
+      giveUp();
       console.warn('[Desktop analytics] PostHog did not start:', error);
     });
 }
@@ -135,7 +146,7 @@ export function captureDesktopPageview(): void {
 
 /** One product event; the app's version is on every one. Nothing outside the desktop app. */
 export function captureDesktopEvent(name: string, properties: object): void {
-  if (!isDesktopShell()) return;
+  if (!isDesktopShell() || unavailable) return;
   if (!client) {
     pendingEvents.push({ name, properties });
     return;

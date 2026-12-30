@@ -116,6 +116,16 @@ describe('loading', () => {
     ]);
   });
 
+  it('keeps no event for a client that never comes', async () => {
+    state.key = '';
+    analytics.captureDesktopEvent('app_link_opened', { action: 'before' });
+    analytics.startDesktopPostHog();
+    analytics.captureDesktopEvent('app_link_opened', { action: 'after' });
+    state.key = 'phc_test';
+    await started();
+    expect(sdk.instance.capture.mock.calls.filter(([name]) => name === 'app_link_opened')).toEqual([]);
+  });
+
   it('starts once, with the injected key and host', async () => {
     await started();
     analytics.startDesktopPostHog();

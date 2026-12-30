@@ -11,7 +11,7 @@ const world = vi.hoisted(() => ({
   track: vi.fn(),
   offer: vi.fn(),
   launch: vi.fn(),
-  tenantHost: 'https://acme.openframe.ai',
+  tenantHostUrl: vi.fn(() => 'https://acme.openframe.ai'),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: world.push }) }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
@@ -25,7 +25,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOri
 vi.mock('@/lib/desktop-auth-return', () => ({ launchDesktopApp: world.launch }));
 vi.mock('@/lib/fae-app', () => ({ canOpenFaeApp: () => true, openFaeApp: world.openFae }));
 vi.mock('@/lib/posthog/posthog-events', () => ({ trackAppLinkOpened: world.track }));
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => world.tenantHost } }));
+vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: world.tenantHostUrl } }));
 vi.mock('../shared/confirm-dialog', () => ({
   ConfirmDialog: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) =>
     open ? (
@@ -35,6 +35,7 @@ vi.mock('../shared/confirm-dialog', () => ({
     ) : null,
 }));
 
+import { receiveAppLink } from '@/lib/app-links/waiting-app-link';
 import { AppLinks } from './app-links';
 import { followInPlace } from './app-links-store';
 
@@ -84,6 +85,33 @@ describe('the link that waits', () => {
     });
     expect(waiting()).toBe(false);
     expect(world.track).toHaveBeenCalledWith(expect.objectContaining({ action: 'ai/playbook' }), 'opened');
+  });
+
+  it('gives way to a later link when the message box never took its command', async () => {
+    leave(PLAYBOOK);
+    await render();
+    expect(draft()).toBe('/disk-cleanup');
+    leave(DEVICE);
+    await act(async () => receiveAppLink(DEVICE));
+    expect(world.push).toHaveBeenCalledWith(expect.stringMatching(/^\/devices\/details\?id=d1/));
+    expect(waiting()).toBe(false);
+    expect(world.track.mock.calls.map(([link]) => link.action)).toEqual(['device/view']);
+    window.localStorage.clear();
+  });
+
+  it('is followed once, also when the page is drawn again meanwhile', async () => {
+    leave(PLAYBOOK);
+    await render();
+    const first = useMingoLauncherStore.getState().dockRequest;
+    await render({ ready: false });
+    await render();
+    expect(useMingoLauncherStore.getState().dockRequest).toBe(first);
+  });
+
+  it('asks for no address before there is a link: the pages are also rendered at build time', async () => {
+    world.tenantHostUrl.mockClear();
+    await render();
+    expect(world.tenantHostUrl).not.toHaveBeenCalled();
   });
 
   it('opens its record and is gone', async () => {

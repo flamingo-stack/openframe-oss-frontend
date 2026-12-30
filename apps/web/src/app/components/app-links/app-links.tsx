@@ -26,16 +26,24 @@ import { runtimeEnv } from '@/lib/runtime-config';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { useAppLinksStore } from './app-links-store';
 
-/** Resolves once the message box took the draft: until then a reload would lose it, so the link still waits. */
-function draftTaken(text: string): Promise<void> {
+/**
+ * Resolves once the message box took the draft: until then a reload would lose it, so the link still waits. A later
+ * link ends the wait (`superseded`), so a message box that never opens holds back no other link.
+ */
+function draftTaken(text: string, superseded?: AbortSignal): Promise<void> {
   useMingoLauncherStore.getState().draftToMingo({ text });
   const ours = useMingoLauncherStore.getState().dockRequest;
   return new Promise(resolve => {
-    const stop = useMingoLauncherStore.subscribe(({ dockRequest }) => {
-      if (dockRequest === ours) return;
+    let stop = () => {};
+    const done = () => {
       stop();
+      superseded?.removeEventListener('abort', done);
       resolve();
+    };
+    stop = useMingoLauncherStore.subscribe(({ dockRequest }) => {
+      if (dockRequest !== ours) done();
     });
+    superseded?.addEventListener('abort', done);
   });
 }
 
@@ -44,6 +52,8 @@ interface FollowContext {
   hasMingo: boolean;
   /** Says why a link brought nothing. */
   notify: (title: string, description: string) => void;
+  /** Aborted when a later link takes this one's place. */
+  superseded?: AbortSignal;
 }
 
 /** What following a link did, for the event; the parameters are never reported. */
@@ -53,7 +63,7 @@ type Followed = Exclude<AppLinkResult, 'other_workspace'>;
 const FOLLOW: {
   [A in AppLinkAction]: (params: AppLinkParams<A>, context: FollowContext) => Followed | Promise<Followed>;
 } = {
-  'ai/playbook': async ({ name }, { hasMingo, notify }) => {
+  'ai/playbook': async ({ name }, { hasMingo, notify, superseded }) => {
     if (!hasMingo) {
       notify(
         'Mingo is not available to you',
@@ -61,7 +71,7 @@ const FOLLOW: {
       );
       return 'refused';
     }
-    await draftTaken(name);
+    await draftTaken(name, superseded);
     return 'opened';
   },
   'ticket/view': ({ id }, { push }) => {
@@ -116,8 +126,8 @@ function workspaceHost(): string {
   }
 }
 
-/** The waiting link being followed in this document, so a remount does not follow it twice. */
-let followingWaiting = false;
+/** The waiting link being followed in this document: a remount does not follow it twice, a later one replaces it. */
+let following: { address: string; superseded: AbortController } | null = null;
 
 /**
  * Follows open links inside the app: the one that waits here (`lib/app-links/waiting-app-link.ts`), and one clicked on
@@ -134,7 +144,7 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
   const setElsewhere = useAppLinksStore(state => state.setElsewhere);
 
   const open = useCallback(
-    async (link: AppLink) => {
+    async (link: AppLink, superseded?: AbortSignal) => {
       if (link.app === 'fae') {
         if (canOpenFaeApp()) openFaeApp(link);
         else
@@ -150,8 +160,9 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
         push,
         hasMingo,
         notify: (title, description) => toast({ title, description }),
+        superseded,
       });
-      trackAppLinkOpened(link, result);
+      if (!superseded?.aborted) trackAppLinkOpened(link, result);
     },
     [push, toast, hasMingo, setElsewhere],
   );
@@ -160,17 +171,19 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
     if (!ready) return undefined;
     rememberWorkspace();
     const followWaiting = async () => {
-      if (followingWaiting) return;
-      followingWaiting = true;
+      const waiting = readWaitingAppLink();
+      if (!waiting || following?.address === waiting.address) return;
+      following?.superseded.abort();
+      const superseded = new AbortController();
+      const mine = { address: waiting.address, superseded };
+      following = mine;
       try {
-        // Again until none waits: one may arrive while another is followed.
-        for (let waiting = readWaitingAppLink(); waiting; waiting = readWaitingAppLink()) {
-          await open(waiting.link);
-          clearWaitingAppLink(waiting);
-          offerDesktopApp(waiting.link);
-        }
+        await open(waiting.link, superseded.signal);
+        if (superseded.signal.aborted) return;
+        clearWaitingAppLink(waiting);
+        offerDesktopApp(waiting.link);
       } finally {
-        followingWaiting = false;
+        if (following === mine) following = null;
       }
     };
     void followWaiting();
@@ -189,9 +202,12 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
       onOpenChange={() => setElsewhere(null)}
       title="This link is for another workspace"
       description={
-        <>
-          It opens in <strong>{elsewhere?.tenant}</strong>. You are signed in to {workspaceHost()}.
-        </>
+        // Only with a link in hand: the pages are also rendered at build time, where there is no address to read.
+        elsewhere && (
+          <>
+            It opens in <strong>{elsewhere.tenant}</strong>. You are signed in to {workspaceHost()}.
+          </>
+        )
       }
       confirmLabel="Open in Browser"
       cancelLabel="Stay Here"
