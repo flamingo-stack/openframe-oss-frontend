@@ -1,7 +1,6 @@
 'use client';
 
-import { UnifiedSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
-import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { UnifiedPagination, UnifiedSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { useEffect, useRef, useState } from 'react';
 
@@ -95,31 +94,15 @@ export function IncidentReportPreview({ blob }: { blob?: Blob }) {
           />
         )}
       </div>
-      {pageCount > 1 && (
-        <div className="mt-[var(--spacing-system-s)] flex items-center justify-between gap-[var(--spacing-system-s)]">
-          <Button
-            type="button"
-            variant="outline"
-            size="small"
-            disabled={pageNumber === 1}
-            onClick={() => setPageNumber(pageNumber - 1)}
-          >
-            Previous page
-          </Button>
-          <span aria-live="polite" className="text-ods-text-secondary text-h6">
-            Page {pageNumber} of {pageCount}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="small"
-            disabled={pageNumber === pageCount}
-            onClick={() => setPageNumber(pageNumber + 1)}
-          >
-            Next page
-          </Button>
-        </div>
-      )}
+      <UnifiedPagination
+        className="mt-[var(--spacing-system-s)] flex w-full justify-center"
+        reserveSpace
+        syncUrl={false}
+        loading={!pdf}
+        currentPage={pageNumber}
+        totalPages={pageCount}
+        onPageChange={setPageNumber}
+      />
     </section>
   );
 }
