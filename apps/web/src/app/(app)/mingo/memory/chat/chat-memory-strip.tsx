@@ -5,9 +5,8 @@ import { ExpandChevron } from '@flamingo-stack/openframe-frontend-core/component
 import { BrainIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { type ActionRequirement, Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
-import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { formatDate } from '@/lib/format-date';
@@ -21,6 +20,7 @@ import {
 } from '../api/memory-chat-api';
 import { actorName, scopeLabel, scopeSubject } from '../utils/memory-presentation';
 import { chatMemorySummary, excludedSessionNoteIds } from './chat-memory-summary';
+import { EasedLine } from './eased-line';
 import { KeepSessionMemoryAction } from './keep-session-memory-action';
 import { KeepSessionMemoryDialog } from './keep-session-memory-dialog';
 import { useChatMemoryContext, useMemoryReachesEveryChat } from './use-chat-memory-context';
@@ -133,20 +133,6 @@ export function ChatMemoryStrip({ dialogId }: { dialogId: string }) {
       {/* Outside the section: a failed background read must not close the dialog and lose what was picked. */}
       {keeping && <KeepSessionMemoryDialog dialogId={dialogId} entry={keeping} onClose={() => setKeeping(null)} />}
     </>
-  );
-}
-
-/** The strip's place over the composer: what opens in it pushes the thread up smoothly. The clip leaves a focus ring. */
-function EasedLine({ open, children }: { open: boolean; children?: ReactNode }) {
-  return (
-    <div
-      className={cn(
-        'grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none',
-        open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-      )}
-    >
-      <div className="min-h-0 min-w-0 overflow-clip [overflow-clip-margin:4px]">{open && children}</div>
-    </div>
   );
 }
 
