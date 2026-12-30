@@ -54,14 +54,14 @@ export function TestScriptExecutionModal({ execution, onClose, onViewLogs }: Tes
   const sessionHealthy = useSessionHealthStore(state => state.health === 'healthy');
   const permission = usePermissionGate('SCRIPT_RUNS_MANAGE');
   const { cancelExecution, isCancelling } = useCancelExecution();
-  const [result, setResult] = useState<testScriptExecutionModalQuery['response']['commandExecution']>();
+  const [result, setResult] = useState<NonNullable<testScriptExecutionModalQuery['response']['commandExecution']>>();
   const [readError, setReadError] = useState<string>();
   const [readRefused, setReadRefused] = useState(false);
   const [monitoringDeadline] = useState(() => Date.now() + timeoutSeconds * 1000 + RESULT_GRACE_MS);
   const [monitoringExpired, setMonitoringExpired] = useState(false);
   const canReadResult = permission === 'allowed' && !readRefused;
   const resultAccessDenied = permission === 'denied' || readRefused;
-  const awaitingResult = result === undefined || isExecutionInFlight(result?.status);
+  const awaitingResult = result === undefined || isExecutionInFlight(result.status);
   const resultUnavailable = awaitingResult && monitoringExpired;
   const inFlight = awaitingResult && !monitoringExpired;
   const output = result ? executionOutput({ stdout: result.stdout, stderr: result.stderr, error: result.error }) : null;
@@ -81,7 +81,8 @@ export function TestScriptExecutionModal({ execution, onClose, onViewLogs }: Tes
       ).subscribe({
         next: data => {
           setReadError(undefined);
-          setResult(data.commandExecution);
+          // The read can go to a replica that does not have the execution yet: null is not an outcome.
+          setResult(current => data.commandExecution ?? current);
         },
         error: (error: unknown) => {
           if (isAccessRefusal(error)) {
@@ -161,19 +162,15 @@ export function TestScriptExecutionModal({ execution, onClose, onViewLogs }: Tes
           {resultAccessDenied ? (
             <p>You do not have permission to view this execution.</p>
           ) : resultUnavailable ? (
-            <p>{readError ?? 'The device has not confirmed the result.'}</p>
+            <p>{readError ?? (result ? 'The device has not confirmed the result.' : 'Execution not found')}</p>
           ) : (
             <>
-              {result === null ? (
-                'Execution not found'
-              ) : (
-                <ExecutionStatusCell status={result?.status ?? ScriptExecutionStatus.QUEUED} />
-              )}
+              <ExecutionStatusCell status={result?.status ?? ScriptExecutionStatus.QUEUED} />
               {readError && <p className="text-ods-text-secondary text-h5">{readError}</p>}
             </>
           )}
         </div>
-        {canReadResult && result !== null && (
+        {canReadResult && (
           <ScriptExecutionResult result={output} inFlight={inFlight} empty={EMPTY_VALUE} className="p-0" />
         )}
       </div>

@@ -179,6 +179,42 @@ it('shows the read error instead of blaming the device when the last read fails'
   });
 });
 
+it('keeps waiting when a read does not find the execution yet', async () => {
+  const running = { status: 'RUNNING', stdout: 'Progress so far', stderr: null, error: null };
+  let commandExecution: typeof running | null = null;
+  const network = vi.fn<FetchFunction>(async () => ({ data: { commandExecution } }));
+  await withExecutionModal(network, async container => {
+    expect(container.textContent).toContain('Queued');
+    expect(container.textContent).not.toContain('Execution not found');
+
+    commandExecution = running;
+    await act(async () => vi.advanceTimersByTimeAsync(2000));
+    expect(container.textContent).toContain('Running');
+    expect(cancelButton(container)?.disabled).toBe(false);
+
+    commandExecution = null;
+    await act(async () => vi.advanceTimersByTimeAsync(2000));
+    expect(container.textContent).toContain('Running');
+    expect(container.textContent).toContain('Progress so far');
+    expect(cancelButton(container)?.disabled).toBe(false);
+  });
+});
+
+it('says the execution was not found when no read finds it before the deadline', async () => {
+  const network = vi.fn<FetchFunction>(async () => ({ data: { commandExecution: null } }));
+  await withExecutionModal(network, async (container, execution) => {
+    await act(async () => vi.advanceTimersByTimeAsync(execution.timeoutSeconds * 1000 + 15000));
+
+    expect(container.textContent).toContain('Execution not found');
+    expect(container.textContent).not.toContain('The device has not confirmed the result.');
+    expect(cancelButton(container)).toBeUndefined();
+    const requestsAfterDeadline = network.mock.calls.length;
+    expect(requestsAfterDeadline).toBeGreaterThan(1);
+    await act(async () => vi.advanceTimersByTimeAsync(6000));
+    expect(network).toHaveBeenCalledTimes(requestsAfterDeadline);
+  });
+});
+
 it('tells the technician when the cancel request is refused', async () => {
   const network = vi.fn<FetchFunction>(async operation =>
     operation.operationKind === 'mutation'
