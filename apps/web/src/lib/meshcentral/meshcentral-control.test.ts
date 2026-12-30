@@ -239,3 +239,33 @@ describe('MeshControlClient auth cookie', () => {
     ctrl.close();
   });
 });
+
+describe('MeshControlClient attempts', () => {
+  beforeEach(() => {
+    FakeSocket.instances = [];
+    vi.useFakeTimers();
+    vi.stubGlobal('WebSocket', FakeSocket);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('start over on every open: the server itself answers here, unlike a relay (CU-17tkuw6jbb6)', async () => {
+    const ctrl = new MeshControlClient();
+    ctrl.openSession().catch(() => {});
+
+    // More drops than the 10 attempts a socket that never opens gets.
+    for (let i = 0; i < 15; i++) {
+      control().open();
+      control().drop();
+      await vi.advanceTimersByTimeAsync(2_000);
+    }
+
+    expect(FakeSocket.instances).toHaveLength(16);
+    ctrl.close();
+  });
+});
