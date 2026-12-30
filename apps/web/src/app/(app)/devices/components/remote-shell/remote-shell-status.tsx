@@ -13,7 +13,7 @@ const STATE_TEXT: Record<TunnelState, string> = { 0: 'Idle', 1: 'Connecting', 2:
 export function RemoteShellStatus({ state, connecting, failed }: RemoteShellStatusProps) {
   const color = failed ? 'text-ods-error' : state === 3 ? 'text-ods-success' : 'text-ods-text-secondary';
   return (
-    <span className={`text-h6 ${color}`}>
+    <span role="status" className={`text-h6 ${color}`}>
       {failed ? 'Connection failed' : STATE_TEXT[state]}
       {connecting ? '\u2026' : ''}
     </span>

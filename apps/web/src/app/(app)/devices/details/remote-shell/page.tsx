@@ -98,6 +98,7 @@ function RemoteShellSession() {
   /** Nothing dials any more: the session did not open, or the tunnel ran out of attempts. */
   const [failed, setFailed] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
+  const [terminalNonce, setTerminalNonce] = useState(0);
   /** The shell of the current connection has printed something: PowerShell mode types its start command only then. */
   const [hasReceivedData, setHasReceivedData] = useState(false);
   /**
@@ -116,6 +117,8 @@ function RemoteShellSession() {
   }, [meshcentralAgentId]);
 
   useEffect(() => {
+    // terminalNonce builds the terminal again when it could not load (Retry button).
+    void terminalNonce;
     if (!isPageReady) return undefined;
 
     let isDisposed = false;
@@ -169,13 +172,15 @@ function RemoteShellSession() {
       };
       return term;
     })();
+    // The connection below reports a terminal that could not load, but may not be waiting for it yet.
+    terminalReadyRef.current.catch(() => {});
 
     return () => {
       isDisposed = true;
       cleanupRef.current?.();
       cleanupRef.current = null;
     };
-  }, [isPageReady]);
+  }, [isPageReady, terminalNonce]);
 
   useEffect(() => {
     if (
@@ -297,6 +302,12 @@ function RemoteShellSession() {
     };
   }, [isPageReady, meshcentralAgentId, retryNonce]);
 
+  const handleRetry = () => {
+    // A terminal that loaded stays, with its output.
+    if (!termRef.current) setTerminalNonce(n => n + 1);
+    setRetryNonce(n => n + 1);
+  };
+
   const handleBack = () => {
     tunnelRef.current?.stop();
     safeBackToDevice();
@@ -346,7 +357,7 @@ function RemoteShellSession() {
           status={<RemoteShellStatus state={state} connecting={connecting} failed={failed} />}
           onDisconnect={() => tunnelRef.current?.stop()}
           disconnectDisabled={state !== 3}
-          onRetry={failed ? () => setRetryNonce(n => n + 1) : undefined}
+          onRetry={failed ? handleRetry : undefined}
         />
 
         {/* Terminal */}

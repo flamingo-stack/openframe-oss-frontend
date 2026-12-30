@@ -48,6 +48,9 @@ const shell = vi.hoisted(() => {
     /** In a loading scope: not known yet whether this person may open the page (`RemoteToolsGate`). */
     waiting: false,
     controls: 0,
+    /** Terminals built, and whether the next one fails to. */
+    terminals: 0,
+    terminalFails: false,
     /** The page's query string: `shellType=powershell` opens the PowerShell mode. */
     search: 'id=machine-1',
     /**
@@ -65,7 +68,10 @@ vi.mock('@xterm/xterm', async () => {
       cols = 120;
       rows = 30;
       loadAddon() {}
-      open() {}
+      open() {
+        if (shell.terminalFails) throw new Error('Failed to load the terminal');
+        shell.terminals += 1;
+      }
       focus() {}
       write() {}
       onData() {
@@ -237,6 +243,8 @@ beforeEach(() => {
   shell.deviceMissing = false;
   shell.waiting = false;
   shell.controls = 0;
+  shell.terminals = 0;
+  shell.terminalFails = false;
   shell.search = 'id=machine-1';
   vi.stubGlobal(
     'ResizeObserver',
@@ -373,6 +381,8 @@ describe('RemoteShellPage when the connection fails (CU-17tkuw6jbb6)', () => {
 
     expect(first.stopped).toBe(true);
     expect(shell.controls).toBe(2);
+    // The terminal stays, with its output.
+    expect(shell.terminals).toBe(1);
     expect(shell.tunnels).toHaveLength(2);
     expect(shell.tunnels[1].started).toBe(true);
     expect(shell.tunnels[1].params.authCookie).toBe('cookie-2');
@@ -387,6 +397,25 @@ describe('RemoteShellPage when the connection fails (CU-17tkuw6jbb6)', () => {
     act(() => shell.tunnels[0].move(1));
     expect(retryOf(page)).toBeNull();
     expect(statusOf(page)).toBe('Connecting');
+  });
+
+  it('builds the terminal again on Retry when it could not load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    shell.terminalFails = true;
+    const page = await openShell();
+    expect(shell.tunnels).toEqual([]);
+    expect(statusOf(page)).toBe('Connection failed');
+
+    shell.terminalFails = false;
+    shell.authCookie = shell.gate<{ authCookie: string }>();
+    shell.authCookie.resolve({ authCookie: 'cookie-2' });
+    act(() => retryOf(page)?.click());
+    await settle();
+
+    expect(shell.terminals).toBe(1);
+    expect(shell.tunnels).toHaveLength(1);
+    expect(shell.tunnels[0].started).toBe(true);
+    expect(retryOf(page)).toBeNull();
   });
 
   it('offers Retry when the session never opened', async () => {
