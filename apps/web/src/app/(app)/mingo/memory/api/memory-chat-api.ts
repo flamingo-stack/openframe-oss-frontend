@@ -319,10 +319,13 @@ export async function fetchRememberApprovalPreview(
 const rememberPreviewForCall = (approvalRequestId: string, toolExecutionRequestId: string) =>
   [...memoryQueryKeys.all, 'remember-preview', approvalRequestId, toolExecutionRequestId] as const;
 
+const chatContexts = [...memoryQueryKeys.all, 'chat-context'] as const;
+
 export const memoryChatQueryKeys = {
   rememberPreviewForCall,
   rememberPreview: (approvalRequestId: string, toolExecutionRequestId: string, draft?: RememberApprovalDraft) =>
     [...rememberPreviewForCall(approvalRequestId, toolExecutionRequestId), draft] as const,
-  context: (dialogId: string) => [...memoryQueryKeys.all, 'chat-context', dialogId] as const,
+  contexts: chatContexts,
+  context: (dialogId: string) => [...chatContexts, dialogId] as const,
   forgetPreview: (approvalRequestId: string) => [...memoryQueryKeys.all, 'forget-preview', approvalRequestId] as const,
 };
