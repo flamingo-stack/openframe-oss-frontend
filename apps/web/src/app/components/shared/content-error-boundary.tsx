@@ -1,5 +1,6 @@
 'use client';
 
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { Component, createContext, type ReactNode, useContext, useEffect } from 'react';
 import type { PageRecord } from '@/app/hooks/use-is-record-missing';
@@ -111,6 +112,8 @@ interface ContentErrorBoundaryProps {
    * itself. Leave it out on a section's main page.
    */
   subPage?: boolean;
+  /** With `subPage`: the levels the page's own title names, which are lost with it. */
+  levels?: readonly PageBreadcrumbParent[];
   /**
    * The one record the page is about. With it, a record out of a limited person's reach reads "… not found" instead of
    * `message` with a Retry (`RecordLoadError`; a `fallback` draws that card itself).
@@ -345,7 +348,11 @@ export class ContentErrorBoundary extends Component<ContentErrorBoundaryProps, C
         />
       );
       if (this.props.title && this.props.subPage) {
-        return <PageLoadFailure title={this.props.title}>{body}</PageLoadFailure>;
+        return (
+          <PageLoadFailure title={this.props.title} levels={this.props.levels}>
+            {body}
+          </PageLoadFailure>
+        );
       }
       return this.props.title ? (
         <PageLayout title={this.props.title} contentClassName="flex flex-col">

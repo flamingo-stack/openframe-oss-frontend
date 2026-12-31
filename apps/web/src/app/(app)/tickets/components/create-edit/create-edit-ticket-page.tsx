@@ -4,8 +4,10 @@ import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components
 import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
+import { recordLevels } from '@/app/components/shared/record-levels';
 import { routes, TICKET_PREFILL_KEYS, type TicketPrefill } from '@/lib/routes';
 import { useCreateTicketForm } from '../../hooks/use-create-ticket-form';
+import { UNTITLED_TICKET } from '../../utils/untitled-ticket';
 import { TicketFormFields } from './ticket-form-fields';
 
 export function CreateEditTicketPage() {
@@ -70,7 +72,11 @@ export function CreateEditTicketPage() {
     <PageLayout
       title={isEditMode ? 'Edit Ticket' : 'New Ticket'}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      breadcrumbs={[]}
+      breadcrumbs={recordLevels(
+        ticketId ? routes.tickets.dialog(ticketId) : null,
+        ticket && { name: ticket.title || UNTITLED_TICKET },
+        isLoadingTicket,
+      )}
       actions={actions}
       actionsVariant="primary-buttons"
     >

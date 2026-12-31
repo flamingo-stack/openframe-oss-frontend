@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import type { UseFormReturn } from 'react-hook-form';
 import { MDM_PROFILE_CONTEXT_KIND } from '@/app/(app)/mingo/context/context-types';
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
+import { recordLevels } from '@/app/components/shared/record-levels';
 import { routes } from '@/lib/routes';
 import type { ProfileForm, ProfileIncidentRule } from './profile-contract';
 import { ProfileFormFields } from './profile-form';
@@ -69,7 +70,7 @@ export function EditProfileForm({ id, record }: { id: string; record: EditablePr
         { label: 'Cancel', variant: 'outline', onClick: back },
         { label: 'Save Changes', variant: 'accent', onClick: () => save(), disabled: blocked },
       ]}
-      breadcrumbs={[]}
+      breadcrumbs={recordLevels(routes.monitoring.profile(id), record?.profile, loading)}
     >
       <LoadingWhen loading={loading}>
         <form

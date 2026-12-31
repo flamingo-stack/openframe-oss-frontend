@@ -86,6 +86,7 @@ import { isStatusLockedByPendingApproval, STATUS_LOCKED_BY_APPROVAL_REASON } fro
 import { getTicketDeviceName } from '../utils/ticket-device-name';
 import { formatTicketRef } from '../utils/ticket-ref';
 import { TICKET_STATUS_KIND } from '../utils/ticket-statistics';
+import { UNTITLED_TICKET } from '../utils/untitled-ticket';
 import { ReopenTicketModal, type ReopenTicketTarget } from './reopen-ticket-modal';
 import { StartDirectChatOffer } from './start-direct-chat-offer';
 import { TakeOverTicketModal, type TakeOverTicketTarget } from './take-over-ticket-modal';
@@ -875,7 +876,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       <LoadingWhen loading={loading}>
         <PageLayout
           loading={loading}
-          title={dialog ? dialog.title || 'Untitled Dialog' : ''}
+          title={dialog ? dialog.title || UNTITLED_TICKET : ''}
           titleSkeletonLines={titleSkeletonLines}
           breadcrumbs={[]}
           className={TICKET_PAGE_CLASS}

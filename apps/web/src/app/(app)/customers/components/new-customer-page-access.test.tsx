@@ -27,7 +27,7 @@ vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => 'on',
 }));
 vi.mock('../hooks/use-customer-form', () => ({
-  useCustomerForm: () => ({ form: {}, isEditMode: true, customerLoaded: true, isSubmitting: false, refs: {} }),
+  useCustomerForm: () => ({ form: {}, customerLoaded: true, isSubmitting: false, refs: {} }),
 }));
 vi.mock('../hooks/use-customer-logo', () => ({ useCustomerLogo: () => ({}) }));
 vi.mock('./customer-form-fields', () => ({ CustomerFormFields: () => <output>details</output> }));

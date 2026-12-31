@@ -707,7 +707,7 @@ function RemoteDesktopSession() {
 
   if (!deviceLoading && !legacyDeviceData && deviceError) {
     return (
-      <PageLayout title={REMOTE_DESKTOP_TITLE} breadcrumbs={[]} className="h-full">
+      <PageLayout title={REMOTE_DESKTOP_TITLE} breadcrumbs={[]} className="h-full px-[var(--spacing-system-l)]">
         <div className="flex h-full flex-col items-center justify-center gap-[var(--spacing-system-mf)] p-[var(--spacing-system-l)]">
           <div className="text-ods-error text-h4">Error: {deviceError}</div>
         </div>
@@ -718,7 +718,7 @@ function RemoteDesktopSession() {
   if (!deviceLoading && !meshcentralAgentId) {
     const copy = getMeshCentralBlockedCopy(meshcentralState, 'Remote desktop');
     return (
-      <PageLayout title={REMOTE_DESKTOP_TITLE} breadcrumbs={[]} className="h-full">
+      <PageLayout title={REMOTE_DESKTOP_TITLE} breadcrumbs={[]} className="h-full px-[var(--spacing-system-l)]">
         <div className="flex h-full flex-col items-center justify-center gap-[var(--spacing-system-mf)] p-[var(--spacing-system-l)]">
           <div className="text-ods-error text-h4">{copy.title}</div>
           <p className="text-ods-text-secondary">{copy.description}</p>

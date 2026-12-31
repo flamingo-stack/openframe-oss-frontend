@@ -19,9 +19,10 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { ViewGate } from '@/app/components/access/view-gate';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { CUSTOMER_RECORD } from '@/app/components/shared/page-records';
+import { recordLevels } from '@/app/components/shared/record-levels';
 import { usePermissionLookup, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { drawsNewForm } from '@/lib/feature-flags';
-import { TAB_IDS } from '@/lib/routes';
+import { routes, TAB_IDS } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { scrollToFirstInvalidField } from '@/lib/scroll-to-first-invalid-field';
 import { useCustomerDeviceGuardrailsGate } from '../hooks/use-customer-device-guardrails-gate';
@@ -117,7 +118,7 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
   }, [activeTab]);
 
   const logo = useCustomerLogo({ organizationId });
-  const { form, isEditMode, customerLoaded, customerMissing, isSubmitting, showErrors, handleSave, refs } =
+  const { form, organization, customerLoaded, customerMissing, isSubmitting, showErrors, handleSave, refs } =
     useCustomerForm({
       organizationId,
       flushPendingLogo: logo.flushPendingUpload,
@@ -127,7 +128,7 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
   // Editing an existing customer requires its record to have actually arrived;
   // the fields wait with the button. Creating one does not — there is nothing
   // to overwrite.
-  const recordPending = isEditMode && !customerLoaded;
+  const recordPending = organizationId !== null && !customerLoaded;
 
   // Out of a limited person's reach: nothing to edit, under the page's title.
   if (customerMissing) {
@@ -162,7 +163,11 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
     <PageLayout
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       title={organizationId ? 'Edit Customer' : 'New Customer'}
-      breadcrumbs={[]}
+      breadcrumbs={recordLevels(
+        organizationId && routes.customers.details(organizationId),
+        organization,
+        recordPending,
+      )}
       actionsVariant="primary-buttons"
       actions={[
         {

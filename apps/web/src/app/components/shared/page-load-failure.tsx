@@ -1,5 +1,6 @@
 'use client';
 
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 
@@ -10,6 +11,8 @@ export interface PageLoadFailureProps {
    * (`useColumnParents` `current`, "Edit").
    */
   title: string;
+  /** The levels the page names between its section and itself, when it does not register them (`useColumnParents`). */
+  levels?: readonly PageBreadcrumbParent[];
   /** The page's own `PageLayout` class, so the card sits where the page's content does. */
   className?: string;
   /** The error card: `LoadError` or `NotFoundError`. */
@@ -23,9 +26,9 @@ export interface PageLoadFailureProps {
  * section as the page itself, with no way back. Core `ErrorState`'s 24px frame is taken off its outer box, so the card
  * lines up with the title. A negative margin did that before, and stuck out 8px past a phone's 16px page padding.
  */
-export function PageLoadFailure({ title, className, children }: PageLoadFailureProps) {
+export function PageLoadFailure({ title, levels = [], className, children }: PageLoadFailureProps) {
   return (
-    <PageLayout title={title} breadcrumbs={[]} className={className}>
+    <PageLayout title={title} breadcrumbs={levels} className={className}>
       <div className="[&>div]:p-0">{children}</div>
     </PageLayout>
   );

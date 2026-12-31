@@ -309,7 +309,7 @@ function RemoteShellSession() {
   // Error state
   if (!isDeviceLoading && deviceError) {
     return (
-      <PageLayout title="Remote Shell" breadcrumbs={[]} className="h-full">
+      <PageLayout title="Remote Shell" breadcrumbs={[]} className="h-full px-4 content-md:px-6">
         <div className="flex h-full flex-col items-center justify-center gap-4 p-4 content-md:p-6">
           <div className="text-ods-error text-h4">Error: {deviceError}</div>
         </div>
@@ -321,7 +321,7 @@ function RemoteShellSession() {
   if (!isDeviceLoading && !meshcentralAgentId) {
     const copy = getMeshCentralBlockedCopy(meshcentralState, 'Remote shell');
     return (
-      <PageLayout title="Remote Shell" breadcrumbs={[]} className="h-full">
+      <PageLayout title="Remote Shell" breadcrumbs={[]} className="h-full px-4 content-md:px-6">
         <div className="flex h-full flex-col items-center justify-center gap-4 p-4 content-md:p-6">
           <div className="text-ods-error text-h4">{copy.title}</div>
           <p className="text-ods-text-secondary">{copy.description}</p>

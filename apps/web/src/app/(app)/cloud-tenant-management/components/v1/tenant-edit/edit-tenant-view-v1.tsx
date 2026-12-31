@@ -37,7 +37,11 @@ export function EditTenantViewV1({ id }: { id: string }) {
   ];
 
   return (
-    <TenantFormFrame title="Edit Tenant Integration" actions={actions}>
+    <TenantFormFrame
+      title="Edit Tenant Integration"
+      tenant={{ id, name: ready ? record.values.name : undefined, loading: record.status === 'loading' }}
+      actions={actions}
+    >
       <TenantRecordLoaderV1 id={id} onResolved={setRecord} />
       {record.status === 'missing' ? (
         <NotFoundError message="Tenant not found" onHome={() => router.replace(routes.cloudTenantManagement.list)} />

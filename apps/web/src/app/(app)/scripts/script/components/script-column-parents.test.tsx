@@ -276,7 +276,7 @@ describe('Script Details header breadcrumbs (CU-17tkuw6egnj)', () => {
     expect(readCrumbs(container)).toEqual({ title: SCRIPT_DETAILS_TITLE, titleLoading: false, parents: [] });
   });
 
-  it('a script that could not be read: the same, with the list as the way out', () => {
+  it('a script that could not be read: the same, with no level of its own', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     relay.error = new Error('Relay fetch failed: 500');
     nav.id = SCRIPT_ID;

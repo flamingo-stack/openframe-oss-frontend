@@ -3,6 +3,7 @@
 import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
+import { recordLevels } from '@/app/components/shared/record-levels';
 import { routes } from '@/lib/routes';
 import { EditUserView } from './edit-user-view';
 import { ProfileEditFields } from './profile-edit-fields';
@@ -37,6 +38,8 @@ function ProfileEditPage({
   const { form, record, isSubmitting, handleSave } = useProfileEditForm(ready ? state.record : null);
   const handleBack = useLeavePage(routes.users.details(id));
 
+  const person = ready ? { name: state.record.displayName } : null;
+
   const actions: PageActionButton[] = [
     { label: 'Cancel', onClick: handleBack, variant: 'outline', showOnlyMobile: true },
     {
@@ -49,7 +52,12 @@ function ProfileEditPage({
   ];
 
   return (
-    <PageLayout title={EDIT_PROFILE_TITLE} breadcrumbs={[]} actions={actions} actionsVariant="primary-buttons">
+    <PageLayout
+      title={EDIT_PROFILE_TITLE}
+      breadcrumbs={recordLevels(routes.users.details(id), person, !ready)}
+      actions={actions}
+      actionsVariant="primary-buttons"
+    >
       <ProfileEditRecordLoader id={id} onResolved={onResolved} />
       <LoadingWhen loading={!ready}>
         <ProfileEditFields form={form} record={record} disabled={isSubmitting} />

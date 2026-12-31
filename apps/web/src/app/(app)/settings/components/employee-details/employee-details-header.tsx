@@ -15,11 +15,10 @@ import { routes } from '@/lib/routes';
 import { DeleteAccountModal } from '../delete-account-modal';
 import { EditProfileModal } from '../edit-profile-modal';
 import { ChangeAccessModal } from '../employees/change-access-modal';
-import { EMPLOYEES_TITLE } from '../employees/employees-title';
 import { useAccessActionLabel, userActionRequirements } from '../employees/user-action-requirements';
 import { TransferOwnershipModal, useCanTransferOwnership } from '../transfer-ownership-modal';
 import { ConfirmDeleteUserModal } from './confirm-delete-user-modal';
-import { EMPLOYEE_DETAILS_TITLE } from './employee-details-title';
+import { EMPLOYEE_DETAILS_TITLE, EMPLOYEES_LEVEL } from './employee-details-title';
 
 const employeeDetailsHeaderFragment = graphql`
   fragment employeeDetailsHeader_user on User {
@@ -30,9 +29,6 @@ const employeeDetailsHeaderFragment = graphql`
     ...userActionRequirements_user
   }
 `;
-
-/** The header's breadcrumbs: Settings / <the Employees page's title> / <the user>. */
-const EMPLOYEES_LEVEL = [{ label: EMPLOYEES_TITLE, href: routes.settings.employees }];
 
 type HeaderDialog = 'edit' | 'access' | 'transfer' | 'delete' | 'delete-account';
 

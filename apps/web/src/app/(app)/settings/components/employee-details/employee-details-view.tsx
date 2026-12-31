@@ -3,7 +3,7 @@
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { EmployeeWorkTime } from '../employee-work-time';
 import { EmployeeDetailsContent } from './employee-details-content';
-import { EMPLOYEE_DETAILS_TITLE } from './employee-details-title';
+import { EMPLOYEE_DETAILS_TITLE, EMPLOYEES_LEVEL } from './employee-details-title';
 
 /**
  * Employee details page.
@@ -23,6 +23,7 @@ export function EmployeeDetailsView({ userId }: { userId: string }) {
         message="Couldn't load the employee."
         resetKey={userId}
         subPage
+        levels={EMPLOYEES_LEVEL}
       >
         <EmployeeDetailsContent userId={userId} />
       </ContentErrorBoundary>

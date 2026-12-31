@@ -236,7 +236,6 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
   return {
     form,
     organization,
-    isEditMode: organizationId !== null,
     customerLoaded,
     customerMissing,
     isSubmitting: form.formState.isSubmitting,

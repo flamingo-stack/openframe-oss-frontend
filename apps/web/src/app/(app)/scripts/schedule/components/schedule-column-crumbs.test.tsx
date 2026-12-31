@@ -222,7 +222,7 @@ describe('Schedule details header breadcrumbs (CU-17tkuw6egnj)', () => {
     expect(readCrumbs(container)).toEqual({ title: 'Schedule', titleLoading: false, parents: [] });
   });
 
-  it('a schedule that could not be read: the same, with the list as the way out', () => {
+  it('a schedule that could not be read: the same, with no level of its own', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     relay.error = new Error('Relay fetch failed: 500');
     render(<ScheduleDetailsPage />);
@@ -239,7 +239,7 @@ describe('Schedule Devices header breadcrumbs (CU-17tkuw6egnj)', () => {
     ]);
   });
 
-  it('a schedule that is not there: "Schedule Devices" after the section, the list as the way out', () => {
+  it('a schedule that is not there: "Schedule Devices" after the section, with no level of its own', () => {
     relay.data = { scriptSchedule: null };
     render(<ScheduleDevicesView scheduleId="sch-1" />);
     expect(readCrumbs(container)).toEqual({ title: 'Schedule Devices', titleLoading: false, parents: [] });
@@ -267,7 +267,7 @@ describe('Schedule Devices header breadcrumbs (CU-17tkuw6egnj)', () => {
 });
 
 describe('Schedule run details header breadcrumbs (CU-17tkuw6egnj)', () => {
-  it("a run that is not there keeps the page's title after the section, the list as the way out", () => {
+  it("a run that is not there keeps the page's title after the section, with no level of its own", () => {
     relay.data = { node: null };
     render(<ScheduleRunDetailsView runId="run-1" />);
     expect(readCrumbs(container)).toEqual({

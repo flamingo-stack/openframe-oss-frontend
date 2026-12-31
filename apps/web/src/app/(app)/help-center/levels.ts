@@ -3,7 +3,7 @@ import { routes } from '@/lib/routes';
 
 /**
  * The list a Help Center record's page sits under, for the header's breadcrumbs ("Help Center / Product Releases /
- * v1.2"), named as the Help Center names the list.
+ * v1.2"), named as the list's own page titles itself.
  */
 export const RELEASES_LEVEL: readonly PageBreadcrumbParent[] = [
   { label: 'Product Releases', href: routes.helpCenter.releases },

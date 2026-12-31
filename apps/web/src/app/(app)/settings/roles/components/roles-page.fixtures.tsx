@@ -229,7 +229,6 @@ class Caught extends Component<{ children: ReactNode }, { message: string | null
   }
 }
 
-/** Opens the page, at a role when `id` names one. */
 /** What a breadcrumb asks the page before it leaves, as the header reads it. */
 const header: { crumbs: ColumnCrumbs | null } = { crumbs: null };
 function LeaveProbe() {
@@ -259,6 +258,7 @@ export async function openRoleList(): Promise<void> {
   );
 }
 
+/** Opens the page, at a role when `id` names one. */
 export async function openPage(id?: string) {
   if (id) goTo(`?role=${id}`);
   const environment = new Environment({ network, store: new Store(new RecordSource()) });

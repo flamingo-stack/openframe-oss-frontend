@@ -23,6 +23,7 @@ const reconnectTenantViewV1Query = graphql`
   query reconnectTenantViewV1Query($id: ID!) {
     directoryConnection(connectionId: $id) {
       id
+      name
       provider
       consentUrl
       ...tenantSummaryCardV1_identity
@@ -38,7 +39,7 @@ const reconnectTenantViewV1Query = graphql`
 function ReconnectTenantContent({ id }: { id: string }) {
   if (useLoadingScope()) {
     return (
-      <TenantFormFrame title="Reconnect Tenant Integration">
+      <TenantFormFrame title="Reconnect Tenant Integration" tenant={{ id, loading: true }}>
         <TenantIdentityCardV1 connection={null} />
         <ConsentBlock mode="reconnect" provider={null} />
       </TenantFormFrame>
@@ -78,7 +79,7 @@ function ReconnectTenantContentQuery({ id }: { id: string }) {
   ];
 
   return (
-    <TenantFormFrame title="Reconnect Tenant Integration" actions={actions}>
+    <TenantFormFrame title="Reconnect Tenant Integration" tenant={{ id, name: connection?.name }} actions={actions}>
       {connection ? (
         <>
           <TenantIdentityCardV1 connection={connection} />

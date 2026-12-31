@@ -169,9 +169,6 @@ function RunHeaderLive({ runId }: ScheduleRunDetailsViewProps) {
  * read, `''` for an id that is no run.
  */
 function RunHeaderView({ executionId, scheduleId }: { executionId?: string | null; scheduleId?: string }) {
-  // Back to the fires of the schedule this run belongs to; a bad id has no
-  // schedule to return to, so it falls back to the list.
-
   return (
     <>
       <TitleBlock

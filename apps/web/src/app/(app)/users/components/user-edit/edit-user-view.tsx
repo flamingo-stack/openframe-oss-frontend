@@ -9,6 +9,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { recordLevels } from '@/app/components/shared/record-levels';
 import { routes } from '@/lib/routes';
 import { EditUserFields } from './edit-user-fields';
 import { EDIT_USER_TITLE } from './edit-user-form';
@@ -30,6 +31,8 @@ export function EditUserView({ id }: { id: string }) {
   const { form, record, isSubmitting, handleSave } = useEditUserForm(ready ? state.record : null);
   const handleBack = useLeavePage(routes.users.details(id));
 
+  const person = ready ? { name: state.record.displayName } : null;
+
   const actions: PageActionButton[] = [
     { label: 'Cancel', onClick: handleBack, variant: 'outline', showOnlyMobile: true },
     {
@@ -42,7 +45,12 @@ export function EditUserView({ id }: { id: string }) {
   ];
 
   return (
-    <PageLayout title={EDIT_USER_TITLE} breadcrumbs={[]} actions={actions} actionsVariant="primary-buttons">
+    <PageLayout
+      title={EDIT_USER_TITLE}
+      breadcrumbs={recordLevels(routes.users.details(id), person, state.status === 'loading')}
+      actions={actions}
+      actionsVariant="primary-buttons"
+    >
       <EditUserRecordLoader id={id} onResolved={setState} />
       {state.status === 'missing' ? (
         <NotFoundError message="User not found" onHome={() => router.replace(routes.users.list)} />

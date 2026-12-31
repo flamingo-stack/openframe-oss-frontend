@@ -20,7 +20,7 @@ vi.mock('@/app/hooks/use-permission-gate', async () =>
   (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
 );
 vi.mock('../hooks/use-customer-form', () => ({
-  useCustomerForm: () => ({ form: {}, isEditMode: true, customerLoaded: true, refs: {} }),
+  useCustomerForm: () => ({ form: {}, customerLoaded: true, refs: {} }),
 }));
 vi.mock('../hooks/use-customer-logo', () => ({ useCustomerLogo: () => ({}) }));
 vi.mock('./customer-form-fields', () => ({ CustomerFormFields: () => null }));
