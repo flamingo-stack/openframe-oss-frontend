@@ -119,7 +119,8 @@ describe('the phone app', () => {
   });
 });
 
-it('a phone remembers its latest links alone, and follows one also when nothing can be remembered', async () => {
+it('a phone remembers its first and latest links, and follows one also when nothing can be remembered', async () => {
+  const link = (id: number) => `https://hub.openframe.ai/open/ticket/view?id=t${id}`;
   let open: (event: { url: string }) => void = () => {};
   shell.kind = 'mobile';
   globals.Capacitor = {
@@ -128,14 +129,16 @@ it('a phone remembers its latest links alone, and follows one also when nothing 
         addListener: (_event: string, listener: typeof open) => {
           open = listener;
         },
-        getLaunchUrl: () => Promise.resolve(null),
+        getLaunchUrl: () => Promise.resolve({ url: link(0) }),
       },
     },
   };
   const receive = vi.fn();
   await receiveShellAppLinks(receive);
-  const link = (id: number) => `https://hub.openframe.ai/open/ticket/view?id=t${id}`;
-  for (let id = 0; id < 40; id += 1) open({ url: link(id) });
+  for (let id = 1; id < 40; id += 1) open({ url: link(id) });
+  // Android answers the address the app was started with for as long as it runs: a reload must still know it.
+  await receiveShellAppLinks(receive);
+  expect(receive).toHaveBeenCalledTimes(40);
   const kept = Object.values({ ...window.sessionStorage }).join();
   expect(kept).toContain(link(39));
   expect(kept).not.toContain(`${link(1)}"`);
