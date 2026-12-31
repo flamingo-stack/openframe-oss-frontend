@@ -18,7 +18,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/mingo/settings',
   useSearchParams: () => new URLSearchParams(url.search),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 // Who may see and change this is not what this file is about: roles off, as every environment is today.
 vi.mock('@/app/hooks/use-permission-gate', async () =>
   (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),

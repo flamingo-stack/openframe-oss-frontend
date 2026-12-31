@@ -44,9 +44,6 @@ vi.mock('react-relay', async importOriginal => ({
   graphql: () => ({}),
 }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => env.searchParams }));
-vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: () => () => undefined,
-}));
 vi.mock('@/app/hooks/use-table-layout', async importOriginal => {
   const actual = await importOriginal<Record<string, unknown> & { useTableGridGate: () => FeatureFlagGate }>();
   return {

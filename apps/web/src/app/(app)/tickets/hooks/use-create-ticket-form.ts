@@ -1,6 +1,7 @@
 'use client';
 'use no memo';
 
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
@@ -9,7 +10,6 @@ import { useEffect, useRef, useState } from 'react';
 import { type FieldErrors, useForm, type UseFormReturn, useWatch } from 'react-hook-form';
 import { isOptimisticTagId } from '@/app/components/shared/tags';
 import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
-import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { assignedTargetIds, useApplyAssignmentsDiff, useAssignedItems } from '@/components/assignments';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
 import { apiClient } from '@/lib/api-client';
@@ -287,7 +287,7 @@ export function useCreateTicketForm({ ticketId, prefill }: UseCreateTicketFormOp
           next: nextAssignments,
         });
 
-        safeBackOrReplace(router, routes.tickets.dialog(ticketId));
+        leavePage(router, routes.tickets.dialog(ticketId));
       } else {
         const { incidentGroupInput, assignAfter } = splitIncidentGroup(nextAssignments, incidentOrigin);
         const created = await createTicketMutation.mutateAsync({

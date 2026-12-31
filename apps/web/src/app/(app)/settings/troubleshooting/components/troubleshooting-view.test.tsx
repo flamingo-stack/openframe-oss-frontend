@@ -72,7 +72,6 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   useToast: () => ({ toast: vi.fn(), dismiss: vi.fn() }),
 }));
 
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
 vi.mock('@/lib/api-client', () => ({
   // The customer picker lists organizations through the api client; an empty page keeps it quiet.
   apiClient: {

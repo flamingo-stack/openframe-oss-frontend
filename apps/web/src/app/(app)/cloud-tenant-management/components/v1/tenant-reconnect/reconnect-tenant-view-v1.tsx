@@ -2,6 +2,7 @@
 // Main's apps/web/src/app/(app)/cloud-tenant-management/components/tenant-reconnect/reconnect-tenant-view.tsx, rendered while tenant-management-v2 is off. Deleted with the flag.
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   NotFoundError,
   type PageActionButton,
@@ -11,7 +12,6 @@ import { useRouter } from 'next/navigation';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { reconnectTenantViewV1Query as ReconnectTenantViewQueryType } from '@/__generated__/reconnectTenantViewV1Query.graphql';
 import { SectionLoadError, useRetryKey } from '@/app/components/shared';
-import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { ConsentBlock } from '../../consent/consent-block';
 import { MINT_FAILED, useStartConsent } from '../../consent/use-start-consent';
@@ -72,7 +72,7 @@ function ReconnectTenantContentQuery({ id }: { id: string }) {
     {
       ...SAVE_PLACEHOLDER,
       // Nothing of its own to write: back to the details page, which the probe has already updated.
-      onClick: () => safeBackOrReplace(router, routes.cloudTenantManagement.details(id)),
+      onClick: () => leavePage(router, routes.cloudTenantManagement.details(id)),
       disabled: !connection || isMinting || isChecking,
     },
   ];

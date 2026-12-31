@@ -4,7 +4,10 @@
  * with no live MeshCentral connection).
  */
 
-import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useHandPageTrail,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -35,7 +38,7 @@ function PageLayoutMock({
 }: {
   children?: ReactNode;
   title?: string;
-  breadcrumbs?: readonly ColumnParent[];
+  breadcrumbs?: readonly PageBreadcrumbParent[];
 }) {
   useHandPageTrail(breadcrumbs, { title });
   return <div>{children}</div>;
@@ -80,7 +83,6 @@ vi.mock('@/app/(app)/devices/hooks/use-mesh-file-manager', () => ({
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 // The page of a device out of a limited person's reach (RBAC customer scope): its own parts are not under test here.
 vi.mock('@/app/(app)/devices/components/device-missing-page', () => ({
   DeviceMissingPage: ({ title }: { title: string }) => <p>{`${title}: device not found`}</p>,

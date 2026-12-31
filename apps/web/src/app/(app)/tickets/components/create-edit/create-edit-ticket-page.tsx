@@ -1,9 +1,9 @@
 'use client';
 
+import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes, TICKET_PREFILL_KEYS, type TicketPrefill } from '@/lib/routes';
 import { useCreateTicketForm } from '../../hooks/use-create-ticket-form';
 import { TicketFormFields } from './ticket-form-fields';
@@ -38,8 +38,8 @@ export function CreateEditTicketPage() {
     prefill,
   });
 
-  const backToTicket = useSafeBack(routes.tickets.dialog(ticketId ?? ''));
-  const backToTickets = useSafeBack(routes.tickets.list);
+  const backToTicket = useLeavePage(routes.tickets.dialog(ticketId ?? ''));
+  const backToTickets = useLeavePage(routes.tickets.list);
   const cancel = isEditMode && ticketId ? backToTicket : backToTickets;
 
   const actions = useMemo(

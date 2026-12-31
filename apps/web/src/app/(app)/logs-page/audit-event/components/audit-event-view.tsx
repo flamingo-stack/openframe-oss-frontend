@@ -33,7 +33,7 @@ import { AuditChainSection } from './audit-chain';
 import { readAuditChainDetails } from './audit-chain-fields';
 import { AuditDeviceActivityBlock } from './audit-device-activity-block';
 import { AuditChangesBlock } from './audit-event-changes';
-import { useAuditEventLevels } from './audit-event-crumbs';
+import { AUDIT_EVENT_LEVELS } from './audit-event-crumbs';
 import { AuditEventReadError, auditEventReadMissing } from './audit-event-read';
 import { readAuditEventHeader, readAuditEventRecord } from './audit-event-record';
 import { AuditMessageBlock } from './audit-message-block';
@@ -72,9 +72,8 @@ const AUDIT_EVENT_NOT_FOUND_OR_ARCHIVED =
 
 /** A titled page around a state of the page (no event, failed), with its way back ("Logs / Audit log / Audit event"). */
 function AuditEventStatePage({ children }: { children: ReactNode }) {
-  const levels = useAuditEventLevels();
   return (
-    <PageLayout title={AUDIT_EVENT_PAGE_TITLE} breadcrumbs={levels}>
+    <PageLayout title={AUDIT_EVENT_PAGE_TITLE} breadcrumbs={AUDIT_EVENT_LEVELS}>
       {children}
     </PageLayout>
   );
@@ -163,10 +162,9 @@ type AuditEventRef = NonNullable<Extract<AuditEventViewQueryType['response']['au
 
 /**
  * The event page (brief 5.3); `event` null while it is read, every part drawing its own loading form. Its way back is
- * the header's "Logs / Audit log / <action>" (`useAuditEventLevels`).
+ * the header's "Logs / Audit log / <action>" (`AUDIT_EVENT_LEVELS`).
  */
 function AuditEventPage({ event }: { event: AuditEventRef | null }) {
-  const levels = useAuditEventLevels();
   const header = event ? readAuditEventHeader(event) : null;
   const record = event ? readAuditEventRecord(event) : null;
   const chainRow = event ? readAuditChainDetails(event) : null;
@@ -182,7 +180,7 @@ function AuditEventPage({ event }: { event: AuditEventRef | null }) {
   return (
     <PageLayout
       title={header?.actionLabel ?? ''}
-      breadcrumbs={levels}
+      breadcrumbs={AUDIT_EVENT_LEVELS}
       subtitle={subtitle}
       subtitleRow="while-loading"
       titleAdornment={<Tag label={outcome?.label ?? ''} variant={outcome?.variant} />}

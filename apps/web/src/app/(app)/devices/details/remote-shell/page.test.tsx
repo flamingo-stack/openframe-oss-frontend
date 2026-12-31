@@ -195,8 +195,6 @@ vi.mock('@/app/(app)/devices/components/remote-shell/remote-shell-device-bar', (
   ),
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
-
 let root: Root;
 let mounted = false;
 

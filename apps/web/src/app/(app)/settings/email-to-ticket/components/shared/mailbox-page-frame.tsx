@@ -1,6 +1,6 @@
 'use client';
 
-import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { EMAIL_TO_TICKET_PARENTS } from './email-to-ticket-parents';
@@ -14,7 +14,7 @@ interface MailboxPageFrameProps {
   loading?: boolean;
   actions?: PageActionButton[];
   /** Levels between the list and this page (Edit: the mailbox it edits). */
-  parents?: readonly ColumnParent[];
+  parents?: readonly PageBreadcrumbParent[];
   children: ReactNode;
 }
 

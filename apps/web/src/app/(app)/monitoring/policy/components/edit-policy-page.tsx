@@ -2,6 +2,7 @@
 'use no memo';
 
 import { Input, Label, LoadError, NotFoundError, PageLayout, Textarea } from '@flamingo-stack/openframe-frontend-core';
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,7 +12,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import type { Device } from '../../../devices/types/device.types';
 import { getFleetHostId } from '../../../devices/utils/device-action-utils';
@@ -157,7 +157,7 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
             } catch {
               // Policy saved but hosts failed — error toast shown by mutation hook
             }
-            safeBackOrReplace(router, routes.monitoring.policy(numericId));
+            leavePage(router, routes.monitoring.policy(numericId));
           },
         });
       } else {

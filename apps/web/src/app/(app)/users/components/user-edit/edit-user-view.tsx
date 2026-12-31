@@ -1,5 +1,6 @@
 'use client';
 
+import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   LoadingWhen,
   NotFoundError,
@@ -8,7 +9,6 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { EditUserFields } from './edit-user-fields';
 import { EDIT_USER_TITLE } from './edit-user-form';
@@ -28,7 +28,7 @@ export function EditUserView({ id }: { id: string }) {
   // `record` is the one the form was seeded from, not the latest read: the fields lock by what Save diffs against. It
   // is never cleared, so Save also waits on a read that still finds the user.
   const { form, record, isSubmitting, handleSave } = useEditUserForm(ready ? state.record : null);
-  const handleBack = useSafeBack(routes.users.details(id));
+  const handleBack = useLeavePage(routes.users.details(id));
 
   const actions: PageActionButton[] = [
     { label: 'Cancel', onClick: handleBack, variant: 'outline', showOnlyMobile: true },

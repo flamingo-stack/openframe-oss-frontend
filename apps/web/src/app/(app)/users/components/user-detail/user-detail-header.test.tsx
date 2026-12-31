@@ -25,7 +25,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/users/details',
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => undefined }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
 }));

@@ -59,7 +59,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/tickets/dialog',
   useSearchParams: () => new URLSearchParams('id=ticket-1'),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 // The shell's time tracker, with no timer running: without one the page can't tell, and keeps Track Time disabled.
 vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async importOriginal => ({
   ...(await importOriginal<object>()),

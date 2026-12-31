@@ -28,9 +28,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/devices/details',
   useSearchParams: () => new URLSearchParams('id=missing'),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: () => () => {},
-}));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
 vi.mock('@/app/hooks/use-permission-gate', async () =>
   (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),

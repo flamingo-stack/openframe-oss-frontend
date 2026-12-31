@@ -44,7 +44,6 @@ vi.mock('next/navigation', async () => {
     useSearchParams: () => new URLSearchParams(useSyncExternalStore(subscribe, () => url.search)),
   };
 });
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => 'on',
 }));

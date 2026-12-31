@@ -6,7 +6,7 @@
  * stream; only "Auto-hide toolbar" floats it over the remote screen (CU-17tkuw6ft8u).
  */
 
-import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -29,8 +29,8 @@ const page = vi.hoisted(() => ({
   fullscreen: false,
   autoHideToolbar: false,
   endSession: vi.fn(),
-  safeBack: vi.fn(),
-  backToPage: vi.fn(),
+  toDevice: vi.fn(),
+  leavePage: vi.fn(),
   toast: vi.fn(),
   ended: null as { endReason: string } | null,
   router: { push: vi.fn(), replace: vi.fn(), back: vi.fn() },
@@ -69,7 +69,7 @@ vi.mock('@flamingo-stack/openframe-frontend-core', async () => {
     }: {
       children?: ReactNode;
       title?: string;
-      breadcrumbs?: readonly ColumnParent[];
+      breadcrumbs?: readonly PageBreadcrumbParent[];
       showHeader?: boolean;
     }) => (
       <div>
@@ -86,8 +86,8 @@ function TitleBlockMock({
   handTrail,
 }: {
   title?: string;
-  breadcrumbs?: readonly ColumnParent[];
-  handTrail: (levels: readonly ColumnParent[] | undefined, page: { title?: string }) => boolean;
+  breadcrumbs?: readonly PageBreadcrumbParent[];
+  handTrail: (levels: readonly PageBreadcrumbParent[] | undefined, page: { title?: string }) => boolean;
 }) {
   handTrail(breadcrumbs, { title });
   return <h1>{title}</h1>;
@@ -198,9 +198,10 @@ vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
 vi.mock('@/app/hooks/use-is-mobile-shell', () => ({ useIsMobileShell: () => false }));
-vi.mock('@/app/hooks/use-safe-back', () => ({
-  backToPageOrReplace: page.backToPage,
-  useSafeBack: () => page.safeBack,
+vi.mock('@flamingo-stack/openframe-frontend-core/components/navigation', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  leavePage: page.leavePage,
+  useLeavePage: () => page.toDevice,
 }));
 vi.mock('@/lib/meshcentral/meshcentral-control', () => ({
   MeshControlClient: class {
@@ -256,8 +257,8 @@ beforeEach(() => {
   page.autoHideToolbar = false;
   page.ended = null;
   page.endSession.mockClear();
-  page.safeBack.mockClear();
-  page.backToPage.mockClear();
+  page.toDevice.mockClear();
+  page.leavePage.mockClear();
   page.toast.mockClear();
   for (const fn of Object.values(page.router)) fn.mockClear();
   historyOf(
@@ -328,7 +329,7 @@ describe('RemoteDesktopPage header breadcrumbs (CU-17tkuw6dnq7)', () => {
     render();
     leaveByCrumb(container);
     expect(page.endSession).toHaveBeenCalledOnce();
-    expect(page.safeBack).not.toHaveBeenCalled();
+    expect(page.toDevice).not.toHaveBeenCalled();
     expect(page.router.push).not.toHaveBeenCalled();
     expect(page.router.replace).not.toHaveBeenCalled();
   });
@@ -402,8 +403,8 @@ describe('RemoteDesktopPage leaving and fullscreen (CU-17tkuw6e11n)', () => {
     expect(container.textContent).toContain('Session ended');
     act(() => button('Back to Device Details').click());
     expect(page.endSession).toHaveBeenCalledOnce();
-    expect(page.backToPage).toHaveBeenCalledWith(page.router, routes.devices.details('machine-1'));
-    expect(page.safeBack).not.toHaveBeenCalled();
+    expect(page.leavePage).toHaveBeenCalledWith(page.router, routes.devices.details('machine-1'), { exactly: true });
+    expect(page.toDevice).not.toHaveBeenCalled();
   });
 
   it("a refused fullscreen says the browser blocked it, not the browser's own error text", async () => {

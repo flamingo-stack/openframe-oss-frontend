@@ -2,12 +2,11 @@
 
 import { AgentMark } from '@flamingo-stack/openframe-frontend-core/components';
 import { OpenFrameDropOverlay } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { PageBreadcrumbs } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { PageBreadcrumbs, useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
 import type { MouseEvent } from 'react';
 import { useDockFileDropZone } from '@/app/components/mingo-shell/dock-file-drop';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { GreetingText, useGreeting } from './mingo-home-greeting';
 import { PinnedCommandButtons } from './pinned-command-buttons';
@@ -35,7 +34,7 @@ export function MingoNewChat({ live = true }: { live?: boolean } = {}) {
   const phone = useMdUp() === false;
   const newChatPage = useMingoSheetStore(s => s.newChatPage);
   const showListAfterNavigation = useMingoSheetStore(s => s.showListAfterNavigation);
-  const toPage = useSafeBack(newChatPage ?? routes.dashboard);
+  const toPage = useLeavePage(newChatPage ?? routes.dashboard);
   const dropZone = useDockFileDropZone();
   const toChats = (event: MouseEvent) => {
     event.preventDefault();

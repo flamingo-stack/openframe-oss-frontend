@@ -1,8 +1,8 @@
 'use client';
 
+import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { EditUserView } from './edit-user-view';
 import { ProfileEditFields } from './profile-edit-fields';
@@ -35,7 +35,7 @@ function ProfileEditPage({
   const ready = state.status === 'ready';
   // `record` is the one the form was seeded from, not the latest read: the fields lock by what Save diffs against.
   const { form, record, isSubmitting, handleSave } = useProfileEditForm(ready ? state.record : null);
-  const handleBack = useSafeBack(routes.users.details(id));
+  const handleBack = useLeavePage(routes.users.details(id));
 
   const actions: PageActionButton[] = [
     { label: 'Cancel', onClick: handleBack, variant: 'outline', showOnlyMobile: true },

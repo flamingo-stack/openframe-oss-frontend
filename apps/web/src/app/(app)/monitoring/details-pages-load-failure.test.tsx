@@ -23,9 +23,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/monitoring/policy',
   useSearchParams: () => new URLSearchParams('id=999999'),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: () => () => {},
-}));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
 // Nothing of these is under test here: the SQL editor is Monaco, the rest read the network.
 vi.mock('@/app/(app)/scripts/shared/components/script-editor', () => ({ ScriptEditor: Nothing }));

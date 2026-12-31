@@ -7,7 +7,6 @@ import { incidentGroup } from './incident-group.fixtures';
 
 const reads = vi.hoisted(() => ({ group: vi.fn() }));
 vi.mock('react-relay', () => ({ graphql: () => null }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => undefined }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({ usePermissionRequirement: () => ({ met: true }) }));
 vi.mock('./use-incident-group', () => ({ useIncidentGroup: reads.group }));
 vi.mock('./use-incident-lead', () => ({ useIncidentLead: () => null }));

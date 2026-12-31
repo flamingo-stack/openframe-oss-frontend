@@ -3,7 +3,10 @@
  * mailbox page (new, details, edit) sit under the list, named as the list titles itself.
  */
 
-import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useHandPageTrail,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -22,7 +25,7 @@ function PageLayoutMock({
   children?: ReactNode;
   title?: string;
   loading?: boolean;
-  breadcrumbs?: readonly ColumnParent[];
+  breadcrumbs?: readonly PageBreadcrumbParent[];
 }) {
   useHandPageTrail(breadcrumbs, { title, loading });
   return <div>{children}</div>;
@@ -41,7 +44,6 @@ vi.mock('@/app/components/shared/search-toolbar', () => ({ SearchToolbar: () => 
 vi.mock('@/app/components/shared/table-layout-scope', () => ({
   TableLayoutScope: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 vi.mock('@/app/hooks/use-search-param', () => ({ useSearchParam: () => ({ search: '', setSearch: () => {} }) }));
 vi.mock('../held/held-emails-table', () => ({ HeldEmailsTable: () => null }));
 

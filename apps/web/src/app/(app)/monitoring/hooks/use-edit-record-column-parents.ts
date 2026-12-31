@@ -1,6 +1,9 @@
 'use client';
 
-import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useColumnParents,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 
 /**
  * The level an edit page (Edit Policy, Edit Query) sits under in its column header's breadcrumbs (CU-17tkuw6dnq7): the
@@ -11,7 +14,7 @@ export function editRecordColumnParents(
   href: string | null,
   record: { name: string } | null | undefined,
   loading: boolean,
-): ColumnParent[] {
+): PageBreadcrumbParent[] {
   if (!href) return [];
   if (loading) return [{ label: '', href, loading: true }];
   if (!record) return [];

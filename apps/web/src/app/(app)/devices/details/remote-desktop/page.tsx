@@ -28,6 +28,8 @@ import {
   UnreadDot,
   useColumnParents,
   WORK_AREA_RAISE_ATTRIBUTE,
+  leavePage,
+  useLeavePage,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LIVE_PULSE_CLASS, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useLocalStorage, useMediaQuery, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
@@ -51,7 +53,6 @@ import { getMeshCentralBlockedCopy, getToolConnectionState } from '@/app/(app)/d
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
 import { NO_ITEMS } from '@/app/components/shared';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
-import { backToPageOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { CHAT_MESSAGE_MAX_LENGTH } from '@/lib/chat-message-limit';
 import { MeshControlClient } from '@/lib/meshcentral/meshcentral-control';
 import { type DisplayInfo, MeshDesktop } from '@/lib/meshcentral/meshcentral-desktop';
@@ -102,7 +103,7 @@ export default function RemoteDesktopPage() {
   // The dead-end ships with the approval flow and is behind its
   // flag: with the flag off the page behaves exactly as before the epic.
   const remoteAccessGate = useRemoteAccessApprovalGate();
-  const handleBack = useSafeBack(routes.devices.details(deviceId));
+  const handleBack = useLeavePage(routes.devices.details(deviceId));
 
   useEffect(() => {
     if (!isMobileShell) return;
@@ -586,7 +587,7 @@ function RemoteDesktopSession() {
   /** "Back to Device Details": that page, never an ended session or a ticket behind it in history. */
   const backToDeviceDetails = () => {
     leaveSession();
-    backToPageOrReplace(router, routes.devices.details(deviceId));
+    leavePage(router, routes.devices.details(deviceId), { exactly: true });
   };
 
   const enterFullscreen = async () => {

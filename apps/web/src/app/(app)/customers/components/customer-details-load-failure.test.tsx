@@ -27,9 +27,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/customers/details',
   useSearchParams: () => new URLSearchParams('id=missing'),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: () => () => {},
-}));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => 'off',

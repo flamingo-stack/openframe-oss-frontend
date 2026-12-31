@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => undefined }));
-
 /** What the signed-in person's role lacks. */
 const denied = vi.hoisted(() => new Set<string>());
 vi.mock('@/app/hooks/use-permission-gate', async () =>

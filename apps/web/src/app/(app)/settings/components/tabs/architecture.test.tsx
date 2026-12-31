@@ -14,7 +14,6 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/api-client', () => ({ apiClient: api }));
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),

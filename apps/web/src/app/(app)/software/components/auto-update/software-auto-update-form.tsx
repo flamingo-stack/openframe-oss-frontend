@@ -8,7 +8,7 @@ import {
   type SoftwareUpdatePolicy,
   SoftwareUpdatePolicyFields,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { useColumnParents, useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   CheckboxBlock,
   type PageActionButton,
@@ -23,7 +23,6 @@ import type { softwareAutoUpdateForm_policy$key } from '@/__generated__/software
 import type { softwareAutoUpdateFormTurnOffMutation as TurnOffMutationType } from '@/__generated__/softwareAutoUpdateFormTurnOffMutation.graphql';
 import type { softwareAutoUpdateFormTurnOnMutation as TurnOnMutationType } from '@/__generated__/softwareAutoUpdateFormTurnOnMutation.graphql';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
 import { BundleDevicePicker } from '../action-form/bundle-device-picker';
@@ -113,7 +112,7 @@ export function SoftwareAutoUpdateForm({ softwareId, title, os, loading = false 
   const router = useRouter();
   const { toast } = useToast();
   const detailsRoute = routes.software.details(softwareId);
-  const handleBack = useSafeBack(detailsRoute);
+  const handleBack = useLeavePage(detailsRoute);
   // The header's breadcrumbs: Software / <title> / <title> Auto-update; a bar while the title is read.
   useColumnParents([softwareTitleParent(detailsRoute, title?.name)]);
   // Picks only what the settings open on: the server's 7-day deadline where devices can notify, Force otherwise.

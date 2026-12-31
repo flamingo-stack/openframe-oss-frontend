@@ -3,7 +3,7 @@
 import { NotFoundError } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { useColumnParents, useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   Button,
   LoadError,
@@ -18,7 +18,6 @@ import type { softwareAdoptViewQuery as SoftwareAdoptViewQueryType } from '@/__g
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { ContentErrorBoundary, EmptyState, noop, useRetryKey } from '@/app/components/shared';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
 import { softwareTitleParent } from '../software-column-parents';
@@ -120,7 +119,7 @@ interface AdoptTitle {
 
 function SoftwareAdoptForm({ software, loading = false }: { software: AdoptTitle; loading?: boolean }) {
   const detailsRoute = routes.software.details(software.id, { tab: 'devices' });
-  const handleBack = useSafeBack(detailsRoute);
+  const handleBack = useLeavePage(detailsRoute);
   // The header's breadcrumbs: Software / <title> / Adopt <title>; a bar while the title is read.
   useColumnParents([softwareTitleParent(detailsRoute, loading ? undefined : software.name)]);
   const [selected, setSelected] = useState<Device[]>([]);

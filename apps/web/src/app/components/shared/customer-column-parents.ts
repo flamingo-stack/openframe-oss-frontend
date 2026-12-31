@@ -1,4 +1,4 @@
-import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { type CustomerDetailTab, routes } from '@/lib/routes';
 import type { CustomerOrigin } from './customer-origin';
 
@@ -26,7 +26,7 @@ export function customerColumnParents(
   customer: RecordCustomer,
   loading: boolean,
   origin: CustomerOrigin | null,
-): ColumnParent[] {
+): PageBreadcrumbParent[] {
   if (origin && !origin.customerId) return [];
   if (loading) return [{ label: '', href: routes.customers.list(), loading: true }];
   const { organizationId, name, tab } = customer;

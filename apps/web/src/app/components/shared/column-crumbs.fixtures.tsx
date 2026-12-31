@@ -1,6 +1,6 @@
 import {
   type ColumnCrumbs,
-  type ColumnParent,
+  type PageBreadcrumbParent,
   PageTrailSlot,
   useColumnCrumbs,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
@@ -17,7 +17,7 @@ import { act, type ReactNode } from 'react';
 export interface CrumbsRead {
   title: string | null;
   titleLoading: boolean;
-  parents: ColumnParent[];
+  parents: PageBreadcrumbParent[];
 }
 
 const PROBE = 'column-crumbs';

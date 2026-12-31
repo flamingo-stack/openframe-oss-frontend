@@ -4,7 +4,10 @@
  * chat column without remounting (plan C1: the draft survives).
  */
 
-import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useColumnParents,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act, type ReactNode, useEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -377,11 +380,11 @@ describe('ManhattanCentre', () => {
 
   describe("the page's breadcrumbs in the page header (CU-17tkuw670yr, CU-17tkuw6dnq7)", () => {
     /** A page under its section, with no level between them. */
-    const UNDER_SECTION: readonly ColumnParent[] = [];
+    const UNDER_SECTION: readonly PageBreadcrumbParent[] = [];
 
     /** The header and, under it, a page drawn through the lib's `PageLayout`, as `AppLayout` lays them out. */
     function renderPage(
-      levels?: readonly ColumnParent[],
+      levels?: readonly PageBreadcrumbParent[],
       slots: { compact?: boolean; page?: ReactNode; title?: string } = {},
     ) {
       render(

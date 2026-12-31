@@ -16,10 +16,10 @@ import {
   PAST_START_MESSAGE,
   SCHEDULE_TIME_REFERENCE_OPTIONS,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useMemo } from 'react';
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { ScheduleTimeReference } from '@/generated/schema-enums';
 import { drawsNewForm } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
@@ -104,7 +104,7 @@ export function SoftwareActionView({
   /** The module's flag (or the title) has not answered yet: the form draws, the picker does not fetch and nothing submits. */
   loading?: boolean;
 }) {
-  const cancel = useSafeBack(software ? routes.software.details(software.id) : routes.software.actions);
+  const cancel = useLeavePage(software ? routes.software.details(software.id) : routes.software.actions);
   // Unanswered, the block keeps its place on SaaS (the flag is on in every environment) and nothing submits: a submit
   // then could leave without the settings it shows.
   const updateSettingsGate = useFeatureFlagGate('software-update-settings');

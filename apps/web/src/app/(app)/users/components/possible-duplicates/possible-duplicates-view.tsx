@@ -1,6 +1,9 @@
 'use client';
 
-import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useColumnParents,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
@@ -43,7 +46,7 @@ export function PossibleDuplicatesView({
   const customer = useCustomerDetails(loading ? null : organizationId);
   const customerName = customer.organization?.name;
   const nameAwaited = !customerName && (loading || customer.isLoading || customer.isOffline);
-  const parents: ColumnParent[] = [];
+  const parents: PageBreadcrumbParent[] = [];
   if (customerName) parents.push({ label: customerName, href: customerHref });
   else if (nameAwaited) parents.push({ label: '', href: customerHref, loading: true });
   useColumnParents(parents);

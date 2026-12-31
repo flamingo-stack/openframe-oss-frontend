@@ -3,7 +3,10 @@
  * after the section (its own, or "Schedule" for the page its record names), so the section stays a link back.
  */
 
-import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useHandPageTrail,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -34,7 +37,7 @@ function PageLayoutMock({
 }: {
   children?: ReactNode;
   title?: string;
-  breadcrumbs?: readonly ColumnParent[];
+  breadcrumbs?: readonly PageBreadcrumbParent[];
 }) {
   useHandPageTrail(breadcrumbs, { title });
   return <div>{children}</div>;
@@ -47,7 +50,7 @@ function TitleBlockMock({
 }: {
   title?: string;
   loading?: boolean;
-  breadcrumbs?: readonly ColumnParent[];
+  breadcrumbs?: readonly PageBreadcrumbParent[];
 }) {
   useHandPageTrail(breadcrumbs, { title, loading });
   return null;
@@ -105,10 +108,6 @@ vi.mock('@/app/components/shared/device-selector/device-picker', () => ({
 vi.mock('@/app/components/shared/device-selector/picker-narrowing', () => ({ DEVICE_PICKER_PAGE_SIZE: 50 }));
 vi.mock('@/app/hooks/use-deferred-query', () => ({
   useDeferredQuery: (deferredFilters: unknown, deferredSearch: string) => ({ deferredFilters, deferredSearch }),
-}));
-vi.mock('@/app/hooks/use-safe-back', () => ({
-  safeBackOrReplace: () => {},
-  useSafeBack: () => () => {},
 }));
 vi.mock('../../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('../../shared/components/executions-table', () => ({

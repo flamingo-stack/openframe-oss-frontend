@@ -1,7 +1,10 @@
 'use client';
 
 import { type DeviceNameSource, getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useColumnParents,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { customerColumnParents } from '@/app/components/shared/customer-column-parents';
 import { useCustomerOrigin } from '@/app/components/shared/customer-origin';
 import { routes } from '@/lib/routes';
@@ -22,7 +25,7 @@ export function useDeviceCustomerParents(
   deviceId: string,
   device: DeviceCustomer | null | undefined,
   loading: boolean,
-): ColumnParent[] {
+): PageBreadcrumbParent[] {
   const origin = useCustomerOrigin(routes.devices.details(deviceId));
   return customerColumnParents({ organizationId: device?.organizationId, name: device?.organization }, loading, origin);
 }
@@ -37,7 +40,7 @@ export function useDeviceLevels(
   deviceId: string,
   device: (DeviceNameSource & DeviceCustomer) | null | undefined,
   loading: boolean,
-): ColumnParent[] {
+): PageBreadcrumbParent[] {
   const customer = useDeviceCustomerParents(deviceId, device, loading);
   if (!deviceId) return [];
   const href = routes.devices.details(deviceId);

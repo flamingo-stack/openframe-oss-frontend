@@ -21,6 +21,7 @@ import {
   TrashIcon,
   UnlockIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadError, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn, FullscreenSwitchController } from '@flamingo-stack/openframe-frontend-core/utils';
@@ -28,7 +29,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTicketSearchOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { leavePageOrReplace } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { formatDate, formatDateTime } from '@/lib/format-date';
 import { loadErrorProps, queryState } from '@/lib/query-state';
@@ -468,7 +468,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
               // the device's tab when there is none. A refusal is toasted and
               // the page stays.
               onSuccess: () =>
-                leavePageOrReplace(router, routes.devices.details(recording.deviceId, { tab: 'remote-sessions' })),
+                leavePage(router, routes.devices.details(recording.deviceId, { tab: 'remote-sessions' })),
               onSettled: () => setIsDeleteOpen(false),
             },
           );

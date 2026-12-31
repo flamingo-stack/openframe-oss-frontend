@@ -44,7 +44,6 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async imp
   ...(await importOriginal<object>()),
   useOptionalTimeTracker: () => timeTracker.current,
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 // Tests run without the Relay compiler's transform: a `graphql` tag the page's modules hold is an object here, and the
 // page's one Relay hook (start a timer) is idle.
 vi.mock('react-relay', () => ({ graphql: () => ({}), useMutation: () => [() => {}, false] }));

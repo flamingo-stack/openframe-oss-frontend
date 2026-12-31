@@ -4,7 +4,10 @@
  * record that failed to load keeps "Edit" after the section (CU-17tkuw6egnj).
  */
 
-import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useHandPageTrail,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { act } from 'react';
@@ -28,7 +31,7 @@ function PageLayoutMock({
 }: {
   children?: ReactNode;
   title?: string;
-  breadcrumbs?: readonly ColumnParent[];
+  breadcrumbs?: readonly PageBreadcrumbParent[];
 }) {
   const scoped = useLoadingScope();
   useHandPageTrail(breadcrumbs, { title, loading: scoped && title === '' });
@@ -62,7 +65,6 @@ vi.mock('@/app/components/shared/device-selector/device-picker', () => ({
   DEVICE_PICKER_TABLE_KEY: { policy: 'policy', query: 'query' },
   DevicePicker: Nothing,
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ safeBackOrReplace: () => {}, useSafeBack: () => () => {} }));
 vi.mock('@/app/(app)/devices/utils/device-action-utils', () => ({ getFleetHostId: () => undefined }));
 vi.mock('@/app/(app)/scripts/shared/components/script-editor', () => ({ ScriptEditor: Nothing }));
 vi.mock('./components/test-query-section', () => ({ TestQuerySection: Nothing }));

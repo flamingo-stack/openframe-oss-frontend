@@ -2,7 +2,7 @@
 
 > Not loaded automatically. Short paths as the `apps/web/CLAUDE.md` table writes them: `lib/` is `src/lib/`, every
 > other one is under `src/app/`. Read it before you add, move or rename a page, change a page's levels, or touch
-> `components/manhattan-shell/page-crumbs.ts`, `components/shared/customer-origin.ts` or `hooks/use-safe-back.ts`.
+> `components/manhattan-shell/page-crumbs.ts` or `components/shared/customer-origin.ts`.
 >
 > Sections: "How a trail is built", "A page is its path and `?id=`", "A crumb's click", "Leaving a page from its own content", "The lists",
 > "Adding, moving or renaming a page", "What guards each list".
@@ -56,23 +56,24 @@ click and the customer walk all compare pages this way, so:
    ask about. Answering `false`, or a promise of it, keeps the user on the page (Settings / Roles).
 2. If this page was opened over the crumb's page (`stepsBackToCrumb`: the nearest entry that shows another page, with
    the crumb's path and every param of the crumb's link), the click opens that entry's URL. The list comes back with
-   its search, filters and page.
+   its search, filters and page. Pages under the same crumb in between are passed: an event opened from another event.
 3. Otherwise the link opens.
 
 Either way it is a new history entry, so the browser's Back returns to the page the user left (CU-17tkuw6gtya). The
 one exception is a page that connects to a device as it opens (`SESSION_PATHS`): its crumb goes back in history
 (`history.go(-n)`), so Back does not open the session again.
 
-The audit event page's "Audit log" crumb has its own click (`auditListClick`,
-`(app)/logs-page/audit-event/components/audit-event-crumbs.ts`). It opens the audit list behind the event
-(`stepsBackToAuditList`, reading `AUDIT_LIST_PAGES`), else Logs › Audit log.
+A level that is also shown on other pages names them with `shownAt`: the audit event's "Audit log"
+(`AUDIT_EVENT_LEVELS`) is on Logs, a device's Activity, a recording and an incident's Timeline (`isAuditListPage`), and
+the crumb opens whichever the event was opened from. Never write a click of its own for that.
 
 ## Leaving a page from its own content
 
-A Cancel button, or a page whose record was just deleted, leaves with `useSafeBack(fallback)`
-(`hooks/use-safe-back.ts`). It goes back to the nearest entry that shows another page
-(`stepsBackToPreviousPage`). The entries a page added for itself (a paged table's pages) are skipped. With nothing
-behind, or no Navigation API, it opens `fallback`.
+Cancel, a save, a page whose record was just deleted, a session that ended: all leave by the lib's one rule,
+`leavePage(router, to)` (`useLeavePage(to)` as a handler; `components/navigation`). It goes back to the nearest entry
+that shows another page, past the entries this page added for itself (a paged table's pages), so the browser's Back does
+not open this page again. With nothing behind, or no Navigation API, `to` takes the page's place. A control that names
+its page ("Back to Device Details") passes `{ exactly: true }`: any other page behind is not it.
 
 A browser without the Navigation API (Safari and iOS before 26.2, Firefox before 147) gets the plain behaviour: a
 crumb opens its link, Cancel opens the page's fallback, and a record keeps its customer level.

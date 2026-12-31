@@ -36,7 +36,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/scripts/schedules/run',
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 // The run's executions are their own island, with nothing to say about the header.
 vi.mock('../../shared/components/executions-table', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),

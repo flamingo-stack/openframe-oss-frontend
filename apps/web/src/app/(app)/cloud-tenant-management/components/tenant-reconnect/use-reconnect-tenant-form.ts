@@ -1,8 +1,8 @@
 'use client';
 
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
-import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { attributionChanged } from '../tenant-form/attribution-helpers';
 import { ATTRIBUTION_DEFAULT_VALUES } from '../tenant-form/attribution.types';
@@ -21,7 +21,7 @@ export function useReconnectTenantForm(id: string, record: TenantFormRecord | nu
   const submit = useSubmitWithAttribution();
   const attribution = useAttributionForm(record?.attribution.values ?? ATTRIBUTION_DEFAULT_VALUES);
 
-  const back = () => safeBackOrReplace(router, routes.cloudTenantManagement.details(id));
+  const back = () => leavePage(router, routes.cloudTenantManagement.details(id));
 
   const handleSave = () => {
     // Locked or untouched customers have nothing to write: the page's own work was the consent.

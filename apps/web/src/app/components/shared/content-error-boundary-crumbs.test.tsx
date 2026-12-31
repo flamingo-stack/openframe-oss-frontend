@@ -10,8 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from './column-crumbs.fixtures';
 import { ContentErrorBoundary } from './content-error-boundary';
 
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
-
 function Throws(): ReactNode {
   throw new Error('read failed');
 }

@@ -75,7 +75,6 @@ vi.mock('next/navigation', async () => {
       new URLSearchParams(useSyncExternalStore(navigation.subscribe, () => navigation.state.search)),
   };
 });
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => undefined }));
 vi.mock('@/app/components/subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
 const mingo = vi.hoisted(() => ({
   start: vi.fn(),

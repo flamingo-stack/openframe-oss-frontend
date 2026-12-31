@@ -1,13 +1,13 @@
 'use client';
 'use no memo';
 
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { collectFormErrorMessages } from '@/lib/collect-form-error-messages';
 import { routes } from '@/lib/routes';
@@ -182,7 +182,7 @@ export function useCustomerForm({ organizationId, flushPendingLogo, onInvalid }:
           description: `${data.name} has been ${organizationId ? 'updated' : 'created'}`,
         });
         if (organizationId) {
-          safeBackOrReplace(router, routes.customers.details(organizationId));
+          leavePage(router, routes.customers.details(organizationId));
         } else {
           router.replace(routes.customers.list());
         }

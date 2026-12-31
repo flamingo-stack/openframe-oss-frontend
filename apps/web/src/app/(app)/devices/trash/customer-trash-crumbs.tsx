@@ -1,6 +1,9 @@
 'use client';
 
-import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useColumnParents,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useCustomerDetails } from '@/app/(app)/customers/hooks/use-customer-details';
 import { sectionOf } from '@/app/components/manhattan-shell/page-crumbs';
 import { routes } from '@/lib/routes';
@@ -26,7 +29,7 @@ export function CustomerTrashCrumbs({ organizationId, loading = false }: Custome
   // No tab: Devices is the customer page's default, and a customer opened from the customers list has no `tab` in its
   // URL. With one, the crumb would open that page anew, without its search and filters (`crumbClick`).
   const href = routes.customers.details(organizationId);
-  let levels: ColumnParent[] = [];
+  let levels: PageBreadcrumbParent[] = [];
   if (organization?.name) levels = [{ label: organization.name, href }];
   // Offline the read waits for the link (paused): unanswered, not failed, so the bar stays.
   else if (loading || isLoading || isOffline) levels = [{ label: '', href, loading: true }];

@@ -50,7 +50,6 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   usePermissionRequirement: (permission: string) => ({ met: !denied.has(permission), reason: `Needs ${permission}` }),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
 vi.mock('@/app/components/shared/confirm-dialog', () => ({
   ConfirmDialog: ({ open, title, onConfirm }: { open: boolean; title: string; onConfirm: () => void }) =>
     open ? <button onClick={onConfirm}>{title}</button> : null,

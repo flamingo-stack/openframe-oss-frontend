@@ -7,6 +7,7 @@ import {
   ScheduleFormFields,
   type ScheduleScriptSearchSlotProps,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { type ComponentProps, useLayoutEffect, useMemo, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
@@ -15,7 +16,6 @@ import type { scriptScheduleDetailRelayQuery as ScheduleDetailQueryType } from '
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { SCHEDULE_RECORD } from '@/app/components/shared/page-records';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { scriptScheduleDetailRelayQuery } from '@/graphql/scripts/script-schedule-detail-relay';
 import { drawsNewForm } from '@/lib/feature-flags';
@@ -151,7 +151,7 @@ function ScheduleRecordFieldsReader({
  */
 function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
   const { methods, showErrors, handleSave, isSaving, isEditMode, backFallback } = useEditScheduleForm({ scheduleId });
-  const handleBack = useSafeBack(backFallback);
+  const handleBack = useLeavePage(backFallback);
   // The Timezone picker's flag. On SaaS it is on in every environment, so the
   // picker has its place from the first frame (`drawsNewForm`) and Save waits for
   // the answer. Elsewhere the fields get the GATE: they lock the timing row while

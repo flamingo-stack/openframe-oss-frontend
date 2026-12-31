@@ -36,7 +36,6 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', () => ({ useLoa
 vi.mock('react-hook-form', () => ({ FormProvider: ({ children }: { children?: ReactNode }) => <>{children}</> }));
 vi.mock('react-relay', () => ({ graphql: () => ({}), useLazyLoadQuery: () => ({}) }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlagGate: () => env.gate }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 vi.mock('@/app/hooks/use-seed-form', () => ({ useSeedForm: () => {} }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),

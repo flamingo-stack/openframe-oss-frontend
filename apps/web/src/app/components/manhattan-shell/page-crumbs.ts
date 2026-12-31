@@ -1,7 +1,7 @@
 import {
   type AppColumnHeaderCrumbs,
   type ColumnCrumbs,
-  type ColumnParent,
+  type PageBreadcrumbParent,
   crumbClick,
   type LeavePage,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
@@ -60,9 +60,15 @@ const PAGES_IN_A_GROUP: ReadonlyArray<{ prefix: string; group: PageSection['grou
 ];
 
 /** A crumb's plain click (`crumbClick`): the level's own, else its page as the user left it, after `onLeave`. */
-function clickOf(level: ColumnParent | PageSection, push: PushHref, onLeave: LeavePage | undefined) {
-  const own = 'onClick' in level ? level.onClick : undefined;
-  return crumbClick(level.href, { push, onLeave, onClick: own, leavesByHistory: path => SESSION_PATHS.has(path) });
+function clickOf(level: PageBreadcrumbParent | PageSection, push: PushHref, onLeave: LeavePage | undefined) {
+  const { onClick, shownAt }: Partial<PageBreadcrumbParent> = level;
+  return crumbClick(level.href, {
+    push,
+    onLeave,
+    onClick,
+    shownAt,
+    leavesByHistory: path => SESSION_PATHS.has(path),
+  });
 }
 
 /**
@@ -124,7 +130,7 @@ export function sectionTrailOf(section: PageSection, push: PushHref): AppColumnH
 /** The levels above a page, its first crumb first, each with its click (`clickOf`). */
 function levelsOf(section: PageSection | null, page: ColumnCrumbs, push: PushHref) {
   const first = page.section ?? section;
-  const levels: ReadonlyArray<ColumnParent | PageSection> = first ? [first, ...page.parents] : page.parents;
+  const levels: ReadonlyArray<PageBreadcrumbParent | PageSection> = first ? [first, ...page.parents] : page.parents;
   return levels.map(level => ({ ...level, onClick: clickOf(level, push, page.onLeave) }));
 }
 

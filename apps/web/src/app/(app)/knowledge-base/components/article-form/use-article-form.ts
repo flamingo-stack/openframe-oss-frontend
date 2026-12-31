@@ -1,13 +1,13 @@
 'use client';
 'use no memo';
 
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { NO_ITEMS } from '@/app/components/shared';
-import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { routes } from '@/lib/routes';
 import type { StoredArticle } from './article-form-record';
@@ -63,7 +63,7 @@ export function useArticleForm({ articleId, initialFolderId, stored }: UseArticl
           router.replace(routes.knowledgeBase.details(savedId));
         } else {
           toast({ title: 'Success', description: 'Article updated', variant: 'success' });
-          safeBackOrReplace(router, routes.knowledgeBase.details(savedId));
+          leavePage(router, routes.knowledgeBase.details(savedId));
         }
       },
     );

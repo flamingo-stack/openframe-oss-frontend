@@ -1,6 +1,7 @@
 'use client';
 'use no memo';
 
+import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
@@ -8,7 +9,6 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useGenerateWithAiAction } from '@/app/(app)/mingo/hooks/use-generate-with-ai-action';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { DIALOG_INTENT } from '@/app/(app)/tickets/constants';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import type { ProfileForm, ProfileIncidentRule } from './profile-contract';
 import { ProfileFormFields, useInvalidProfileXml } from './profile-form';
@@ -31,7 +31,7 @@ export function CreateProfileForm({
   draft?: Partial<ProfileForm>;
 }) {
   const router = useRouter();
-  const back = useSafeBack(routes.monitoring.profiles);
+  const back = useLeavePage(routes.monitoring.profiles);
   const { toast } = useToast();
   const create = useCreateProfile();
   const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_PROFILE);

@@ -3,7 +3,10 @@
  * itself, whether the user is read yet or not.
  */
 
-import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useHandPageTrail,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -38,7 +41,7 @@ function TitleBlockMock({
   menuActions,
 }: {
   title?: string;
-  breadcrumbs?: readonly ColumnParent[];
+  breadcrumbs?: readonly PageBreadcrumbParent[];
   menuActions?: MenuGroup[];
 }): ReactNode {
   useHandPageTrail(breadcrumbs, { title });
@@ -55,7 +58,6 @@ vi.mock('react-relay', () => ({
 vi.mock('@/app/(auth)/auth/stores/auth-store', () => ({
   useAuthStore: (select: (state: { user: { id: string } }) => unknown) => select({ user: { id: 'me' } }),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: seen.push }) }));
 vi.mock('@/app/hooks/use-permission-gate', () => ({
   useRolesGate: () => seen.roles,

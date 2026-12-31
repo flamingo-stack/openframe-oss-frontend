@@ -9,7 +9,7 @@ import {
   ScriptExecutionResult,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { Copy01Icon, MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
@@ -69,7 +69,7 @@ function scriptExecutionsRoute(scriptId: string): string {
  * run has none). A bar while the execution is read (`null`: its script is not known yet); none for a run whose script
  * is gone. An execution that is not there never gets here: its page registers no level (CU-17tkuw6egnj).
  */
-function executionColumnParents(execution: ExecutionNode | null): ColumnParent[] {
+function executionColumnParents(execution: ExecutionNode | null): PageBreadcrumbParent[] {
   if (!execution) return [scriptColumnParent(routes.scripts.list, undefined)];
   if (!execution.scriptId) return [];
   return [scriptColumnParent(scriptExecutionsRoute(execution.scriptId), { name: execution.scriptName })];

@@ -5,7 +5,10 @@
  * edit-mailbox-view.test.tsx.)
  */
 
-import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useHandPageTrail,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -26,7 +29,7 @@ function PageLayoutMock({
   children?: ReactNode;
   title?: string;
   loading?: boolean;
-  breadcrumbs?: readonly ColumnParent[];
+  breadcrumbs?: readonly PageBreadcrumbParent[];
 }) {
   useHandPageTrail(breadcrumbs, { title, loading });
   return <div>{children}</div>;
@@ -60,7 +63,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 // The form's sections and its save read and write more than this page's breadcrumbs need.
 vi.mock('./use-save-mailbox', () => ({ useSaveMailbox: () => ({ save: () => {}, busy: false }) }));
 vi.mock('../form/mailbox-defaults-fields', () => ({ MailboxDefaultsFields: () => null }));

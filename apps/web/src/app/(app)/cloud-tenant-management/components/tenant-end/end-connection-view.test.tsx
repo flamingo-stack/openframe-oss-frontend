@@ -3,7 +3,10 @@
  * as that page titles itself (the connection's name); a bar while the connection is read.
  */
 
-import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useHandPageTrail,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -23,7 +26,7 @@ function PageLayoutMock({
   children?: ReactNode;
   title?: string;
   loading?: boolean;
-  breadcrumbs?: readonly ColumnParent[];
+  breadcrumbs?: readonly PageBreadcrumbParent[];
 }) {
   useHandPageTrail(breadcrumbs, { title, loading });
   return <div>{children}</div>;
@@ -48,9 +51,6 @@ vi.mock('@/app/components/shared/loading-paragraph', () => ({ LoadingParagraph: 
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useCopyToClipboard: () => ({ copy: () => {} }),
-}));
-vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: () => () => {},
 }));
 vi.mock('../tenant-detail/tenant-integration-section', () => ({ wrapping: (text: string) => ({ text }) }));
 vi.mock('./use-end-connection', () => ({ useEndConnection: () => ({ submit: () => {}, isSubmitting: false }) }));

@@ -8,6 +8,7 @@ import {
   narrowingToFilter,
   type SubTab,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { leavePage, useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   LoadingScope,
   type PageActionButton,
@@ -22,7 +23,6 @@ import { ContentErrorBoundary, NO_ITEMS, noop, useRetryKey } from '@/app/compone
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
 import { DEVICE_PICKER_PAGE_SIZE } from '@/app/components/shared/device-selector/picker-narrowing';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { safeBackOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { ScheduleDeviceSelectionMode } from '@/generated/schema-enums';
 import { scriptScheduleDevicesSettingsRelayQuery } from '@/graphql/scripts/script-schedule-devices-settings-relay';
 import { routes } from '@/lib/routes';
@@ -213,10 +213,10 @@ function ScheduleDevicesContent({ scheduleId }: ScheduleDevicesViewProps) {
   // may have opened by mistake, with nothing to do but wait.
   const isSavingTargetingMode = isSavingCriteria || isSavingMode;
 
-  const handleBack = useSafeBack(routes.scripts.schedules.details(scheduleId));
+  const handleBack = useLeavePage(routes.scripts.schedules.details(scheduleId));
 
   const goBackToSchedule = useCallback(
-    () => safeBackOrReplace(router, routes.scripts.schedules.details(scheduleId, { tab: 'devices' })),
+    () => leavePage(router, routes.scripts.schedules.details(scheduleId, { tab: 'devices' })),
     [router, scheduleId],
   );
 

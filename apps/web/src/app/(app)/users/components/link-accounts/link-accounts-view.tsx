@@ -2,7 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { InfoCircleIcon, Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { useColumnParents, leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   LOADING_NOOP,
   PageLayout,
@@ -19,7 +19,6 @@ import type {
 } from '@/__generated__/linkAccountsViewQuery.graphql';
 import { EmptyState, useRetryKey } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
-import { backToPageOrReplace } from '@/app/hooks/use-safe-back';
 import { formatDateTime } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -224,7 +223,7 @@ function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
           secondId={joiningId}
           onClose={() => setJoiningId(null)}
           // The page the technician came from, whichever of the two stayed: a folded id reads as the kept profile.
-          onJoined={() => backToPageOrReplace(router, routes.users.details(id))}
+          onJoined={() => leavePage(router, routes.users.details(id), { exactly: true })}
         />
       )}
     </PageLayout>

@@ -1,13 +1,13 @@
 'use client';
 'use no memo';
 
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { graphql, useMutation } from 'react-relay';
 import type { useProfileEditFormMutation as ProfileEditMutationType } from '@/__generated__/useProfileEditFormMutation.graphql';
-import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { useGuardedSubmit } from '@/lib/form-save';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
@@ -61,7 +61,7 @@ export function useProfileEditForm(loaded: ProfileEditRecord | null) {
   record = useSeedForm(form, loaded, seeded => seeded.values);
 
   const save = (stored: ProfileEditRecord, values: ContactFormData) => {
-    const leave = () => safeBackOrReplace(router, routes.users.details(stored.id));
+    const leave = () => leavePage(router, routes.users.details(stored.id));
     const input = toUpdateProfileInput(stored, values);
     if (!input) {
       leave();

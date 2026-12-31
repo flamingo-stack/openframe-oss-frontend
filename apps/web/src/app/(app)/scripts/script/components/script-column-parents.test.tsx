@@ -4,7 +4,10 @@
  * keeps its title after the section, with no level for what it could not read (CU-17tkuw6egnj).
  */
 
-import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useHandPageTrail,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -38,7 +41,7 @@ function PageLayoutMock({
 }: {
   children?: ReactNode;
   title?: string;
-  breadcrumbs?: readonly ColumnParent[];
+  breadcrumbs?: readonly PageBreadcrumbParent[];
 }) {
   useHandPageTrail(breadcrumbs, { title });
   return <div>{children}</div>;
@@ -51,7 +54,7 @@ function TitleBlockMock({
 }: {
   title?: string;
   loading?: boolean;
-  breadcrumbs?: readonly ColumnParent[];
+  breadcrumbs?: readonly PageBreadcrumbParent[];
 }) {
   useHandPageTrail(breadcrumbs, { title, loading });
   return null;
@@ -116,9 +119,6 @@ vi.mock('@/app/components/shared/info-cell', () => ({ InfoCell: () => null }));
 vi.mock('@/app/components/shared/device-selector', () => ({
   DEVICE_PICKER_TABLE_KEY: { runScript: 'run-script' },
   DeviceListPicker: () => null,
-}));
-vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: () => () => {},
 }));
 vi.mock('../../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('../../shared/components/initiator-identity', () => ({
