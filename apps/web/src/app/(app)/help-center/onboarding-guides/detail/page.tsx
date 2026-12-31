@@ -3,7 +3,7 @@
 import { OnboardingGuideDetailView } from '@flamingo-stack/openframe-frontend-core/components/onboarding-guides';
 import { useSearchParams } from 'next/navigation';
 import { EP } from '../../endpoints';
-import { GUIDES_LEVEL } from '../../levels';
+import { HELP_CENTER_LEVELS } from '../../levels';
 
 /**
  * Onboarding guide detail — config-only. The lib view self-fetches the guide
@@ -19,7 +19,7 @@ export default function OnboardingGuideDetailRoute() {
       shell={false}
       slug={slug}
       guideEndpoint={EP.onboardingBySlug}
-      breadcrumbs={GUIDES_LEVEL}
+      breadcrumbs={HELP_CENTER_LEVELS.onboardingGuide}
     />
   );
 }

@@ -2,6 +2,7 @@
 
 import { TrustCenterPage } from '@flamingo-stack/openframe-frontend-core/components/help-center-pages';
 import { EP } from '../endpoints';
+import { HELP_CENTER_LEVELS } from '../levels';
 
 /** The rows our published projection has in these sections, which hold their place while it is read. */
 const PANEL_SKELETON_ROWS = { compliance: 3, documents: 1, ai: 6 } as const;
@@ -29,7 +30,7 @@ export default function TrustCenterRoute() {
       endpoint={EP.trustCenter}
       panelSkeletonRows={PANEL_SKELETON_ROWS}
       faqSkeletonShape={FAQ_SKELETON_SHAPE}
-      breadcrumbs={[]}
+      breadcrumbs={HELP_CENTER_LEVELS.trustCenter}
     />
   );
 }

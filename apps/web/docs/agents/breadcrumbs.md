@@ -31,6 +31,8 @@ A page's header reads `<first crumb> / <levels> / <title>`.
   in the page come from the lib's `useColumnParents([...])`, with `breadcrumbs={[]}` on the title: name them in one of
   the two, never in both (the lib logs an error). A device or ticket gets its customer as a level only when it
   was opened over that customer's page (`customerColumnParents` + `useCustomerOrigin`, `components/shared/`).
+  Every Help Center page takes its levels from one table, `HELP_CENTER_LEVELS` (`(app)/help-center/levels.ts`): a page
+  added to `routes.helpCenter` does not compile until it is there.
 - **Title**: the page's own `PageLayout` title, read by the centre (`PageTrailSlot`).
 - **Where it is drawn**: Manhattan v2's page header (`ManhattanPageHeader`, `pageCrumbsOf`). A section's main page
   shows its section's name alone, except Mingo's Customization and Settings, which start at Mingo

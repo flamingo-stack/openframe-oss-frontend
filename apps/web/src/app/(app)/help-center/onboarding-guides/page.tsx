@@ -2,6 +2,7 @@
 
 import { OnboardingGuidesCatalogPage } from '@flamingo-stack/openframe-frontend-core/components/help-center-pages';
 import { EP, HELP_CENTER_BASE } from '../endpoints';
+import { HELP_CENTER_LEVELS } from '../levels';
 
 /**
  * Onboarding catalog — one-line mount of the lib's ready-made
@@ -16,7 +17,7 @@ export default function OnboardingGuidesCatalogRoute() {
       guidesEndpoint={EP.onboarding}
       sectionsEndpoint={EP.onboardingSections}
       basePath={`${HELP_CENTER_BASE}/onboarding-guides`}
-      breadcrumbs={[]}
+      breadcrumbs={HELP_CENTER_LEVELS.onboardingGuides}
     />
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { HelpCenterList } from '@flamingo-stack/openframe-frontend-core/components/tickets';
+import { HELP_CENTER_LEVELS } from '../levels';
 
 /**
  * Tickets / Help Center — `<HelpCenterList>` composes its own DevSectionPage
@@ -14,5 +15,7 @@ import { HelpCenterList } from '@flamingo-stack/openframe-frontend-core/componen
  * (Figma Help Center, Support Tickets), not the marketing contact form.
  */
 export default function TicketsPage() {
-  return <HelpCenterList title="Support Tickets" shell={false} formLayout="card" breadcrumbs={[]} />;
+  return (
+    <HelpCenterList title="Support Tickets" shell={false} formLayout="card" breadcrumbs={HELP_CENTER_LEVELS.tickets} />
+  );
 }

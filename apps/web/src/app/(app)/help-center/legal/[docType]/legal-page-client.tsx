@@ -6,6 +6,7 @@ import { notFound, useParams } from 'next/navigation';
 import { isBillingHidden } from '@/lib/billing-visibility';
 import { EP } from '../../endpoints';
 import { shownLegalDocumentTypes } from '../../legal-documents';
+import { HELP_CENTER_LEVELS } from '../../levels';
 
 /**
  * One legal document's page. The lib page reads the document and the hub's list
@@ -26,7 +27,7 @@ export function LegalPageClient() {
       docType={docType}
       apiEndpoint={EP.legal(docType)}
       documentsEndpoint={EP.legalDocuments}
-      breadcrumbs={[]}
+      breadcrumbs={HELP_CENTER_LEVELS.legal}
     />
   );
 }

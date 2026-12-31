@@ -2,6 +2,7 @@
 
 import { DeliveryPage } from '@flamingo-stack/openframe-frontend-core/components/help-center-pages';
 import { EP } from '../endpoints';
+import { HELP_CENTER_LEVELS } from '../levels';
 
 /**
  * Bug-fixes & Enhancements (delivery) — one-line mount of the lib's ready-made
@@ -14,7 +15,7 @@ export default function BugFixesAndEnhancementsRoute() {
       shell={false}
       completedEndpoint={EP.deliveryCompleted}
       inProgressEndpoint={EP.deliveryInProgress}
-      breadcrumbs={[]}
+      breadcrumbs={HELP_CENTER_LEVELS.bugFixesAndEnhancements}
     />
   );
 }
