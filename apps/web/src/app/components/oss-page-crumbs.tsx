@@ -18,7 +18,7 @@ export function OssPageCrumbs() {
   if (!trail) return null;
   return (
     <div data-oss-page-crumbs="" className="px-[var(--spacing-system-l)] pt-[var(--spacing-system-l)]">
-      <PageBreadcrumbs parents={trail.parents} current={trail.current} currentLoading={trail.currentLoading} />
+      <PageBreadcrumbs parents={trail.parents} current={trail.current} loading={trail.loading} />
     </div>
   );
 }

@@ -156,7 +156,7 @@ export function pageCrumbsOf(
   }
   const parents = levelsOf(section, page, push);
   if (!page.title && !page.titleLoading) return parents.length > 0 ? { parents } : null;
-  return { parents, current: page.title ?? '', currentLoading: page.titleLoading };
+  return { parents, current: page.title ?? '', loading: page.titleLoading };
 }
 
 /**

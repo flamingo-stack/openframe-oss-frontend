@@ -213,13 +213,13 @@ describe('pageCrumbsOf', () => {
       { label: 'HP', href: routes.devices.details('1') },
     ]);
     expect(crumbs?.parents.every(parent => typeof parent.onClick === 'function')).toBe(true);
-    expect(crumbs).toMatchObject({ current: 'Printer', currentLoading: false });
+    expect(crumbs).toMatchObject({ current: 'Printer', loading: false });
   });
 
   it('keeps the trail while the title is read', () => {
     expect(pageCrumbsOf(DEVICES, page({ title: undefined, titleLoading: true }))).toMatchObject({
       current: '',
-      currentLoading: true,
+      loading: true,
     });
   });
 
@@ -275,13 +275,13 @@ describe('pageTrailOf', () => {
       { label: 'HP', href: routes.devices.details('1') },
     ]);
     expect(trail?.parents.every(parent => typeof parent.onClick === 'function')).toBe(true);
-    expect(trail).toMatchObject({ current: 'Printer', currentLoading: false });
+    expect(trail).toMatchObject({ current: 'Printer', loading: false });
   });
 
   it("keeps the page's place while its title loads", () => {
     expect(pageTrailOf(DEVICES, page({ title: undefined, titleLoading: true }))).toMatchObject({
       current: '',
-      currentLoading: true,
+      loading: true,
     });
   });
 
