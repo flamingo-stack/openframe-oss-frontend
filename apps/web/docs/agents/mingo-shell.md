@@ -57,7 +57,9 @@ build on it. A comment that says a chat opens "over the page" or "in the sheet" 
 - **Links that open OpenFrame** (`https://hub.openframe.ai/open/ai/playbook?name=/command`, and the same action on the
   desktop app's scheme) are followed by ONE component, `AppLinks` (`app/components/app-links`, mounted by `AppShell`), in
   every shell: a playbook's command is written in a new chat's composer and never sent, a ticket or a device opens its
-  page. The link waits (`lib/app-links/waiting-app-link.ts`: the `of_open` cookie in a browser, this app's storage in the
+  page. `…/open/page/view?path=<the page's own address>` opens any page that shows something: `lib/app-links/linked-pages.ts`
+  lists them, and its test fails for a page nobody sorted. One that starts something as it opens (Remote Shell), or is a
+  form, stays out of it. The link waits (`lib/app-links/waiting-app-link.ts`: the `of_open` cookie in a browser, this app's storage in the
   shells) through sign-in, sign-up and the setup, for a day, and is cleared only once it was followed. A shell reads
   nothing in it: the shared parser (`app-links` in the core library) refuses anything that is not one command, since any
   website can launch one. One clicked inside the app is followed in place (`followInPlace`, in the chat runtime's

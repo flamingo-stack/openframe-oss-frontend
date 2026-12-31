@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
 import { useMingoLauncherStore } from '@/app/(app)/mingo/stores/mingo-launcher-store';
 import { chooseDesktopApp, rememberWorkspace } from '@/lib/app-links/app-link-memory';
+import { linkedRoute } from '@/lib/app-links/linked-pages';
 import { clearWaitingAppLink, onAppLinkArrived, readWaitingAppLink } from '@/lib/app-links/waiting-app-link';
 import { launchDesktopApp } from '@/lib/desktop-auth-return';
 import { canOpenFaeApp, openFaeApp } from '@/lib/fae-app';
@@ -94,6 +95,15 @@ const FOLLOW: {
   },
   'device/view': ({ id }, { push }) => {
     push(routes.devices.details(id));
+    return 'opened';
+  },
+  'page/view': ({ path }, { push, notify }) => {
+    const route = linkedRoute(path);
+    if (!route) {
+      notify('This page does not open from a link', 'Open it from the menu instead.');
+      return 'refused';
+    }
+    push(route);
     return 'opened';
   },
 };

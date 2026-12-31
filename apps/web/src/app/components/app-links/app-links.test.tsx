@@ -116,6 +116,24 @@ describe('the link that waits', () => {
     expect(world.tenantHostUrl).not.toHaveBeenCalled();
   });
 
+  it('opens any page that shows something, by its address in the app', async () => {
+    const page = `https://hub.openframe.ai/open/page/view?path=${encodeURIComponent('/incidents/details?id=i-1&tab=fixes')}`;
+    leave(page);
+    await render();
+    expect(world.push.mock.calls).toEqual([['/incidents/details?id=i-1&tab=fixes']]);
+    expect(waiting()).toBe(false);
+    expect(world.track).toHaveBeenCalledWith(expect.objectContaining({ action: 'page/view' }), 'opened');
+  });
+
+  it('opens no page that starts something by itself, and says so', async () => {
+    leave(`https://hub.openframe.ai/open/page/view?path=${encodeURIComponent('/devices/details/remote-shell?id=d-1')}`);
+    await render();
+    expect(world.push).not.toHaveBeenCalled();
+    expect(world.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'This page does not open from a link' }));
+    expect(waiting()).toBe(false);
+    expect(world.track).toHaveBeenCalledWith(expect.objectContaining({ action: 'page/view' }), 'refused');
+  });
+
   it('opens its record and is gone', async () => {
     leave(DEVICE);
     await render();
@@ -195,7 +213,7 @@ describe('the link that waits', () => {
       await render();
       if (action === 'ai/playbook') said.push(url);
       expect(action === 'ai/playbook' ? draft() : world.push.mock.lastCall?.[0], url).toContain(
-        action === 'ai/playbook' ? params.name : encodeURIComponent(params.id),
+        action === 'ai/playbook' ? params.name : (params.path ?? encodeURIComponent(params.id)),
       );
       await act(async () => {
         useMingoLauncherStore.getState().consumeDockRequest();
