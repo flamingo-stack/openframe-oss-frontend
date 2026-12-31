@@ -87,7 +87,7 @@ export function ScheduleDevicesView({ scheduleId }: ScheduleDevicesViewProps) {
 
 function ScheduleDevicesReader({ scheduleId }: ScheduleDevicesViewProps) {
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read.
-  if (useLoadingScope()) return <ScheduleDevicesShell />;
+  if (useLoadingScope()) return <ScheduleDevicesShell scheduleId={scheduleId} />;
   return <ScheduleDevicesContent scheduleId={scheduleId} />;
 }
 
@@ -102,9 +102,9 @@ const LOADING_ACTIONS: PageActionButton[] = [{ label: 'Finish', variant: 'accent
  * The page before its settings land: the frame with no schedule, and the picker's loading form for the specific half
  * (the mode a schedule is in unless a rule was written for it).
  */
-function ScheduleDevicesShell() {
+function ScheduleDevicesShell({ scheduleId }: ScheduleDevicesViewProps) {
   return (
-    <ScheduleDevicesFrame schedule={null} actions={LOADING_ACTIONS} selectionMode="" modeLocked>
+    <ScheduleDevicesFrame scheduleId={scheduleId} schedule={null} actions={LOADING_ACTIONS} selectionMode="" modeLocked>
       {/* Inert: the picker's search and tag filter take no `disabled`, and input typed into them would never reach the
           picker mounted in its place. */}
       <LoadingScope className="contents">
@@ -332,6 +332,7 @@ function ScheduleDevicesContent({ scheduleId }: ScheduleDevicesViewProps) {
 
   return (
     <ScheduleDevicesFrame
+      scheduleId={scheduleId}
       schedule={schedule}
       actions={actions}
       selectionMode={selectionMode}

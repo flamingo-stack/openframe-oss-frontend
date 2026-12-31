@@ -24,6 +24,7 @@ import { relayScriptToForm, shellToEnum } from '../../shared/utils/script-mapper
 import { useEditScriptForm } from '../hooks/use-edit-script-form';
 import type { ScriptDetailData } from '../types/script-detail.types';
 import { ScriptFormFields } from './script-form-fields';
+import { ScriptLevel } from './script-level';
 import { type TestScriptExecution, TestScriptExecutionModal } from './test-script-execution-modal';
 import { type SelectedTestDevice, TestScriptModal } from './test-script-modal';
 
@@ -133,9 +134,19 @@ function ScriptRecordFieldsBody(props: ScriptRecordFieldsProps) {
 
 function ScriptRecordFieldsReader({ scriptId, record, onResolved, form, showErrors }: ScriptRecordFieldsProps) {
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read.
-  if (useLoadingScope()) return <ScriptFields form={form} showErrors={false} disabled />;
+  const waiting = useLoadingScope();
+  const level = scriptId ? <ScriptLevel scriptId={scriptId} record={waiting ? RECORD_LOADING : record} /> : null;
+  if (waiting) {
+    return (
+      <>
+        {level}
+        <ScriptFields form={form} showErrors={false} disabled />
+      </>
+    );
+  }
   return (
     <>
+      {level}
       {scriptId && <ScriptRecordLoader scriptId={scriptId} onResolved={onResolved} />}
       {record.status === 'missing' ? (
         <NotFoundError message="Script not found" />

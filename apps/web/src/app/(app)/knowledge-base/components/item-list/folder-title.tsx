@@ -5,6 +5,7 @@ import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/c
 import { useState } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { folderTitle_folder$key } from '@/__generated__/folderTitle_folder.graphql';
+import { NO_LEVELS } from '@/app/components/shared/header-levels';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { routes } from '@/lib/routes';
 import { DeleteFolderModal } from '../dialogs/delete-folder-modal';
@@ -44,7 +45,7 @@ export function FolderTitle({ folder, actions }: FolderTitleProps) {
     <>
       <KnowledgeBaseListTitle
         title={data.name}
-        isFolder
+        breadcrumbs={NO_LEVELS}
         actions={actions}
         menuActions={folderMenuGroups(setDialog, manageKnowledgeBase)}
       />

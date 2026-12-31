@@ -21,7 +21,7 @@ const PAGE_PADDING = 'px-4 content-md:px-6';
 
 export default function FileManagerPage() {
   const deviceId = useSearchParams().get('id') ?? '';
-  const handleBack = useLeavePage(routes.devices.details(deviceId));
+  const backToDeviceDetails = useLeavePage(routes.devices.details(deviceId), { exactly: true });
 
   // In a loading scope it is not known yet whether this person may open the page (`RemoteToolsGate`): the device counts
   // as still read, so nothing connects, however soon it answers.
@@ -61,7 +61,7 @@ export default function FileManagerPage() {
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <div className="text-ods-error text-h4">Error: {error}</div>
-          <Button variant="outline" onClick={handleBack}>
+          <Button variant="outline" onClick={backToDeviceDetails}>
             Return to Device Details
           </Button>
         </div>
@@ -84,7 +84,7 @@ export default function FileManagerPage() {
           <p className="text-ods-text-secondary">
             {getMeshCentralBlockedCopy(meshcentralState, 'File manager').description}
           </p>
-          <Button variant="outline" onClick={handleBack}>
+          <Button variant="outline" onClick={backToDeviceDetails}>
             Return to Device Details
           </Button>
         </div>

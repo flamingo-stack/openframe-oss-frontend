@@ -8,6 +8,8 @@ import {
 import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { NO_ITEMS } from '@/app/components/shared';
+import { HeaderLevels } from '@/app/components/shared/header-levels';
+import { routes } from '@/lib/routes';
 import { platformsToIds } from '../../shared/utils/script-mappers';
 import type { ScheduleDevicesSettingsData } from '../types/schedule-detail.types';
 import { formatScheduleStartAt, repeatToLabel } from '../utils/schedule-timing';
@@ -19,6 +21,7 @@ export const SCHEDULE_DEVICES_TITLE = 'Schedule Devices';
 export const SCHEDULE_DEVICES_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 interface ScheduleDevicesFrameProps {
+  scheduleId: string;
   /** The schedule's settings; null before they land, when every part draws its own loading state in the scope. */
   schedule: ScheduleDevicesSettingsData | null;
   actions: PageActionButton[];
@@ -40,6 +43,7 @@ interface ScheduleDevicesFrameProps {
  * transitions — the control you just clicked blinks. Above the swap, it simply stays put.
  */
 export function ScheduleDevicesFrame({
+  scheduleId,
   schedule,
   actions,
   selectionMode,
@@ -57,6 +61,12 @@ export function ScheduleDevicesFrame({
       actionsVariant="primary-buttons"
       className={SCHEDULE_DEVICES_PAGE_CLASS}
     >
+      {/* The schedule, the page this one was opened from. */}
+      <HeaderLevels
+        parents={[
+          { label: schedule?.name ?? '', href: routes.scripts.schedules.details(scheduleId), loading: !schedule },
+        ]}
+      />
       <div className="flex flex-col gap-[var(--spacing-system-l)]">
         <ScheduleInfoBarFromData
           name={schedule?.name ?? ''}

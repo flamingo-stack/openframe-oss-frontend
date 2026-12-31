@@ -14,11 +14,13 @@ import { FormProvider } from 'react-hook-form';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptScheduleDetailRelayQuery as ScheduleDetailQueryType } from '@/__generated__/scriptScheduleDetailRelayQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { HeaderLevels } from '@/app/components/shared/header-levels';
 import { SCHEDULE_RECORD } from '@/app/components/shared/page-records';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { scriptScheduleDetailRelayQuery } from '@/graphql/scripts/script-schedule-detail-relay';
 import { drawsNewForm } from '@/lib/feature-flags';
+import { routes } from '@/lib/routes';
 import { AVAILABLE_PLATFORMS, DISABLED_PLATFORMS } from '../../shared/utils/script-utils';
 import { useEditScheduleForm } from '../hooks/use-edit-schedule-form';
 import { type EditScheduleFormData, scheduleToFormValues } from '../types/edit-schedule.types';
@@ -105,6 +107,19 @@ function ScheduleRecordFieldsBody(props: ScheduleRecordFieldsProps) {
   );
 }
 
+/** The schedule being edited, as its level in the header's breadcrumbs; none when it is not there. */
+function ScheduleLevel({ scheduleId, record }: { scheduleId: string; record: ScheduleRecordState }) {
+  if (record.status === 'missing') return null;
+  const name = record.status === 'ready' ? record.values?.name : undefined;
+  return (
+    <HeaderLevels
+      parents={[
+        { label: name ?? '', href: routes.scripts.schedules.details(scheduleId), loading: record.status === 'loading' },
+      ]}
+    />
+  );
+}
+
 function ScheduleRecordFieldsReader({
   scheduleId,
   record,
@@ -113,20 +128,28 @@ function ScheduleRecordFieldsReader({
   timeReferenceGate,
 }: ScheduleRecordFieldsProps) {
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read.
-  if (useLoadingScope()) {
+  const waiting = useLoadingScope();
+  const level = scheduleId ? (
+    <ScheduleLevel scheduleId={scheduleId} record={waiting ? RECORD_LOADING : record} />
+  ) : null;
+  if (waiting) {
     return (
-      <ScheduleFormFields
-        showErrors={false}
-        disabled
-        renderScriptSearch={renderScriptSearch}
-        timeReferenceGate={timeReferenceGate}
-        platforms={AVAILABLE_PLATFORMS}
-        comingSoonPlatforms={DISABLED_PLATFORMS}
-      />
+      <>
+        {level}
+        <ScheduleFormFields
+          showErrors={false}
+          disabled
+          renderScriptSearch={renderScriptSearch}
+          timeReferenceGate={timeReferenceGate}
+          platforms={AVAILABLE_PLATFORMS}
+          comingSoonPlatforms={DISABLED_PLATFORMS}
+        />
+      </>
     );
   }
   return (
     <>
+      {level}
       {scheduleId && <ScheduleRecordLoader scheduleId={scheduleId} onResolved={onResolved} />}
       {record.status === 'missing' ? (
         <NotFoundError message="Schedule not found" />

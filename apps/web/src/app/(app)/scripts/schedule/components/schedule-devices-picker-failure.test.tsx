@@ -217,7 +217,11 @@ describe('Edit Devices when the devices could not be read (CU-17tkuw6fp1x)', () 
 
     expect(container.textContent).toContain("Couldn't load devices.");
     expect(container.textContent).not.toContain("Couldn't load this schedule.");
-    expect(readCrumbs(container)).toEqual({ title: 'Schedule Devices', titleLoading: false, parents: [] });
+    expect(readCrumbs(container)).toMatchObject({
+      title: 'Schedule Devices',
+      titleLoading: false,
+      parents: [{ label: 'Nightly cleanup', href: '/scripts/schedules/details?id=sch-1' }],
+    });
   });
 
   it('Try Again: the lists come back with the typed search, read again under a new key', () => {

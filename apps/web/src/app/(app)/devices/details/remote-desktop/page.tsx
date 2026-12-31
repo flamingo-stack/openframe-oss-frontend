@@ -103,7 +103,8 @@ export default function RemoteDesktopPage() {
   // The dead-end ships with the approval flow and is behind its
   // flag: with the flag off the page behaves exactly as before the epic.
   const remoteAccessGate = useRemoteAccessApprovalGate();
-  const handleBack = useLeavePage(routes.devices.details(deviceId));
+  const backToDeviceDetails = useLeavePage(routes.devices.details(deviceId), { exactly: true });
+  const cancelRequest = useLeavePage(routes.devices.details(deviceId));
 
   useEffect(() => {
     if (!isMobileShell) return;
@@ -118,7 +119,12 @@ export default function RemoteDesktopPage() {
     // The session component below opens the MeshCentral tunnel from its own
     // effects, so the approval gate keeps it UNMOUNTED until the end user
     // approves - not merely hidden.
-    <RemoteAccessGate deviceId={deviceId} title={REMOTE_DESKTOP_TITLE} onBack={handleBack}>
+    <RemoteAccessGate
+      deviceId={deviceId}
+      title={REMOTE_DESKTOP_TITLE}
+      onBackToDevice={backToDeviceDetails}
+      onCancel={cancelRequest}
+    >
       <RemoteDesktopSession />
     </RemoteAccessGate>
   );

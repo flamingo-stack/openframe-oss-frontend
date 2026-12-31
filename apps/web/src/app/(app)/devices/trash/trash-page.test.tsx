@@ -9,8 +9,11 @@
  */
 
 import { TRASH_STATUSES } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { type ColumnCrumbs, useColumnCrumbs } from '@flamingo-stack/openframe-frontend-core/components/navigation';
-import { stepsBackToCrumb } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type ColumnCrumbs,
+  stepsBackToCrumb,
+  useColumnCrumbs,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

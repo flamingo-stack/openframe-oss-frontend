@@ -231,6 +231,14 @@ describe('Schedule details header breadcrumbs (CU-17tkuw6egnj)', () => {
 });
 
 describe('Schedule Devices header breadcrumbs (CU-17tkuw6egnj)', () => {
+  it('sits under its schedule, by name, with a link to it (CU-17tkuw6hyv9)', () => {
+    relay.data = { scriptSchedule: { id: 'sch-1', name: 'Nightly cleanup', supportedPlatforms: [] } };
+    render(<ScheduleDevicesView scheduleId="sch-1" />);
+    expect(readCrumbs(container)?.parents).toEqual([
+      expect.objectContaining({ label: 'Nightly cleanup', href: '/scripts/schedules/details?id=sch-1' }),
+    ]);
+  });
+
   it('a schedule that is not there: "Schedule Devices" after the section, the list as the way out', () => {
     relay.data = { scriptSchedule: null };
     render(<ScheduleDevicesView scheduleId="sch-1" />);

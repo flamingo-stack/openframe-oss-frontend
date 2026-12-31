@@ -3,7 +3,6 @@ import {
   type ColumnCrumbs,
   type PageBreadcrumbParent,
   crumbClick,
-  type LeavePage,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { SOFTWARE_SECTIONS } from '@/app/(app)/software/components/shared/software-sections';
 import { withoutTrailingSlash } from '@/app/components/mingo-shell/mingo-dock-route';
@@ -60,12 +59,17 @@ const PAGES_IN_A_GROUP: ReadonlyArray<{ prefix: string; group: PageSection['grou
 ];
 
 /** A crumb's plain click (`crumbClick`): the level's own, else its page as the user left it, after `onLeave`. */
-function clickOf(level: PageBreadcrumbParent | PageSection, push: PushHref, onLeave: LeavePage | undefined) {
+function clickOf(
+  level: PageBreadcrumbParent | PageSection,
+  push: PushHref,
+  { onLeave, recordParam }: Pick<ColumnCrumbs, 'onLeave' | 'recordParam'> = {},
+) {
   const { onClick, shownAt }: Partial<PageBreadcrumbParent> = level;
   return crumbClick(level.href, {
     push,
     onLeave,
     onClick,
+    recordParam,
     shownAt,
     leavesByHistory: path => SESSION_PATHS.has(path),
   });
@@ -124,14 +128,14 @@ export function isBelowSection(pathname: string | null, section: PageSection | n
 
 /** The start of such a page's trail: its section, the link it stays in the whole one. */
 export function sectionTrailOf(section: PageSection, push: PushHref): AppColumnHeaderCrumbs {
-  return { parents: [{ ...section, onClick: clickOf(section, push, undefined) }] };
+  return { parents: [{ ...section, onClick: clickOf(section, push) }] };
 }
 
 /** The levels above a page, its first crumb first, each with its click (`clickOf`). */
 function levelsOf(section: PageSection | null, page: ColumnCrumbs, push: PushHref) {
   const first = page.section ?? section;
   const levels: ReadonlyArray<PageBreadcrumbParent | PageSection> = first ? [first, ...page.parents] : page.parents;
-  return levels.map(level => ({ ...level, onClick: clickOf(level, push, page.onLeave) }));
+  return levels.map(level => ({ ...level, onClick: clickOf(level, push, page) }));
 }
 
 /**
@@ -150,7 +154,7 @@ export function pageCrumbsOf(
   if (!page) {
     const group = section?.group;
     return {
-      parents: group ? [{ ...group, onClick: clickOf(group, push, undefined) }] : [],
+      parents: group ? [{ ...group, onClick: clickOf(group, push) }] : [],
       current: section?.label ?? '',
     };
   }
