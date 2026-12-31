@@ -54,16 +54,15 @@ build on it. A comment that says a chat opens "over the page" or "in the sheet" 
   that works on an OpenFrame record (`recordSource`) finds it here, through the `@` picker's own queries (the lib's
   `RecordPickerHostContext`): the record's name is never sent to the hub, and the one picked is attached to the message. Only a button that
   calls the app stays in code (`profile-quick-actions.ts`).
-- **Links that open OpenFrame** (`https://hub.openframe.ai/open/ai/playbook?name=/command`, and the same action on the
+- **Links that open OpenFrame** (`https://hub.openframe.ai/open/<an address of this app>`, and the same address on the
   desktop app's scheme) are followed by ONE component, `AppLinks` (`app/components/app-links`, mounted by `AppShell`), in
-  every shell: a playbook's command is written in a new chat's composer and never sent, a ticket or a device opens its
-  page. `…/open/page/view?path=<the page's own address>` opens any page that shows something: `lib/app-links/linked-pages.ts`
-  lists them, and its test fails for a page nobody sorted. One that starts something as it opens (Remote Shell), or is a
-  form, stays out of it. The link waits (`lib/app-links/waiting-app-link.ts`: the `of_open` cookie in a browser, this app's storage in the
-  shells) through sign-in, sign-up and the setup, for a day, and is cleared only once it was followed. A shell reads
-  nothing in it: the shared parser (`app-links` in the core library) refuses anything that is not one command, since any
-  website can launch one. One clicked inside the app is followed in place (`followInPlace`, in the chat runtime's
-  `navigate` / `openExternal`). A new action is one entry in the library's registry and one handler in `AppLinks`.
+  every shell. A link opens any page of the route registry (`lib/app-links/linked-route.ts`), so a new page has one with
+  nothing to add; the four that connect to a device as they open stay out. `/ai/playbook?name=/command` is the one address
+  that is no page: the command is written in a new chat's composer and never sent, and the library's `commandOf` refuses
+  anything that is not one command, since any website can write a link. A link waits (`lib/app-links/waiting-app-link.ts`:
+  the `of_open` cookie in a browser, this app's storage in the shells) through sign-in, sign-up and the setup, for a day,
+  and is cleared only once it was followed. A shell reads nothing in it. One clicked inside the app is followed in place
+  (`followInPlace`, in the chat runtime's `navigate` / `openExternal`).
 - **One chat state per session: `MingoChatProvider`** (`(app)/mingo/providers/`, mounted by
   `AppShell`) runs the dialog list, the open dialog, its live tail and the compaction
   watchers. A component that shows the chat calls `useMingoChatSurface()` (the state runs while one is

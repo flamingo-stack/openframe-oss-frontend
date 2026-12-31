@@ -159,14 +159,13 @@ describe('desktopDownloadAppUrl', () => {
     const waiting = parseAppLink('https://hub.openframe.ai/open/ai/playbook?name=%2Fdisk-cleanup');
     const back = parseAppLink(desktopDownloadAppUrl(DOWNLOAD_ID, waiting));
     expect(back).toMatchObject({
-      action: 'ai/playbook',
-      params: { name: '/disk-cleanup' },
+      address: '/ai/playbook?name=%2Fdisk-cleanup',
       download: DOWNLOAD_ID,
     });
   });
 
   it('never goes to Fae, whatever waits', () => {
-    const waiting = parseAppLink('https://hub.openframe.ai/open/ai/playbook?name=%2Fslow-laptop&app=fae');
+    const waiting = parseAppLink('https://hub.openframe.ai/open/ai/playbook?name=%2Fslow-laptop&link_app=fae');
     expect(waiting?.app).toBe('fae');
     expect(desktopDownloadAppUrl(DOWNLOAD_ID, waiting)).toBe(`openframe-console://download?id=${DOWNLOAD_ID}`);
   });

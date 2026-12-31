@@ -30,7 +30,7 @@ describe('a link the shell handed over', () => {
     receiveAppLink(PLAYBOOK);
     expect(arrived).toHaveBeenCalledTimes(1);
     const waiting = readWaitingAppLink();
-    expect(waiting?.link).toMatchObject({ action: 'ai/playbook', params: { name: '/disk-cleanup' } });
+    expect(waiting?.link).toMatchObject({ address: '/ai/playbook?name=%2Fdisk-cleanup' });
     expect(readWaitingAppLink()).toEqual(waiting);
     if (waiting) clearWaitingAppLink(waiting);
     expect(readWaitingAppLink()).toBeNull();
@@ -40,9 +40,9 @@ describe('a link the shell handed over', () => {
   it('keeps one that arrived while another was followed', () => {
     receiveAppLink(PLAYBOOK);
     const first = readWaitingAppLink();
-    receiveAppLink('openframe-console://device/view?id=1');
+    receiveAppLink('openframe-console://devices/details?id=1');
     if (first) clearWaitingAppLink(first);
-    expect(readWaitingAppLink()?.link.action).toBe('device/view');
+    expect(readWaitingAppLink()?.link.address).toBe('/devices/details?id=1');
   });
 
   it('is gone after a day', () => {
@@ -59,12 +59,13 @@ describe('a link the shell handed over', () => {
     receiveAppLink(PLAYBOOK);
     receiveAppLink(`openframe-console://download?id=${DOWNLOAD_ID}`);
     expect(storeDownloadId).toHaveBeenCalledWith(DOWNLOAD_ID);
-    expect(readWaitingAppLink()?.link.action).toBe('ai/playbook');
+    expect(readWaitingAppLink()?.link.address).toBe('/ai/playbook?name=%2Fdisk-cleanup');
   });
 
-  it('ignores a sign-in return and a link that asks for nothing we know', () => {
-    receiveAppLink('com.openframe.app://auth?devTicket=secret');
-    receiveAppLink('openframe-console://ai/playbook?name=delete%20every%20device');
+  it('keeps no sign-in return and no link that only opens the app, and says so', () => {
+    expect(receiveAppLink('com.openframe.app://auth?devTicket=secret')).toBe(false);
+    expect(receiveAppLink('openframe-console://auth?devTicket=secret')).toBe(false);
+    expect(receiveAppLink('openframe-console://download')).toBe(false);
     expect(window.localStorage.length).toBe(0);
   });
 });
@@ -72,13 +73,13 @@ describe('a link the shell handed over', () => {
 describe('a link the hub left in the browser', () => {
   it('is read from the cookie, checked again, and cleared once followed', () => {
     shell.app = false;
-    document.cookie = `of_open=${encodeURIComponent('https://hub.openframe.ai/open/ticket/view?id=6710f2')}; Path=/`;
+    document.cookie = `of_open=${encodeURIComponent('https://hub.openframe.ai/open/tickets/dialog?id=6710f2')}; Path=/`;
     const waiting = readWaitingAppLink();
-    expect(waiting?.link).toMatchObject({ action: 'ticket/view', params: { id: '6710f2' } });
+    expect(waiting?.link).toMatchObject({ address: '/tickets/dialog?id=6710f2' });
     if (waiting) clearWaitingAppLink(waiting);
     expect(readWaitingAppLink()).toBeNull();
 
-    document.cookie = `of_open=${encodeURIComponent('https://evil.example/open/ticket/view?id=1')}; Path=/`;
+    document.cookie = `of_open=${encodeURIComponent('https://evil.example/open/tickets/dialog?id=1')}; Path=/`;
     expect(readWaitingAppLink()).toBeNull();
   });
 });

@@ -3,7 +3,6 @@
 import { ContentPageContainer } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { RENAMED_ROUTES } from '@/lib/renamed-routes';
 
 /**
  * Pre-static-export path-param routes (PR #2061 moved them to `?id=` query
@@ -35,6 +34,34 @@ const LEGACY_ID_ROUTES = [
   '/scripts/schedules/{id}/devices',
   '/settings/employees/details/{id}',
 ];
+
+/**
+ * Routes that moved or were removed outright. The `/edit/new` entries
+ * catch pre-migration path-param create links directly — without them those
+ * would match the `{id}` patterns below with id='new' and depend on the edit
+ * pages' `?id=new` compat redirect, adding a hop and coupling this table to
+ * that sentinel.
+ */
+const LEGACY_RENAMED_ROUTES: Record<string, string> = {
+  // Second step of the old two-step signup. Signup is one screen now and the route is gone; a
+  // direct visit already bounced to /auth back when it existed, since it needed org details a
+  // previous screen had put in sessionStorage.
+  '/auth/signup': '/auth',
+  '/scripts/create': '/scripts/new',
+  '/scripts/schedules/create': '/scripts/schedules/new',
+  '/customers/edit/new': '/customers/new',
+  '/monitoring/policy/edit/new': '/monitoring/policy/new',
+  '/monitoring/query/edit/new': '/monitoring/query/new',
+  // Cloud Tenant Management left Settings for a module of its own (sidebar
+  // "Integrations"). The `?id=` query rides along unchanged.
+  '/settings/tenant-management': '/cloud-tenant-management',
+  '/settings/tenant-management/new': '/cloud-tenant-management/new',
+  '/settings/tenant-management/details': '/cloud-tenant-management/details',
+  '/settings/tenant-management/edit': '/cloud-tenant-management/edit',
+  '/settings/tenant-management/reconnect': '/cloud-tenant-management/reconnect',
+  // The devices archive became the Trash. The `?organizationId=` query rides along unchanged.
+  '/devices/archive': '/devices/trash',
+};
 
 /**
  * `/scripts-v2` is where the Scripts module sat while it was behind the
@@ -72,7 +99,7 @@ function remapLegacyPath(pathname: string, search: string): string | null {
   // an intermediate `/scripts-v2` -> `/scripts` hop.
   const normalizedPath = dropV2Prefix(strippedPath);
 
-  const renamed = RENAMED_ROUTES[normalizedPath];
+  const renamed = LEGACY_RENAMED_ROUTES[normalizedPath];
   if (renamed) return `${renamed}/${search}`;
 
   const pathSegments = normalizedPath.split('/');

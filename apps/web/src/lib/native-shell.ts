@@ -10,7 +10,6 @@
  * shared auth bridge.
  */
 
-import { parseAppLink } from '@flamingo-stack/openframe-frontend-core/app-links';
 import type { PendingSsoIdentity } from './auth-api-client';
 import { isAppShell, isDesktopShell, isMobileShell } from './platform';
 
@@ -908,8 +907,11 @@ function rememberTaken(url: string): void {
   }
 }
 
+/** Takes in an address the app was opened with, and answers whether it was a link that asks for something. */
+type ReceiveAppLink = (address: string) => boolean;
+
 /** The desktop shell's link commands and event: `apps/desktop/src-tauri/src/pending_link.rs`. */
-async function receiveDesktopAppLinks(receive: (address: string) => void): Promise<void> {
+async function receiveDesktopAppLinks(receive: ReceiveAppLink): Promise<void> {
   const invoke = tauriInvoke();
   if (!invoke) return;
   const takeOne = async () => {
@@ -937,16 +939,13 @@ async function receiveDesktopAppLinks(receive: (address: string) => void): Promi
 }
 
 /** A phone: the OS gives the app every `/open/` link it claims, by event while it runs and as its launch URL. */
-async function receivePhoneAppLinks(receive: (address: string) => void): Promise<void> {
+async function receivePhoneAppLinks(receive: ReceiveAppLink): Promise<void> {
   const app = appPlugin();
   if (!app) return;
+  // The phone hands over every address the app was opened with, a sign-in return and its ticket included: only a link is
+  // remembered.
   const take = (url: string) => {
-    // The phone hands over every address the app was opened with, a sign-in return and its ticket included: that one
-    // reads as a link that asks for nothing.
-    const link = parseAppLink(url);
-    if (!link?.action && !link?.download) return;
-    rememberTaken(url);
-    receive(url);
+    if (receive(url)) rememberTaken(url);
   };
   void app.addListener('appUrlOpen', ({ url }) => take(url));
   try {
@@ -961,7 +960,7 @@ async function receivePhoneAppLinks(receive: (address: string) => void): Promise
  * Hands over every open link the shell was opened with, the one that started the app and those that come while it runs.
  * Resolves once the first is in.
  */
-export async function receiveShellAppLinks(receive: (address: string) => void): Promise<void> {
+export async function receiveShellAppLinks(receive: ReceiveAppLink): Promise<void> {
   if (isDesktopShell()) await receiveDesktopAppLinks(receive);
   else if (isMobileShell()) await receivePhoneAppLinks(receive);
 }

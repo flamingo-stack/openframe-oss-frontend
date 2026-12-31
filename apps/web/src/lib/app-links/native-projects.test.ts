@@ -1,32 +1,32 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import {
-  APP_LINK_ENVIRONMENTS,
-  APP_LINK_PATH,
-  APP_SCHEMES,
-  type AppLinkEnvironment,
-} from '@flamingo-stack/openframe-frontend-core/app-links';
+import { APP_LINK_PATH, APP_SCHEMES, appLinkSite } from '@flamingo-stack/openframe-frontend-core/app-links';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The native projects cannot import the shared list, so they repeat its addresses. A copy that drifts fails in silence:
- * the phone opens the browser instead of the app.
+ * The native projects cannot import the shared rule for the hub's address, so each build states its own. One that drifts
+ * fails in silence: the phone opens the browser instead of the app.
  */
 const native = (path: string) => readFileSync(resolve(import.meta.dirname, '../../../../', path), 'utf8');
 
-const ENVIRONMENTS = Object.keys(APP_LINK_ENVIRONMENTS) as AppLinkEnvironment[];
+const PHONE_APP = 'ai.openframe.mobile';
+/** The sign-in address each phone app is built for. */
+const BUILDS = [
+  { phoneApp: PHONE_APP, site: appLinkSite('https://openframe.ai') },
+  { phoneApp: `${PHONE_APP}.stage`, site: appLinkSite('https://openframe.miami') },
+  { phoneApp: `${PHONE_APP}.dev`, site: appLinkSite('https://qa.openframe.build') },
+];
 
 describe('the native projects claim the addresses open links use', () => {
-  it.each(ENVIRONMENTS)('iOS, %s', environment => {
-    const { host, secondHost, phoneApp } = APP_LINK_ENVIRONMENTS[environment];
+  it.each(BUILDS)('iOS, $phoneApp', ({ phoneApp, site }) => {
     const settings = native('mobile/ios/App/App.xcodeproj/project.pbxproj')
       .split('buildSettings = {')
       .filter(block => block.includes(`PRODUCT_BUNDLE_IDENTIFIER = ${phoneApp};`));
     expect(settings.length).toBeGreaterThan(0);
     for (const block of settings) {
-      expect(block.match(/OPENFRAME_LINK_HOST = ([^;]+);/)?.[1]).toBe(host);
-      // An environment with no second address repeats its first: the entitlement cannot be left out per build.
-      expect(block.match(/OPENFRAME_LINK_SECOND_HOST = ([^;]+);/)?.[1]).toBe(secondHost ?? host);
+      expect(block.match(/OPENFRAME_LINK_HOST = ([^;]+);/)?.[1]).toBe(site.hub);
+      // A build with no second address repeats its first: the entitlement cannot be left out per build.
+      expect(block.match(/OPENFRAME_LINK_SECOND_HOST = ([^;]+);/)?.[1]).toBe(site.second ?? site.hub);
     }
   });
 
@@ -43,9 +43,7 @@ describe('the native projects claim the addresses open links use', () => {
       line.match(/linkHost: "([^"]+)"/)?.[1],
     ]);
     expect(Object.fromEntries(flavors)).toEqual(
-      Object.fromEntries(
-        ENVIRONMENTS.map(name => [APP_LINK_ENVIRONMENTS[name].phoneApp, APP_LINK_ENVIRONMENTS[name].host]),
-      ),
+      Object.fromEntries(BUILDS.map(({ phoneApp, site }) => [phoneApp, site.hub])),
     );
   });
 

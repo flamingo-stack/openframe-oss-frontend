@@ -1,7 +1,6 @@
 'use client';
 
 import type { Notification, NotificationSeverity } from '@flamingo-stack/openframe-frontend-core';
-import { parseAppLink } from '@flamingo-stack/openframe-frontend-core/app-links';
 import { TextLineSkeleton, UnifiedSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   GRID_ACTION_BUTTON_CLASS,
@@ -36,6 +35,7 @@ import {
 } from '@/app/components/notifications/notification-navigation';
 import { canOpenMingoDialogOverPage, openMingoDialog } from '@/app/components/notifications/open-mingo-dialog';
 import type { TableLayout } from '@/app/hooks/use-table-layout';
+import { readOpenLink } from '@/lib/app-links/site';
 
 export interface NotificationRow {
   id: string;
@@ -198,7 +198,7 @@ function NotificationActionCell({
   const onOpen = archived || (action.readOnOpen && !read) ? () => onMarkRead?.(id) : undefined;
   if (isNotificationLinkAction(action)) {
     // One button: a page outside the app opens a new tab, a link that opens OpenFrame is followed here.
-    const opensHere = parseAppLink(action.externalUrl) !== null;
+    const opensHere = readOpenLink(action.externalUrl) !== null;
     const onOpenLink = (event: ReactMouseEvent<HTMLElement>) => {
       if (opensHere && !asksForNewTab(event)) {
         event.preventDefault();

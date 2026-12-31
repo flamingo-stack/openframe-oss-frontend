@@ -14,6 +14,7 @@
  * `DevTicketObserver` wherever that is enabled, spending it in the browser before the app gets it.
  */
 import { APP_SCHEMES } from '@flamingo-stack/openframe-frontend-core/app-links';
+import { rememberDesktopApp } from './app-links/app-link-memory';
 import { isAuthErrorRef, MOBILE_AUTH_ERROR_PARAM } from './mobile-auth-return';
 import { routes } from './routes';
 
@@ -93,9 +94,11 @@ export function readDesktopAuthReturn(location: Pick<Location, 'hash' | 'href'>)
 }
 
 /**
- * Hands a scheme URL to the browser, which asks the OS to open the app. The page stays: a navigation to
- * an external protocol does not replace the document.
+ * Hands a scheme URL to the browser, which asks the OS to open the app, and remembers that the app is on this
+ * computer, so the next open link goes to it. The page stays: a navigation to an external protocol does not replace
+ * the document.
  */
 export function launchDesktopApp(url: string): void {
+  rememberDesktopApp();
   window.location.assign(url);
 }

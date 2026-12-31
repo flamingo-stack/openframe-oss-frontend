@@ -25,7 +25,9 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/ui', async importOri
 vi.mock('@/lib/desktop-auth-return', () => ({ launchDesktopApp: world.launch }));
 vi.mock('@/lib/fae-app', () => ({ canOpenFaeApp: () => true, openFaeApp: world.openFae }));
 vi.mock('@/lib/posthog/posthog-events', () => ({ trackAppLinkOpened: world.track }));
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: world.tenantHostUrl } }));
+vi.mock('@/lib/runtime-config', () => ({
+  runtimeEnv: { tenantHostUrl: world.tenantHostUrl, sharedHostUrl: () => 'https://openframe.ai' },
+}));
 vi.mock('../shared/confirm-dialog', () => ({
   ConfirmDialog: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) =>
     open ? (
@@ -40,7 +42,7 @@ import { AppLinks } from './app-links';
 import { followInPlace } from './app-links-store';
 
 const PLAYBOOK = 'https://hub.openframe.ai/open/ai/playbook?name=%2Fdisk-cleanup';
-const DEVICE = 'https://hub.openframe.ai/open/device/view?id=d1';
+const DEVICE = 'https://hub.openframe.ai/open/devices/details?id=d1';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -84,7 +86,10 @@ describe('the link that waits', () => {
       useMingoLauncherStore.getState().consumeDockRequest();
     });
     expect(waiting()).toBe(false);
-    expect(world.track).toHaveBeenCalledWith(expect.objectContaining({ action: 'ai/playbook' }), 'opened');
+    expect(world.track).toHaveBeenCalledWith(
+      expect.objectContaining({ address: '/ai/playbook?name=%2Fdisk-cleanup' }),
+      'opened',
+    );
   });
 
   it('gives way to a later link when the message box never took its command', async () => {
@@ -95,7 +100,7 @@ describe('the link that waits', () => {
     await act(async () => receiveAppLink(DEVICE));
     expect(world.push).toHaveBeenCalledWith(expect.stringMatching(/^\/devices\/details\?id=d1/));
     expect(waiting()).toBe(false);
-    expect(world.track.mock.calls.map(([link]) => link.action)).toEqual(['device/view']);
+    expect(world.track.mock.calls.map(([link]) => link.address)).toEqual(['/devices/details?id=d1']);
     // A message box that opens now writes nothing.
     expect(draft()).toBeNull();
     window.localStorage.clear();
@@ -116,23 +121,26 @@ describe('the link that waits', () => {
     expect(world.tenantHostUrl).not.toHaveBeenCalled();
   });
 
-  it('opens any page that shows something, by its address in the app', async () => {
-    const page = `https://hub.openframe.ai/open/page/view?path=${encodeURIComponent('/incidents/details?id=i-1&tab=fixes')}`;
-    leave(page);
+  it('opens any page by its address in the app, filters and all', async () => {
+    leave('https://hub.openframe.ai/open/incidents?severity=HIGH&severity=CRITICAL&link_source=email');
     await render();
-    expect(world.push.mock.calls).toEqual([['/incidents/details?id=i-1&tab=fixes']]);
+    expect(world.push.mock.calls).toEqual([['/incidents?severity=HIGH&severity=CRITICAL']]);
     expect(waiting()).toBe(false);
-    expect(world.track).toHaveBeenCalledWith(expect.objectContaining({ action: 'page/view' }), 'opened');
+    expect(world.track).toHaveBeenCalledWith(expect.objectContaining({ source: 'email' }), 'opened');
   });
 
-  it('opens no page that starts something by itself, and says so', async () => {
-    leave(`https://hub.openframe.ai/open/page/view?path=${encodeURIComponent('/devices/details/remote-shell?id=d-1')}`);
-    await render();
-    expect(world.push).not.toHaveBeenCalled();
-    expect(world.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'This page does not open from a link' }));
-    expect(waiting()).toBe(false);
-    expect(world.track).toHaveBeenCalledWith(expect.objectContaining({ action: 'page/view' }), 'refused');
-  });
+  it.each(['devices/details/remote-shell?id=d-1', 'nowhere', 'ai/playbook?name=delete%20all'])(
+    'opens nothing for %s, and says so',
+    async route => {
+      leave(`https://hub.openframe.ai/open/${route}`);
+      await render();
+      expect(world.push).not.toHaveBeenCalled();
+      expect(world.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'This link does not open a page' }));
+      expect(waiting()).toBe(false);
+      expect(draft()).toBeNull();
+      expect(world.track).toHaveBeenCalledWith(expect.anything(), 'refused');
+    },
+  );
 
   it('is not offered in the desktop app when it was refused here: it would be refused there too', async () => {
     const agent = vi
@@ -162,7 +170,9 @@ describe('the link that waits', () => {
     await render();
     expect(waiting()).toBe(false);
     expect(world.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'This link could not be opened' }));
-    expect(world.track.mock.calls).toEqual([[expect.objectContaining({ action: 'device/view' }), 'refused']]);
+    expect(world.track.mock.calls).toEqual([
+      [expect.objectContaining({ address: '/devices/details?id=d1' }), 'refused'],
+    ]);
     logged.mockRestore();
   });
 
@@ -176,7 +186,7 @@ describe('the link that waits', () => {
 
   it('for another workspace is offered in the browser and opens nothing here', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    leave(`${DEVICE}&tenant=other.openframe.ai`);
+    leave(`${DEVICE}&link_tenant=other.openframe.ai`);
     await render();
     expect(world.push).not.toHaveBeenCalled();
     // Until it is answered a reload asks again.
@@ -191,7 +201,7 @@ describe('the link that waits', () => {
   });
 
   it('for this workspace opens here', async () => {
-    leave(`${DEVICE}&tenant=acme.openframe.ai`);
+    leave(`${DEVICE}&link_tenant=acme.openframe.ai`);
     await render();
     expect(world.push).toHaveBeenCalledTimes(1);
   });
@@ -207,14 +217,13 @@ describe('the link that waits', () => {
     expect(position).toMatch(/^top/);
     document.cookie = 'of_open_in=browser';
     act(() => description.props.onClick());
-    expect(world.launch).toHaveBeenCalledWith('openframe-console://device/view?id=d1');
-    expect(document.cookie).toContain('of_app=1');
+    expect(world.launch).toHaveBeenCalledWith('openframe-console://devices/details?id=d1');
     // An earlier "Always in the browser" ends here: it had no other way back.
     expect(document.cookie).not.toContain('of_open_in');
 
     // Fae was opened, so nothing opened in the browser.
     world.offer.mockReset();
-    leave(`${PLAYBOOK}&app=fae`);
+    leave(`${PLAYBOOK}&link_app=fae`);
     await render({ ready: false });
     await render();
     expect(world.openFae).toHaveBeenCalledTimes(1);
@@ -229,27 +238,29 @@ describe('the link that waits', () => {
     document.cookie = 'of_app=; Max-Age=0; Path=/';
   });
 
-  it('follows every accepted link of the shared cases, and none that is not ours', async () => {
-    const said: string[] = [];
-    for (const { url, action, params } of APP_LINK_CASES.accepted) {
-      if (parseAppLink(url)?.app === 'fae') continue;
+  it('follows every link of the shared cases, and none that is not ours', async () => {
+    const follow = async (url: string) => {
       leave(url);
       await render({ ready: false });
       await render();
-      if (action === 'ai/playbook') said.push(url);
-      expect(action === 'ai/playbook' ? draft() : world.push.mock.lastCall?.[0], url).toContain(
-        action === 'ai/playbook' ? params.name : (params.path ?? encodeURIComponent(params.id)),
-      );
+    };
+    for (const { url, address } of APP_LINK_CASES.pages) {
+      await follow(url);
+      expect(world.push.mock.lastCall, url).toEqual([address]);
+    }
+    for (const { url, command } of APP_LINK_CASES.commands) {
+      if (parseAppLink(url)?.app === 'fae') continue;
+      await follow(url);
+      expect(draft(), url).toBe(command);
       await act(async () => {
         useMingoLauncherStore.getState().consumeDockRequest();
       });
     }
-    expect(said.length).toBeGreaterThan(0);
     for (const url of APP_LINK_CASES.notAppLinks) expect(followInPlace(url), url).toBe(false);
   });
 
   it('never does anything a refused link asks', async () => {
-    for (const url of APP_LINK_CASES.openOnly) {
+    for (const url of [...APP_LINK_CASES.openOnly, ...APP_LINK_CASES.refusedCommands]) {
       leave(url);
       await render({ ready: false });
       await render();
@@ -284,9 +295,11 @@ describe('a link clicked inside OpenFrame', () => {
   it('goes to Fae when it is for Fae', async () => {
     await render();
     await act(async () => {
-      followInPlace(`${PLAYBOOK}&app=fae`);
+      followInPlace(`${PLAYBOOK}&link_app=fae`);
     });
-    expect(world.openFae).toHaveBeenCalledWith(expect.objectContaining({ app: 'fae', action: 'ai/playbook' }));
+    expect(world.openFae).toHaveBeenCalledWith(
+      expect.objectContaining({ app: 'fae', address: '/ai/playbook?name=%2Fdisk-cleanup' }),
+    );
     expect(draft()).toBeNull();
   });
 });

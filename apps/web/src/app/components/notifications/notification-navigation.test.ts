@@ -19,7 +19,9 @@ import {
 // The tenant host is what tells a link into the app from one out of it. Unset, the page's own
 // origin stands in, and jsdom's is plain http, which no announcement link can match.
 const tenant = vi.hoisted(() => ({ host: '' }));
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => tenant.host } }));
+vi.mock('@/lib/runtime-config', () => ({
+  runtimeEnv: { tenantHostUrl: () => tenant.host, sharedHostUrl: () => 'https://openframe.ai' },
+}));
 
 /** The route each transport's tap would push; these tests pin the routes, not the action shape. */
 const pushRoute = (data: unknown) => resolvePushNotificationAction(data)?.route ?? null;
@@ -644,9 +646,9 @@ describe('followNotificationTap', () => {
   it('follows a link that opens OpenFrame in the app, never in a browser over it', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const markRead = vi.fn();
-    const externalUrl = 'https://hub.openframe.ai/open/device/view?id=d-1';
+    const externalUrl = 'https://hub.openframe.ai/open/devices/details?id=d-1';
     followNotificationTap({ label: 'Open Link', externalUrl, readOnOpen: true }, { navigate: vi.fn(), markRead });
-    expect(useAppLinksStore.getState().clicked).toMatchObject({ action: 'device/view', params: { id: 'd-1' } });
+    expect(useAppLinksStore.getState().clicked).toMatchObject({ address: '/devices/details?id=d-1' });
     expect(open).not.toHaveBeenCalled();
     expect(markRead).toHaveBeenCalledTimes(1);
     useAppLinksStore.getState().setClicked(null);

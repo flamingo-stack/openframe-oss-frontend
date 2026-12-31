@@ -1,5 +1,6 @@
-import { type AppLink, parseAppLink } from '@flamingo-stack/openframe-frontend-core/app-links';
+import type { AppLink } from '@flamingo-stack/openframe-frontend-core/app-links';
 import { create } from 'zustand';
+import { readOpenLink } from '@/lib/app-links/site';
 
 interface AppLinksStore {
   /** A link clicked inside the app, for `AppLinks` to follow in place. */
@@ -19,7 +20,7 @@ export const useAppLinksStore = create<AppLinksStore>()(set => ({
 
 /** Follow `href` here when it is an open link: a page inside OpenFrame never leaves for the launch page. */
 export function followInPlace(href: string): boolean {
-  const link = parseAppLink(href);
+  const link = readOpenLink(href);
   if (!link) return false;
   useAppLinksStore.getState().setClicked(link);
   return true;

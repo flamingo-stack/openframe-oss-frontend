@@ -13,7 +13,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const tenant = vi.hoisted(() => ({ host: 'https://acme.openframe.ai' }));
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => tenant.host } }));
+vi.mock('@/lib/runtime-config', () => ({
+  runtimeEnv: { tenantHostUrl: () => tenant.host, sharedHostUrl: () => 'https://openframe.ai' },
+}));
 vi.mock('@/app/components/notifications/open-mingo-dialog', () => ({
   canOpenMingoDialogOverPage: () => false,
   openMingoDialog: vi.fn(),
@@ -116,7 +118,7 @@ describe('an announcement that links outside the app', () => {
 });
 
 describe('an announcement whose link opens OpenFrame', () => {
-  const OPEN_LINK = 'https://hub.openframe.ai/open/device/view?id=d-1';
+  const OPEN_LINK = 'https://hub.openframe.ai/open/devices/details?id=d-1';
 
   it('is followed here on a click, and left to a new tab when the click asks for one', () => {
     const anchors = [...renderGridCell('action', row(OPEN_LINK)).querySelectorAll('a')];
@@ -127,7 +129,9 @@ describe('an announcement whose link opens OpenFrame', () => {
     });
     expect(useAppLinksStore.getState().clicked).toBeNull();
     act(() => anchors[0].click());
-    expect(useAppLinksStore.getState().clicked).toMatchObject({ action: 'device/view' });
+    expect(useAppLinksStore.getState().clicked).toMatchObject({
+      address: expect.stringMatching(/^\/devices\/details\?/),
+    });
     expect(onMarkRead).toHaveBeenCalledWith('n-1');
     useAppLinksStore.getState().setClicked(null);
   });

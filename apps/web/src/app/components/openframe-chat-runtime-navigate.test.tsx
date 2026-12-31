@@ -133,10 +133,10 @@ afterEach(async () => {
 describe('OpenframeChatRuntimeProvider navigate', () => {
   it('follows an open link in place, never at the launch page', async () => {
     const navigate = await mount();
-    const link = 'https://hub.openframe.ai/open/device/view?id=d1';
+    const link = 'https://hub.openframe.ai/open/devices/details?id=d1';
 
     expect(navigate({ href: link, path: null })).toBe(true);
-    expect(useAppLinksStore.getState().clicked).toMatchObject({ action: 'device/view', params: { id: 'd1' } });
+    expect(useAppLinksStore.getState().clicked).toMatchObject({ address: '/devices/details?id=d1' });
     expect(mocks.push).not.toHaveBeenCalled();
   });
 

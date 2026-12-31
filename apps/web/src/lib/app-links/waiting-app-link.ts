@@ -11,12 +11,12 @@ import {
   APP_LINK_COOKIES,
   APP_LINK_WAIT_SECONDS,
   type AppLink,
-  parseAppLink,
 } from '@flamingo-stack/openframe-frontend-core/app-links';
 import { readCookie } from '../cookies';
 import { isAppShell } from '../platform';
 import { storeDownloadId } from '../registration-attribution';
 import { writeAppLinkCookie } from './app-link-memory';
+import { readOpenLink } from './site';
 
 /** The cookie's own name, for the apps that keep the link in storage. */
 const STORAGE_KEY = APP_LINK_COOKIES.link;
@@ -55,7 +55,7 @@ function readAddress(): string | null {
 /** The link waiting here, or null. */
 export function readWaitingAppLink(): WaitingAppLink | null {
   const address = readAddress();
-  const link = parseAppLink(address);
+  const link = readOpenLink(address);
   return address && link ? { address, link } : null;
 }
 
@@ -76,13 +76,13 @@ export function clearWaitingAppLink({ address }: WaitingAppLink): void {
 /**
  * Take in a link the shell handed over. The download's id is kept for the sign-up at once, before anyone signs in. A
  * bare link asks for nothing more, so it never replaces one that does: the first launch's hand-off returns a bare one
- * while the link that started the app may still wait.
+ * while the link that started the app may still wait. Answers whether the address asked for anything: a phone hands over
+ * every address it was opened with, a sign-in's return included.
  */
-export function receiveAppLink(address: string): void {
-  const link = parseAppLink(address);
-  if (!link) return;
-  if (link.download) storeDownloadId(link.download);
-  if (!link.action) return;
+export function receiveAppLink(address: string): boolean {
+  const link = readOpenLink(address);
+  if (link?.download) storeDownloadId(link.download);
+  if (!link?.address) return !!link?.download;
   try {
     window.localStorage.setItem(
       STORAGE_KEY,
@@ -90,7 +90,8 @@ export function receiveAppLink(address: string): void {
     );
   } catch (error) {
     console.error('[App links] the link could not be kept:', error);
-    return;
+    return true;
   }
   for (const callback of arrived) callback();
+  return true;
 }

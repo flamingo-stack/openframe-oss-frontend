@@ -8,6 +8,7 @@ vi.mock('./platform', async importOriginal => ({
   isMobileShell: () => shell.kind === 'mobile',
 }));
 
+import { readOpenLink } from './app-links/site';
 import { receiveShellAppLinks } from './native-shell';
 
 const LINK = 'openframe-console://ai/playbook?name=%2Fdisk-cleanup';
@@ -49,7 +50,10 @@ describe('the desktop shell', () => {
 
   it('hands over the link that started it, then forgets that one', async () => {
     held = LINK;
-    const receive = vi.fn(() => order.push('received'));
+    const receive = vi.fn(() => {
+      order.push('received');
+      return true;
+    });
     await receiveShellAppLinks(receive);
     expect(receive).toHaveBeenCalledWith(LINK);
     expect(order).toEqual(['app-link:received', 'pending_app_link', 'received', 'clear_pending_app_link']);
@@ -58,7 +62,7 @@ describe('the desktop shell', () => {
 
   it('hands one over once when its signal comes while it is being taken', async () => {
     held = LINK;
-    const receive = vi.fn();
+    const receive = vi.fn(() => true);
     const starting = receiveShellAppLinks(receive);
     await Promise.resolve();
     signal();
@@ -69,7 +73,7 @@ describe('the desktop shell', () => {
 
   it('hands over one that comes while it runs', async () => {
     held = null;
-    const receive = vi.fn();
+    const receive = vi.fn(() => true);
     await receiveShellAppLinks(receive);
     expect(receive).not.toHaveBeenCalled();
     held = LINK;
@@ -100,14 +104,14 @@ describe('the phone app', () => {
 
   it('hands over the link that started it once, whatever the page reloads', async () => {
     launch = opened;
-    const receive = vi.fn();
+    const receive = vi.fn(() => true);
     await receiveShellAppLinks(receive);
     await receiveShellAppLinks(receive);
     expect(receive).toHaveBeenCalledTimes(1);
   });
 
   it('does not repeat one that came while it ran, and takes the same link tapped again', async () => {
-    const receive = vi.fn();
+    const receive = vi.fn(() => true);
     await receiveShellAppLinks(receive);
     open({ url: opened });
     open({ url: opened });
@@ -120,7 +124,7 @@ describe('the phone app', () => {
 });
 
 it('a phone remembers its first and latest links, and follows one also when nothing can be remembered', async () => {
-  const link = (id: number) => `https://hub.openframe.ai/open/ticket/view?id=t${id}`;
+  const link = (id: number) => `https://hub.openframe.ai/open/tickets/dialog?id=t${id}`;
   let open: (event: { url: string }) => void = () => {};
   shell.kind = 'mobile';
   globals.Capacitor = {
@@ -133,7 +137,7 @@ it('a phone remembers its first and latest links, and follows one also when noth
       },
     },
   };
-  const receive = vi.fn();
+  const receive = vi.fn(() => true);
   await receiveShellAppLinks(receive);
   for (let id = 1; id < 40; id += 1) open({ url: link(id) });
   // Android answers the address the app was started with for as long as it runs: a reload must still know it.
@@ -152,8 +156,8 @@ it('a phone remembers its first and latest links, and follows one also when noth
 });
 
 it('a phone reload never brings back the first link once another came (Android keeps answering it)', async () => {
-  const first = 'https://hub.openframe.ai/open/device/view?id=d1';
-  const second = 'https://hub.openframe.ai/open/ticket/view?id=t1';
+  const first = 'https://hub.openframe.ai/open/devices/details?id=d1';
+  const second = 'https://hub.openframe.ai/open/tickets/dialog?id=t1';
   let open: (event: { url: string }) => void = () => {};
   shell.kind = 'mobile';
   globals.Capacitor = {
@@ -166,19 +170,20 @@ it('a phone reload never brings back the first link once another came (Android k
       },
     },
   };
-  const receive = vi.fn();
+  const receive = vi.fn((url: string) => readOpenLink(url)?.address != null);
   await receiveShellAppLinks(receive);
   open({ url: second });
-  open({ url: 'openframe-console://auth?devTicket=secret' });
+  const signInReturn = 'openframe-console://auth?devTicket=secret';
+  open({ url: signInReturn });
   await receiveShellAppLinks(receive);
-  expect(receive.mock.calls).toEqual([[first], [second]]);
+  expect(receive.mock.calls).toEqual([[first], [second], [signInReturn]]);
   // A sign-in return is not a link, and its ticket is kept nowhere.
   expect(JSON.stringify({ ...window.sessionStorage })).not.toContain('secret');
 });
 
 it('a browser has no shell to ask', async () => {
   shell.kind = 'web';
-  const receive = vi.fn();
+  const receive = vi.fn(() => true);
   await receiveShellAppLinks(receive);
   expect(receive).not.toHaveBeenCalled();
 });

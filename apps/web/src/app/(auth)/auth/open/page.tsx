@@ -1,19 +1,17 @@
 'use client';
 
-import { appLinkEnvironmentOfApp, isWorkspaceHost } from '@flamingo-stack/openframe-frontend-core/app-links';
+import { isWorkspaceHost } from '@flamingo-stack/openframe-frontend-core/app-links';
 import { LoadingStatus } from '@flamingo-stack/openframe-frontend-core/components';
 import { useEffect } from 'react';
+import { ownSite } from '@/lib/app-links/site';
 import { routes } from '@/lib/routes';
 import { SsoJoinCardLayout } from '../components/sso-join-card-layout';
 import { readKnownWorkspace } from '../utils/known-workspace';
 
-/** The workspace last found by email on this address, when it is one of this environment's; else sign-in. */
+/** The workspace last found by email on this address, when it is one of this site's; else sign-in. */
 function destination(): string {
-  const environment = appLinkEnvironmentOfApp(window.location.hostname);
   const workspace = readKnownWorkspace();
-  return environment && workspace && isWorkspaceHost(workspace, environment)
-    ? `https://${workspace}/`
-    : `${routes.auth.root}/`;
+  return workspace && isWorkspaceHost(workspace, ownSite()) ? `https://${workspace}/` : `${routes.auth.root}/`;
 }
 
 /**

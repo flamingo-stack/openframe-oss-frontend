@@ -3,7 +3,6 @@
 import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { rememberDesktopApp } from '@/lib/app-links/app-link-memory';
 import { clearWaitingAppLink, readWaitingAppLink, type WaitingAppLink } from '@/lib/app-links/waiting-app-link';
 import { launchDesktopApp } from '@/lib/desktop-auth-return';
 import {
@@ -66,9 +65,7 @@ export default function DesktopHandoffPage() {
   const launched = useRef(false);
 
   useEffect(() => {
-    if (!opened) return;
-    window.history.replaceState(null, '', window.location.pathname);
-    rememberDesktopApp();
+    if (opened) window.history.replaceState(null, '', window.location.pathname);
   }, [opened]);
 
   useEffect(() => {

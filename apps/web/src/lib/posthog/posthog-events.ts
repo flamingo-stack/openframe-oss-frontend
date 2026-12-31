@@ -12,7 +12,7 @@
  * `signup_started`, `signup_completed`, `identify`.
  */
 
-import type { AppLink } from '@flamingo-stack/openframe-frontend-core/app-links';
+import { type AppLink, appLinkPage } from '@flamingo-stack/openframe-frontend-core/app-links';
 import { detectVisitorOs } from '@flamingo-stack/openframe-frontend-core/utils';
 import { clientBundleVersion } from '@/lib/client-identity';
 import { isAppShell, isDesktopShell } from '@/lib/platform';
@@ -106,12 +106,13 @@ export function capturePaywallEvent(
 export type AppLinkResult = 'opened' | 'refused' | 'other_workspace';
 
 /**
- * Record that an open link was followed: what it was for and where it was clicked, never what it carried. The hub's
+ * Record that an open link was followed: the page it opens and where it was clicked, never what it carried. The hub's
  * launch page reports where it sent people, under the same name. Not from the phone app: its store privacy labels do
  * not cover product events.
  */
-export function trackAppLinkOpened({ action, kind, source }: AppLink, result: AppLinkResult): void {
-  const properties = { action, kind, source, system: detectVisitorOs(navigator.userAgent), result };
+export function trackAppLinkOpened(link: AppLink, result: AppLinkResult): void {
+  const page = appLinkPage(link);
+  const properties = { page, source: link.source, system: detectVisitorOs(navigator.userAgent), result };
   if (isDesktopShell()) captureDesktopEvent('app_link_opened', properties);
   else captureDirect('app_link_opened', { ...properties, app_version: clientBundleVersion() });
 }

@@ -24,7 +24,7 @@ describe('openFaeApp', () => {
   it('carries what a link brings', () => {
     shell.kind = 'desktop';
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    openFaeApp(parseAppLink('https://hub.openframe.ai/open/ai/playbook?name=%2Fslow-laptop&app=fae') as AppLink);
+    openFaeApp(parseAppLink('https://hub.openframe.ai/open/ai/playbook?name=%2Fslow-laptop&link_app=fae') as AppLink);
     expect(open).toHaveBeenCalledWith('openframe-chat://ai/playbook?name=%2Fslow-laptop', '_blank');
   });
 

@@ -4,7 +4,6 @@ import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
-import { rememberDesktopApp } from '@/lib/app-links/app-link-memory';
 import {
   type DesktopAuthReturn,
   landingLocation,
@@ -122,7 +121,6 @@ export default function DesktopReturnPage() {
   useEffect(() => {
     if (!handoff || handoff.kind === 'none' || launched.current) return;
     launched.current = true;
-    rememberDesktopApp();
     window.history.replaceState(null, '', window.location.pathname);
     launchDesktopApp(handoff.appUrl);
   }, [handoff]);

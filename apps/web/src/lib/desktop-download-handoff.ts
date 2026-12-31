@@ -1,8 +1,13 @@
-import { type AppLink, desktopAppUrl, openAppLink } from '@flamingo-stack/openframe-frontend-core/app-links';
+import {
+  type AppLink,
+  desktopAppUrl,
+  openAppLink,
+  readDownloadId,
+} from '@flamingo-stack/openframe-frontend-core/app-links';
 import { authApiClient } from './auth-api-client';
 import { getStoredTenantHost } from './native-shell';
 import { isDesktopShell } from './platform';
-import { hasStoredDownloadId, normalizeDownloadId } from './registration-attribution';
+import { hasStoredDownloadId } from './registration-attribution';
 import { routes } from './routes';
 import { runtimeEnv } from './runtime-config';
 import { hasTokensSync } from './token-store';
@@ -85,7 +90,7 @@ export function startDownloadHandoff(): boolean {
 export async function lookUpHandoffDownloadId(): Promise<string | null> {
   const response = await authApiClient.desktopDownloadHandoff(AbortSignal.timeout(DOWNLOAD_HANDOFF_LOOKUP_TIMEOUT_MS));
   const id = response.ok ? response.data?.downloadId : undefined;
-  return (typeof id === 'string' && normalizeDownloadId(id)) || null;
+  return typeof id === 'string' ? readDownloadId(id) : null;
 }
 
 /**

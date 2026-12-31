@@ -442,15 +442,15 @@ entitlement, and the callback should never depend on a site's association file.
 
 ## Links that open the app
 
-`https://hub.openframe.ai/open/<action>?…` opens this app instead of the browser: iOS Universal Links
+`https://hub.openframe.ai/open/<an address of the app>` opens this app instead of the browser: iOS Universal Links
 (`com.apple.developer.associated-domains`) and Android App Links (the `autoVerify` intent filter). Only
 `/open` is claimed, so sign-in, invitation and password reset links stay in the browser.
 
 - **Which site** is per environment: the `OPENFRAME_LINK_HOST` / `OPENFRAME_LINK_SECOND_HOST` build settings
-  on iOS, the `linkHost` manifest placeholder on Android. They match `APP_LINK_ENVIRONMENTS` in the design
-  system's `app-links`.
+  on iOS, the `linkHost` manifest placeholder on Android: the hub beside each environment's sign-in address
+  (`appLinkSite` in the design system's `app-links`; `native-projects.test.ts` in the web app holds them to it).
 - **The site has to agree**: it serves `/.well-known/apple-app-site-association` and
-  `/.well-known/assetlinks.json` (`lib/config/app-link-association.ts` in the hub). Android's names the SHA-256
+  `/.well-known/assetlinks.json` (`lib/open-links/association.ts` in the hub). Android's names the SHA-256
   of the key **Google Play** signs with, not the upload key, so a locally signed build is never verified. The
   key was upgraded in August 2026: list the current and the previous one, which older Androids still check.
   Stage and dev are not on Google Play (Firebase App Distribution, signed with the build Mac's debug key): theirs
@@ -459,7 +459,7 @@ entitlement, and the callback should never depend on a site's association file.
   in-app browser left up. A notification whose own link is an `/open` link is followed in the app
   (`followNotificationTap`): iOS never gives an app its own Universal Links.
 - **The shell reads nothing in a link.** `@capacitor/app` hands it to the web bundle (`receiveShellAppLinks`
-  in the frontend's `native-shell.ts`), so a new action needs no store release.
+  in the frontend's `native-shell.ts`), so a link to a new page needs no store release.
 - A Universal Link needs the *Associated Domains* capability on the App ID; automatic signing adds it.
 
 

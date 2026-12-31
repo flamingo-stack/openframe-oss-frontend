@@ -57,7 +57,9 @@ vi.mock('@/lib/native-update', () => ({
 }));
 vi.mock('@/lib/desktop-download-handoff', () => ({ startDownloadHandoff: shell.handoff }));
 // The tenant host decides whether an announcement's link is a page of the app.
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => shell.tenantHost } }));
+vi.mock('@/lib/runtime-config', () => ({
+  runtimeEnv: { tenantHostUrl: () => shell.tenantHost, sharedHostUrl: () => 'https://openframe.ai' },
+}));
 vi.mock('@/lib/platform', () => ({
   isAppShell: () => shell.desktop || shell.mobile,
   isDesktopShell: () => shell.desktop,
