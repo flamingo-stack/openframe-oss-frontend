@@ -13,6 +13,7 @@
  * fragment is read. A ticket in the query would also be redeemed by the root layout's
  * `DevTicketObserver` wherever that is enabled, spending it in the browser before the app gets it.
  */
+import { APP_SCHEMES } from '@flamingo-stack/openframe-frontend-core/app-links';
 import { isAuthErrorRef, MOBILE_AUTH_ERROR_PARAM } from './mobile-auth-return';
 import { routes } from './routes';
 
@@ -22,7 +23,7 @@ import { routes } from './routes';
  * mobile default, and a scheme taken from the URL would let any link launch any protocol handler with
  * our page in front of it.
  */
-export const DESKTOP_APP_SCHEME = 'openframe-console';
+export const DESKTOP_APP_SCHEME = APP_SCHEMES.console;
 
 /** Where the shell takes a login's result: `<URI_SCHEME>://<AUTH_CALLBACK_HOST>` in lib.rs. */
 const DESKTOP_AUTH_CALLBACK = `${DESKTOP_APP_SCHEME}://auth`;
