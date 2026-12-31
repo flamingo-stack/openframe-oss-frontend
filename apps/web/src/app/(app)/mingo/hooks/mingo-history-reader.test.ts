@@ -42,10 +42,12 @@ it('asks which playbook a message started only while playbooks are on', async ()
   flags.playbooksEnabled.mockReturnValue(false);
   await readHistory({ dialogId: 'dialog-1' });
   expect(post.mock.lastCall?.[0]).not.toContain('playbookCommand');
+  expect(post.mock.lastCall?.[0]).not.toContain('listedOnly');
 
   flags.playbooksEnabled.mockReturnValue(true);
   await readHistory({ dialogId: 'dialog-1' });
   expect(post.mock.lastCall?.[0]).toContain('playbookCommand');
+  expect(post.mock.lastCall?.[0]).toContain('listedOnly');
 });
 
 it.each(['message-1', toGlobalId('Message', 'message-1')])(

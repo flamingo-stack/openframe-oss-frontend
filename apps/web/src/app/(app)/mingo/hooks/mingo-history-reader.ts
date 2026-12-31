@@ -12,6 +12,7 @@ export function createMingoHistoryReader(post: MingoGraphqlPost, chatType: Mingo
     chatType,
     attachments: () => featureFlags.mingoChatAttachments.enabled(),
     playbookCommand: () => featureFlags.mingoPlaybooks.enabled(),
+    askListedOnly: () => featureFlags.mingoPlaybooks.enabled(),
     appliedRules: () => featureFlags.mingoMemory.enabled(),
     approvalRuleScopes: () => featureFlags.mingoMemory.enabled(),
   };

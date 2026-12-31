@@ -3,8 +3,8 @@
  * Self-fetching mention chips for the REST / ai-agent-GraphQL entity types. One
  * generic component (`RestMentionChip`) backed by a per-marker async resolver,
  * driven by a TanStack `useSuspenseQuery` so the skeleton/Suspense story matches
- * the Relay chips. Resolvers never throw: they degrade to `{ label: id }` on a
- * failed response, so the chip always renders (id when the name can't load).
+ * the Relay chips. A resolver answers the id on a failed response, so the chip
+ * always renders, and always as a link: its page is known from the id alone.
  *
  * id semantics + routes (per the picker in `rest-items.tsx` / `relay-items.tsx`):
  *   - policy: fleet `getPolicy(policyId)`, /monitoring/policy/{id}
@@ -29,29 +29,32 @@ import { fleetApiClient } from '@/lib/fleet-api-client';
 import { routes } from '@/lib/routes';
 import { FLEET_RECORD_KINDS } from '../context-types';
 
-interface Resolved {
-  label: string;
-  href?: string;
-}
+/** Each kind's page: known from the id alone, so a chip stays a link when its name cannot be read. */
+const PAGES: Record<string, (id: string) => string> = {
+  policy: routes.monitoring.policy,
+  query: routes.monitoring.query,
+  ticket: id => routes.tickets.dialog(encodeURIComponent(id)),
+};
 
-async function resolvePolicy(id: string): Promise<Resolved> {
+/** The record's name, or its id when it has none to show. */
+async function resolvePolicy(id: string): Promise<string> {
   const res = await fleetApiClient.getPolicy(Number(id));
-  return { label: (res.ok && res.data?.policy?.name) || id, href: routes.monitoring.policy(id) };
+  return (res.ok && res.data?.policy?.name) || id;
 }
 
-async function resolveQuery(id: string): Promise<Resolved> {
+async function resolveQuery(id: string): Promise<string> {
   const res = await fleetApiClient.getQuery(Number(id));
   // Fleet wraps the single-query response in `{ query: {...} }` (same as policies
   // under `policy`) — read the nested name, not a flat `res.data.name` (which is
   // always undefined → chip would show the bare id). See `use-query-details.ts`.
   const name = res.ok ? (res.data as unknown as { query?: { name?: string } }).query?.name : undefined;
-  return { label: name || id, href: routes.monitoring.query(id) };
+  return name || id;
 }
 
 interface TicketEnvelope {
   data?: { ticket?: { title?: string; ticketNumber?: number } };
 }
-async function resolveTicket(id: string): Promise<Resolved> {
+async function resolveTicket(id: string): Promise<string> {
   const res = await apiClient.post<TicketEnvelope>('/chat/graphql', {
     query: 'query MingoMentionTicket($id: ID!) { ticket(id: $id) { title ticketNumber } }',
     variables: { id },
@@ -59,11 +62,10 @@ async function resolveTicket(id: string): Promise<Resolved> {
   const t = res.ok ? res.data?.data?.ticket : undefined;
   // `<number>: <title>` like the action modals; a miss degrades to the id so the
   // caller's `fallbackLabel` wins in `RestInner`.
-  const label = formatTicketRef(t ?? {}, id);
-  return { label, href: routes.tickets.dialog(encodeURIComponent(id)) };
+  return formatTicketRef(t ?? {}, id);
 }
 
-const RESOLVERS: Record<string, (id: string) => Promise<Resolved>> = {
+const RESOLVERS: Record<string, (id: string) => Promise<string>> = {
   policy: resolvePolicy,
   query: resolveQuery,
   ticket: resolveTicket,
@@ -106,20 +108,19 @@ function RestReader(props: RestMentionChipProps) {
 }
 
 function RestInner({ marker, id, fallbackLabel }: RestMentionChipProps) {
-  const { data } = useSuspenseQuery({
+  const { data: name } = useSuspenseQuery({
     queryKey: ['mingo-mention', marker, id],
     queryFn: () => RESOLVERS[marker](id),
     staleTime: 5 * 60 * 1000,
   });
-  // Resolvers degrade to `{ label: id }` when the lookup misses; in that case
-  // prefer the caller's known label over showing the raw id.
-  const label = data.label === id && fallbackLabel ? fallbackLabel : data.label;
-  return <RecordChip type={marker} id={id} label={label} href={data.href ?? null} />;
+  // A resolver answers the id when the lookup misses; the caller's known label then wins over the raw id.
+  const label = name === id && fallbackLabel ? fallbackLabel : name;
+  return <RecordChip type={marker} id={id} label={label} href={PAGES[marker](id)} />;
 }
 
 export function RestMentionChip({ marker, id, fallbackLabel }: RestMentionChipProps) {
   return (
-    <ErrorBoundary fallback={<RecordChip type={marker} id={id} label={fallbackLabel || id} href={null} />}>
+    <ErrorBoundary fallback={<RecordChip type={marker} id={id} label={fallbackLabel || id} href={PAGES[marker](id)} />}>
       <RestLoader marker={marker} id={id} fallbackLabel={fallbackLabel} />
     </ErrorBoundary>
   );
