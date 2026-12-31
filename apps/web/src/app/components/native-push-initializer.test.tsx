@@ -19,7 +19,9 @@ vi.mock('@/graphql/notifications/mark-notification-read-mutation', () => ({
   markNotificationReadById: h.markRead,
 }));
 vi.mock('@/lib/platform', () => ({ isMobileShell: () => true }));
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => 'https://acme.openframe.ai' } }));
+vi.mock('@/lib/runtime-config', () => ({
+  runtimeEnv: { tenantHostUrl: () => 'https://acme.openframe.ai', sharedHostUrl: () => 'https://openframe.ai' },
+}));
 vi.mock('./subscription-lock/subscription-guard', () => ({ useSubscriptionOpen: () => true }));
 vi.mock('@/lib/native-push', () => ({
   initNativePush: (onTap: (data: Record<string, unknown> | undefined) => void) => {
