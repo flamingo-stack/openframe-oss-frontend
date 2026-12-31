@@ -1,14 +1,15 @@
 'use client';
 
-import { Chevron02LeftIcon, PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
-import { Button, LoadError, LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
+import { LoadError, LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { useApiParams, useContentMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import { notFound } from 'next/navigation';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import { useHeldPermissions, useOwnRoleId, usePermissionGate, useRolesGate } from '@/app/hooks/use-permission-gate';
+import { routes } from '@/lib/routes';
 import { useDiscardQuestion } from '../hooks/use-discard-question';
 import { useRoleDraft } from '../hooks/use-role-draft';
 import { useRoles } from '../hooks/use-roles';
@@ -20,6 +21,8 @@ import { DiscardChangesDialog } from './discard-changes-dialog';
 import { NewRoleModal } from './new-role-modal';
 import { RoleEditor } from './role-editor';
 import { RoleList } from './role-list';
+
+const ROLES_TITLE = 'Roles';
 
 /**
  * `/settings/roles` (RBAC, CU-17tkuw6b73y): the tenant's roles, and the one in `?role=` in the editor beside them. On a
@@ -36,8 +39,6 @@ export function RolesView() {
   const { question, leave, mayLeave, cancel, confirm } = useDiscardQuestion(edits);
   const { dialog, open, close } = useRowDialog<RoleRecord | null, 'new' | 'delete'>();
   const { params, setParam } = useApiParams({ role: { type: 'string', default: '' } });
-  // A breadcrumb asks about unsaved changes too, as picking another role does.
-  useColumnParents([], { onLeave: mayLeave });
   const held = useHeldPermissions();
   const ownRoleId = useOwnRoleId();
 
@@ -52,6 +53,28 @@ export function RolesView() {
   const selected = edits.changedRole ?? opened ?? roles.find(role => !role.locked) ?? roles[0];
   // Which of the two views a narrow page is on. Until the roles are read, whatever `?role=` names.
   const showsRole = opened !== undefined || (loading && params.role !== '');
+  // There the role is a page of its own, under the list.
+  const underList = useContentMdUp() === false && opened !== undefined;
+  const list = routes.settings.roles();
+  useColumnParents(
+    underList
+      ? [
+          {
+            label: ROLES_TITLE,
+            href: list,
+            onClick: event => {
+              event.preventDefault();
+              setParam('role', '');
+            },
+          },
+        ]
+      : [],
+    {
+      current: underList ? selected?.name : undefined,
+      // A breadcrumb asks about unsaved changes too, as picking another role does. The list keeps them and asks nothing.
+      onLeave: href => href === list || mayLeave(),
+    },
+  );
   const cannotCreate = data ? createProblem(roles, editor) : undefined;
   // Said only to those who could make a role.
   const limit = canManage ? limitReached(roles) : null;
@@ -65,7 +88,7 @@ export function RolesView() {
   return (
     <>
       <PageLayout
-        title="Roles"
+        title={ROLES_TITLE}
         subtitle="Who may do what. A person has one role; what they reach is the role’s levels within their customers."
         breadcrumbs={[]}
         actions={[
@@ -104,15 +127,6 @@ export function RolesView() {
                   !showsRole && 'hidden content-md:flex',
                 )}
               >
-                <Button
-                  variant="transparent"
-                  noPaddingX
-                  leftIcon={<Chevron02LeftIcon />}
-                  onClick={() => setParam('role', '')}
-                  className="self-start content-md:hidden"
-                >
-                  All roles
-                </Button>
                 <RoleEditor
                   key={selected.id}
                   role={selected}

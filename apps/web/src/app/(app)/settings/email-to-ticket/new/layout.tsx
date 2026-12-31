@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { AreaGate } from '@/app/components/access/area-gate';
 import { EveryCustomerGate } from '@/app/components/access/every-customer-gate';
-import { routes } from '@/lib/routes';
+import { NEW_MAILBOX_TITLE } from '../components/new/new-mailbox-title';
+import { EMAIL_TO_TICKET_PARENTS } from '../components/shared/email-to-ticket-parents';
 
 /**
  * RBAC (CU-17tkuw6b73x): the page only connects a mailbox, so it needs Manage on Tickets. Without it the link shows the
@@ -13,7 +14,7 @@ export default function NewMailboxLayout({ children }: { children: ReactNode }) 
     <AreaGate permission="TICKETS_MANAGE">
       <EveryCustomerGate
         subject="A new mailbox"
-        back={{ label: 'Back to mailboxes', href: routes.settings.emailToTicket.list }}
+        page={{ title: NEW_MAILBOX_TITLE, breadcrumbs: EMAIL_TO_TICKET_PARENTS }}
       >
         {children}
       </EveryCustomerGate>

@@ -3,6 +3,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import type { CustomerLimit } from '@/app/hooks/use-customer-limit';
 import { AreaRestrictedScreen } from './area-restricted-screen';
 import { EveryCustomerGate } from './every-customer-gate';
@@ -24,9 +25,14 @@ function gate(limit: CustomerLimit): string {
   customers.limit = limit;
   act(() =>
     root.render(
-      <EveryCustomerGate subject="A new mailbox" back={{ label: 'Back to Mailboxes', href: '/mailboxes' }}>
-        the page
-      </EveryCustomerGate>,
+      <InColumn>
+        <EveryCustomerGate
+          subject="A new mailbox"
+          page={{ title: 'New Mailbox', breadcrumbs: [{ label: 'Mailboxes', href: '/mailboxes' }] }}
+        >
+          the page
+        </EveryCustomerGate>
+      </InColumn>,
     ),
   );
   return container.textContent ?? '';
@@ -37,12 +43,16 @@ describe('EveryCustomerGate', () => {
     expect(gate('every')).toBe('the page');
   });
 
-  it('says why to a limited person, with the way back', () => {
+  it('says why to a limited person, under its own breadcrumbs and no back button', () => {
     const text = gate('limited');
     expect(text).toContain('Needs access to every customer');
     expect(text).toContain('A new mailbox covers every customer, and you have access to some of them.');
     expect(text).not.toContain('the page');
-    expect(container.querySelector('a')?.getAttribute('href')).toBe('/mailboxes');
+    expect(readCrumbs(container)).toMatchObject({
+      title: 'New Mailbox',
+      parents: [{ label: 'Mailboxes', href: '/mailboxes' }],
+    });
+    expect(container.querySelector('button')).toBeNull();
   });
 
   it('says nothing before the answer', () => {

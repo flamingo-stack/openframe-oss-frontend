@@ -19,7 +19,7 @@ export function EditFormGate({ permission, children }: EditFormGateProps) {
   const readOnly = { label: 'View settings', href: withoutEdit(usePathname(), useSearchParams()) };
   return (
     <AreaGate permission={permission}>
-      <EveryCustomerGate subject="This edit form" back={readOnly}>
+      <EveryCustomerGate subject="This edit form" action={readOnly}>
         {children}
       </EveryCustomerGate>
     </AreaGate>

@@ -11,7 +11,7 @@ import { useRetryKey } from '@/app/components/shared';
 import { useCustomerLimit } from '@/app/hooks/use-customer-limit';
 import { routes } from '@/lib/routes';
 import { EMAIL_SIGN_IN_PARAM } from '../../utils/send-as-presentation';
-import { mailboxColumnParent } from '../shared/email-to-ticket-parents';
+import { EMAIL_TO_TICKET_PARENTS, mailboxColumnParent } from '../shared/email-to-ticket-parents';
 import { MailboxPageFrame } from '../shared/mailbox-page-frame';
 import { EDIT_BLOCK_LIST_PAGE_SIZE, EDIT_MAILBOX_TITLE, EditMailboxForm } from './edit-mailbox-form';
 
@@ -94,7 +94,7 @@ function EditMailboxQuery({ id }: { id: string }) {
     return (
       <EveryCustomerScreen
         subject="A mailbox with no default customer"
-        back={{ label: 'Back to mailbox', href: routes.settings.emailToTicket.details(id) }}
+        page={{ title: EDIT_MAILBOX_TITLE, breadcrumbs: [...EMAIL_TO_TICKET_PARENTS, mailboxLevel] }}
       />
     );
   }

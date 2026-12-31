@@ -120,7 +120,7 @@ interface ContentErrorBoundaryProps {
    * Renders the failed state instead of the default inline `LoadError`.
    *
    * For surfaces whose page chrome lives INSIDE the subtree that throws and so
-   * disappears with it — `DevicesPanel` is the case: its header, back button and
+   * disappears with it — `DevicesPanel` is the case: its header, breadcrumbs and
    * view switch are rendered by the content component, so the fallback has to
    * redraw that `PageLayout` or the user loses the page's identity along with
    * its rows. Presentation is the only thing this changes; catching, reset and

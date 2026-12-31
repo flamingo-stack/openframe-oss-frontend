@@ -13,8 +13,8 @@ export const GENERATE_LINK_LABEL = 'Generate Connection Link';
 export const SAVE_PLACEHOLDER: PageActionButton = { label: 'Save Integration', variant: 'accent', disabled: true };
 
 /**
- * The frame of every tenant integration form (New, Connect, Edit, Reconnect): the title, Back to the list (live, so
- * it works while the record loads) and Save in the title bar, the placeholder until the page has a live one.
+ * The frame of every tenant integration form (New, Connect, Edit, Reconnect): the title, its breadcrumbs (live
+ * while the record loads) and Save in the title bar, the placeholder until the page has a live one.
  */
 export function TenantFormFrame({
   title,

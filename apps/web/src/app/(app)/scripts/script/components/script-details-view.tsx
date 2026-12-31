@@ -183,7 +183,7 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
     <TitleBlock
       title={SCRIPT_DETAILS_TITLE}
       titleAdornment={isArchived ? <Tag label="Archived" variant="grey" /> : undefined}
-      breadcrumbs={[]}
+      breadcrumbs={isArchived ? [{ label: 'Archived Scripts', href: routes.scripts.archived }] : []}
       actions={actions}
       loadingActions={loading}
       menuActions={menuActions}

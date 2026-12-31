@@ -532,7 +532,7 @@ function DevicesPanelV2(props: DevicesPanelProps) {
     <ContentErrorBoundary
       resetKey={resetKey}
       label="DevicesPanel"
-      // The panel's header, back button and view switch are rendered by
+      // The panel's header, breadcrumbs and view switch are rendered by
       // `DevicesPanelContent`, i.e. inside what just threw — so the fallback
       // redraws that chrome rather than leaving a bare error where a page was.
       fallback={(retry, { isOffline }) => (

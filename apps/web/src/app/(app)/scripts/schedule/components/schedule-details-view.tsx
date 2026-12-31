@@ -173,7 +173,7 @@ function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps &
         subtitle={schedule?.description ?? undefined}
         subtitleRow="when-set"
         titleAdornment={isArchived ? <Tag label="Archived" variant="grey" /> : undefined}
-        breadcrumbs={[]}
+        breadcrumbs={isArchived ? [{ label: 'Archived Schedules', href: routes.scripts.schedules.archived }] : []}
         actions={actions}
         actionsVariant="icon-buttons"
       />

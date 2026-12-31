@@ -123,8 +123,14 @@ vi.mock('../../shared/components/initiator-identity', () => ({
   InitiatorIdentity: () => null,
   toInitiator: () => null,
 }));
+const archive = vi.hoisted(() => ({ isArchived: false }));
 vi.mock('../hooks/use-schedule-archive', () => ({
-  useScheduleArchive: () => ({ isArchived: false, isArchiving: false, isPending: false, toggleArchive: () => {} }),
+  useScheduleArchive: () => ({
+    isArchived: archive.isArchived,
+    isArchiving: false,
+    isPending: false,
+    toggleArchive: () => {},
+  }),
 }));
 vi.mock('../hooks/use-schedule-device-assignment', () => ({
   useScheduleDeviceAssignment: () => ({
@@ -172,6 +178,7 @@ beforeEach(() => {
   relay.data = {};
   relay.error = null;
   relay.fetchKeys = [];
+  archive.isArchived = false;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -195,6 +202,15 @@ function tryAgain(page: HTMLElement): HTMLButtonElement {
 }
 
 describe('Schedule details header breadcrumbs (CU-17tkuw6egnj)', () => {
+  it('an archived schedule sits under the archived list', () => {
+    archive.isArchived = true;
+    relay.data = { scriptSchedule: { id: 'sch-1', name: 'Nightly cleanup', description: null } };
+    render(<ScheduleDetailsView scheduleId="sch-1" />);
+    expect(readCrumbs(container)?.parents).toEqual([
+      expect.objectContaining({ label: 'Archived Schedules', href: '/scripts/schedules/archived' }),
+    ]);
+  });
+
   it('the schedule, by its name', () => {
     relay.data = { scriptSchedule: { id: 'sch-1', name: 'Nightly cleanup', description: null } };
     render(<ScheduleDetailsView scheduleId="sch-1" />);

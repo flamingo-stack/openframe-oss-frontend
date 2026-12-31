@@ -264,6 +264,12 @@ describe('Run Script header breadcrumbs (CU-17tkuw6dnq7)', () => {
 });
 
 describe('Script Details header breadcrumbs (CU-17tkuw6egnj)', () => {
+  it('an archived script sits under the archived list', () => {
+    relay.data = { script: { ...SCRIPT, status: 'ARCHIVED' } };
+    render(<ScriptDetailsView scriptId={SCRIPT_ID} />);
+    expect(readCrumbs(container)?.parents).toEqual([{ label: 'Archived Scripts', href: routes.scripts.archived }]);
+  });
+
   it("a script that is not there keeps the page's title after the section", () => {
     relay.data = { script: null };
     render(<ScriptDetailsView scriptId={SCRIPT_ID} />);

@@ -779,7 +779,7 @@ function SchedulesTableReader(props: SchedulesTableContentProps) {
 // ----------------------------------------------------------------
 
 interface ScriptSchedulesTableProps {
-  /** When true, lists archived schedules (status = ARCHIVED) with a back button instead of the header actions. */
+  /** When true, lists archived schedules (status = ARCHIVED) without the header actions. */
   archived?: boolean;
 }
 
@@ -963,7 +963,7 @@ export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableP
     router.push(routes.scripts.schedules.new);
   }, [router]);
 
-  // Archived list has no header actions (back button only); the active list
+  // Archived list has no header actions; the active list
   // shows Archive (→ archived page) + Add Schedule.
   const addRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
   const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_SCRIPT_SCHEDULE, addRequires);

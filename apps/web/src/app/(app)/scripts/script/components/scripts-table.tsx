@@ -830,7 +830,7 @@ function ScriptsTableListReader(props: ScriptsTableContentProps) {
 // ----------------------------------------------------------------
 
 interface ScriptsTableProps {
-  /** When true, lists archived scripts (status = ARCHIVED) with a back button instead of the Archive/Add actions. */
+  /** When true, lists archived scripts (status = ARCHIVED) without the Archive/Add actions. */
   archived?: boolean;
 }
 
@@ -919,7 +919,7 @@ export function ScriptsTable({ archived = false }: ScriptsTableProps = {}) {
     router.push(routes.scripts.archived);
   }, [router]);
 
-  // Archived list has no header actions (back button only); the active list shows
+  // Archived list has no header actions; the active list shows
   // Archive (→ archived page) + Add Script. "Edit Categories" is intentionally omitted.
   const addRequires = usePermissionRequirement('SCRIPT_LIBRARY_MANAGE');
   const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_SCRIPT, addRequires);

@@ -1,9 +1,10 @@
 import {
+  crumbClick,
   type ColumnCrumbs,
   PageTrailSlot,
   useColumnCrumbs,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
-import { act, Component, type ReactNode, useEffect } from 'react';
+import { act, Component, type MouseEvent, type ReactNode, useEffect } from 'react';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, type GraphQLResponse, Network, RecordSource, Store, type Variables } from 'relay-runtime';
 import { useAuthStore } from '@/app/(auth)/auth/stores';
@@ -230,11 +231,11 @@ class Caught extends Component<{ children: ReactNode }, { message: string | null
 
 /** Opens the page, at a role when `id` names one. */
 /** What a breadcrumb asks the page before it leaves, as the header reads it. */
-const header: { onLeave: ColumnCrumbs['onLeave'] } = { onLeave: undefined };
+const header: { crumbs: ColumnCrumbs | null } = { crumbs: null };
 function LeaveProbe() {
   const crumbs = useColumnCrumbs();
   useEffect(() => {
-    header.onLeave = crumbs?.onLeave;
+    header.crumbs = crumbs;
   });
   return null;
 }
@@ -242,9 +243,20 @@ function LeaveProbe() {
 export async function leaveByBreadcrumb(): Promise<{ answer: unknown }> {
   let answer: unknown;
   await act(async () => {
-    answer = header.onLeave?.();
+    answer = header.crumbs?.onLeave?.('/settings');
   });
   return { answer };
+}
+
+/** The page's own part of the breadcrumbs: its levels, then its name. */
+export const trail = () => [...(header.crumbs?.parents ?? []).map(({ label }) => label), header.crumbs?.title];
+/** Clicks the level above an open role on a narrow page, by the breadcrumbs' own rule. */
+export async function openRoleList(): Promise<void> {
+  const [list] = header.crumbs?.parents ?? [];
+  const event = { preventDefault: () => undefined } as MouseEvent<HTMLAnchorElement>;
+  await act(async () =>
+    crumbClick(list.href, { push: () => undefined, onLeave: header.crumbs?.onLeave, onClick: list.onClick })(event),
+  );
 }
 
 export async function openPage(id?: string) {

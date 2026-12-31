@@ -12,6 +12,7 @@ import type { TestPerson } from '@/app/hooks/permission-gate.fixtures';
 
 const toast = vi.hoisted(() => vi.fn());
 const person = vi.hoisted((): TestPerson => ({ me: null }));
+const column = vi.hoisted(() => ({ narrow: false }));
 vi.mock('react-relay', async importOriginal => {
   const { withArtifacts } = await import('@/app/hooks/relay-artifacts.fixtures');
   return withArtifacts(await importOriginal<object>());
@@ -30,6 +31,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast }),
+  useContentMdUp: () => !column.narrow,
 }));
 
 import {
@@ -44,6 +46,7 @@ import {
   openedRole,
   openLevels,
   openPage,
+  openRoleList,
   pickLevel,
   press,
   refusal,
@@ -53,6 +56,7 @@ import {
   sent,
   server,
   settle,
+  trail,
   type,
   unsaved,
 } from './roles-page.fixtures';
@@ -64,6 +68,7 @@ const levelSent = (area: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  column.narrow = false;
   resetServer(person);
 });
 afterEach(() => {
@@ -327,14 +332,17 @@ describe('leaving unsaved changes', () => {
   });
 
   it('for the list of a narrow page asks nothing: they are kept, and the list marks the role', async () => {
+    column.narrow = true;
     await startEditing();
-    await press('All roles');
+    expect(trail()).toEqual(['Roles', 'Night shift']);
+    await openRoleList();
+    expect(trail()).toEqual(['Roles']);
     expect(text()).not.toContain('Discard changes');
     expect(window.location.search).toBe('');
     expect(roleCard('Night shift').textContent).toContain('Unsaved');
     await press(roleCard('Night shift'));
     expect([window.location.search, unsaved()]).toEqual(['?role=r-night', ['Billing: None → View']]);
-    await press('All roles');
+    await openRoleList();
     await press(roleCard('Technician'));
     expect(text()).toContain('Discard changes to Night shift?');
   });

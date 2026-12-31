@@ -102,7 +102,7 @@ const LOADING_ACTIONS: PageActionButton[] = [
 
 /**
  * The header over a record. Without one (or in a loading scope) the same header draws itself: the static title and
- * back button real, the record's actions as placeholders.
+ * breadcrumbs real, the record's actions as placeholders.
  */
 function IncidentHeaderView({
   incident,
@@ -126,7 +126,7 @@ function IncidentHeaderPending() {
   return <IncidentTitleBlock actions={LOADING_ACTIONS} menuActions={useInsuranceReportMenuPending()} loading />;
 }
 
-/** The page's title block, loaded or loading: the static title, Back to the list, the actions given. */
+/** The page's title block, loaded or loading: the static title, its breadcrumbs, the actions given. */
 function IncidentTitleBlock({
   actions,
   menuActions,

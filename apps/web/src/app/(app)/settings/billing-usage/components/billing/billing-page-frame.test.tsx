@@ -23,9 +23,7 @@ describe('the billing header', () => {
     const { container } = mount(<BillingPageFrame loadingActions>body</BillingPageFrame>);
 
     expect(container.textContent).toContain('Manage AI Balance');
-    const actions = [...container.querySelectorAll('button')].filter(
-      button => button.textContent !== 'Back to Settings',
-    );
+    const actions = [...container.querySelectorAll('button')];
     expect(actions.length).toBeGreaterThan(0);
     for (const action of actions) {
       expect(action.disabled || action.closest('[inert]') !== null, action.outerHTML).toBe(true);

@@ -65,5 +65,5 @@ export function readCrumbs(container: ParentNode = document): CrumbsRead | null 
 export function leaveByCrumb(container: ParentNode = document): void {
   const probe = container.querySelector(`[data-testid="${PROBE}"]`);
   if (!probe) throw new Error('The page handed the header no crumbs');
-  act(() => void leaves.get(probe)?.());
+  act(() => void leaves.get(probe)?.('/'));
 }
