@@ -77,7 +77,9 @@ public class ExternalLinksPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         // A link that opens the app (`/open`, the only Universal Links it claims): like a
         // notification tap, its page opens behind a browser left up.
-        openLinkObserver = NotificationCenter.default.addObserver(forName: .capacitorOpenUniversalLink, object: nil, queue: .main) { [weak self] _ in
+        openLinkObserver = NotificationCenter.default.addObserver(
+            forName: .capacitorOpenUniversalLink, object: nil, queue: .main
+        ) { [weak self] _ in
             self?.dismissBrowser()
         }
     }
