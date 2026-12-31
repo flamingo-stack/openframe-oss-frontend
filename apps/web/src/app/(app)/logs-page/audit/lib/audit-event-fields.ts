@@ -1,3 +1,4 @@
+import { pathOf } from '@flamingo-stack/openframe-frontend-core/utils';
 import { AuditActorType, AuditOutcome } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { mingoDialogLink, routes } from '@/lib/routes';
@@ -149,7 +150,6 @@ export function auditChatLink(event: {
   return { href: mingoDialogLink(dialogId), mingoDialogId: dialogId };
 }
 
-const trimSlash = (path: string) => path.replace(/\/+$/, '') || '/';
 const local = (href: string) => new URL(href, 'http://local');
 
 /**
@@ -166,11 +166,11 @@ const AUDIT_LIST_PAGES: readonly { path: string; tab: string | null }[] = [
   local(routes.devices.remoteSessionRecording('id')),
   // An incident's Timeline.
   local(routes.incidents.details('id', { tab: 'timeline' })),
-].map(url => ({ path: trimSlash(url.pathname), tab: url.searchParams.get('tab') }));
+].map(url => ({ path: pathOf(url), tab: url.searchParams.get('tab') }));
 
 /** The page shows an audit list: an event's "Audit log" crumb returns to it when the event was opened there. */
 export function isAuditListPage(url: URL): boolean {
-  const path = trimSlash(url.pathname);
+  const path = pathOf(url);
   return AUDIT_LIST_PAGES.some(
     page => page.path === path && (page.tab === null || url.searchParams.get('tab') === page.tab),
   );
