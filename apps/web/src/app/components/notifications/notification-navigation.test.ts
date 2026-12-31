@@ -4,6 +4,7 @@ import type { Notification } from '@flamingo-stack/openframe-frontend-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toGlobalId } from '@/lib/relay-id';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { useAppLinksStore } from '../app-links/app-links-store';
 import {
   followNotificationTap,
   natsNotificationRawId,
@@ -638,6 +639,17 @@ describe('followNotificationTap', () => {
     expect(open).toHaveBeenCalledWith('https://www.flamingo.run/', '_blank', 'noopener,noreferrer');
     expect(navigate).not.toHaveBeenCalled();
     expect(markRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows a link that opens OpenFrame in the app, never in a browser over it', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const markRead = vi.fn();
+    const externalUrl = 'https://hub.openframe.ai/open/device/view?id=d-1';
+    followNotificationTap({ label: 'Open Link', externalUrl, readOnOpen: true }, { navigate: vi.fn(), markRead });
+    expect(useAppLinksStore.getState().clicked).toMatchObject({ action: 'device/view', params: { id: 'd-1' } });
+    expect(open).not.toHaveBeenCalled();
+    expect(markRead).toHaveBeenCalledTimes(1);
+    useAppLinksStore.getState().setClicked(null);
   });
 
   it('pushes a route, and the notifications page when there is nothing to open', () => {

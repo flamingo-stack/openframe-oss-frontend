@@ -451,7 +451,13 @@ entitlement, and the callback should never depend on a site's association file.
   system's `app-links`.
 - **The site has to agree**: it serves `/.well-known/apple-app-site-association` and
   `/.well-known/assetlinks.json` (`lib/config/app-link-association.ts` in the hub). Android's names the SHA-256
-  of the key **Google Play** signs with, not the upload key, so a locally signed build is never verified.
+  of the key **Google Play** signs with, not the upload key, so a locally signed build is never verified. The
+  key was upgraded in August 2026: list the current and the previous one, which older Androids still check.
+  Stage and dev are not on Google Play (Firebase App Distribution, signed with the build Mac's debug key): theirs
+  is that key's, so a build from another Mac opens links in the browser.
+- **A link and a notification tap land the same way**: both go through the web's routes, and both close an
+  in-app browser left up. A notification whose own link is an `/open` link is followed in the app
+  (`followNotificationTap`): iOS never gives an app its own Universal Links.
 - **The shell reads nothing in a link.** `@capacitor/app` hands it to the web bundle (`receiveShellAppLinks`
   in the frontend's `native-shell.ts`), so a new action needs no store release.
 - A Universal Link needs the *Associated Domains* capability on the App ID; automatic signing adds it.
@@ -557,8 +563,8 @@ swapped.
   Done. Android needs none of it: a full-screen Custom Tab stops `MainActivity`, which
   fires the real event. Foreground banners stay suppressed meanwhile
   (`presentationOptions: []`), so such a push lands silently and stays unread. A
-  notification tap closes the browser (`NotificationActions.forward` →
-  `dismissBrowser()`) before the web deep-links to the item, which it would otherwise do
+  notification tap (`NotificationActions.forward`) and a link that opens the app
+  (`capacitorOpenUniversalLink`) close the browser (`dismissBrowser()`) before the web deep-links to the item, which it would otherwise do
   behind it. Known gap: a web view reloaded while the browser is up (content process
   killed in the background) starts out active until the next activation or Done.
 - **Simulator builds must be signed**: `CODE_SIGN_IDENTITY="-"`. Never

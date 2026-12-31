@@ -21,6 +21,7 @@ import { ensureGlobalIdForType } from '@/lib/relay-id';
 import { mingoDialogLink, routes } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { followInPlace } from '../app-links/app-links-store';
 import { type NotificationFacts, readFacts } from './notification-routing-fields';
 
 export { NOTIFICATION_ACTION_FIELDS } from './notification-routing-fields';
@@ -102,7 +103,7 @@ export type NotificationRouteAction = {
 /**
  * An announcement's link to a page outside the app. It has no `route`: pushed through the
  * router, an absolute URL would navigate the app's own window away, which in a shell is the
- * whole app. Opened with {@link openNotificationLink} instead.
+ * whole app. Followed by {@link followNotificationTap} instead.
  */
 export type NotificationLinkAction = {
   label: string;
@@ -440,27 +441,21 @@ export function tappedNotificationId(payload: unknown): string | null {
 }
 
 /**
- * Open a link action's page outside the app: a new tab on the web. In the shells
- * `window.open` is what hands an https page over to the system browser (desktop,
- * `handle_new_window` in `src-tauri/src/lib.rs`) or the in-app browser (mobile,
- * `ExternalLinksPlugin`).
- */
-export function openNotificationLink(url: string): void {
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-/**
- * Open what a notification's action names: the link outside the app, else the route, else
- * the notifications page, so a tap on a type this build does not know still lands somewhere
- * useful. A `readOnOpen` action is read here, since no arrival reads it; every other route
- * is read where it lands (`EntityViewAutoReader`).
+ * Open what a notification's action names: a link that opens OpenFrame is followed in place (iOS
+ * gives an app none of its own links, so it would open as a web page over the app), any other link
+ * opens outside the app, else the route, else the notifications page, so a tap on a type this build
+ * does not know still lands somewhere useful. A `readOnOpen` action is read here, since no arrival
+ * reads it; every other route is read where it lands (`EntityViewAutoReader`).
  */
 export function followNotificationTap(
   action: NotificationAction | null,
   { navigate, markRead }: { navigate: (route: string) => void; markRead: () => void },
 ): void {
   if (action && isNotificationLinkAction(action)) {
-    openNotificationLink(action.externalUrl);
+    // A new tab on the web. In the shells `window.open` is what hands an https page over to the system
+    // browser (desktop, `handle_new_window` in `src-tauri/src/lib.rs`) or the in-app browser (mobile,
+    // `ExternalLinksPlugin`).
+    if (!followInPlace(action.externalUrl)) window.open(action.externalUrl, '_blank', 'noopener,noreferrer');
   } else {
     navigate(action?.route ?? routes.notifications());
   }

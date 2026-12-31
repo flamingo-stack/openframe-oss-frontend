@@ -1,6 +1,7 @@
 'use client';
 
 import type { Notification, NotificationSeverity } from '@flamingo-stack/openframe-frontend-core';
+import { parseAppLink } from '@flamingo-stack/openframe-frontend-core/app-links';
 import { TextLineSkeleton, UnifiedSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
 import {
   GRID_ACTION_BUTTON_CLASS,
@@ -27,6 +28,7 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn, formatTicketRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ComponentProps, MouseEvent as ReactMouseEvent } from 'react';
+import { followInPlace } from '@/app/components/app-links/app-links-store';
 import { getNotificationIcon } from '@/app/components/notifications/notification-category-icons';
 import {
   isNotificationLinkAction,
@@ -166,6 +168,10 @@ export function buildNotificationColumns({
   ];
 }
 
+function asksForNewTab(event: ReactMouseEvent<HTMLElement>): boolean {
+  return event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0;
+}
+
 /**
  * The notification's own action: open what it is about. A card row draws a labelled button (and an icon-only one on a
  * phone, where the label does not fit). `grid`: the grid's 56px action column holds one bare icon button, the phone's,
@@ -191,15 +197,23 @@ function NotificationActionCell({
   // unread one reads it too.
   const onOpen = archived || (action.readOnOpen && !read) ? () => onMarkRead?.(id) : undefined;
   if (isNotificationLinkAction(action)) {
-    // A page outside the app: one button, since it always opens a new tab.
+    // One button: a page outside the app opens a new tab, a link that opens OpenFrame is followed here.
+    const opensHere = parseAppLink(action.externalUrl) !== null;
+    const onOpenLink = (event: ReactMouseEvent<HTMLElement>) => {
+      if (opensHere && !asksForNewTab(event)) {
+        event.preventDefault();
+        followInPlace(action.externalUrl);
+      }
+      onOpen?.();
+    };
     if (grid) {
       return (
         <GridActionButton
           tooltip={action.label}
           href={action.externalUrl}
-          openInNewTab
-          onClick={onOpen}
-          aria-label={`${action.label} in new tab`}
+          openInNewTab={!opensHere}
+          onClick={onOpenLink}
+          aria-label={opensHere ? action.label : `${action.label} in new tab`}
           leftIcon={<ExternalLinkIcon className="h-5 w-5" />}
         />
       );
@@ -210,8 +224,8 @@ function NotificationActionCell({
           className="hidden content-md:inline-flex"
           variant="outline"
           href={action.externalUrl}
-          openInNewTab
-          onClick={onOpen}
+          openInNewTab={!opensHere}
+          onClick={onOpenLink}
           rightIcon={<ExternalLinkIcon className="text-ods-text-secondary" />}
         >
           {action.label}
@@ -221,9 +235,9 @@ function NotificationActionCell({
           variant="outline"
           size="icon"
           href={action.externalUrl}
-          openInNewTab
-          onClick={onOpen}
-          aria-label={`${action.label} in new tab`}
+          openInNewTab={!opensHere}
+          onClick={onOpenLink}
+          aria-label={opensHere ? action.label : `${action.label} in new tab`}
           leftIcon={<ExternalLinkIcon />}
         />
       </div>
@@ -234,8 +248,7 @@ function NotificationActionCell({
   // classic drawer did), unless the click asks for a new tab or window. No URL
   // changes then, so opening clears the row's unread here.
   const onOpenHere = (event: ReactMouseEvent<HTMLElement>) => {
-    const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0;
-    if (dialogId && !newTab && canOpenMingoDialogOverPage()) {
+    if (dialogId && !asksForNewTab(event) && canOpenMingoDialogOverPage()) {
       event.preventDefault();
       openMingoDialog(dialogId);
       if (!read || archived) onMarkRead?.(id);

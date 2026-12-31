@@ -19,6 +19,7 @@ vi.mock('@/app/components/notifications/open-mingo-dialog', () => ({
   openMingoDialog: vi.fn(),
 }));
 
+import { useAppLinksStore } from '@/app/components/app-links/app-links-store';
 import { resolveNotificationAction } from '@/app/components/notifications/notification-navigation';
 import { gridColumnLines, handBuiltStacks } from '@/app/components/shared/table-grid-flag.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
@@ -111,6 +112,24 @@ describe('an announcement that links outside the app', () => {
 
     act(() => anchors[0].click());
     expect(onMarkRead).not.toHaveBeenCalled();
+  });
+});
+
+describe('an announcement whose link opens OpenFrame', () => {
+  const OPEN_LINK = 'https://hub.openframe.ai/open/device/view?id=d-1';
+
+  it('is followed here on a click, and left to a new tab when the click asks for one', () => {
+    const anchors = [...renderGridCell('action', row(OPEN_LINK)).querySelectorAll('a')];
+
+    expect(anchors[0].getAttribute('target')).not.toBe('_blank');
+    act(() => {
+      anchors[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }));
+    });
+    expect(useAppLinksStore.getState().clicked).toBeNull();
+    act(() => anchors[0].click());
+    expect(useAppLinksStore.getState().clicked).toMatchObject({ action: 'device/view' });
+    expect(onMarkRead).toHaveBeenCalledWith('n-1');
+    useAppLinksStore.getState().setClicked(null);
   });
 });
 
