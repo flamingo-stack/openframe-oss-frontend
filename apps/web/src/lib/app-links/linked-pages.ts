@@ -105,7 +105,8 @@ export const LINKED_PAGE_PREFIXES = ['/help-center/knowledge-base/', '/help-cent
 
 /**
  * What a link may set on a page: which record, which tab, and how a list is narrowed. Any other parameter is left out
- * and the page opens without it: `action` and `edit` open a form on top of the page, and `entityName` prints its words.
+ * and the page opens without it: `action` and `edit` open a form on top of the page, `entityName` prints its words, and
+ * `mingoDialog` leaves for a chat. `linked-pages.test.ts` fails for a filter a page gains that is not sorted here.
  */
 const LINKED_PARAMS: ReadonlySet<string> = new Set([
   // Which record.
@@ -126,25 +127,71 @@ const LINKED_PARAMS: ReadonlySet<string> = new Set([
   'tab',
   'viewMode',
   // How a list is narrowed and sorted.
-  'search',
-  'status',
-  'statuses',
-  'severity',
+  'access',
+  'activity',
+  'actor',
+  'affectedType',
+  'agentVersion',
+  'assignee',
+  'assigneeId',
+  'assigneeIds',
+  'authorId',
+  'candidates',
   'connectivity',
-  'organizationIds',
   'customer',
   'customers',
-  'assigneeIds',
-  'tagIds',
-  'tags',
-  'osTypes',
   'dateFrom',
   'dateTo',
+  'device',
+  'directorySources',
+  'employeeIds',
+  'engine',
+  'expires',
+  'from',
+  'initiatorId',
+  'layer',
+  'levels',
+  'license',
+  'licenses',
+  'machineId',
+  'organizationIds',
+  'osTypes',
+  'outcome',
+  'range',
+  'reason',
+  'roles',
+  'scope',
+  'search',
+  'severities',
+  'severity',
+  'shellType',
   'sort',
   'sortBy',
   'sortDir',
   'sortDirection',
+  'source',
+  'states',
+  'status',
+  'statuses',
+  'supportedPlatforms',
+  'tagIds',
+  'tags',
+  'target',
+  'tenant',
+  'time',
+  'to',
+  'toolTypes',
+  'type',
+  'unread',
+  'userLinks',
 ]);
+
+/** A page with several lists names each one's filters after it (`cveSearch`, `execStatus`): the filter is what counts. */
+export const isLinkedParam = (name: string) =>
+  LINKED_PARAMS.has(name) ||
+  [...name.matchAll(/[A-Z]/g)].some(({ index }) =>
+    LINKED_PARAMS.has(name.charAt(index).toLowerCase() + name.slice(index + 1)),
+  );
 
 const isLinked = (pathname: string) =>
   LINKED_PAGES.has(pathname) ||
@@ -156,7 +203,7 @@ export function linkedRoute(path: string): string | null {
   const asked = url.pathname.replace(/\/+$/, '');
   const pathname = RENAMED_ROUTES[asked] ?? asked;
   if (!isLinked(pathname)) return null;
-  const params = new URLSearchParams([...url.searchParams].filter(([name]) => LINKED_PARAMS.has(name)));
+  const params = new URLSearchParams([...url.searchParams].filter(([name]) => isLinkedParam(name)));
   const query = params.toString();
   return query ? `${pathname}?${query}` : pathname;
 }

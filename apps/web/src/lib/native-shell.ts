@@ -886,6 +886,8 @@ export function onDesktopUpdateError(callback: (error: DesktopUpdateError) => vo
  * and gets the address that started the app (Android) or the latest one (iOS), taken or not.
  */
 const TAKEN_LINKS_KEY = 'of_taken_links';
+/** Only the address the app was launched with is ever looked up, and it is one of the latest. */
+const TAKEN_LINKS_MAX = 10;
 
 function takenLinks(): string[] {
   try {
@@ -893,6 +895,15 @@ function takenLinks(): string[] {
     return Array.isArray(stored) ? stored.filter(link => typeof link === 'string') : [];
   } catch {
     return [];
+  }
+}
+
+function rememberTaken(url: string): void {
+  const taken = [...takenLinks().filter(link => link !== url), url].slice(-TAKEN_LINKS_MAX);
+  try {
+    window.sessionStorage.setItem(TAKEN_LINKS_KEY, JSON.stringify(taken));
+  } catch {
+    // Storage that is full or refused: the link is still followed, and at worst a reload follows it once more.
   }
 }
 
@@ -933,7 +944,7 @@ async function receivePhoneAppLinks(receive: (address: string) => void): Promise
     // reads as a link that asks for nothing.
     const link = parseAppLink(url);
     if (!link?.action && !link?.download) return;
-    window.sessionStorage.setItem(TAKEN_LINKS_KEY, JSON.stringify([...new Set([...takenLinks(), url])]));
+    rememberTaken(url);
     receive(url);
   };
   void app.addListener('appUrlOpen', ({ url }) => take(url));

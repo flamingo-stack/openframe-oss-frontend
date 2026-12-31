@@ -119,6 +119,35 @@ describe('the phone app', () => {
   });
 });
 
+it('a phone remembers its latest links alone, and follows one also when nothing can be remembered', async () => {
+  let open: (event: { url: string }) => void = () => {};
+  shell.kind = 'mobile';
+  globals.Capacitor = {
+    Plugins: {
+      App: {
+        addListener: (_event: string, listener: typeof open) => {
+          open = listener;
+        },
+        getLaunchUrl: () => Promise.resolve(null),
+      },
+    },
+  };
+  const receive = vi.fn();
+  await receiveShellAppLinks(receive);
+  const link = (id: number) => `https://hub.openframe.ai/open/ticket/view?id=t${id}`;
+  for (let id = 0; id < 40; id += 1) open({ url: link(id) });
+  const kept = Object.values({ ...window.sessionStorage }).join();
+  expect(kept).toContain(link(39));
+  expect(kept).not.toContain(`${link(1)}"`);
+
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('full', 'QuotaExceededError');
+  });
+  open({ url: link(40) });
+  full.mockRestore();
+  expect(receive).toHaveBeenLastCalledWith(link(40));
+});
+
 it('a phone reload never brings back the first link once another came (Android keeps answering it)', async () => {
   const first = 'https://hub.openframe.ai/open/device/view?id=d1';
   const second = 'https://hub.openframe.ai/open/ticket/view?id=t1';

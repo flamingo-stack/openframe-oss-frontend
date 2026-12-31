@@ -193,6 +193,16 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
     [push, toast, hasMingo],
   );
 
+  /** A link whose page threw: say so, and count it as followed, or every reload would fail on it again. */
+  const failed = useCallback(
+    (link: AppLink, error: unknown) => {
+      console.error('[App links] the link could not be followed:', error);
+      trackAppLinkOpened(link, 'refused');
+      toast({ title: 'This link could not be opened', description: 'Open the page from the menu instead.' });
+    },
+    [toast],
+  );
+
   useEffect(() => {
     if (!ready) return undefined;
     rememberWorkspace();
@@ -208,19 +218,22 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
         if (superseded.signal.aborted) return;
         clearWaitingAppLink(waiting);
         offerDesktopApp(waiting.link);
+      } catch (error) {
+        clearWaitingAppLink(waiting);
+        failed(waiting.link, error);
       } finally {
         if (following === mine) following = null;
       }
     };
     void followWaiting();
     return onAppLinkArrived(() => void followWaiting());
-  }, [ready, open]);
+  }, [ready, open, failed]);
 
   useEffect(() => {
     if (!ready || !clicked) return;
     setClicked(null);
-    void open(clicked);
-  }, [ready, clicked, setClicked, open]);
+    open(clicked).catch((error: unknown) => failed(clicked, error));
+  }, [ready, clicked, setClicked, open, failed]);
 
   return (
     <ConfirmDialog

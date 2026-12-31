@@ -141,6 +141,19 @@ describe('the link that waits', () => {
     expect(waiting()).toBe(false);
   });
 
+  it('is not tried again on every reload when its page cannot be opened, and says so', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    world.push.mockImplementation(() => {
+      throw new Error('no such page');
+    });
+    leave(DEVICE);
+    await render();
+    expect(waiting()).toBe(false);
+    expect(world.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'This link could not be opened' }));
+    expect(world.track.mock.calls).toEqual([[expect.objectContaining({ action: 'device/view' }), 'refused']]);
+    logged.mockRestore();
+  });
+
   it('is dropped with a notice for a person without Mingo', async () => {
     leave(PLAYBOOK);
     await render({ hasMingo: false });
@@ -243,6 +256,17 @@ describe('a link clicked inside OpenFrame', () => {
     });
     expect(world.push).toHaveBeenCalledTimes(1);
     expect(followInPlace('https://www.flamingo.run/blog')).toBe(false);
+  });
+
+  it('says so when its page cannot be opened', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    world.push.mockImplementation(() => {
+      throw new Error('no such page');
+    });
+    await render();
+    await act(async () => void followInPlace(DEVICE));
+    expect(world.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'This link could not be opened' }));
+    logged.mockRestore();
   });
 
   it('goes to Fae when it is for Fae', async () => {

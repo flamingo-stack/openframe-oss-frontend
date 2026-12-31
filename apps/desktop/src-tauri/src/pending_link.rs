@@ -50,7 +50,7 @@ const RECEIVED_EVENT: &str = "app-link:received";
 const OTHER_HOSTS: [&str; 2] = [crate::AUTH_CALLBACK_HOST, "notify"];
 
 /// Longer than any link we write. A website can launch one, so it is not kept at any length.
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 const MAX_LINK_BYTES: usize = 8 * 1024;
 
 /// Whether an address the OS delivered is one of these links. A host is compared
