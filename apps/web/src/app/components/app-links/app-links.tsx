@@ -121,7 +121,7 @@ function follow(link: AppLink, context: FollowContext): Followed | Promise<Follo
 
 /** A link that went on in the browser of a computer the desktop app runs on: it can still open there. */
 function offerDesktopApp(link: AppLink): void {
-  if (isAppShell() || !link.action || link.app === 'fae' || (link.tenant && link.tenant !== workspaceHost())) return;
+  if (isAppShell() || !link.action) return;
   const url = appLinkTransport(
     link,
     desktopOsOf(detectVisitorOs(navigator.userAgent, { maxTouchPoints: navigator.maxTouchPoints })),
@@ -169,18 +169,19 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
   const elsewhere = useAppLinksStore(state => state.elsewhere);
   const setElsewhere = useAppLinksStore(state => state.setElsewhere);
 
+  /** What following it here did, or null for a link that was not for here. */
   const open = useCallback(
-    async (link: AppLink, superseded?: AbortSignal) => {
+    async (link: AppLink, superseded?: AbortSignal): Promise<Followed | null> => {
       if (link.app === 'fae') {
         if (canOpenFaeApp()) openFaeApp(link);
         else
           toast({ title: 'Fae runs on your work computer', description: 'Open this link on a computer that has Fae.' });
-        return;
+        return null;
       }
       if (link.tenant && link.tenant !== workspaceHost()) {
         trackAppLinkOpened(link, 'other_workspace');
         await offeredElsewhere(link, superseded);
-        return;
+        return null;
       }
       const result = await follow(link, {
         push,
@@ -189,6 +190,7 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
         superseded,
       });
       if (!superseded?.aborted) trackAppLinkOpened(link, result);
+      return result;
     },
     [push, toast, hasMingo],
   );
@@ -214,10 +216,10 @@ export function AppLinks({ ready, hasMingo }: { ready: boolean; hasMingo: boolea
       const mine = { address: waiting.address, superseded };
       following = mine;
       try {
-        await open(waiting.link, superseded.signal);
+        const result = await open(waiting.link, superseded.signal);
         if (superseded.signal.aborted) return;
         clearWaitingAppLink(waiting);
-        offerDesktopApp(waiting.link);
+        if (result === 'opened') offerDesktopApp(waiting.link);
       } catch (error) {
         clearWaitingAppLink(waiting);
         failed(waiting.link, error);

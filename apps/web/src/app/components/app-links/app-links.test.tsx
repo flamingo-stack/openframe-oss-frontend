@@ -134,6 +134,18 @@ describe('the link that waits', () => {
     expect(world.track).toHaveBeenCalledWith(expect.objectContaining({ action: 'page/view' }), 'refused');
   });
 
+  it('is not offered in the desktop app when it was refused here: it would be refused there too', async () => {
+    const agent = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+    leave(PLAYBOOK);
+    await render({ hasMingo: false });
+    expect(world.toast).toHaveBeenCalledTimes(1);
+    expect(world.offer).not.toHaveBeenCalled();
+    agent.mockRestore();
+    document.cookie = 'of_app=; Max-Age=0; Path=/';
+  });
+
   it('opens its record and is gone', async () => {
     leave(DEVICE);
     await render();
