@@ -42,10 +42,12 @@ it('asks which playbook a message started only while playbooks are on', async ()
   flags.playbooksEnabled.mockReturnValue(false);
   await readHistory({ dialogId: 'dialog-1' });
   expect(post.mock.lastCall?.[0]).not.toContain('playbookCommand');
+  expect(post.mock.lastCall?.[0]).not.toContain('listedOnly');
 
   flags.playbooksEnabled.mockReturnValue(true);
   await readHistory({ dialogId: 'dialog-1' });
   expect(post.mock.lastCall?.[0]).toContain('playbookCommand');
+  expect(post.mock.lastCall?.[0]).toContain('listedOnly');
 });
 
 it.each(['message-1', toGlobalId('Message', 'message-1')])(
@@ -84,6 +86,21 @@ it('recovers history with Rules on a Memory tenant predating applied session not
   expect(post).toHaveBeenCalledTimes(2);
   expect(post.mock.lastCall?.[0]).toContain('appliedMingoRules');
   expect(post.mock.lastCall?.[1]).toEqual(post.mock.calls[0]?.[1]);
+});
+
+it('reads history from a backend with neither of the newest fields', async () => {
+  const refuse = (message: string) => Object.assign(new Error(message), { refused: true });
+  flags.memoryEnabled.mockReturnValue(true);
+  flags.playbooksEnabled.mockReturnValue(true);
+  const post = vi.fn().mockImplementation(async (query: string) => {
+    if (query.includes('listedOnly')) throw refuse("Cannot query field 'listedOnly' on type 'AskData'.");
+    if (query.includes('appliedMingoSessionNotes')) throw refuse("Cannot query field 'appliedMingoSessionNotes'.");
+    return { messages: { edges: [{ node: { id: 'old-message' } }], pageInfo: { hasNextPage: false } } };
+  });
+  const reader = createMingoHistoryReader(post, 'ADMIN_AI_CHAT');
+  await expect(reader({ dialogId: 'dialog-1' })).resolves.toMatchObject({ messages: [{ id: 'old-message' }] });
+  expect(post).toHaveBeenCalledTimes(3);
+  expect(post.mock.lastCall?.[0]).toContain('playbookCommand');
 });
 
 it.each([
