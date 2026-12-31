@@ -9,10 +9,9 @@ import { ContentErrorBoundary } from '@/app/components/shared';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { usePermissionRequirement, useRolesGate } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { PAGED_LISTS } from '@/lib/paged-lists';
-import { type EmployeesTab, routes, TAB_IDS } from '@/lib/routes';
+import { type EmployeesTab, TAB_IDS } from '@/lib/routes';
 import { AddUsersModal } from '../add-users-modal';
 import { DefaultAccessCard } from '../employees/default-access-card';
 import { type EmployeeSelections, NO_EMPLOYEE_SELECTIONS } from '../employees/employee-filters';
@@ -50,7 +49,6 @@ function isEmployeesTab(value: string): value is EmployeesTab {
  * the other's.
  */
 export function CompanyAndUsersTab() {
-  const handleBack = useSafeBack(routes.settings.root());
   const [isAddOpen, setIsAddOpen] = useState(false);
   // Inviting needs Users and roles Manage (RBAC): without it, Add Users is drawn disabled with the reason.
   const manage = usePermissionRequirement('USERS_AND_ROLES_MANAGE');
@@ -125,7 +123,7 @@ export function CompanyAndUsersTab() {
       title={EMPLOYEES_TITLE}
       actions={actions}
       actionsVariant="icon-buttons"
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       <TabNavigation

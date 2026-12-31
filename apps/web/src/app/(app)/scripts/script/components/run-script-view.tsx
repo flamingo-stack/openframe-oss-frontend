@@ -225,7 +225,7 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
     () => [
       // Run is the only other action, so on a phone the bar would be one
       // full-width button with the way out off-screen at the top of the page —
-      // hence the mobile-only Cancel, which IS the Back navigation.
+      // hence the mobile-only Cancel.
       { label: 'Cancel', onClick: handleBack, variant: 'outline' as const, showOnlyMobile: true },
       {
         label: 'Run Script',
@@ -242,7 +242,7 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
     <>
       <PageLayout
         title={RUN_SCRIPT_TITLE}
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
         actions={actions}
         actionsVariant="primary-buttons"
         className={RUN_SCRIPT_PAGE_CLASS}
@@ -361,10 +361,10 @@ function RunScriptContent({ scriptId }: RunScriptViewProps) {
   );
 
   // A script that is not there: the error under the page's title, so the header keeps its section and crumb
-  // (CU-17tkuw6egnj). Back's way out is the scripts list, not the missing script's page.
+  // (CU-17tkuw6egnj).
   if (!data.script) {
     return (
-      <PageLoadFailure title={RUN_SCRIPT_TITLE} listHref={routes.scripts.list} className={RUN_SCRIPT_PAGE_CLASS}>
+      <PageLoadFailure title={RUN_SCRIPT_TITLE} className={RUN_SCRIPT_PAGE_CLASS}>
         <NotFoundError message="Script not found" />
       </PageLoadFailure>
     );

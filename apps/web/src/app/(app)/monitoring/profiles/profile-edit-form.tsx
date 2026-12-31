@@ -69,7 +69,7 @@ export function EditProfileForm({ id, record }: { id: string; record: EditablePr
         { label: 'Cancel', variant: 'outline', onClick: back },
         { label: 'Save Changes', variant: 'accent', onClick: () => save(), disabled: blocked },
       ]}
-      backButton={{ label: record?.profile.name ?? 'Configuration Profile', onClick: back }}
+      breadcrumbs={[]}
     >
       <LoadingWhen loading={loading}>
         <form

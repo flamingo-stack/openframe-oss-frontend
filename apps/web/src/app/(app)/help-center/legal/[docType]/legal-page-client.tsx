@@ -4,7 +4,7 @@ import { LegalDocumentPage } from '@flamingo-stack/openframe-frontend-core/compo
 import { isLegalDocumentType } from '@flamingo-stack/openframe-frontend-core/utils';
 import { notFound, useParams } from 'next/navigation';
 import { isBillingHidden } from '@/lib/billing-visibility';
-import { EP, HELP_CENTER_BASE } from '../../endpoints';
+import { EP } from '../../endpoints';
 import { shownLegalDocumentTypes } from '../../legal-documents';
 
 /**
@@ -26,7 +26,7 @@ export function LegalPageClient() {
       docType={docType}
       apiEndpoint={EP.legal(docType)}
       documentsEndpoint={EP.legalDocuments}
-      backButton={{ label: 'Back to Help Center', href: HELP_CENTER_BASE }}
+      breadcrumbs={[]}
     />
   );
 }

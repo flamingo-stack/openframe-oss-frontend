@@ -13,7 +13,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 
 const url = vi.hoisted(() => ({ search: '' }));
-const safeBack = vi.hoisted(() => vi.fn());
 
 vi.mock('@/app/hooks/use-customer-limit', async () =>
   (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
@@ -23,7 +22,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/settings/device-guardrails',
   useSearchParams: () => new URLSearchParams(url.search),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => safeBack }));
 // Who may see and change this is not what this file is about: roles off, as every environment is today.
 vi.mock('@/app/hooks/use-permission-gate', async () =>
   (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
@@ -83,12 +81,7 @@ describe('Settings › Device Guardrails', () => {
     expect(container.querySelector('[role="tablist"]')).toBeNull();
   });
 
-  it('goes back to Settings, and hands the header its title: Settings / Device Guardrails', () => {
-    safeBack.mockClear();
-    render();
-    act(() => button('Back')?.click());
-    expect(safeBack).toHaveBeenCalledOnce();
-
+  it('hands the header its title: Settings / Device Guardrails', () => {
     act(() =>
       root.render(
         <InColumn>

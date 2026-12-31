@@ -8,8 +8,6 @@ import {
 import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { NO_ITEMS } from '@/app/components/shared';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
 import { platformsToIds } from '../../shared/utils/script-mappers';
 import type { ScheduleDevicesSettingsData } from '../types/schedule-detail.types';
 import { formatScheduleStartAt, repeatToLabel } from '../utils/schedule-timing';
@@ -21,7 +19,6 @@ export const SCHEDULE_DEVICES_TITLE = 'Schedule Devices';
 export const SCHEDULE_DEVICES_PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 interface ScheduleDevicesFrameProps {
-  scheduleId: string;
   /** The schedule's settings; null before they land, when every part draws its own loading state in the scope. */
   schedule: ScheduleDevicesSettingsData | null;
   actions: PageActionButton[];
@@ -34,7 +31,7 @@ interface ScheduleDevicesFrameProps {
 }
 
 /**
- * The page around the picker, one frame for both forms: the title, a working Back, the info bar and the mode radio.
+ * The page around the picker, one frame for both forms: the title, the info bar and the mode radio.
  * Before the settings land (`schedule` null, the boundary's fallback) the info bar draws its own skeleton in the
  * scope, the radio is locked with nothing marked and the finish button is a placeholder (`loadingActions`).
  *
@@ -43,7 +40,6 @@ interface ScheduleDevicesFrameProps {
  * transitions — the control you just clicked blinks. Above the swap, it simply stays put.
  */
 export function ScheduleDevicesFrame({
-  scheduleId,
   schedule,
   actions,
   selectionMode,
@@ -51,12 +47,11 @@ export function ScheduleDevicesFrame({
   modeLocked,
   children,
 }: ScheduleDevicesFrameProps) {
-  const handleBack = useSafeBack(routes.scripts.schedules.details(scheduleId));
   const start = schedule ? formatScheduleStartAt(schedule.startAt, schedule.timeReference) : null;
   return (
     <PageLayout
       title={SCHEDULE_DEVICES_TITLE}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       actions={actions}
       loadingActions={!schedule}
       actionsVariant="primary-buttons"

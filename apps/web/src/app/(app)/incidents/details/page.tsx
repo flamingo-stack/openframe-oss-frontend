@@ -37,7 +37,7 @@ export default function IncidentDetailsPage() {
       key={id}
       title="Incident"
       message="Couldn't load this incident."
-      listHref={routes.incidents.list}
+      subPage
       record={INCIDENT_RECORD}
     >
       <LoadingWhen loading={groupsGate === 'loading'}>

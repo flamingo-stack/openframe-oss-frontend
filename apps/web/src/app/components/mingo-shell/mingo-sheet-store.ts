@@ -96,14 +96,14 @@ function currentPath(): string | null {
  *   New Chat", My / All Chats and the chats, as the classic drawer opened. Never with
  *   `open`; any navigation closes it.
  * - `listAfterNavigation` — open the list on the page the next navigation lands on, once,
- *   as `openAfterNavigation` does the sheet: "Back" from the new chat its "Start New
+ *   as `openAfterNavigation` does the sheet: "Chats" on the new chat its "Start New
  *   Chat" opened. Up from that page's first frame (`isListUp`, the same `askedFrom`).
  * - `outsidePage` — the last page outside Mingo (not its home, a chat page or the
  *   sheet's routes' own), where a phone's × in the top bar leaves Mingo for. Kept in
  *   `sessionStorage` as `lastPage` is.
  * - `newChatPage` — the page a phone's new chat was started over ("Start New Chat" in the
  *   chat list, a launcher sent home from a page): what that chat is about, and where the
- *   home's "Back" leads. Not `outsidePage`, which any visit writes: the home reached any
+ *   home's "Chats" breadcrumb leads. Not `outsidePage`, which any visit writes: the home reached any
  *   other way is a new chat with no page, as a desktop's. Gone once a page outside Mingo
  *   is on screen again. Kept in `sessionStorage` as `lastPage` is.
  * - `openerDialogId` — the chat that was open when this tab came to the chat page from

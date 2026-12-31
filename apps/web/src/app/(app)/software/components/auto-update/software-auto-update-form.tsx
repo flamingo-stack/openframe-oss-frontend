@@ -216,7 +216,7 @@ export function SoftwareAutoUpdateForm({ softwareId, title, os, loading = false 
     <PageLayout
       title={title ? `${title.name} ${AUTO_UPDATE_TITLE}` : AUTO_UPDATE_TITLE}
       loading={!title}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       actions={actions}
       actionsVariant="primary-buttons"
       className={AUTO_UPDATE_PAGE_CLASS}

@@ -9,7 +9,6 @@ import type { softwareTitleUpdateViewQuery as SoftwareTitleUpdateViewQueryType }
 import { useRetryKey } from '@/app/components/shared';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { SoftwareAction } from '@/generated/schema-enums';
-import { routes } from '@/lib/routes';
 import { SoftwareDetailSummary } from '../software-detail/software-detail-summary';
 import { SoftwareActionView } from './software-action-view';
 
@@ -75,10 +74,10 @@ function SoftwareTitleUpdateQuery({ softwareId }: { softwareId: string }) {
     { fetchPolicy: 'store-or-network', fetchKey: retryKey },
   );
   // A title that is not there: the error under the form's own name, "Update Software", so the header keeps its section
-  // and crumb (CU-17tkuw6egnj). Back falls back to the list, since the title's page is missing too.
+  // and crumb (CU-17tkuw6egnj).
   if (!software) {
     return (
-      <PageLoadFailure title={`Update ${LOADING_NAME}`} listHref={routes.software.list} className={PAGE_CLASS}>
+      <PageLoadFailure title={`Update ${LOADING_NAME}`} className={PAGE_CLASS}>
         <NotFoundError message="Software not found" />
       </PageLoadFailure>
     );

@@ -8,7 +8,6 @@ import { useDeferredValue, useState } from 'react';
 import { useCustomerDetails } from '@/app/(app)/customers/hooks/use-customer-details';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { PAGED_LISTS } from '@/lib/paged-lists';
 import { routes } from '@/lib/routes';
 import { JoinProfilesModal } from '../link-accounts/join-profiles-modal';
@@ -40,7 +39,6 @@ export function PossibleDuplicatesView({
 }) {
   const router = useRouter();
   const customerHref = routes.customers.details(organizationId, { tab: 'users' });
-  const handleBack = useSafeBack(customerHref);
   // The customer page's own read, cached when the pairs are opened from it.
   const customer = useCustomerDetails(loading ? null : organizationId);
   const customerName = customer.organization?.name;
@@ -70,7 +68,7 @@ export function PossibleDuplicatesView({
       subtitle={
         customerName ? `Profiles at ${customerName} that may be one person.` : 'Profiles that may be one person.'
       }
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
     >
       <LoadingWhen loading={loading}>
         <PossibleDuplicatesTable

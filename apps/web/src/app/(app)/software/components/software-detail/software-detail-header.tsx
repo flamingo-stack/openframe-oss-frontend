@@ -19,7 +19,7 @@ const softwareDetailHeaderFragment = graphql`
 `;
 
 /**
- * The page title IS the record. Null for an unknown id — the Back button is drawn either way.
+ * The page title IS the record. Null for an unknown id — the breadcrumbs are drawn either way.
  *
  * "Update Software" (design 1100:444) updates this title through the package that manages it, which the server picks
  * per device; a title no package manager manages has nothing to update it with, so it gets no button.
@@ -31,7 +31,6 @@ export function SoftwareDetailHeader({ software }: { software: softwareDetailHea
   return (
     <DetailTitle
       title={data?.name ?? SOFTWARE_DETAIL_TITLE}
-      backTo={routes.software.list}
       actions={
         data && isManagedTitle(data.autoUpdate)
           ? [

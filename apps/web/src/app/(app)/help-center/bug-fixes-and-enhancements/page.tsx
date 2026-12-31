@@ -1,7 +1,7 @@
 'use client';
 
 import { DeliveryPage } from '@flamingo-stack/openframe-frontend-core/components/help-center-pages';
-import { EP, HELP_CENTER_BASE } from '../endpoints';
+import { EP } from '../endpoints';
 
 /**
  * Bug-fixes & Enhancements (delivery) — one-line mount of the lib's ready-made
@@ -14,7 +14,7 @@ export default function BugFixesAndEnhancementsRoute() {
       shell={false}
       completedEndpoint={EP.deliveryCompleted}
       inProgressEndpoint={EP.deliveryInProgress}
-      backButton={{ label: 'Back to Help Center', href: HELP_CENTER_BASE }}
+      breadcrumbs={[]}
     />
   );
 }

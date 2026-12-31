@@ -42,12 +42,7 @@ export function EditUserView({ id }: { id: string }) {
   ];
 
   return (
-    <PageLayout
-      title={EDIT_USER_TITLE}
-      backButton={{ label: 'Back', onClick: handleBack }}
-      actions={actions}
-      actionsVariant="primary-buttons"
-    >
+    <PageLayout title={EDIT_USER_TITLE} breadcrumbs={[]} actions={actions} actionsVariant="primary-buttons">
       <EditUserRecordLoader id={id} onResolved={setState} />
       {state.status === 'missing' ? (
         <NotFoundError message="User not found" onHome={() => router.replace(routes.users.list)} />

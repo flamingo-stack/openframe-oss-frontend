@@ -11,7 +11,8 @@ import type { RoadmapItem } from '@flamingo-stack/openframe-frontend-core/compon
 import { EntityVideoSection } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { NO_ITEMS } from '@/app/components/shared';
-import { EP, HELP_CENTER_BASE } from '../../endpoints';
+import { EP } from '../../endpoints';
+import { RELEASES_LEVEL } from '../../levels';
 
 // Injected roadmap section — wraps RoadmapGrid so linked roadmap items
 // vote/refresh via the same /content endpoints as the standalone page.
@@ -75,7 +76,7 @@ export function ReleaseDetailClient({ slug }: { slug: string }) {
       VideoDisplaySection={VideoDisplaySection}
       roadmapApiEndpoint={EP.roadmap}
       deliveryApiEndpoint={EP.delivery}
-      backButton={{ label: 'Back to releases', href: `${HELP_CENTER_BASE}/releases` }}
+      breadcrumbs={RELEASES_LEVEL}
     />
   );
 }

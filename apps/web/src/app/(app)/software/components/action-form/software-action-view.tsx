@@ -23,6 +23,7 @@ import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { ScheduleTimeReference } from '@/generated/schema-enums';
 import { drawsNewForm } from '@/lib/feature-flags';
 import { routes } from '@/lib/routes';
+import { softwareTitleParent } from '../software-column-parents';
 import { BundleDevicePicker } from './bundle-device-picker';
 import { PackageSearchField } from './package-search-field';
 import type { SoftwareActionTitle } from './software-action-title';
@@ -103,7 +104,7 @@ export function SoftwareActionView({
   /** The module's flag (or the title) has not answered yet: the form draws, the picker does not fetch and nothing submits. */
   loading?: boolean;
 }) {
-  const handleBack = useSafeBack(software ? routes.software.details(software.id) : routes.software.actions);
+  const cancel = useSafeBack(software ? routes.software.details(software.id) : routes.software.actions);
   // Unanswered, the block keeps its place on SaaS (the flag is on in every environment) and nothing submits: a submit
   // then could leave without the settings it shows.
   const updateSettingsGate = useFeatureFlagGate('software-update-settings');
@@ -133,7 +134,8 @@ export function SoftwareActionView({
   return (
     <SoftwareActionForm<ScheduleTimeReference>
       action={action}
-      onBack={handleBack}
+      onCancel={cancel}
+      breadcrumbs={software ? [softwareTitleParent(routes.software.details(software.id), software.name)] : []}
       onSubmit={values => submit({ ...values, software, bundleId, deviceCount })}
       submitDisabled={loading || updateSettingsGate === 'loading' || deviceCount === 0}
       submitting={isSubmitting}

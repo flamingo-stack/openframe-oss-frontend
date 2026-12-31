@@ -214,11 +214,10 @@ describe('Mingo › Customization', () => {
 });
 
 describe("the Settings card's page", () => {
-  it('keeps its heading, its Back and every tab', () => {
+  it('keeps its heading and every tab', () => {
     render('settingsCard', 'tab=device-guardrails');
     expect(heading()).toBe('Guardrails & AI Settings');
     expect(subtitle()).toBeUndefined();
-    expect(button('Back')).toBeDefined();
     expect(shown()).toBe('device-guardrails');
   });
 

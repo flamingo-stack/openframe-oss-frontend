@@ -41,17 +41,17 @@ function useGroupRecord({ id, customerId }: IslandProps) {
 }
 
 function TitleReader(props: IslandProps) {
-  if (useLoadingScope()) return <GroupTitle customerId={props.customerId} adornment={<Tag label="" loading />} />;
+  if (useLoadingScope()) return <GroupTitle adornment={<Tag label="" loading />} />;
   return <TitleQuery {...props} />;
 }
 
 function TitleQuery(props: IslandProps) {
   const router = useRouter();
   const group = useGroupRecord(props);
-  if (group) return <GroupDetailTitle group={group} customerId={props.customerId} />;
+  if (group) return <GroupDetailTitle group={group} />;
   return (
     <>
-      <GroupTitle customerId={props.customerId} />
+      <GroupTitle />
       <NotFoundError message="Group not found" onHome={() => router.replace(groupPageBackRoute(props.customerId))} />
     </>
   );

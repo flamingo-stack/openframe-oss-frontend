@@ -8,7 +8,6 @@ import type { profileTitle_profile$key } from '@/__generated__/profileTitle_prof
 import { useTitleSkeletonLines } from '@/app/components/shared';
 import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { isContact, personSubtitle } from '../../utils/person-presentation';
 import { deprovisionedSinceLabel, deprovisionedTag } from '../../utils/profile-presentation';
@@ -67,7 +66,6 @@ const LOADING_ACTIONS = [EDIT_USER_ACTION];
 /** The title while the person is read: the menu and the button are there, inert, as nearly every person has both. */
 function PendingTitle() {
   const titleSkeletonLines = useTitleSkeletonLines(TITLE_SKELETON_LINES);
-  const handleBack = useSafeBack(routes.users.list);
   return (
     <TitleBlock
       title={USER_DETAIL_TITLE}
@@ -78,7 +76,7 @@ function PendingTitle() {
       menuActions={PENDING_PAGE_MENU}
       subtitleRow="while-loading"
       titleSkeletonLines={titleSkeletonLines}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
     />
   );
 }
@@ -95,7 +93,6 @@ export function ProfileTitle({ profile }: { profile: profileTitle_profile$key | 
 
 function PersonTitle({ profile: profileKey }: { profile: profileTitle_profile$key }) {
   const router = useRouter();
-  const handleBack = useSafeBack(routes.users.list);
   const profile = useFragment(profileTitleFragment, profileKey);
   // These actions write the person, a Cloud tenants record (RBAC): drawn disabled with the reason without its Manage.
   const manage = usePermissionRequirement('CLOUD_TENANTS_MANAGE');
@@ -148,7 +145,7 @@ function PersonTitle({ profile: profileKey }: { profile: profileTitle_profile$ke
           },
         ]}
         menuActions={items.length > 0 ? [{ items }] : undefined}
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
       />
       {accounts.confirmation}
       {notAPerson.confirmation}

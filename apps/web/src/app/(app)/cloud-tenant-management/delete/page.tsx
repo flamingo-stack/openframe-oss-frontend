@@ -23,7 +23,7 @@ export default function DeleteConnectionPage() {
       title={END_CONNECTION_TITLE.delete}
       errorMessage="Couldn't load this tenant."
       resetKey={id}
-      listHref={routes.cloudTenantManagement.list}
+      subPage
     >
       <LoadingWhen loading={gate === 'loading'}>
         <EndConnectionView key={id} id={id} mode="delete" />

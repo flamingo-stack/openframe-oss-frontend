@@ -6,7 +6,6 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { profileDetailQuery as ProfileDetailQueryType } from '@/__generated__/profileDetailQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
-import { routes } from '@/lib/routes';
 import { ProfileDetailContent } from './profile-detail-content';
 import { foundProfile, ProfilePageBoundary } from './profile-page-boundary';
 import { toProfile } from './profile-record';
@@ -21,12 +20,7 @@ const profileDetailQuery = graphql`
 
 export function ProfileDetail({ id }: { id: string }) {
   return (
-    <ProfilePageBoundary
-      title="Configuration Profile"
-      back={{ label: 'Configuration Profiles', href: routes.monitoring.profiles }}
-      message="Couldn't load the configuration profile."
-      resetKey={id}
-    >
+    <ProfilePageBoundary title="Configuration Profile" message="Couldn't load the configuration profile." resetKey={id}>
       <ProfileDetailIsland id={id} />
     </ProfilePageBoundary>
   );

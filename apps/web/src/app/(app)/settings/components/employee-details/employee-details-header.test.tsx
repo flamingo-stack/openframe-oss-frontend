@@ -3,7 +3,7 @@
  * itself, whether the user is read yet or not.
  */
 
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -12,7 +12,6 @@ import type { employeeDetailsHeader_user$key } from '@/__generated__/employeeDet
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import { routes } from '@/lib/routes';
 
-type Back = { label?: string; onClick: () => void } | undefined;
 interface MenuItem {
   id: string;
   label: string;
@@ -31,18 +30,18 @@ const seen = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
-// Hands its Back and title to the column's header, as the real one does. A declaration, not imported in the
+// Hands its title and levels to the column's header, as the real one does. A declaration, not imported in the
 // factories: the lib's navigation module imports its own `components/ui`.
 function TitleBlockMock({
   title,
-  backButton,
+  breadcrumbs,
   menuActions,
 }: {
   title?: string;
-  backButton?: Back;
+  breadcrumbs?: readonly ColumnParent[];
   menuActions?: MenuGroup[];
 }): ReactNode {
-  useHandColumnBack(backButton, { title });
+  useHandPageTrail(breadcrumbs, { title });
   seen.menus(menuActions ?? []);
   return null;
 }

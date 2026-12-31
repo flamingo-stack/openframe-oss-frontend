@@ -32,8 +32,8 @@ import { AuditActorBlock } from './audit-actor-block';
 import { AuditChainSection } from './audit-chain';
 import { readAuditChainDetails } from './audit-chain-fields';
 import { AuditDeviceActivityBlock } from './audit-device-activity-block';
-import { useAuditEventBack } from './audit-event-back';
 import { AuditChangesBlock } from './audit-event-changes';
+import { useAuditEventLevels } from './audit-event-crumbs';
 import { AuditEventReadError, auditEventReadMissing } from './audit-event-read';
 import { readAuditEventHeader, readAuditEventRecord } from './audit-event-record';
 import { AuditMessageBlock } from './audit-message-block';
@@ -72,9 +72,9 @@ const AUDIT_EVENT_NOT_FOUND_OR_ARCHIVED =
 
 /** A titled page around a state of the page (no event, failed), with its way back ("Logs / Audit log / Audit event"). */
 function AuditEventStatePage({ children }: { children: ReactNode }) {
-  const backButton = useAuditEventBack();
+  const levels = useAuditEventLevels();
   return (
-    <PageLayout title={AUDIT_EVENT_PAGE_TITLE} backButton={backButton}>
+    <PageLayout title={AUDIT_EVENT_PAGE_TITLE} breadcrumbs={levels}>
       {children}
     </PageLayout>
   );
@@ -163,10 +163,10 @@ type AuditEventRef = NonNullable<Extract<AuditEventViewQueryType['response']['au
 
 /**
  * The event page (brief 5.3); `event` null while it is read, every part drawing its own loading form. Its way back is
- * Back and the header's "Logs / Audit log / <action>" (`useAuditEventBack`).
+ * the header's "Logs / Audit log / <action>" (`useAuditEventLevels`).
  */
 function AuditEventPage({ event }: { event: AuditEventRef | null }) {
-  const backButton = useAuditEventBack();
+  const levels = useAuditEventLevels();
   const header = event ? readAuditEventHeader(event) : null;
   const record = event ? readAuditEventRecord(event) : null;
   const chainRow = event ? readAuditChainDetails(event) : null;
@@ -182,7 +182,7 @@ function AuditEventPage({ event }: { event: AuditEventRef | null }) {
   return (
     <PageLayout
       title={header?.actionLabel ?? ''}
-      backButton={backButton}
+      breadcrumbs={levels}
       subtitle={subtitle}
       subtitleRow="while-loading"
       titleAdornment={<Tag label={outcome?.label ?? ''} variant={outcome?.variant} />}

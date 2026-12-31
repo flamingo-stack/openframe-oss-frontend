@@ -6,9 +6,7 @@ import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useReducer } from 'react';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
-import { SOFTWARE_SECTIONS } from '../../shared/software-sections';
 import { AutoUpdateCoverage } from '../shared/auto-update-coverage';
 import { AutoUpdateModals } from '../shared/auto-update-coverage/auto-update-modals';
 import { useAutoUpdateModals } from '../shared/auto-update-coverage/use-auto-update-modals';
@@ -24,7 +22,6 @@ const ALL_CUSTOMERS: readonly string[] = [];
  * policies, then the Incident Defaults new policies start with.
  */
 export function OsSettingsView({ loading }: { loading: boolean }) {
-  const handleBack = useSafeBack(routes.software.os);
   const [revision, bump] = useReducer((value: number) => value + 1, 0);
   const modals = useAutoUpdateModals(bump);
   // RBAC: a new policy needs Manage on Software.
@@ -35,7 +32,7 @@ export function OsSettingsView({ loading }: { loading: boolean }) {
       <TitleBlock
         title={OS_SETTINGS_TITLE}
         subtitle="How Windows updates install and what happens if one fails."
-        backButton={{ label: SOFTWARE_SECTIONS.os.label, onClick: handleBack }}
+        breadcrumbs={[]}
       />
       <div className="flex flex-col gap-[var(--spacing-system-xs)]">
         <AutoUpdateAllSetting onTurnOn={modals.openTurnOn} revision={revision} loading={loading} />

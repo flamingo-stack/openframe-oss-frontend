@@ -38,7 +38,7 @@ table says which file to read before you touch what.
 | Where a module, route or provider lives; the root layout; backend endpoints; `apiClient` | `docs/agents/architecture.md` |
 | Local setup, env vars, build and deploy, troubleshooting | `docs/agents/setup.md` |
 | Adding or renaming a route, a `?tab=`, a query param or an overlay param | `src/lib/ROUTES.md`, then `docs/agents/breadcrumbs.md` for a page |
-| Breadcrumbs, a page's Back, adding or moving a page (`components/manhattan-shell/page-crumbs.ts`, `crumb-click.ts`, `components/shared/customer-origin.ts`, `hooks/use-safe-back.ts`) | `docs/agents/breadcrumbs.md` |
+| Breadcrumbs (a page has no back button), adding or moving a page (`components/manhattan-shell/page-crumbs.ts`, `components/shared/customer-origin.ts`, `hooks/use-safe-back.ts`) | `docs/agents/breadcrumbs.md` |
 | Writing or changing classes and styles, Figma to code, z-index | `node_modules/@flamingo-stack/openframe-frontend-core/src/ODS_TOKEN_RULES.md` (after `npm install`) |
 
 Each file opens with the headings it holds. A section a comment cites by name ("CLAUDE.md, Images and

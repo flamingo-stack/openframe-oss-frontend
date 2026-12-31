@@ -6,9 +6,7 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { tenantIncidentSettingsQuery as TenantQueryType } from '@/__generated__/tenantIncidentSettingsQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { IncidentSettingsSource } from '@/generated/schema-enums';
-import { routes } from '@/lib/routes';
 import { type IncidentSettingsValues, toIncidentSettings } from './incident-settings-fields';
 import { IncidentSettingsForm } from './incident-settings-form';
 import { IncidentSettingsOverview, type IncidentSettingsOverviewRow } from './incident-settings-overview';
@@ -29,12 +27,11 @@ const tenantIncidentSettingsQuery = graphql`
 
 /** `/incidents/settings`: the defaults every customer gets unless a section of its own replaces them. */
 export function TenantIncidentSettings() {
-  const handleBack = useSafeBack(routes.incidents.list);
   return (
     <PageLayout
       title="Incident Settings"
       subtitle="Defaults for every customer. On a customer's Incident Settings tab, each section uses these defaults or its own values."
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       <ContentErrorBoundary message="Couldn't load the Incident Settings.">

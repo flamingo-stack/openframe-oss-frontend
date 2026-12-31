@@ -2,8 +2,6 @@
 
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import type { ActionsMenuGroup, PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
 
 interface ArticleDetailTitleProps {
   title: string;
@@ -15,14 +13,13 @@ interface ArticleDetailTitleProps {
   menuActions?: ActionsMenuGroup[];
 }
 
-/** The article page's title and Back, for a page whose title is the record itself. */
+/** The article page's title and breadcrumbs, for a page whose title is the record itself. */
 export function ArticleDetailTitle({ title, loading, actions, loadingActions, menuActions }: ArticleDetailTitleProps) {
-  const handleBack = useSafeBack(routes.knowledgeBase.list);
   return (
     <TitleBlock
       title={title}
       loading={loading}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       actions={actions}
       actionsVariant="menu-primary"
       loadingActions={loadingActions}

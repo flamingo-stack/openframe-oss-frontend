@@ -10,8 +10,6 @@ import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NO_ITEMS } from '@/app/components/shared';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
 import { useMeshFileManager } from '../../../hooks/use-mesh-file-manager';
 import { DeleteConfirmationModal } from './delete-confirmation-modal';
 import { FileTransferStatus } from './file-transfer-status';
@@ -96,7 +94,6 @@ export function FileManagerContainer({
   // Before the device's file system answers there is nothing to list: the manager draws its own loading state with
   // no folder, no selection and search off, and the same instance shows the files once they arrive.
   const held = connectionState === 'disconnected' || (connectionState === 'connecting' && files.length === 0);
-  const handleBackToDevice = useSafeBack(routes.devices.details(deviceId));
   const deviceLoading = useLoadingScope();
 
   const handleNavigate = useCallback(
@@ -308,10 +305,7 @@ export function FileManagerContainer({
         subtitle={deviceLoading ? '' : deviceName || `Device ${deviceId}`}
         className={cn(className, 'h-full', PAGE_MIN_HEIGHT)}
         contentClassName="flex min-h-0 flex-col overflow-hidden"
-        backButton={{
-          label: 'Back',
-          onClick: handleBackToDevice,
-        }}
+        breadcrumbs={[]}
       >
         <div className="flex min-h-0 flex-1 flex-col">
           {connectionState === 'failed' ? (

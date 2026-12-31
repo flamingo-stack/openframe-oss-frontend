@@ -87,7 +87,7 @@ interface ScheduleRecordFieldsProps {
  * loader suspends on the record; until it lands the reader draws the form in the
  * loading scope (each field its own skeleton), and once the record is seeded the
  * same fields unlock. A schedule that could not be read is an error in the
- * fields' place: the title, Back and what the form holds stay.
+ * fields' place: the title and what the form holds stay.
  */
 function ScheduleRecordFields(props: ScheduleRecordFieldsProps) {
   return (
@@ -145,7 +145,7 @@ function ScheduleRecordFieldsReader({
 }
 
 /**
- * The page around the fields: the title, the Back button, the action bar and the
+ * The page around the fields: the title, the action bar and the
  * form instance itself. None of it reads the schedule, so all of it paints on the
  * first render and none of it is ever replaced by a placeholder.
  */
@@ -172,7 +172,7 @@ function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
 
   // Save is the only other action, so on a phone the bar would be one full-width
   // button with the way out off-screen at the top of the page — hence the
-  // mobile-only Cancel, which IS the Back navigation.
+  // mobile-only Cancel.
   const actions = useMemo<PageActionButton[]>(
     () => [
       { label: 'Cancel', onClick: handleBack, variant: 'outline' as const, showOnlyMobile: true },
@@ -191,7 +191,7 @@ function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
     <FormProvider {...methods}>
       <PageLayout
         title={isEditMode ? 'Edit Script Schedule' : 'New Script Schedule'}
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
         actions={actions}
         actionsVariant="primary-buttons"
         className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"

@@ -28,10 +28,8 @@ import { loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { usePermissionGate } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { EVENT_SUBTYPE, trackDashboardActivity } from '@/lib/analytics';
-import { routes } from '@/lib/routes';
 import { type AvailableProvider, type ProviderConfig, useSsoConfig } from '../../hooks/use-sso-config';
 import { type TenantDomainInfo, useTenantDomain } from '../../hooks/use-tenant-domain';
 import { DisableOpenframeSsoModal } from '../disable-openframe-sso-modal';
@@ -162,7 +160,6 @@ export function SsoConfigurationTab() {
   } = useSsoConfig();
   const { fetchTenantDomain, updateSharedAutoProvision } = useTenantDomain();
   const { toast } = useToast();
-  const handleBack = useSafeBack(routes.settings.root());
   // The grid table, behind the app's one table flag; card rows while it is off.
   const tableGate = useTableGridGate();
   // RBAC: the providers and the OpenFrame login are the tenant's settings (Settings Manage). Open access for your
@@ -537,7 +534,7 @@ export function SsoConfigurationTab() {
     <PageLayout
       title="SSO Configurations"
       className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       // While the providers load, the add action is drawn as a placeholder: a workspace typically has a provider left
       // to configure, so the action is the likely header.
       loadingActions={isLoading}

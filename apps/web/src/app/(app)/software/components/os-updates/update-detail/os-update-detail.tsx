@@ -8,9 +8,6 @@ import { graphql, useFragment } from 'react-relay';
 import type { osUpdateDetail_osUpdate$key } from '@/__generated__/osUpdateDetail_osUpdate.graphql';
 import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
-import { SOFTWARE_SECTIONS } from '../../shared/software-sections';
 import { InstallUpdatesModal } from '../shared/install-updates-modal';
 import { OsUpdateNotices } from './os-update-notices';
 import { OsUpdateSummary } from './os-update-summary';
@@ -52,7 +49,6 @@ interface OsUpdateDetailProps {
 export function OsUpdateDetail({ update: ref, missing = false, restartPendingCount = 0 }: OsUpdateDetailProps) {
   const update = useFragment(osUpdateDetailFragment, ref);
   const inScope = useLoadingScope();
-  const handleBack = useSafeBack(routes.software.os);
   const [installOpen, setInstallOpen] = useState(false);
   const name = update ? (update.displayName ?? update.identifier) : DEFAULT_TITLE;
   const { skip, allow, busy } = useSkipOsUpdate(update?.id ?? '', name);
@@ -68,7 +64,7 @@ export function OsUpdateDetail({ update: ref, missing = false, restartPendingCou
         loading={inScope && !missing}
         titleWrap
         titleSkeletonLines={TITLE_SKELETON_LINES}
-        backButton={{ label: SOFTWARE_SECTIONS.os.label, onClick: handleBack }}
+        breadcrumbs={[]}
         actions={
           update
             ? [

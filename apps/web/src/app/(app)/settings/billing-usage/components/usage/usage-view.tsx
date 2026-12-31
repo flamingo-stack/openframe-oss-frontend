@@ -13,11 +13,9 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { usageViewQuery as UsageViewQueryType, usageViewQuery$data } from '@/__generated__/usageViewQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { OpenframeProduct } from '@/generated/schema-enums';
 import { formatCount } from '@/lib/format-number';
 import { loadErrorProps } from '@/lib/query-state';
-import { routes } from '@/lib/routes';
 import { BillingRow, SectionBlock } from '../shared/billing-section';
 import { deviceAllocation } from '../shared/device-allocation';
 
@@ -70,12 +68,12 @@ const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
  */
 export function UsageView({ loading = false }: { loading?: boolean }) {
   // Every wait (the page's gates: `loading`; the query: the Suspense boundary) is the same page in a loading scope,
-  // and a failed read keeps the page's title and Back above the error.
+  // and a failed read keeps the page's title and breadcrumbs above the error.
   return (
     <ContentErrorBoundary
       label="Usage"
       fallback={(retry, { isOffline }) => (
-        <PageLoadFailure title={PAGE_TITLE} listHref={routes.settings.root()} className={PAGE_CLASS}>
+        <PageLoadFailure title={PAGE_TITLE} className={PAGE_CLASS}>
           <LoadError {...loadErrorProps(isOffline, "Couldn't load usage.", retry)} />
         </PageLoadFailure>
       )}
@@ -118,7 +116,6 @@ function UsageQuery() {
 /** The page drawn from its query's answer; `data` is `null` while it loads (it draws itself in a loading scope). */
 function UsageScreen({ data }: { data: usageViewQuery$data | null }) {
   const loading = useLoadingScope() || data == null;
-  const handleBack = useSafeBack(routes.settings.root());
   const subscription = data?.subscription ?? null;
   const device = subscription ? deviceAllocation(subscription) : null;
   // While it loads, both cards and both sections: the typical subscription carries the AI product, and only this read
@@ -150,7 +147,7 @@ function UsageScreen({ data }: { data: usageViewQuery$data | null }) {
   const showLimits = showDeviceLimit;
 
   return (
-    <PageLayout title={PAGE_TITLE} className={PAGE_CLASS} backButton={{ label: 'Back', onClick: handleBack }}>
+    <PageLayout title={PAGE_TITLE} className={PAGE_CLASS} breadcrumbs={[]}>
       <div
         className={cn(
           'grid gap-[var(--spacing-system-m)]',

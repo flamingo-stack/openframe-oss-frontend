@@ -5,10 +5,10 @@
  * reads mocked.
  */
 
+import { stepsBackToCrumb } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { stepsBackToCrumb } from '@/app/components/manhattan-shell/crumb-click';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';

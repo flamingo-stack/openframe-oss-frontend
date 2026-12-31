@@ -3,7 +3,7 @@
  * mailbox page (new, details, edit) sit under the list, named as the list titles itself.
  */
 
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -11,22 +11,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import { routes } from '@/lib/routes';
 
-type Back = { label?: string; onClick: () => void } | undefined;
-
-// Hands its Back and title to the column's header, as the real one's `TitleBlock` does. A declaration, not imported in
+// Hands its title and levels to the column's header, as the real one's `TitleBlock` does. A declaration, not imported in
 // the factories: the lib's navigation module imports its own `components/ui`.
 function PageLayoutMock({
   children,
   title,
   loading,
-  backButton,
+  breadcrumbs,
 }: {
   children?: ReactNode;
   title?: string;
   loading?: boolean;
-  backButton?: Back;
+  breadcrumbs?: readonly ColumnParent[];
 }) {
-  useHandColumnBack(backButton, { title, loading });
+  useHandPageTrail(breadcrumbs, { title, loading });
   return <div>{children}</div>;
 }
 

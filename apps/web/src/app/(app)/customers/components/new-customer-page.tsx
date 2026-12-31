@@ -20,9 +20,8 @@ import { ViewGate } from '@/app/components/access/view-gate';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { CUSTOMER_RECORD } from '@/app/components/shared/page-records';
 import { usePermissionLookup, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { drawsNewForm } from '@/lib/feature-flags';
-import { routes, TAB_IDS } from '@/lib/routes';
+import { TAB_IDS } from '@/lib/routes';
 import { runtimeEnv } from '@/lib/runtime-config';
 import { scrollToFirstInvalidField } from '@/lib/scroll-to-first-invalid-field';
 import { useCustomerDeviceGuardrailsGate } from '../hooks/use-customer-device-guardrails-gate';
@@ -52,8 +51,6 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-
-  const handleBack = useSafeBack(organizationId ? routes.customers.details(organizationId) : routes.customers.list());
 
   const isSaasTenant = runtimeEnv.appMode() === 'saas-tenant';
   const showImageUploader = isSaasTenant;
@@ -132,14 +129,10 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
   // to overwrite.
   const recordPending = isEditMode && !customerLoaded;
 
-  // Out of a limited person's reach: nothing to edit, and Back leads to the list, not to the customer that is not there.
+  // Out of a limited person's reach: nothing to edit, under the page's title.
   if (customerMissing) {
     return (
-      <PageLoadFailure
-        title="Edit Customer"
-        listHref={routes.customers.list()}
-        className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      >
+      <PageLoadFailure title="Edit Customer" className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]">
         <NotFoundError message={CUSTOMER_RECORD.missing} />
       </PageLoadFailure>
     );
@@ -169,10 +162,7 @@ export function NewCustomerPage({ organizationId }: NewCustomerPageProps) {
     <PageLayout
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
       title={organizationId ? 'Edit Customer' : 'New Customer'}
-      backButton={{
-        label: 'Back',
-        onClick: handleBack,
-      }}
+      breadcrumbs={[]}
       actionsVariant="primary-buttons"
       actions={[
         {

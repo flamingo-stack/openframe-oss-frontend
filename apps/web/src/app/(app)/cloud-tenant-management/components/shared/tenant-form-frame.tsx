@@ -2,8 +2,6 @@
 
 import { type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
 
 /** The label of the button that mints a connection's consent link (the New form and the Connect form's domain edit). */
 export const GENERATE_LINK_LABEL = 'Generate Connection Link';
@@ -27,14 +25,8 @@ export function TenantFormFrame({
   actions?: PageActionButton[];
   children: ReactNode;
 }) {
-  const handleBack = useSafeBack(routes.cloudTenantManagement.list);
   return (
-    <PageLayout
-      title={title}
-      backButton={{ label: 'Back', onClick: handleBack }}
-      actions={actions}
-      actionsVariant="primary-buttons"
-    >
+    <PageLayout title={title} breadcrumbs={[]} actions={actions} actionsVariant="primary-buttons">
       {children}
     </PageLayout>
   );

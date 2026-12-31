@@ -85,7 +85,7 @@ export function CreateProfileForm({
         { label: 'Cancel', variant: 'outline', onClick: back },
         { label: 'Save Profile', variant: 'accent', onClick: () => save(), disabled: blocked },
       ]}
-      backButton={{ label: 'Configuration Profiles', onClick: back }}
+      breadcrumbs={[]}
     >
       <LoadingWhen loading={loading}>
         <form

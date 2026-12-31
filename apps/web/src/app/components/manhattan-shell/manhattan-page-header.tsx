@@ -67,8 +67,8 @@ export function ManhattanPageHeader({
   onShowChat,
 }: ManhattanPageHeaderProps) {
   const router = useRouter();
-  // The page's Back, title and levels, handed over by its title (`ColumnBackSlot` in the centre): the
-  // breadcrumbs (CU-17tkuw6dnq7), its levels alone where it has no title: no Back anywhere (CU-17tkuw6e71m).
+  // The page's title and levels, handed over by its title (`PageTrailSlot` in the centre): the
+  // breadcrumbs (CU-17tkuw6dnq7), its levels alone where it has no title (CU-17tkuw6e71m).
   const page = useColumnCrumbs();
   if (route === 'chat') return null;
   if (route === 'home') {
@@ -101,9 +101,8 @@ export function ManhattanPageHeader({
       : chat === 'on'
         ? { action: 'restore-split', label: 'Show the chat beside the page', onClick: onRestoreSplit }
         : undefined;
-  // The breadcrumbs start where a section's title does, 24px in (16px on a phone): no Back cell before them
-  // (CU-17tkuw6dnq7). The layout and close buttons only where the window fits two columns, hidden in CSS too so the
-  // first paint is right. Below 912px a section's main page (no Back) draws no header: under the top bar it would
+  // The breadcrumbs start where a section's title does, 24px in (16px on a phone). The layout and close buttons only where the window fits two columns, hidden in CSS too so the
+  // first paint is right. Below 912px a section's main page draws no header: under the top bar it would
   // only repeat the menu's open item (designer's answer, 2026-12-11).
   return (
     <AppColumnHeader

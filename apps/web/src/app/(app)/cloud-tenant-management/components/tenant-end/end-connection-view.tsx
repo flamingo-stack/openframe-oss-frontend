@@ -18,7 +18,6 @@ import type { endConnectionViewQuery as EndConnectionViewQueryType } from '@/__g
 import { useRetryKey, useTitleSkeletonLines } from '@/app/components/shared';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { wrapping } from '../tenant-detail/tenant-integration-section';
 import {
@@ -114,7 +113,6 @@ function EndConnectionPage({
 }: EndConnectionPageProps & { connection: EndConnectionRecord | null }) {
   const details = routes.cloudTenantManagement.details(id);
   const titleSkeletonLines = useTitleSkeletonLines(TITLE_SKELETON_LINES);
-  const handleBack = useSafeBack(details);
   // The header's breadcrumbs: <module> / <tenant> / Disconnect <tenant>; a bar while the tenant is read.
   useColumnParents([
     connection ? { label: connection.name, href: details } : { label: '', href: details, loading: true },
@@ -129,10 +127,10 @@ function EndConnectionPage({
       title={connection ? `${VERB[mode]} ${connection.name}` : VERB[mode]}
       loading={!connection}
       titleSkeletonLines={titleSkeletonLines}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       actionsVariant="primary-buttons"
       actions={[
-        // A phone's bottom bar has no room for the title's Back (Figma 3604-1132).
+        // The way out beside the button on a phone's bottom bar (Figma 3604-1132).
         { label: 'Cancel', variant: 'outline', showOnlyMobile: true, onClick: () => router.push(details) },
         { ...BUTTON[mode], onClick: submit, disabled: !connection || isSubmitting, loading: isSubmitting },
       ]}
@@ -184,9 +182,9 @@ function EndConnectionQuery(props: EndConnectionPageProps) {
     { fetchPolicy: 'network-only', fetchKey: retryKey },
   );
   if (!connection) {
-    // Under the page's title and Back, so the header keeps the section as a link to its list (CU-17tkuw6f5md).
+    // Under the page's title and breadcrumbs, so the header keeps the section as a link to its list (CU-17tkuw6f5md).
     return (
-      <PageLoadFailure title={END_CONNECTION_TITLE[props.mode]} listHref={routes.cloudTenantManagement.list}>
+      <PageLoadFailure title={END_CONNECTION_TITLE[props.mode]}>
         <NotFoundError message="Tenant not found" onHome={() => router.replace(routes.cloudTenantManagement.list)} />
       </PageLoadFailure>
     );

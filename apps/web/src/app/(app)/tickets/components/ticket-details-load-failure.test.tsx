@@ -9,7 +9,6 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
-import { routes } from '@/lib/routes';
 
 const record = vi.hoisted(() => ({
   current: {
@@ -20,9 +19,6 @@ const record = vi.hoisted(() => ({
     refetch: () => {},
   },
 }));
-
-/** Every fallback a `useSafeBack` on the page was given: where its Back goes when nothing is behind. */
-const safeBack = vi.hoisted(() => ({ fallbacks: [] as string[] }));
 
 function Nothing() {
   return null;
@@ -38,10 +34,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('id=missing'),
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: (fallback: string) => {
-    safeBack.fallbacks.push(fallback);
-    return () => {};
-  },
+  useSafeBack: () => () => {},
 }));
 // Tests run without the Relay compiler's transform: a `graphql` tag the page's modules hold is an object here, and the
 // page's one Relay hook (start a timer) is idle.
@@ -101,7 +94,6 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  safeBack.fallbacks = [];
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -123,12 +115,11 @@ function render(view: ReactNode) {
 }
 
 describe("a ticket's page that failed to load (CU-17tkuw6egnj)", () => {
-  it('the error under "Ticket": the header keeps the section and its crumb, Back to the tickets', () => {
+  it('the error under "Ticket": the header keeps the section and its crumb', () => {
     record.current = { ...record.current, ticket: null, isOffline: false, error: new Error('Request failed') };
     render(<TicketDetailsView ticketId="missing" />);
     expect(readCrumbs(container)).toEqual({ title: 'Ticket', titleLoading: false, parents: [] });
     expect(container.textContent).toContain("Couldn't load this ticket.");
-    expect(new Set(safeBack.fallbacks)).toEqual(new Set([routes.tickets.list]));
   });
 
   it('a ticket that is not there: "Ticket not found" under "Ticket"', () => {
@@ -136,6 +127,5 @@ describe("a ticket's page that failed to load (CU-17tkuw6egnj)", () => {
     render(<TicketDetailsView ticketId="missing" />);
     expect(readCrumbs(container)).toEqual({ title: 'Ticket', titleLoading: false, parents: [] });
     expect(container.textContent).toContain('Ticket not found');
-    expect(new Set(safeBack.fallbacks)).toEqual(new Set([routes.tickets.list]));
   });
 });

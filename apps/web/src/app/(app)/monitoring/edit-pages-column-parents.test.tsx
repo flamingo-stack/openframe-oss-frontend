@@ -4,7 +4,7 @@
  * record that failed to load keeps "Edit" after the section (CU-17tkuw6egnj).
  */
 
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
 import { act } from 'react';
@@ -18,14 +18,20 @@ const record = vi.hoisted(() => ({
   query: { queryDetails: null as unknown, isLoading: false, error: null as string | null },
 }));
 
-type Back = { label?: string; onClick: () => void } | undefined;
-
-// Hands its Back and title to the column's header, as the real one's `TitleBlock` does: in a loading scope (the page's
+// Hands its title and levels to the column's header, as the real one's `TitleBlock` does: in a loading scope (the page's
 // `LoadingWhen`, real here) a title read as '' is loading. A declaration, not imported in the factories: the lib's
 // navigation module imports its own `components/ui`.
-function PageLayoutMock({ children, title, backButton }: { children?: ReactNode; title?: string; backButton?: Back }) {
+function PageLayoutMock({
+  children,
+  title,
+  breadcrumbs,
+}: {
+  children?: ReactNode;
+  title?: string;
+  breadcrumbs?: readonly ColumnParent[];
+}) {
   const scoped = useLoadingScope();
-  useHandColumnBack(backButton, { title, loading: scoped && title === '' });
+  useHandPageTrail(breadcrumbs, { title, loading: scoped && title === '' });
   return <div>{children}</div>;
 }
 

@@ -5,9 +5,7 @@ import type { ReactNode } from 'react';
 import { ContentErrorBoundary, PageLoadFailure, SectionLoadError } from '@/app/components/shared';
 import { MDM_PROFILE_RECORD } from '@/app/components/shared/page-records';
 import { useIsRecordMissing } from '@/app/hooks/use-is-record-missing';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { MissingRecordError } from '@/lib/missing-record';
-import { routes } from '@/lib/routes';
 
 const PROFILE_UNAVAILABLE = 'Configuration profile unavailable.';
 
@@ -38,23 +36,20 @@ const isUnavailable = (error: unknown) =>
   error instanceof ProfileUnavailableError || error instanceof MissingRecordError;
 
 /**
- * A profile page's failed read, drawn on the page it failed on: its title and back button stay, so the user still
- * knows which page broke and how to leave it.
+ * A profile page's failed read, drawn on the page it failed on: its title and breadcrumbs stay, so the user
+ * still knows which page broke and how to leave it.
  */
 export function ProfilePageBoundary({
   title,
-  back: backTo,
   message,
   resetKey,
   children,
 }: {
   title: string;
-  back: { label: string; href: string };
   message: string;
   resetKey: string;
   children: ReactNode;
 }) {
-  const back = useSafeBack(backTo.href);
   const isMissing = useIsRecordMissing();
   return (
     <ContentErrorBoundary
@@ -62,12 +57,11 @@ export function ProfilePageBoundary({
       message={message}
       fallback={(retry, { error }) =>
         isMissing(error, MDM_PROFILE_RECORD) ? (
-          // Back to the list: the edit page's own Back leads to the profile that is not there.
-          <PageLoadFailure title={title} listHref={routes.monitoring.profiles}>
+          <PageLoadFailure title={title}>
             <NotFoundError message={MDM_PROFILE_RECORD.missing} />
           </PageLoadFailure>
         ) : (
-          <PageLayout title={title} backButton={{ label: backTo.label, onClick: back }}>
+          <PageLayout title={title} breadcrumbs={[]}>
             <SectionLoadError message={isUnavailable(error) ? PROFILE_UNAVAILABLE : message} onRetry={retry} />
           </PageLayout>
         )

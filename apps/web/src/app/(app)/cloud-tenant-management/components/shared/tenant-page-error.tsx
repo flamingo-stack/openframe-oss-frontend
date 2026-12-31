@@ -10,14 +10,14 @@ import type { PageRecord } from '@/app/hooks/use-is-record-missing';
  * Failed-load state for a Cloud Tenant Management page: the title redrawn over the error card, since the
  * layout that carries it is inside what threw. The negative margin cancels core `ErrorState`'s 24px padding.
  * `className` is the layout's own, e.g. `EMBEDDED_PAGE_OFFSET` for a view drawn inside another page's tab. With
- * `listHref` (a page below a list) the title comes with a Back to that list (`PageLoadFailure`, the same frame), and
+ * `subPage` (a page below its section's) the title keeps its breadcrumbs (`PageLoadFailure`, the same frame), and
  * with `record` a record out of a limited person's reach reads "… not found".
  */
 export function tenantPageErrorFallback(
   title: string,
   message: string,
   className?: string,
-  listHref?: string,
+  subPage?: boolean,
   record?: PageRecord,
 ) {
   return function TenantPageError(
@@ -27,10 +27,10 @@ export function tenantPageErrorFallback(
     const card = (
       <RecordLoadError error={error} isOffline={isOffline} record={record} message={message} onRetry={retry} />
     );
-    // A detail page keeps its Back, so the column's header keeps the section as a link (CU-17tkuw6egnj).
-    if (listHref) {
+    // A page below its section's keeps the section as a link in the header (CU-17tkuw6egnj).
+    if (subPage) {
       return (
-        <PageLoadFailure title={title} listHref={listHref} className={className}>
+        <PageLoadFailure title={title} className={className}>
           {card}
         </PageLoadFailure>
       );

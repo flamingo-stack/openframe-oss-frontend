@@ -10,10 +10,10 @@
 
 import { TRASH_STATUSES } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { type ColumnCrumbs, useColumnCrumbs } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { stepsBackToCrumb } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { stepsBackToCrumb } from '@/app/components/manhattan-shell/crumb-click';
 import { sectionOf } from '@/app/components/manhattan-shell/page-crumbs';
 import type { DevicesPanelProps } from '@/app/components/shared';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
@@ -26,7 +26,6 @@ const env = vi.hoisted(() => ({
   panel: null as DevicesPanelProps | null,
   /** Whether the panel draws as its loading state: it fetches nothing and shows no rows. */
   loading: false,
-  back: [] as string[],
   /** The table flag's answer, apart from the other flags' (the store answers all of them at once). */
   tableGate: null as FeatureFlagGate | null,
   /** The ids the customer's read was asked for (null: asked for nothing). */
@@ -46,10 +45,7 @@ vi.mock('react-relay', async importOriginal => ({
 }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => env.searchParams }));
 vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: (fallback: string) => {
-    env.back.push(fallback);
-    return () => undefined;
-  },
+  useSafeBack: () => () => undefined,
 }));
 vi.mock('@/app/hooks/use-table-layout', async importOriginal => {
   const actual = await importOriginal<Record<string, unknown> & { useTableGridGate: () => FeatureFlagGate }>();
@@ -70,14 +66,14 @@ vi.mock('@/app/(app)/customers/hooks/use-customer-details', () => ({
 }));
 vi.mock('@/app/components/shared', async importOriginal => {
   const { useLoadingScope } = await import('@flamingo-stack/openframe-frontend-core/components/ui');
-  const { useHandColumnBack } = await import('@flamingo-stack/openframe-frontend-core/components/navigation');
+  const { useHandPageTrail } = await import('@flamingo-stack/openframe-frontend-core/components/navigation');
   return {
     ...(await importOriginal<object>()),
     DevicesPanel: (props: DevicesPanelProps) => {
       env.panel = props;
       env.loading = useLoadingScope();
-      // Hands its Back and title to the column's header, as the real panel's `PageLayout` does.
-      useHandColumnBack(props.backButton, { title: props.title });
+      // Hands its title and levels to the column's header, as the real panel's `PageLayout` does.
+      useHandPageTrail(props.breadcrumbs, { title: props.title });
       return null;
     },
   };
@@ -104,7 +100,6 @@ describe('the devices Trash', () => {
   beforeEach(() => {
     env.panel = null;
     env.loading = false;
-    env.back = [];
     env.tableGate = null;
     env.customerReads = [];
     env.customer = { organization: { name: 'Acme Corp' }, isLoading: false, isOffline: false, error: null };
@@ -129,23 +124,20 @@ describe('the devices Trash', () => {
     expect(panel.showAddDevice).toBe(false);
   });
 
-  it("holds every customer's devices and goes back to Devices", () => {
+  it("holds every customer's devices", () => {
     const panel = render('');
     expect(panel.lockedFilters).toBeUndefined();
     expect(panel.hideColumns).toBeUndefined();
     expect(panel.hideFilters).toBeUndefined();
-    expect(panel.backButton?.label).toBe('Back to Devices');
-    expect(env.back.at(-1)).toBe('/devices');
+    expect(panel.breadcrumbs).toEqual([]);
   });
 
-  it("holds one customer's when opened from its Devices tab, and goes back there", () => {
+  it("holds one customer's when opened from its Devices tab", () => {
     const panel = render('?organizationId=org-1');
     expect(panel.lockedFilters).toEqual({ organizationIds: ['org-1'] });
     expect(panel.hideColumns).toEqual(['organization']);
     expect(panel.hideFilters).toEqual(['organization']);
     expect(panel.statusOptions).toEqual(['PENDING_DELETION', 'DELETED']);
-    expect(panel.backButton?.label).toBe('Back to Customer');
-    expect(env.back.at(-1)).toBe('/customers/details?id=org-1&tab=devices');
     expect(env.loading).toBe(false);
   });
 
@@ -155,8 +147,7 @@ describe('the devices Trash', () => {
     expect(panel.lockedFilters).toBeUndefined();
     expect(panel.hideColumns).toBeUndefined();
     expect(panel.hideFilters).toBeUndefined();
-    expect(panel.backButton?.label).toBe('Back to Devices');
-    expect(env.back.at(-1)).toBe('/devices');
+    expect(panel.breadcrumbs).toEqual([]);
   });
 
   it("draws one customer's while the flags are out, and holds its rows", () => {
@@ -165,7 +156,6 @@ describe('the devices Trash', () => {
     expect(env.loading).toBe(true);
     expect(panel.lockedFilters).toEqual({ organizationIds: ['org-1'] });
     expect(panel.hideColumns).toEqual(['organization']);
-    expect(panel.backButton?.label).toBe('Back to Customer');
   });
 
   it("holds one customer's rows until tenant-management-v2 answers, whatever the table flag says", () => {
@@ -198,7 +188,6 @@ describe("the devices Trash's header breadcrumbs (CU-17tkuw6e71m)", () => {
   const CUSTOMER_DEVICES = routes.customers.details('org-1');
 
   beforeEach(() => {
-    env.back = [];
     env.tableGate = null;
     env.customerReads = [];
     env.customer = { organization: { name: 'Acme Corp' }, isLoading: false, isOffline: false, error: null };

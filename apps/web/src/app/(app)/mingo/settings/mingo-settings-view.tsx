@@ -12,7 +12,7 @@ import {
 /**
  * Mingo › Settings: what Fae may do for the customers' people by default, the Settings card's Default Customer AI
  * Guardrails tab with no tab rail. The guardrails read, fail and save on their own, as under the rail. Edit Settings
- * opens their form; `?edit=true` opens it at once. A section's own page: no Back.
+ * opens their form; `?edit=true` opens it at once. A section's own page: no breadcrumbs.
  */
 export function MingoSettingsView() {
   const searchParams = useSearchParams();
@@ -33,7 +33,7 @@ export function MingoSettingsView() {
       mobileBottomActions={isEditMode}
       title="Settings"
       subtitle="What Fae may do for your customers’ people, by default."
-      back={false}
+      subPage={false}
     >
       <GuardrailsTab isEditMode={isEditMode} onSaved={() => setIsEditMode(false)} />
     </AiSettingsLayout>

@@ -49,12 +49,7 @@ function ProfileEditPage({
   ];
 
   return (
-    <PageLayout
-      title={EDIT_PROFILE_TITLE}
-      backButton={{ label: 'Back', onClick: handleBack }}
-      actions={actions}
-      actionsVariant="primary-buttons"
-    >
+    <PageLayout title={EDIT_PROFILE_TITLE} breadcrumbs={[]} actions={actions} actionsVariant="primary-buttons">
       <ProfileEditRecordLoader id={id} onResolved={onResolved} />
       <LoadingWhen loading={!ready}>
         <ProfileEditFields form={form} record={record} disabled={isSubmitting} />

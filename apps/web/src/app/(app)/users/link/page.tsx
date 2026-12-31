@@ -24,12 +24,7 @@ export default function LinkAccountsPage() {
     return null;
   }
   return (
-    <TenantPageShell
-      title={LINK_ACCOUNTS_TITLE}
-      errorMessage="Couldn't load this person."
-      resetKey={id}
-      listHref={routes.users.list}
-    >
+    <TenantPageShell title={LINK_ACCOUNTS_TITLE} errorMessage="Couldn't load this person." resetKey={id} subPage>
       {/* Keyed by id: the router reuses this segment when only `?id=` changes, and the search starts over. */}
       {identity === 'on' ? (
         <TableLayoutScope>

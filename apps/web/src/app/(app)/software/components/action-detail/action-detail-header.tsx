@@ -6,7 +6,6 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { graphql, useFragment } from 'react-relay';
 import type { actionDetailHeader_action$key } from '@/__generated__/actionDetailHeader_action.graphql';
-import { routes } from '@/lib/routes';
 import { DetailTitle } from '../shared/detail-title';
 
 const actionDetailHeaderFragment = graphql`
@@ -19,5 +18,5 @@ const actionDetailHeaderFragment = graphql`
 export function ActionDetailHeader({ action }: { action: actionDetailHeader_action$key | null | undefined }) {
   const data = useFragment(actionDetailHeaderFragment, action);
   const title = (data && softwareActionCopy(data.action)?.detailTitle) ?? SOFTWARE_ACTION_DETAIL_TITLE;
-  return <DetailTitle title={title} backTo={routes.software.actions} />;
+  return <DetailTitle title={title} />;
 }

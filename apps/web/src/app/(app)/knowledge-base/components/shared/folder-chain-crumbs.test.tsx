@@ -7,7 +7,7 @@
  * - a move or a rename edits the records the chain reads, so it follows without a refetch
  */
 
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { RelayEnvironmentProvider } from 'react-relay';
@@ -65,9 +65,9 @@ function environmentAnswering(answerOrNext: Answer | (() => Answer)) {
   return new Environment({ network, store: new Store(new RecordSource()) });
 }
 
-/** A page that hands the header its title and Back, as `TitleBlock` does, with the chain beside it. */
+/** A page that hands the header its title, as `TitleBlock` does, with the chain beside it. */
 function Page({ folderId, includeFolder }: { folderId: string | null; includeFolder: boolean }) {
-  useHandColumnBack({ label: 'Back', onClick: () => {} }, { title: 'The page' });
+  useHandPageTrail([], { title: 'The page' });
   return <KnowledgeBaseFolderCrumbs folderId={folderId} includeFolder={includeFolder} />;
 }
 

@@ -1,10 +1,9 @@
 'use client';
 
-import { type ColumnBack, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { entryUrl, historyEntries, hrefOf } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import type { MouseEvent } from 'react';
-import type { PushHref } from '@/app/components/manhattan-shell/crumb-click';
-import { entryUrl, historyEntries, hrefOf } from '@/lib/history-entries';
 import { navigatesCurrentWindow } from '@/lib/link-click';
 import { routes } from '@/lib/routes';
 import { stepsBackToAuditList } from '../../audit/lib/audit-event-fields';
@@ -30,7 +29,7 @@ function listBehind(): { steps: number; url: URL } | null {
  * it is a new entry, so the browser's Back returns to the event (CU-17tkuw6gtya), as for every crumb (`crumbClick`).
  * A click that opens a new tab is left alone.
  */
-export function auditListClick(push: PushHref) {
+export function auditListClick(push: (href: string) => void) {
   return (event: MouseEvent<HTMLAnchorElement>): void => {
     if (!navigatesCurrentWindow(event)) return;
     const list = listBehind();
@@ -41,19 +40,10 @@ export function auditListClick(push: PushHref) {
 }
 
 /**
- * The audit event page's way back (CU-17tkuw6e71m), for its `PageLayout`: Back returns to the audit list behind it
- * (with its filters and page) or opens Logs › Audit log, and the header's breadcrumbs read
- * "Logs / Audit log / <action>", the "Audit log" crumb opening the same list (`auditListClick`).
+ * The audit event page's levels (CU-17tkuw6e71m), for its `PageLayout`: "Logs / Audit log / <action>", where
+ * "Audit log" opens the audit list behind the page (`auditListClick`).
  */
-export function useAuditEventBack(): ColumnBack {
+export function useAuditEventLevels(): PageBreadcrumbParent[] {
   const router = useRouter();
-  useColumnParents([{ label: 'Audit log', href: AUDIT_LIST_HREF, onClick: auditListClick(href => router.push(href)) }]);
-  return {
-    label: 'Back',
-    onClick: () => {
-      const list = listBehind();
-      if (list) window.history.go(-list.steps);
-      else router.push(AUDIT_LIST_HREF);
-    },
-  };
+  return [{ label: 'Audit log', href: AUDIT_LIST_HREF, onClick: auditListClick(href => router.push(href)) }];
 }

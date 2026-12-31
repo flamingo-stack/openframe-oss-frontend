@@ -18,7 +18,6 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../../mingo/context/use-track-open-view';
 import { ScriptEditor } from '../../../scripts/shared/components/script-editor';
@@ -52,7 +51,7 @@ const POLICIES_LIST = routes.monitoring.root({ tab: 'policies' });
  */
 function PolicyLoadFailure({ error }: { error: string | null }) {
   return (
-    <PageLoadFailure title="Policy" listHref={POLICIES_LIST} className={PAGE_CLASS}>
+    <PageLoadFailure title="Policy" className={PAGE_CLASS}>
       {error ? <LoadError message={`Error loading policy: ${error}`} /> : <NotFoundError message="Policy not found" />}
     </PageLoadFailure>
   );
@@ -78,8 +77,6 @@ export function PolicyDetailsView({ policyId }: PolicyDetailsViewProps) {
     policyDetails ? { type: OPENFRAME_RECORD_KIND.POLICY, id: policyId, label: policyDetails.name } : null,
     { loading: isLoading },
   );
-
-  const handleBack = useSafeBack(POLICIES_LIST);
 
   const handleEditPolicy = () => {
     router.push(routes.monitoring.policyEdit(policyId));
@@ -177,10 +174,7 @@ export function PolicyDetailsView({ policyId }: PolicyDetailsViewProps) {
     <LoadingWhen loading={!policy}>
       <PageLayout
         title={policy?.name ?? ''}
-        backButton={{
-          label: 'Back',
-          onClick: handleBack,
-        }}
+        breadcrumbs={[]}
         actions={actions}
         menuActions={menuActions}
         actionsVariant="menu-primary"

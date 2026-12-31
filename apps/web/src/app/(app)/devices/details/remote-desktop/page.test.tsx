@@ -6,6 +6,7 @@
  * stream; only "Auto-hide toolbar" floats it over the remote screen (CU-17tkuw6ft8u).
  */
 
+import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -35,10 +36,8 @@ const page = vi.hoisted(() => ({
   router: { push: vi.fn(), replace: vi.fn(), back: vi.fn() },
 }));
 
-type Back = { label?: string; onClick: () => void } | undefined;
-
 vi.mock('@flamingo-stack/openframe-frontend-core', async () => {
-  const { useHandColumnBack } = await import('@flamingo-stack/openframe-frontend-core/components/navigation');
+  const { useHandPageTrail } = await import('@flamingo-stack/openframe-frontend-core/components/navigation');
   return {
     ActionsMenuDropdown: () => null,
     Button: ({
@@ -60,21 +59,21 @@ vi.mock('@flamingo-stack/openframe-frontend-core', async () => {
         {button}
       </div>
     ),
-    // Hands its Back and title to the column's header, as the real one's `TitleBlock` does (the header is hidden in
+    // Hands its title and levels to the column's header, as the real one's `TitleBlock` does (the header is hidden in
     // fullscreen, and so is the title block).
     PageLayout: ({
       children,
       title,
-      backButton,
+      breadcrumbs,
       showHeader = true,
     }: {
       children?: ReactNode;
       title?: string;
-      backButton?: Back;
+      breadcrumbs?: readonly ColumnParent[];
       showHeader?: boolean;
     }) => (
       <div>
-        {showHeader && <TitleBlockMock title={title} backButton={backButton} handBack={useHandColumnBack} />}
+        {showHeader && <TitleBlockMock title={title} breadcrumbs={breadcrumbs} handTrail={useHandPageTrail} />}
         {children}
       </div>
     ),
@@ -83,14 +82,14 @@ vi.mock('@flamingo-stack/openframe-frontend-core', async () => {
 
 function TitleBlockMock({
   title,
-  backButton,
-  handBack,
+  breadcrumbs,
+  handTrail,
 }: {
   title?: string;
-  backButton: Back;
-  handBack: (back: Back, page: { title?: string }) => boolean;
+  breadcrumbs?: readonly ColumnParent[];
+  handTrail: (levels: readonly ColumnParent[] | undefined, page: { title?: string }) => boolean;
 }) {
-  handBack(backButton, { title });
+  handTrail(breadcrumbs, { title });
   return <h1>{title}</h1>;
 }
 

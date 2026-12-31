@@ -58,7 +58,7 @@ export default function FileManagerPage() {
         title="File Manager"
         className={`${PAGE_PADDING} h-full`}
         contentClassName="flex min-h-0 flex-col overflow-hidden"
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <div className="text-ods-error text-h4">Error: {error}</div>
@@ -76,7 +76,7 @@ export default function FileManagerPage() {
         title="File Manager"
         className={`${PAGE_PADDING} h-full`}
         contentClassName="flex min-h-0 flex-col overflow-hidden"
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <div className="text-ods-error text-h4">

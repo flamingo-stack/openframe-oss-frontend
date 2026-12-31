@@ -250,7 +250,7 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, 
   }
 
   return (
-    <RemoteAccessGatePage deviceId={deviceId} title={title} onBack={onBack}>
+    <RemoteAccessGatePage deviceId={deviceId} title={title}>
       <LoadingWhen loading={gate === 'loading'}>{body}</LoadingWhen>
     </RemoteAccessGatePage>
   );

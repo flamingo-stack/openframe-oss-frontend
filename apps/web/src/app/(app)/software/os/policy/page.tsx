@@ -15,7 +15,7 @@ export default function SoftwareOsPolicyPage() {
   const policyId = useRequiredIdParam(routes.software.osSettings);
   if (!policyId) return null;
   return (
-    <SoftwarePageShell title="Policy" errorMessage="Couldn't load this policy." listHref={routes.software.osSettings}>
+    <SoftwarePageShell title="Policy" errorMessage="Couldn't load this policy." subPage>
       <TableLayoutScope>
         <EditOsPolicyView policyId={policyId} loading={gate === 'loading'} />
       </TableLayoutScope>

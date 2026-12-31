@@ -1,17 +1,20 @@
-# Breadcrumbs and a page's Back
+# Breadcrumbs
 
 > Not loaded automatically. Short paths as the `apps/web/CLAUDE.md` table writes them: `lib/` is `src/lib/`, every
-> other one is under `src/app/`. Read it before you add, move or rename a page, change a page's levels or its Back,
-> or touch `components/manhattan-shell/page-crumbs.ts`, `crumb-click.ts`, `components/shared/customer-origin.ts` or
-> `hooks/use-safe-back.ts`.
+> other one is under `src/app/`. Read it before you add, move or rename a page, change a page's levels, or touch
+> `components/manhattan-shell/page-crumbs.ts`, `components/shared/customer-origin.ts` or `hooks/use-safe-back.ts`.
 >
-> Sections: "How a trail is built", "A page is its path and `?id=`", "A crumb's click", "Back", "The lists",
+> Sections: "How a trail is built", "A page is its path and `?id=`", "A crumb's click", "Leaving a page from its own content", "The lists",
 > "Adding, moving or renaming a page", "What guards each list".
 
-Breadcrumbs and Back are built from the URL and the browser's history, and from five lists kept by hand outside
+A page has breadcrumbs and no back button (CU-17tkuw6hyv9): `breadcrumbs` on its `PageLayout` or `TitleBlock`, never a
+`backButton`, a hand-made Back or `StepBackButton` (that one is for a step inside a window, such as a booking's form;
+the lint rule `flamingo/no-page-back` says so).
+
+Breadcrumbs are built from the URL and the browser's history, and from five lists kept by hand outside
 `routes.ts`. Most of the lists are built from `routes.*`, so a renamed path follows by itself. A new or moved page is
 different: it is in a list only if someone puts it there. Type-check and most tests stay green when a page is
-missing from one, and the page silently loses a crumb, or its Back opens the wrong page.
+missing from one, and the page silently loses a crumb.
 
 ## How a trail is built
 
@@ -23,18 +26,20 @@ A page's header reads `<first crumb> / <levels> / <title>`.
   (`navModuleOf`) reads the path alone. A page no module covers takes its title from `PAGES_OUTSIDE_NAV`. A page can
   name another section instead with `useColumnParents(levels, { section })` (a customer's Trash names Customers,
   `(app)/devices/trash/customer-trash-crumbs.tsx`).
-- **Levels**: the page hands them over with the lib's `useColumnParents([...])`, each a `ColumnParent`
-  (`label`, `href`, `loading`, an optional own `onClick`). A device or ticket gets its customer as a level only when it
+- **Levels**: the page's own `breadcrumbs={[...]}`, each `{ label, href, loading?, onClick? }`. An empty list is a page
+  right under its section ("Settings / Webhooks"); no `breadcrumbs` at all is a section's main page. Levels read deeper
+  in the page come from the lib's `useColumnParents([...])`, with `breadcrumbs={[]}` on the title: name them in one of
+  the two, never in both (the lib logs an error). A device or ticket gets its customer as a level only when it
   was opened over that customer's page (`customerColumnParents` + `useCustomerOrigin`, `components/shared/`).
-- **Title and Back**: the page's own `PageLayout` back button and title, read by the centre (`ColumnBackSlot`).
+- **Title**: the page's own `PageLayout` title, read by the centre (`PageTrailSlot`).
 - **Where it is drawn**: Manhattan v2's page header (`ManhattanPageHeader`, `pageCrumbsOf`). A section's main page
   shows its section's name alone, except Mingo's Customization and Settings, which start at Mingo
   ("Mingo / Settings", `PAGES_IN_A_GROUP`). A chat's page draws no header. Start Work shows its title alone. The OSS shell
-  shows a crumb row above the page's title instead of its Back (`OssPageCrumbs`, `pageTrailOf`, flat navigation).
+  shows a crumb row above the page's title (`OssPageCrumbs`, `pageTrailOf`, flat navigation).
 
 ## A page is its path and `?id=`
 
-`pageOf` (`lib/history-entries.ts`) names a history entry's page by its path and its `?id=`, and nothing else. Two
+`pageOf` (the lib's `utils`) names a history entry's page by its path and its `?id=`, and nothing else. Two
 entries with the same path and `id` are one page, whatever their search, filters, paging or `?tab=`. Back, a crumb's
 click and the customer walk all compare pages this way, so:
 
@@ -45,9 +50,10 @@ click and the customer walk all compare pages this way, so:
 
 ## A crumb's click
 
-`crumbClick` (`crumb-click.ts`), for every crumb without its own `onClick`:
+`crumbClick` (the lib's `components/navigation`, the one rule of every site), for every crumb without its own `onClick`:
 
-1. The page's `onLeave` runs first (what its Back does on the way out, such as ending a remote session).
+1. The page's `onLeave` runs first (`useColumnParents([], { onLeave })`): a remote session to end, or unsaved changes to
+   ask about. Answering `false`, or a promise of it, keeps the user on the page (Settings / Roles).
 2. If this page was opened over the crumb's page (`stepsBackToCrumb`: the nearest entry that shows another page, with
    the crumb's path and every param of the crumb's link), the click opens that entry's URL. The list comes back with
    its search, filters and page.
@@ -58,18 +64,18 @@ one exception is a page that connects to a device as it opens (`SESSION_PATHS`):
 (`history.go(-n)`), so Back does not open the session again.
 
 The audit event page's "Audit log" crumb has its own click (`auditListClick`,
-`(app)/logs-page/audit-event/components/audit-event-back.ts`). It opens the audit list behind the event
+`(app)/logs-page/audit-event/components/audit-event-crumbs.ts`). It opens the audit list behind the event
 (`stepsBackToAuditList`, reading `AUDIT_LIST_PAGES`), else Logs › Audit log.
 
-## Back
+## Leaving a page from its own content
 
-`useSafeBack(fallback)` (`hooks/use-safe-back.ts`) goes back to the nearest entry that shows another page
+A Cancel button, or a page whose record was just deleted, leaves with `useSafeBack(fallback)`
+(`hooks/use-safe-back.ts`). It goes back to the nearest entry that shows another page
 (`stepsBackToPreviousPage`). The entries a page added for itself (a paged table's pages) are skipped. With nothing
-behind, or no Navigation API, it opens `fallback`. The audit event page's Back (`useAuditEventBack`) returns to the
-audit list behind it, the same walk as its crumb.
+behind, or no Navigation API, it opens `fallback`.
 
 A browser without the Navigation API (Safari and iOS before 26.2, Firefox before 147) gets the plain behaviour: a
-crumb opens its link, Back opens the page's fallback, and a record keeps its customer level.
+crumb opens its link, Cancel opens the page's fallback, and a record keeps its customer level.
 
 ## The lists
 
@@ -78,8 +84,8 @@ crumb opens its link, Back opens the page's fallback, and a record keeps its cus
 | Module `prefixes` (and `match`) | `lib/navigation-config.tsx` | The first crumb (the module), and the sidebar's active entry | A page is added under a path no module covers, or a module's pages move |
 | `PAGES_OUTSIDE_NAV` | `components/manhattan-shell/page-crumbs.ts` | The first crumb of a page the navigation has no entry for (Memory, Customization, Settings, Chat Archive, Needs approval, Notifications) | Such a page is added or moved |
 | `CUSTOMER_PAGES` | `components/shared/customer-origin.ts` | Which pages are one customer's, and the param that names it: a device or ticket opened over one shows the customer as a level | A page of one customer's is added (not a tab: a tab is a param of the customer's page), or its customer param changes |
-| `SESSION_PATHS` | `components/manhattan-shell/crumb-click.ts` | The pages whose crumb goes back in history instead of opening a new entry | A page that opens a remote session as it opens is added or moved |
-| `AUDIT_LIST_PAGES` | `(app)/logs-page/audit/lib/audit-event-fields.ts` | Where an audit event's Back and its "Audit log" crumb return to (path and the `?tab=` it needs) | A page that renders an audit list is added or moved |
+| `SESSION_PATHS` | `components/manhattan-shell/page-crumbs.ts` | The pages whose crumb goes back in history instead of opening a new entry | A page that opens a remote session as it opens is added or moved |
+| `AUDIT_LIST_PAGES` | `(app)/logs-page/audit/lib/audit-event-fields.ts` | Where an audit event's "Audit log" crumb returns to (path and the `?tab=` it needs) | A page that renders an audit list is added or moved |
 
 The page test's exceptions, `PAGES_WITHOUT_SECTION` (`components/manhattan-shell/page-sections.test.ts`), list the
 pages that draw no trail on purpose, each with its reason.
@@ -97,7 +103,7 @@ so a rename changes them all or fails type-check. The customer's own page names 
 2. Give it a first crumb. A path under a module's prefix has one. Otherwise add a prefix in `navigation-config.tsx`,
    or an entry in `PAGES_OUTSIDE_NAV`. A page that draws no trail goes on `PAGES_WITHOUT_SECTION` with its reason.
    `page-sections.test.ts` fails, naming the page, until one of these is done.
-3. Hand over its levels with `useColumnParents`. A record under a customer uses `customerColumnParents` with
+3. Give its title `breadcrumbs`: `[]` right under its section, else its levels. A record under a customer uses `customerColumnParents` with
    `useCustomerOrigin`.
 4. A record's page takes `?id=`.
 5. If it is one customer's page and names the customer by a param, add it to `CUSTOMER_PAGES`, with the param as a
@@ -129,8 +135,8 @@ A `?tab=` that `AUDIT_LIST_PAGES` or a navigation `match` rule reads changes wit
   not covered.
 - **`SESSION_PATHS`**: nothing. It is kept by hand.
 
-The page test checks the first crumb only. It does not check the levels, the customer walk, a crumb's click or the
-audit Back: none of the three bugs that led to it (CU-17tkuw6gty9, CU-17tkuw6gtya, CU-17tkuw6h6db) would have
+The page test checks the first crumb only. It does not check the levels, the customer walk, or a crumb's
+click: none of the three bugs that led to it (CU-17tkuw6gty9, CU-17tkuw6gtya, CU-17tkuw6h6db) would have
 failed it. A green run means every page has a first crumb, not that the lists are right.
 
 `PAGES_OUTSIDE_NAV` matches by a plain `startsWith`, not by path segments. A new page whose path only begins with one

@@ -32,7 +32,7 @@ export default function PossibleDuplicatesPage() {
       key={id}
       title={POSSIBLE_DUPLICATES_TITLE}
       errorMessage="Couldn't load possible duplicates."
-      listHref={routes.customers.details(id, { tab: 'users' })}
+      subPage
       record={CUSTOMER_RECORD}
     >
       <TableLayoutScope>

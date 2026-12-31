@@ -3,7 +3,7 @@
 import type { DocumentTypeRenderers } from '@flamingo-stack/openframe-frontend-core/components/docs';
 import { DocsHubPage } from '@flamingo-stack/openframe-frontend-core/components/docs';
 import { RichMarkdownRenderer } from '@flamingo-stack/openframe-frontend-core/components/ui';
-import { EP, HELP_CENTER_BASE, KNOWLEDGE_BASE_ROUTE } from '../endpoints';
+import { EP, KNOWLEDGE_BASE_ROUTE } from '../endpoints';
 
 /** Public knowledge-hub doc source — must match the hub's `DOC_SOURCES` id. */
 const KB_SOURCE_ID = 'openframe-docs';
@@ -72,7 +72,7 @@ export function KnowledgeBaseDocsView({ docPath }: { docPath: string }) {
       resolveLinkEndpoint={EP.docsResolveLink}
       searchEndpoint={EP.search}
       documentTypeRenderers={{ markdown: markdownRenderer }}
-      backButton={{ label: 'Back to Help Center', href: HELP_CENTER_BASE }}
+      breadcrumbs={[]}
     />
   );
 }

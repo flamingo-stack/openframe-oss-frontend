@@ -29,8 +29,8 @@ interface FolderTitleProps {
 }
 
 /**
- * The title row of a folder's page: its name, Back to the level above, and the
- * folder's own menu. Deleting the folder leaves the page the same way Back does.
+ * The title row of a folder's page: its name and the folder's own menu. Deleting
+ * the folder returns to the page before it, or to the level above.
  */
 export function FolderTitle({ folder, actions }: FolderTitleProps) {
   const data = useFragment(folderTitleFragment, folder);
@@ -44,7 +44,7 @@ export function FolderTitle({ folder, actions }: FolderTitleProps) {
     <>
       <KnowledgeBaseListTitle
         title={data.name}
-        backTo={parentUrl}
+        isFolder
         actions={actions}
         menuActions={folderMenuGroups(setDialog, manageKnowledgeBase)}
       />

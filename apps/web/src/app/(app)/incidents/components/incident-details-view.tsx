@@ -13,7 +13,6 @@ import {
 import { memo, type ReactNode, useState } from 'react';
 import { useMingoHidden } from '@/app/hooks/use-mingo-access';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
 import { markListChanged } from '@/lib/list-refresh';
 import { routes } from '@/lib/routes';
@@ -137,11 +136,10 @@ function IncidentTitleBlock({
   menuActions?: ActionsMenuGroup[];
   loading?: boolean;
 }) {
-  const handleBack = useSafeBack(routes.incidents.list);
   return (
     <TitleBlock
       title="Incident Details"
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       actions={actions}
       menuActions={menuActions}
       loadingActions={loading}

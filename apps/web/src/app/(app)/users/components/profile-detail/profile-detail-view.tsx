@@ -30,7 +30,7 @@ const profileDetailViewQuery = graphql`
 
 /** The whole page could not be read (Figma IAM, 11.6): the way back to Users stays, no tab does. */
 const userLoadFailed = (retry: () => void, { isOffline }: { isOffline: boolean }): ReactNode => (
-  <PageLoadFailure title={USER_DETAIL_TITLE} listHref={routes.users.list}>
+  <PageLoadFailure title={USER_DETAIL_TITLE}>
     {/* The frame takes the padding off its own child, which is the block's if it is that child. */}
     <div>
       <LoadFailed title={USER_LOAD_ERROR} retry={retry} isOffline={isOffline} />

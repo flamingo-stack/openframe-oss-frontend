@@ -2,11 +2,12 @@
 
 import { OnboardingGuideDetailView } from '@flamingo-stack/openframe-frontend-core/components/onboarding-guides';
 import { useSearchParams } from 'next/navigation';
-import { EP, HELP_CENTER_BASE } from '../../endpoints';
+import { EP } from '../../endpoints';
+import { GUIDES_LEVEL } from '../../levels';
 
 /**
  * Onboarding guide detail — config-only. The lib view self-fetches the guide
- * from `EP.onboardingBySlug`; this page supplies only the slug + base path.
+ * from `EP.onboardingBySlug`; this page supplies only the slug and the levels above it.
  *
  * The slug is a QUERY param, not a path segment: guide slugs are CMS content, so
  * `output: 'export'` cannot prerender them (see `routes.helpCenter.onboardingGuide`).
@@ -18,7 +19,7 @@ export default function OnboardingGuideDetailRoute() {
       shell={false}
       slug={slug}
       guideEndpoint={EP.onboardingBySlug}
-      basePath={`${HELP_CENTER_BASE}/onboarding-guides`}
+      breadcrumbs={GUIDES_LEVEL}
     />
   );
 }

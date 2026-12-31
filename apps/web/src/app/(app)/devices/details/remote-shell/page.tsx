@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, PageLayout } from '@flamingo-stack/openframe-frontend-core';
+import { PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
@@ -17,10 +17,8 @@ import { useDeviceLevels } from '@/app/(app)/devices/hooks/use-device-column-par
 import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { getMeshCentralBlockedCopy, getToolConnectionState } from '@/app/(app)/devices/utils/tool-connection-status';
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { MeshControlClient } from '@/lib/meshcentral/meshcentral-control';
 import { MeshTunnel, type TunnelState } from '@/lib/meshcentral/meshcentral-tunnel';
-import { routes } from '@/lib/routes';
 
 const WINDOWS_POWERSHELL_CMD =
   'powershell -NoLogo -NoProfile 2>nul || "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoLogo -NoProfile 2>nul || "%SystemRoot%\\Sysnative\\WindowsPowerShell\\v1.0\\powershell.exe" -NoLogo -NoProfile 2>nul || "%ProgramFiles%\\PowerShell\\7\\pwsh.exe" -NoLogo -NoProfile 2>nul || "%ProgramFiles(x86)%\\PowerShell\\7\\pwsh.exe" -NoLogo -NoProfile 2>nul';
@@ -39,9 +37,6 @@ function RemoteShellSession() {
   useEffect(() => {
     toastRef.current = toast;
   }, [toast]);
-
-  const safeBackToDevice = useSafeBack(routes.devices.details(deviceId));
-  const safeBackToDevices = useSafeBack(routes.devices.list);
 
   const shellTypeParam = searchParams.get('shellType');
   const shellType = useMemo<'cmd' | 'powershell'>(() => {
@@ -73,8 +68,7 @@ function RemoteShellSession() {
     deviceDetails ? { type: OPENFRAME_RECORD_KIND.DEVICE, id: deviceId, label: deviceName || deviceId } : null,
     { loading: isDeviceLoading },
   );
-  // The header's breadcrumbs: Devices / [<customer> /] <device> / Remote Shell. The unmount stops the tunnel, as Back
-  // does.
+  // The header's breadcrumbs: Devices / [<customer> /] <device> / Remote Shell. The unmount stops the tunnel.
   useColumnParents(useDeviceLevels(deviceId, deviceDetails, isDeviceLoading));
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -308,11 +302,6 @@ function RemoteShellSession() {
     setRetryNonce(n => n + 1);
   };
 
-  const handleBack = () => {
-    tunnelRef.current?.stop();
-    safeBackToDevice();
-  };
-
   const shellLabel = shellType === 'powershell' ? 'PowerShell' : 'Terminal';
 
   if (!isDeviceLoading && missing) return <DeviceMissingPage title="Remote Shell" />;
@@ -320,10 +309,11 @@ function RemoteShellSession() {
   // Error state
   if (!isDeviceLoading && deviceError) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 p-4 content-md:p-6">
-        <div className="text-ods-error text-h4">Error: {deviceError}</div>
-        <Button onClick={safeBackToDevices}>Back</Button>
-      </div>
+      <PageLayout title="Remote Shell" breadcrumbs={[]} className="h-full">
+        <div className="flex h-full flex-col items-center justify-center gap-4 p-4 content-md:p-6">
+          <div className="text-ods-error text-h4">Error: {deviceError}</div>
+        </div>
+      </PageLayout>
     );
   }
 
@@ -331,11 +321,12 @@ function RemoteShellSession() {
   if (!isDeviceLoading && !meshcentralAgentId) {
     const copy = getMeshCentralBlockedCopy(meshcentralState, 'Remote shell');
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 p-4 content-md:p-6">
-        <div className="text-ods-error text-h4">{copy.title}</div>
-        <p className="text-ods-text-secondary">{copy.description}</p>
-        <Button onClick={safeBackToDevice}>Back</Button>
-      </div>
+      <PageLayout title="Remote Shell" breadcrumbs={[]} className="h-full">
+        <div className="flex h-full flex-col items-center justify-center gap-4 p-4 content-md:p-6">
+          <div className="text-ods-error text-h4">{copy.title}</div>
+          <p className="text-ods-text-secondary">{copy.description}</p>
+        </div>
+      </PageLayout>
     );
   }
 
@@ -346,10 +337,7 @@ function RemoteShellSession() {
         title="Remote Shell"
         className="h-full px-4 pb-4 content-md:px-6 content-md:pb-6"
         contentClassName="flex flex-col"
-        backButton={{
-          label: 'Back',
-          onClick: handleBack,
-        }}
+        breadcrumbs={[]}
       >
         <RemoteShellDeviceBar
           title={deviceName || `Device ${deviceId}`}

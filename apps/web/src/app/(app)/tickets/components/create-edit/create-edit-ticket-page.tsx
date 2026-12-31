@@ -40,21 +40,17 @@ export function CreateEditTicketPage() {
 
   const backToTicket = useSafeBack(routes.tickets.dialog(ticketId ?? ''));
   const backToTickets = useSafeBack(routes.tickets.list);
-  const backButton = useMemo(
-    () =>
-      isEditMode && ticketId ? { label: 'Back', onClick: backToTicket } : { label: 'Back', onClick: backToTickets },
-    [isEditMode, ticketId, backToTicket, backToTickets],
-  );
+  const cancel = isEditMode && ticketId ? backToTicket : backToTickets;
 
   const actions = useMemo(
     () => [
       {
         label: 'Cancel',
-        onClick: backButton.onClick,
+        onClick: cancel,
         variant: 'outline' as const,
         disabled: isSubmitting,
-        // Desktop keeps the header "Back" link for cancelling; the explicit
-        // Cancel button is only needed in the mobile/tablet bottom action bar.
+        // Desktop leaves by the header's breadcrumbs; the explicit Cancel button
+        // is only needed in the mobile/tablet bottom action bar.
         showOnlyMobile: true,
       },
       {
@@ -67,14 +63,14 @@ export function CreateEditTicketPage() {
         loading: isSubmitting,
       },
     ],
-    [backButton, handleSave, isSubmitting, ticketLoaded, isEditMode, isLoadingIncidentDevices, isLoadingAccess],
+    [cancel, handleSave, isSubmitting, ticketLoaded, isEditMode, isLoadingIncidentDevices, isLoadingAccess],
   );
 
   return (
     <PageLayout
       title={isEditMode ? 'Edit Ticket' : 'New Ticket'}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={backButton}
+      breadcrumbs={[]}
       actions={actions}
       actionsVariant="primary-buttons"
     >

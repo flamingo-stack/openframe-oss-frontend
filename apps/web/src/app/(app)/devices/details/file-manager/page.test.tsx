@@ -4,7 +4,7 @@
  * with no live MeshCentral connection).
  */
 
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -26,12 +26,18 @@ const device = vi.hoisted(() => ({
   agents: [] as string[],
 }));
 
-type Back = { label?: string; onClick: () => void } | undefined;
-
-// Hands its Back and title to the column's header, as the real one's `TitleBlock` does. A declaration, not imported in
+// Hands its title and levels to the column's header, as the real one's `TitleBlock` does. A declaration, not imported in
 // the factories: the lib's navigation module imports its own `components/ui`.
-function PageLayoutMock({ children, title, backButton }: { children?: ReactNode; title?: string; backButton?: Back }) {
-  useHandColumnBack(backButton, { title });
+function PageLayoutMock({
+  children,
+  title,
+  breadcrumbs,
+}: {
+  children?: ReactNode;
+  title?: string;
+  breadcrumbs?: readonly ColumnParent[];
+}) {
+  useHandPageTrail(breadcrumbs, { title });
   return <div>{children}</div>;
 }
 

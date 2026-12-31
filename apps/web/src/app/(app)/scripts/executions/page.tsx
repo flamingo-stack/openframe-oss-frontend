@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { loadErrorProps } from '@/lib/query-state';
-import { routes } from '@/lib/routes';
 import {
   EXECUTION_DETAILS_TITLE,
   ScriptExecutionDetailsView,
@@ -19,9 +18,9 @@ export default function ScriptExecutionDetailsPage() {
   return (
     <ContentErrorBoundary
       // An execution that could not be read: the error under the page's title, so the header keeps its section and
-      // crumb (CU-17tkuw6egnj). Its script is not known, so Back's way out is the scripts list.
+      // crumb (CU-17tkuw6egnj).
       fallback={(retry, { isOffline }) => (
-        <PageLoadFailure title={EXECUTION_DETAILS_TITLE} listHref={routes.scripts.list} className={PAGE_CLASS}>
+        <PageLoadFailure title={EXECUTION_DETAILS_TITLE} className={PAGE_CLASS}>
           <LoadError {...loadErrorProps(isOffline, "Couldn't load this execution.", retry)} />
         </PageLoadFailure>
       )}

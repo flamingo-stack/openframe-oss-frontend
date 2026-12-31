@@ -182,10 +182,10 @@ const isAuditListPage = (url: URL) => {
 };
 
 /**
- * How many history entries back the audit list is, so the event page's Back and its header's "Audit log" crumb return
+ * How many history entries back the audit list is, so the event page's "Audit log" crumb returns
  * to it with its filters and page (they live in its URL): the entries behind are walked while they are event pages
  * (one event opened from another's chain); the first other entry counts only when it is a page with an audit list
- * (Logs › Audit log, a device's Activity, a recording, an incident's Timeline). Null otherwise: they then open Logs ›
+ * (Logs › Audit log, a device's Activity, a recording, an incident's Timeline). Null otherwise: it then opens Logs ›
  * Audit log fresh.
  */
 export function stepsBackToAuditList(entries: readonly AuditHistoryEntry[], currentIndex: number): number | null {

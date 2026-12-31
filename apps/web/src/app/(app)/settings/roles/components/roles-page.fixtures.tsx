@@ -1,4 +1,9 @@
-import { act, Component, type ReactNode } from 'react';
+import {
+  type ColumnCrumbs,
+  PageTrailSlot,
+  useColumnCrumbs,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { act, Component, type ReactNode, useEffect } from 'react';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, type GraphQLResponse, Network, RecordSource, Store, type Variables } from 'relay-runtime';
 import { useAuthStore } from '@/app/(auth)/auth/stores';
@@ -224,13 +229,34 @@ class Caught extends Component<{ children: ReactNode }, { message: string | null
 }
 
 /** Opens the page, at a role when `id` names one. */
+/** What a breadcrumb asks the page before it leaves, as the header reads it. */
+const header: { onLeave: ColumnCrumbs['onLeave'] } = { onLeave: undefined };
+function LeaveProbe() {
+  const crumbs = useColumnCrumbs();
+  useEffect(() => {
+    header.onLeave = crumbs?.onLeave;
+  });
+  return null;
+}
+/** Clicks a breadcrumb: whether the page lets the user go (a promise while it asks). */
+export async function leaveByBreadcrumb(): Promise<{ answer: unknown }> {
+  let answer: unknown;
+  await act(async () => {
+    answer = header.onLeave?.();
+  });
+  return { answer };
+}
+
 export async function openPage(id?: string) {
   if (id) goTo(`?role=${id}`);
   const environment = new Environment({ network, store: new Store(new RecordSource()) });
   const { container } = mount(
     <RelayEnvironmentProvider environment={environment}>
       <Caught>
-        <RolesView />
+        <PageTrailSlot>
+          <LeaveProbe />
+          <RolesView />
+        </PageTrailSlot>
       </Caught>
     </RelayEnvironmentProvider>,
   );

@@ -32,9 +32,7 @@ import { ContentErrorBoundary, EmptyState } from '@/app/components/shared';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { getRelayGraphqlErrors } from '@/lib/handle-api-error';
-import { routes } from '@/lib/routes';
 import { usePickedDevices } from '../hooks/use-picked-devices';
 import {
   pickedIdsFromParams,
@@ -84,7 +82,6 @@ const UNKNOWN_PICK_COPY: Record<UnknownPickParam, { icon: ReactNode; title: stri
  * with both omitted for the whole tenant.
  */
 export function TroubleshootingView() {
-  const handleBack = useSafeBack(routes.settings.root());
   // Tri-state: a `customer` param must not reach the query before the flag has answered.
   const customerFilter = useFeatureFlagGate('device-logs-customer-filter');
   // The intent, not the URL, for the pickers and the list alike: see `useDeviceLogFilters`.
@@ -191,7 +188,7 @@ export function TroubleshootingView() {
     <PageLayout
       title="Troubleshooting"
       actions={actions}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       {/* The toolbar pins, and the table's column header pins flush under it (`DataTable.Frame`). */}

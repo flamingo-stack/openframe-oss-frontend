@@ -16,6 +16,7 @@ import {
   useDeviceStatusDisplay,
   useTagFilterModal,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   AutoRefreshControl,
   type ColumnFiltersState,
@@ -102,8 +103,8 @@ export interface DevicesPanelProps {
   title?: string;
   /** The line under the title (e.g. what the Trash holds). */
   subtitle?: string;
-  /** Back button rendered above the title (e.g. on the Trash page). */
-  backButton?: { label?: string; onClick: () => void };
+  /** The levels above the page (the Trash's: none but its section). Omitted on the module's own list. */
+  breadcrumbs?: readonly PageBreadcrumbParent[];
   /** Destination of the "Add Device" button. */
   addDeviceHref?: string;
   /** When false, drops the "Add Device" header button (e.g. on the Trash page). */
@@ -288,7 +289,7 @@ function DevicesPanelLoaded({
   const {
     title = 'Devices',
     subtitle,
-    backButton,
+    breadcrumbs,
     addDeviceHref = routes.devices.new(),
     showAddDevice = true,
     trashHref,
@@ -437,7 +438,7 @@ function DevicesPanelLoaded({
       pageSize={DEVICES_PAGE_SIZE}
       title={title}
       subtitle={subtitle}
-      backButton={backButton}
+      breadcrumbs={breadcrumbs}
       className={cn(embedded && EMBEDDED_PAGE_OFFSET, className)}
       viewMode={viewMode}
       // Table or tiles shows the same page: the switch keeps the cursor.
@@ -522,7 +523,7 @@ function DevicesPanelV2(props: DevicesPanelProps) {
   const chrome: DevicesPanelChrome = {
     title: props.title ?? 'Devices',
     subtitle: props.subtitle,
-    backButton: props.backButton,
+    breadcrumbs: props.breadcrumbs,
     className: props.className,
     offsetClassName: props.embedded ? EMBEDDED_PAGE_OFFSET : undefined,
   };
@@ -538,7 +539,7 @@ function DevicesPanelV2(props: DevicesPanelProps) {
         <PageLayout
           title={chrome.title}
           subtitle={chrome.subtitle}
-          backButton={chrome.backButton}
+          breadcrumbs={chrome.breadcrumbs}
           actionsVariant="icon-buttons"
           className={cn(chrome.offsetClassName, chrome.className)}
           contentClassName="flex flex-col"
@@ -558,7 +559,7 @@ function DevicesPanelV2(props: DevicesPanelProps) {
 interface DevicesPanelChrome {
   title: string;
   subtitle: DevicesPanelProps['subtitle'];
-  backButton: DevicesPanelProps['backButton'];
+  breadcrumbs: DevicesPanelProps['breadcrumbs'];
   className: DevicesPanelProps['className'];
   offsetClassName: string | undefined;
 }
@@ -689,7 +690,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode, directory }: Devi
       loading
       title={chrome.title}
       subtitle={chrome.subtitle}
-      backButton={chrome.backButton}
+      breadcrumbs={chrome.breadcrumbs}
       className={cn(chrome.offsetClassName, chrome.className)}
       viewMode={viewMode}
       actions={buildDevicePanelActions({

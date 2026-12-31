@@ -28,12 +28,7 @@ export default function UserDetailsPage() {
   return (
     // Keyed by id: the router reuses this segment when only `?id=` changes. The shell holds the boundary, so going back
     // to a user is a new visit, read under a new retry key (`useRetryKey`).
-    <TenantPageShell
-      key={id}
-      title={USER_DETAIL_TITLE}
-      errorMessage="Couldn't load this user."
-      listHref={routes.users.list}
-    >
+    <TenantPageShell key={id} title={USER_DETAIL_TITLE} errorMessage="Couldn't load this user." subPage>
       {/* The tabs' tables are sections of a longer page: in the grid layout the page scrolls, not a table. */}
       <TableLayoutScope>
         {/* Until the flags answer, today's page in its loading scope. */}

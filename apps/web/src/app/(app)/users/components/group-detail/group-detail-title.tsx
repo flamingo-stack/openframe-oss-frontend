@@ -5,7 +5,6 @@ import { FloatingTooltip, Tag } from '@flamingo-stack/openframe-frontend-core/co
 import type { ReactNode } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { groupDetailTitle_group$key } from '@/__generated__/groupDetailTitle_group.graphql';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { readOnlyTooltip } from '../../utils/group-presentation';
 
@@ -17,35 +16,21 @@ const groupDetailTitleFragment = graphql`
 
 export const GROUP_DETAIL_TITLE = 'Group Details';
 
-/** Where the group page goes back to, and falls back to: the customer's Groups tab it came from, else the Users list. */
+/** Where the way out of a missing group leads: the customer's Groups tab it came from, else the Users list. */
 export function groupPageBackRoute(customerId?: string): string {
   return customerId ? routes.customers.details(customerId, { tab: 'user-groups' }) : routes.users.list;
 }
 
-/** The page's title with Back (`groupPageBackRoute`). */
-export function GroupTitle({ customerId, adornment }: { customerId?: string; adornment?: ReactNode }) {
-  const handleBack = useSafeBack(groupPageBackRoute(customerId));
-  return (
-    <TitleBlock
-      title={GROUP_DETAIL_TITLE}
-      titleAdornment={adornment}
-      backButton={{ label: 'Back', onClick: handleBack }}
-    />
-  );
+/** The page's title. */
+export function GroupTitle({ adornment }: { adornment?: ReactNode }) {
+  return <TitleBlock title={GROUP_DETAIL_TITLE} titleAdornment={adornment} breadcrumbs={[]} />;
 }
 
 /** "Group Details" and its READ ONLY tag (Figma 733:99325): OpenFrame never edits a group from these pages. */
-export function GroupDetailTitle({
-  group: groupKey,
-  customerId,
-}: {
-  group: groupDetailTitle_group$key;
-  customerId?: string;
-}) {
+export function GroupDetailTitle({ group: groupKey }: { group: groupDetailTitle_group$key }) {
   const { readOnlyReasons } = useFragment(groupDetailTitleFragment, groupKey);
   return (
     <GroupTitle
-      customerId={customerId}
       adornment={
         <FloatingTooltip content={readOnlyTooltip(readOnlyReasons)} as="span">
           <Tag label="Read only" variant="grey" />

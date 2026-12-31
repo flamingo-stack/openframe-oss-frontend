@@ -1,6 +1,7 @@
 'use client';
 
 import { Chevron02LeftIcon, PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { Button, LoadError, LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
@@ -8,8 +9,6 @@ import { notFound } from 'next/navigation';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { useRowDialog } from '@/app/components/shared/use-row-dialog';
 import { useHeldPermissions, useOwnRoleId, usePermissionGate, useRolesGate } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
 import { useDiscardQuestion } from '../hooks/use-discard-question';
 import { useRoleDraft } from '../hooks/use-role-draft';
 import { useRoles } from '../hooks/use-roles';
@@ -34,10 +33,11 @@ export function RolesView() {
   const canManage = manage === 'allowed';
   const { data, isLoading, refetch } = useRoles(gate === 'on' && manage !== 'loading', canManage);
   const edits = useRoleDraft(data?.roles ?? null, refetch);
-  const { question, leave, cancel, confirm } = useDiscardQuestion(edits);
+  const { question, leave, mayLeave, cancel, confirm } = useDiscardQuestion(edits);
   const { dialog, open, close } = useRowDialog<RoleRecord | null, 'new' | 'delete'>();
   const { params, setParam } = useApiParams({ role: { type: 'string', default: '' } });
-  const back = useSafeBack(routes.settings.root());
+  // A breadcrumb asks about unsaved changes too, as picking another role does.
+  useColumnParents([], { onLeave: mayLeave });
   const held = useHeldPermissions();
   const ownRoleId = useOwnRoleId();
 
@@ -67,7 +67,7 @@ export function RolesView() {
       <PageLayout
         title="Roles"
         subtitle="Who may do what. A person has one role; what they reach is the role’s levels within their customers."
-        backButton={{ label: 'Back', onClick: () => leave(back) }}
+        breadcrumbs={[]}
         actions={[
           {
             label: 'New role',

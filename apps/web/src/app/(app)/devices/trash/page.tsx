@@ -8,9 +8,8 @@ import { useMemo } from 'react';
 import { useTenantManagementV2Gate } from '@/app/(app)/cloud-tenant-management/components/shared/use-tenant-management-gate';
 import { DevicesPanel, EmptyState } from '@/app/components/shared';
 import { DEVICES_TRASH_TABLE_SETTINGS } from '@/app/components/shared/devices-panel/devices-table-settings';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
-import { routes, TRASH_CUSTOMER_PARAM } from '@/lib/routes';
+import { TRASH_CUSTOMER_PARAM } from '@/lib/routes';
 import { CustomerTrashCrumbs } from './customer-trash-crumbs';
 
 const ORGANIZATION = ['organization'];
@@ -26,9 +25,6 @@ export default function DevicesTrash() {
   const requestedOrganizationId = useSearchParams().get(TRASH_CUSTOMER_PARAM);
   const customerTrashGate = useTenantManagementV2Gate();
   const organizationId = customerTrashGate === 'off' ? null : requestedOrganizationId;
-  const handleBack = useSafeBack(
-    organizationId ? routes.customers.details(organizationId, { tab: 'devices' }) : routes.devices.list,
-  );
   const lockedFilters = useMemo(
     () => (organizationId ? { organizationIds: [organizationId] } : undefined),
     [organizationId],
@@ -44,7 +40,7 @@ export default function DevicesTrash() {
         tableSettings={DEVICES_TRASH_TABLE_SETTINGS}
         title="Trash"
         subtitle="Devices waiting to be deleted, and read-only records of deleted devices."
-        backButton={{ label: organizationId ? 'Back to Customer' : 'Back to Devices', onClick: handleBack }}
+        breadcrumbs={[]}
         className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
         lockedFilters={lockedFilters}
         statusOptions={TRASH_STATUSES}

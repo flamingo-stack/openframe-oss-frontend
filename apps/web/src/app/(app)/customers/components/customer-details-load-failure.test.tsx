@@ -9,14 +9,10 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
-import { routes } from '@/lib/routes';
 
 const record = vi.hoisted(() => ({
   current: { organization: null as unknown, isLoading: false, error: null as string | null, missing: false },
 }));
-
-/** Every fallback a `useSafeBack` on the page was given: where its Back goes when nothing is behind. */
-const safeBack = vi.hoisted(() => ({ fallbacks: [] as string[] }));
 
 function Nothing() {
   return null;
@@ -32,10 +28,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('id=missing'),
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: (fallback: string) => {
-    safeBack.fallbacks.push(fallback);
-    return () => {};
-  },
+  useSafeBack: () => () => {},
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
@@ -77,7 +70,6 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  safeBack.fallbacks = [];
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -99,12 +91,11 @@ function render(view: ReactNode) {
 }
 
 describe("a customer's page that failed to load (CU-17tkuw6egnj)", () => {
-  it('the error under "Customer": the header keeps the section and its crumb, Back to the customers', () => {
+  it('the error under "Customer": the header keeps the section and its crumb', () => {
     record.current = { organization: null, isLoading: false, error: 'Customer not found', missing: false };
     render(<CustomerDetailsView id="missing" />);
     expect(readCrumbs(container)).toEqual({ title: 'Customer', titleLoading: false, parents: [] });
     expect(container.textContent).toContain('Error loading customer: Customer not found');
-    expect(new Set(safeBack.fallbacks)).toEqual(new Set([routes.customers.list()]));
   });
 
   it('a customer out of a limited person\'s reach: "Customer not found", not the refusal (CU-17tkuw6b742)', () => {
@@ -119,6 +110,5 @@ describe("a customer's page that failed to load (CU-17tkuw6egnj)", () => {
     render(<CustomerDetailsView id="" />);
     expect(readCrumbs(container)).toEqual({ title: 'Customer', titleLoading: false, parents: [] });
     expect(container.textContent).toContain('Customer not found');
-    expect(new Set(safeBack.fallbacks)).toEqual(new Set([routes.customers.list()]));
   });
 });

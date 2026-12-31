@@ -30,10 +30,8 @@ import { OsPlatformSelector } from '@/app/components/shared/os-platform-selector
 import { isValidTag, type TagEntryWithId, TagsEditor } from '@/app/components/shared/tags';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { useIsMobileShell } from '@/app/hooks/use-is-mobile-shell';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { AVAILABLE_PLATFORMS, DISABLED_PLATFORMS } from '@/lib/platforms';
-import { routes } from '@/lib/routes';
 import { AdminPrivilegesWarning } from '../components/admin-privileges-warning';
 import { AntivirusWarning } from '../components/antivirus-warning';
 import { DoctorModeWarning } from '../components/doctor-mode-warning';
@@ -106,7 +104,6 @@ interface NewDeviceFormProps {
  * state), so loading and loaded are one layout.
  */
 function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
-  const handleBack = useSafeBack(routes.devices.list);
   const { toast } = useToast();
   const remoteAccess = useRemoteAccessPermissionGate();
   // Installer files are made by saas-api only: a self-hosted tenant never offers them. On a SaaS tenant the flag
@@ -266,7 +263,7 @@ function NewDeviceForm({ orgs, preselectedOrgId }: NewDeviceFormProps) {
   return (
     <PageLayout
       title="New Device"
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >
       <div className="flex flex-col gap-6">

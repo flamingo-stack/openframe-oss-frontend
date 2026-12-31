@@ -111,7 +111,7 @@ export default function RemoteDesktopPage() {
 
   if (isMobileShell) return null;
   if (isMobileViewport && remoteAccessGate === 'on') {
-    return <RemoteDesktopUnsupported deviceId={deviceId} onBack={handleBack} />;
+    return <RemoteDesktopUnsupported deviceId={deviceId} />;
   }
   return (
     // The session component below opens the MeshCentral tunnel from its own
@@ -174,9 +174,6 @@ function RemoteDesktopSession() {
     toastRef.current = toast;
   }, [toast]);
 
-  const safeBackToDevice = useSafeBack(routes.devices.details(deviceId));
-  const safeBackToDevices = useSafeBack(routes.devices.list);
-
   // Check for legacy deviceData query param (backward compatibility)
   const deviceDataParam = searchParams.get('deviceData');
   const legacyDeviceData = useMemo((): LegacyDeviceData | null => {
@@ -227,7 +224,7 @@ function RemoteDesktopSession() {
     loading: isDeviceLoading,
   });
   // The header's breadcrumbs: Devices / [<customer> /] <device> / Remote Desktop (a link carrying the legacy snapshot
-  // has no device record, so no levels). A crumb ends the session at once, as Back does; the unmount stops the tunnel
+  // has no device record, so no levels). A crumb ends the session at once; the unmount stops the tunnel
   // and leaves fullscreen, and no crumb is on screen while fullscreen hides the header.
   useColumnParents(useDeviceLevels(deviceId, deviceDetails, !legacyDeviceData && isDeviceLoading), {
     onLeave: endSession,
@@ -586,12 +583,6 @@ function RemoteDesktopSession() {
     leaveDocumentFullscreen();
   };
 
-  /** The header's "Back": the page the user came from. */
-  const handleBack = () => {
-    leaveSession();
-    safeBackToDevice();
-  };
-
   /** "Back to Device Details": that page, never an ended session or a ticket behind it in history. */
   const backToDeviceDetails = () => {
     leaveSession();
@@ -709,21 +700,23 @@ function RemoteDesktopSession() {
 
   if (!deviceLoading && !legacyDeviceData && deviceError) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-[var(--spacing-system-mf)] p-[var(--spacing-system-l)]">
-        <div className="text-ods-error text-h4">Error: {deviceError}</div>
-        <Button onClick={safeBackToDevices}>Back</Button>
-      </div>
+      <PageLayout title={REMOTE_DESKTOP_TITLE} breadcrumbs={[]} className="h-full">
+        <div className="flex h-full flex-col items-center justify-center gap-[var(--spacing-system-mf)] p-[var(--spacing-system-l)]">
+          <div className="text-ods-error text-h4">Error: {deviceError}</div>
+        </div>
+      </PageLayout>
     );
   }
 
   if (!deviceLoading && !meshcentralAgentId) {
     const copy = getMeshCentralBlockedCopy(meshcentralState, 'Remote desktop');
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-[var(--spacing-system-mf)] p-[var(--spacing-system-l)]">
-        <div className="text-ods-error text-h4">{copy.title}</div>
-        <p className="text-ods-text-secondary">{copy.description}</p>
-        <Button onClick={safeBackToDevice}>Back</Button>
-      </div>
+      <PageLayout title={REMOTE_DESKTOP_TITLE} breadcrumbs={[]} className="h-full">
+        <div className="flex h-full flex-col items-center justify-center gap-[var(--spacing-system-mf)] p-[var(--spacing-system-l)]">
+          <div className="text-ods-error text-h4">{copy.title}</div>
+          <p className="text-ods-text-secondary">{copy.description}</p>
+        </div>
+      </PageLayout>
     );
   }
 
@@ -942,7 +935,7 @@ function RemoteDesktopSession() {
         // never scrolls and its message box is clipped below the page.
         contentClassName="min-h-0"
         title={REMOTE_DESKTOP_TITLE}
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
         showHeader={!isFullscreen}
       >
         {/* Fullscreen, the overlay covers the window from inside the page column, whose stacking context would

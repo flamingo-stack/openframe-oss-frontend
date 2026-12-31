@@ -43,7 +43,6 @@ import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/
 import { getProviderModelLabel, useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
 import { useTitleSkeletonLines } from '@/app/components/shared';
 import { usePermissionGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { AssignedItemsView, useAssignedItems } from '@/components/assignments';
 import { startTimerMutation } from '@/graphql/time-tracker/start-timer-mutation';
@@ -152,7 +151,6 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const titleSkeletonLines = useTitleSkeletonLines(TICKET_TITLE_SKELETON_LINES);
-  const handleBackToTickets = useSafeBack(routes.tickets.list);
   const { toast } = useToast();
   // Which of the two always-mounted layout columns is showing. Same 1280px the core preset
   // gives the `lg:` classes below; `undefined` until the client viewport is known.
@@ -879,7 +877,7 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
           loading={loading}
           title={dialog ? dialog.title || 'Untitled Dialog' : ''}
           titleSkeletonLines={titleSkeletonLines}
-          backButton={{ label: 'Back', onClick: handleBackToTickets }}
+          breadcrumbs={[]}
           className={TICKET_PAGE_CLASS}
           actions={sidebarActions}
           actionsVariant="icon-buttons"

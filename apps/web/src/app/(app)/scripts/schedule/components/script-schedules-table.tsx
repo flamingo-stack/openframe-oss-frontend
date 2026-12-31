@@ -86,7 +86,6 @@ import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { ScriptStatus } from '@/generated/schema-enums';
@@ -786,7 +785,6 @@ interface ScriptSchedulesTableProps {
 
 export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableProps = {}) {
   const router = useRouter();
-  const handleBack = useSafeBack(routes.scripts.schedules.list);
 
   // A top-level page, so no prefix. A change to the search, the funnel, the sort or the calendar drops the pager's
   // cursor in the SAME URL write (one history entry on page 2+, so Back returns to the old view).
@@ -1008,7 +1006,7 @@ export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableP
   return (
     <PageLayout
       title={archived ? 'Archived Schedules' : 'Scripts Schedules'}
-      backButton={archived ? { label: 'Back', onClick: handleBack } : undefined}
+      breadcrumbs={archived ? [] : undefined}
       actions={actions.length > 0 ? actions : undefined}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >

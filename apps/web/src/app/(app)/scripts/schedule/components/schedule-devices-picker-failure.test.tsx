@@ -4,7 +4,7 @@
  * search the user typed.
  */
 
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,9 +18,6 @@ const relay = vi.hoisted(() => ({
   /** The `fetchKey` of every read, in order: a retry must re-issue the request with a new one. */
   fetchKeys: [] as unknown[],
 }));
-
-/** Where each Back goes when nothing is behind it, in render order. */
-const safeBack = vi.hoisted(() => ({ fallbacks: [] as string[] }));
 
 /** The specific half's lists: throw while `failing`, as a failed Relay read does; record the search they were drawn with. */
 const lists = vi.hoisted(() => ({
@@ -44,17 +41,31 @@ function SchedulePickerListsMock({
   return null;
 }
 
-type Back = { label?: string; onClick: () => void } | undefined;
-
-// Hand their Back and title to the column's header, as the real ones' `TitleBlock` does. Declarations, not imported in
+// Hand their title and levels to the column's header, as the real ones' `TitleBlock` does. Declarations, not imported in
 // the factories: the lib's navigation module imports its own `components/ui`.
-function PageLayoutMock({ children, title, backButton }: { children?: ReactNode; title?: string; backButton?: Back }) {
-  useHandColumnBack(backButton, { title });
+function PageLayoutMock({
+  children,
+  title,
+  breadcrumbs,
+}: {
+  children?: ReactNode;
+  title?: string;
+  breadcrumbs?: readonly ColumnParent[];
+}) {
+  useHandPageTrail(breadcrumbs, { title });
   return <div>{children}</div>;
 }
 
-function TitleBlockMock({ title, loading, backButton }: { title?: string; loading?: boolean; backButton?: Back }) {
-  useHandColumnBack(backButton, { title, loading });
+function TitleBlockMock({
+  title,
+  loading,
+  breadcrumbs,
+}: {
+  title?: string;
+  loading?: boolean;
+  breadcrumbs?: readonly ColumnParent[];
+}) {
+  useHandPageTrail(breadcrumbs, { title, loading });
   return null;
 }
 
@@ -110,10 +121,7 @@ vi.mock('@/app/hooks/use-deferred-query', () => ({
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({
   safeBackOrReplace: () => {},
-  useSafeBack: (fallback: string) => {
-    safeBack.fallbacks.push(fallback);
-    return () => {};
-  },
+  useSafeBack: () => () => {},
 }));
 vi.mock('../../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('../../shared/components/executions-table', () => ({
@@ -174,7 +182,6 @@ beforeEach(() => {
   };
   relay.error = null;
   relay.fetchKeys = [];
-  safeBack.fallbacks = [];
   lists.failing = false;
   lists.drawn = [];
   lists.retryKeys = [];

@@ -1,4 +1,4 @@
-import { ColumnBackSlot } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { PageTrailSlot } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act, type ReactNode } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
@@ -21,7 +21,7 @@ const noop = () => {};
 /** The page column as the shell lays it out on one column: the header, then the page. */
 function column(pathname: string, page: ReactNode, { locked = false, noMingo = false, twoColumns = false } = {}) {
   return (
-    <ColumnBackSlot enabled>
+    <PageTrailSlot enabled>
       <ManhattanPageHeader
         route={composerRouteOf(pathname)}
         pathname={pathname}
@@ -35,12 +35,12 @@ function column(pathname: string, page: ReactNode, { locked = false, noMingo = f
         onShowChat={noop}
       />
       {page}
-    </ColumnBackSlot>
+    </PageTrailSlot>
   );
 }
 
 const STATUSES = (
-  <PageLayout title="Ticket Statuses" backButton={{ onClick: noop }}>
+  <PageLayout title="Ticket Statuses" breadcrumbs={[]}>
     <p>page</p>
   </PageLayout>
 );

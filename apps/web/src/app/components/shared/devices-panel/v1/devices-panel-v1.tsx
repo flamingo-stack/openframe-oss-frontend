@@ -15,6 +15,7 @@ import {
   useTagFilterModal,
   joinStatusFilterValue,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   AutoRefreshControl,
   type ColumnFiltersState,
@@ -94,8 +95,8 @@ export interface DevicesPanelPropsV1 {
   title?: string;
   /** The line under the title (e.g. what the Trash holds). */
   subtitle?: string;
-  /** Back button rendered above the title (e.g. on the Trash page). */
-  backButton?: { label?: string; onClick: () => void };
+  /** The levels above the page (the Trash's: none but its section). Omitted on the module's own list. */
+  breadcrumbs?: readonly PageBreadcrumbParent[];
   /** Destination of the "Add Device" button. */
   addDeviceHref?: string;
   /** When false, drops the "Add Device" header button (e.g. on the Trash page). */
@@ -226,7 +227,7 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
   const {
     title = 'Devices',
     subtitle,
-    backButton,
+    breadcrumbs,
     addDeviceHref = routes.devices.new(),
     showAddDevice = true,
     trashHref,
@@ -363,7 +364,7 @@ function DevicesPanelLoaded({ panel, urlParams, list, paged, isNarrowing, device
       pageSize={DEVICES_PAGE_SIZE}
       title={title}
       subtitle={subtitle}
-      backButton={backButton}
+      breadcrumbs={breadcrumbs}
       className={cn(embedded && EMBEDDED_PAGE_OFFSET, className)}
       viewMode={viewMode}
       // Table or tiles shows the same page: the switch keeps the cursor.
@@ -430,7 +431,7 @@ export function DevicesPanelV1(props: DevicesPanelPropsV1) {
   const chrome: DevicesPanelChrome = {
     title: props.title ?? 'Devices',
     subtitle: props.subtitle,
-    backButton: props.backButton,
+    breadcrumbs: props.breadcrumbs,
     className: props.className,
     offsetClassName: props.embedded ? EMBEDDED_PAGE_OFFSET : undefined,
   };
@@ -446,7 +447,7 @@ export function DevicesPanelV1(props: DevicesPanelPropsV1) {
         <PageLayout
           title={chrome.title}
           subtitle={chrome.subtitle}
-          backButton={chrome.backButton}
+          breadcrumbs={chrome.breadcrumbs}
           actionsVariant="icon-buttons"
           className={cn(chrome.offsetClassName, chrome.className)}
           contentClassName="flex flex-col"
@@ -466,7 +467,7 @@ export function DevicesPanelV1(props: DevicesPanelPropsV1) {
 interface DevicesPanelChrome {
   title: string;
   subtitle: DevicesPanelPropsV1['subtitle'];
-  backButton: DevicesPanelPropsV1['backButton'];
+  breadcrumbs: DevicesPanelPropsV1['breadcrumbs'];
   className: DevicesPanelPropsV1['className'];
   offsetClassName: string | undefined;
 }
@@ -591,7 +592,7 @@ function DevicesPanelPending({ panel: props, chrome, viewMode }: DevicesPanelBod
       loading
       title={chrome.title}
       subtitle={chrome.subtitle}
-      backButton={chrome.backButton}
+      breadcrumbs={chrome.breadcrumbs}
       className={cn(chrome.offsetClassName, chrome.className)}
       viewMode={viewMode}
       actions={buildDevicePanelActions({

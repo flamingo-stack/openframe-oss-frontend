@@ -11,12 +11,10 @@ import { useDeviceColumnParents } from '../../hooks/use-device-column-parents';
 export function RemoteAccessGatePage({
   deviceId,
   title,
-  onBack,
   children,
 }: {
   deviceId: string;
   title: string;
-  onBack: () => void;
   children: ReactNode;
 }) {
   useDeviceColumnParents(deviceId);
@@ -24,7 +22,7 @@ export function RemoteAccessGatePage({
     <PageLayout
       title={title}
       className="h-full overflow-hidden px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={{ label: 'Back', onClick: onBack }}
+      breadcrumbs={[]}
     >
       {/* Black canvas panel like the session surface itself - the state
           mockups draw every flow state inside it. */}

@@ -8,6 +8,8 @@ interface DiscardQuestion {
   roleName: string;
   changes: string[];
   proceed: () => void;
+  /** Told that the user stays on the page (a breadcrumb waits for the answer). */
+  stay?: () => void;
 }
 
 /**
@@ -18,17 +20,31 @@ interface DiscardQuestion {
 export function useDiscardQuestion({ changedRole, changes, isSaving, discard }: RoleEdits) {
   const [question, setQuestion] = useState<DiscardQuestion | null>(null);
   const close = () => setQuestion(asked => asked && { ...asked, isOpen: false });
+  const asks = !!changedRole && !isSaving;
+  const ask = (proceed: () => void, stay?: () => void) => {
+    const words = [...changes.fields, ...changes.levels].map(change => change.words);
+    setQuestion({ isOpen: true, roleName: changedRole?.name ?? '', changes: words, proceed, stay });
+  };
   return {
     question,
     leave: (proceed: () => void) => {
-      if (!changedRole || isSaving) {
-        proceed();
-        return;
-      }
-      const words = [...changes.fields, ...changes.levels].map(change => change.words);
-      setQuestion({ isOpen: true, roleName: changedRole.name, changes: words, proceed });
+      if (asks) ask(proceed);
+      else proceed();
     },
-    cancel: close,
+    /** The same question for a breadcrumb: whether the page may be left. */
+    mayLeave: (): boolean | Promise<boolean> =>
+      asks
+        ? new Promise<boolean>(resolve =>
+            ask(
+              () => resolve(true),
+              () => resolve(false),
+            ),
+          )
+        : true,
+    cancel: () => {
+      close();
+      question?.stay?.();
+    },
     confirm: () => {
       close();
       discard();

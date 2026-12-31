@@ -1,11 +1,11 @@
 /**
  * The header breadcrumbs of the pages under a software title (CU-17tkuw6dnq7): Auto-update and Adopt sit under the
  * title's page, named as that page titles itself (the title's name); a bar while the title is read. A title that is not
- * there leaves that level out and keeps the page's own crumb after the section, with Back to the list
+ * there leaves that level out and keeps the page's own crumb after the section
  * (CU-17tkuw6egnj); Update <software> too.
  */
 
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -15,25 +15,20 @@ import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixt
 import { routes } from '@/lib/routes';
 
 const relay = vi.hoisted(() => ({ data: {} as Record<string, unknown>, loadingScope: false }));
-/** Where each Back the page drew goes when nothing is behind it, in render order. */
-const safeBack = vi.hoisted(() => ({ fallbacks: [] as string[] }));
-
-type Back = { label?: string; onClick: () => void } | undefined;
-
-// Hands its Back and title to the column's header, as the real one's `TitleBlock` does. A declaration, not imported in
+// Hands its title and levels to the column's header, as the real one's `TitleBlock` does. A declaration, not imported in
 // the factories: the lib's navigation module imports its own `components/ui`.
 function PageLayoutMock({
   children,
   title,
   loading,
-  backButton,
+  breadcrumbs,
 }: {
   children?: ReactNode;
   title?: string;
   loading?: boolean;
-  backButton?: Back;
+  breadcrumbs?: readonly ColumnParent[];
 }) {
-  useHandColumnBack(backButton, { title, loading });
+  useHandPageTrail(breadcrumbs, { title, loading });
   return <div>{children}</div>;
 }
 
@@ -71,10 +66,7 @@ vi.mock('@/app/components/shared', async () => ({
 }));
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlagGate: () => 'on' }));
 vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: (fallback: string) => {
-    safeBack.fallbacks.push(fallback);
-    return () => {};
-  },
+  useSafeBack: () => () => {},
 }));
 vi.mock('./action-form/bundle-device-picker', () => ({ BundleDevicePicker: () => null }));
 vi.mock('./action-form/use-draft-bundle', () => ({
@@ -104,7 +96,6 @@ let root: Root;
 beforeEach(() => {
   relay.data = { software: { id: 'sw-1', name: 'Google Chrome', adoptionPackage: { __typename: 'WingetPackage' } } };
   relay.loadingScope = false;
-  safeBack.fallbacks = [];
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -138,12 +129,11 @@ describe('Software Auto-update header breadcrumbs (CU-17tkuw6dnq7)', () => {
     });
   });
 
-  it('a title that is not there: "Auto-update" after the section, no level, Back to the list (CU-17tkuw6egnj)', () => {
+  it('a title that is not there: "Auto-update" after the section, no level (CU-17tkuw6egnj)', () => {
     relay.data = { software: null, softwareAutoUpdatePolicy: null };
     render(<SoftwareAutoUpdateView softwareId="99999999" />);
     expect(readCrumbs(container)).toEqual({ title: 'Auto-update', titleLoading: false, parents: [] });
     expect(container.textContent).toContain('Software not found');
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.software.list);
   });
 
   it("the title's bar goes once the title turns out not to be there (CU-17tkuw6egnj)", () => {
@@ -178,12 +168,11 @@ describe('Adopt software header breadcrumbs (CU-17tkuw6dnq7)', () => {
     ]);
   });
 
-  it('a title that is not there: "Adopt Software" after the section, no level, Back to the list (CU-17tkuw6egnj)', () => {
+  it('a title that is not there: "Adopt Software" after the section, no level (CU-17tkuw6egnj)', () => {
     relay.data = { software: null };
     render(<SoftwareAdoptView softwareId="99999999" />);
     expect(readCrumbs(container)).toEqual({ title: 'Adopt Software', titleLoading: false, parents: [] });
     expect(container.textContent).toContain('Software not found');
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.software.list);
   });
 
   it("the title's bar goes once the title turns out not to be there (CU-17tkuw6egnj)", () => {
@@ -201,11 +190,10 @@ describe('Adopt software header breadcrumbs (CU-17tkuw6dnq7)', () => {
 });
 
 describe('Update <software> header breadcrumbs (CU-17tkuw6egnj)', () => {
-  it('a title that is not there: "Update Software" after the section, Back to the list', () => {
+  it('a title that is not there: "Update Software" after the section', () => {
     relay.data = { software: null };
     render(<SoftwareTitleUpdateView softwareId="99999999" />);
     expect(readCrumbs(container)).toEqual({ title: 'Update Software', titleLoading: false, parents: [] });
     expect(container.textContent).toContain('Software not found');
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.software.list);
   });
 });

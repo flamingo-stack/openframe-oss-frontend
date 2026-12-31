@@ -1,7 +1,7 @@
 'use client';
 
 import { TrustCenterPage } from '@flamingo-stack/openframe-frontend-core/components/help-center-pages';
-import { EP, HELP_CENTER_BASE } from '../endpoints';
+import { EP } from '../endpoints';
 
 /** The rows our published projection has in these sections, which hold their place while it is read. */
 const PANEL_SKELETON_ROWS = { compliance: 3, documents: 1, ai: 6 } as const;
@@ -29,7 +29,7 @@ export default function TrustCenterRoute() {
       endpoint={EP.trustCenter}
       panelSkeletonRows={PANEL_SKELETON_ROWS}
       faqSkeletonShape={FAQ_SKELETON_SHAPE}
-      backButton={{ label: 'Back to Help Center', href: HELP_CENTER_BASE }}
+      breadcrumbs={[]}
     />
   );
 }

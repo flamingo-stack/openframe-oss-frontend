@@ -462,10 +462,9 @@ describe('a read that fails', () => {
   it.each([
     ['billingUsageContentQuery', 'Billing & Usage', "Couldn't load billing and usage.", () => <BillingUsageContent />],
     ['usageViewQuery', 'Usage', "Couldn't load usage.", () => <UsageView />],
-  ])('of %s keeps the page title and Back, and Retry reads it again', async (operation, title, error, render) => {
+  ])('of %s keeps the page title, and Retry reads it again', async (operation, title, error, render) => {
     await fail(operation, render());
     expect(drawn()).toContain(title);
-    expect(drawn()).toContain('Back');
     expect(drawn()).toContain(error);
     const before = harness.reads(operation).length;
 

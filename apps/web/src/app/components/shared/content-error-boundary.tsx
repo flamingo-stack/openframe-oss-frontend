@@ -106,12 +106,11 @@ interface ContentErrorBoundaryProps {
    */
   title?: string;
   /**
-   * With `title`, on a page below a list (a record's details, its edit page): the list its failed state's Back leads
-   * to when nothing is behind. The title then comes with a Back, so the column's header keeps the section as a link
-   * back to it (CU-17tkuw6egnj); without one the header draws the section as the page itself. Leave it out on a
-   * section's main page.
+   * With `title`, on a page below its section's (a record's details, its edit page): its failed state keeps the
+   * breadcrumbs, the section a link in them (CU-17tkuw6egnj); without it the header draws the section as the page
+   * itself. Leave it out on a section's main page.
    */
-  listHref?: string;
+  subPage?: boolean;
   /**
    * The one record the page is about. With it, a record out of a limited person's reach reads "… not found" instead of
    * `message` with a Retry (`RecordLoadError`; a `fallback` draws that card itself).
@@ -345,12 +344,8 @@ export class ContentErrorBoundary extends Component<ContentErrorBoundaryProps, C
           onRetry={this.retry}
         />
       );
-      if (this.props.title && this.props.listHref) {
-        return (
-          <PageLoadFailure title={this.props.title} listHref={this.props.listHref}>
-            {body}
-          </PageLoadFailure>
-        );
+      if (this.props.title && this.props.subPage) {
+        return <PageLoadFailure title={this.props.title}>{body}</PageLoadFailure>;
       }
       return this.props.title ? (
         <PageLayout title={this.props.title} contentClassName="flex flex-col">

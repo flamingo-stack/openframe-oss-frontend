@@ -4,7 +4,7 @@
  * keeps its title after the section, with no level for what it could not read (CU-17tkuw6egnj).
  */
 
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { type ColumnParent, useHandPageTrail } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -27,22 +27,33 @@ const relay = vi.hoisted(() => ({
   loadingScope: false,
 }));
 
-/** Where each Back goes when nothing is behind it, in render order. */
-const safeBack = vi.hoisted(() => ({ fallbacks: [] as string[] }));
-
 const nav = vi.hoisted(() => ({ id: '' }));
 
-type Back = { label?: string; onClick: () => void } | undefined;
-
-// Hands its Back and title to the column's header, as the real one's `TitleBlock` does. A declaration, not imported in
+// Hands its title and levels to the column's header, as the real one's `TitleBlock` does. A declaration, not imported in
 // the factories: the lib's navigation module imports its own `components/ui`.
-function PageLayoutMock({ children, title, backButton }: { children?: ReactNode; title?: string; backButton?: Back }) {
-  useHandColumnBack(backButton, { title });
+function PageLayoutMock({
+  children,
+  title,
+  breadcrumbs,
+}: {
+  children?: ReactNode;
+  title?: string;
+  breadcrumbs?: readonly ColumnParent[];
+}) {
+  useHandPageTrail(breadcrumbs, { title });
   return <div>{children}</div>;
 }
 
-function TitleBlockMock({ title, loading, backButton }: { title?: string; loading?: boolean; backButton?: Back }) {
-  useHandColumnBack(backButton, { title, loading });
+function TitleBlockMock({
+  title,
+  loading,
+  breadcrumbs,
+}: {
+  title?: string;
+  loading?: boolean;
+  breadcrumbs?: readonly ColumnParent[];
+}) {
+  useHandPageTrail(breadcrumbs, { title, loading });
   return null;
 }
 
@@ -107,10 +118,7 @@ vi.mock('@/app/components/shared/device-selector', () => ({
   DeviceListPicker: () => null,
 }));
 vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: (fallback: string) => {
-    safeBack.fallbacks.push(fallback);
-    return () => {};
-  },
+  useSafeBack: () => () => {},
 }));
 vi.mock('../../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('../../shared/components/initiator-identity', () => ({
@@ -181,7 +189,6 @@ beforeEach(() => {
   relay.error = null;
   relay.fetchKeys = [];
   relay.loadingScope = false;
-  safeBack.fallbacks = [];
   nav.id = '';
   container = document.createElement('div');
   document.body.append(container);
@@ -230,8 +237,6 @@ describe('Run Script header breadcrumbs (CU-17tkuw6dnq7)', () => {
     relay.data = { script: null };
     render(<RunScriptView scriptId={SCRIPT_ID} />);
     expect(readCrumbs(container)).toEqual({ title: 'Run Script', titleLoading: false, parents: [] });
-    // Back's way out is the list, not the missing script's page.
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
   });
 
   it('a script that could not be read (an id that names none throws): the same, not the app-wide error page (CU-17tkuw6f5mc)', () => {
@@ -241,7 +246,6 @@ describe('Run Script header breadcrumbs (CU-17tkuw6dnq7)', () => {
     render(<RunScriptPage />);
     expect(readCrumbs(container)).toEqual({ title: 'Run Script', titleLoading: false, parents: [] });
     expect(container.textContent).toContain("Couldn't load this script.");
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
   });
 
   it('Try Again reads the script again with a new fetch key, and the form comes back (CU-17tkuw6f5mc)', () => {
@@ -264,7 +268,6 @@ describe('Script Details header breadcrumbs (CU-17tkuw6egnj)', () => {
     relay.data = { script: null };
     render(<ScriptDetailsView scriptId={SCRIPT_ID} />);
     expect(readCrumbs(container)).toEqual({ title: SCRIPT_DETAILS_TITLE, titleLoading: false, parents: [] });
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
   });
 
   it('a script that could not be read: the same, with the list as the way out', () => {
@@ -273,7 +276,6 @@ describe('Script Details header breadcrumbs (CU-17tkuw6egnj)', () => {
     nav.id = SCRIPT_ID;
     render(<ScriptDetailsPage />);
     expect(readCrumbs(container)).toEqual({ title: SCRIPT_DETAILS_TITLE, titleLoading: false, parents: [] });
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
   });
 });
 
@@ -306,7 +308,6 @@ describe('Script Execution Details header breadcrumbs (CU-17tkuw6dnq7)', () => {
     relay.data = { node: null };
     render(<ScriptExecutionDetailsView executionId={BOGUS_EXECUTION_ID} />);
     expect(readCrumbs(container)).toEqual({ title: 'Script Execution Details', titleLoading: false, parents: [] });
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
   });
 
   it('an execution that could not be read: the same (CU-17tkuw6egnj)', () => {
@@ -315,6 +316,5 @@ describe('Script Execution Details header breadcrumbs (CU-17tkuw6dnq7)', () => {
     nav.id = BOGUS_EXECUTION_ID;
     render(<ScriptExecutionDetailsPage />);
     expect(readCrumbs(container)).toEqual({ title: 'Script Execution Details', titleLoading: false, parents: [] });
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.list);
   });
 });

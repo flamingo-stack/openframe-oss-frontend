@@ -241,13 +241,13 @@ afterEach(() => {
 });
 
 describe("a profile's page", () => {
-  it('says the profile is unavailable when it is gone, and keeps the way back', async () => {
+  it('says the profile is unavailable when it is gone, under its title', async () => {
     window.history.replaceState(null, '', '/monitoring/profiles/details?id=gone');
     await render(<ProfileDetail id="gone" />);
 
     expect(reads('profileDetailQuery')[0]?.variables).toEqual({ id: 'gone' });
     expect(container.textContent).toContain('Configuration profile unavailable.');
-    expect(container.textContent).toContain('Configuration Profiles');
+    expect(container.textContent).toContain('Configuration Profile');
   });
 
   it('says "not found" to a person limited to some customers: the profile is not in their reach', async () => {

@@ -628,7 +628,7 @@ describe('TroubleshootingView', () => {
     await act(async () => {
       vi.advanceTimersByTime(1_000);
     });
-    expect(container.querySelector('[aria-current]')).toBeNull();
+    expect(container.querySelector('[data-loading-item][aria-current]')).toBeNull();
   });
 
   it('resets the customers, the devices and the log params in one URL write', async () => {

@@ -1,8 +1,8 @@
 'use client';
 
+import { entryUrl, historyEntries, pageOf } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
-import { entryUrl, historyEntries, pageOf } from '@/lib/history-entries';
 
 type AppRouter = ReturnType<typeof useRouter>;
 
@@ -50,7 +50,7 @@ function pageAt(url: string | null | undefined): string | null {
 
 /**
  * How many history entries back the nearest entry showing ANOTHER page is (another path, or another `id`), so the
- * entries a page added for itself (a paged table's pages, pushed one by one) are skipped and the page's Back leaves
+ * entries a page added for itself (a paged table's pages, pushed one by one) are skipped and the page's Cancel leaves
  * it. `1` when the entry behind is already another page (the common case: the same as `router.back()`); `null` when
  * every entry behind is this page (or nothing is behind), so the caller takes its fallback route.
  */

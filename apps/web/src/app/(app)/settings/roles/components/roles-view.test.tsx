@@ -39,6 +39,7 @@ import {
   field,
   goTo,
   lastSave,
+  leaveByBreadcrumb,
   levelOn,
   openedRole,
   openLevels,
@@ -336,6 +337,21 @@ describe('leaving unsaved changes', () => {
     await press('All roles');
     await press(roleCard('Technician'));
     expect(text()).toContain('Discard changes to Night shift?');
+  });
+
+  it('by a breadcrumb asks first: Cancel stays with the changes, Discard lets it go', async () => {
+    await openPage('r-night');
+    expect((await leaveByBreadcrumb()).answer).toBe(true);
+    await pickLevel('Billing', 'View');
+    const stays = (await leaveByBreadcrumb()).answer;
+    expect(text()).toContain('Discard changes to Night shift?');
+    await press('Cancel');
+    await expect(stays).resolves.toBe(false);
+    expect(unsaved()).toEqual(['Billing: None → View']);
+    const goes = (await leaveByBreadcrumb()).answer;
+    await press('Discard');
+    await expect(goes).resolves.toBe(true);
+    expect(unsaved()).toBeNull();
   });
 
   it('for a new role asks too; without changes nothing is asked', async () => {

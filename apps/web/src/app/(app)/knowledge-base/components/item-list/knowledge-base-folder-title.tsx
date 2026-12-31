@@ -7,7 +7,6 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { knowledgeBaseFolderTitleQuery as KnowledgeBaseFolderTitleQueryType } from '@/__generated__/knowledgeBaseFolderTitleQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
 import { KnowledgeBaseItemType } from '@/generated/schema-enums';
-import { routes } from '@/lib/routes';
 import { FolderTitle } from './folder-title';
 import { KnowledgeBaseListTitle } from './knowledge-base-list-title';
 
@@ -40,7 +39,7 @@ export function KnowledgeBaseFolderTitle(props: KnowledgeBaseFolderTitleProps) {
 function KnowledgeBaseFolderTitleReader(props: KnowledgeBaseFolderTitleProps) {
   // The folder's name is read: in the scope the title draws it as its bar ('' is a read title there).
   if (useLoadingScope()) {
-    return <KnowledgeBaseListTitle title="" backTo={routes.knowledgeBase.list} actions={props.actions} />;
+    return <KnowledgeBaseListTitle title="" isFolder actions={props.actions} />;
   }
   return <KnowledgeBaseFolderTitleLive {...props} />;
 }

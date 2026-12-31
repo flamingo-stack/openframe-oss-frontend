@@ -1,7 +1,7 @@
 'use client';
 
+import { entryUrl, type HistoryEntryLike, historyEntries, pathOf } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useState } from 'react';
-import { entryUrl, type HistoryEntryLike, historyEntries, pathOf } from '@/lib/history-entries';
 import { GROUP_CUSTOMER_PARAM, routes, TRASH_CUSTOMER_PARAM } from '@/lib/routes';
 
 /** The customer whose page the record was opened over; `customerId: null` when it was opened over any other page. */

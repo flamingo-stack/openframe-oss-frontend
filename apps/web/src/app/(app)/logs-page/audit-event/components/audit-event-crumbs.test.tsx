@@ -1,16 +1,14 @@
 /**
- * The audit event page's way back (CU-17tkuw6e71m), as the header draws it ("Logs / Audit log / <action>") and as its
- * Back runs:
+ * The audit event page's levels (CU-17tkuw6e71m), as the header draws them ("Logs / Audit log / <action>"):
  * - "Audit log" opens the audit list behind the page (Logs › Audit log, a device's Activity, a recording; past events
  *   opened from a chain) as a new step, with its filters and page; otherwise the link opens Logs › Audit log
  * - a click that opens a new tab, or a browser without the Navigation API, is left to the link
- * - Back goes back in history to that list, else opens Logs › Audit log
  */
 
 import {
   type ColumnCrumbs,
   useColumnCrumbs,
-  useHandColumnBack,
+  useHandPageTrail,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { MouseEvent } from 'react';
 import { act, useEffect } from 'react';
@@ -23,7 +21,7 @@ import { routes } from '@/lib/routes';
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }) }));
 
-import { AUDIT_LIST_HREF, auditListClick, useAuditEventBack } from './audit-event-back';
+import { AUDIT_LIST_HREF, auditListClick, useAuditEventLevels } from './audit-event-crumbs';
 
 const ORIGIN = 'http://localhost:3000';
 const at = (path: string) => ({ url: `${ORIGIN}${path}` });
@@ -113,19 +111,12 @@ describe('the "Audit log" crumb', () => {
   });
 });
 
-/** What the page made and what it gave its column's header, as the last render left them. */
-const seen: { back: { label?: string; onClick: () => void } | null; crumbs: ColumnCrumbs | null } = {
-  back: null,
-  crumbs: null,
-};
+/** What the page gave its column's header, as the last render left it. */
+const seen: { crumbs: ColumnCrumbs | null } = { crumbs: null };
 
-/** The page's side, as its `PageLayout` hands it: its title and the Back the hook makes. */
+/** The page's side, as its `PageLayout` hands it: its title and the levels the hook makes. */
 function EventPage() {
-  const backButton = useAuditEventBack();
-  useHandColumnBack(backButton, { title: 'Script run' });
-  useEffect(() => {
-    seen.back = backButton;
-  });
+  useHandPageTrail(useAuditEventLevels(), { title: 'Script run' });
   return null;
 }
 
@@ -137,12 +128,11 @@ function HeaderProbe() {
   return null;
 }
 
-describe("the event page's header and Back", () => {
+describe("the event page's header", () => {
   let container: HTMLDivElement;
   let root: Root;
 
   beforeEach(() => {
-    seen.back = null;
     seen.crumbs = null;
     container = document.createElement('div');
     document.body.append(container);
@@ -191,19 +181,5 @@ describe("the event page's header and Back", () => {
     auditLog?.onClick?.(fresh);
     expect(fresh.preventDefault).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
-  });
-
-  it('goes Back to the audit list behind', () => {
-    historyOf([ACTIVITY, event('a'), event('b')]);
-    act(() => seen.back?.onClick());
-    expect(go).toHaveBeenCalledWith(-2);
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it('opens Logs › Audit log on Back when no audit list is behind', () => {
-    historyOf([at('/dashboard/'), event('a')]);
-    act(() => seen.back?.onClick());
-    expect(push).toHaveBeenCalledWith(AUDIT_LIST_HREF);
-    expect(go).not.toHaveBeenCalled();
   });
 });

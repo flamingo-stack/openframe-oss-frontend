@@ -1,7 +1,6 @@
 'use client';
 
 import { FaqDocumentPage } from '@flamingo-stack/openframe-frontend-core/components/help-center-pages';
-import { HELP_CENTER_BASE } from '../endpoints';
 
 /**
  * FAQs — one-line mount of the lib's ready-made `<FaqDocumentPage>`. It routes
@@ -13,10 +12,6 @@ import { HELP_CENTER_BASE } from '../endpoints';
  */
 export default function FaqsRoute() {
   return (
-    <FaqDocumentPage
-      shell={false}
-      subtitle="Answers to the most common questions about OpenFrame."
-      backButton={{ label: 'Back to Help Center', href: HELP_CENTER_BASE }}
-    />
+    <FaqDocumentPage shell={false} subtitle="Answers to the most common questions about OpenFrame." breadcrumbs={[]} />
   );
 }

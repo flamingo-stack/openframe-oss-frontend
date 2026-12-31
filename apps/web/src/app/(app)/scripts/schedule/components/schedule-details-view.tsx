@@ -22,7 +22,6 @@ import type { scriptScheduleDetailRelayQuery as ScheduleDetailQueryType } from '
 import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { scriptScheduleDetailRelayQuery } from '@/graphql/scripts/script-schedule-detail-relay';
 import { decodeGlobalId } from '@/lib/relay-id';
 import { routes } from '@/lib/routes';
@@ -50,7 +49,7 @@ export const SCHEDULE_TITLE = 'Schedule';
  * the ACTION SET are all the record's own answer, so this is what waits for it.
  * In its scope the reader draws the header with no record.
  *
- * A missing schedule keeps the Back button and the page's title (`SCHEDULE_TITLE`)
+ * A missing schedule keeps the page's title (`SCHEDULE_TITLE`)
  * and drops everything else — the way out has to survive a bad id, and the timing
  * bar below reports the miss once.
  */
@@ -92,7 +91,7 @@ const LOADING_ACTIONS: PageActionButton[] = [
 
 /**
  * The header over the record (`null`: not found). Before it (`schedule` undefined, or in a loading scope) the same
- * header draws itself: the title a bar, the actions placeholders, Back working.
+ * header draws itself: the title a bar, the actions placeholders.
  */
 function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps & { schedule?: ScheduleRecord }) {
   const loading = useLoadingScope() || schedule === undefined;
@@ -100,10 +99,6 @@ function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps &
   const { isArchived, isArchiving, isPending, toggleArchive } = useScheduleArchive(loading ? null : schedule);
   // RBAC: every schedule action needs Manage on Script runs.
   const requires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
-
-  // Back follows the list the schedule actually belongs to, so Back from an
-  // archived schedule doesn't land the user on a list without it.
-  const handleBack = useSafeBack(isArchived ? routes.scripts.schedules.archived : routes.scripts.schedules.list);
 
   // Mingo context carries the RAW db id (the route's `scheduleId` is the Relay
   // global id) — matching the picker + the `@scheduledScript:<id>` marker the
@@ -178,7 +173,7 @@ function ScheduleHeaderView({ scheduleId, schedule }: ScheduleDetailsViewProps &
         subtitle={schedule?.description ?? undefined}
         subtitleRow="when-set"
         titleAdornment={isArchived ? <Tag label="Archived" variant="grey" /> : undefined}
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
         actions={actions}
         actionsVariant="icon-buttons"
       />

@@ -21,7 +21,6 @@ import type { userDetailHeader_person$key } from '@/__generated__/userDetailHead
 import { useTitleSkeletonLines } from '@/app/components/shared';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { OrgUserSource, OrgUserStatus, OrgUserStatusReason } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { readOnlyTooltip } from '../../utils/group-presentation';
@@ -130,7 +129,7 @@ function UnavailableAction({ label, icon, reason }: { label: string; icon: React
 }
 
 /**
- * The user page's title (Figma 1014:1222): the initials, the name over the job title, with Back, Suspend and Edit
+ * The user page's title (Figma 1014:1222): the initials, the name over the job title, with Suspend and Edit
  * User. The initials are drawn while the record is read too, so the name does not move over when it lands; there is no
  * photo to show (contract F4).
  */
@@ -153,7 +152,6 @@ export function UserTitle({
   menuActions?: ActionsMenuGroup[];
 }) {
   const titleSkeletonLines = useTitleSkeletonLines(USER_TITLE_SKELETON_LINES);
-  const handleBack = useSafeBack(routes.users.list);
   return (
     <TitleBlock
       title={title}
@@ -169,7 +167,7 @@ export function UserTitle({
       // The job title's line is held while the record is read, so the tabs do not drop when it lands.
       subtitleRow="while-loading"
       titleSkeletonLines={titleSkeletonLines}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
     />
   );
 }

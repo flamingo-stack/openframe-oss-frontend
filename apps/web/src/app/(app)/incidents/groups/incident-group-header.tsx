@@ -11,7 +11,6 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { InsightStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
@@ -69,11 +68,10 @@ function IncidentGroupTitleBlock({
   menuActions?: ActionsMenuGroup[];
   loading?: boolean;
 }) {
-  const handleBack = useSafeBack(routes.incidents.list);
   return (
     <TitleBlock
       title="Incident Details"
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       actions={actions}
       menuActions={menuActions}
       loadingActions={loading}
