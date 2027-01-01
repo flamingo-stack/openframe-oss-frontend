@@ -42,19 +42,16 @@ export const OVERSIZED_FILES = [
   'src/app/(app)/scripts/script/components/scripts-table.tsx',
   'src/app/(app)/scripts/shared/components/executions-table.tsx',
   'src/app/(app)/settings/components/edit-sso-config-modal.tsx',
-  'src/app/(app)/settings/components/tabs/api-keys.tsx',
   'src/app/(app)/settings/components/tabs/sso-configuration.tsx',
   'src/app/(app)/setup/steps/deploy-device-step.tsx',
   'src/app/(app)/software/components/software-detail/devices-tab/software-devices-table.tsx',
   'src/app/(app)/tickets/components/create-edit/ticket-form-fields.tsx',
   'src/app/(app)/tickets/components/ticket-details-view.tsx',
-  'src/app/(app)/tickets/components/ticket-table-columns.tsx',
   'src/app/(app)/tickets/components/tickets-board.tsx',
   'src/app/(app)/tickets/queries/ticket-queries.ts',
   'src/app/(app)/tickets/services/ticket-service.ts',
   'src/app/(app)/users/components/group-detail/group-members-table.tsx',
   'src/app/(app)/users/components/user-detail/user-devices-tab.tsx',
-  'src/app/(app)/users/components/users-list/directory-users-table.tsx',
   'src/app/(auth)/auth/hooks/use-auth.ts',
   'src/app/components/app-layout.tsx',
   'src/app/components/manhattan-shell/manhattan-centre.tsx',
@@ -65,7 +62,6 @@ export const OVERSIZED_FILES = [
   'src/app/components/shared/devices-panel/v1/devices-panel-v1.tsx',
   'src/app/components/shared/work-time-table/work-time-table.tsx',
   'src/app/components/time-tracker-host-provider.tsx',
-  'src/graphql/notifications/notifications-helpers.ts',
   'src/lib/auth-api-client.ts',
   'src/lib/fleet-api-client.ts',
   'src/lib/meshcentral/file-manager.ts',
@@ -85,7 +81,6 @@ export const FILES_WITH_OVERSIZED_FUNCTIONS = [
   'src/app/(app)/customers/components/customer-ai-configuration/customer-ai-configuration.tsx',
   'src/app/(app)/customers/components/customer-details-view.tsx',
   'src/app/(app)/customers/components/customer-guardrails-settings.tsx',
-  'src/app/(app)/customers/components/customers-table.tsx',
   'src/app/(app)/devices/components/device-details-view.tsx',
   'src/app/(app)/devices/components/remote-access/remote-access-gate.tsx',
   'src/app/(app)/devices/components/remote-sessions/remote-session-view.tsx',
@@ -105,8 +100,6 @@ export const FILES_WITH_OVERSIZED_FUNCTIONS = [
   'src/app/(app)/logs-page/components/logs-table.tsx',
   'src/app/(app)/mingo/tour/getting-started-block.tsx',
   'src/app/(app)/mingo/tour/tour-steps.ts',
-  'src/app/(app)/monitoring/components/tabs/policies.tsx',
-  'src/app/(app)/monitoring/components/tabs/queries.tsx',
   'src/app/(app)/monitoring/components/test-query-section.tsx',
   'src/app/(app)/monitoring/hooks/use-live-campaign.ts',
   'src/app/(app)/monitoring/policy/components/edit-policy-page.tsx',
@@ -150,7 +143,6 @@ export const FILES_WITH_OVERSIZED_FUNCTIONS = [
 export const OVERSIZED_COMPONENTS = [
   'src/app/(app)/devices/components/remote-sessions/player-controls.tsx',
   'src/app/(app)/devices/components/tabs/device-logs/device-logs-list.tsx',
-  'src/app/(app)/devices/components/tabs/device-logs/device-logs-toolbar.tsx',
   'src/app/(app)/devices/details/remote-desktop/page.tsx',
   'src/app/(app)/devices/details/remote-desktop/session-toolbar.tsx',
   'src/app/(app)/devices/details/remote-shell/page.tsx',
@@ -177,7 +169,6 @@ export const OVERSIZED_COMPONENTS = [
   'src/app/(app)/tickets/components/ticket-notifications-auto-reader.tsx',
   'src/app/(app)/tickets/components/tickets-board.tsx',
   'src/app/(app)/tickets/components/tickets-table.tsx',
-  'src/app/(app)/users/components/users-list/directory-users-table.tsx',
   'src/app/components/manhattan-shell/manhattan-centre.tsx',
   'src/app/components/mingo-compaction-watchers.tsx',
   'src/app/components/shared/device-selector/server-device-picker-lists.tsx',
@@ -209,8 +200,6 @@ export const ROUTE_STRING_READERS = [
 /** Legacy raw-POST GraphQL against /api/graphql (OPENFRAM-002-2), migrated to Relay when the feature is reworked. */
 export const LEGACY_RAW_GRAPHQL = [
   'src/app/(app)/customers/hooks/use-customer-details.ts',
-  'src/app/(app)/customers/hooks/use-customers-min.ts',
-  'src/app/(app)/customers/hooks/use-customers.ts',
   'src/app/(app)/dashboard/hooks/use-customers-overview.ts',
   'src/app/(app)/devices/hooks/use-device-organizations.ts',
   'src/app/(app)/devices/hooks/use-has-organizations.ts',
@@ -227,12 +216,11 @@ export const LEGACY_RAW_GRAPHQL = [
 /**
  * Direct `NEXT_PUBLIC_*` reads. By design: `runtime-config.ts` is the reader, `proxy.ts` runs on the edge where
  * `next-runtime-env` does not exist, `use-table-layout.ts` reads a development-only switch a shipped build drops.
- * Backlog: `help-center/endpoints.ts`, `meshcentral-config.ts`.
+ * Backlog: `help-center/endpoints.ts`.
  */
 export const PUBLIC_ENV_READERS = [
   'src/app/(app)/help-center/endpoints.ts',
   'src/app/hooks/use-table-layout.ts',
-  'src/lib/meshcentral/meshcentral-config.ts',
   'src/lib/runtime-config.ts',
   'src/proxy.ts',
 ];
@@ -335,7 +323,6 @@ export const LEGACY_GRAPHQL_FOLDER = [
   'src/graphql/scripts/schedule-run-detail-relay.ts',
   'src/graphql/scripts/schedule-runs-relay.ts',
   'src/graphql/scripts/schedule-scripts-picker-relay.ts',
-  'src/graphql/scripts/schedule-trigger-relay.ts',
   'src/graphql/scripts/script-detail-relay.ts',
   'src/graphql/scripts/script-execution-detail-relay.ts',
   'src/graphql/scripts/script-executions-relay.ts',

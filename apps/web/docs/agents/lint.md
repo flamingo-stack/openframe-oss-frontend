@@ -60,6 +60,10 @@ Delete `oxlint.ci.mts` and point the hook at `npm run lint` once the count reach
 **Circular imports are not a lint rule here.** `npm run lint:cycles` (`scripts/check-import-cycles.mjs`) reads the
 import graph of `src/` in about a second and runs at the start of `lint:ci`.
 
+**No list of paths to keep up.** Lint reads what git does not ignore and the typed rules what `tsconfig.json` includes, so a
+new generated folder goes into `.gitignore` and nowhere else. A block or backlog list that names a file which was moved or
+deleted stops the lint and says which.
+
 There is no suppressions file: what is not fixed is carried by a named `files:`-scoped block that states its
 reason, or by a list in `lint-rules/backlog.mjs`.
 

@@ -28,9 +28,9 @@ import {
   restrictedSyntaxExceptions,
 } from './lint-rules/conventions.mjs';
 
-/** Source the size and mechanical-convention blocks below cover: app code, not tests or generated output. */
+/** Source the size and mechanical-convention blocks below cover: app code, not tests. Generated output is git-ignored, so lint never reads it. */
 const APP_SOURCE = ['src/**/*.{ts,tsx}'];
-const NOT_APP_SOURCE = ['**/*.test.{ts,tsx}', '**/__tests__/**', 'src/__generated__/**', 'src/generated/**'];
+const NOT_APP_SOURCE = ['**/*.test.{ts,tsx}', '**/__tests__/**'];
 
 /*
  * What the editor loads (see .vscode/settings.json) and `npm run lint` runs. The rules that need types are in
@@ -76,83 +76,47 @@ export const blocks = [
     // ships (`output: 'export'`), so reading it in render — or in a lazy
     // `useState` initializer, which also runs on the server — makes the two
     // passes disagree and costs the whole subtree to a hydration mismatch. The
-    // `board-columns-cache` and `onboarding-top-bar-cache` modules spell this out
-    // at length, and `app-layout`'s trial-bar comment names the same trade.
+    // `board-columns-cache` module spells this out at length.
     //
     // The rule's own guidance ("update external systems", "subscribe to an
     // external system") is exactly what these do — it just cannot tell a
     // hydration read from a cascading one. The extra render is the price of
     // rendering the same markup on both sides, and it is paid once per mount.
     name: 'openframe-frontend/hydrate-from-browser-storage',
-    files: [
-      'src/app/(app)/tickets/components/board-columns-cache.ts',
-      'src/app/components/onboarding-top-bar-cache.tsx',
-      'src/app/account-deleted/page.tsx',
-      'src/app/components/app-layout.tsx',
-      'src/lib/nats/nats-app-config.tsx',
-    ],
+    files: ['src/app/(app)/tickets/components/board-columns-cache.ts', 'src/app/account-deleted/page.tsx'],
     rules: { 'react/set-state-in-effect': 'off' },
   },
 
   {
-    // Fetch-or-subscribe on mount, where the `setState` the rule sees is one or
-    // two calls deep inside the thing being started.
+    // Fetch on mount, where the `setState` the rule sees is one or two calls deep
+    // inside the thing being started.
     //
-    // These are not derived state: `fetchActiveSecret`, `loadData`,
-    // `fetchConfiguration`, `subscribeToDialog` and the schedule picker's
-    // `fetchQuery` all reach the network or a NATS subscription, and each writes
+    // These are not derived state: `fetchActiveSecret`, `fetchConfiguration` and
+    // the schedule picker's `fetchQuery` all reach the network, and each writes
     // its own loading/result state from the callback it registers. The rule flags
     // the synchronous call that STARTS them, because it cannot see that the
-    // writes happen later.
-    //
-    // `use-auth`'s is the same shape one step further out — a mount latch that
-    // reports the auth bootstrap finished. And `use-mingo-dialog-selection`
-    // folds approval verdicts out of the fetched history into the same state the
-    // approve/reject buttons write, so it cannot become a render-time
-    // derivation without splitting one piece of state in two.
+    // writes happen later. `use-auth`'s is the same shape one step further out: a
+    // mount latch that reports the auth bootstrap finished.
     //
     // Migrating these to react-query (which is where this app is heading, see
     // CLAUDE.md) is the real fix and a feature change, not a lint one.
     name: 'openframe-frontend/start-work-on-mount',
     files: [
       'src/app/(app)/devices/hooks/use-registration-secret.ts',
-      'src/app/(app)/mingo/hooks/use-mingo-realtime-subscription.ts',
-      'src/app/(app)/mingo/hooks/use-mingo-dialog-selection.ts',
       'src/app/(app)/scripts/schedule/hooks/use-schedule-scripts-autocomplete.ts',
       'src/app/(app)/settings/components/tabs/sso-configuration.tsx',
-      'src/app/(app)/settings/hooks/use-ai-configuration.ts',
       'src/app/(auth)/auth/hooks/use-auth.ts',
     ],
     rules: { 'react/set-state-in-effect': 'off' },
   },
 
   {
-    // Reference reconciliation, and the one place a ref in render is the point.
-    //
-    // The chat list is memoized by the core library on REFERENCE equality per
-    // message, so a mapper that rebuilds every row on each realtime chunk defeats
-    // it and re-renders the whole thread — collapsing any open menu or card in it.
-    // Both hooks below therefore carry the previous render's mapped objects (a
-    // Map in `use-mingo-chat`, a WeakMap keyed by the source row in
-    // `use-mingo-unified-chat-state`) and hand the old instance back when the new
-    // one is structurally identical.
-    //
-    // That cache has to be read and written where the mapping happens, which is
-    // render. State cannot hold it: writing it would schedule another render on
-    // every chunk, which is the cost this exists to avoid. The React Compiler's
-    // own memoization does not cover it either — it caches the mapper's RESULT,
-    // not the identity of the objects inside the array it returns.
-    //
-    // `remote-desktop/page` is the same rule for a different reason: it builds its
-    // actions menu by passing a handler object to `createActionsMenuGroups`, and
-    // one of those handlers closes over `desktopRef` to toggle view-only. The rule
-    // cannot see that the handler only runs on click, so it reports the call.
-    name: 'openframe-frontend/reference-stability-caches',
-    files: [
-      'src/app/(app)/mingo/hooks/use-mingo-chat.ts',
-      'src/app/(app)/mingo/hooks/use-mingo-unified-chat-state.ts',
-      'src/app/(app)/devices/details/remote-desktop/page.tsx',
-    ],
+    // The page builds its actions menu by passing a handler object to
+    // `createActionsMenuGroups`, and one of those handlers closes over `desktopRef`
+    // to toggle view-only. The rule cannot see that the handler only runs on click,
+    // so it reports the call.
+    name: 'openframe-frontend/ref-in-a-click-handler',
+    files: ['src/app/(app)/devices/details/remote-desktop/page.tsx'],
     rules: { 'react/refs': 'off' },
   },
 
@@ -256,21 +220,6 @@ export const blocks = [
   },
 
   {
-    // `mirror` (a reducer mirror built at module scope) and the zustand store below
-    // it reference each other: the mirror's `onSnapshot` writes into the store, and
-    // the store's actions drive the mirror. Both references are made from callbacks
-    // that run long after the module has finished evaluating, so the cycle is real
-    // in the dependency graph and impossible in time — and no ordering of the two
-    // declarations removes it, because whichever goes first names the other.
-    name: 'openframe-frontend/store-mirror-cycle',
-    files: [
-      'src/app/(app)/mingo/stores/mingo-messages-store.ts',
-      'src/app/(app)/tickets/stores/ticket-details-store.ts',
-    ],
-    rules: { 'no-use-before-define': 'off' },
-  },
-
-  {
     // `waitForOnline` builds a timer and a connectivity subscription that each have
     // to be able to cancel the other, so one of them is always named above its own
     // definition. `prefer-const` additionally wants `unsub` to be a `const`, which
@@ -310,17 +259,6 @@ export const blocks = [
       'src/app/(app)/setup/lib/setup-done.test.tsx',
     ],
     rules: { 'no-new-func': 'off' },
-  },
-
-  {
-    // The MSP logo is a static SVG served from /public, and the component's whole
-    // contract is that the CALLER sizes it through `className`. `next/image`
-    // refuses to render without intrinsic width/height and does not optimize SVG
-    // anyway (that needs `dangerouslyAllowSVG`), so routing this through it would
-    // add a constraint and buy nothing.
-    name: 'openframe-frontend/static-svg-logo',
-    files: ['src/app/(app)/settings/ai-settings/components/previews/chat-preview-logo.tsx'],
-    rules: { 'nextjs/no-img-element': 'off' },
   },
 
   {
@@ -608,6 +546,9 @@ export const blocks = [
   },
 ];
 
+/** Where a block's paths start: a file it names that is not there stops the lint. */
+export const root = import.meta.dirname;
+
 export const settings = {
   ...testSettings,
   // The `testing-library` rules default to "aggressive module reporting": with
@@ -623,4 +564,4 @@ export const settings = {
 /** This app's own rules, `openframe/<rule>`. */
 export const jsPlugins = { openframe: fileURLToPath(new URL('./lint-rules/index.mjs', import.meta.url)) };
 
-export default defineConfig(defineLint({ blocks, settings, jsPlugins, maxWarnings: 0 }));
+export default defineConfig(defineLint({ root, blocks, settings, jsPlugins, maxWarnings: 0 }));

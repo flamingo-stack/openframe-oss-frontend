@@ -1,11 +1,8 @@
 import { defineLint } from '@flamingo-stack/openframe-frontend-core/oxlint-config';
-import typeChecked from '@flamingo-stack/openframe-frontend-core/oxlint-config/type-checked';
+import { typeCheckedIn } from '@flamingo-stack/openframe-frontend-core/oxlint-config/type-checked';
 import { defineConfig } from 'oxlint';
 
-import { blocks, jsPlugins, settings } from './oxlint.config.mts';
-
-/** Outside the TypeScript project (tsconfig.json includes `src/**` plus the Next type shims only). */
-const OUTSIDE_THE_TYPESCRIPT_PROJECT = ['*.config.{ts,mts}', 'oxlint.*.mts', 'scripts/**', 'vitest.setup.ts'];
+import { blocks, jsPlugins, root, settings } from './oxlint.config.mts';
 
 /*
  * The rules that need types: floating promises, the unsafe-`any` family, misused await. Its own command
@@ -14,7 +11,8 @@ const OUTSIDE_THE_TYPESCRIPT_PROJECT = ['*.config.{ts,mts}', 'oxlint.*.mts', 'sc
  */
 export default defineConfig(
   defineLint({
-    blocks: [...blocks, ...typeChecked.map(block => ({ ...block, ignores: OUTSIDE_THE_TYPESCRIPT_PROJECT }))],
+    root,
+    blocks: [...blocks, ...typeCheckedIn(new URL('./tsconfig.json', import.meta.url))],
     settings,
     jsPlugins,
     typeAware: true,

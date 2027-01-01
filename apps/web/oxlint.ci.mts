@@ -1,7 +1,7 @@
 import { defineLint } from '@flamingo-stack/openframe-frontend-core/oxlint-config';
 import { defineConfig } from 'oxlint';
 
-import { blocks, jsPlugins, settings } from './oxlint.config.mts';
+import { blocks, jsPlugins, root, settings } from './oxlint.config.mts';
 
 /*
  * What the pre-commit hook runs and a pull request keeps green: `npm run lint` minus the one rule still carrying a
@@ -16,6 +16,7 @@ import { blocks, jsPlugins, settings } from './oxlint.config.mts';
  */
 export default defineConfig(
   defineLint({
+    root,
     blocks: [
       ...blocks,
       {
