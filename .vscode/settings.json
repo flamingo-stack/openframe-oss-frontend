@@ -21,10 +21,11 @@
   // `source.organizeImports` uses the TypeScript server's ordering, which
   // disagrees with the rule and the two would fight on every save.
 
-  // The editor loads apps/web/oxlint.config.mts, the config `npm run lint` runs.
-  // The rules that need types (`npm run lint:types`) still have a backlog and are
-  // not in it. The path is stated because the config and node_modules live in
-  // apps/web, not at the workspace root the editor opens.
+  // The extension finds apps/web/oxlint.config.mts, the config `npm run lint` runs, by
+  // itself: it looks for a config beside the file. Leave `oxc.configPath` unset, it
+  // switches that off. Only the binary is stated, because node_modules is in apps/web
+  // and not at the workspace root the editor opens. The rules that need types
+  // (`npm run lint:types`) still have a backlog and are not in that config.
   "oxc.path.oxlint": "apps/web/node_modules/.bin/oxlint",
   // Gone (2026-12-31), like Biome below: a globally installed extension must not
   // lint this workspace against a config that no longer exists.
