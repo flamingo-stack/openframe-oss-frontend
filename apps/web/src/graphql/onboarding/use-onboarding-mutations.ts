@@ -1,3 +1,7 @@
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
+/* oxlint-disable openframe/no-graphql-folder -- Older than the rule. The folder is frozen: this module leaves it when
+ * its operations move to the files that read them. */
 'use client';
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';

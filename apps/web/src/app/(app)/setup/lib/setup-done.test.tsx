@@ -1,3 +1,5 @@
+/* oxlint-disable no-new-func -- The test runs the script the root layout puts into <head> the way a browser does. The
+ * source is our own constant. */
 /** What a landing page may draw before the setup answer: the `<head>` mark, and the hook that takes over from it. */
 
 import { act } from 'react';

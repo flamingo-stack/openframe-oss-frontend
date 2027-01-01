@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 /**
  * Accounts and Devices (Figma "IAM 20261225", 3.2, 3.8, 3.9, 6.1 to 6.10, 7.2, 7.5, 10.4): the linked accounts with Unlink
  * and Link, the devices with who gave each and the ones only a directory knows, Remove at once after asking whose the

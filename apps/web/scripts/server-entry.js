@@ -1,3 +1,5 @@
+/* oxlint-disable no-param-reassign -- The workaround patches the handler and the response Node hands it. Writing to
+ * its arguments is the mechanism. */
 /**
  * Standalone-server entrypoint. Wraps Next's generated `server.js`.
  *

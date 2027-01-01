@@ -231,6 +231,8 @@ export class FileOperations {
   }
 
   sanitizeName(name: string): string {
+    /* oxlint-disable-next-line no-control-regex -- The control characters are what is being rejected: Windows
+     * forbids them in a file name. */
     return name.replace(/[<>:"/\\|?*\x00-\x1F]/g, '');
   }
 

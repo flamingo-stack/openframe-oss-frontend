@@ -95,6 +95,7 @@ export const runtimeEnv = {
    * default, and what keys its stores (the announcement dismissal cookie) must be matched exactly.
    */
   libPlatform(): string {
+    // oxlint-disable-next-line eslint-js/no-restricted-syntax -- this is the reader every other module goes through
     return process.env.NEXT_PUBLIC_APP_TYPE || 'openmsp';
   },
   /**

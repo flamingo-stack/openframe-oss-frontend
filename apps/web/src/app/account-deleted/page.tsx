@@ -58,6 +58,9 @@ export default function AccountDeletedPage() {
 
   useEffect(() => {
     try {
+      /* oxlint-disable-next-line react/set-state-in-effect -- The value comes from browser storage and is read
+       * after mount. The prerendered page has none of it, so reading it while rendering would not match the
+       * server's markup. */
       setOrganizationName(sessionStorage.getItem(DELETED_ACCOUNT_ORG_STORAGE_KEY) || '');
       if (sessionStorage.getItem(ACCOUNT_DELETED_PENDING_STORAGE_KEY)) {
         signOutRef.current = forceLogout({ shouldRedirect: false })

@@ -1,3 +1,5 @@
+/* oxlint-disable no-new-func -- The test runs the script the root layout puts into <head> the way a browser does. The
+ * source is our own constant. */
 /** The pre-paint width seed: the persisted collapse, the width the user chose, and the Mingo-first default on a SaaS tenant. */
 
 import { WORK_AREA_SHARE_CSS_VAR, workAreaShareSeedScript } from '@flamingo-stack/openframe-frontend-core/utils';

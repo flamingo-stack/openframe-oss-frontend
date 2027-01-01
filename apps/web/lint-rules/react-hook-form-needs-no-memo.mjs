@@ -31,7 +31,7 @@ const FORM_STATE_CARRIER_TYPES = new Set([
   'UseFormWatch',
 ]);
 
-/** @type {import('eslint').Rule.RuleModule} */
+/** @type {import('@oxlint/plugins').Rule} */
 export const reactHookFormNeedsNoMemo = {
   meta: {
     type: 'problem',

@@ -1,16 +1,12 @@
 import { describe, it } from 'node:test';
-import { ESLint, RuleTester } from 'eslint';
+import { RuleTester } from 'oxlint/plugins-dev';
 import { relayVisitKey } from './relay-visit-key.mjs';
 
 RuleTester.describe = describe;
 RuleTester.it = it;
 RuleTester.itOnly = it.only;
 
-// The parser the app's own files are linted with: it comes with the core library's config, not with this repo.
-const { languageOptions } = await new ESLint().calculateConfigForFile('src/reader.tsx');
-const tester = new RuleTester({
-  languageOptions: { parser: languageOptions.parser, ecmaVersion: 'latest', sourceType: 'module' },
-});
+const tester = new RuleTester({ languageOptions: { parserOptions: { lang: 'tsx' } } });
 
 /** A component whose body is `body`, with the read's options in it. */
 const reader = (options, before = '') =>

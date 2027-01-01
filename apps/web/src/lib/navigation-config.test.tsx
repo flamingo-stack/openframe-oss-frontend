@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 import { resolveNavigationActive } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { NavigationSidebarItem } from '@flamingo-stack/openframe-frontend-core/types/navigation';
 import type { ReactElement } from 'react';

@@ -14,6 +14,7 @@ export type TableLayout = 'cards' | 'grid';
  * answer would never apply; this stands in for the answer instead. Development builds only: a build that ships drops
  * the branch, so no deployment and no client can turn the tables on past the server.
  */
+// oxlint-disable-next-line eslint-js/no-restricted-syntax -- a switch for development, which a shipped build drops
 const LOCAL_ON = process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_DATA_TABLE_GRID === 'true';
 
 /**

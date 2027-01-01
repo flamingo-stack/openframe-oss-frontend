@@ -42,6 +42,8 @@ export function useScheduleScriptsAutocomplete(supportedPlatforms: string[]) {
     if (!isActive) return;
 
     const platforms = platformsToEnums(platformsKey ? platformsKey.split(',') : []);
+    /* oxlint-disable-next-line react/set-state-in-effect -- The effect starts a network read, and the state it
+     * sets says that the read runs; the read's own end clears it. */
     setIsLoading(true);
     const subscription = fetchQuery<PickerQueryType>(
       environment,

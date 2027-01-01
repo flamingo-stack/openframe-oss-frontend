@@ -28,6 +28,7 @@ export function RemoteAccessGatePage({
     >
       {/* Black canvas panel like the session surface itself - the state
           mockups draw every flow state inside it. */}
+      {/* oxlint-disable-next-line eslint-js/no-restricted-syntax -- the bars around a picture of another screen are black in every theme */}
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto rounded-lg bg-black">
         <div className="flex w-full max-w-[420px] flex-col items-center gap-[var(--spacing-system-mf)] p-[var(--spacing-system-l)]">
           {children}

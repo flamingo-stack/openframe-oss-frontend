@@ -219,10 +219,14 @@ function waitForOnline(timeoutMs: number): Promise<boolean> {
     // yet — the trailing `if (settled)` performs it once the binding exists, so
     // the listener never lingers in the module-level Set.
     let settled = false;
+    /* oxlint-disable-next-line prefer-const -- `subscribeConnectivity` calls its listener at once, so on a line
+     * that is already up the callback runs before a `const` would exist. */
     let unsub: (() => void) | undefined;
     const finish = (value: boolean) => {
       if (settled) return;
       settled = true;
+      /* oxlint-disable-next-line no-use-before-define -- The timer and the connectivity subscription each cancel
+       * the other, so one of them is named above its definition. */
       clearTimeout(timer);
       unsub?.();
       resolve(value);

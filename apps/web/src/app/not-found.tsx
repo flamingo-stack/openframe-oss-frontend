@@ -69,6 +69,7 @@ const LEGACY_RENAMED_ROUTES: Record<string, string> = {
  * so everything under the old prefix moves across unchanged.
  */
 function dropV2Prefix(path: string): string {
+  // oxlint-disable-next-line eslint-js/no-restricted-syntax -- an address from the past, not a route of today
   return path === '/scripts-v2' || path.startsWith('/scripts-v2/') ? path.replace('/scripts-v2', '/scripts') : path;
 }
 

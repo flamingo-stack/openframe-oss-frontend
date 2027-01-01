@@ -1,3 +1,5 @@
+/* oxlint-disable openframe/no-graphql-folder -- Older than the rule. The folder is frozen: this module leaves it when
+ * its operations move to the files that read them. */
 import { fetchQuery, graphql } from 'react-relay';
 import type { IEnvironment } from 'relay-runtime';
 import type { onboardingProgressRelayQuery as OnboardingProgressRelayQueryType } from '@/__generated__/onboardingProgressRelayQuery.graphql';

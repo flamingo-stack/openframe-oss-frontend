@@ -56,6 +56,7 @@ export function useLogs(filters: LogFilterInput = {}, search = '') {
   const query = useInfiniteQuery<LogsPage, Error>({
     queryKey: logsQueryKeys.list(filters, search),
     queryFn: async ({ pageParam }) => {
+      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: moves to Relay when the feature is reworked
       const response = await apiClient.post<
         GraphQlResponse<{
           logs: {
@@ -121,6 +122,7 @@ export function useLogFilters(filter: LogFilterInput = {}) {
   const query = useQuery<LogFilters, Error>({
     queryKey: logsQueryKeys.filters(filter),
     queryFn: async () => {
+      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: moves to Relay when the feature is reworked
       const response = await apiClient.post<GraphQlResponse<{ logFilters: LogFilters }>>('/api/graphql', {
         query: GET_LOG_FILTERS_QUERY,
         variables: { filter: filter || {} },

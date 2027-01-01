@@ -1,3 +1,7 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
 'use client';
 
 import type { QueryResultRow, TestRunStopReason } from '@flamingo-stack/openframe-frontend-core';
@@ -159,6 +163,7 @@ const GET_FLEET_API_TOKEN_QUERY = `
 `;
 
 async function fetchFleetApiToken(): Promise<string> {
+  // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: moves to Relay when the feature is reworked
   const response = await apiClient.post<
     GraphQlResponse<{
       integratedTools: {

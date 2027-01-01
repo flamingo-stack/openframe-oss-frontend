@@ -1,4 +1,5 @@
 import { getDefaultRedirectPath, isSaasTenantMode } from './app-mode';
+import { routes } from './routes';
 import { clearTokens, getBiometricLockState, hasTokensSync } from './token-store';
 
 export interface ForceLogoutOptions {
@@ -93,7 +94,7 @@ export async function forceLogout(options: ForceLogoutOptions = {}): Promise<voi
       // back after a later re-login can't return to a stale logged-out screen.
       window.location.replace(targetPath);
     } catch (_error) {
-      window.location.replace('/auth');
+      window.location.replace(routes.auth.root);
     }
   }
 }

@@ -1,3 +1,5 @@
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
 'use client';
 
 import { AuthProvidersList } from '@flamingo-stack/openframe-frontend-core/components/features';
@@ -45,7 +47,6 @@ export function AuthSignupSection({
   const [email, setEmail] = useState(prefillEmail || '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [, setSignupMethod] = useState<'form' | 'sso'>('form');
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const isEmailValid = emailRegex.test(email.trim());
@@ -81,7 +82,6 @@ export function AuthSignupSection({
   };
 
   const handleSsoClick = async (provider: string) => {
-    setSignupMethod('sso');
     if (onSso) {
       onSso(provider);
     }
@@ -117,7 +117,7 @@ export function AuthSignupSection({
             </div>
           )}
 
-          <div className="space-y-6" onClick={() => setSignupMethod('form')}>
+          <div className="space-y-6">
             {/* Organization details (disabled) */}
             <div className="flex flex-col gap-6 md:flex-row">
               <div className="flex flex-1 flex-col gap-1">

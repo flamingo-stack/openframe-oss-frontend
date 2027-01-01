@@ -33,6 +33,8 @@ export function RequirementTooltip({
   if (!unmet) return children;
   return (
     <TouchFriendlyTooltip content={unmet.reason} side="top">
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A disabled button takes no focus, so the
+       * box around it does: it is the one place the reason can be read from by keyboard. */}
       <span tabIndex={0} className={cn('inline-flex cursor-not-allowed', className)}>
         {children}
       </span>

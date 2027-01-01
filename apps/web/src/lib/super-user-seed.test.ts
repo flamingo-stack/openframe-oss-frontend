@@ -1,3 +1,5 @@
+/* oxlint-disable no-new-func -- The test runs the script the root layout puts into <head> the way a browser does. The
+ * source is our own constant. */
 /** The super user strip's room before paint: `<html>` is marked only for a stored super user. */
 
 import { afterEach, describe, expect, it } from 'vitest';

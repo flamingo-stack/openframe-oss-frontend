@@ -1,3 +1,7 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
+/* oxlint-disable relay/must-colocate-fragment-spreads -- It spreads a shared row shape, an `@inline` fragment: the
+ * mapper in the module that declares it reads the fields, never this one. */
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';

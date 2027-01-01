@@ -58,6 +58,7 @@ interface OrganizationOptionNode {
 // --- Organizations (reuse existing query via /api/graphql) ---
 
 async function fetchCustomerOptions(search: string): Promise<AvatarOption[]> {
+  // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: moves to Relay when the feature is reworked
   const response = await apiClient.post<{
     data?: { organizations?: { edges?: { node: OrganizationOptionNode }[] } };
   }>('/api/graphql', {
