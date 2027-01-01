@@ -1,6 +1,3 @@
-/* oxlint-disable typescript/no-explicit-any -- `multiSelectFilterFn` has to fit the `filterFn` of every table's
- * columns, and the row type is contravariant there: `FilterFn<unknown>` and `ColumnDef<never>` both fail (21 type
- * errors). It reads the cell's value only. */
 import {
   type ColumnDef,
   multiSelectFilterFn as coreMultiSelectFilterFn,
@@ -16,4 +13,7 @@ import {
  * through `ColumnDef` is because `FilterFn` is not re-exported by the lib and
  * `@tanstack/react-table` is not a direct dependency here.
  */
+/* oxlint-disable-next-line typescript/no-explicit-any -- `multiSelectFilterFn` has to fit the `filterFn` of every
+ * table's columns, and the row type is contravariant there: `FilterFn<unknown>` and `ColumnDef<never>` both fail
+ * (21 type errors). It reads the cell's value only. */
 export const multiSelectFilterFn: ColumnDef<any>['filterFn'] = coreMultiSelectFilterFn;

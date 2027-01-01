@@ -1,5 +1,3 @@
-/* oxlint-disable react/set-state-in-effect -- Older than the rule. State set straight in an effect: derive it, or set
- * it where the change happens. */
 /* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
  * it by responsibility when you work on it, and never let it grow. */
 'use client';
@@ -121,6 +119,8 @@ export const CustomerGuardrailsSettings = forwardRef<CustomerGuardrailsHandle, C
       setUseDefault(guardrails.inheritDefault);
       const fallbackId = (stockTemplates.find(t => t.id === activeTemplateId) ?? stockTemplates[0]).id;
       if (guardrails.inheritDefault) {
+        /* oxlint-disable-next-line react/set-state-in-effect -- Older than the rule. State set straight in an
+         * effect: derive it, or set it where the change happens. */
         setSelection({ kind: 'template', templateId: fallbackId });
       } else {
         const baseTemplateId = guardrails.sourceTemplate ?? fallbackId;

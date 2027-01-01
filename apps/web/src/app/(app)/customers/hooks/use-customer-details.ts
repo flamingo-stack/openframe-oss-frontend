@@ -20,7 +20,7 @@ export const customerDetailsQueryKeys = {
 type OrganizationDetailsResponse = GraphQlResponse<{ organizationByOrganizationId?: OrganizationNode | null }>;
 
 async function fetchCustomer(id: string): Promise<CustomerDetails> {
-  // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: moves to Relay when the feature is reworked
+  // oxlint-disable-next-line eslint-js/no-restricted-syntax -- lint reports the address below; older than the rule, moves to Relay when the feature is reworked
   const response = await apiClient.post<OrganizationDetailsResponse>('/api/graphql', {
     query: GET_ORGANIZATION_BY_ORGANIZATION_ID_QUERY,
     variables: { organizationId: id },

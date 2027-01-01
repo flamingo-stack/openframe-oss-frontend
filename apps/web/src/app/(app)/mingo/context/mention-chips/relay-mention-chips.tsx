@@ -1,5 +1,3 @@
-/* oxlint-disable react/static-components -- The component is looked up in a module-level registry, not declared here:
- * it is stable for its key, and another key should remount. */
 'use client';
 
 import {
@@ -398,6 +396,8 @@ function GraphqlMentionReader(props: InnerProps) {
   const Inner = innerFor(props.kind);
   return (
     <>
+      {/* oxlint-disable-next-line react/static-components -- The component is looked up in a module-level registry,
+       * not declared here: it is stable for its key, and another key should remount. */}
       <Inner {...props} />
       <RecordChipRead recordKey={recordChipKey(props.kind, props.id)} fetchKey={props.fetchKey} />
     </>

@@ -1,6 +1,5 @@
 /* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
  * work on it, and never let it grow. */
-/* oxlint-disable react/purity -- Older than the rule. It reads the time while rendering. */
 /* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
  * it by responsibility when you work on it, and never let it grow. */
 'use client';
@@ -143,6 +142,7 @@ function DiscoveredGridCell({ date }: { date: string | undefined }) {
   return (
     <DataTable.Cell
       text={formatDate(value)}
+      // oxlint-disable-next-line react/purity -- Older than the rule. It reads the time while rendering.
       secondary={pluralize(differenceInCalendarDays(new Date(), value), 'day')}
     />
   );

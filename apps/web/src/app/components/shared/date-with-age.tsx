@@ -1,5 +1,3 @@
-/* oxlint-disable react/purity -- An age is as of now, so it is read while rendering. It is in whole days, so two
- * renders agree. */
 'use client';
 
 import { DataTable, TruncateText, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -20,6 +18,8 @@ export function DateWithAge({ date }: { date: string | number | Date | null | un
     <div className="flex min-w-0 flex-col justify-center">
       <TruncateText>{formatDate(value)}</TruncateText>
       <TruncateText variant="h6" tone="secondary">
+        {/* oxlint-disable-next-line react/purity -- An age is as of now, so it is read while rendering. It is in
+         * whole days, so two renders agree. */}
         {pluralize(differenceInCalendarDays(new Date(), value), 'day')}
       </TruncateText>
     </div>
@@ -38,6 +38,8 @@ export function DateWithAgeGridCell({ date }: { date: string | number | Date | n
   return (
     <DataTable.Cell
       text={formatDate(value)}
+      /* oxlint-disable-next-line react/purity -- An age is as of now, so it is read while rendering. It is in
+       * whole days, so two renders agree. */
       secondary={pluralize(differenceInCalendarDays(new Date(), value), 'day')}
     />
   );

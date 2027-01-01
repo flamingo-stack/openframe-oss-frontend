@@ -173,7 +173,7 @@ async function fetchFleetApiToken(): Promise<string> {
         }>;
       };
     }>
-    // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: moves to Relay when the feature is reworked
+    // oxlint-disable-next-line eslint-js/no-restricted-syntax -- lint reports the address below; older than the rule, moves to Relay when the feature is reworked
   >('/api/graphql', {
     query: GET_FLEET_API_TOKEN_QUERY,
   });

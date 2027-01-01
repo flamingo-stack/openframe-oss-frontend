@@ -1,5 +1,3 @@
-/* oxlint-disable react/set-state-in-effect -- The value comes from browser storage and is read after mount. The
- * prerendered page has none of it, so reading it while rendering would not match the server's markup. */
 'use client';
 
 /**
@@ -144,6 +142,9 @@ export function usePlaceholderBoardColumns(): BoardColumnDef[] {
     // Only the pre-hydration value is replaced. Guarding on identity (rather than
     // a `hasHydrated` early return) keeps a remount free: its initializer already
     // read the cache, so this is a same-reference no-op React bails out of.
+    /* oxlint-disable-next-line react/set-state-in-effect -- The value comes from browser storage and is read after
+     * mount. The prerendered page has none of it, so reading it while rendering would not match the server's
+     * markup. */
     setColumns(prev => (prev === SYSTEM_FALLBACK_COLUMNS ? buildPlaceholderBoardColumns() : prev));
   }, []);
 

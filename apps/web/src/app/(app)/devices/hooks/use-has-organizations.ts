@@ -25,7 +25,7 @@ export function useHasOrganizations() {
   const { data, isLoading } = useQuery<boolean, Error>({
     queryKey: ['organizations', 'has-any'],
     queryFn: async () => {
-      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: moves to Relay when the feature is reworked
+      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- lint reports the address below; older than the rule, moves to Relay when the feature is reworked
       const response = await apiClient.post<GraphQlResponse<HasOrganizationsData>>('/api/graphql', {
         query: HAS_ORGANIZATIONS_QUERY,
       });

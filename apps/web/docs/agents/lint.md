@@ -24,8 +24,8 @@ prettier.config.mjs the shared preset, re-exported unchanged
 Rules are documented in `node_modules/@flamingo-stack/openframe-frontend-core/oxlint-config/README.md`.
 The parts that change how you write code here:
 
-- **An exception stands in the file it is about, and says why**: `/* oxlint-disable <rule> -- <why> */` at its top, or
-  `// oxlint-disable-next-line <rule> -- <why>` on the line. `flamingo/disable-says-why` refuses one without a rule or a
+- **An exception stands in the file it is about, and says why**: `// oxlint-disable-next-line <rule> -- <why>` on the line,
+  or `/* oxlint-disable <rule> -- <why> */` at the top of a file the rule is wrong about as a whole. `flamingo/disable-says-why` refuses one without a rule or a
   reason, lint refuses one that nothing needs any more, and the Flamingo review shows a person every new one. An
   `eslint-disable` comment does nothing and is an error.
 - **Both severities fail.** The shared config reports at `error`, fixable or not; this repo's structure rules

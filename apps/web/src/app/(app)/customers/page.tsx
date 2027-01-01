@@ -1,5 +1,3 @@
-/* oxlint-disable react/static-components -- The component is looked up in a module-level registry, not declared here:
- * it is stable for its key, and another key should remount. */
 'use client';
 
 import { getTabComponent } from '@flamingo-stack/openframe-frontend-core';
@@ -30,6 +28,8 @@ export default function Organizations() {
             before, and the tab's list is read under a new retry key (`useRetryKey`). */}
         <TableLayoutScope>
           <ContentErrorBoundary key={params.tab} title="Customers" message="Couldn't load customers.">
+            {/* oxlint-disable-next-line react/static-components -- The component is looked up in a module-level
+             * registry, not declared here: it is stable for its key, and another key should remount. */}
             {TabComponent ? <TabComponent /> : null}
           </ContentErrorBoundary>
         </TableLayoutScope>

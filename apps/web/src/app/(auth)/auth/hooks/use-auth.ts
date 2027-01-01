@@ -1,7 +1,5 @@
 /* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
  * work on it, and never let it grow. */
-/* oxlint-disable react/set-state-in-effect -- The effect starts a network read, and the state is written by that
- * read's callback. Moving it to react-query is the real fix. */
 /* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
  * it by responsibility when you work on it, and never let it grow. */
 'use client';
@@ -125,6 +123,8 @@ export function useAuth() {
 
   // Track when localStorage hooks are initialized
   useEffect(() => {
+    /* oxlint-disable-next-line react/set-state-in-effect -- The effect starts a network read, and the state is
+     * written by that read's callback. Moving it to react-query is the real fix. */
     setIsInitialized(true);
   }, []);
 

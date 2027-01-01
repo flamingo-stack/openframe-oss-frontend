@@ -1,7 +1,5 @@
 /* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
  * work on it, and never let it grow. */
-/* oxlint-disable react/refs -- The handler that reads `desktopRef` runs on click, never while rendering. It is only
- * built here. */
 /* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
  * it by responsibility when you work on it, and never let it grow. */
 /* oxlint-disable openframe/component-shape -- Over 10 props or 3 effects since before the limit (2026-11-23). Split
@@ -690,6 +688,8 @@ function RemoteDesktopSession() {
     toast,
   };
 
+  /* oxlint-disable-next-line react/refs -- The handler that reads `desktopRef` runs on click, never while
+   * rendering. It is only built here. */
   const actionsMenuGroups = createActionsMenuGroups(actionHandlers, enableInput, clipboardEnabled, shortcuts);
 
   // One entry per separate display; with one display or none (macOS agents
