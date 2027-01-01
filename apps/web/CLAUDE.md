@@ -28,7 +28,7 @@ table says which file to read before you touch what.
 | A query, fragment or mutation against `/api/graphql`, a row mapper, a custom scalar, a schema enum | `docs/agents/relay.md` |
 | A new request of any kind, REST, `/chat/graphql`, polling, gateway headers, 426/410/401 handling, `SubscriptionGuard`, toasts | `docs/agents/data-fetching.md` |
 | Memoization, `'use no memo'`, react-hook-form files, a hook wrapping a third-party hook | `docs/agents/react.md` |
-| ESLint or Prettier config, a lint finding that cannot be fixed in place | `docs/agents/lint.md` |
+| Oxlint or Prettier config, a lint finding that cannot be fixed in place | `docs/agents/lint.md` |
 | An avatar, a logo, any picture, an image URL from the backend | `docs/agents/images-and-avatars.md` |
 | The devices list and panel, `DeviceSelector`, logs, policies, software actions, cloud tenants | `docs/agents/product-screens.md` |
 | Core-lib imports, the server/client boundary, a page embedded in a tab, progress bars | `docs/agents/ui-components.md` |
@@ -63,10 +63,10 @@ Avatars") is under that heading in one of them.
 | `npm run relay:watch` | Relay compiler in watch mode |
 | `npm run fetch-schema` | Pull `schema.graphql` from a backend via introspection (`-- --endpoint <url> --token <JWT>`) |
 | `npm run generate-enums` | Regenerate `src/generated/schema-enums.ts` (enum const+type) from `schema.graphql` |
-| `npm run lint` | ESLint — the fast pass (`eslint.config.mjs`), cached |
-| `npm run lint:ci` | What the pre-commit hook runs and a pull request keeps green: the fast pass minus the `relay/unused-fields` backlog (`eslint.ci.mjs`) |
-| `npm run lint:fix` | ESLint autofix (import order, unused imports, type imports) |
-| `npm run lint:types` | ESLint type-aware pass (`eslint.types.mjs`; slow, needs an 8 GB heap) |
+| `npm run lint` | Oxlint (`oxlint.config.mts`), a few seconds |
+| `npm run lint:ci` | What the pre-commit hook runs and a pull request keeps green: `npm run lint` minus the `relay/unused-fields` backlog (`oxlint.ci.mts`) |
+| `npm run lint:fix` | Oxlint autofix (import order, unused imports, type imports) |
+| `npm run lint:types` | The rules that need types too (`oxlint.types.mts`; they have a backlog) |
 | `npm run lint:cycles` | Fails on a circular import in `src/` (`scripts/check-import-cycles.mjs`, about a second); part of `lint:ci` |
 | `npm run check:loading-geometry -- <step>` | Measures skeleton vs loaded page on a running build (multi-platform-hub's script; steps in the file's header) |
 | `npm run format` | Prettier check |
@@ -74,7 +74,7 @@ Avatars") is under that heading in one of them.
 | `npm run core:link` / `core:unlink` | yalc-link/unlink the core library for local lib development |
 
 ### Pre-commit Hooks
-Husky (`.husky/pre-commit`) is **staged-file-scoped**: it runs ESLint (via `eslint.ci.mjs`) and `prettier --check` on the staged frontend files, plus `tsc --noEmit` with errors filtered to staged files only. A clean commit does not require the whole repo to pass, but today it very nearly does: `npm run lint:ci` — the fast pass minus the `relay/unused-fields` backlog — is green. The pull request job that runs tests and checks starts only on request, so run it yourself before you push. Keep `npm run type-check` and `npm run format` green too.
+Husky (`.husky/pre-commit`) is **staged-file-scoped**: it runs Oxlint (via `oxlint.ci.mts`) and `prettier --check` on the staged frontend files, plus `tsc --noEmit` with errors filtered to staged files only. A clean commit does not require the whole repo to pass, but today it very nearly does: `npm run lint:ci` — `npm run lint` minus the `relay/unused-fields` backlog — is green. The pull request job that runs tests and checks starts only on request, so run it yourself before you push. Keep `npm run type-check` and `npm run format` green too.
 
 ## Rules every change follows
 
@@ -123,11 +123,11 @@ Short forms of rules whose full text, with its reasons, is in the topic doc name
   render, or the compiler caches the first one forever.
 
 ### Lint and format (lint.md)
-- No inline suppressions (`noInlineConfig`): fix the finding, or carry it in a named, `files:`-scoped block in
-  `eslint.config.mjs` that states its reason.
-- `error` = a rule of the shared config, `warn` = one of this repo's structure rules; `--max-warnings 0`, so both fail. Import order is ESLint's
+- No inline suppressions (`flamingo/no-inline-disable`): fix the finding, or carry it in a named, `files:`-scoped block in
+  `oxlint.config.mts` that states its reason.
+- `error` = a rule of the shared config, `warn` = one of this repo's structure rules; `maxWarnings: 0`, so both fail. Import order is Oxlint's
   (`perfectionist/sort-imports`), formatting is Prettier's; no `source.organizeImports`.
-- The pre-commit hook runs `lint:ci` (the fast pass minus `relay/unused-fields`); type-aware rules are `lint:types`.
+- The pre-commit hook runs `lint:ci` (`npm run lint` minus `relay/unused-fields`); type-aware rules are `lint:types`.
 
 ### Dependencies and the core lib (dependencies.md)
 - `package.json` pins exact versions (no `^`/`~`; `.npmrc` has `save-exact=true`). A bump is checked against
@@ -318,8 +318,8 @@ above; what it means here:
 4. **Use ODS design tokens** — never hardcode colors or styles
 5. **Use react-relay for GraphQL** (gradual migration — prefer it wherever possible); **TanStack React Query for REST** — no Apollo Client, no new raw-POST GraphQL
 6. **Use react-hook-form + zod** for forms
-7. **ESLint + Prettier, rules from the core library's shared config** — no inline
-   `eslint-disable`; keep the files you touch clean
+7. **Oxlint + Prettier, rules from the core library's shared config** — no inline
+   disable comments; keep the files you touch clean
 8. **Normalize multi-source device data** — Fleet-first priority; merge logic in `use-device-details.ts` `createDevice()`
 9. **Build internal URLs via `routes.*` from `src/lib/routes.ts`** — no raw path strings; new pages/tabs must be added to the registry (see `src/lib/ROUTES.md`)
 

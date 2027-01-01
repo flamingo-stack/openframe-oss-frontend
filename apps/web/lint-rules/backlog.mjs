@@ -1,5 +1,5 @@
 /*
- * The files each convention in `eslint.config.mjs` does not check yet, as they were when it was turned on
+ * The files each convention in `oxlint.config.mts` does not check yet, as they were when it was turned on
  * (2026-11-23).
  *
  * Backlog lists only shrink: a file leaves when it is fixed, and nothing is ever added — new code meets the rule. Growing
@@ -362,3 +362,43 @@ export const LEGACY_GRAPHQL_FOLDER = [
   'src/graphql/time-tracker/update-time-entry-mutation.ts',
   'src/graphql/users/user-summary-fields.ts',
 ];
+
+// What Oxlint found in code ESLint had passed (2026-12-31, when the linter changed): its rules see through a type cast,
+// and its React Compiler is newer, reads components the old one gave up on and counts `new Date()` as impure.
+
+/** `(value?.field as Type).other`: throws when `value` is missing. In these tests that fails the test. */
+export const CAST_OPTIONAL_CHAINS = [
+  'src/app/(app)/devices/services/remote-access-approval-api-service.test.ts',
+  'src/app/(app)/devices/services/remote-session-api-service.test.ts',
+  'src/app/(app)/devices/services/remote-session-events-api-service.test.ts',
+  'src/app/(app)/mingo/hooks/use-mingo-unified-chat-state.engine.test.tsx',
+  'src/app/(app)/mingo/memory/chat/chat-memory-strip.test.tsx',
+  'src/app/(app)/mingo/memory/components/approval-rules-panel.test.tsx',
+  'src/app/(app)/settings/email-to-ticket/components/held/use-requester-options.test.tsx',
+  'src/app/(app)/tickets/components/tickets-table-layout.test.tsx',
+  'src/app/(app)/tickets/hooks/use-ticket-client-chat.test.tsx',
+  'src/app/(app)/tickets/services/ticket-service.ids.test.ts',
+  'src/app/(app)/tickets/services/ticket-service.send.test.ts',
+  'src/app/(app)/users/components/possible-duplicates/possible-duplicates-view.test.tsx',
+  'src/app/(app)/users/components/profile-detail/profile-accounts-tab.test.tsx',
+  'src/app/(app)/users/components/user-detail/user-detail-header.test.tsx',
+  'src/app/components/mingo-shell/mingo-sidebar-history.test.tsx',
+  'src/graphql/devices/device-row-tags-store.test.ts',
+  'src/lib/navigation-config.test.tsx',
+];
+
+/** A private field that is written and never read. */
+export const WRITE_ONLY_PRIVATE_FIELDS = [
+  'src/lib/meshcentral/file-manager.ts',
+  'src/lib/meshcentral/meshcentral-desktop.ts',
+  'src/lib/meshcentral/websocket-manager.ts',
+];
+
+/** The time read while rendering. */
+export const IMPURE_RENDERS = [
+  'src/app/(app)/devices/components/tabs/fleet-vulnerabilities-tab.tsx',
+  'src/app/components/shared/date-with-age.tsx',
+];
+
+/** State set straight in an effect. */
+export const STATE_SET_IN_EFFECTS = ['src/app/(app)/customers/components/customer-guardrails-settings.tsx'];

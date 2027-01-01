@@ -1,53 +1,53 @@
-import next from '@flamingo-stack/openframe-frontend-core/eslint-config/next';
-import prettierCompat from '@flamingo-stack/openframe-frontend-core/eslint-config/prettier-compat';
-import relay from '@flamingo-stack/openframe-frontend-core/eslint-config/relay';
-import tests from '@flamingo-stack/openframe-frontend-core/eslint-config/tests';
-import { defineConfig } from 'eslint/config';
+import { fileURLToPath } from 'node:url';
+
+import { defineLint } from '@flamingo-stack/openframe-frontend-core/oxlint-config';
+import next from '@flamingo-stack/openframe-frontend-core/oxlint-config/next';
+import relay from '@flamingo-stack/openframe-frontend-core/oxlint-config/relay';
+import tests, { testSettings } from '@flamingo-stack/openframe-frontend-core/oxlint-config/tests';
+import { defineConfig } from 'oxlint';
 
 import {
   A11Y_BACKLOG,
   BLACK_CANVAS,
+  CAST_OPTIONAL_CHAINS,
   FILES_WITH_OVERSIZED_FUNCTIONS,
+  IMPURE_RENDERS,
   LEGACY_GRAPHQL_FOLDER,
   LEGACY_RAW_GRAPHQL,
   OVERSIZED_COMPONENTS,
   OVERSIZED_FILES,
   PUBLIC_ENV_READERS,
   ROUTE_STRING_READERS,
-} from './eslint-rules/backlog.mjs';
+  STATE_SET_IN_EFFECTS,
+  WRITE_ONLY_PRIVATE_FIELDS,
+} from './lint-rules/backlog.mjs';
 import {
   A11Y_RECOMMENDED,
   NO_SPINNERS,
   restrictedSyntaxExcept,
   restrictedSyntaxExceptions,
-} from './eslint-rules/conventions.mjs';
-import openframeRules from './eslint-rules/index.mjs';
+} from './lint-rules/conventions.mjs';
 
 /** Source the size and mechanical-convention blocks below cover: app code, not tests or generated output. */
 const APP_SOURCE = ['src/**/*.{ts,tsx}'];
 const NOT_APP_SOURCE = ['**/*.test.{ts,tsx}', '**/__tests__/**', 'src/__generated__/**', 'src/generated/**'];
 
 /*
- * The fast pass — no type-aware rules. This is what the editor loads (see
- * .vscode/settings.json) and what `npm run lint` runs; the type-aware half
- * lives in eslint.types.mjs and extends this file, so there is one source of
- * truth rather than two.
+ * What the editor loads (see .vscode/settings.json) and `npm run lint` runs. The rules that need types are in
+ * oxlint.types.mts, which extends this file, because they still carry a backlog.
  *
  * Every rule comes from the shared config in
- * `@flamingo-stack/openframe-frontend-core/eslint-config` — the same one the
+ * `@flamingo-stack/openframe-frontend-core/oxlint-config` — the same one the
  * library and the other Flamingo frontends load. Nothing is restated here;
  * only what is genuinely local to this repo belongs below, and each block says
  * why it exists.
  *
- * Layer order is load-bearing: `next` first (it carries the base), `relay` and
- * `tests` are additive, `prettierCompat` LAST because its only job is to win
- * over any stylistic rule a future preset release adds.
+ * Order is load-bearing: a later block wins over an earlier one.
  *
- * Inline `eslint-disable` comments are inert here — the shared config sets
- * `noInlineConfig` and reports each one as an error. A finding is fixed, or it
+ * Inline `eslint-disable` and `oxlint-disable` comments are errors. A finding is fixed, or it
  * is carried by a named `files:`-scoped block below that states its reason.
  */
-export default defineConfig([
+export const blocks = [
   ...next,
   ...relay,
   ...tests,
@@ -56,7 +56,7 @@ export default defineConfig([
     // `src/lib/*.test.mjs` runs under `node --test`, not Vitest (the `test:node`
     // script). `no-import-node-test` assumes every test file is a Vitest one and
     // its FIXER rewrites `import { test } from 'node:test'` to a vitest import —
-    // which would break these three files on the next `eslint --fix`. The other
+    // which would break these three files on the next `oxlint --fix`. The other
     // two Vitest rules simply have nothing to say about a node:test file.
     name: 'openframe-frontend/node-test-runner',
     files: ['**/*.test.mjs'],
@@ -91,7 +91,7 @@ export default defineConfig([
       'src/app/components/app-layout.tsx',
       'src/lib/nats/nats-app-config.tsx',
     ],
-    rules: { 'react-hooks/set-state-in-effect': 'off' },
+    rules: { 'react/set-state-in-effect': 'off' },
   },
 
   {
@@ -123,7 +123,7 @@ export default defineConfig([
       'src/app/(app)/settings/hooks/use-ai-configuration.ts',
       'src/app/(auth)/auth/hooks/use-auth.ts',
     ],
-    rules: { 'react-hooks/set-state-in-effect': 'off' },
+    rules: { 'react/set-state-in-effect': 'off' },
   },
 
   {
@@ -153,7 +153,7 @@ export default defineConfig([
       'src/app/(app)/mingo/hooks/use-mingo-unified-chat-state.ts',
       'src/app/(app)/devices/details/remote-desktop/page.tsx',
     ],
-    rules: { 'react-hooks/refs': 'off' },
+    rules: { 'react/refs': 'off' },
   },
 
   {
@@ -175,7 +175,7 @@ export default defineConfig([
       'src/app/(app)/settings/components/settings-tab-content.tsx',
       'src/app/(app)/mingo/context/mention-chips/relay-mention-chips.tsx',
     ],
-    rules: { 'react-hooks/static-components': 'off' },
+    rules: { 'react/static-components': 'off' },
   },
 
   {
@@ -189,7 +189,7 @@ export default defineConfig([
     // Revisit if the core library ever exports `FilterFn` itself.
     name: 'openframe-frontend/contravariant-filter-fn',
     files: ['src/lib/table-filters.ts'],
-    rules: { '@typescript-eslint/no-explicit-any': 'off' },
+    rules: { 'typescript/no-explicit-any': 'off' },
   },
 
   {
@@ -267,7 +267,7 @@ export default defineConfig([
       'src/app/(app)/mingo/stores/mingo-messages-store.ts',
       'src/app/(app)/tickets/stores/ticket-details-store.ts',
     ],
-    rules: { '@typescript-eslint/no-use-before-define': 'off' },
+    rules: { 'no-use-before-define': 'off' },
   },
 
   {
@@ -280,7 +280,7 @@ export default defineConfig([
     // `settled` flag is the fix, not the defect.
     name: 'openframe-frontend/connectivity-race',
     files: ['src/lib/relay/environment.ts'],
-    rules: { 'prefer-const': 'off', '@typescript-eslint/no-use-before-define': 'off' },
+    rules: { 'prefer-const': 'off', 'no-use-before-define': 'off' },
   },
 
   {
@@ -320,7 +320,7 @@ export default defineConfig([
     // add a constraint and buy nothing.
     name: 'openframe-frontend/static-svg-logo',
     files: ['src/app/(app)/settings/ai-settings/components/previews/chat-preview-logo.tsx'],
-    rules: { '@next/next/no-img-element': 'off' },
+    rules: { 'nextjs/no-img-element': 'off' },
   },
 
   {
@@ -386,7 +386,7 @@ export default defineConfig([
     // Listed file by file rather than as `src/**/stores/**` on purpose: the
     // tickets and mingo stores use plain `create()` (no immer), where a write to
     // `state` WOULD be the bug this rule exists to catch, and they stay covered.
-    // Note the options are restated whole because ESLint replaces them, so the
+    // Note the options are restated whole because a later block replaces them, so the
     // shared config's `[Rr]ef$` carve-out has to be repeated here.
     name: 'openframe-frontend/immer-drafts',
     files: [
@@ -409,15 +409,10 @@ export default defineConfig([
 
   {
     // `scripts/server-entry.js` is the Docker entrypoint: plain CommonJS run by
-    // `node`, never bundled, never type-checked. The shared base already exempts
-    // `**/scripts/**` from `no-require-imports`, but `eslint-config-next/typescript`
-    // is spread AFTER the base and re-declares the whole
-    // `typescript-eslint/recommended` set, which puts the rule back at `error` for
-    // every file. This restates the base's own decision after that preset, the same
-    // way the shared `flamingo/next/severities` block restates the others.
+    // `node`, never bundled, never type-checked.
     //
-    // `no-param-reassign` goes with it, and only for this file: the workaround IS
-    // a monkey-patch. It replaces the handler inside `http.createServer`'s own
+    // `no-param-reassign` goes with it (the next block), and only for this file: the
+    // workaround IS a monkey-patch. It replaces the handler inside `http.createServer`'s own
     // `args`, then swaps `res.writeHead` / `res.write` / `res.end` and fixes
     // `res.statusCode` on the response Node handed it — writing to those objects
     // is the entire mechanism, and there is no version of it that leaves its
@@ -425,28 +420,13 @@ export default defineConfig([
     // `scripts/` still cannot mutate what it was passed.
     name: 'openframe-frontend/commonjs-scripts',
     files: ['scripts/**/*.js'],
-    languageOptions: { sourceType: 'commonjs' },
-    rules: { '@typescript-eslint/no-require-imports': 'off' },
+    rules: { 'typescript/no-require-imports': 'off' },
   },
 
   {
     name: 'openframe-frontend/http-response-patch',
     files: ['scripts/server-entry.js'],
     rules: { 'no-param-reassign': 'off' },
-  },
-
-  {
-    // The `testing-library` rules default to "aggressive module reporting": with
-    // no utils module declared they treat ANY `render`/`act` call as Testing
-    // Library's, even in a file that never imports it. `script-editor-view.test`
-    // is exactly that — a hand-rolled `createRoot()` harness using React's own
-    // `act` — and `no-unnecessary-act` fired on its `root.render(...)`.
-    // Declaring the module as 'off' narrows the plugin to real imports from
-    // `@testing-library/*`; every rule stays on for the files that do use it.
-    // (The shared config already does the same for `custom-renders`.)
-    name: 'openframe-frontend/testing-library-imports-only',
-    files: ['**/*.{test,spec}.{js,mjs,cjs,jsx,ts,tsx}', '**/__tests__/**/*.{js,mjs,cjs,jsx,ts,tsx}'],
-    settings: { 'testing-library/utils-module': 'off' },
   },
 
   {
@@ -457,7 +437,6 @@ export default defineConfig([
     // 7.75 + React 19.2.5 — see the rule's header.
     name: 'openframe-frontend/react-hook-form-react-compiler',
     files: ['**/*.{ts,tsx}'],
-    plugins: { openframe: openframeRules },
     rules: { 'openframe/react-hook-form-needs-no-memo': 'error' },
   },
 
@@ -469,18 +448,16 @@ export default defineConfig([
     name: 'openframe-frontend/form-label-scale',
     files: ['src/**/*.tsx'],
     ignores: ['src/app/(auth)/**'],
-    plugins: { openframe: openframeRules },
     rules: { 'openframe/form-label-scale': 'error' },
   },
 
   {
-    // The two extra lint configs are `eslint.*.mjs`, not `*.config.*`, so they
-    // fall outside the shared devDependencies allowlist and every import they
-    // make (`eslint/config`) reads as a production dependency. They are lint
+    // The lint configs are `oxlint.*.mts`, which the shared devDependencies
+    // allowlist does not name, so every import they make (`oxlint`) reads as a production dependency. They are lint
     // tooling; nothing they import ships.
     name: 'openframe-frontend/lint-configs',
-    files: ['eslint.*.mjs'],
-    rules: { 'import/no-extraneous-dependencies': ['error', { devDependencies: true }] },
+    files: ['oxlint.*.mts'],
+    rules: { 'import-js/no-extraneous-dependencies': ['error', { devDependencies: true }] },
   },
 
   {
@@ -531,13 +508,13 @@ export default defineConfig([
   },
 
   {
-    // The mechanical conventions that share `no-restricted-syntax` (`eslint-rules/conventions.mjs`): `NEXT_PUBLIC_*`
+    // The mechanical conventions that share `no-restricted-syntax` (`lint-rules/conventions.mjs`): `NEXT_PUBLIC_*`
     // through runtimeEnv, ODS colour tokens in class strings, internal URLs from `routes`, no new raw-POST to
     // /api/graphql. One rule, so the files that keep one of them off get a generated block that restates the others.
     name: 'openframe-frontend/restricted-syntax',
     files: APP_SOURCE,
     ignores: NOT_APP_SOURCE,
-    rules: { 'no-restricted-syntax': ['warn', ...restrictedSyntaxExcept()] },
+    rules: { 'eslint-js/no-restricted-syntax': ['warn', ...restrictedSyntaxExcept()] },
   },
 
   ...restrictedSyntaxExceptions({
@@ -553,7 +530,6 @@ export default defineConfig([
     name: 'openframe-frontend/no-graphql-folder',
     files: ['src/graphql/**/*.{ts,tsx}'],
     ignores: [...NOT_APP_SOURCE, ...LEGACY_GRAPHQL_FOLDER],
-    plugins: { openframe: openframeRules },
     rules: { 'openframe/no-graphql-folder': 'warn' },
   },
 
@@ -563,7 +539,6 @@ export default defineConfig([
     name: 'openframe-frontend/relay-visit-key',
     files: ['src/**/*.{ts,tsx}'],
     ignores: NOT_APP_SOURCE,
-    plugins: { openframe: openframeRules },
     rules: { 'openframe/relay-visit-key': 'warn' },
   },
 
@@ -573,7 +548,6 @@ export default defineConfig([
     name: 'openframe-frontend/component-shape',
     files: ['src/**/*.tsx', 'src/**/use-*.ts'],
     ignores: NOT_APP_SOURCE,
-    plugins: { openframe: openframeRules },
     rules: { 'openframe/component-shape': ['warn', { maxProps: 10, maxEffects: 3 }] },
   },
 
@@ -608,5 +582,45 @@ export default defineConfig([
     rules: { 'jsx-a11y/no-noninteractive-tabindex': 'off' },
   },
 
-  ...prettierCompat,
-]);
+  // Each list is in ./lint-rules/backlog.mjs with its reason, and only shrinks.
+  {
+    name: 'openframe-frontend/cast-optional-chains',
+    files: CAST_OPTIONAL_CHAINS,
+    rules: { 'no-unsafe-optional-chaining': 'off' },
+  },
+
+  {
+    name: 'openframe-frontend/write-only-private-fields',
+    files: WRITE_ONLY_PRIVATE_FIELDS,
+    rules: { 'no-unused-private-class-members': 'off' },
+  },
+
+  {
+    name: 'openframe-frontend/impure-renders',
+    files: IMPURE_RENDERS,
+    rules: { 'react/purity': 'off' },
+  },
+
+  {
+    name: 'openframe-frontend/state-set-in-effects',
+    files: STATE_SET_IN_EFFECTS,
+    rules: { 'react/set-state-in-effect': 'off' },
+  },
+];
+
+export const settings = {
+  ...testSettings,
+  // The `testing-library` rules default to "aggressive module reporting": with
+  // no utils module declared they treat ANY `render`/`act` call as Testing
+  // Library's, even in a file that never imports it. `script-editor-view.test`
+  // is exactly that — a hand-rolled `createRoot()` harness using React's own
+  // `act` — and `no-unnecessary-act` fired on its `root.render(...)`.
+  // Declaring the module as 'off' narrows the plugin to real imports from
+  // `@testing-library/*`; every rule stays on for the files that do use it.
+  'testing-library/utils-module': 'off',
+};
+
+/** This app's own rules, `openframe/<rule>`. */
+export const jsPlugins = { openframe: fileURLToPath(new URL('./lint-rules/index.mjs', import.meta.url)) };
+
+export default defineConfig(defineLint({ blocks, settings, jsPlugins, maxWarnings: 0 }));

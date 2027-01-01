@@ -1,5 +1,5 @@
 /*
- * The repo's mechanical conventions, as rule options `eslint.config.mjs` puts on app source. Each one is the lint half
+ * The repo's mechanical conventions, as rule options `oxlint.config.mts` puts on app source. Each one is the lint half
  * of a hub review rule (named beside it): what a tool can check lives here, the reviewer judges the rest.
  */
 
@@ -167,6 +167,6 @@ export function restrictedSyntaxExceptions(filesByConvention) {
   return [...groups].map(([key, files]) => ({
     name: `openframe-frontend/restricted-syntax-keeps-${key}`,
     files,
-    rules: { 'no-restricted-syntax': ['warn', ...restrictedSyntaxExcept(...key.split('+'))] },
+    rules: { 'eslint-js/no-restricted-syntax': ['warn', ...restrictedSyntaxExcept(...key.split('+'))] },
   }));
 }

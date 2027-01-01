@@ -98,7 +98,7 @@ function hasVisitKey(sourceCode, node, steps = 0) {
   return init ? hasVisitKey(sourceCode, init, steps + 1) : false;
 }
 
-/** @type {import('eslint').Rule.RuleModule} */
+/** @type {import('@oxlint/plugins').Rule} */
 export const relayVisitKey = {
   meta: {
     type: 'problem',

@@ -9,8 +9,7 @@
 
 import { useNotifications } from '@flamingo-stack/openframe-frontend-core';
 import { useOptionalTimeTracker } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { Component, type ReactElement, type ReactNode, useState } from 'react';
-import { act } from 'react';
+import { act, Component, type ReactElement, type ReactNode, useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const env = vi.hoisted(() => ({
