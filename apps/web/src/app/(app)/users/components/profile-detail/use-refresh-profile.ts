@@ -1,5 +1,5 @@
-/* oxlint-disable relay/must-colocate-fragment-spreads -- It spreads a step of a row shape that a mapper in another
- * module reads (`readInlineData`), or a fragment the page reads. Nothing in this module renders it. */
+/* oxlint-disable relay/must-colocate-fragment-spreads -- It refreshes the page, so it fetches the page's own fragment:
+ * whatever the page reads, and nothing else. */
 'use client';
 
 import { fetchQuery, graphql, useRelayEnvironment } from 'react-relay';

@@ -10,6 +10,7 @@ import { BackToLoginShell } from '@/app/(auth)/auth/components/standalone-auth-s
 import { usePasswordPair } from '@/app/(auth)/auth/hooks/use-password-pair';
 import { noop } from '@/app/components/shared/no-next-page';
 import { authApiClient, getAuthFailureMessage } from '@/lib/auth-api-client';
+import { routes } from '@/lib/routes';
 
 type ResetFormProps = ComponentProps<typeof PasswordResetForm>;
 
@@ -32,8 +33,7 @@ const EMPTY_RESET_FORM = {
  */
 export default function PasswordResetPage() {
   const router = useRouter();
-  // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
-  const handleBack = () => router.push('/auth');
+  const handleBack = () => router.push(routes.auth.root);
   return (
     <BackToLoginShell onBack={handleBack}>
       <PasswordResetContent onBack={handleBack} />
@@ -72,8 +72,7 @@ function PasswordResetContentLive({ onBack: handleBack }: { onBack: () => void }
         description: 'No reset token provided. Please use the link from your password reset email.',
         variant: 'destructive',
       });
-      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
-      router.push('/auth');
+      router.push(routes.auth.root);
     }
   }, [token, router, toast]);
 
@@ -99,8 +98,7 @@ function PasswordResetContentLive({ onBack: handleBack }: { onBack: () => void }
       });
 
       setTimeout(() => {
-        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
-        router.push('/auth');
+        router.push(routes.auth.root);
       }, 2000);
     } catch (error) {
       console.error('Password reset error:', error);

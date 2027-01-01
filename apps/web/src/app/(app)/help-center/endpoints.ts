@@ -49,7 +49,7 @@ export const CONTENT_ORIGIN = isAppShell() ? runtimeEnv.tenantHostUrl() : '';
 export const CONTENT_BASE = `${CONTENT_ORIGIN}/content`;
 const CONTENT = `${CONTENT_BASE}/api`;
 
-// oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: read it through runtimeEnv
+// oxlint-disable-next-line eslint-js/no-restricted-syntax -- next.config.mjs gives it its default at build time, which runtimeEnv would read as empty
 const SUPABASE_HOST = process.env.NEXT_PUBLIC_SUPABASE_HOST;
 
 /**

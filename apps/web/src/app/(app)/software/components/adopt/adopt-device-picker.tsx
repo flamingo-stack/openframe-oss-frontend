@@ -1,5 +1,5 @@
-/* oxlint-disable relay/must-colocate-fragment-spreads -- It spreads a step of a row shape that a mapper in another
- * module reads (`readInlineData`), or a fragment the page reads. Nothing in this module renders it. */
+/* oxlint-disable relay/must-colocate-fragment-spreads -- It spreads a shared row shape, an `@inline` fragment: the
+ * mapper in the module that declares it reads the fields, never this one. */
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';

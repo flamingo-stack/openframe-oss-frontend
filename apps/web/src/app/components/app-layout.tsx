@@ -1104,8 +1104,7 @@ function AppLayoutInner({ children, mainClassName }: { children: React.ReactNode
   // Redirect unauthenticated users to auth page in OSS mode
   useEffect(() => {
     if (isReady && isOssTenantMode() && !isAuthenticated && !pathname?.startsWith('/auth')) {
-      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
-      router.push('/auth');
+      router.push(routes.auth.root);
     }
   }, [isReady, isAuthenticated, pathname, router]);
 

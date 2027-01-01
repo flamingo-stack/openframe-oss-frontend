@@ -22,6 +22,7 @@ import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { noop } from '@/app/components/shared/no-next-page';
 import { useIsApplePlatform } from '@/app/hooks/use-apple-platform';
 import { authApiClient, getAuthFailureMessage } from '@/lib/auth-api-client';
+import { routes } from '@/lib/routes';
 
 // Backend provider id ↔ form provider id (external providers only)
 const SSO_TO_FORM: Record<string, AuthSsoProvider> = {
@@ -114,8 +115,7 @@ function InviteContentLive() {
   // "Continue with Apple" is offered on Apple devices only.
   const isApple = useIsApplePlatform();
 
-  // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
-  const handleBack = () => router.push('/auth');
+  const handleBack = () => router.push(routes.auth.root);
 
   const isValid = isValidPersonName(firstName) && isValidPersonName(lastName) && passwordsValid;
 
@@ -152,8 +152,7 @@ function InviteContentLive() {
       });
 
       setTimeout(() => {
-        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
-        router.push('/auth');
+        router.push(routes.auth.root);
       }, 2000);
     } catch (err) {
       console.error('Invitation acceptance error:', err);

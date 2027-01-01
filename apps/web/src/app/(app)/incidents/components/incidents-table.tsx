@@ -4,8 +4,8 @@
  * it by responsibility when you work on it, and never let it grow. */
 /* oxlint-disable openframe/component-shape -- Over 10 props or 3 effects since before the limit (2026-11-23). Split
  * it by responsibility when you work on it, and never let it grow. */
-/* oxlint-disable relay/must-colocate-fragment-spreads -- It spreads a step of a row shape that a mapper in another
- * module reads (`readInlineData`), or a fragment the page reads. Nothing in this module renders it. */
+/* oxlint-disable relay/must-colocate-fragment-spreads -- It spreads a shared row shape, an `@inline` fragment: the
+ * mapper in the module that declares it reads the fields, never this one. */
 'use client';
 
 import { UnifiedSkeleton, LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';

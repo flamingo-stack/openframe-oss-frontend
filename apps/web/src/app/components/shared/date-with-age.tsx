@@ -1,4 +1,5 @@
-/* oxlint-disable react/purity -- Older than the rule. It reads the time while rendering. */
+/* oxlint-disable react/purity -- An age is as of now, so it is read while rendering. It is in whole days, so two
+ * renders agree. */
 'use client';
 
 import { DataTable, TruncateText, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';

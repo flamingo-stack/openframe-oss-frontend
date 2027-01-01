@@ -109,16 +109,7 @@ export const blocks = [
   },
 
   {
-    // `scripts/server-entry.js` is the Docker entrypoint: plain CommonJS run by
-    // `node`, never bundled, never type-checked.
-    //
-    // `no-param-reassign` goes with it (the next block), and only for this file: the
-    // workaround IS a monkey-patch. It replaces the handler inside `http.createServer`'s own
-    // `args`, then swaps `res.writeHead` / `res.write` / `res.end` and fixes
-    // `res.statusCode` on the response Node handed it — writing to those objects
-    // is the entire mechanism, and there is no version of it that leaves its
-    // arguments alone. Scoped to the one file so an ordinary helper under
-    // `scripts/` still cannot mutate what it was passed.
+    // Plain CommonJS run by `node`, never bundled, never type-checked.
     name: 'openframe-frontend/commonjs-scripts',
     files: ['scripts/**/*.js'],
     rules: { 'typescript/no-require-imports': 'off' },
