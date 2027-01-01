@@ -76,7 +76,7 @@ export function restrictedSyntaxExcept(...kept) {
 
 /**
  * eslint-plugin-jsx-a11y 6.10's `recommended` set (A11Y-001), at `warn`: none of it is autofixable. Listed by name,
- * because the plugin is registered by `eslint-config-next` and is not a dependency of this app to import.
+ * because Oxlint has the rules built in and no preset of them to import.
  * `no-autofocus` ignores components: autofocusing a dialog's first field through the lib's `Input` is focus
  * management, which is what the rule asks for.
  */
