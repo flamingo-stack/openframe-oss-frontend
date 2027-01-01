@@ -85,8 +85,8 @@ npm run core:unlink   # back to the pinned version
 npm run lint:fix          # Auto-fix most issues
 npm run format:fix        # Fix formatting
 ```
-A comment that switches a rule off is itself an error. See
-`docs/agents/lint.md` for what to do instead.
+When a rule is wrong about a file, say so in that file, with the reason. See
+`docs/agents/lint.md` for how.
 
 **API Connection:**
 - Verify `NEXT_PUBLIC_TENANT_HOST_URL` matches backend
