@@ -97,7 +97,6 @@ export function IncidentReportPreview({ blob }: { blob?: Blob }) {
       <UnifiedPagination
         className="mt-[var(--spacing-system-s)] flex w-full justify-center"
         reserveSpace
-        syncUrl={false}
         loading={!pdf}
         currentPage={pageNumber}
         totalPages={pageCount}
