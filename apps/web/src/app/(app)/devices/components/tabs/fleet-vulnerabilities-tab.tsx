@@ -142,7 +142,8 @@ function DiscoveredGridCell({ date }: { date: string | undefined }) {
   return (
     <DataTable.Cell
       text={formatDate(value)}
-      // oxlint-disable-next-line react/purity -- Older than the rule. It reads the time while rendering.
+      /* oxlint-disable-next-line react/purity -- An age is as of now, so it is read while rendering. It is in
+       * whole days, so two renders agree. */
       secondary={pluralize(differenceInCalendarDays(new Date(), value), 'day')}
     />
   );

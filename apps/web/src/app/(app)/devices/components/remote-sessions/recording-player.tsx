@@ -28,7 +28,7 @@ export function RecordingPlayer({ player, unavailableNote, className }: Recordin
   const showEmptyState = unavailableNote !== null && state === 'empty';
 
   return (
-    // oxlint-disable-next-line eslint-js/no-restricted-syntax -- letterboxed on the picture's own black, which ODS has no token for
+    // oxlint-disable-next-line eslint-js/no-restricted-syntax -- the bars around a picture of another screen are black in every theme
     <div className={cn('relative w-full overflow-hidden bg-black', className)}>
       <canvas
         ref={canvasRef}

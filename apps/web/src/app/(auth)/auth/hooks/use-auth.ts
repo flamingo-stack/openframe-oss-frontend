@@ -7,7 +7,7 @@
 import { useLocalStorage, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { getLandingPath } from '@/lib/app-mode';
 import { authApiClient, getRecaptchaCheckedFailureMessage } from '@/lib/auth-api-client';
 import { MOBILE_AUTH_ERROR } from '@/lib/mobile-auth-return';
@@ -117,16 +117,8 @@ export function useAuth() {
   const [hasDiscoveredTenants, setHasDiscoveredTenants] = useLocalStorage('auth:hasDiscoveredTenants', false);
 
   const [isLoading, setIsLoading] = useState(false);
-  const [isInitialized, setIsInitialized] = useState(false);
   /** The address of the most recent discovery request, so a stale response cannot overwrite it. */
   const latestDiscovery = useRef<string | null>(null);
-
-  // Track when localStorage hooks are initialized
-  useEffect(() => {
-    /* oxlint-disable-next-line react/set-state-in-effect -- The effect starts a network read, and the state is
-     * written by that read's callback. Moving it to react-query is the real fix. */
-    setIsInitialized(true);
-  }, []);
 
   const discoverTenants = async (userEmail: string): Promise<TenantDiscoveryResponse | null> => {
     setIsLoading(true);
@@ -440,7 +432,6 @@ export function useAuth() {
     tenantInfo,
     hasDiscoveredTenants,
     isLoading,
-    isInitialized,
     discoverTenants,
     registerOrganization,
     loginWithSso,

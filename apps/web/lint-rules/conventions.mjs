@@ -63,7 +63,7 @@ const SYNTAX = {
   /** New GraphQL against /api/graphql is Relay; /chat/graphql stays raw-POST by design (OPENFRAM-002-2). */
   rawGraphql: [
     {
-      selector: "CallExpression[callee.property.name='post'] > Literal.arguments:first-child[value='/api/graphql']",
+      selector: "CallExpression[callee.property.name='post'][arguments.0.value='/api/graphql']",
       message: 'Query /api/graphql through react-relay (useLazyLoadQuery, useFragment, useMutation), not a raw POST.',
     },
   ],

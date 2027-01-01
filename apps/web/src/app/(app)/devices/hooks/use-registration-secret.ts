@@ -45,8 +45,8 @@ export function useRegistrationSecret() {
     // someone who may not add devices is taken away by that same answer (`AreaGate`). Sent anyway, it would be refused
     // and its toast would cover the access message.
     const page = new AbortController();
-    /* oxlint-disable-next-line react/set-state-in-effect -- The effect starts a network read, and the state is
-     * written by that read's callback. Moving it to react-query is the real fix. */
+    /* oxlint-disable-next-line react/set-state-in-effect -- The effect starts a network read, and the state it
+     * sets says that the read runs; the read's own end clears it. */
     void fetchActiveSecret(page.signal);
     return () => page.abort();
   }, [fetchActiveSecret]);

@@ -846,7 +846,7 @@ function RemoteDesktopSession() {
 
   const canvasContainer = (
     <div
-      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- letterboxed on the picture's own black, which ODS has no token for
+      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- the bars around a picture of another screen are black in every theme
       className={`relative min-h-0 min-w-0 flex-1 overflow-hidden bg-black ${isFullscreen ? '' : 'rounded-lg'}`}
       onPointerMove={toolbar.onPointerMove}
       onPointerLeave={toolbar.onPointerLeave}
@@ -912,7 +912,7 @@ function RemoteDesktopSession() {
         </div>
       )}
       {sessionEnded && (
-        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- letterboxed on the picture's own black, which ODS has no token for
+        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- it hides the last frame of the other screen, in every theme
         <div className="absolute inset-0 flex items-center justify-center bg-black">
           {/* "Session ended" mockup (1036-33339); solid black - the last frame
               must not stay visible once the user has ended the session. */}

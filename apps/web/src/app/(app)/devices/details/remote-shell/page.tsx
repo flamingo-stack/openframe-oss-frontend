@@ -366,7 +366,7 @@ function RemoteShellSession() {
 
         {/* Terminal */}
         <div className="min-h-0 flex-1 pb-4">
-          {/* oxlint-disable-next-line eslint-js/no-restricted-syntax -- letterboxed on the picture's own black, which ODS has no token for */}
+          {/* oxlint-disable-next-line eslint-js/no-restricted-syntax -- the bars around a picture of another screen are black in every theme */}
           <div className="h-full overflow-hidden rounded-lg bg-black">
             <div ref={containerRef} className="h-full w-full p-2" />
           </div>

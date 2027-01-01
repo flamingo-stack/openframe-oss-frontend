@@ -33,7 +33,7 @@ export function useLogDetails() {
       setError(null);
 
       try {
-        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- lint reports the address below; older than the rule, moves to Relay when the feature is reworked
+        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: moves to Relay when the feature is reworked
         const response = await apiClient.post<GraphQlResponse<LogDetailsResponse>>('/api/graphql', {
           query: GET_LOG_DETAILS_QUERY,
           variables: {

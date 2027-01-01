@@ -33,8 +33,8 @@ export function useFeatureFlagsQuery({ enabled }: { enabled: boolean }) {
   const query = useQuery<FeatureFlag[]>({
     queryKey: featureFlagsQueryKey,
     queryFn: async () => {
+      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: moves to Relay when the feature is reworked
       const response = await apiClient.post<FeFeatureFlagsResponse>(
-        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- lint reports the address below; older than the rule, moves to Relay when the feature is reworked
         '/api/graphql',
         {
           query: FE_FEATURE_FLAGS_QUERY,

@@ -119,8 +119,8 @@ export const CustomerGuardrailsSettings = forwardRef<CustomerGuardrailsHandle, C
       setUseDefault(guardrails.inheritDefault);
       const fallbackId = (stockTemplates.find(t => t.id === activeTemplateId) ?? stockTemplates[0]).id;
       if (guardrails.inheritDefault) {
-        /* oxlint-disable-next-line react/set-state-in-effect -- Older than the rule. State set straight in an
-         * effect: derive it, or set it where the change happens. */
+        /* oxlint-disable-next-line react/set-state-in-effect -- It seeds the form once, when both reads have
+         * answered. From then on the selection is the user's, so it cannot be derived from them. */
         setSelection({ kind: 'template', templateId: fallbackId });
       } else {
         const baseTemplateId = guardrails.sourceTemplate ?? fallbackId;
