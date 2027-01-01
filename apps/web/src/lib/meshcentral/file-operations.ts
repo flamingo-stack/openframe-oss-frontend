@@ -1,3 +1,5 @@
+/* oxlint-disable no-control-regex -- The control characters are what is being rejected: Windows forbids them in a
+ * file name. */
 /**
  * MeshCentral File Operations
  */

@@ -1,3 +1,6 @@
+/* oxlint-disable typescript/no-explicit-any -- `multiSelectFilterFn` has to fit the `filterFn` of every table's
+ * columns, and the row type is contravariant there: `FilterFn<unknown>` and `ColumnDef<never>` both fail (21 type
+ * errors). It reads the cell's value only. */
 import {
   type ColumnDef,
   multiSelectFilterFn as coreMultiSelectFilterFn,

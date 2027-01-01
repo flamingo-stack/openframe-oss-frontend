@@ -1,3 +1,5 @@
+/* oxlint-disable relay/must-colocate-fragment-spreads -- It spreads a step of a row shape that a mapper in another
+ * module reads (`readInlineData`), or a fragment the page reads. Nothing in this module renders it. */
 'use client';
 
 import type { DeviceFilterInput } from '@flamingo-stack/openframe-frontend-core/components/features';

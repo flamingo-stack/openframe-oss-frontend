@@ -76,7 +76,7 @@ Since this project tracks discussion on Slack rather than GitHub Issues, there a
 
 The web app (`apps/web`) uses Oxlint (`oxlint.config.mts`) plus Prettier (`prettier.config.mjs`), both sourced from the shared `@flamingo-stack/openframe-frontend-core` presets (`oxlint-config`, `prettier-config`) so this repository, the core library, and other Flamingo frontends share one rule set. `.vscode/extensions.json` recommends `esbenp.prettier-vscode` and `oxc.oxc-vscode`, and explicitly marks `biomejs.biome` as unwanted.
 
-`apps/web/oxlint.config.mts` layers `next` (the base rule set from the shared preset), `relay` (fragment colocation and hook-argument rules) and `tests` (Vitest-aware rules), then this repository's own blocks; a later block wins. Its own rules are in `apps/web/lint-rules/`. Narrow `files:`-scoped blocks turn off one rule for a named set of files with a comment explaining why. This pattern — fix the finding, or carry it in a named, documented, files-scoped exception — is itself an enforced rule: widening an existing exception to unrelated files, or disabling a rule globally, is a violation. A comment that switches a rule off (`eslint-disable`, `oxlint-disable`) is itself an error.
+`apps/web/oxlint.config.mts` layers `next` (the base rule set from the shared preset), `relay` (fragment colocation and hook-argument rules) and `tests` (Vitest-aware rules), then this repository's own blocks; a later block wins. Its own rules are in `apps/web/lint-rules/`. A rule that is wrong about one file is switched off in that file, by a comment that names it and says why (`/* oxlint-disable <rule> -- <why> */`). Lint refuses a comment without a reason and one nothing needs any more, and the review shows a person every new one. `oxlint.config.mts` never names a single file.
 
 Two more configs extend it:
 
@@ -228,7 +228,7 @@ Additional scripts worth running depending on what changed: `npm run lint:cycles
 
 - **Lint and type cleanliness** — confirm the author ran `lint:types`, which `lint` and the editor do not cover.
 - **Relay colocation** — new GraphQL reads use `react-relay` hooks and colocate their fragment with the component that reads it, with `/chat/graphql` being the one standing exception.
-- **Lint exceptions are justified** in `oxlint.config.mts` — any new `files:`-scoped override carries a comment explaining why, rather than silencing a rule globally or widening an existing block.
+- **Lint exceptions are justified**: each `oxlint-disable` comment says why the code is right, not only that the rule is in the way.
 - **Shell bridge changes are complete** — a new or changed Tauri command or Capacitor plugin method updates `native-shell.ts`, the shell implementation, and (for Tauri) `build.rs` and the capabilities file together.
 - **High-frequency gesture handlers** avoid per-event `setState`.
 - **Performance claims cite WebKit, not Chrome alone**, for render-heavy surfaces.

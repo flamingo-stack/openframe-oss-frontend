@@ -1,3 +1,5 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
 // Ticket GraphQL queries and mutations (openframe-saas-ai-agent service via /chat/graphql)
 
 import { POLICY_REVIEW_SELECTION } from '../../mingo/queries/policy-review-selection';

@@ -93,6 +93,7 @@ export async function forceLogout(options: ForceLogoutOptions = {}): Promise<voi
       // back after a later re-login can't return to a stale logged-out screen.
       window.location.replace(targetPath);
     } catch (_error) {
+      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
       window.location.replace('/auth');
     }
   }

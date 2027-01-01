@@ -25,8 +25,8 @@ const PAGE_PATH = String.raw`/^\/(?!api\/|\/)/`;
 const NAVIGATES = String.raw`/^(push|replace|prefetch)$/`;
 
 /**
- * `no-restricted-syntax` entries by convention. They are one rule, and a later block setting the rule replaces the
- * options of an earlier one, so a file that keeps one convention for a reason gets `restrictedSyntaxExcept(...)`.
+ * `no-restricted-syntax` entries by convention. They are one rule, so a line that breaks one for a reason is excused by
+ * itself (`oxlint-disable-next-line`): a comment for the whole file would switch the others off too.
  */
 const SYNTAX = {
   /** `NEXT_PUBLIC_*` through `runtimeEnv`: a direct read is inlined at build time (OPENFRAM-007-2). */
@@ -69,10 +69,8 @@ const SYNTAX = {
   ],
 };
 
-/** Every convention's entries, minus the ones a file keeps for a stated reason. */
-export function restrictedSyntaxExcept(...kept) {
-  return Object.entries(SYNTAX).flatMap(([key, entries]) => (kept.includes(key) ? [] : entries));
-}
+/** Every convention's entries, as the one rule's options. */
+export const RESTRICTED_SYNTAX = Object.values(SYNTAX).flat();
 
 /**
  * eslint-plugin-jsx-a11y 6.10's `recommended` set (A11Y-001), at `warn`: none of it is autofixable. Listed by name,
@@ -149,24 +147,3 @@ export const A11Y_RECOMMENDED = Object.fromEntries(
     'tabindex-no-positive',
   ].map(rule => [`jsx-a11y/${rule}`, ['warn', ...(A11Y_OPTIONS[rule] ?? [])]]),
 );
-
-/**
- * One `no-restricted-syntax` block per set of conventions a group of files keeps off, from `{ convention: files }`. A
- * file on two lists gets one block that keeps both off, since a second block would replace the first.
- */
-export function restrictedSyntaxExceptions(filesByConvention) {
-  const kept = new Map();
-  for (const [convention, files] of Object.entries(filesByConvention)) {
-    for (const file of files) kept.set(file, [...(kept.get(file) ?? []), convention].sort());
-  }
-  const groups = new Map();
-  for (const [file, conventions] of kept) {
-    const key = conventions.join('+');
-    groups.set(key, [...(groups.get(key) ?? []), file]);
-  }
-  return [...groups].map(([key, files]) => ({
-    name: `openframe-frontend/restricted-syntax-keeps-${key}`,
-    files,
-    rules: { 'eslint-js/no-restricted-syntax': ['warn', ...restrictedSyntaxExcept(...key.split('+'))] },
-  }));
-}

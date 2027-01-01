@@ -1,3 +1,11 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
+/* oxlint-disable react/refs -- The handler that reads `desktopRef` runs on click, never while rendering. It is only
+ * built here. */
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
+/* oxlint-disable openframe/component-shape -- Over 10 props or 3 effects since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
 'use client';
 
 import {
@@ -838,6 +846,7 @@ function RemoteDesktopSession() {
 
   const canvasContainer = (
     <div
+      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- letterboxed on the picture's own black, which ODS has no token for
       className={`relative min-h-0 min-w-0 flex-1 overflow-hidden bg-black ${isFullscreen ? '' : 'rounded-lg'}`}
       onPointerMove={toolbar.onPointerMove}
       onPointerLeave={toolbar.onPointerLeave}
@@ -903,6 +912,7 @@ function RemoteDesktopSession() {
         </div>
       )}
       {sessionEnded && (
+        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- letterboxed on the picture's own black, which ODS has no token for
         <div className="absolute inset-0 flex items-center justify-center bg-black">
           {/* "Session ended" mockup (1036-33339); solid black - the last frame
               must not stay visible once the user has ended the session. */}

@@ -93,6 +93,7 @@ export function useIntegratedTools() {
       setError(null);
       try {
         const response = await apiClient.post<GraphQlResponse<IntegratedToolsResponse>>(
+          // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: moves to Relay when the feature is reworked
           '/api/graphql',
           { query: GET_INTEGRATED_TOOLS_QUERY, variables: { filter, search } },
           { signal },

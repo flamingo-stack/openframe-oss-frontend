@@ -2,7 +2,7 @@ import { defineLint } from '@flamingo-stack/openframe-frontend-core/oxlint-confi
 import { typeCheckedIn } from '@flamingo-stack/openframe-frontend-core/oxlint-config/type-checked';
 import { defineConfig } from 'oxlint';
 
-import { blocks, jsPlugins, root, settings } from './oxlint.config.mts';
+import { blocks, jsPlugins, settings } from './oxlint.config.mts';
 
 /*
  * The rules that need types: floating promises, the unsafe-`any` family, misused await. Its own command
@@ -11,7 +11,6 @@ import { blocks, jsPlugins, root, settings } from './oxlint.config.mts';
  */
 export default defineConfig(
   defineLint({
-    root,
     blocks: [...blocks, ...typeCheckedIn(new URL('./tsconfig.json', import.meta.url))],
     settings,
     jsPlugins,

@@ -123,8 +123,9 @@ Short forms of rules whose full text, with its reasons, is in the topic doc name
   render, or the compiler caches the first one forever.
 
 ### Lint and format (lint.md)
-- No inline suppressions (`flamingo/no-inline-disable`): fix the finding, or carry it in a named, `files:`-scoped block in
-  `oxlint.config.mts` that states its reason.
+- Fix what lint finds. A rule that is wrong about a file is switched off in that file, with the reason:
+  `/* oxlint-disable <rule> -- <why> */` (`flamingo/disable-says-why`). The review shows a person every new one. Never name
+  a file in `oxlint.config.mts`.
 - `error` = a rule of the shared config, `warn` = one of this repo's structure rules; `maxWarnings: 0`, so both fail. Import order is Oxlint's
   (`perfectionist/sort-imports`), formatting is Prettier's; no `source.organizeImports`.
 - The pre-commit hook runs `lint:ci` (`npm run lint` minus `relay/unused-fields`); type-aware rules are `lint:types`.
@@ -318,8 +319,8 @@ above; what it means here:
 4. **Use ODS design tokens** — never hardcode colors or styles
 5. **Use react-relay for GraphQL** (gradual migration — prefer it wherever possible); **TanStack React Query for REST** — no Apollo Client, no new raw-POST GraphQL
 6. **Use react-hook-form + zod** for forms
-7. **Oxlint + Prettier, rules from the core library's shared config** — no inline
-   disable comments; keep the files you touch clean
+7. **Oxlint + Prettier, rules from the core library's shared config**: an exception
+   stands in its file and says why; keep the files you touch clean
 8. **Normalize multi-source device data** — Fleet-first priority; merge logic in `use-device-details.ts` `createDevice()`
 9. **Build internal URLs via `routes.*` from `src/lib/routes.ts`** — no raw path strings; new pages/tabs must be added to the registry (see `src/lib/ROUTES.md`)
 

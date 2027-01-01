@@ -24,10 +24,10 @@ prettier.config.mjs the shared preset, re-exported unchanged
 Rules are documented in `node_modules/@flamingo-stack/openframe-frontend-core/oxlint-config/README.md`.
 The parts that change how you write code here:
 
-- **No inline suppressions.** An `eslint-disable` or `oxlint-disable` comment is itself
-  an error (`flamingo/no-inline-disable`). A finding is fixed, or it is carried by a **named,
-  `files:`-scoped block in `oxlint.config.mts` that states its reason** — reviewable, unlike a
-  comment buried in a diff.
+- **An exception stands in the file it is about, and says why**: `/* oxlint-disable <rule> -- <why> */` at its top, or
+  `// oxlint-disable-next-line <rule> -- <why>` on the line. `flamingo/disable-says-why` refuses one without a rule or a
+  reason, lint refuses one that nothing needs any more, and the Flamingo review shows a person every new one. An
+  `eslint-disable` comment does nothing and is an error.
 - **Both severities fail.** The shared config reports at `error`, fixable or not; this repo's structure rules
   (file and function size, component shape, conventions) report at `warn`, and the config
   sets `maxWarnings: 0`.
@@ -44,8 +44,8 @@ Two rules the shared config deliberately omits, and this repo does not add back:
 frontends use it as a logging channel) and `typescript/naming-convention` (Biome's
 `useNamingConvention` equivalent, never actually enforced).
 
-**Backlogs:** `relay/unused-fields`, and the per-file lists in `lint-rules/backlog.mjs`, which only shrink: a file
-leaves when it is fixed, and none is added.
+**Backlogs:** `relay/unused-fields`, and the files that say "Older than the rule" or "since before the limit" in the
+comment that excuses them. They only shrink: take the comment out when you fix the file.
 
 `relay/unused-fields` cannot be cleared mechanically — each finding is a
 decision about whether a query should stop selecting a field or a consumer should start reading it
@@ -61,11 +61,10 @@ Delete `oxlint.ci.mts` and point the hook at `npm run lint` once the count reach
 import graph of `src/` in about a second and runs at the start of `lint:ci`.
 
 **No list of paths to keep up.** Lint reads what git does not ignore and the typed rules what `tsconfig.json` includes, so a
-new generated folder goes into `.gitignore` and nowhere else. A block or backlog list that names a file which was moved or
-deleted stops the lint and says which.
+new generated folder goes into `.gitignore` and nowhere else. A block in
+`oxlint.config.mts` is for a kind of file: a path to one file is refused.
 
-There is no suppressions file: what is not fixed is carried by a named `files:`-scoped block that states its
-reason, or by a list in `lint-rules/backlog.mjs`.
+There is no suppressions file and no list of files: what is not fixed says so where it is.
 
 **Run manually:**
 ```bash

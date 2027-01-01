@@ -28,6 +28,7 @@ export function RecordingPlayer({ player, unavailableNote, className }: Recordin
   const showEmptyState = unavailableNote !== null && state === 'empty';
 
   return (
+    // oxlint-disable-next-line eslint-js/no-restricted-syntax -- letterboxed on the picture's own black, which ODS has no token for
     <div className={cn('relative w-full overflow-hidden bg-black', className)}>
       <canvas
         ref={canvasRef}

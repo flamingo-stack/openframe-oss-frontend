@@ -1,3 +1,5 @@
+/* oxlint-disable no-new-func -- The test runs the script the root layout puts into <head> the way a browser does. The
+ * source is our own constant. */
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';

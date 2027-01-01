@@ -1,3 +1,5 @@
+/* oxlint-disable react/set-state-in-effect -- The effect starts a network read, and the state is written by that
+ * read's callback. Moving it to react-query is the real fix. */
 'use client';
 
 import { useDebounce } from '@flamingo-stack/openframe-frontend-core/hooks';

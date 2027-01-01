@@ -1,3 +1,5 @@
+/* oxlint-disable relay/must-colocate-fragment-spreads -- It spreads a step of a row shape that a mapper in another
+ * module reads (`readInlineData`), or a fragment the page reads. Nothing in this module renders it. */
 'use client';
 // Main's apps/web/src/app/(app)/devices/hooks/use-devices.ts, rendered while tenant-management-v2 is off. Deleted with the flag.
 

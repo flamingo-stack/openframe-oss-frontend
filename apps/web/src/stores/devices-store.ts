@@ -1,3 +1,5 @@
+/* oxlint-disable no-param-reassign -- `state` is an immer draft (zustand's immer middleware): writing to it is how
+ * this store is updated. */
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';

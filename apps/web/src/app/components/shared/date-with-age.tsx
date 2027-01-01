@@ -1,3 +1,4 @@
+/* oxlint-disable react/purity -- Older than the rule. It reads the time while rendering. */
 'use client';
 
 import { DataTable, TruncateText, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';

@@ -1,3 +1,5 @@
+/* oxlint-disable no-new-func -- The test runs the script the root layout puts into <head> the way a browser does. The
+ * source is our own constant. */
 /** The hub announcement's last answer on the device, and the before-paint mark it feeds (CU-17tkuw69v1p). */
 
 import type { Announcement } from '@flamingo-stack/openframe-frontend-core/types';

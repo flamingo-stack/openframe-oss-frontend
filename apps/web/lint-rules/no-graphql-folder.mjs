@@ -4,9 +4,9 @@
  * Why: a query, fragment or mutation lives with the code that reads it: the component that runs a query, the component
  * or `@inline` reader that reads a fragment, the hook that owns a mutation. `relay/unused-fields` judges each file on
  * its own, so an operation parked in `src/graphql/` and read elsewhere hides over-fetching. The folder is frozen and
- * going away: the files it holds today are `LEGACY_GRAPHQL_FOLDER` (`backlog.mjs`), which only shrinks as they move.
+ * going away: each file still in it switches this rule off at its top, and leaves when its operations move.
  *
- * The rule reports every file the config hands it, once; the config hands it `src/graphql/**` minus that backlog.
+ * The rule reports every file the config hands it, once; the config hands it `src/graphql/**`.
  */
 export const noGraphqlFolder = {
   meta: {

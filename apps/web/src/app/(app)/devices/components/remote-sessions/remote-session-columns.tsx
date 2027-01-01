@@ -1,3 +1,7 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
+/* oxlint-disable jsx-a11y/no-noninteractive-tabindex -- Older than the rule. A real gap in keyboard access
+ * (A11Y-001), to be closed in a change of its own. */
 'use client';
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';

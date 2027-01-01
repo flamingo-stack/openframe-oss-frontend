@@ -1,3 +1,7 @@
+/* oxlint-disable prefer-const -- `subscribeConnectivity` calls its listener at once, so on a line that is already up
+ * the callback runs before a `const` would exist. */
+/* oxlint-disable no-use-before-define -- The timer and the connectivity subscription each cancel the other, so one of
+ * them is named above its definition. */
 'use client';
 
 import type { CacheConfig, FetchFunction, IEnvironment, RequestParameters } from 'relay-runtime';

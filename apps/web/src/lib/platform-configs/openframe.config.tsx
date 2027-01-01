@@ -88,6 +88,7 @@ export const openframeConfig: AppConfig = {
             key="profile-button"
             variant="transparent"
             size="small-legacy"
+            // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
             onClick={() => router.push('/profile')}
             leftIcon={<UserClassicIcon className="h-5 w-5" />}
           >

@@ -129,8 +129,10 @@ function LiveStreamFrame({ session, state, display, retry, viewers, attachCanvas
   return (
     <div
       ref={setFrame}
+      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- letterboxed on the picture's own black, which ODS has no token for
       className={cn('flex flex-col overflow-hidden border border-ods-border bg-black', !fullscreen && 'rounded-[6px]')}
     >
+      {/* oxlint-disable-next-line eslint-js/no-restricted-syntax -- letterboxed on the picture's own black, which ODS has no token for */}
       <div className={cn('relative w-full bg-black', fullscreen ? 'min-h-0 flex-1' : 'aspect-video')}>
         <canvas
           ref={attachCanvas}

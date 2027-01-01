@@ -1,3 +1,7 @@
+/* oxlint-disable openframe/component-shape -- Over 10 props or 3 effects since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
+/* oxlint-disable relay/must-colocate-fragment-spreads -- It spreads a step of a row shape that a mapper in another
+ * module reads (`readInlineData`), or a fragment the page reads. Nothing in this module renders it. */
 'use client';
 
 import type {

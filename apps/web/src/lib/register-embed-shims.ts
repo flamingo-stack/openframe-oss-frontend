@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-imports -- This is where the app hands `next/image` to the core library. */
 'use client';
 
 import {

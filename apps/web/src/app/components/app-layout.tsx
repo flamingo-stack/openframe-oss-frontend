@@ -1,3 +1,7 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
 'use client';
 
 import { useOptionalNotifications } from '@flamingo-stack/openframe-frontend-core';
@@ -1100,6 +1104,7 @@ function AppLayoutInner({ children, mainClassName }: { children: React.ReactNode
   // Redirect unauthenticated users to auth page in OSS mode
   useEffect(() => {
     if (isReady && isOssTenantMode() && !isAuthenticated && !pathname?.startsWith('/auth')) {
+      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
       router.push('/auth');
     }
   }, [isReady, isAuthenticated, pathname, router]);

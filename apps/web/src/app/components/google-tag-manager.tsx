@@ -1,3 +1,5 @@
+/* oxlint-disable jsx-a11y/iframe-has-title -- Older than the rule. A real accessibility gap (A11Y-001), to be closed
+ * in a change of its own. */
 'use client';
 
 import { usePathname } from 'next/navigation';

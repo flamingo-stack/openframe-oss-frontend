@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { remoteAccessApprovalApiService_request$data as WireRequest } from '@/__generated__/remoteAccessApprovalApiService_request.graphql';
 import { buildRemoteAccessRelayIdPrefix, RemoteAccessCreateError } from '../types/remote-access';

@@ -1,3 +1,7 @@
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
+/* oxlint-disable openframe/component-shape -- Over 10 props or 3 effects since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
 'use client';
 
 import { Button, PageLayout } from '@flamingo-stack/openframe-frontend-core';
@@ -362,6 +366,7 @@ function RemoteShellSession() {
 
         {/* Terminal */}
         <div className="min-h-0 flex-1 pb-4">
+          {/* oxlint-disable-next-line eslint-js/no-restricted-syntax -- letterboxed on the picture's own black, which ODS has no token for */}
           <div className="h-full overflow-hidden rounded-lg bg-black">
             <div ref={containerRef} className="h-full w-full p-2" />
           </div>

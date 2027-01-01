@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 type AppMode = 'oss-tenant' | 'saas-tenant' | 'saas-shared';
 
 function getMode(): AppMode {
+  // oxlint-disable-next-line eslint-js/no-restricted-syntax -- runs on the edge, where next-runtime-env does not exist
   const raw = process.env.NEXT_PUBLIC_APP_MODE as AppMode | undefined;
   return (raw as AppMode) || 'oss-tenant';
 }

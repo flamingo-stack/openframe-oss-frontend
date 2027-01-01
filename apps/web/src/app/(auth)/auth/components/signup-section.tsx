@@ -1,3 +1,7 @@
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
+/* oxlint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Older than the
+ * rule. A real accessibility gap (A11Y-001), to be closed in a change of its own. */
 'use client';
 
 import { AuthProvidersList } from '@flamingo-stack/openframe-frontend-core/components/features';

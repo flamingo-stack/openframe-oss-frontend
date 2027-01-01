@@ -114,6 +114,7 @@ function InviteContentLive() {
   // "Continue with Apple" is offered on Apple devices only.
   const isApple = useIsApplePlatform();
 
+  // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
   const handleBack = () => router.push('/auth');
 
   const isValid = isValidPersonName(firstName) && isValidPersonName(lastName) && passwordsValid;
@@ -151,6 +152,7 @@ function InviteContentLive() {
       });
 
       setTimeout(() => {
+        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
         router.push('/auth');
       }, 2000);
     } catch (err) {

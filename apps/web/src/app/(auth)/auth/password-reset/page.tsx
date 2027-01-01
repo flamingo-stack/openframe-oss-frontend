@@ -32,6 +32,7 @@ const EMPTY_RESET_FORM = {
  */
 export default function PasswordResetPage() {
   const router = useRouter();
+  // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
   const handleBack = () => router.push('/auth');
   return (
     <BackToLoginShell onBack={handleBack}>
@@ -71,6 +72,7 @@ function PasswordResetContentLive({ onBack: handleBack }: { onBack: () => void }
         description: 'No reset token provided. Please use the link from your password reset email.',
         variant: 'destructive',
       });
+      // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
       router.push('/auth');
     }
   }, [token, router, toast]);
@@ -97,6 +99,7 @@ function PasswordResetContentLive({ onBack: handleBack }: { onBack: () => void }
       });
 
       setTimeout(() => {
+        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
         router.push('/auth');
       }, 2000);
     } catch (error) {

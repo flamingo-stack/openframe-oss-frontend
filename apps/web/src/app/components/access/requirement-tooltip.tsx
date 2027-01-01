@@ -1,3 +1,5 @@
+/* oxlint-disable jsx-a11y/no-noninteractive-tabindex -- A disabled button takes no focus, so the box around it does:
+ * it is the one place the reason can be read from by keyboard. */
 'use client';
 
 import {
