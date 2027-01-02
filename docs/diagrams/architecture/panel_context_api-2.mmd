@@ -1,0 +1,9 @@
+flowchart LR
+    PanelOwner["Chat Panel Owner"] -->|"creates callbacks"| Handle["ChatPanelHandle"]
+    Handle -->|"provider value"| Context["ChatPanelContext"]
+    Context -->|"nearest value"| Hook["useChatPanel()"]
+    Hook --> Consumer["Card or Descendant"]
+    Consumer -->|"invokes closeChat"| CloseAction["Panel Close Action"]
+    Consumer -->|"invokes sendPrompt"| PromptAction["Prompt Send Action"]
+    CloseAction --> PanelOwner
+    PromptAction --> PanelOwner

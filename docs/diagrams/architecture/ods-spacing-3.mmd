@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Component as Component Source
+    participant Mapping as Ods Spacing Mapping
+    participant Tailwind as Tailwind Scanner
+    participant Browser as Browser CSS
+    Component->>Mapping: Check spacing step
+    alt exact ODS token exists
+        Mapping-->>Component: Return token name
+        Component->>Tailwind: Provide literal arbitrary class
+        Tailwind-->>Browser: Emit declaration using ODS variable
+    else no exact token
+        Mapping-->>Component: No conversion entry
+        Component->>Tailwind: Preserve and allowlist untokenized spacing
+    end

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Surface as Embedded Surface
+    participant Storage as Auth Storage
+    participant Route as Embedded Route
+    participant Server as Proxy Auth Server
+    Surface->>Storage: Read saved proxy auth
+    Storage-->>Surface: Credentials or null
+    Surface->>Surface: Apply bearer, act-as, and optional headers
+    Surface->>Route: Send request without URL identity parameters
+    Route->>Server: Forward authenticated request
+    Server-->>Route: Verify key tier and acting identity
+    Route-->>Surface: Return route response

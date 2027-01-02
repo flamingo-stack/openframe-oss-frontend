@@ -1,0 +1,9 @@
+flowchart LR
+    MonitoringView["Monitoring UI"] --> LiveHook["useLiveCampaign Hook"]
+    LiveHook --> TokenQuery["React Query Token Lookup"]
+    TokenQuery --> GraphQL["Application GraphQL API"]
+    LiveHook --> FleetHttp["Fleet HTTP Client"]
+    FleetHttp --> Campaign["Fleet Live Campaign"]
+    LiveHook --> SockJS["SockJS-Framed WebSocket"]
+    SockJS --> FleetStream["Fleet Campaign Stream"]
+    LiveHook --> SharedTypes["Shared QueryResultRow and Stop Reason Types"]

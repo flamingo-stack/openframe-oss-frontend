@@ -1,0 +1,11 @@
+flowchart LR
+    Source["Luma Event Source"] --> Model["LumaEvent"]
+    Filters["EventFilters"] --> Listing["EventsResponse"]
+    Model --> Listing
+    Model --> Card["EventCardProps"]
+    Model --> Time["EventTimeInfo"]
+    Model --> Location["EventLocationInfo"]
+    Model --> Participants["LumaEventHost and LumaEventGuest"]
+    Stats["EventStatsResponse"] --> Dashboard["EventsDashboardProps"]
+    Listing --> Dashboard
+    Media["EventMedia"] --> Dashboard

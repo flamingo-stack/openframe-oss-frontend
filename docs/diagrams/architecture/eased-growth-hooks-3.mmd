@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Spacer resize notification"] --> Read["Read current key, spacer height, and box height"]
+    Read --> Previous{{"Previous measurement exists?"}}
+    Previous -->|"No"| Save["Save baseline and stop"]
+    Previous -->|"Yes"| SameKey{{"Thread key unchanged?"}}
+    SameKey -->|"No"| Save
+    SameKey -->|"Yes"| SameBox{{"Scroller box height unchanged?"}}
+    SameBox -->|"No"| Save
+    SameBox -->|"Yes"| LargeShift{{"Absolute shift at least 16 pixels?"}}
+    LargeShift -->|"No"| Save
+    LargeShift -->|"Yes"| Animate["Animate scroller from inverse shift to zero"]
+    Animate --> Save

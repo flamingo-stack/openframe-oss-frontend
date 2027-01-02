@@ -1,0 +1,7 @@
+flowchart TD
+    PointerMove["Pointer Moves On Trigger"] --> PointerType{{"Touch Pointer?"}}
+    PointerType -->|"Yes"| Ignore["Keep Hover Marker Unchanged"]
+    PointerType -->|"No"| MarkHovered["Set Hover Marker True"]
+    PointerLeave["Pointer Leaves Trigger"] --> ClearHovered["Set Hover Marker False"]
+    MarkHovered --> TooltipRequest["Tooltip Open Request"]
+    ClearHovered --> TooltipRequest

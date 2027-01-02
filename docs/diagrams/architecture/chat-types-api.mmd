@@ -1,0 +1,10 @@
+flowchart LR
+    App["Web Application"] --> Contracts["Chat Types Api"]
+    Contracts --> Api["HTTP API Adapters"]
+    Contracts --> Nats["NATS WebSocket Subscription"]
+    Contracts --> JetStream["JetStream Subscription"]
+    Contracts --> Catchup["Chunk Catch-Up"]
+    Api --> Dialogs["Dialog And Settings Services"]
+    Nats --> Events["Live Chat Events"]
+    JetStream --> Replay["Ordered Replay And Live Tail"]
+    Catchup --> History["Persisted Chunk History"]

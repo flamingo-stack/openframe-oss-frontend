@@ -1,0 +1,11 @@
+flowchart TD
+    Mount["Surface Mounts"] --> Support["Call isSupported()"]
+    Support -->|"Supported"| Create["Create Controller"]
+    Support -->|"Unsupported"| Hide["Hide Fullscreen Affordance"]
+    Create --> Attach["attach()"]
+    Attach --> Ready["Controller Ready"]
+    Ready --> Toggle["toggle() on User Action"]
+    Toggle --> Events["Browser Events and Callbacks"]
+    Events --> Ready
+    Ready --> Unmount["Surface Unmounts"]
+    Unmount --> Detach["detach()"]

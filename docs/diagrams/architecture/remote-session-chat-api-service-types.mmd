@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Remote Session Transcript Consumer"] --> Service["RemoteSessionChatApiService"]
+    Service --> TicketService["ticketService.fetchMessages"]
+    TicketService --> DialogStore["Persisted Dialog Messages"]
+    Service --> ChatType["Client Chat Type"]
+    Service --> Protocol["participantLinesOfRow"]
+    Service --> Output["RemoteSessionChatHistory"]
+    Protocol --> Output

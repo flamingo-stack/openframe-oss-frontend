@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Start with URLSearchParams"] --> Entry["Read next schema entry"]
+    Entry --> IsArray{{"Array parameter?"}}
+    IsArray -->|"Yes"| ReadMany["Read all repeated values"]
+    IsArray -->|"No"| ReadOne["Read one value"]
+    ReadMany --> Present{{"Value present?"}}
+    ReadOne --> Present
+    Present -->|"No"| HasDefault{{"Default exists?"}}
+    HasDefault -->|"Yes"| WriteDefault["Write default at GraphQL path"]
+    HasDefault -->|"No"| Next["Continue to next entry"]
+    Present -->|"Yes"| Coerce["Coerce value to schema type"]
+    Coerce --> Write["Write value at GraphQL path"]
+    WriteDefault --> Next
+    Write --> Next
+    Next --> More{{"More schema entries?"}}
+    More -->|"Yes"| Entry
+    More -->|"No"| Finish["Return nested variables"]

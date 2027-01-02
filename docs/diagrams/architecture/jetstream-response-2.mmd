@@ -1,0 +1,8 @@
+flowchart TD
+    Input["JetStream Response Data"] --> Shape{{"Contains Error Object?"}}
+    Shape -->|"Yes"| ErrorShape["Deserialize error Field"]
+    ErrorShape --> ErrorValue["Response::Err"]
+    Shape -->|"No"| SuccessShape["Deserialize Operation Payload"]
+    SuccessShape --> SuccessValue["Response::Ok"]
+    ErrorValue --> Caller["Caller Handles Outcome"]
+    SuccessValue --> Caller

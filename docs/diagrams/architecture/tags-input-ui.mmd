@@ -1,0 +1,10 @@
+flowchart TD
+    Parent["Parent Form State"] -->|"value and onChange"| TagsInput["TagsInput"]
+    TagsInput --> Loaded["Loaded Tags Input"]
+    TagsInput --> Loading["Tags Input Skeleton"]
+    Loaded --> Input["Text Input"]
+    Loaded --> AddButton["Add Button"]
+    Loaded --> Tags["Tag Badges"]
+    Loading --> SkeletonInput["Input Skeleton"]
+    Loading --> SkeletonTags["Loading Badges"]
+    Loading --> LoadingCount["Count Skeleton"]

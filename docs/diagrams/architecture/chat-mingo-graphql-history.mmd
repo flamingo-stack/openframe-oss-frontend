@@ -1,0 +1,7 @@
+flowchart LR
+    HostApp["Host application"] -->|"authenticated post"| History["Chat Mingo Graphql History"]
+    Engine["Chat engine"] -->|"history backend contract"| History
+    History -->|"queries and mutations"| Protocol["Mingo GraphQL protocol"]
+    Protocol -->|"GraphQL documents"| Endpoint["Host /chat/graphql endpoint"]
+    History -->|"normalized records"| Engine
+    Engine -->|"dialog rows and messages"| UI["Mingo chat UI"]

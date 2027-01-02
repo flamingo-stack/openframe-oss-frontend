@@ -1,0 +1,7 @@
+flowchart LR
+    TenantTypes["Tenant Info Types"] --> SettingsUI["Settings UI"]
+    TenantTypes --> GraphQLMapping["GraphQL Mapping"]
+    TenantTypes --> FormState["Form State"]
+    SettingsUI --> GraphQLMapping
+    FormState --> GraphQLMapping
+    GraphQLMapping --> TenantAPI["Tenant Profile API"]

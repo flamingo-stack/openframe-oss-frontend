@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Application Caller"] --> ToastApi["toast API"]
+    HookApi["useToast Hook"] --> ToastApi
+    ToastApi --> Normalize["Variant Normalization"]
+    Normalize --> ShowToast["Shared showToast"]
+    ShowToast --> ToastUi["Toaster UI"]
+    ShowToast --> Sonner["Sonner Runtime"]
+    HookApi --> Dismiss["Sonner dismiss"]
+    HookApi --> Promise["Sonner promise"]

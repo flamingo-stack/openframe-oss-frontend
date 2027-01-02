@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame application"] --> Core["OpenFrame frontend core"]
+    Core --> Stream["Chat stream orchestration"]
+    Stream --> Reducer["Chat stream reducer"]
+    Reducer --> Mutations["Message Mutations"]
+    Mutations --> Protocol["Chat protocol types"]
+    Mutations --> ApprovalTypes["Approval status types"]
+    Stream --> Transport["SSE or other stream transport"]
+    Stream --> Delta["Delta batching"]

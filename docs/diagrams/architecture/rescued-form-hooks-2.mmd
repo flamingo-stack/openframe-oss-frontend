@@ -1,0 +1,14 @@
+flowchart TD
+    Definition["Form Rescue Definition"] --> Runtime["useFormRescue Runtime"]
+    Form["React Hook Form Instance"] --> Adapter["useRescuedForm Adapter"]
+    Adapter --> Runtime
+    Runtime --> Attempt["Attempt And Resume State"]
+    Runtime --> Local["Local Draft"]
+    Runtime --> Remote["Remote Progress Save"]
+    Adapter --> Restore["Restore Empty Fields"]
+    Restore --> Form
+    Form --> Submit["Business Submit"]
+    Runtime --> Metadata["submitFields() Metadata"]
+    Metadata --> Submit
+    Submit --> Complete["complete() After Success"]
+    Complete --> Runtime

@@ -1,0 +1,8 @@
+flowchart LR
+    RelayStore["Relay Store"] --> Fragment["webhookRowFragment"]
+    Fragment --> InlineData["readInlineData"]
+    InlineData --> Normalizer["toWebhookRow"]
+    SchemaEnums["Generated Schema Enums"] --> Normalizer
+    ScalarParser["GraphQL Scalar Parser"] --> Normalizer
+    Normalizer --> Row["WebhookRow"]
+    Row --> List["Webhook List or Dialog"]

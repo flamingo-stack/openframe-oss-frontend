@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Server as NATS Server
+    participant Model as JetStream or Service Model
+    participant Adapter as RFC 3339 Adapter
+    participant DateTime as DateTime Backend
+    Server->>Model: RFC 3339 timestamp
+    Model->>Adapter: Deserialize field
+    Adapter->>DateTime: Parse timestamp
+    DateTime-->>Adapter: UTC instant
+    Adapter-->>Model: DateTime value
+    Model->>Adapter: Serialize DateTime field
+    Adapter-->>Server: RFC 3339 timestamp

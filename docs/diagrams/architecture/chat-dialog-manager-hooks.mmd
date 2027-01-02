@@ -1,0 +1,8 @@
+flowchart TD
+    Host["Host application"] -->|"callbacks and state"| Manager["useChatDialogManager"]
+    Manager --> Current["Current dialogs"]
+    Manager --> Archive["Archived dialog cache"]
+    Manager --> Actions["Rename, archive, and restore actions"]
+    Current --> Surface["Chat panel surface"]
+    Archive --> Surface
+    Actions --> Surface

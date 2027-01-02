@@ -1,0 +1,7 @@
+flowchart LR
+    AppComponents["Application Components"] --> ThemeHook["useDynamicThemeContext"]
+    ThemeHook --> ThemeContract["DynamicThemeContext Contract"]
+    ThemeContract --> StubBehavior["Current Stub Behavior"]
+    ThemeContract --> HostBehavior["Potential Host Theme Integration"]
+    StubBehavior --> AppComponents
+    HostBehavior --> AppComponents

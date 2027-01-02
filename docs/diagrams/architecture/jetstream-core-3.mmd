@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant App as OpenFrame Application
+    participant Core as Jetstream Core
+    participant Context as Context
+    participant Server as NATS Server
+    App->>Core: Provide connected Client
+    alt Default construction
+        Core->>Context: Context::new(client)
+    else Domain construction
+        Core->>Context: Context::with_domain(client, domain)
+    else Prefix construction
+        Core->>Context: Context::with_prefix(client, prefix)
+    end
+    Context-->>Core: Return Context
+    Core-->>App: Return JetStream handle
+    App->>Context: Publish or manage resources
+    Context->>Server: Send JetStream API request
+    Server-->>Context: Return response or acknowledgement
+    Context-->>App: Return result

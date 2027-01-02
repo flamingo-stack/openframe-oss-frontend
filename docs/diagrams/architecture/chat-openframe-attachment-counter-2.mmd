@@ -1,0 +1,6 @@
+flowchart TD
+    Summary["OpenFrameTraySummary"] --> CounterValue["Read summary.counter"]
+    CounterValue --> Span["Render span"]
+    Span --> TestHook["Attach test id"]
+    Span --> Typography["Apply composer typography"]
+    Span --> CounterText["Display formatted count"]

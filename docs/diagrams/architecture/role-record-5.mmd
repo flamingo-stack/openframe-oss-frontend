@@ -1,0 +1,9 @@
+flowchart LR
+    RoleQuery["Role Query or Mutation"] --> Fragment["roleRecord_role Fragment"]
+    Fragment --> Reference["roleRecord_role Key"]
+    Reference --> Normalize["toRoleRecord"]
+    Normalize --> Record["Normalized RoleRecord"]
+    Record --> Display["Display and Holder Counts"]
+    Record --> Permissions["Area-Keyed Permission Levels"]
+    Record --> EditState["Role Draft Initialization"]
+    EditState --> Save["Mutation Version and Changes"]

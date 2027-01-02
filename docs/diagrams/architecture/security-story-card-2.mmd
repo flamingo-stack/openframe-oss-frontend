@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render Security Story Card"] --> Scope["Read Loading Scope"]
+    Scope --> LoadingDecision{{"Scope Loading, Explicit Loading, or No Story?"}}
+    LoadingDecision -->|"Yes"| Skeleton["Render Skeleton Frame and Body"]
+    LoadingDecision -->|"No"| SizeDecision{{"Digest Size?"}}
+    SizeDecision -->|"Yes"| Digest["Render Digest Body"]
+    SizeDecision -->|"No"| Standard["Render Standard Card Body"]
+    Digest --> Link["Wrap Loaded Body in Story Link"]
+    Standard --> Link
+    Skeleton --> EndState["Return Non-Interactive Loading Frame"]
+    Link --> EndState["Return Navigable Card"]

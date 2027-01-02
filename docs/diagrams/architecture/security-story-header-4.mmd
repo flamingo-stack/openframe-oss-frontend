@@ -1,0 +1,11 @@
+flowchart LR
+    Story["Security Story"] --> Status["withdrawn, noLongerUpdated, checkedAt"]
+    Story --> Facts["securityStoryFacts"]
+    Story --> Copy["title, subtitle, forYou, tags"]
+    Story --> Identity["kind, urgency, cover"]
+    BackConfig["Back Button Configuration"] --> Destination["securityStoryBackHref"]
+    Destination --> Navigation["Back or Breadcrumb Navigation"]
+    Status --> Notice["Story Notice"]
+    Facts --> Metadata["Story Facts"]
+    Copy --> Narrative["Story Paragraphs and Tags"]
+    Identity --> Visuals["Kind Tile, Urgency Badge, Cover"]

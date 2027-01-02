@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Unset
+    Unset --> Selected: value becomes a supported type
+    Selected --> Selected: value changes to another supported type
+    Selected --> Unset: value becomes undefined
+    Unset --> Unset: value remains undefined

@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Field as "Search field"
+    participant Modal as "SearchModalContent"
+    participant Host
+    participant List as "HistoryList"
+
+    User->>Field: "Type search term"
+    Field->>Modal: "Update local value"
+    Modal->>Modal: "Wait 300 milliseconds"
+    Modal->>Host: "onSearchChange(term)"
+    Host->>List: "Provide filtered dialogs"
+    User->>Field: "Press ArrowDown or ArrowUp"
+    Modal->>List: "Mark highlighted row"
+    User->>Field: "Press Enter"
+    Modal->>List: "Click selected chat row"
+    List->>Modal: "Select dialog"
+    Modal->>Host: "Close and clear search"
+    Modal->>Host: "onSelectDialog(id)"

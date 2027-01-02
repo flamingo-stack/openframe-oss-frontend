@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["React Consumer"] --> Hook["useCoverImageUrl"]
+    Hook --> Runtime["Chat Runtime Context"]
+    Runtime --> Endpoints["Image Endpoints"]
+    Hook --> Builder["buildCoverImageUrl"]
+    Builder --> Url["Generated Cover URL"]
+    Url --> Consumer

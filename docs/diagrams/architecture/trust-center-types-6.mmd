@@ -1,0 +1,14 @@
+flowchart LR
+    Main["GET /api/trust-center"] --> Payload["TrustCenterPublic"]
+    Payload --> Sections["Visible Sections"]
+    Payload --> Monitoring["Monitoring Status"]
+    Payload --> Frameworks["Framework Badges And Summary"]
+    Payload --> Resources["Document And PDF URLs"]
+    Sections --> Render["Page Or PDF Render"]
+    Monitoring --> Render
+    Frameworks --> Render
+    Resources --> Render
+    Search["Controls Search"] --> ControlsUrl["trustCenterControlsUrl"]
+    ControlsUrl --> ControlsApi["GET /api/trust-center/controls"]
+    ControlsApi --> ControlsPage["TrustCenterControlsPage"]
+    ControlsPage --> Render

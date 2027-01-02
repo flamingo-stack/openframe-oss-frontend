@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Provider as ChatEngineProvider
+    participant Surface as Chat Surface
+    participant Context as React Context
+    Host->>Provider: Pass UnifiedChatState as engine
+    Provider->>Context: Store engine as provider value
+    Host->>Surface: Render surface below provider
+    Surface->>Context: Call useChatEngineContext
+    Context-->>Surface: Return UnifiedChatState
+    Surface->>Surface: Use shared state for chat behavior

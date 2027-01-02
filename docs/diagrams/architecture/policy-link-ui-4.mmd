@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Consent Copy Is Rendered"] --> Props["Consumer Supplies href, tone, and children"]
+    Props --> Classes["PolicyLink Selects Tone Classes"]
+    Classes --> Link["Shared Link Shim Receives Link Props"]
+    Link --> Idle["Link Is Available To The User"]
+    Idle --> Click{{"User Clicks Policy Link?"}}
+    Click -->|"No"| Idle
+    Click -->|"Yes"| Stop["Stop Event Propagation"]
+    Stop --> Secure["Use New Tab And Safe rel Attributes"]
+    Secure --> Policy["Browser Opens Policy Destination"]
+    Policy --> Parent["Consent Control Remains Unchanged"]

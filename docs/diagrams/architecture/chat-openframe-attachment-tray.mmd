@@ -1,0 +1,7 @@
+flowchart LR
+    Host["Chat composer host"] --> Tray["OpenFrameAttachmentTray"]
+    Profile["OpenFrame attachment profile"] --> Tray
+    Items["Staged attachment items"] --> Tray
+    Tray --> Tile["OpenFrameAttachmentTile"]
+    Tile --> Remove["onRemove item identifier"]
+    Remove --> Host

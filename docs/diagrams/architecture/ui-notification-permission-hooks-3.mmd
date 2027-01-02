@@ -1,0 +1,14 @@
+flowchart TD
+    Mount["Client Component Mounts"] --> Detect["Detect Notification API"]
+    Detect -->|"Unavailable"| Unsupported["supported=false, permission=default"]
+    Detect -->|"Available"| Sync["Run sync callback"]
+    Sync --> Snapshot["Read Notification.permission"]
+    Snapshot --> HookState["Update React State"]
+    PermissionChange["PermissionStatus change"] --> Sync
+    PageVisible["visibilitychange"] --> Sync
+    WindowFocus["window focus"] --> Sync
+    UserGesture["User Gesture"] --> Request["Call request"]
+    Request --> BrowserPrompt["Browser Permission Prompt"]
+    BrowserPrompt --> RequestResult["Resolve Request Promise"]
+    RequestResult --> Snapshot
+    HookState --> Consumer["Consumer Renders Current UI"]

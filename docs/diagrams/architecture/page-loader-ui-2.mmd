@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Parent Renders Loader"] --> Select["Select Loader Variant"]
+    Select --> Full["Page Loader"]
+    Select --> Compact["Compact Page Loader"]
+    Full --> FullDefaults["Apply Full Page Defaults"]
+    Compact --> CompactDefaults["Apply Compact Defaults"]
+    FullDefaults --> IconCheck["Check Show Icon"]
+    CompactDefaults --> IconCheck
+    IconCheck -->|"true"| Mark["Render Pulsing Loader Mark"]
+    IconCheck -->|"false"| Text["Render Loading Text"]
+    Mark --> Text
+    Text --> Done["Display Loading State"]

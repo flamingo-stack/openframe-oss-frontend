@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Close request"] --> IsAllowed{"Collapsible and empty?"}
+    IsAllowed -->|"No"| StayOpen["Keep current presentation"]
+    IsAllowed -->|"Yes"| RenderClosed["Synchronously set hasFocus to false"]
+    RenderClosed --> FocusTrigger["Focus magnifier trigger"]
+    FocusTrigger --> TriggerActive{"Trigger is active element?"}
+    TriggerActive -->|"Yes"| Closed["Return true and stay compact"]
+    TriggerActive -->|"No"| RestoreOpen["Restore hasFocus to true"]
+    RestoreOpen --> Failed["Return false and stay open"]

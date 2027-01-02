@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller as Device caller
+    participant Service as RemoteAccessPolicyApiService
+    participant Relay as Relay client
+    participant Api as GraphQL API
+    Caller->>Service: Read or update policy
+    Service->>Relay: Build query or mutation with variables
+    Relay->>Api: Send network request
+    Api-->>Relay: Wire response or GraphQL error
+    Relay-->>Service: Generated response data
+    Service->>Service: Validate mode and scope
+    Service-->>Caller: Read model or rejected promise

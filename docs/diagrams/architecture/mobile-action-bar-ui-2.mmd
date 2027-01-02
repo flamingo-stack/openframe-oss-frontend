@@ -1,0 +1,15 @@
+flowchart TD
+    Mount["Bar mounts"] --> Ref["Ref resolves to an element"]
+    Ref --> Capability{{"ResizeObserver available?"}}
+    Capability -->|"No"| NoMeasure["No observer is created"]
+    Capability -->|"Yes"| Observe["Observe the element"]
+    Observe --> Resize["Element resizes"]
+    Resize --> Measure["Read bounding-rectangle height"]
+    Measure --> Map["Update element height"]
+    Map --> Max["Compute maximum registered height"]
+    Max --> Changed{{"Maximum changed?"}}
+    Changed -->|"No"| Stable["Keep current snapshot"]
+    Changed -->|"Yes"| Publish["Update tallest and notify listeners"]
+    Mount --> Unmount["Bar unmounts"]
+    Unmount --> Disconnect["Disconnect observer and remove height"]
+    Disconnect --> Max

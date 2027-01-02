@@ -1,0 +1,18 @@
+flowchart TD
+    Mount["Hook Mounts"] --> CacheCheck{{"Successful Cache Exists?"}}
+    CacheCheck -->|"Yes"| CommitCache["Commit Cached Platforms"]
+    CacheCheck -->|"No"| RequestCheck{{"Shared Request Exists?"}}
+    RequestCheck -->|"Yes"| AwaitRequest["Await Shared Request"]
+    RequestCheck -->|"No"| StartRequest["Fetch Platform Configuration"]
+    StartRequest --> HttpCheck{{"HTTP Response Is Successful?"}}
+    HttpCheck -->|"No"| RequestFailure["Create Request Error"]
+    HttpCheck -->|"Yes"| Decode["Decode and Normalize Payload"]
+    Decode --> ShapeCheck{{"Platform List Is Valid?"}}
+    ShapeCheck -->|"No"| ShapeFailure["Create Shape Error"]
+    ShapeCheck -->|"Yes"| SaveCache["Save Module Cache"]
+    SaveCache --> CommitSuccess["Commit Platforms and Stop Loading"]
+    AwaitRequest --> CommitSuccess
+    CommitCache --> CommitSuccess
+    RequestFailure --> ClearRequest["Clear In Flight Request"]
+    ShapeFailure --> ClearRequest
+    ClearRequest --> CommitFailure["Set Error and Stop Loading"]

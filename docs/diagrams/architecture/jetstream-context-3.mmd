@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Publish Request"] --> Validate["Validate Subject And Payload"]
+    Validate --> Permit["Acquire Acknowledgment Permit"]
+    Permit --> Inbox["Create Reply Inbox"]
+    Inbox --> Send["Send JetStream Publish Command"]
+    Send --> Future["Return Publish Acknowledgment Future"]
+    Future --> Await["Caller Awaits Future"]
+    Await --> Parse["Parse Server Response"]
+    Parse --> Release["Release Permit"]
+    Future --> Drop["Future Dropped"]
+    Drop --> Background["Background Acker Waits"]
+    Background --> Release

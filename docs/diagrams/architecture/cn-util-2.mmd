@@ -1,0 +1,7 @@
+flowchart TD
+    Inputs["text-badge plus text-ods-text-on-accent"] --> Classify["Classify utilities"]
+    Classify --> Custom["Custom utility is in ods-typography"]
+    Classify --> Color["Color utility is in text-color"]
+    Custom --> Preserve["Keep both utilities"]
+    Color --> Preserve
+    Preserve --> Output["Typography and color remain available"]

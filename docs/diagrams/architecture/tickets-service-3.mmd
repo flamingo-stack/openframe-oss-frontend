@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant View as Ticket View
+    participant Service as Tickets Service
+    participant Client as API Client
+    participant Api as GraphQL API
+    View->>Service: fetchDialogs(filters)
+    Service->>Service: Build ticketFilterInput
+    Service->>Client: POST GET_TICKETS_QUERY
+    Client->>Api: Ticket filters, cursor, search, and sort
+    Api-->>Client: Ticket connection
+    Client-->>Service: GraphQL response
+    Service->>Service: Extract data and normalize nodes
+    Service-->>View: TicketsPage

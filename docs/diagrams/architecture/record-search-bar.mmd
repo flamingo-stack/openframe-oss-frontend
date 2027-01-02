@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Search Consumer"] -->|"controlled props"| RecordBar["Record Search Bar"]
+    Consumer -->|"query state and hook result"| RecordBar
+    RecordBar -->|"forwards input props"| SearchInput["SearchInput"]
+    RecordBar -->|"default renderResult"| ResultRow["Record Search Result Row"]
+    SearchInput -->|"query changes"| Consumer
+    SearchInput -->|"selection with modifiers"| Consumer
+    Consumer -->|"navigation and data fetching"| HubLogic["Hub-Side Search Logic"]

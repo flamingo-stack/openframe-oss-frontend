@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant App as Application
+    participant Client as Client Core
+    participant Handler as Connection Handler
+    participant Server as NATS Server
+    App->>Client: subscribe subject
+    Client->>Client: Validate subject and allocate SID
+    Client->>Handler: Subscribe command
+    Handler->>Server: SUB command
+    Server-->>Handler: Published messages
+    Handler-->>App: Subscriber stream

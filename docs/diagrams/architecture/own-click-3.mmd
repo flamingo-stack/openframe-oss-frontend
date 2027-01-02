@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive target, container, and options"] --> Physical{{"Target is an Element inside container?"}}
+    Physical -->|"No"| RejectOutside["Return false"]
+    Physical -->|"Yes"| Marker{{"Inside data-no-row-click?"}}
+    Marker -->|"Yes"| RejectMarker["Return false"]
+    Marker -->|"No"| ControlsEnabled{{"controls is enabled?"}}
+    ControlsEnabled -->|"No"| Accept["Return true"]
+    ControlsEnabled -->|"Yes"| NestedControl{{"Inside a nested control or link?"}}
+    NestedControl -->|"Yes"| RejectControl["Return false"]
+    NestedControl -->|"No"| Accept

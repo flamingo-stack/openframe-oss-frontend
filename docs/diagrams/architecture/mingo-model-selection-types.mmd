@@ -1,0 +1,11 @@
+flowchart LR
+    FeatureFlag["Mingo Model Feature Flag"] --> Selection["Mingo Model Selection Hook"]
+    Supported["Supported Models Hook"] --> Selection
+    Status["AI Model Status"] --> Selection
+    DialogApi["Dialog Model API"] --> Selection
+    DraftStore["Mingo Model Draft Store"] --> Selection
+    Pricing["Mingo Model Pricing"] --> Selection
+    ChatState["Mingo Chat State"] --> Selection
+    Selection --> Output["Mingo Model Selection Contract"]
+    Output --> Composer["Chat Composer Model Menu"]
+    Output --> ChatRow["Current Model Row"]

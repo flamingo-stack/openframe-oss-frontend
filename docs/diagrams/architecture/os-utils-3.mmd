@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Caller as "UI or feature caller"
+    participant Utils as "Os Utils"
+    participant Registry as "OS_TYPES registry"
+    Caller->>Utils: "Pass raw OS value"
+    Utils->>Registry: "Resolve aliases and definitions"
+    Registry-->>Utils: "Return canonical definition or no match"
+    Utils-->>Caller: "Return label, icon, platform, definition, or boolean"

@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Inside: "pointerenter"
+    Inside --> Ready: "pointerleave or pointercancel"
+    Inside --> Recovery: "blur or hidden visibility"
+    Recovery --> Ready: "reset callback"
+    Ready --> Inside: "next pointerenter"

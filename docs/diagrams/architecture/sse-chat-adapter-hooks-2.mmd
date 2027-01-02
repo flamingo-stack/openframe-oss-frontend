@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant View as "Chat View"
+    participant Adapter as "Sse Chat Adapter Hooks"
+    participant Engine as "Chat Engine"
+    participant Fetch as "Authenticated Fetch"
+    participant Server as "Chat Stream Server"
+    participant Decoder as "UI Chunk Decoder"
+
+    View->>Adapter: Submit message or approval
+    Adapter->>Engine: Provide stream transport
+    Engine->>Adapter: openTurn(turn, signal)
+    Adapter->>Fetch: POST chatStreamUrl
+    Fetch->>Server: Authenticated request with JSON body
+    Server-->>Fetch: UI message stream
+    Fetch-->>Decoder: ReadableStream body
+    Decoder-->>Engine: Decoded UI chunks
+    Engine-->>View: Updated unified chat state

@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Self Fetching Content Surface"] --> ContentFetch["contentFetch"]
+    ContentFetch --> AuthCheck["hasEmbedAuthAdapter"]
+    AuthCheck -->|"No adapter"| BrowserFetch["Browser fetch"]
+    AuthCheck -->|"Adapter registered"| AuthenticatedFetch["embedAuthedFetch"]
+    AuthenticatedFetch --> Registry["Registered EmbedAuthAdapter"]
+    AuthenticatedFetch --> Refresh["Bearer or Cookie Refresh Flow"]
+    BrowserFetch --> PublicEndpoint["Content Endpoint"]
+    Refresh --> PublicEndpoint

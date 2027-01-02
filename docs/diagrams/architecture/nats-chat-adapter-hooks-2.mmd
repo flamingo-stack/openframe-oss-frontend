@@ -1,0 +1,10 @@
+flowchart TD
+    Config["UseNatsChatAdapterConfig"] --> AdapterConfig["natsWsEngineConfig"]
+    Options["UseNatsChatAdapterOptions"] --> Hook["useNatsChatAdapter"]
+    AdapterConfig --> Hook
+    Hook --> Engine["useChatEngine"]
+    AdapterConfig --> LiveTail["natsWsLiveTail"]
+    LiveTail --> TransportTypes["NATS Message Types"]
+    Engine --> UnifiedState["UnifiedChatState"]
+    AdapterConfig --> History["Dialog And Message History Callbacks"]
+    AdapterConfig --> Controls["Approval And Generation Controls"]

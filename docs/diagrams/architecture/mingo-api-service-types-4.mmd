@@ -1,0 +1,6 @@
+flowchart LR
+    Types["Mingo Api Service Types"] -->|"compile-time intent contract"| Service["Mingo API Service"]
+    ReactQuery["React Query"] -->|"mutation lifecycle"| Service
+    TicketConstants["Tickets Constants"] -->|"DialogIntent and chat types"| Service
+    TicketService["Ticket Service"] -->|"dialog and message operations"| Service
+    CoreHooks["Frontend Core Hooks"] -->|"toast notifications"| Service

@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Mingo Caller"] --> Fetch["fetchMessageMemoryAttribution"]
+    Fetch --> Ids["Relay ID Normalization"]
+    Fetch --> Query["Applied Rules GraphQL Query"]
+    Query --> Client["memoryGraphql Transport"]
+    Client --> GraphQL["GraphQL Node API"]
+    GraphQL --> Client
+    Client --> Validate["Message Identity Validation"]
+    Validate --> Result["Attribution Result"]

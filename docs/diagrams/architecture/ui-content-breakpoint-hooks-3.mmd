@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Hook Called"] --> HasWidth{{"Content Width Available?"}}
+    HasWidth -->|"Yes"| Classify["Classify Contextual Width"]
+    HasWidth -->|"No"| ViewportKnown{{"Viewport Media Query Known?"}}
+    ViewportKnown -->|"No"| Unknown["Return undefined"]
+    ViewportKnown -->|"Yes"| ViewportClassify["Classify Viewport Width"]
+    Classify --> Category["Return Mobile Tablet or Desktop"]
+    ViewportClassify --> Category

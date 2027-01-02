@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Host as "Chat host"
+    participant Queue as "Upload queue"
+    participant Upload as "Upload workflow"
+    participant Uploader as "Attachment uploader"
+    participant Storage as "Upload target"
+
+    Host->>Queue: add attachment and run function
+    Queue->>Upload: start when slot is free
+    Upload->>Uploader: createUpload metadata
+    Uploader-->>Upload: attachment id and target
+    Upload-->>Host: onCreated attachment id
+    Upload->>Storage: PUT file with progress
+    Storage-->>Upload: progress events and result
+    Upload-->>Host: onProgress whole percent
+    Upload->>Uploader: completeUpload attachment id
+    Uploader-->>Upload: server status
+    Upload-->>Host: onUploaded status
+    Host->>Upload: abort signal when removed
+    Upload-->>Host: no later callbacks

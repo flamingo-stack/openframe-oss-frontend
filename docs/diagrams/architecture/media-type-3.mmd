@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Read-only Media List"] --> VideoFilter["Filter with isVideoMedia"]
+    Input --> ImageFilter["Filter with isImageMedia"]
+    VideoFilter --> Videos["videos: T[]"]
+    ImageFilter --> Images["images: T[]"]
+    Videos --> Result["Partition Result"]
+    Images --> Result

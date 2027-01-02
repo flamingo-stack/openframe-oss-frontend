@@ -1,0 +1,5 @@
+flowchart TD
+    PlatformRequest["Consumer Supplies Platform"] --> Transition["Call transitionToPlatform"]
+    Transition --> StubTransition{{"Current Stub?"}}
+    StubTransition -->|"Yes"| NoEffect["No Side Effect"]
+    StubTransition -->|"No"| PlatformAdapter["Host Platform Adapter Handles Transition"]

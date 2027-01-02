@@ -1,0 +1,8 @@
+flowchart LR
+    Input["Row Props"] --> Compute["Derive Display State"]
+    Compute --> Line["Build Step Line"]
+    Line --> Marker["StepMark"]
+    Line --> Annotation["State And Failure Text"]
+    Line --> Disclosure["ActivityDisclosure"]
+    Disclosure --> Output["List Item Row"]
+    Disclosure --> Optional["Optional Child Activity"]

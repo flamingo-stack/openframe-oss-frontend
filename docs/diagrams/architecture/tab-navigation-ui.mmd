@@ -1,0 +1,13 @@
+flowchart TD
+    HostPage["Host Page"] --> TabNavigation["Tab Navigation"]
+    TabNavigation --> ModeSelect["Controlled Or URL Synced Mode"]
+    ModeSelect --> TabNavigationBody["Tab Navigation Body"]
+    TabNavigationBody --> TabBar["Tab Bar"]
+    TabNavigationBody --> Skeleton["Tab Navigation Skeleton"]
+    TabNavigationBody --> VerticalList["Vertical Tab List"]
+    TabNavigationBody --> DeferredBody["Deferred Tab Body"]
+    TabBar --> Buttons["Tab Buttons"]
+    TabBar --> Underline["Measured Underline"]
+    TabBar --> Overflow["Overflow Scroll And Edge Fades"]
+    TabNavigationVariantProvider["Variant Provider"] --> TabNavigationBody
+    UrlState["URL Query State"] --> TabNavigationBody

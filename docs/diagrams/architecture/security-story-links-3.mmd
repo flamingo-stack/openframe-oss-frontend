@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Page as "Security Story Page"
+    participant LinkBuilder as "Security Story Links"
+    participant MailUtil as "Mailto Utility"
+    participant MailClient as "Mail Client"
+    Page->>LinkBuilder: Request action URL with story data
+    LinkBuilder->>LinkBuilder: Compose subject and plain text body
+    LinkBuilder->>MailUtil: Encode empty recipient, subject, and body
+    MailUtil-->>LinkBuilder: Return mailto URL
+    LinkBuilder-->>Page: Provide href for action
+    Page->>MailClient: Open mailto URL

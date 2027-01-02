@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> CurrentPage
+    CurrentPage --> LoadingNextPage: "loadMore and hasMore"
+    LoadingNextPage --> CurrentPage: "page succeeds"
+    LoadingNextPage --> CurrentPage: "page fails, list retained"
+    CurrentPage --> CurrentPage: "loadMore without hasMore"
+    CurrentPage --> CurrentPage: "loadMore while request is active"

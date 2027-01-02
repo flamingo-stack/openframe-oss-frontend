@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Host Page
+    participant History as StoryHistory
+    participant Safe as safeHref
+    participant Person as StoryPersonLink
+    participant Timeline as Timeline
+    Host->>History: Provide story projection and optional policyHref
+    History->>Safe: Normalize policyHref
+    History->>Person: Create person links for checker events
+    History->>Timeline: Provide normalized TimelineEvent list
+    Timeline-->>Host: Render history events

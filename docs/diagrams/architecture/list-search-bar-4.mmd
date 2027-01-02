@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Visitor
+    participant Bar as List Search Bar
+    participant Input as Search Input
+    participant Endpoint as List Endpoint
+    participant Parent as Parent List
+
+    Visitor->>Input: Types query
+    Input->>Bar: onChange text
+    Bar->>Bar: Trim and debounce for 300 milliseconds
+    Bar->>Endpoint: Request URL for query and limit five
+    Endpoint-->>Bar: Response T
+    Bar->>Bar: Convert response with itemsOf
+    Bar->>Input: Provide result IDs and titles
+    Visitor->>Input: Submits query
+    Input->>Bar: onSubmit value
+    Bar->>Parent: onSearch(trimmed value)

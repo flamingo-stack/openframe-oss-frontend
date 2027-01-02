@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Chat or entity-card host
+    participant Card as MingoInfoCard
+    participant Scope as Loading scope
+    participant UI as Shared UI primitives
+    participant User as User
+    Host->>Card: Provide title, media, status, and actions
+    Card->>Scope: Read ambient loading state
+    Scope-->>Card: Loading active or inactive
+    alt Loading active
+        Card->>UI: Render skeleton primitives
+        UI-->>User: Show placeholder card
+    else Content available
+        Card->>UI: Render media, text, tag, and control
+        UI-->>User: Show interactive or static card
+        User->>UI: Activate content or trailing action
+        UI-->>Host: Invoke navigation or callback
+    end

@@ -1,0 +1,9 @@
+flowchart LR
+    Options["ChipClassOptions"] --> Tone["Resolve tone class"]
+    Options --> Density["Resolve density classes"]
+    Density --> Frame["Resolve frame classes"]
+    Tone --> Base["Assemble shared base"]
+    Frame --> Base
+    Options --> Extra["Read optional extra classes"]
+    Base --> Result["Return class string"]
+    Extra --> Result

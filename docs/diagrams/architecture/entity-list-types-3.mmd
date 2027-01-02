@@ -1,0 +1,9 @@
+flowchart LR
+    Group["EntityListGroupData"] --> Heading["Group heading from label"]
+    Group --> Count["Count from total"]
+    Group --> Items["items collection"]
+    Items --> Item["EntityListItem"]
+    Item --> Identity["type, id, slug"]
+    Item --> Destination["url"]
+    Item --> Presentation["title, image_url, publishedAt"]
+    Item --> Platform["targetPlatform"]

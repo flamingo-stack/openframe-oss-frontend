@@ -1,0 +1,9 @@
+flowchart LR
+    ContactConsumers["Contact Form Consumers"] --> ContactSchemas["Contact Schemas"]
+    SchedulerWidget["Scheduler Widget"] --> BookingSchemas["Meeting Booking Schemas"]
+    HostRoute["Host Booking Route"] --> BookingSchemas
+    ContactSchemas --> ContactApi["Contact API Boundary"]
+    BookingSchemas --> HubSpot["HubSpot Meetings Boundary"]
+    BookingSchemas --> SanitizedWire["Sanitized Browser Wire Contracts"]
+    ContactSchemas -.-> SharedLibrary["OpenFrame Frontend Core Library"]
+    BookingSchemas -.-> SharedLibrary

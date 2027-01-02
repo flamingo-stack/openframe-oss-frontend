@@ -1,0 +1,15 @@
+flowchart TD
+    Input["Image URL and fallback"] --> Scope["Read loading scope"]
+    Scope --> Gate{{"Loading scope active?"}}
+    Gate -->|"Yes"| Disabled["Disable sampling URL"]
+    Gate -->|"No"| Active["Use supplied URL"]
+    Disabled --> State["Return fallback state"]
+    Active --> Effect["Start image-loading effect"]
+    Effect --> Sample["Build resized sample URL"]
+    Sample --> Image["Load anonymous image"]
+    Image --> Canvas["Draw into readable canvas"]
+    Canvas --> Pixels["Read RGBA pixels"]
+    Pixels --> Ground["Run groundColorOf"]
+    Ground --> State["Return CSS background color"]
+    Image --> Failure["CORS, load, or canvas failure"]
+    Failure --> State

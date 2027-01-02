@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Unregistered
+    Unregistered --> Registered: Setup calls a helper
+    Registered --> Idle: Registration is passive
+    Idle --> EdgeCandidate: Drag approaches an edge
+    EdgeCandidate --> Scrolling: Edge policy matches
+    EdgeCandidate --> Idle: No matching edge
+    Scrolling --> Scrolling: Drag remains in reach
+    Scrolling --> Idle: Drag leaves reach
+    Idle --> Unregistered: Cleanup is invoked
+    Unregistered --> [*]

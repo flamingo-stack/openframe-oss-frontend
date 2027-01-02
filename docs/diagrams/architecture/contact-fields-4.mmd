@@ -1,0 +1,5 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Package["OpenFrame Frontend Core Package"]
+    Package --> Module["Contact Fields Module"]
+    Module --> Consumers["Dashboards, writers, scripts, and row types"]
+    Module --> Integration["HubSpot Integration"]

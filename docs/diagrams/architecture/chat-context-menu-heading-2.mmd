@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Parent as "Context Menu Parent"
+    participant Heading as "Context Menu Heading"
+    participant Utility as "cn Utility"
+    participant Browser as "Browser DOM"
+    Parent->>Heading: Pass id, label, optional count, and first
+    Heading->>Utility: Merge base classes and conditional border class
+    Utility-->>Heading: Return merged class string
+    Heading->>Browser: Render presentational wrapper
+    Heading->>Browser: Render label and optional count

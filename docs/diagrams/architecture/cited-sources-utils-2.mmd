@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Receive Chat Parts"] --> Collect["Collect Unique Drawable Source Rows"]
+    Collect --> Empty{{"Any Rows?"}}
+    Empty -->|"No"| EmptyResult["Return Empty Cited and Uncited Groups"]
+    Empty -->|"Yes"| ReadRefs["Read Citations, Links, and Card Records"]
+    ReadRefs --> Individual["Record Individually Referenced Types"]
+    Individual --> CiteNumbers["Resolve Numbered Citations in Reading Order"]
+    CiteNumbers --> Collections{{"Citation Is a Collection?"}}
+    Collections -->|"No"| AddRecord["Add Individual Record"]
+    Collections -->|"Yes"| TypeCheck{{"Type Has Individual Reference?"}}
+    TypeCheck -->|"Yes"| SkipCollection["Skip Collection Expansion"]
+    TypeCheck -->|"No"| Expand["Add Rows of Collection Type"]
+    AddRecord --> AddLinks["Add Linked and Carded Records"]
+    Expand --> AddLinks
+    SkipCollection --> AddLinks
+    AddLinks --> Remaining["Compute Remaining Retrieved Rows"]
+    Remaining --> Group["Group Cited and Uncited Rows by Table"]
+    Group --> Result["Return CitedSources"]

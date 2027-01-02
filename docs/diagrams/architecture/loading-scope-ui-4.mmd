@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Application"] --> Core["Frontend Core Artifact"]
+    Core --> Loading["Loading Scope Ui"]
+    Loading --> React["React Context And Rendering"]
+    Loading --> ClassNames["cn Class Utility"]
+    App --> Data["Application Data State"]
+    Data --> Loading

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["User Opens Page Size Menu"] --> Read["Read Current Page Size"]
+    Read --> Choose["Choose Numeric Option"]
+    Choose --> Emit["Invoke onChange"]
+    Emit --> Host["Host Updates Pagination State"]
+    Host --> Reload["Host Re-reads or Re-renders Table Data"]
+    Reload --> Refresh["Component Receives New pageSize"]
+    Refresh --> End["Trigger Shows New Rows Per Page"]

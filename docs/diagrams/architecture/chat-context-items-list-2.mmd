@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Render ContextItemsList"] --> Scope{"Loading scope active?"}
+    Scope -->|"Yes"| ScopeSkeleton["Render one page of skeleton rows"]
+    Scope -->|"No"| PresenterCheck{"Presenter exists?"}
+    PresenterCheck -->|"Yes"| PresenterRender["Invoke presenter with list props"]
+    PresenterCheck -->|"No"| EmptyCheck{"Items empty and not loading more?"}
+    EmptyCheck -->|"Yes"| EmptyState["Render emptyLabel"]
+    EmptyCheck -->|"No"| ItemList["Render listbox and item options"]
+    ItemList --> SelectedCheck{"Item selected?"}
+    SelectedCheck -->|"Yes"| SelectedRow["Show check icon"]
+    SelectedCheck -->|"No"| LimitCheck{"Selection limit reached?"}
+    LimitCheck -->|"Yes"| DisabledRow["Disable row"]
+    LimitCheck -->|"No"| ActiveRow["Keep row active"]
+    ItemList --> MoreCheck{"loadingMore is true?"}
+    MoreCheck -->|"Yes"| MoreSkeleton["Append inline skeleton rows"]
+    MoreCheck -->|"No"| Complete["List remains interactive"]

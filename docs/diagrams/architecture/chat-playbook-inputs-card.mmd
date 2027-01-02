@@ -1,0 +1,8 @@
+flowchart LR
+    Protocol["Chat Playbook Protocol"] --> Card["Chat Playbook Inputs Card"]
+    Card --> Field["Playbook Field"]
+    Card --> Request["Playbook Request"]
+    Card --> Text["Readable Chat Text"]
+    Request --> Host["Chat Host onStart Callback"]
+    Text --> Host
+    Host --> Runtime["Playbook or Chat Runtime"]

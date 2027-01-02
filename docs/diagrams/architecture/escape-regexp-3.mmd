@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Input String"] --> Scan["Scan For RegExp Metacharacters"]
+    Scan --> Found{{"Character Matches Set?"}}
+    Found -->|"Yes"| Prefix["Prefix Character With Backslash"]
+    Found -->|"No"| Preserve["Preserve Character"]
+    Prefix --> Continue["Continue Through Input"]
+    Preserve --> Continue
+    Continue --> Complete{{"Input Fully Scanned?"}}
+    Complete -->|"No"| Scan
+    Complete -->|"Yes"| Result["Return Escaped String"]

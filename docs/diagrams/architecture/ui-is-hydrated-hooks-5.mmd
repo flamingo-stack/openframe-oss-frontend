@@ -1,0 +1,10 @@
+flowchart TD
+    Render["Consumer renders"] --> Read["useSyncExternalStore reads snapshot"]
+    Read --> ServerCheck{{"Hydration-compatible render?"}}
+    ServerCheck -->|"Yes"| ReturnFalse["Return false"]
+    ServerCheck -->|"No"| ReturnTrue["Return true"]
+    ReturnFalse --> Fallback["Keep SSR-safe fallback"]
+    ReturnTrue --> ClientUI["Render client-aware UI"]
+    Fallback --> Hydrate["React completes hydration"]
+    Hydrate --> ReRead["React re-reads client snapshot"]
+    ReRead --> ClientUI

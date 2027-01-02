@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Pending: "send, draft, start, or open"
+    Pending --> Empty: "consumeDockRequest"
+    Pending --> Pending: "new request replaces old request"
+    Empty --> Empty: "consumeDockRequest returns null"

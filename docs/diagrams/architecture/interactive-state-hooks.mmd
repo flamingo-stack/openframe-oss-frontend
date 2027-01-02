@@ -1,0 +1,8 @@
+flowchart LR
+    ReactRuntime["React Runtime"] --> Hook["useInteractiveState"]
+    Hook --> InteractionState["Interactive State"]
+    Hook --> EventHandlers["Event Handler Set"]
+    Hook --> ExtensionApi["Styling and Compatibility API"]
+    EventHandlers --> InteractiveElement["Interactive Element"]
+    InteractionState --> ConsumerComponent["Consumer Component"]
+    ExtensionApi --> ConsumerComponent

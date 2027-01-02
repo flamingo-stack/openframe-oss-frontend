@@ -1,0 +1,15 @@
+flowchart TD
+    Draft["Editor Starts Draft"] --> Form["CreateProductReleaseData"]
+    Form --> VersionCheck["Validate Version Shape"]
+    VersionCheck --> Associations["Attach Platforms, Tags, And Links"]
+    Associations --> Save["Persist Release"]
+    Save --> Enrich["Hydrate Author And Relationships"]
+    Enrich --> VideoCheck{{"Video Available?"}}
+    VideoCheck -->|"Yes"| ProcessVideo["Generate Transcript And Video Summary"]
+    VideoCheck -->|"No"| PublishCheck{{"Ready To Publish?"}}
+    ProcessVideo --> PublishCheck
+    PublishCheck -->|"No"| DraftState["Remain Draft"]
+    PublishCheck -->|"Yes"| Published["Publish Release"]
+    Published --> List["Return In ProductReleaseListResponse"]
+    List --> Detail["Render Release Detail"]
+    Detail --> Analytics["Record Views And Downloads"]

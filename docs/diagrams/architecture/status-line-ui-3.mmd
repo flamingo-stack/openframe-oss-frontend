@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive Tone and Label"] --> Working{{"Tone Is Working?"}}
+    Working -->|"Yes"| Live["Render Cyan Live Dot"]
+    Working -->|"No"| Success{{"Tone Is Success?"}}
+    Success -->|"Yes"| Check["Render Check Circle"]
+    Success -->|"No"| Error{{"Tone Is Error?"}}
+    Error -->|"Yes"| Failure["Render Xmark Circle"]
+    Error -->|"No"| TextOnly["Render Text Without Icon"]
+    Live --> Label["Render Label"]
+    Check --> Label
+    Failure --> Label
+    TextOnly --> Label
+    Label --> Finish["Return Inline Status Line"]

@@ -1,0 +1,8 @@
+flowchart LR
+    TicketRequest["Open Ticket"] --> MainQuery["Main Ticket Query"]
+    MainQuery --> MainResult["Core Ticket Data"]
+    MainResult --> ExternalQuery["Dedicated External Ref Query"]
+    ExternalQuery --> RefAvailable{{"externalRef supported?"}}
+    RefAvailable -->|"yes"| RefResult["External Reference"]
+    RefAvailable -->|"no"| TicketStillLoads["Ticket Remains Available"]
+    RefResult --> TicketStillLoads

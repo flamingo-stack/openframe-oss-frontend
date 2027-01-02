@@ -1,0 +1,7 @@
+flowchart TD
+    UserAction["User Sends Message"] --> Stores["Context and Sheet Stores"]
+    Stores --> PageContext["messagePageContext"]
+    PageContext --> Filter["Capability Filtering and Limits"]
+    Filter --> Envelope["MingoSendContext"]
+    Envelope --> Payload["Ticket Service Payload"]
+    Payload --> Dialog["Mingo Dialog"]

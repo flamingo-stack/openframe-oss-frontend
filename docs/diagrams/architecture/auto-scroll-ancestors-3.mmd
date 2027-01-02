@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Setup as Drag region setup
+    participant Module as Auto Scroll Ancestors
+    participant Parent as Scroll parent utility
+    participant Dnd as Pragmatic auto-scroll
+    participant Dom as Scrollable elements
+
+    Setup->>Module: Call autoScrollAncestors(element)
+    Module->>Parent: Find scrollable ancestors
+    Parent-->>Module: Return ancestor elements
+    loop Each ancestor
+        Module->>Dnd: Register standard element scrolling
+        Module->>Dnd: Register overflow element scrolling
+    end
+    Module->>Dnd: Register window scrolling
+    Dnd-->>Module: Return registration cleanups
+    Module-->>Setup: Return combined cleanup
+    Setup->>Dnd: Keep registration active during drag
+    Dnd->>Dom: Scroll matching ancestor near an edge
+    Setup->>Module: Invoke cleanup when region unmounts

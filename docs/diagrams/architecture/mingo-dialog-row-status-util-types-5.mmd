@@ -1,0 +1,8 @@
+flowchart TD
+    State["DialogRowState plus unread"] --> Streaming{{"streaming?"}}
+    Streaming -->|"yes"| Working["Return working"]
+    Streaming -->|"no"| Approval{{"awaitingApproval?"}}
+    Approval -->|"yes"| ApprovalStatus["Return approval"]
+    Approval -->|"no"| Unread{{"unread?"}}
+    Unread -->|"yes"| UnreadStatus["Return unread"]
+    Unread -->|"no"| NoStatus["Return undefined"]

@@ -1,0 +1,51 @@
+classDiagram
+    class Context
+    class Consumer~T~ {
+        Context context
+        T config
+        Info info
+        +new(config, info, context) Consumer
+        +info() Result
+        +get_info() Result
+        +cached_info() Info
+        +reset(seq) Result
+    }
+    class Config {
+        Option~String~ deliver_subject
+        Option~String~ durable_name
+        Option~String~ name
+        DeliverPolicy deliver_policy
+        AckPolicy ack_policy
+        Duration ack_wait
+        i64 max_deliver
+        String filter_subject
+        ReplayPolicy replay_policy
+        i64 max_ack_pending
+        bool headers_only
+        Duration idle_heartbeat
+    }
+    class Info {
+        String stream_name
+        String name
+        Config config
+        SequenceInfo delivered
+        SequenceInfo ack_floor
+        usize num_ack_pending
+        usize num_redelivered
+        usize num_waiting
+        u64 num_pending
+    }
+    class SequenceInfo {
+        u64 consumer_sequence
+        u64 stream_sequence
+        Option~DateTime~ last_active
+    }
+    class IntoConsumerConfig {
+        +into_consumer_config() Config
+    }
+    Consumer --> Context
+    Consumer --> Config
+    Consumer --> Info
+    Info --> Config
+    Info --> SequenceInfo
+    Consumer ..|> IntoConsumerConfig

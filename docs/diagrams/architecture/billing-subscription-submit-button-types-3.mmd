@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Buyer
+    participant Button as Submit Button
+    participant Flags as Feature Flags
+    participant TopUp as Top Up Validator
+    participant Checkout as Checkout Hook
+    participant Stripe as Stripe Checkout
+    Buyer->>Button: Press action
+    Button->>Flags: Read billing activation and country step
+    Button->>Button: Check pending, products, and custom amount
+    Button->>TopUp: Validate top-up
+    TopUp-->>Button: Error or success
+    Button->>Checkout: Submit normalized checkout input
+    Checkout->>Stripe: Create session and redirect

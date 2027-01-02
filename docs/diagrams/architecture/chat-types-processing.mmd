@@ -1,0 +1,17 @@
+flowchart LR
+    ChatTypes["Chat Processing Types"] --> ChatStream["Chat Stream Consumers"]
+    ChatStream --> ChunkInput["Chunk Data"]
+    ChunkInput --> Buffer["Buffer Manager"]
+    Buffer --> Processor["Stream Processor"]
+    Processor --> Messages["Processed Messages"]
+    Processor --> ApprovalState["Approval and Escalation State"]
+
+    RemoteInput["MeshCentral WebSocket"] --> Control["Control Client"]
+    Control --> Tunnel["Remote File Tunnel"]
+    Tunnel --> Binary["Binary Protocol"]
+    Binary --> Transfer["Upload and Download State"]
+    Transfer --> FileUI["File Manager UI"]
+
+    RecordingInput["Mcrec Segments"] --> Stitch["Segment Stitching"]
+    Stitch --> Player["Recording Player"]
+    Player --> Renderer["Desktop or Terminal Renderer"]

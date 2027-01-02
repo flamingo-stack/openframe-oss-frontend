@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Items Array"] --> IsString{{"String Item?"}}
+    IsString -->|"Yes"| StringItem["Create Item With Text"]
+    IsString -->|"No"| ObjectItem["Use Bullet List Item"]
+    StringItem --> Key["Choose Item Key"]
+    ObjectItem --> Key
+    Key --> Row["Render Item Row"]
+    Row --> Marker["Render Bullet Icon"]
+    Row --> Paragraph["Render Item Text"]

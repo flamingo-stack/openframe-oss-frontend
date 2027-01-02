@@ -1,0 +1,6 @@
+flowchart LR
+    SourceSet["All live sources"] --> Count["DataLiveSources.total"]
+    SourceSet --> Ordered["Best-known sources first"]
+    Ordered --> Preview["DataLiveSources.sources"]
+    Preview --> FaceLimit["SOURCES_ROW_FACES = 4"]
+    FaceLimit --> Row["Source row with optional +N indicator"]

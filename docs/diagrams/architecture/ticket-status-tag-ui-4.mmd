@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Parent as Parent View
+    participant Tag as Ticket Status Tag
+    participant Menu as Actions Menu Dropdown
+    participant Callback as Parent Callback
+    Parent->>Tag: Provide status, options, and onSelect
+    Tag->>Tag: Resolve status configuration
+    Tag->>Menu: Render tag as custom trigger
+    Parent->>Tag: Click status control
+    Tag->>Menu: Open option menu
+    Menu-->>Tag: Select option
+    Tag->>Callback: Call onSelect with option id
+    Callback-->>Parent: Persist or refresh ticket status

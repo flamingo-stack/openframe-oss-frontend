@@ -1,0 +1,9 @@
+flowchart LR
+    Source["Category Data Source"] --> Loader["Category Fetch Layer"]
+    Loader --> State["CategoryData"]
+    State --> RealCard["RealCategoryCardProps"]
+    Input["Category Card Input"] --> CompactCard["CategoryCardProps"]
+    VendorSource["Vendor Records"] --> VendorShape["CategoryCartVendor"]
+    VendorShape --> RealCard
+    RealCard --> UI["Category Card UI"]
+    CompactCard --> UI

@@ -1,0 +1,9 @@
+flowchart LR
+    GoogleSync["Google Workspace Sync"] --> DepartmentTable["Departments Table"]
+    DepartmentTable --> FullRecord["Department Record"]
+    DepartmentTable --> EmbeddedRecord["DepartmentRef Embed"]
+    DepartmentTable --> SummaryRecord["DepartmentSummary Query"]
+    Profiles["Profiles"] -->|"department_id foreign key"| DepartmentTable
+    FullRecord --> Consumers["Frontend Consumers"]
+    EmbeddedRecord --> Consumers
+    SummaryRecord --> Consumers

@@ -1,0 +1,6 @@
+flowchart TD
+    App["OpenFrame application"] --> Registry["Icon Registry Utilities"]
+    Registry --> Rendering["Icon Rendering"]
+    Rendering --> Refs["Icon References"]
+    Rendering --> Loading["Icon Loading"]
+    Rendering --> React["React element or component"]

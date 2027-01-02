@@ -1,0 +1,6 @@
+flowchart LR
+    BillingRead["Billing usage read"] --> Hydrator["Mingo Usage Hydrator"]
+    Hydrator -->|"setCompany(company)"| Store["Mingo Usage Store"]
+    Store -->|"company"| UsagePanel["Mingo Usage Panel"]
+    Store -->|"company"| OtherConsumer["Mingo Usage Consumers"]
+    InitialState["UNREAD COMPANY USAGE"] --> Store

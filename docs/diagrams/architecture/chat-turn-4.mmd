@@ -1,0 +1,8 @@
+flowchart TD
+    ChatTurn["ChatTurn"] --> ClassMerge["cn"]
+    ChatTurn --> LoadingScope["useLoadingScope"]
+    ChatTurn --> Skeleton["ChatTurnSkeleton"]
+    Skeleton --> TextSkeleton["TextLineSkeleton"]
+    Skeleton --> AvatarSkeleton["SquareAvatar"]
+    ChatTurn --> CallerAvatar["Caller Supplied Avatar"]
+    ChatTurn --> CallerBody["Caller Supplied Message Node"]

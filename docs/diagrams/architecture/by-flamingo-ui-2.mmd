@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive ByFlamingo Props"] --> Defaults["Apply Defaults"]
+    Defaults --> Lookup["Read Caption or Footer Configuration"]
+    Lookup --> BuildMark["Build Mark and Brand Name"]
+    BuildMark --> LinkDecision{{"Linked?"}}
+    LinkDecision -->|"No"| PlainBrand["Render Brand Content Directly"]
+    LinkDecision -->|"Yes"| ResolveLink["Resolve Flamingo URL and Host Navigation Link"]
+    ResolveLink --> LinkedBrand["Render Brand Content Inside Focusable Link"]
+    PlainBrand --> Outer["Render Lead and Brand in Non-Wrapping Byline"]
+    LinkedBrand --> Outer
+    Outer --> Complete["Return Byline"]

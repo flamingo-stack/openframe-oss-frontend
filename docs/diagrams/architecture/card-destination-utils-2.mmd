@@ -1,0 +1,11 @@
+flowchart TD
+    Source["Related Refs Source"] --> Decision{{"Content Refs Provided?"}}
+    Decision -->|"Yes"| Given["Use Given References"]
+    Decision -->|"No"| Suggestion["Build Suggestion URL"]
+    Suggestion --> Fetch["Fetch Related References"]
+    Fetch --> Given
+    Given --> Group["groupRefs"]
+    Group --> Page["pageOf"]
+    Page --> List["Entity List"]
+    Group --> Loading["expectedGroups"]
+    Loading --> List

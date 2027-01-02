@@ -1,0 +1,10 @@
+flowchart TD
+    Sync["Google Workspace Sync"] --> Persist["Create or Update Department Row"]
+    Persist --> ActiveFilter["Filter Active Rows"]
+    ActiveFilter --> Picker["Department Picker Ordered by display_order"]
+    Persist --> ProfileLink["Profile department_id Relationship"]
+    ProfileLink --> Embed["PostgREST department Embed"]
+    Embed --> Ref["DepartmentRef"]
+    Persist --> CountQuery["Department Count Query"]
+    CountQuery --> Population{{"directory or scored"}}
+    Population --> Summary["DepartmentSummary"]

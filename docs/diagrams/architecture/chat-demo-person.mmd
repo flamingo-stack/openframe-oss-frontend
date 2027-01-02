@@ -1,0 +1,8 @@
+flowchart LR
+    DemoData["Demo conversation person"] --> DemoPerson["DemoPerson"]
+    AgentSlug["Agent slug"] --> DemoPerson
+    OverrideLabel["Optional label"] --> DemoPerson
+    DemoPerson --> Face["DemoPersonFace"]
+    DemoPerson --> Typography["Span typography primitive"]
+    Face --> Header["Demo chat window header"]
+    Typography --> Header

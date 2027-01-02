@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Parent as Story Card Parent
+    participant Meta as Security Story Card Meta
+    participant Kind as Security Story Kind Tile
+    participant Urgency as Urgency Badge
+    participant Dates as Story Date Helpers
+    Parent->>Meta: Provide story summary and loading flag
+    Meta->>Meta: Select loading or loaded branch
+    alt Loading or story missing
+        Meta->>Kind: Render loading tile
+        Meta->>Urgency: Render loading badge
+        Meta-->>Parent: Render date skeleton
+    else Story available
+        Meta->>Kind: Pass story kind
+        Meta->>Urgency: Pass story urgency
+        opt First reported date exists
+            Meta->>Dates: Format compact card date
+            Meta->>Dates: Format full title date
+        end
+        Meta-->>Parent: Render metadata row
+    end

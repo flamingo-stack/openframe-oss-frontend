@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Catalogue as Webhook Catalogue
+    participant Form as Webhook Form
+    participant Types as Webhook Event Types
+    participant Row as Webhook Row
+    Catalogue->>Form: Provide event options
+    Form->>Types: groupEventTypes(catalogue, chosen)
+    Types-->>Form: Ordered EventTypeGroup[]
+    Form->>Form: Render grouped selections
+    Form->>Row: Store selected event names
+    Row->>Types: eventTypesSummary(eventTypes)
+    Types-->>Row: Text and optional group labels

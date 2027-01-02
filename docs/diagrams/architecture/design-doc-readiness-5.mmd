@@ -1,0 +1,6 @@
+flowchart TD
+    CompletionInput["Receive Completion Counts"] --> BaseCaption["Create Completed/Total Signed Off Text"]
+    BaseCaption --> BlockerCheck{{"Open Blocking Is Greater Than Zero?"}}
+    BlockerCheck -->|"Yes"| AddBlockers["Append Blocking Count"]
+    BlockerCheck -->|"No"| ReturnBase["Return Base Caption"]
+    AddBlockers --> ReturnExtended["Return Extended Caption"]

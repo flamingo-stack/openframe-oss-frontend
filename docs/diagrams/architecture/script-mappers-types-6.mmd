@@ -1,0 +1,15 @@
+flowchart LR
+    Node["ScriptDetailNode"] --> Shell["shellToId"]
+    Node --> Timeout["Timeout or Form Default"]
+    Node --> Args["parseKeyValues with Space"]
+    Node --> Privilege["PrivilegeLevel.USER Check"]
+    Node --> Env["envVarsToPairs"]
+    Node --> Platforms["platformsToIds"]
+    Node --> Tags["First Tag Key and All Tag Ids"]
+    Shell --> Form["Edit Script Form Data"]
+    Timeout --> Form
+    Args --> Form
+    Privilege --> Form
+    Env --> Form
+    Platforms --> Form
+    Tags --> Form

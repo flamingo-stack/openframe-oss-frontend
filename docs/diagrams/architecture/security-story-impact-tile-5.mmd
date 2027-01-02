@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as Story Parent
+    participant Tile as Impact Tile
+    participant Figure as Figure Value
+    participant Meter as Story Meter
+    Parent->>Tile: Provide caption, headline, label, meter and foot
+    Tile->>Tile: Resolve loading state
+    alt Loading
+        Tile->>Meter: Render loading meter with meter title
+        Tile-->>Parent: Render aligned skeleton card
+    else Loaded
+        Tile->>Figure: Format headline with splitFigure
+        Tile->>Meter: Render meter or reserved empty slot
+        Tile-->>Parent: Render fact card
+    end

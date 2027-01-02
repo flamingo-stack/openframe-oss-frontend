@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Web UI Consumer"] --> OdsUtils["Ods Color Utils"]
+    OdsUtils --> TokenRegistry["ODS Token Registry"]
+    OdsUtils --> PlatformIdentity["Platform Identity"]
+    OdsUtils --> ColorAnalysis["Color Analysis"]
+    OdsUtils --> CommonUtils["Common Utilities"]
+    OdsUtils --> CssRuntime["Browser CSS Runtime"]
+    CssRuntime --> Consumer

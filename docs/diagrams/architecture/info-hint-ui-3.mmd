@@ -1,0 +1,5 @@
+flowchart TD
+    Click["User clicks information icon"] --> Stop["Stop click propagation"]
+    Stop --> HintAction["Keep parent-row action unchanged"]
+    Click --> Hover["User hovers information icon"]
+    Hover --> TooltipOpen["Shared tooltip reveals definition"]

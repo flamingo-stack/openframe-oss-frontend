@@ -1,0 +1,9 @@
+flowchart LR
+    Client["NATS Client"] --> Subscriber["Subscriber for Endpoint Subject"]
+    Subscriber --> Endpoint["Service Endpoint"]
+    Endpoint --> Request["Service Request"]
+    Request --> Handler["Application Request Handler"]
+    Handler --> Stats["Shared Endpoint Statistics"]
+    Service["Service and Endpoint Builder"] --> Endpoint
+    Service --> Shutdown["Shutdown Broadcast"]
+    Shutdown --> Endpoint

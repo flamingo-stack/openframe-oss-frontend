@@ -1,0 +1,35 @@
+classDiagram
+    class RoleFragment {
+        +string id
+        +string name
+        +string description nullable
+        +boolean builtIn
+        +boolean locked
+        +string template nullable
+        +LevelEntry[] levels
+        +Long version nullable
+        +HolderCounts holders
+    }
+    class LevelEntry {
+        +string area
+        +AccessLevel level
+    }
+    class RoleRecord {
+        +string id
+        +string name
+        +string description
+        +boolean builtIn
+        +boolean locked
+        +string template nullable
+        +Levels levels
+        +Long version nullable
+        +HolderCounts holders
+    }
+    class HolderCounts {
+        +number users
+        +number invitations
+        +number apiKeys
+    }
+    RoleFragment --> LevelEntry
+    RoleFragment --> HolderCounts
+    RoleRecord --> HolderCounts

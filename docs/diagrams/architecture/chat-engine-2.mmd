@@ -1,0 +1,7 @@
+flowchart TD
+    Dialog["One dialog"] --> Client["Client thread"]
+    Dialog --> Admin["Admin thread"]
+    Client --> Approval["Approval resolution"]
+    Admin --> Approval
+    Client --> Tool["Tool run projection"]
+    Admin --> Tool

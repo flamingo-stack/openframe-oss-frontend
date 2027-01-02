@@ -1,0 +1,8 @@
+flowchart TD
+    RenderStart["Render begins"] --> Environment{{"Browser or server?"}}
+    Environment -->|"Browser"| ClientRead["Read root theme attribute"]
+    Environment -->|"Server"| ServerRead["Use null server snapshot"]
+    ClientRead --> Normalize["Normalize theme"]
+    ServerRead --> Normalize
+    Normalize --> ThemeValue["NamedIconTheme result"]
+    ThemeValue --> RenderOutput["Render theme-aware output"]

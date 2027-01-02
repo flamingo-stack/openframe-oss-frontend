@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Host as Host Page
+    participant List as Logs List
+    participant User as User
+    Host->>List: Provide logs and display props
+    List->>List: Render rows or loading skeletons
+    User->>List: Select a log row
+    List-->>Host: Invoke onLogClick with LogEntry

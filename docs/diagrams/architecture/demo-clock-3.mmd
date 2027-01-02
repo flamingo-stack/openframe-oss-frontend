@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant View as Demo view
+    participant Clock as Demo Clock
+    participant Hash as Seeded generator
+    View->>Clock: demoClockTimes(seed, options)
+    Clock->>Hash: Initialize generator from seed
+    Hash-->>Clock: Deterministic random values
+    Clock->>Clock: Select first minute in configured range
+    loop Each remaining turn
+        Clock->>Hash: Request next value
+        Hash-->>Clock: Gap selector value
+        Clock->>Clock: Add integer gap in minutes
+    end
+    Clock->>Clock: Format every minute value
+    Clock-->>View: Ordered timestamp strings

@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Full name input"] --> Comma["Discard text after first comma"]
+    Comma --> Decorations["Remove parenthetical and quoted text"]
+    Decorations --> Tokens["Trim and split into words"]
+    Tokens --> First["Use first word as firstname"]
+    Tokens --> Rest["Inspect remaining words"]
+    Rest --> Middle["Drop middle initials except a final token"]
+    Middle --> Last["Join remaining words as lastname"]
+    First --> Output["Return optional firstname and lastname"]
+    Last --> Output

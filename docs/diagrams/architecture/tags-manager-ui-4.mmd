@@ -1,0 +1,10 @@
+flowchart TD
+    SearchInput["User enters search text"] --> TrimCheck{{"Trimmed text present?"}}
+    TrimCheck -->|"No"| ExistingList["Show filtered existing tags"]
+    TrimCheck -->|"Yes"| ExactMatch{{"Exact case-insensitive tag exists?"}}
+    ExactMatch -->|"Yes"| ExistingList
+    ExactMatch -->|"No and onCreateTag exists"| CreateAction["Show Create Option"]
+    CreateAction --> CreateHandler["Call onCreateTag"]
+    CreateHandler --> CreateResult{{"Created tag has an ID?"}}
+    CreateResult -->|"Yes"| SelectCreated["Append ID and clear search"]
+    CreateResult -->|"No or throws"| RetryState["Keep typed text for retry"]

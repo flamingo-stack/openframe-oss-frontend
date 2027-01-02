@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Parent as "Status Form"
+    participant Dialog as "Delete Status Dialog"
+    participant User
+    participant Mutation as "Parent Mutation Layer"
+
+    Parent->>Dialog: Open with status name and replacement options
+    Dialog->>Dialog: Seed first replacement on open transition
+    Dialog-->>User: Show reassignment warning and selector
+    User->>Dialog: Choose replacement status
+    Dialog-->>User: Enable Delete when selection is valid
+    User->>Dialog: Confirm deletion
+    Dialog->>Parent: onConfirm replacement ID
+    Parent->>Mutation: Delete status and reassign tickets
+    Mutation-->>Parent: Update pending state and result
+    Parent->>Dialog: Close or retain modal based on result

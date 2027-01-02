@@ -1,0 +1,8 @@
+flowchart LR
+    FormClient["Public Form Client"] -->|"Adds Signal Fields"| PostBody["POST Body"]
+    PostBody --> SignalReader["extractHumanitySignals"]
+    SignalReader --> Decision["evaluateHumanitySignals"]
+    Decision -->|"Allow"| RouteHandler["Route Handler"]
+    Decision -->|"Block"| BotResponse["Bot Response"]
+    Decision -->|"Diagnostics"| Observability["Hub Logging"]
+    RouteHandler -->|"Strip Signal Keys"| Upstream["CRM Or Booking Provider"]

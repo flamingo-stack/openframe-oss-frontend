@@ -1,0 +1,14 @@
+flowchart TD
+    Host["OpenFrame Tickets Page or Embed Host"] --> List["Help Center List"]
+    List --> Identity["Chat Identity"]
+    List --> Page["Shared Section Page"]
+    Page --> Form["Help Center Create Form"]
+    List --> Query["Tickets List Hook"]
+    List --> Actions["Ticket Actions Hook"]
+    Query --> Rows["Ticket Rows"]
+    Actions --> Optimistic["Local Optimistic Rows"]
+    Rows --> Card["Help Center Card"]
+    Card --> Drawer["Ticket Detail Drawer"]
+    Form --> Actions
+    Actions --> Cache["Tickets Query Cache"]
+    Live["Ticket Live Events"] --> Cache

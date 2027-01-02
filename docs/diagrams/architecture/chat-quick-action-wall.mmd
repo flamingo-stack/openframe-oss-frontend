@@ -1,0 +1,10 @@
+flowchart TD
+    Host["Chat or decorative host"] --> Props["QuickActionWallProps"]
+    Props --> Wall["QuickActionWall"]
+    Wall --> Loading["Loading scope and loading prop"]
+    Wall --> Chip["QuickActionChipFromData"]
+    Chip --> ChipButton["QuickActionChipButton"]
+    Wall --> Marquee["MarqueeWall"]
+    Marquee --> Track["Animated or plain chip track"]
+    Wall --> Interleave["interleave helper"]
+    Interleave --> Props

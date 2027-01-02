@@ -1,0 +1,12 @@
+flowchart LR
+    Host["Host Application"] --> Contracts["Chat Types Component Contracts"]
+    Contracts --> Shell["Chat Shell Props"]
+    Contracts --> Conversation["Conversation And Message Props"]
+    Contracts --> Composer["Composer And Input Contracts"]
+    Contracts --> Display["Status And Usage Display Props"]
+    Contracts --> Relay["Relay Provider Props"]
+    Protocol["Chat Protocol Types"] --> Contracts
+    ChatTypes["Chat Domain Types"] --> Contracts
+    Conversation --> Renderers["Host Renderers And Callbacks"]
+    Composer --> Host
+    Relay --> GraphQL["Relay Environment"]

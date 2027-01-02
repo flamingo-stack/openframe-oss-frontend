@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant UI as "Walkthrough UI"
+    participant DS as "Dismissal Storage"
+    participant DC as "Dismiss Cookie"
+    participant Browser as "Browser Storage"
+    UI->>DS: "isWalkthroughDismissed(key, id)"
+    DS->>DC: "readDismissCookie(key)"
+    DC->>Browser: "Read cookie or fallback value"
+    Browser-->>DC: "Stored identifier or no value"
+    DC-->>DS: "Stored identifier"
+    DS->>DC: "Compare stored value with id"
+    DC-->>DS: "Boolean match"
+    DS-->>UI: "true or false"

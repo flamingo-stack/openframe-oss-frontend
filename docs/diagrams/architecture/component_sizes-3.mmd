@@ -1,0 +1,5 @@
+flowchart TD
+    TextClass["Text class sets line height"] --> MinToken["Select TEXT_LINES_MIN or TEXT_LINES_HEIGHT"]
+    MinToken --> SameElement["Apply token to the same element"]
+    SameElement --> Responsive["Height follows the element at every breakpoint"]
+    Responsive --> Aligned["Content and skeleton remain aligned"]

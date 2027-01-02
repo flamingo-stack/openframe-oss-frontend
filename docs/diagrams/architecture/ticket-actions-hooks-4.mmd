@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> PlaceholderShown
+    PlaceholderShown --> CreateSubmitted
+    CreateSubmitted --> Confirmed: mirror_synced true
+    CreateSubmitted --> WaitingForMirror: mirror_synced false
+    CreateSubmitted --> Failed: request error
+    WaitingForMirror --> Refetching: backoff 3s, 6s, or 12s
+    Refetching --> Confirmed: real external ID found
+    Refetching --> WaitingForMirror: ID not found and attempts remain
+    Refetching --> Unconfirmed: final attempt exhausted
+    Confirmed --> [*]
+    Failed --> [*]
+    Unconfirmed --> [*]

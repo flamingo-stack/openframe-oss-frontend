@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive classification value"] --> Present{{"Value is present?"}}
+    Present -->|"No"| Empty["Return undefined"]
+    Present -->|"Yes"| Known{{"Exact catalog key exists?"}}
+    Known -->|"Yes"| Copy["Return curated copy"]
+    Known -->|"No"| Unknown["Return undefined"]
+    Copy --> Group["Expose group, word, icon, and description"]
+    Unknown --> Fallback["Consumer applies its generic presentation"]

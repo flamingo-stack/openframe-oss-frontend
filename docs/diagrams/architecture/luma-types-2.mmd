@@ -1,0 +1,9 @@
+flowchart TD
+    Query["EventFilters"] --> Platform["Optional platform filter"]
+    Query --> Status["Optional status filter"]
+    Query --> Search["Optional search text"]
+    Query --> Page["Optional page and page size"]
+    Platform --> Result["Event listing request"]
+    Status --> Result
+    Search --> Result
+    Page --> Result

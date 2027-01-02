@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Staged
+    Staged --> Uploading: "Accepted by host"
+    Uploading --> Ready: "Upload completed"
+    Uploading --> Error: "Validation or upload failed"
+    Staged --> Error: "Local validation failed"
+    Error --> [*]: "Removed"
+    Ready --> [*]: "Removed"

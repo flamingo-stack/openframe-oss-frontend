@@ -1,0 +1,13 @@
+flowchart TD
+    Input["Status string"] --> Exact["Check exact status"]
+    Exact -->|"Known exact value"| ExactScheme["Return mapped ColorScheme"]
+    Exact -->|"No exact match"| Normalize["Lowercase for fallback matching"]
+    Normalize --> Complete["Contains complete or done?"]
+    Complete -->|"Yes"| Success["Return success"]
+    Complete -->|"No"| Review["Contains review?"]
+    Review -->|"Yes"| Cyan["Return cyan"]
+    Review -->|"No"| Working["Contains working or progress?"]
+    Working -->|"Yes"| Warning["Return warning"]
+    Working -->|"No"| Blocked["Contains blocked or failed?"]
+    Blocked -->|"Yes"| Error["Return error"]
+    Blocked -->|"No"| Default["Return default"]

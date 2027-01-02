@@ -1,0 +1,10 @@
+flowchart LR
+    Parent["Onboarding Parent"] -->|"status and callbacks"| Props["OnboardingStepCardProps"]
+    Props --> Card["OnboardingStepCard"]
+    Card --> Content["Title and Description"]
+    Card --> Controls["State-dependent Controls"]
+    Controls --> Skeleton["UnifiedSkeleton"]
+    Controls --> Badge["StatusBadge"]
+    Controls --> Button["Button"]
+    Card --> Surface["InteractiveCard"]
+    Card --> Styling["cn and ODS Utility Classes"]

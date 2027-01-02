@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Deferred
+    Deferred --> Requested: "prop, event, or intent"
+    Requested --> Loading: "lazy import starts"
+    Loading --> Loaded: "module resolves"
+    Loaded --> Loaded: "prop or chat state updates"
+    Deferred --> [*]: "unmount"
+    Loaded --> [*]: "unmount"

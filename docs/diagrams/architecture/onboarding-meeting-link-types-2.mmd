@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Scheduling payload received"] --> HasPayload{{"Payload available?"}}
+    HasPayload -->|"No"| Empty["Return null"]
+    HasPayload -->|"Yes"| Preferred["Find openframe-users purpose"]
+    Preferred --> PreferredLink{{"Preferred group has a first link?"}}
+    PreferredLink -->|"Yes"| UsePreferred["Return preferred first link"]
+    PreferredLink -->|"No"| AnyGroup["Find first non-empty group"]
+    AnyGroup --> AnyLink{{"Fallback link available?"}}
+    AnyLink -->|"Yes"| UseFallback["Return fallback first link"]
+    AnyLink -->|"No"| Empty

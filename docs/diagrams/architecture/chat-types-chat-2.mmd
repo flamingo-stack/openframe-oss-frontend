@@ -1,0 +1,9 @@
+flowchart TD
+    ApprovalRequest["Approval Request"] --> Pending["Pending"]
+    Pending -->|"approve"| Approving["Approving"]
+    Pending -->|"reject"| Rejected["Rejected"]
+    Pending -->|"cancel"| Cancelled["Cancelled"]
+    Approving --> Approved["Approved"]
+    Approving --> Failed["Failed"]
+    Approving --> Unknown["Unknown"]
+    Approved --> Completed["Resolved Operation"]

@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> NewChat
+    NewChat --> Naming: dialog ID arrives and naming is active
+    Naming --> InDialog: named
+    NewChat --> Creating: creation starts
+    InDialog --> Creating: creation starts
+    Creating --> InDialog: created dialog opens and draft is kept
+    Creating --> NewChat: scope changes without preservation
+    InDialog --> InDialog: same dialog remains visible
+    NewChat --> NewChat: no scope change

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Search Ticket"] --> Normalize["Trim And Lowercase Query"]
+    Normalize --> Empty{{"Query Empty?"}}
+    Empty -->|"Yes"| Match["Match Ticket"]
+    Empty -->|"No"| Title["Search Title Substring"]
+    Title --> TitleMatch{{"Title Matches?"}}
+    TitleMatch -->|"Yes"| Match
+    TitleMatch -->|"No"| Number["Remove Leading # For Number Search"]
+    Number --> NumberMatch{{"Ticket Number Matches?"}}
+    NumberMatch -->|"Yes"| Match
+    NumberMatch -->|"No"| NoMatch["Do Not Match Ticket"]

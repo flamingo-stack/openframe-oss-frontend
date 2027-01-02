@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Approval outcome received"] --> HasError{{"error is undefined?"}}
+    HasError -->|"Yes"| Success["clear(requestId)"]
+    HasError -->|"No"| IsError{{"error is an Error?"}}
+    IsError -->|"Yes"| Existing["Use the existing Error"]
+    IsError -->|"No"| Wrapped["Create Error(String(error))"]
+    Existing --> Record["note(requestId, normalized Error)"]
+    Wrapped --> Record
+    Success --> Finish["Refusal state updated"]
+    Record --> Finish

@@ -1,0 +1,20 @@
+classDiagram
+    class BodyMarkdownProps {
+        +string content
+        +size body_or_note
+        +string className
+    }
+    class BodyMarkdown {
+        +render(BodyMarkdownProps)
+    }
+    class TextSizeConfig {
+        +preset compact
+        +overrides element_classes
+    }
+    class SimpleMarkdownRenderer {
+        +render(content, textSize, className)
+        +sanitize_markdown()
+    }
+    BodyMarkdown --> BodyMarkdownProps : accepts
+    BodyMarkdown --> TextSizeConfig : selects
+    BodyMarkdown --> SimpleMarkdownRenderer : delegates to

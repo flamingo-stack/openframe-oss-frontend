@@ -1,0 +1,9 @@
+flowchart LR
+    StoryData["Security Story Data"] --> LinkFunctions["Security Story Links"]
+    HostConfig["Host Download URL and Source Tag"] --> LinkFunctions
+    AgentIdentity["Agent Name"] --> LinkFunctions
+    LinkFunctions --> StoryLinks["Story and Download Links"]
+    LinkFunctions --> EmailLinks["Encoded Mailto Links"]
+    CampaignUtility["Campaign URL Utility"] --> LinkFunctions
+    MailtoUtility["Mailto URL Utility"] --> LinkFunctions
+    CopyUtility["Security Story Copy Utility"] --> LinkFunctions

@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Feature as Feature utility
+    participant Adapter as Local Storage Adapter
+    participant Resolver as Key resolver
+    participant Storage as Web Storage
+    Feature->>Adapter: save(value)
+    Adapter->>Resolver: Resolve current key
+    Resolver-->>Adapter: Qualified or base key
+    Adapter->>Storage: setItem(key, JSON value)
+    alt Write fails
+        Storage-->>Adapter: Throw storage or quota error
+        Adapter-->>Feature: Warn and return
+    else Write succeeds
+        Storage-->>Adapter: Complete
+        Adapter-->>Feature: Return
+    end
+    Feature->>Adapter: clear()
+    Adapter->>Resolver: Resolve current key
+    Resolver-->>Adapter: Qualified or base key
+    Adapter->>Storage: removeItem(key)
+    Storage-->>Adapter: Complete or throw

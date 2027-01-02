@@ -1,0 +1,11 @@
+flowchart LR
+    Consumer["Application Consumer"] --> Wrapper["ScrollShadow"]
+    Consumer --> Hook["useScrollFade"]
+    Wrapper --> Hook
+    Hook --> Element["Scrollable Element"]
+    Element --> ScrollEvents["Scroll Events"]
+    Element --> ResizeObserverNode["ResizeObserver"]
+    Element --> MutationObserverNode["MutationObserver"]
+    Hook --> Flags["Edge Flags"]
+    Flags --> Mask["edgeFadeMask"]
+    Mask --> Element

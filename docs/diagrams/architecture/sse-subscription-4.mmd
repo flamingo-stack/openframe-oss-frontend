@@ -1,0 +1,14 @@
+flowchart TD
+    Bytes["Received Bytes"] --> Liveness["Reset Silence Timer"]
+    Liveness --> Normalize["Normalize Line Endings"]
+    Normalize --> Boundary{"Blank Frame Boundary?"}
+    Boundary -->|"No"| Buffer["Keep Partial Frame"]
+    Boundary -->|"Yes"| Fields["Read event and data Fields"]
+    Fields --> Json{"JSON Parses?"}
+    Json -->|"Yes"| Object["Deliver Parsed Value"]
+    Json -->|"No"| String["Deliver Raw String"]
+    Object --> Status{"Event Is status?"}
+    String --> Status
+    Status -->|"Yes"| Health["Update Lifecycle Health"]
+    Status -->|"No"| Callback["Call onEvent"]
+    Health --> Callback

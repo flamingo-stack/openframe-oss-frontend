@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Message as Chat message parts
+    participant Sources as useStableSources
+    participant Predicate as isSourcePart
+    participant Stable as useStableShallow
+    participant Consumer as Source consumer
+    Message->>Sources: Receive readonly ChatPart array
+    Sources->>Predicate: Filter each part
+    Predicate-->>Sources: Keep ChatSourcePart values
+    Sources->>Stable: Pass derived source array
+    Stable-->>Sources: Reuse or accept array reference
+    Sources-->>Consumer: Return stable ChatSourcePart array

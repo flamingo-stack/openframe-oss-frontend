@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer as "Panel Consumer"
+    participant Hook as "Resizable Size Hook"
+    participant Store as "Local Storage Adapter"
+    participant Layout as "Layout Measurement"
+
+    Consumer->>Hook: Render with available room and constraints
+    Hook->>Store: Load validated chosen size when configured
+    Hook->>Hook: Derive default and clamp rendered size
+    Hook-->>Consumer: Return size, setSize, resetSize, clampSize
+    Layout-->>Consumer: Report changed available room
+    Consumer->>Hook: Render with new available room
+    Hook->>Hook: Re-clamp without overwriting choice
+    Hook-->>Consumer: Return temporarily constrained size
+    Consumer->>Hook: setSize from drag or keyboard input
+    Hook->>Hook: Round and clamp explicit choice
+    Hook->>Store: Save chosen size when configured
+    Hook-->>Consumer: Return updated size

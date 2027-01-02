@@ -1,0 +1,9 @@
+flowchart TD
+    Fields["MarkdownLinkFields"] --> HasRel{{"Supported authored rel tokens?"}}
+    HasRel -->|"No"| MarkdownLabel["Escape Markdown label"]
+    MarkdownLabel --> MarkdownUrl["Encode whitespace and parentheses in URL"]
+    MarkdownUrl --> MarkdownResult["Return [label](url)"]
+    HasRel -->|"Yes"| HtmlHref["Escape href attribute"]
+    HtmlHref --> HtmlText["Escape anchor text"]
+    HtmlText --> RelOrder["Normalize and order rel tokens"]
+    RelOrder --> HtmlResult["Return HTML anchor"]

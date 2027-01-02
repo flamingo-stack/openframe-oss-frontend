@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["Overlay component"] --> Hook["useFocusTrap"]
+    Caller --> Ref["Container ref"]
+    Hook --> React["React useEffect and useRef"]
+    Hook --> Selector["FOCUSABLE_SELECTOR"]
+    Hook --> Browser["DOM focus and keydown APIs"]
+    Browser --> Surface["Active overlay surface"]

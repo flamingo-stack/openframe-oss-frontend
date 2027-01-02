@@ -1,0 +1,8 @@
+flowchart TD
+    HostScene["Scene Component"] -->|"playing flag"| MotionHook["useMotionTimeline"]
+    MotionHook -->|"create once"| Timeline["MotionTimeline"]
+    MotionHook -->|"setHeld on changes"| Timeline
+    MotionHook -->|"stop on unmount"| Timeline
+    HostScene -->|"start when ready"| Timeline
+    Timeline -->|"at, animate, now"| SceneEffects["Scheduled Scene Effects"]
+    Autoplay["Autoplay Policy"] -->|"playing"| HostScene

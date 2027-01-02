@@ -1,0 +1,12 @@
+flowchart LR
+    Story["Security story"] --> Eligibility["script availability"]
+    Story --> Command["script.command"]
+    HostFacts["Host facts"] --> Mode["Host mode"]
+    IdentityState["Agent identity state"] --> Label["Button label"]
+    Eligibility --> ButtonView["Button view"]
+    Mode --> Dispatch["Click dispatch"]
+    Command --> Dispatch
+    Dispatch -->|"runInMingo"| ExistingMingo["Host-owned Mingo"]
+    Dispatch -->|"open dialog"| DialogView["Fix With Mingo Dialog"]
+    HostFacts --> DialogView
+    Story --> DialogView

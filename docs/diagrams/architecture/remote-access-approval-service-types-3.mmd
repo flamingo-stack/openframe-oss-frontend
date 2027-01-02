@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Technician as Technician Workflow
+    participant Service as Approval Service
+    participant Backend as Approval Backend
+    participant NATS as NATS Notification Subject
+
+    Technician->>Service: create(input)
+    Service->>Backend: create remote access request
+    Backend-->>Service: request with current status
+    Service-->>Technician: RemoteAccessRequest
+    Backend-->>NATS: decision or lifecycle notification
+    NATS-->>Technician: request status update
+    alt notification is missed
+        Technician->>Service: get(requestId)
+        Service->>Backend: network-only request lookup
+        Backend-->>Service: latest request state
+        Service-->>Technician: RemoteAccessRequest
+    end
+    Technician->>Technician: isSettledRequestStatus(status)

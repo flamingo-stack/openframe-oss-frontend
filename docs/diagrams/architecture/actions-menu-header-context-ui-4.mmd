@@ -1,0 +1,6 @@
+flowchart TD
+    Provider["Actions Menu Header Provider"] --> Value["Boolean context value"]
+    Value --> Hook["useIsInActionsMenuHeader"]
+    Hook --> Decision{{"Value is true?"}}
+    Decision -->|"Yes"| Compact["Apply compact header presentation"]
+    Decision -->|"No"| Default["Apply default presentation"]

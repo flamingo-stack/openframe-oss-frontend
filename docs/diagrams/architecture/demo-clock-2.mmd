@@ -1,0 +1,7 @@
+flowchart TD
+    Seed["Seed string"] --> Hash["FNV-1a 32-bit hash"]
+    Hash --> Random["Mulberry32-style seeded generator"]
+    Random --> Start["Select first minute"]
+    Start --> Next["Add gap for each later turn"]
+    Next --> Format["Format each minute value"]
+    Format --> Result["Ordered string array"]

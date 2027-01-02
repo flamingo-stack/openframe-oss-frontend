@@ -1,0 +1,10 @@
+flowchart LR
+    Protocol["Chat Protocol Chunks"] --> Decoder["Live And History Decoders"]
+    History["Persisted Message Rows"] --> Decoder
+    Decoder --> MessageData["MessageData Union"]
+    MessageData --> Parts["Message Part Views"]
+    MessageData --> Cards["Approval, Tool, Ticket And Record Cards"]
+    Actions["ChatMessageActions"] --> Cards
+    ProtocolTypes["Message Kind And Owner Types"] --> MessageData
+    Permissions["Permission Approval Levels"] --> Policy["PolicyReviewData"]
+    Policy --> MessageData

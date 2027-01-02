@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Page as Consumer Page
+    participant List as FeatureList
+    participant Scope as Loading Scope
+    participant Step as NumberedStep
+    participant Button as Button
+
+    Page->>List: Pass items and presentation props
+    List->>Scope: Read current loading state
+    alt Loading and items are empty
+        List-->>Page: Render matching skeleton rows
+    else Items are available
+        List->>Step: Render each numbered item when variant is numbered
+        opt onSelect is provided
+            List->>Button: Wrap each step as a full-width control
+            Button-->>Page: Call onSelect with zero-based index
+        end
+        List-->>Page: Render boxed or numbered content
+    end

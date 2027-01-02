@@ -1,0 +1,8 @@
+flowchart LR
+    Source["Monitoring Data Source"] --> Record["Policy Record"]
+    Record --> PolicyContract["Policy"]
+    FilterControls["Status And Source Controls"] --> FilterContract["Policy Filters"]
+    PolicyContract --> HookLayer["Monitoring Hooks"]
+    FilterContract --> HookLayer
+    HookLayer --> PolicyPage["Policy List Or Detail UI"]
+    HookLayer --> HostSummary["Passing And Failing Host Summary"]

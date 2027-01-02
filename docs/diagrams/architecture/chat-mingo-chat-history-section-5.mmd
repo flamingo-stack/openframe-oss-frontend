@@ -1,0 +1,16 @@
+flowchart TD
+    Store["Host dialog state"] --> Props["MingoChatHistorySection props"]
+    Props --> Render["Render section and dialogs"]
+    Render --> Select["User selects chat"]
+    Render --> Search["User searches chats"]
+    Render --> Scope["User changes scope"]
+    Render --> Action["User opens row or section action"]
+    Select --> HostSelect["onSelectDialog"]
+    Search --> HostSearch["onSearchChange"]
+    Scope --> HostScope["onScopeChange"]
+    Action --> HostAction["Host callback"]
+    HostSelect --> Store
+    HostSearch --> Store
+    HostScope --> Store
+    HostAction --> Store
+    Store --> Props

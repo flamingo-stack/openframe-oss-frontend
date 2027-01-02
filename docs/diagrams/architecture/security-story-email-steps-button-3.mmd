@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Reader
+    participant Button as Security Story Email Steps Button
+    participant Utility as stepsMailto Utility
+    participant Browser
+    participant MailClient as User Mail Client
+    Reader->>Button: Activate email steps action
+    Button->>Utility: Build mailto URL from SecurityStory
+    Utility-->>Button: Return mailto URL
+    Button->>Browser: Navigate to href
+    Browser->>MailClient: Open generated email draft

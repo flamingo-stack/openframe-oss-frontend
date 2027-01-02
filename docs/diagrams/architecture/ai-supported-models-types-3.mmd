@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> AccessLoading
+    AccessLoading --> QueryEnabled: access is shown
+    AccessLoading --> QueryDisabled: access is hidden
+    QueryEnabled --> CatalogLoading: request starts
+    CatalogLoading --> CatalogReady: response normalized
+    CatalogLoading --> CatalogError: request fails
+    QueryDisabled --> HiddenState: no request made
+    CatalogReady --> CatalogReady: cached query reused
+    CatalogError --> QueryEnabled: query retry or refetch

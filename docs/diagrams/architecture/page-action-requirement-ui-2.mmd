@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive action"] --> ReadRequirement["Read action.requires"]
+    ReadRequirement --> Evaluate["Call unmetRequirement"]
+    Evaluate --> RequirementMet{{"Requirement unmet?"}}
+    RequirementMet -->|"No"| KeepAction["Return original action"]
+    RequirementMet -->|"Yes"| DisableAction["Set disabled to true"]
+    DisableAction --> SetReason["Set tooltip to requirement reason"]
+    SetReason --> ReturnCopy["Return shallow action copy"]

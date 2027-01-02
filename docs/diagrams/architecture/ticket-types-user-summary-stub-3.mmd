@@ -1,0 +1,13 @@
+flowchart TD
+    RawValue["Raw Feature Value"] --> EmptyCheck{{"Empty or Explicit Null Marker?"}}
+    EmptyCheck -->|"Yes"| NoState["False"]
+    EmptyCheck -->|"No"| TypeCheck{{"Declared Data Type"}}
+    TypeCheck -->|"Boolean"| BooleanRules["Recognize True, One, Yes, or Check Mark"]
+    TypeCheck -->|"Text"| TextRules["Recognize Positive and Negative Text Rules"]
+    TypeCheck -->|"Number"| NumberRules["Parse and Require Value Greater Than Zero"]
+    BooleanRules --> Display["YesNoDisplay"]
+    TextRules --> Display
+    NumberRules --> Display
+    NoState --> Display
+    Display -->|"True or Custom Text"| Positive["Check Icon and Positive Text"]
+    Display -->|"False"| Negative["X Icon and Negative Text"]

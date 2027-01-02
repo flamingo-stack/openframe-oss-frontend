@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant UI as Branding UI
+    participant Hook as Branding Hook
+    participant Cache as Query Cache
+    participant API as apiClient
+    participant Server as GraphQL Endpoint
+    UI->>Hook: useBranding()
+    Hook->>Cache: Read branding query key
+    Cache->>API: POST /chat/graphql with GET_BRANDING_QUERY
+    API->>Server: Send GraphQL request
+    Server-->>API: branding record or null
+    API-->>Hook: Typed GraphQL response
+    Hook->>Hook: Extract data and normalize record
+    Hook-->>Cache: Cache Branding or null
+    Cache-->>UI: Data and query state

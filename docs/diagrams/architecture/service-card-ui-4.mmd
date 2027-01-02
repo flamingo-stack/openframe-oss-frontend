@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Host as Host View
+    participant Card as Service Card Ui
+    participant Row as Row Item
+    participant Hooks as Shared Hooks
+    participant Runtime as Chat Runtime
+    participant Browser as Browser
+    Host->>Card: Provide title, rows, and loading state
+    Card->>Hooks: Read loading scope
+    Card->>Row: Render each row
+    Row->>Hooks: Track truncation and clipboard state
+    Row->>Row: Mask secret values when not revealed
+    Host->>Row: User activates an action
+    alt copy action
+        Row->>Hooks: Copy selected value
+        Hooks-->>Row: Report copied state
+    else reveal action
+        Row->>Row: Toggle local revealed state
+    else open action
+        Row->>Runtime: Resolve new-tab navigation
+        Runtime->>Browser: Open row href in a new tab
+    end

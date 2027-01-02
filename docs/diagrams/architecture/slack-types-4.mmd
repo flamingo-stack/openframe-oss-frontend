@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Ready: "Community data available"
+    Loading --> Failed: "Load error"
+    Ready --> Loading: "Refetch requested"
+    Ready --> Sending: "Message submission started"
+    Sending --> Ready: "Message submission completed"
+    Sending --> Failed: "Message submission failed"
+    Failed --> Loading: "Retry or refetch"

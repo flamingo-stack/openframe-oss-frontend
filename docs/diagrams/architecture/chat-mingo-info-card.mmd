@@ -1,0 +1,12 @@
+flowchart LR
+    Host["Chat or entity-card host"] --> Provider["MingoInfoCardActionProvider"]
+    Host --> Card["MingoInfoCard"]
+    Provider --> Context["Action context"]
+    Card --> Context
+    Card --> Media["Card media"]
+    Card --> Skeleton["MingoInfoCardSkeleton"]
+    Card --> Shared["Shared UI primitives"]
+    Shared --> Image["Image and Link shims"]
+    Shared --> Actions["Actions menu and Button"]
+    Shared --> Loading["Loading scope and skeletons"]
+    Shared --> Styling["Tag variants and class utilities"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["DataSyncLine receives props"] --> Scope["Is loading scope active?"]
+    Scope -->|"No"| Explicit["Is loading prop true?"]
+    Scope -->|"Yes"| Stated["Is stated true?"]
+    Explicit -->|"No"| Supported["Is sync present with a supported source?"]
+    Explicit -->|"Yes"| Stated
+    Stated -->|"No"| Hidden["Render nothing"]
+    Stated -->|"Yes"| Skeleton["Render attribution skeleton"]
+    Supported -->|"No"| Hidden
+    Supported -->|"Yes"| Loaded["Render loaded attribution"]

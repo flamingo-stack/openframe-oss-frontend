@@ -1,0 +1,7 @@
+flowchart LR
+    RelayGenerated["Relay Generated Types"] --> TransformModule["Monitoring Check Transform Types"]
+    SchemaEnums["GraphQL Schema Enums"] --> TransformModule
+    GraphqlScalars["GraphQL Scalar Types"] --> TransformModule
+    TransformModule --> MonitoringPages["Monitoring Check Pages"]
+    TransformModule --> MonitoringHooks["Monitoring Check Hooks"]
+    MonitoringHooks --> BackendApi["Monitoring API"]

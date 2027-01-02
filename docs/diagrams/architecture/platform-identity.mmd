@@ -1,0 +1,10 @@
+flowchart LR
+    Types["Platform Name Type"] --> Identity["Platform Identity"]
+    Identity --> Names["Names and Copy"]
+    Identity --> Ods["ODS Tokens and Classes"]
+    Identity --> Css["CSS Variable References"]
+    Identity --> Hex["Hex Color Values"]
+    Names --> Consumers["Application and Hub Consumers"]
+    Ods --> Consumers
+    Css --> Consumers
+    Hex --> Consumers

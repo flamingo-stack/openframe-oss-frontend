@@ -1,0 +1,6 @@
+flowchart TD
+    Candidate["Entity Reference"] --> Identity["Build type:id Key"]
+    Identity --> RemoveDuplicate["Remove Existing Matching Entry"]
+    RemoveDuplicate --> Prepend["Prepend Candidate"]
+    Prepend --> Limit["Apply RECENT_VIEWS_MAX"]
+    Limit --> RecentState["Ordered Recent Views"]

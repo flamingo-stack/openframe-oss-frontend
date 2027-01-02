@@ -1,0 +1,11 @@
+flowchart LR
+    Protocol["Chat Playbook Protocol"] --> Option["ChatPlaybookOption"]
+    FieldProps["Playbook Field Props"] --> Props["PlaybookFieldProps"]
+    FieldProps --> Question["playbookQuestionOf"]
+    UI["Shared UI Components"] --> Filter["FilterPill"]
+    UI --> LabelComponent["Label"]
+    Option --> Choice["Playbook Choice Control"]
+    Props --> Choice
+    Question --> Choice
+    Filter --> Choice
+    LabelComponent --> Choice

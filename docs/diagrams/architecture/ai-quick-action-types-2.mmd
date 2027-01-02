@@ -1,0 +1,9 @@
+flowchart TD
+    Start["User opens AI settings"] --> Defaults["Load custom actions or hub defaults"]
+    Defaults --> FormState["Build QuickActionsFormValues"]
+    FormState --> Edit["Edit name, instructions, or icon"]
+    Edit --> Validate["Validate with quickActionSchema"]
+    Validate -->|"Valid"| Submit["Submit AI configuration"]
+    Validate -->|"Invalid"| Errors["Show field validation errors"]
+    Errors --> Edit
+    Submit --> Persisted["Persist or apply AI configuration"]

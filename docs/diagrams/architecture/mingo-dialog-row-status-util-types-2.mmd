@@ -1,0 +1,10 @@
+flowchart TD
+    Inputs["Row State Inputs"] --> ServerPath["Server Path"]
+    Inputs --> LivePath["Live Path"]
+    ServerPath --> RowState["DialogRowState"]
+    LivePath --> RowState
+    RowState --> Priority["Status Priority"]
+    Priority --> Working["working"]
+    Priority --> Approval["approval"]
+    Priority --> Unread["unread"]
+    Priority --> Empty["undefined"]

@@ -1,0 +1,7 @@
+flowchart LR
+    Request["Request or Browser Context"] --> Detector["detectVisitorOs"]
+    Detector --> Resolver["resolveMobileStoreUrl"]
+    Links["MobileAppLinks from Server"] --> Resolver
+    Resolver --> Apple["Apple App Store URL"]
+    Resolver --> Google["Google Play URL"]
+    Resolver --> Empty["null"]

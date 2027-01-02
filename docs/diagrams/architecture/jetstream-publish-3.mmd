@@ -1,0 +1,8 @@
+flowchart TD
+    Response["JetStream Response"] --> Required["stream and seq"]
+    Response --> Optional["domain, duplicate, and val"]
+    Response --> Batch["batch and count when supported"]
+    Required --> Decode["Serde Decode"]
+    Optional --> Decode
+    Batch --> Decode
+    Decode --> Result["PublishAck"]

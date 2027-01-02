@@ -1,0 +1,11 @@
+flowchart TD
+    Input["User Input or Incoming Chat Event"] --> Engine["Chat Engine and Hooks"]
+    Engine --> Transport["SSE, NATS, or Host Transport"]
+    Transport --> Stream["Chat Stream Processing"]
+    Stream --> History["History and Message Merge"]
+    History --> Display["Thread and Turn Display Utilities"]
+    Display --> Cards["Messages, Tools, Approvals, and Source Cards"]
+    Engine --> Attachments["Attachment Validation and Upload Utilities"]
+    Attachments --> Composer["Chat Composer and Attachment Tray"]
+    Cards --> Navigation["Navigation Utilities"]
+    Navigation --> Host["Hub, Embedded Host, or External Destination"]

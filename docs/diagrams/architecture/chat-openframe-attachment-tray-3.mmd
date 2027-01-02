@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Chat composer host
+    participant Tray as OpenFrameAttachmentTray
+    participant Tile as OpenFrameAttachmentTile
+    Host->>Tray: Pass items, profile, and onRemove
+    Tray->>Tray: Return null when items is empty
+    Tray->>Tray: Resolve effective placement
+    Tray->>Tile: Pass item, profile, and onRemove
+    Tile-->>Host: Render file state and remove control
+    Host->>Tray: Update items after removal
+    Tray-->>Host: Re-render without removed item

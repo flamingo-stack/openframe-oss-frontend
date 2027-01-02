@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Policy Review"] --> DecisionPresent{{"Decision Present?"}}
+    DecisionPresent -->|"Yes"| EscalatedDecision["Check Decision Against Rule Decisions"]
+    DecisionPresent -->|"No"| MatchedRules["Check Matched Rules"]
+    EscalatedDecision --> Escalated{{"Escalated?"}}
+    MatchedRules --> Escalated
+    Escalated -->|"Yes"| NoPolicyLevel["Do Not Use Policy Level"]
+    Escalated -->|"No"| ApprovalLevel["Use Approval Level"]
+    NoPolicyLevel --> NoRow["No Policy Level Row"]
+    ApprovalLevel --> PolicyLevel["Use Policy Level Or Approval Level"]
+    PolicyLevel --> Fallback{{"Decision Is FALLBACK?"}}
+    Fallback -->|"Yes"| Unmatched["Append Unmatched Actions"]
+    Fallback -->|"No"| Label["Use Approval-Level Label"]
+    Unmatched --> Row["Guardrail Policy Row"]
+    Label --> Row

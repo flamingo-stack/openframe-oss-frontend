@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as User interaction
+    participant Hook as useApiParams
+    participant Router as Navigation adapter
+    participant Url as Committed URL
+    User->>Hook: setParams(new filters)
+    Hook->>Hook: Queue serialized intent
+    Hook-->>User: pendingParams shows latest intent
+    Hook->>Router: replace URL
+    Router->>Url: Commit navigation
+    Url-->>Hook: New search string
+    Hook->>Hook: Drain matching queue entry
+    Hook-->>User: params reflects committed URL

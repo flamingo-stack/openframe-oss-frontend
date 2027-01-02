@@ -1,0 +1,14 @@
+flowchart TD
+    Render["Render populated archive"] --> HasMore{{"More dialogs?"}}
+    HasMore -->|"No"| NoObserver["Do not mount sentinel observer"]
+    HasMore -->|"Yes"| MountSentinel["Mount one-pixel sentinel"]
+    MountSentinel --> Supported{{"IntersectionObserver available?"}}
+    Supported -->|"No"| BrowserFallback["No automatic load-more request"]
+    Supported -->|"Yes"| Observe["Observe sentinel with 120px root margin"]
+    Observe --> Intersects{{"Sentinel intersects?"}}
+    Intersects -->|"No"| Observe
+    Intersects -->|"Yes"| Busy{{"isLoadingMore?"}}
+    Busy -->|"Yes"| Observe
+    Busy -->|"No"| Request["Invoke onLoadMore"]
+    Request --> Parent["Parent fetches and appends a page"]
+    Parent --> Render

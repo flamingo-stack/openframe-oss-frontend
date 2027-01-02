@@ -1,0 +1,8 @@
+flowchart TD
+    File["Candidate PNG"] --> TypeCheck{{"PNG and square?"}}
+    TypeCheck -->|"No"| Reject["Reject in the editor"]
+    TypeCheck -->|"Yes"| SizeCheck{{"Meets slot minimum and is no larger than 4096 px?"}}
+    SizeCheck -->|"No"| Reject
+    SizeCheck -->|"Yes"| ByteCheck{{"At most 5 MiB?"}}
+    ByteCheck -->|"No"| Reject
+    ByteCheck -->|"Yes"| Upload["Upload multipart file"]

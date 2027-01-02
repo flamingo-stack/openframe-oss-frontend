@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Ok: "Fleet detail succeeds"
+    Pending --> Error: "Request fails or host is absent"
+    Pending --> Disconnected: "No live connection"
+    Pending --> Unsupported: "OS is unsupported"
+    Pending --> NoAccess: "Viewer lacks Fleet access"
+    Ok --> [*]
+    Error --> [*]
+    Disconnected --> [*]
+    Unsupported --> [*]
+    NoAccess --> [*]

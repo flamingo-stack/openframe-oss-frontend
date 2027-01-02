@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Parent as Fix Example Parent
+    participant Head as Security Story Fix Example Head
+    participant Copy as Security Story Copy Utility
+    participant People as Demo Person Utility
+    participant Result as Security Story Fix Result
+    Parent->>Head: Pass example or undefined
+    Head->>Copy: Format company line when example exists
+    Head->>People: Format askedBy and optional approvedBy
+    Head->>Head: Build duration and participant sentence
+    Head->>Result: Pass example to result control
+    Head-->>Parent: Return responsive header markup

@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive name, url, kind, size, and loading"] --> HasLogoOrLoading{{"URL or loading is present?"}}
+    HasLogoOrLoading -->|"Yes"| BuildVendor["Build vendor data from name and URL"]
+    BuildVendor --> RenderVendor["Render Vendor Icon"]
+    HasLogoOrLoading -->|"No"| RenderKind["Render Security Story Icon for kind"]
+    RenderVendor --> Complete["Return selected visual"]
+    RenderKind --> Complete

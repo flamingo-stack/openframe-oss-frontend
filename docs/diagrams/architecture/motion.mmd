@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["UI Component or Hook"] --> Vocabulary["Motion Vocabulary"]
+    Vocabulary --> Easing["MOTION_EASING"]
+    Vocabulary --> Duration["MOTION_DURATION_MS"]
+    Vocabulary --> Stagger["MOTION_STAGGER_MS"]
+    Vocabulary --> Drift["MOTION_IDLE_DRIFT_PX"]
+    Easing --> Script["Web Animations API"]
+    Easing --> Css["ODS Design Tokens"]
+    Duration --> Script
+    Duration --> Css

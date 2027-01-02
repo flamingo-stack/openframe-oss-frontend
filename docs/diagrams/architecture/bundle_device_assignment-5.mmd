@@ -1,0 +1,5 @@
+flowchart TD
+    UserView["User-Visible Filter And Search"] --> BulkInput["Bulk Mutation Input"]
+    MountedQuery["Mounted Picker Query Variables"] --> ConnectionKey["Relay Connection Narrowing"]
+    ConnectionKey --> SinglePatch["Single-Row Optimistic Patch"]
+    ConnectionKey --> ListRefresh["Bulk List Refresh"]

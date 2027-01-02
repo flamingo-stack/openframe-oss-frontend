@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Caller
+    participant PlatformConfig
+    participant PlatformMark
+    participant BrandIdentity
+    Caller->>PlatformConfig: Request icon for platform name
+    PlatformConfig->>BrandIdentity: Resolve accent text class
+    BrandIdentity-->>PlatformConfig: Accent class
+    PlatformConfig->>PlatformMark: Create mark with size and accent class
+    PlatformMark-->>Caller: React node

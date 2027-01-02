@@ -1,0 +1,8 @@
+flowchart LR
+    Trigger["Mingo Button or Ask Prompt"] -->|"pointer, focus, or touch"| Intent["onAskAiIntent"]
+    Intent -->|"start chat loading"| Loader["Chat Loader"]
+    Trigger -->|"ask-ai:open event"| Window["Browser Window"]
+    Window -->|"no listener yet"| Buffer["Held Open"]
+    Window -->|"listener exists"| Chat["Chat Surface"]
+    Buffer -->|"chatListensForAskAiOpens"| Chat
+    Badge["AIGeneratedBadge"] -->|"shared visual marker"| Content["AI-Generated Content"]

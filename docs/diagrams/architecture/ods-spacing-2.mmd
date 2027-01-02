@@ -1,0 +1,9 @@
+flowchart TD
+    Source["Component Source"] --> Decision{{"Exact ODS match?"}}
+    Decision -->|"Yes"| Mapping["Read Tailwind Step Mapping"]
+    Mapping --> Literal["Write Literal Arbitrary Class"]
+    Literal --> Scanner["Tailwind Scanner"]
+    Scanner --> Rule["Generated CSS Rule"]
+    Rule --> Variable["ODS CSS Variable"]
+    Decision -->|"No"| Allowlist["Declare Untokenized Spacing"]
+    Allowlist --> Review["Component Validation and Review"]

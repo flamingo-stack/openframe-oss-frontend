@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Render Security Story Header"] --> NavigationCheck{{"Back Button Enabled?"}}
+    NavigationCheck -->|"Yes and Breadcrumbs"| Breadcrumbs["Render Page Breadcrumbs"]
+    NavigationCheck -->|"Yes and No Breadcrumbs"| Back["Render Back Button"]
+    NavigationCheck -->|"No"| Notice["Evaluate Story Notice"]
+    Breadcrumbs --> Notice
+    Back --> Notice
+    Notice --> NoticeState{{"Withdrawn or No Longer Updated?"}}
+    NoticeState -->|"Withdrawn"| Withdrawn["Render Error Notice"]
+    NoticeState -->|"No Longer Updated"| Archived["Render Warning Notice"]
+    NoticeState -->|"Neither"| Meta["Render Metadata Row"]
+    Withdrawn --> Meta
+    Archived --> Meta
+    Meta --> Narrative["Render Story Narrative"]
+    Narrative --> Byline["Render Byline and Tags"]
+    Byline --> Cover["Render Story Cover"]

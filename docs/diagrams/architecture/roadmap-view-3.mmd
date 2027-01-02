@@ -1,0 +1,12 @@
+flowchart TD
+    ReadParams["Read URL Parameters"] --> ReadSearch["Read Search Key"]
+    ReadParams --> ReadStatus["Read Status Key"]
+    ReadSearch --> IncludeSearch{{"Search Is Non Empty?"}}
+    ReadStatus --> IncludeStatus{{"Status Is Not All?"}}
+    IncludeSearch -->|"Yes"| AddSearch["Add Search Parameter"]
+    IncludeSearch -->|"No"| BuildUrl["Build Endpoint URL"]
+    IncludeStatus -->|"Yes"| AddStatus["Add Status Parameter"]
+    IncludeStatus -->|"No"| BuildUrl
+    AddSearch --> BuildUrl
+    AddStatus --> BuildUrl
+    BuildUrl --> FetchList["Fetch Roadmap List"]

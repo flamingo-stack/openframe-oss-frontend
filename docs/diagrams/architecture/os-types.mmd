@@ -1,0 +1,8 @@
+flowchart TD
+    OSTypeValues["OSTypeValues constants"] --> OSType["OSType union"]
+    OSType --> OSTypeDefinition["OSTypeDefinition"]
+    OSTypeDefinition --> OSTypes["OS_TYPES catalog"]
+    OSTypeValues --> OSTypes
+    OSPlatformId["OSPlatformId from os-platforms"] --> OSTypeDefinition
+    BrandIcons["Brand logo icon components"] --> OSTypes
+    OSTypeValues --> OsLabels["osLabels lookup"]

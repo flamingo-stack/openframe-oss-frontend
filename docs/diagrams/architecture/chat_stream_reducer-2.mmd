@@ -1,0 +1,16 @@
+flowchart TD
+    Entry["Incoming Chat Stream Entry"] --> SeqGate{{"Sequence Already Applied?"}}
+    SeqGate -->|"Yes"| Drop["Discard Entry"]
+    SeqGate -->|"No"| Record["Advance Sequence Cursor"]
+    Record --> Chunks["Apply Chunks In Order"]
+    Chunks --> Barrier{{"Direct Mode Allows Chunk?"}}
+    Barrier -->|"No"| Teardown["Close Assistant Activity And Drop Chunk"]
+    Barrier -->|"Yes"| Dispatch["Dispatch By Chunk Type"]
+    Dispatch --> Messages["Apply Message Mutation"]
+    Dispatch --> Metadata["Update Model Metadata And Emit Effect"]
+    Dispatch --> Participant["Deduplicate Or Add Participant Row"]
+    Messages --> Replay["Resolve Known Approval Answers"]
+    Metadata --> Replay
+    Participant --> Replay
+    Replay --> Busy["Update Agent-Busy Phase"]
+    Busy --> Snapshot["Invalidate Cached Snapshot When Needed"]

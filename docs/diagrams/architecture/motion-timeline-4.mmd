@@ -1,0 +1,13 @@
+flowchart TD
+    Request["animate(element, keyframes, options)"] --> Supported{{"Element Can Animate?"}}
+    Supported -->|"No"| Null["Return null"]
+    Supported -->|"Yes"| Existing["Find Timeline-Owned Animations"]
+    Existing --> Settle["Commit Current Styles And Cancel"]
+    Settle --> Start["Start One New Animation"]
+    Start --> Register["Register In Live Set"]
+    Register --> Held{{"Timeline Held?"}}
+    Held -->|"Yes"| Pause["Pause Animation"]
+    Held -->|"No"| Running["Animation Plays"]
+    Pause --> Finish["Finish Handler"]
+    Running --> Finish
+    Finish --> Release["Commit End State, Cancel, Release"]

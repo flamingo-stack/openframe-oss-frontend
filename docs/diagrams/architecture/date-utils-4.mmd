@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller as "Application Caller"
+    participant Utils as "Date Utils"
+    participant DateApi as "JavaScript Date"
+    participant Store as "Database Or API"
+    Caller->>Utils: "createUTCTimestamp()"
+    Utils->>DateApi: "Read current instant"
+    DateApi-->>Utils: "Date value"
+    Utils->>DateApi: "Convert with toISOString()"
+    DateApi-->>Utils: "UTC ISO string"
+    Utils-->>Caller: "Canonical timestamp"
+    Caller->>Store: "Persist or transmit timestamp"

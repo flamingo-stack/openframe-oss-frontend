@@ -1,0 +1,7 @@
+flowchart LR
+    BrandingUI["Branding settings UI"] --> BrandingHook["Branding Hooks Types"]
+    BrandingHook --> QueryState["TanStack Query cache"]
+    BrandingHook --> ApiClient["apiClient"]
+    ApiClient --> GraphQL["/chat/graphql"]
+    GraphQL --> BrandingQueries["Branding query and mutation documents"]
+    BrandingHook --> BrandingModel["Branding application model"]

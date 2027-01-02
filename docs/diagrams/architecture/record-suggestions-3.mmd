@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Page as Record Page
+    participant Policy as Record Suggestions
+    participant Host as Suggestion Host
+    participant Server as Server Reader
+    Page->>Policy: Provide current record kind
+    Policy-->>Page: Return ordered related kinds and limits
+    Page->>Host: Build suggestion request
+    Host->>Server: Request related records and FAQ questions
+    Server-->>Host: Return filtered suggestions
+    Host-->>Page: Provide sections for rendering

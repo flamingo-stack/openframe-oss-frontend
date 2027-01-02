@@ -1,0 +1,6 @@
+flowchart LR
+    AppCode["OpenFrame application code"] --> RandomId["randomId utility"]
+    RandomId --> UUIDApi["crypto.randomUUID"]
+    RandomId --> RandomValues["crypto.getRandomValues"]
+    RandomId --> MathRandom["Math.random fallback"]
+    RandomId --> UUIDString["Version 4 UUID string"]

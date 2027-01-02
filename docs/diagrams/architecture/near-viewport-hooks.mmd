@@ -1,0 +1,11 @@
+flowchart TD
+    Consumer["React Consumer"] --> Hook["useNearViewport"]
+    Hook --> State["isNear State"]
+    Hook --> Ref["Callback Ref"]
+    Ref --> Registry["WeakMap Subscriber Registry"]
+    Ref --> ObserverMap["Observer Map"]
+    ObserverMap --> Observer["Shared IntersectionObserver"]
+    Observer --> Viewport["Viewport and Root Margin"]
+    Observer --> Callback["Qualified Intersection Callback"]
+    Callback --> State
+    State --> Content["Heavy Content or Placeholder"]

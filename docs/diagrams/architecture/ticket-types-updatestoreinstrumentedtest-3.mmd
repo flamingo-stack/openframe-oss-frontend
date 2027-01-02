@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> BuiltIn
+    BuiltIn --> PendingTrial: verified bundle installed
+    PendingTrial --> PendingTrial: launch attempt one or two
+    PendingTrial --> Active: page reports ready
+    PendingTrial --> BuiltIn: third launch
+    PendingTrial --> Bad: trial rollback
+    Bad --> BuiltIn: remove failed bundle
+    Active --> PendingTrial: newer verified bundle installed

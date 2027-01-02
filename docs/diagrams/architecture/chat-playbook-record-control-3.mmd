@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Form as Playbook Form
+    participant Control as Chat Playbook Record Control
+    participant Runtime as Record Picker Runtime
+    participant Input as Selected Input Control
+
+    Form->>Control: Provide field, value, and onChange
+    Control->>Runtime: Check source capability
+    alt Record picking is available
+        Runtime-->>Control: Capability available
+        Control->>Input: Render Record Field
+        Input-->>Form: Return selected options
+    else Record picking is unavailable
+        Runtime-->>Control: Capability unavailable
+        Control->>Input: Render Playbook Text Control
+        Input-->>Form: Return typed option
+    end

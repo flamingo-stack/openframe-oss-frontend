@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Dynamic as "getDynamicIcon"
+    participant Refs as "iconRefFor"
+    participant Colors as "ICON_COLORS"
+    participant Named as "NamedIcon"
+
+    Caller->>Dynamic: "Provide name, size, and class"
+    Dynamic->>Dynamic: "Select size class"
+    Dynamic->>Refs: "Resolve brand reference"
+    alt "Reference exists"
+        Refs-->>Dynamic: "IconRef"
+        Dynamic->>Colors: "Lookup normalized name"
+        Colors-->>Dynamic: "Optional color properties"
+        Dynamic->>Named: "Create styled icon element"
+        Named-->>Caller: "ReactNode"
+    else "Reference missing"
+        Refs-->>Dynamic: "No reference"
+        Dynamic->>Named: "Create Globe fallback"
+        Named-->>Caller: "ReactNode"
+    end

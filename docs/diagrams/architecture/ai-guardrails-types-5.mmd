@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Open Policy Picker"] --> Choose["Choose Custom"]
+    Choose --> Temporary["Use CUSTOM_CREATION"]
+    Temporary --> SelectBase["Select Base Template"]
+    SelectBase --> LoadRules["Load PolicyRule values"]
+    LoadRules --> Edit["Edit Approval Levels"]
+    Edit --> KeyOverrides["Key overrides by naturalKey"]
+    KeyOverrides --> Build["Build CustomPolicyRequest"]
+    Build --> Persist["Persist Custom Policy"]
+    Persist --> Stored["Receive Persisted Policy ID"]

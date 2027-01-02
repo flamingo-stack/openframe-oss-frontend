@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Record as "Chat record"
+    participant Builder as "URL builder"
+    participant Item as "HoverDropdownItem"
+    participant User as "User"
+    participant ClickUp as "ClickUp UI"
+
+    Record->>Builder: Provide external task ID
+    Builder-->>Record: Return URL or null
+    Record->>Item: Set href when URL exists
+    User->>Item: Select task row
+    Item->>ClickUp: Navigate to task detail page

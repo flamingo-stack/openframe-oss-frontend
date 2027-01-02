@@ -1,0 +1,7 @@
+flowchart TD
+    PageStart["Receive DialogConnection"] --> RenderPage["Render edges in order"]
+    RenderPage --> HasNext{{"hasNextPage?"}}
+    HasNext -->|"No"| Complete["Stop pagination"]
+    HasNext -->|"Yes"| Cursor["Use endCursor"]
+    Cursor --> Fetch["Request the next page"]
+    Fetch --> PageStart

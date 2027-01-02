@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Product Pricing"] --> Payg{"Pay-As-You-Go Price?"}
+    Payg -->|"Yes"| Selected["Use Pay-As-You-Go Price"]
+    Payg -->|"No"| Bank["Find UNLIMITED Package"]
+    Bank --> BankPrice{"Package Price?"}
+    BankPrice -->|"Yes"| SelectedPackage["Use Package Price"]
+    BankPrice -->|"No"| Tier["Read First Tier"]
+    Tier --> TierPrice{"Tier Unit Price?"}
+    TierPrice -->|"Yes"| SelectedTier["Use Tier Unit Price"]
+    TierPrice -->|"No"| Unknown["Return null"]

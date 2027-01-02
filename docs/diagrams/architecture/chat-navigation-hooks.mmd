@@ -1,0 +1,8 @@
+flowchart LR
+    Router["Application Router"] -->|"Current pathname"| Hook["useCloseOnNavigation"]
+    Overlay["Layout-Mounted Chat Overlay"] -->|"Close callback"| Hook
+    Hook -->|"Pathname comparison"| Decision{{"Pathname changed?"}}
+    Decision -->|"No"| Idle["Keep overlay state unchanged"]
+    Decision -->|"Yes"| Close["Invoke latest close callback"]
+    Close --> Cleanup["Overlay close flow and cleanup"]
+    Cleanup --> Page["Navigated page is interactive"]

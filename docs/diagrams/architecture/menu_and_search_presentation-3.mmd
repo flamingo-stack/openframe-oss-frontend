@@ -1,0 +1,11 @@
+flowchart TD
+    ShellContext["isWindows Context"] --> WindowsCheck{{"Windows?"}}
+    WindowsCheck -->|"Yes"| WindowsMenu["Remote Shell Submenu"]
+    WindowsMenu --> Cmd["CMD with shellType=cmd"]
+    WindowsMenu --> PowerShell["PowerShell with shellType=powershell"]
+    WindowsCheck -->|"No"| NonWindowsCheck{{"Explicit false?"}}
+    NonWindowsCheck -->|"Yes"| Bash["Direct Bash Link"]
+    NonWindowsCheck -->|"No"| Generic["Direct Generic Shell Link"]
+    Availability["remoteShellEnabled"] --> WindowsMenu
+    Availability --> Bash
+    Availability --> Generic

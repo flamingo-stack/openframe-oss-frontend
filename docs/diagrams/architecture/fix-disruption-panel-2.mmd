@@ -1,0 +1,6 @@
+flowchart LR
+    Input["FixDisruption"] --> Transform["fixDisruptionFacts"]
+    Transform --> Ordered["Ordered Fact Array"]
+    Labels["FIX_DISRUPTION_FACT_LABELS"] --> Rows["Definition List Rows"]
+    Ordered --> Rows
+    Rows --> View["Rendered Panel"]

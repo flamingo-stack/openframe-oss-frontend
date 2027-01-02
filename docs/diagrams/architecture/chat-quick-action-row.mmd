@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Chat Host"] --> Data["Quick Action Chip Data"]
+    Data --> Row["Chat Quick Action Row"]
+    Row --> Chip["Quick Action Chip"]
+    Row --> All["All Actions Control"]
+    All --> Desktop["Desktop Actions Menu"]
+    All --> Mobile["Mobile Drawer"]
+    Chip --> Select["onSelect Callback"]
+    Select --> Host

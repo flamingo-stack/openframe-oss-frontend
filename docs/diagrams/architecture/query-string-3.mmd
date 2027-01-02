@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller as Application Caller
+    participant Utility as Query String Utility
+    participant Runtime as JavaScript Runtime
+    Caller->>Utility: Pass parameter record
+    Utility->>Runtime: Read object entries
+    Runtime-->>Utility: Ordered key and value pairs
+    Utility->>Utility: Filter undefined values
+    Utility->>Runtime: Encode keys and values
+    Runtime-->>Utility: Percent-encoded strings
+    Utility->>Utility: Join pairs with ampersands
+    Utility-->>Caller: Return query fragment

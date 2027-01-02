@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Chat host
+    participant Utils as Chat Usage Utils
+    participant Panel as Usage panel
+    participant Counter as Token counter
+    Host->>Utils: Provide context, threshold, token, and USD values
+    Utils->>Utils: Validate threshold and context inputs
+    Utils->>Utils: Calculate ratio and tone
+    Utils->>Utils: Format tokens and currency
+    Utils-->>Panel: Return display-ready values
+    Utils-->>Counter: Return context tone
+    Panel-->>Host: Render usage state

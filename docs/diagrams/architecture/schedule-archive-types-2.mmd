@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Caller invokes toggleArchive"] --> HasSchedule{{"Schedule available?"}}
+    HasSchedule -->|"No"| Stop["Return without mutation"]
+    HasSchedule -->|"Yes"| CheckStatus{{"Current status is ARCHIVED?"}}
+    CheckStatus -->|"No"| CommitArchive["Commit archiveScriptSchedule"]
+    CheckStatus -->|"Yes"| CommitUnarchive["Commit unarchiveScriptSchedule"]
+    CommitArchive --> Result["Relay receives id and status"]
+    CommitUnarchive --> Result
+    Result --> MarkChanged["Mark scriptSchedules changed"]
+    MarkChanged --> Complete["Run completion callback"]
+    Complete --> SuccessToast["Show success toast"]

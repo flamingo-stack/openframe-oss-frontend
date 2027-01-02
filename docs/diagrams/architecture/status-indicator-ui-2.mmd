@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive status, label, and optional href"] --> Loading{{"Loading scope active?"}}
+    Loading -->|"Yes"| Skeleton["Render loading skeleton"]
+    Loading -->|"No"| Resolve["Resolve status color tokens"]
+    Resolve --> Row["Build dot and label row"]
+    Row --> HasHref{{"href provided?"}}
+    HasHref -->|"Yes"| Linked["Wrap row in external link"]
+    HasHref -->|"No"| Plain["Return row directly"]
+    Skeleton --> Finish["Return rendered indicator"]
+    Linked --> Finish
+    Plain --> Finish

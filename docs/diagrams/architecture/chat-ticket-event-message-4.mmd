@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant MessagePart as Chat message-part renderer
+    participant TicketMessage as TicketEventMessage
+    participant SharedInfo as AiAssistantInfo
+    participant User as Chat user
+    MessagePart->>TicketMessage: Provide data and optional timestamp
+    TicketMessage->>TicketMessage: Classify kind and compose copy
+    TicketMessage->>TicketMessage: Select success or information icon
+    TicketMessage->>SharedInfo: Provide icon, title, body, timestamp, and attributes
+    SharedInfo-->>User: Render lifecycle receipt

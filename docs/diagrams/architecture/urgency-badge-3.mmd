@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Parent as Parent security-story view
+    participant Badge as UrgencyBadge
+    participant Maps as Shared urgency maps
+    participant Status as StatusBadge
+    Parent->>Badge: Provide urgency and optional display state
+    Badge->>Maps: Read label and color for urgency
+    Badge->>Badge: Read icon for urgency
+    Badge->>Status: Pass card badge configuration
+    Status-->>Parent: Render text, icon, color, and state

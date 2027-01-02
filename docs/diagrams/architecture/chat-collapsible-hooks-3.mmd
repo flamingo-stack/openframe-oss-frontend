@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Hook renders"] --> RefState["element is null or registered"]
+    RefState --> HasElement{{"Element registered?"}}
+    HasElement -->|"No"| NoObserver["No measurement effect"]
+    HasElement -->|"Yes"| InitialMeasure["Read scrollHeight"]
+    InitialMeasure --> HeightState["Store contentHeight"]
+    HeightState --> Observe["Observe element size"]
+    Observe --> Resize{{"Content resizes?"}}
+    Resize -->|"Yes"| RepeatMeasure["Read scrollHeight again"]
+    RepeatMeasure --> HeightState
+    Resize -->|"No"| RenderStyle["Build containerStyle"]
+    NoObserver --> RenderStyle
+    RenderStyle --> Expanded{{"expanded is true?"}}
+    Expanded -->|"Yes"| OpenStyle["maxHeight equals contentHeight"]
+    Expanded -->|"No"| ClosedStyle["maxHeight equals zero"]

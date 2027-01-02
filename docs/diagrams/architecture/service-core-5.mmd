@@ -1,0 +1,11 @@
+flowchart LR
+    Client["Discovery Client"] --> Subjects["$SRV Verb Subjects"]
+    Subjects --> Ping["PING"]
+    Subjects --> Info["INFO"]
+    Subjects --> Stats["STATS"]
+    Ping --> PingResponse["PingResponse"]
+    Info --> InfoResponse["Info"]
+    Stats --> StatsResponse["Stats"]
+    PingResponse --> Client
+    InfoResponse --> Client
+    StatsResponse --> Client

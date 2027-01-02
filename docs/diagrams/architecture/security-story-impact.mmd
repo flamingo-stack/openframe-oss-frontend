@@ -1,0 +1,13 @@
+flowchart LR
+    HostPage["Security Story Host Page"] --> StoryImpact["StoryImpact"]
+    HostPage --> StoryData["SecurityStory impact data"]
+    HostPage --> FixData["FixDisruption data"]
+    StoryData --> StoryImpact
+    FixData --> StoryImpact
+    StoryImpact --> FactCard["SecurityStoryFactCard"]
+    StoryImpact --> FigureTile["SecurityStoryFigureTile"]
+    StoryImpact --> DisruptionTile["DisruptionTile"]
+    FigureTile --> ImpactTile["SecurityStoryImpactTile"]
+    DisruptionTile --> ImpactTile
+    StoryImpact --> CopyUtils["Security-story and disruption copy utilities"]
+    StoryImpact --> LoadingScope["Loading scope"]

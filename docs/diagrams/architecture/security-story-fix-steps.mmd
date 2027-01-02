@@ -1,0 +1,6 @@
+flowchart TD
+    Parent["Security Story Surface"] -->|"agentName and subject"| FixSteps["Security Story Fix Steps"]
+    FixSteps -->|"requests step copy"| Copy["Security Story Copy Utility"]
+    FixSteps -->|"renders cards"| Card["Card Primitive"]
+    FixSteps -->|"reads loading state"| Scope["Loading Scope"]
+    FixSteps -->|"renders text and skeletons"| Typography["Typography Primitive"]

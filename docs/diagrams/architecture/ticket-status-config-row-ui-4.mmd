@@ -1,0 +1,11 @@
+flowchart LR
+    State["Host Status State"] --> Props["Row Props"]
+    Props --> Render["Ticket Status Config Row"]
+    Render --> NameEvent["Name Change"]
+    Render --> ColorEvent["Color Change"]
+    Render --> DeleteEvent["Delete Request"]
+    Render --> MoveEvent["Reorder Interaction"]
+    NameEvent --> State
+    ColorEvent --> State
+    DeleteEvent --> State
+    MoveEvent --> State

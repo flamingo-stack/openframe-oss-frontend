@@ -1,0 +1,6 @@
+sequenceDiagram
+    participant Caller as Frontend Caller
+    participant Utility as Compare Utils Stub
+    Caller->>Utility: Call with vendor value
+    Utility->>Utility: Ignore vendor value
+    Utility-->>Caller: Return fixed StructuredPricingSummary

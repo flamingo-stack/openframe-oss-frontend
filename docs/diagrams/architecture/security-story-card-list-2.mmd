@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive props"] --> Scope["Read loading scope"]
+    Scope --> Combine["Combine scope state and loading prop"]
+    Combine --> Loading{{"Effective loading?"}}
+    Loading -->|"Yes"| Skeleton["Create skeletonRows undefined entries"]
+    Loading -->|"No"| Stories["Use stories array"]
+    Skeleton --> Map["Map rows to list items"]
+    Stories --> Map
+    Map --> Child["Render Security Story Card"]
+    Child --> Finish["Return vertical unordered list"]

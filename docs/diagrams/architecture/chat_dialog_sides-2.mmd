@@ -1,0 +1,7 @@
+flowchart TD
+    Config["Chat Dialog Sides Store Config"] --> Factory["createChatDialogSidesStore"]
+    Factory --> Identity["identityFor: chatDialogSideOf"]
+    Factory --> Options["options: optionsOf(decoded side)"]
+    Factory --> Siblings["siblingKeys: all configured sides"]
+    Factory --> CreateStore["createStore: createChatDialogStore"]
+    CreateStore --> ThreadStore["ChatThreadStore<string>"]

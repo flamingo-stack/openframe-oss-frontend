@@ -1,0 +1,7 @@
+flowchart LR
+    ExternalValue["External OS value"] --> AliasMatcher["Consumer alias matching"]
+    AliasMatcher --> CanonicalId["Canonical OSType"]
+    CanonicalId --> CatalogLookup["OS_TYPES lookup"]
+    CatalogLookup --> PlatformId["OSPlatformId"]
+    CatalogLookup --> DisplayLabel["Display label"]
+    CatalogLookup --> Icon["React SVG icon"]

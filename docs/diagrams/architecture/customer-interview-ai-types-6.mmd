@@ -1,0 +1,7 @@
+flowchart LR
+    Config["Video AI Config"] --> AssemblyConfig["AssemblyAI Settings"]
+    Config --> TwelveConfig["Twelve Labs Settings"]
+    Config --> ProcessingConfig["Processing Settings"]
+    AssemblyConfig --> AssemblyFeatures["Provider Feature Flags"]
+    TwelveConfig --> Queries["Default Clip Queries"]
+    ProcessingConfig --> Reliability["Timeouts And Retries"]

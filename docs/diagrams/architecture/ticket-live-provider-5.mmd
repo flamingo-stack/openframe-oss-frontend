@@ -1,0 +1,14 @@
+flowchart LR
+    Identity["Resolved Chat Identity"] --> AuthCheck["Enabled And Authenticated"]
+    Runtime["Chat Runtime Endpoints"] --> AuthCheck
+    AuthCheck --> Subscribe["Create SSE Subscription"]
+    Subscribe --> EventHandler["Domain Event Handler"]
+    EventHandler --> SummaryState["Unread Summary State"]
+    EventHandler --> Debounce["Trailing Invalidation Debounce"]
+    Debounce --> ListQueries["Ticket List Queries"]
+    Debounce --> EngagementQueries["Ticket Engagement Queries"]
+    SummaryState --> Derived["Mask Open Ticket And Derive Counts"]
+    Derived --> Surfaces["Header, Rows, And Drawer"]
+    Surfaces --> Read["markRead"]
+    Read --> ReadEndpoint["Authenticated Read Request"]
+    ReadEndpoint --> SummaryState

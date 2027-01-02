@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Record Card or Source Row"] --> Action["Card Discuss Action"]
+    Action --> Source["Source Action Button"]
+    Source --> Density["Density Style Map"]
+    Source --> Footer["Footer Action"]
+    Footer --> Button["Transparent Button"]
+    Footer --> Loading["Loading Scope or Explicit Loading"]
+    Loading --> Skeleton["Inert Skeleton Form"]
+    Button --> Callback["Action run Callback"]

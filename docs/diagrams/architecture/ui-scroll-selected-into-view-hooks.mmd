@@ -1,0 +1,6 @@
+flowchart LR
+    Consumer["React Consumer"] -->|"selectedKey and ref"| Hook["useScrollSelectedIntoView"]
+    Hook -->|"useRef"| Line["Scrollable Line"]
+    Hook -->|"querySelector"| Selected["Selected Child"]
+    Selected -->|"aria-pressed=true"| State["Accessible Selection State"]
+    Hook -->|"scrollLeft adjustment"| Line

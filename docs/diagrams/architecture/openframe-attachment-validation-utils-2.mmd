@@ -1,0 +1,18 @@
+flowchart TD
+    File["File input"] --> KnownExtension{{"Known extension outside profile?"}}
+    KnownExtension -->|"Yes"| ArchiveExtension{{"Archive extension and archives disabled?"}}
+    ArchiveExtension -->|"Yes"| ArchiveError["ARCHIVE_NOT_ALLOWED"]
+    ArchiveExtension -->|"No"| TypeError["TYPE_NOT_ALLOWED"]
+    KnownExtension -->|"No"| Empty{{"File is empty?"}}
+    Empty -->|"Yes"| EmptyError["EMPTY_FILE"]
+    Empty -->|"No"| Read["Read file bytes"]
+    Read --> Sniff["file-type signature probe"]
+    Sniff --> Signature{{"Signature found?"}}
+    Signature -->|"Allowed MIME type"| MediaType["Return detected media type"]
+    Signature -->|"Disallowed archive"| ArchiveError
+    Signature -->|"Other disallowed type"| TypeError
+    Signature -->|"No signature"| TextType{{"Allowed text type matches extension?"}}
+    TextType -->|"No"| TypeError
+    TextType -->|"Yes"| TextProbe["Probe text decoding and NUL bytes"]
+    TextProbe -->|"Valid text"| MediaType
+    TextProbe -->|"Invalid text"| TypeError

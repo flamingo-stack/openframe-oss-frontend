@@ -1,0 +1,34 @@
+sequenceDiagram
+    participant UI as Monitoring UI
+    participant Hook as useQueries
+    participant Cache as Query Cache
+    participant Client as Fleet API Client
+    participant Fleet as Fleet API
+    participant Toast as Toast Handler
+
+    UI->>Hook: Call useQueries with filters
+    Hook->>Cache: Register list key
+    Cache->>Client: Execute fetchQueries
+    Client->>Fleet: Request query list
+    Fleet-->>Client: API response
+    alt Response succeeds
+        Client-->>Cache: Return Query array
+        Cache-->>UI: Expose queries and query state
+    else Response fails
+        Client-->>Hook: Throw Error
+        Hook-->>UI: Expose query error state
+    end
+    UI->>Hook: Call create, update, or delete
+    Hook->>Client: Execute mutation API helper
+    Client->>Fleet: Send mutation request
+    Fleet-->>Client: Mutation response
+    alt Mutation succeeds
+        Client-->>Hook: Return Query or void
+        Hook->>Cache: Invalidate all query keys
+        Hook->>Toast: Show success message
+        Hook-->>UI: Invoke success callback
+    else Mutation fails
+        Client-->>Hook: Throw Error
+        Hook->>Toast: Handle API error
+        Hook-->>UI: Invoke error callback
+    end

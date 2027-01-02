@@ -1,0 +1,11 @@
+flowchart LR
+    Transport["Chat Transport"] --> Entry["Chat Stream Entry"]
+    Entry --> Apply["Store.apply"]
+    Apply --> Reducer["Origin Reducer"]
+    Reducer --> Phase["Streaming Phase and Messages"]
+    Apply --> Projection["Allowed Cross-Side Projection"]
+    Projection --> Peer["Peer Reducer"]
+    Peer --> PeerState["Peer Approval or Tool State"]
+    Phase --> Snapshot["getSnapshot"]
+    PeerState --> Snapshot
+    Snapshot --> View["Chat Thread View"]

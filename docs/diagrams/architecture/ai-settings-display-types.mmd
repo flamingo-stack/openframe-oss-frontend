@@ -1,0 +1,7 @@
+flowchart LR
+    DomainTypes["AI Settings Domain Types"] --> DisplayMaps["Provider And Answer Style Maps"]
+    IconLibrary["Frontend Core Icon References"] --> ProviderIcons["Provider Icon Map"]
+    DisplayMaps --> SettingsViews["AI Settings Views And Forms"]
+    ProviderIcons --> SettingsViews
+    AnswerOptions["Answer Style Options"] --> SettingsViews
+    SettingsViews --> User["Settings User"]

@@ -1,0 +1,7 @@
+flowchart TD
+    TenantCatalog["Tenant Step Catalog"] --> TenantOrder["Display Order"]
+    UserCatalog["User Step Catalog"] --> UserOrder["Rendered Subset"]
+    CompletedPayload["Completed Step Membership"] --> ProgressCalculation["Progress Calculation"]
+    TenantOrder --> ProgressCalculation
+    UserOrder --> ProgressCalculation
+    ProgressCalculation --> ProgressResult["Total, Done, Next, All Done"]

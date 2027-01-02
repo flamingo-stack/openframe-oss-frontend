@@ -1,0 +1,9 @@
+flowchart LR
+    Types["Vendor Links Types"] --> Persistence["Persistence Contracts"]
+    Types --> Resolver["Legacy Compatibility Resolver"]
+    Types --> Grouping["Category Grouping"]
+    Types --> Presentation["Link Presentation"]
+    Persistence --> Records["VendorLink Records"]
+    Resolver --> Fallbacks["VendorLinkFallback Results"]
+    Grouping --> Collections["VendorLinksGrouped"]
+    Presentation --> Configs["LinkDisplayConfig Values"]

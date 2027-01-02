@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Service as Story Service
+    participant Contract as Security Story Contract
+    participant Surface as Frontend Surface
+    Host->>Service: Request story list or detail
+    Service->>Contract: Assemble summary or full story
+    Contract-->>Service: Typed story payload
+    Service-->>Host: Return serialized payload
+    Host->>Surface: Provide data and host-specific props
+    Surface-->>Host: Render cards, detail, evidence, or remediation

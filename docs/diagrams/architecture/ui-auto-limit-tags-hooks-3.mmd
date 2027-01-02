@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Unmeasured
+    Unmeasured --> MeasuredAll: "All tags fit"
+    Unmeasured --> MeasuredPrefix: "Only a prefix fits"
+    MeasuredAll --> MeasuredAll: "Container resizes"
+    MeasuredPrefix --> MeasuredAll: "Container grows"
+    MeasuredPrefix --> MeasuredPrefix: "Container shrinks"
+    MeasuredAll --> Unmeasured: "Measurement elements unavailable"
+    MeasuredPrefix --> Unmeasured: "Measurement elements unavailable"

@@ -1,0 +1,8 @@
+flowchart TD
+    MonitoringApi["Monitoring API"] --> QueryData["Monitoring query data"]
+    QueryData --> TypeContracts["Monitoring Queries Main Types"]
+    TypeContracts --> QueryHooks["Monitoring query hooks"]
+    TypeContracts --> QueryServices["Monitoring query services"]
+    QueryHooks --> QueryScreens["Monitoring query screens"]
+    QueryServices --> QueryHooks
+    QueryScreens --> QueryReports["Query reports and host details"]

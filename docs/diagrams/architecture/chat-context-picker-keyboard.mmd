@@ -1,0 +1,9 @@
+flowchart LR
+    Composer["Chat Composer"] --> Trigger["ChatComposerPlusMenu"]
+    Trigger --> TriggerHook["usePlusMenuTrigger"]
+    TriggerHook --> Context["PlusMenuFocusContext"]
+    Context --> PickerHook["usePickerKeyboard"]
+    PickerHook --> Picker["ChatContextPicker"]
+    PickerHook --> Rows["Enabled Picker Rows"]
+    TriggerHook --> Button["Plus Button Focus"]
+    PickerHook --> Button

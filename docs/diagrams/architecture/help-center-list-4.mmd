@@ -1,0 +1,13 @@
+flowchart LR
+    Search["URL Search, Status, Page"] --> Query["useTicketsList"]
+    Session["Resolved Session Email"] --> Query
+    Query --> Server["Ticket Service"]
+    Server --> TicketRows["Server Ticket Rows"]
+    Create["HelpCenterCreateForm"] --> Mutations["useTicketActions"]
+    Mutations --> Placeholder["Local Optimistic Tickets"]
+    Placeholder --> Merge["Merged View"]
+    TicketRows --> Merge
+    Merge --> Cards["HelpCenterCard Rows"]
+    Mutations --> Cache["React Query Tickets Cache"]
+    Cache --> Query
+    Stream["Ticket Live Events"] --> Cache

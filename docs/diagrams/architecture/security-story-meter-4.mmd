@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Render SecurityStoryMeter"] --> ScopeState["Read useLoadingScope"]
+    ScopeState --> CombineState["Combine Scoped and Explicit Loading"]
+    CombineState --> IsLoading{{"Loading?"}}
+    IsLoading -->|"Yes"| RenderSkeleton["Render Loading Form"]
+    IsLoading -->|"No"| ResolveMeter["Resolve meter or Empty Fallback"]
+    ResolveMeter --> HasMeter{{"Meter Exists?"}}
+    HasMeter -->|"No"| HidePlaceholder["Apply Invisible and Hidden State"]
+    HasMeter -->|"Yes"| RenderMeter["Render Cells and Accessible Label"]
+    RenderSkeleton --> Finish["Return JSX"]
+    HidePlaceholder --> Finish
+    RenderMeter --> Finish

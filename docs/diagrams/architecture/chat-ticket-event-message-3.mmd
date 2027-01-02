@@ -1,0 +1,11 @@
+flowchart LR
+    Event["Event payload"] --> Kind["Event kind"]
+    Kind --> ResolvedBranch["Resolved branch"]
+    Kind --> ReopenedBranch["Reopened branch"]
+    Kind --> UnknownBranch["Unknown branch"]
+    ReopenedBranch --> Reason["reason"]
+    Reason -->|"missing"| Target["targetStatusKind"]
+    Target -->|"missing or unmapped"| Actor["actorType and actorName"]
+    ResolvedBranch --> ActorName["actorName"]
+    UnknownBranch --> UnknownReason["reason"]
+    UnknownReason -->|"missing"| UnknownActor["actorName"]

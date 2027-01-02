@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Call getAppType()"] --> ReadEnv["Read NEXT_PUBLIC_APP_TYPE"]
+    ReadEnv --> HasValue{{"Value available?"}}
+    HasValue -->|"Yes"| ReturnEnv["Return configured application type"]
+    HasValue -->|"No"| ReturnDefault["Return openmsp"]
+    ReadEnv --> AccessError{{"Host exposes process?"}}
+    AccessError -->|"No"| ReturnDefault
+    ReturnEnv --> End["Resolved"]
+    ReturnDefault --> End

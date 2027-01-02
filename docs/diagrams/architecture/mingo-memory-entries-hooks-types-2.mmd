@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant View as Mingo Memory View
+    participant Hook as useMemoryEntries
+    participant Page as useQueryPage
+    participant Api as fetchMemoryEntries
+    participant Graph as Mingo Memory GraphQL API
+    View->>Hook: Provide tab, search, scope, organization, pager
+    Hook->>Hook: Select tab filter
+    Hook->>Hook: Apply candidate-note override when requested
+    Hook->>Page: Provide query key, pager, fetchPage, and page selectors
+    Page->>Api: Request cursor page with page size 20
+    Api->>Graph: Query filtered memory entries
+    Graph-->>Api: Edges, pageInfo, and filteredCount
+    Api-->>Page: Map edges to entries
+    Page-->>View: Current page and pagination state

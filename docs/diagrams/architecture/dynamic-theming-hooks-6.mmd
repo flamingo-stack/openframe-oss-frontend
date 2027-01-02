@@ -1,0 +1,9 @@
+flowchart TD
+    Library["OpenFrame OSS Library"] --> Artifact["openframe-frontend-core Artifact"]
+    Artifact --> Frontend["OpenFrame OSS Frontend"]
+    Frontend --> React["React Runtime"]
+    Frontend --> Browser["Browser APIs"]
+    React --> State["State and Effect Primitives"]
+    Browser --> MatchMedia["matchMedia"]
+    State --> HookRuntime["Dynamic Theming Hook Runtime"]
+    MatchMedia --> HookRuntime

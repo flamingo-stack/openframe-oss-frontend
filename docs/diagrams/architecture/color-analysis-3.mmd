@@ -1,0 +1,6 @@
+flowchart TD
+    ImageColor["Dominant RGB Color"] --> Iterate["Compare Against Each Palette Entry"]
+    Iterate --> Highest["Track Highest Contrast"]
+    Highest --> Minimum{{"Best Ratio At Least 3 To 1?"}}
+    Minimum -->|"Yes"| Selected["Return Highest Contrast Palette Color"]
+    Minimum -->|"No"| Safe["Return Black Palette Color"]

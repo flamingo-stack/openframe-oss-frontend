@@ -1,0 +1,8 @@
+flowchart LR
+    Producer["Application theme producer"] --> Dom["Root theme attribute"]
+    Dom --> Reader["readDocumentTheme"]
+    Dom --> Observer["MutationObserver"]
+    Reader --> Normalizer["namedIconTheme"]
+    Observer --> Store["useSyncExternalStore"]
+    Normalizer --> Store
+    Store --> Consumers["Theme-aware consumers"]

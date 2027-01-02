@@ -1,0 +1,9 @@
+flowchart LR
+    Transport["Approval Transport"] -->|"outcome"| Adapter["noteApprovalOutcome"]
+    Adapter -->|"error"| Note["note(requestId, Error)"]
+    Adapter -->|"no error"| Clear["clear(requestId)"]
+    Note --> Store["Zustand Refusal Store"]
+    Clear --> Store
+    Store --> State["refusals: request ID to Error"]
+    State --> Chat["Chat Approval Flow"]
+    State --> Editor["Host Approval Editor"]

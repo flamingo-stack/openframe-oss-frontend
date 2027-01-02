@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Panel Consumer"] -->|"props and callbacks"| Handle["PanelResizeHandle"]
+    Handle -->|"renders default or custom grip"| Grip["PanelResizeGrip or custom grip"]
+    Handle -->|"pointer movement"| Clamp["Consumer clampSize"]
+    Clamp -->|"live size"| Target["Panel DOM or onDrag target"]
+    Handle -->|"release or keyboard"| State["Consumer size state"]
+    Handle -->|"utility styling"| Cn["cn utility"]
+    Grip -->|"default icon"| Icon["Menu01Icon"]

@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Hook renders"] --> Breakpoint["Is contentMdUp false?"]
+    Breakpoint -->|"No, true or undefined"| Hidden["Return false"]
+    Breakpoint -->|"Yes"| Range["Is viewport after metadata and before rail?"]
+    Range -->|"No"| Hidden
+    Range -->|"Yes"| Shown["Return true"]

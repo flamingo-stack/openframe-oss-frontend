@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Surface as "Product surface"
+    participant Sentence as "beforeYouRunSentence"
+    participant Labels as "Copy maps"
+    participant Format as "lowerFirst"
+    Surface->>Sentence: "Pass FixDisruption"
+    Sentence->>Labels: "Resolve level, restart, and undo"
+    Sentence->>Format: "Normalize free-text fact starts"
+    Format-->>Sentence: "Sentence-safe fact text"
+    Sentence-->>Surface: "Return complete pre-run sentence"

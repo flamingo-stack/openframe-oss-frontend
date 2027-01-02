@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame application"] --> Core["OpenFrame frontend core"]
+    Core --> Select["Searchable Select Ui"]
+    Select --> Popover["Radix popover"]
+    Select --> Primitives["Button, Input, FieldWrapper"]
+    Select --> Loading["Loading and skeleton primitives"]
+    Select --> Server["Server-search option helpers"]

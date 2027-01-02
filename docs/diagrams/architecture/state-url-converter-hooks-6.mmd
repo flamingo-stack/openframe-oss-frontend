@@ -1,0 +1,8 @@
+flowchart LR
+    Control["Filter control"] --> Merge["mergeVariables"]
+    Merge --> Validate["validateVariables"]
+    Validate -->|"No errors"| Serialize["variablesToUrlParams"]
+    Serialize --> Router["Update route URL"]
+    Validate -->|"Errors"| Feedback["Show local feedback"]
+    Router --> Decode["urlParamsToVariables on load"]
+    Decode --> Query["Execute GraphQL query"]

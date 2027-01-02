@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Host view
+    participant Card as DeviceCard
+    participant Scope as Loading scope
+    participant UI as Card primitives
+    Host->>Card: Provide device and loading inputs
+    Card->>Scope: Read loading scope
+    Scope-->>Card: Loading state
+    Card->>Card: Combine scope state with loading prop
+    Card->>UI: Keep frame and controls, replace read values with skeletons
+    Card-->>Host: Render inert loading card

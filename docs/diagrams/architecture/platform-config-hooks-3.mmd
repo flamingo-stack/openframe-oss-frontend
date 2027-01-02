@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant View as "Platform-Aware View"
+    participant Hook as "usePlatformConfig"
+    participant Cache as "Module Cache"
+    participant API as "Platform API"
+    participant Utils as "Platform Utilities"
+
+    View->>Hook: Mount hook
+    Hook->>Cache: Check cached records and in-flight request
+    alt Cached records exist
+        Cache-->>Hook: Return normalized records
+    else Request is in flight
+        Cache-->>Hook: Share existing promise
+    else No cache or request
+        Hook->>API: GET /api/config/platforms
+        API-->>Hook: JSON payload
+        Hook->>Hook: Normalize and validate rows
+        Hook->>Cache: Store successful records
+    end
+    Hook->>Utils: Derive platform options
+    Hook-->>View: Return records, options, loading, and error

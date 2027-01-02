@@ -1,0 +1,10 @@
+flowchart LR
+    Dashboard["Dashboard Consumer"] --> Service["DashboardApiService"]
+    Service --> DeviceQuery["fetchDeviceStatusCounts"]
+    Service --> ApiClient["apiClient"]
+    ApiClient --> GraphQL["GraphQL Ticket Statistics"]
+    DeviceQuery --> DeviceBackend["Device Data Source"]
+    GraphQL --> TicketBackend["Ticket Data Source"]
+    DeviceQuery --> DeviceStats["DashboardDeviceStats"]
+    GraphQL --> TicketMapper["Ticket Statistics Helpers"]
+    TicketMapper --> TicketStats["DashboardTicketStats"]

@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive stored scope and current surroundings"] --> Same["Identity and creation parity unchanged?"]
+    Same -->|"Yes"| NoMove["Return same scope and no move"]
+    Same -->|"No"| Begin["Reuse or begin creation record"]
+    Begin --> Store["Store current dialog identity and creation state"]
+    Store --> Identity["Dialog identity changed?"]
+    Identity -->|"No"| ScopeOnly["Return updated scope and no move"]
+    Identity -->|"Yes"| Naming["New identity, naming active, previous identity null?"]
+    Naming -->|"Yes"| Named["Return named"]
+    Naming -->|"No"| Created["Created dialog opened with draft preservation?"]
+    Created -->|"Yes"| CreatedMove["Return created"]
+    Created -->|"No"| Left["Return left"]

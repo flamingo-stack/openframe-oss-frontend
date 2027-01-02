@@ -1,0 +1,6 @@
+flowchart TD
+    WebhookRow["Webhook Row"] --> Relay["React Relay graphql and readInlineData"]
+    WebhookRow --> GeneratedTypes["Generated webhookRow_endpoint Type"]
+    WebhookRow --> SchemaEnums["Generated Webhook Status Enums"]
+    WebhookRow --> ScalarUtils["GraphQL Scalar Parsing"]
+    WebhookRow --> URLApi["Platform URL Parser"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Store["Mingo Context Store"] --> Hook["useMingoContextMemory"]
+    Gate["Windows MDM Profiles Gate"] --> Hook
+    Availability["Context Kind Availability"] --> Hook
+    Hook --> Strip["Embeddable Chat Context Memory Slot"]
+    Strip -->|"Remove item"| Hook
+    Hook -->|"removeView"| Store
+    Store -->|"Open and recent views"| Messages["Mingo Message Context"]

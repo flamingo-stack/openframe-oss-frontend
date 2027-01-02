@@ -1,0 +1,9 @@
+flowchart LR
+    Parent["Parent View"] -->|"lead and two stats"| InfoCardRow["Info Card Row"]
+    LoadingScope["Loading Scope Context"] -->|"in-scope state"| InfoCardRow
+    InfoCardRow -->|"loaded props"| LeadCell["Lead Cell"]
+    InfoCardRow -->|"loaded props"| StatCells["Two Stat Cells"]
+    InfoCardRow -->|"empty lead title while loading"| Skeleton["Info Card Row Skeleton"]
+    Skeleton --> UnifiedSkeleton["Unified Skeleton"]
+    Skeleton --> TextLineSkeleton["Text Line Skeleton"]
+    InfoCardRow --> ClassMerge["Class Name Utility"]

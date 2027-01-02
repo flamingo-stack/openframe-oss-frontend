@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Unhydrated
+    Unhydrated --> LoadingStorage: hydration completes
+    LoadingStorage --> Ready: storage key is read
+    Ready --> Saving: votes change
+    Saving --> Ready: storage write completes
+    Ready --> LoadingStorage: storage key changes
+    LoadingStorage --> Ready: replacement key is read

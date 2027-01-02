@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive Escalation Message"] --> ReadText["Read Optional Text"]
+    ReadText --> TrimText["Trim Text"]
+    TrimText --> HasText{{"Text Is Non-Empty?"}}
+    HasText -->|"Yes"| UseText["Use Backend-Authored Text"]
+    HasText -->|"No"| UseDefault["Use Default Technician Copy"]
+    UseText --> Render["Render AI Assistant Info"]
+    UseDefault --> Render
+    Render --> Finish["Display Handoff Receipt"]

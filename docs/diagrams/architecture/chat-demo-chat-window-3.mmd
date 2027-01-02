@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as Marketing Surface
+    participant Window as DemoChatWindow
+    participant Scope as Loading Scope
+    participant Identity as Agent Identity Hook
+    participant Frame as App Window Frame
+    participant Body as Conversation Content
+
+    Consumer->>Window: Provide agent, children, and optional props
+    Window->>Scope: Read current loading scope
+    Window->>Identity: Resolve agent name
+    Window->>Frame: Render frame with agent and className
+    Window->>Frame: Render title bar
+    Window->>Body: Render caller-provided children
+    Frame-->>Consumer: Display composed demo window

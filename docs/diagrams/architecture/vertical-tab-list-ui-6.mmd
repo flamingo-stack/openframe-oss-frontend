@@ -1,0 +1,10 @@
+flowchart LR
+    Data["TabItem[] and activeTab"] --> Render["VerticalTabList render"]
+    Render --> Entry["Derive keyboard entry"]
+    Render --> Rows["Render row content"]
+    User["Click or keyboard input"] --> Change["onTabChange(tabId)"]
+    Change --> Owner["Parent updates activeTab"]
+    Owner --> Data
+    Rows --> PanelLink["aria-controls and href relationship"]
+    Data --> Loading["Loading state"]
+    Loading --> Skeleton["Responsive skeleton rows"]

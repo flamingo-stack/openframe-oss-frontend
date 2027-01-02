@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Priority Input"] --> IsUndefined{{"Is undefined?"}}
+    IsUndefined -->|"Yes"| Auto["Use auto"]
+    IsUndefined -->|"No"| IsBoolean{{"Is boolean?"}}
+    IsBoolean -->|"Yes"| BooleanMap["true becomes high, false becomes low"]
+    IsBoolean -->|"No"| Explicit["Use explicit high, low, or auto"]
+    Auto --> KeySelection["Select React-compatible key"]
+    BooleanMap --> KeySelection
+    Explicit --> KeySelection
+    KeySelection --> Result["Return one-property props object"]

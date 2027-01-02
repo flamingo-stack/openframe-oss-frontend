@@ -1,0 +1,14 @@
+flowchart TD
+    Props["Receive Props"] --> Extract["Extract Layout And State Props"]
+    Extract --> Scope["Read Loading Scope"]
+    Scope --> Mode{{"Adornment Present?"}}
+    Mode -->|"No"| WrapperPlain["Render FieldWrapper"]
+    WrapperPlain --> SkeletonCheck{{"Loading Scope Active?"}}
+    SkeletonCheck -->|"Yes"| RenderSkeleton["Render Textarea Skeleton"]
+    SkeletonCheck -->|"No"| RenderPlain["Render Plain Native Textarea"]
+    Mode -->|"Yes"| CreateId["Create Or Reuse Field ID"]
+    CreateId --> RenderSurface["Render Label Surface"]
+    RenderSurface --> RenderStart["Render Optional Start Adornment"]
+    RenderStart --> RenderInner["Render Growing Transparent Textarea"]
+    RenderInner --> RenderEnd["Render Optional End Icon Or Button"]
+    RenderEnd --> WrapperAdorned["Render FieldWrapper"]

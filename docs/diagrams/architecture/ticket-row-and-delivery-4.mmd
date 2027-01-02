@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Summary as Chat Ticket Item
+    participant Row as Ticket Row
+    participant Parent as Ticket Center State
+    participant Scroll as Scroll Utility
+    participant Drawer as Expanded Drawer
+
+    User->>Summary: Click ticket summary
+    Summary->>Row: Invoke click handler
+    Row->>Parent: onToggle(ticket id)
+    Row->>Scroll: Scroll row into view
+    Scroll->>Drawer: Measure drawer above target
+    Drawer-->>Scroll: Return current height
+    Scroll-->>User: Position clicked row at viewport top

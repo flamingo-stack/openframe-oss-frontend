@@ -1,0 +1,20 @@
+classDiagram
+    class NotificationVocabulary {
+        +NOTIFICATION_SEVERITIES
+        +NOTIFICATION_CATEGORIES
+        +DEFAULT_NOTIFICATION_SEVERITY
+        +DEFAULT_NOTIFICATION_CATEGORY
+    }
+    class SeverityLabels {
+        +NOTIFICATION_SEVERITY_LABELS
+    }
+    class CategoryLabels {
+        +NOTIFICATION_CATEGORY_LABELS
+    }
+    class RuntimeGuards {
+        +isNotificationSeverity(value)
+        +isNotificationCategory(value)
+    }
+    NotificationVocabulary --> SeverityLabels : defines keys for
+    NotificationVocabulary --> CategoryLabels : defines keys for
+    RuntimeGuards --> NotificationVocabulary : validates membership in

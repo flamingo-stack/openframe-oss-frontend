@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Consumer as "Chat Surface"
+    participant Marquee as "QuickActionMarquee"
+    participant Wall as "QuickActionWall"
+    participant Engine as "MarqueeWall"
+    participant User as "User"
+
+    Consumer->>Marquee: Provide items and display options
+    Marquee->>Marquee: Map items to QuickActionChip values
+    Marquee->>Wall: Pass chips and horizontal wall configuration
+    Wall->>Engine: Render flex-nowrap content and motion options
+    Engine-->>User: Display the chip strip
+    User->>Engine: Hover or move pointer
+    Engine-->>User: Pause or resume according to pauseOnHover
+    User->>Wall: Select an interactive chip
+    Wall->>Marquee: Invoke mapped callback with original item
+    Marquee-->>Consumer: Call onSelect(item)

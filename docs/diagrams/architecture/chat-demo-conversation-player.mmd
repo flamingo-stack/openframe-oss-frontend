@@ -1,0 +1,15 @@
+flowchart TD
+    ConversationData["Demo Conversation Data"] --> FrameBuilder["demoConversationFrames"]
+    VisitorState["Asker and Selected Answer"] --> FrameBuilder
+    ClockState["Conversation Start Timestamp"] --> FrameBuilder
+    FrameBuilder --> ScriptedStream["useScriptedStream"]
+    Viewport["useInView"] --> Autoplay["useAutoplay"]
+    Autoplay --> ScriptedStream
+    ScriptedStream --> MessageList["ChatMessageList"]
+    AgentIdentity["Agent Identity"] --> MessageList
+    Autoplay --> FinishTimer["useResumableTimeout"]
+    ScriptedStream --> FinishTimer
+    FinishTimer --> Completion["onFinished or Next Round"]
+    MessageList --> VisitorActions["Approve or Reject"]
+    VisitorActions --> AnswerState["Answered Round State"]
+    AnswerState --> FrameBuilder

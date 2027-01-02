@@ -1,0 +1,11 @@
+flowchart LR
+    DeviceWorkflow["Device Approval Workflow"] --> Service["RemoteAccessApprovalApiService"]
+    Service --> Contract["IRemoteAccessApprovalService"]
+    Service --> Mapper["Wire Validation And Mapping"]
+    Service --> Relay["Relay Environment"]
+    Relay --> GraphQL["Tenant GraphQL API"]
+    Notifications["Technician Notification Subject"] --> Parser["Decision Event Parser"]
+    Parser --> Merge["Immutable Decision Merge"]
+    Merge --> DeviceWorkflow
+    Contract --> DomainTypes["Remote Access Domain Types"]
+    Mapper --> DomainTypes

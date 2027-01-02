@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Security Story Script Steps"] --> Ask["Render script.asksFor"]
+    Ask --> Iterate["Iterate over script.steps"]
+    Iterate --> Number["Render one-based StepNumber"]
+    Number --> Text["Render step.text"]
+    Text --> Decision{{"waitsForOk?"}}
+    Decision -->|"No"| Next["Continue to next step"]
+    Decision -->|"Yes"| Note["Render lock and Waits for your OK"]
+    Note --> Next
+    Next --> More{{"More steps?"}}
+    More -->|"Yes"| Iterate
+    More -->|"No"| Finish["Complete rendered sequence"]

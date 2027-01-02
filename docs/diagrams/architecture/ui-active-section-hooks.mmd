@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame OSS Frontend Application"] -->|"menus and pathname"| Hook["useActiveSection"]
+    Hook --> Resolver["resolveActiveSection"]
+    Resolver --> Normalize["Path Normalization"]
+    Normalize --> Match["Boundary-Aware Prefix Matching"]
+    Match --> Result["Active Menu ID or null"]
+    Result --> Nav["Navigation Presentation"]
+    MenuType["NavMenu Type"] --> Resolver

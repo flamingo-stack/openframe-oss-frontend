@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render DemoChatWindow"] --> Scope["Read useLoadingScope()"]
+    Scope --> Explicit["Read loading Prop"]
+    Explicit --> Combine["Combine With Logical OR"]
+    Combine --> IsLoading{{"Loading?"}}
+    IsLoading -->|"Yes"| LoadingHeader["Show Avatar Loading State And Title Skeleton"]
+    LoadingHeader --> HideAside["Do Not Render Aside"]
+    IsLoading -->|"No"| ResolveName["Resolve Agent Display Name"]
+    ResolveName --> HasName{{"Name Available?"}}
+    HasName -->|"Yes"| ShowName["Render Agent Name"]
+    HasName -->|"No"| Fallback["Render Title Skeleton"]
+    ShowName --> ShowAside["Render Optional Aside"]
+    Fallback --> ShowAside

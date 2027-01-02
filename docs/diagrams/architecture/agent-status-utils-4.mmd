@@ -1,0 +1,6 @@
+flowchart TD
+    Event["Status-bearing event"] --> Status["Extract status string"]
+    Status --> Map["getStatusColorScheme(status)"]
+    Map --> Abstract["Abstract ColorScheme"]
+    Abstract --> Badge["StatusBadge styling layer"]
+    Badge --> Output["Accessible visual status"]

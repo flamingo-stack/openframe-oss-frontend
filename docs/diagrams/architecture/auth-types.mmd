@@ -1,0 +1,7 @@
+flowchart LR
+    Provider["SSO Provider"] --> AuthRuntime["Authentication Runtime"]
+    AuthRuntime --> AuthContext["AuthContextType"]
+    AuthRuntime --> JWT["JWT Claims"]
+    AuthContext --> User["AuthUser"]
+    AuthContext --> UI["Frontend Consumers"]
+    JWT --> User

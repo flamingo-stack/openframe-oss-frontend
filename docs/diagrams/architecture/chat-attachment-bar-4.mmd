@@ -1,0 +1,18 @@
+flowchart TD
+    Attachments["StagedAttachment[]"] --> Empty{"Any attachments?"}
+    Empty -->|"No"| Nothing["Render nothing"]
+    Empty -->|"Yes"| Strip["Render chip strip above input"]
+    Strip --> Each["Render one chip per attachment"]
+    Each --> Image{"Supported image MIME?"}
+    Image -->|"Yes"| Preview["Create temporary blob preview"]
+    Image -->|"No"| Extension["Render extension initials"]
+    Preview --> Status{"Attachment status"}
+    Extension --> Status
+    Status -->|"Uploading"| Progress["Render percentage and progress bar"]
+    Status -->|"Error"| ErrorText["Render error message"]
+    Status -->|"Ready"| Size["Render formatted file size"]
+    Status -->|"Sniffing"| Checking["Render checking message"]
+    Progress --> Remove["Render remove action"]
+    ErrorText --> Remove
+    Size --> Remove
+    Checking --> Remove

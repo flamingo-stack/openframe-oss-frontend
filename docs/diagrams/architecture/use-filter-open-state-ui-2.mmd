@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Opening: isOpen becomes true
+    Opening --> Open: layout effect notifies host
+    Open --> Open: rerender or callback identity changes
+    Open --> Closing: isOpen becomes false
+    Open --> Unmounting: host unmounts while open
+    Closing --> Closed: cleanup notifies false
+    Unmounting --> Closed: cleanup notifies false
+    Closed --> Closed: render while closed

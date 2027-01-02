@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive story and loading"] --> HasStory{{"Story provided?"}}
+    HasStory -->|"No"| EmptySources["Use empty sources and total zero"]
+    HasStory -->|"Yes"| ReadSources["Read sources or use empty list"]
+    ReadSources --> HasCount{{"Source count defined?"}}
+    HasCount -->|"Yes"| PreferredCount["Use source count"]
+    HasCount -->|"No"| FallbackCount["Use post count plus link count"]
+    EmptySources --> Delegate["Delegate to shared Sources Row"]
+    PreferredCount --> Delegate
+    FallbackCount --> Delegate
+    Delegate --> Render["Render faces, names, and overflow"]

@@ -1,0 +1,15 @@
+flowchart TD
+    Root["TagSelectDropdown"] --> Props["TagSelectDropdownProps"]
+    Root --> Option["TagSelectOption"]
+    Root --> State["Local open and search state"]
+    Root --> Filtering["Filtering and ordering memoization"]
+    Root --> Radix["Popover primitives"]
+    Root --> OdsButton["Shared Button"]
+    Root --> OdsInput["Shared Input"]
+    Root --> Icons["Search, plus, check, and trash icons"]
+    Root --> PortalHook["usePortalContainer"]
+    Root --> CollisionHook["useViewportCollisionPadding"]
+    Filtering --> Option
+    Filtering --> State
+    Radix --> PortalHook
+    Radix --> CollisionHook

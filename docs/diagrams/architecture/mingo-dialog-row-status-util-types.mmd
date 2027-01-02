@@ -1,0 +1,7 @@
+flowchart LR
+    ServerData["Mingo Dialog List Data"] --> ServerState["serverRowState"]
+    OpenStream["Open Chat Stream"] --> LiveState["liveRowState"]
+    Messages["Chat Message Parts"] --> LiveState
+    ServerState --> StatusReducer["dialogRowStatus"]
+    LiveState --> StatusReducer
+    StatusReducer --> RowStatus["Mingo Dialog Row Status"]

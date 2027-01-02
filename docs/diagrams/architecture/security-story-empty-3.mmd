@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant View as Security Story View
+    participant State as Story State
+    participant Source as Story Data Source
+    View->>State: Initialize with EMPTY_SECURITY_STORY
+    State-->>View: Return stable story shape
+    View->>Source: Request story data
+    Source-->>State: Return loaded SecurityStory
+    State-->>View: Replace placeholder with loaded story
+    View-->>View: Render story content

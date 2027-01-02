@@ -1,0 +1,10 @@
+flowchart TD
+    Open["Modal Opens Or Initial Inputs Change"] --> Seed["Seed Local Status And Assignee"]
+    Seed --> StatusCheck{{"Explicit Status Exists?"}}
+    StatusCheck -->|"Yes"| ExplicitStatus["Use Initial Or Current Status"]
+    StatusCheck -->|"No"| FirstStatus["Use First Status Option"]
+    ExplicitStatus --> Ready["Compute Effective Selection"]
+    FirstStatus --> Ready
+    Ready --> AssigneeCheck{{"Assignee Selected?"}}
+    AssigneeCheck -->|"Yes"| Confirmable["Confirmation Can Proceed"]
+    AssigneeCheck -->|"No"| Blocked["Confirmation Remains Disabled"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Upstream["OpenFrame OSS Library"] -->|"Published frontend core artifact"| WireShapes["Entity Wire Shapes"]
+    WireShapes --> ChatTypes["Chat Entity Types"]
+    ChatTypes --> Cards["Chat Entity Cards"]
+    WireShapes --> ReadApis["Entity Read APIs"]
+    ReadApis --> App["OpenFrame OSS Frontend"]
+    App --> Cards
+    App --> Navigation["Navigation And Actions"]

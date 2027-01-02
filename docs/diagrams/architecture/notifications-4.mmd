@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Source as External Source
+    participant Host as Host Application
+    participant Module as Notifications Module
+    participant View as Notification View
+    Source->>Host: Provide notification fields
+    Host->>Module: Validate category and severity
+    Module-->>Host: Return type guard results
+    Host->>Module: Read defaults for invalid fields
+    Module-->>Host: Return GENERIC or INFO fallback
+    Host->>Module: Read presentation labels
+    Module-->>Host: Return category and severity copy
+    Host->>View: Render normalized notification

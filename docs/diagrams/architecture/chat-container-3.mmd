@@ -1,0 +1,8 @@
+flowchart LR
+    Viewport["Viewport Width"] --> Shell["Full-Width ChatContainer"]
+    Shell --> HeaderColumn["ChatHeader: Narrow Column by Default"]
+    Shell --> ContentColumn["ChatContent: Flexible Remaining Height"]
+    Shell --> FooterColumn["ChatFooter: Narrow Column by Default"]
+    HeaderColumn --> HeaderWide["Header fullWidth: Full Parent Width"]
+    FooterColumn --> FooterWide["Footer fullWidth: Full Parent Width"]
+    FooterColumn --> FooterCustom["Footer contentClassName: Custom Override"]

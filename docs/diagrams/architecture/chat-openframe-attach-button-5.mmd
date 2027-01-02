@@ -1,0 +1,6 @@
+flowchart TD
+    AttachButton["Chat Openframe Attach Button"] --> Button["Shared Button Primitive"]
+    AttachButton --> Icon["Generated Plus Icon"]
+    Parent["Chat Composer"] --> AttachButton
+    Parent --> AttachmentSubsystem["Attachment Subsystem"]
+    AttachmentSubsystem --> ChatState["Composer and Message State"]

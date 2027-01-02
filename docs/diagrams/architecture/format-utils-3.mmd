@@ -1,0 +1,11 @@
+flowchart TD
+    DateInput["Date-Like Input"] --> ValidDate{"Valid Date?"}
+    ValidDate -->|"No"| Empty["Return Empty String"]
+    ValidDate -->|"Yes"| ZoneChoice{"Timezone Policy?"}
+    ZoneChoice -->|"IANA Zone"| NamedZone["Render In Named Zone"]
+    ZoneChoice -->|"Null Or Undefined"| UtcZone["Render In UTC"]
+    ZoneChoice -->|"VIEWER_TIMEZONE"| ViewerZone["Render In Runtime Zone"]
+    NamedZone --> Formatter["Cached Intl Formatter"]
+    UtcZone --> Formatter
+    ViewerZone --> Formatter
+    Formatter --> Output["Display String"]

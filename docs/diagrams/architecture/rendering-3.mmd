@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as "User"
+    participant Cell as "Report cell"
+    participant Measure as "Overflow measurement"
+    participant Tip as "Tooltip"
+    User->>Cell: "Move pointer over cell"
+    Cell->>Measure: "Compare scroll width and client width"
+    alt "Text is clipped"
+        Measure-->>Cell: "Truncated"
+        Cell->>Tip: "Allow tooltip"
+        Tip-->>User: "Show complete value"
+    else "Text fits"
+        Measure-->>Cell: "Not truncated"
+        Cell->>Tip: "Keep tooltip closed"
+    end

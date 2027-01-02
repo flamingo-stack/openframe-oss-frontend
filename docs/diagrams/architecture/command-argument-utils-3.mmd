@@ -1,0 +1,10 @@
+flowchart TD
+    ParentState["Parent selectedIds"] --> List["FilterList"]
+    List --> Row["FilterListItem"]
+    Row -->|"Click, Enter, or Space"| Toggle["Compute next selected state"]
+    Row -->|"Checkbox change"| Toggle
+    Toggle -->|"multiple is true"| Merge["Add or remove item ID"]
+    Toggle -->|"multiple is false"| Replace["Replace with one ID or empty array"]
+    Merge --> Change["onChange next IDs"]
+    Replace --> Change
+    Change --> ParentState

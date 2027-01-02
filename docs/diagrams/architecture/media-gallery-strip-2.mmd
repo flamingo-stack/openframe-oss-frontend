@@ -1,0 +1,7 @@
+flowchart TD
+    Strip["Full Width Horizontal Strip"] --> TileA["240 by 200 Image Tile"]
+    Strip --> TileB["240 by 200 Video Tile"]
+    TileA --> FrameA["Rounded Bordered Frame"]
+    TileA --> CoverImage["Cover-Cropped Image"]
+    TileB --> FrameB["Rounded Bordered Frame"]
+    TileB --> NativeVideo["Native Video Layout"]

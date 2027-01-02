@@ -1,0 +1,8 @@
+flowchart TD
+    Create["Create Document Payload"] --> Aggregate["Document Aggregate"]
+    Update["Document Update Payload"] --> Conflict["Expected Updated At Check"]
+    Participant["Participant Update Payload"] --> ParticipantStore["Participant-Owned Data"]
+    Comment["Comment Payload"] --> Thread["Root or Reply Thread"]
+    Link["Link and Media Inputs"] --> Aggregate
+    Conflict -->|"Match"| Aggregate
+    Conflict -->|"Mismatch"| Rejected["Conflict Response"]

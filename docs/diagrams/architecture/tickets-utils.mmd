@@ -1,0 +1,16 @@
+flowchart LR
+    UI["Ticket UI and hooks"] --> Keys["Query key builders"]
+    UI --> Filters["Ticket filter mapper"]
+    UI --> Board["Optimistic board helpers"]
+    UI --> Stats["Ticket statistics helpers"]
+    UI --> Assistant["Client chat assistant helpers"]
+    Services["Ticket services"] --> GraphQL["GraphQL response helpers"]
+    UI --> GraphQL
+    Keys --> Cache["React Query cache"]
+    Board --> Cache
+    Filters --> Services
+    GraphQL --> UI
+    Assistant --> Chat["Chat protocol messages"]
+    Stats --> UI
+    Domain["Dialog, ticket, and service types"] --> Board
+    Domain --> Keys

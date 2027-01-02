@@ -1,0 +1,14 @@
+flowchart TD
+    Input["Step Catalog and Completion List"] --> Total["Read Catalog Length"]
+    Input --> Done["Count Catalog Membership"]
+    Input --> Next["Find First Incomplete Step"]
+    Loading["Loading Flag"] --> CompleteGate{"Loading Finished?"}
+    Done --> CompleteGate
+    Total --> CompleteGate
+    CompleteGate -->|"Yes and done reaches total"| Complete["allDone: true"]
+    CompleteGate -->|"No"| Incomplete["allDone: false"]
+    Total --> Result["Onboarding Progress"]
+    Done --> Result
+    Next --> Result
+    Complete --> Result
+    Incomplete --> Result

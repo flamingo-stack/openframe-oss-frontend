@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User as "Ticket board"
+    participant Cache as "React Query cache"
+    participant Mutation as "Move mutation"
+    participant Server as "Ticket service"
+
+    User->>Mutation: Move ticket with source, target, and neighbors
+    Mutation->>Cache: Snapshot affected lanes and detail
+    Mutation->>Cache: Remove from source and insert into target
+    Cache-->>User: Render optimistic board
+    Mutation->>Server: Persist move
+    alt server accepts move
+        Server-->>Mutation: Success
+        Mutation->>Cache: Invalidate touched lanes
+    else server rejects move
+        Server-->>Mutation: Error
+        Mutation->>Cache: Restore snapshot
+        Cache-->>User: Render previous board state
+    end

@@ -1,0 +1,11 @@
+flowchart TD
+    Protocol["Chat Protocol"] --> PartType["ChatSuggestionsPart Data"]
+    Playbook["Playbook Protocol"] --> PlaybookType["PlaybookRequest"]
+    Playbook --> SentByChip["sentByChip"]
+    PanelContext["Chat Panel Context"] --> PanelHook["useChatPanel"]
+    ChipUI["Quick Action Chip UI"] --> ChipButton["QuickActionChipButton"]
+    PartType --> Display["SuggestionsDisplay"]
+    PlaybookType --> Display
+    SentByChip --> Display
+    PanelHook --> Display
+    ChipButton --> Display

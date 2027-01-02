@@ -1,0 +1,12 @@
+flowchart LR
+    Caller["Calling Page"] -->|"facts, loading, skeletonRows"| Component["Security Story Facts"]
+    Component --> Scope["useLoadingScope"]
+    Scope --> LoadingCheck{{"Scope or prop is loading?"}}
+    LoadingCheck -->|"Yes"| RowCount["Create skeletonRows entries"]
+    RowCount --> SkeletonRows["Render label and value skeletons"]
+    LoadingCheck -->|"No"| FactArray["Read facts array"]
+    FactArray --> MapRows["Map each fact with index"]
+    MapRows --> Label["Render label"]
+    MapRows --> ValueCheck{{"code enabled?"}}
+    ValueCheck -->|"Yes"| CodeValue["Code typography and anywhere wrapping"]
+    ValueCheck -->|"No"| TextValue["Text typography and word wrapping"]

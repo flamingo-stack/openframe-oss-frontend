@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Producer as State Producer
+    participant Provider as PlaybookRunsProvider
+    participant Consumer as Chat Consumer
+    Producer->>Provider: Supplies PlaybookRuns mapping
+    Consumer->>Consumer: Renders inside provider subtree
+    Consumer->>Provider: Calls usePlaybookLiveness(planId)
+    Provider-->>Consumer: Returns mapped liveness or undefined
+    Producer->>Provider: Supplies a newer mapping when run state changes
+    Provider-->>Consumer: Context update triggers a new lookup

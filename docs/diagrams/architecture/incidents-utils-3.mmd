@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Relay as "Relay Store"
+    participant Fragment as "insightRowFields Fragment"
+    participant Mapper as "toIncidentRow"
+    participant UI as "Incident Table"
+
+    Relay->>Fragment: Read inline Insight data
+    Fragment->>Mapper: Provide row fragment reference
+    Mapper->>Mapper: Resolve machine and organization display values
+    Mapper->>Mapper: Normalize assignee and identifiers
+    Mapper->>UI: Return IncidentRow

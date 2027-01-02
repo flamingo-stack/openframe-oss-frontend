@@ -1,0 +1,10 @@
+flowchart LR
+    Posts["Blog Post Collection"] --> Aggregator["Dashboard Aggregation"]
+    Aggregator --> Counts["Lifecycle Counts"]
+    Aggregator --> Views["Total Views"]
+    Aggregator --> Platforms["Posts by Platform"]
+    Aggregator --> Recent["Recent Blog Posts"]
+    Counts --> Stats["Blog Post Stats"]
+    Views --> Stats
+    Platforms --> Stats
+    Recent --> Stats

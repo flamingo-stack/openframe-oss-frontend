@@ -1,0 +1,7 @@
+flowchart LR
+    Request["Dialog page request"] --> Connection["DialogConnection"]
+    Connection --> Edges["DialogEdge array"]
+    Edges --> Nodes["Dialog nodes"]
+    Connection --> PageInfo["CursorPageInfo"]
+    PageInfo --> Next["hasNextPage and endCursor"]
+    PageInfo --> Previous["hasPreviousPage and startCursor"]

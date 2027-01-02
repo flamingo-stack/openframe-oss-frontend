@@ -1,0 +1,5 @@
+flowchart TD
+    Input["User query input"] --> Filter["Caller filters result collection"]
+    Filter --> Row["Result row renders label"]
+    Row --> HighlightCall["MatchHighlight text and query"]
+    HighlightCall --> Label["Label with optional highlighted prefix"]

@@ -1,0 +1,10 @@
+flowchart LR
+    App["OpenFrame application"] -->|"organization and display props"| Card["OrganizationCard"]
+    Card -->|"loading scope"| Loading["useLoadingScope"]
+    Card -->|"image source"| Image["EntityImage"]
+    Card -->|"optional action"| Button["Button"]
+    Card -->|"optional navigation"| Link["Next Link shim"]
+    Card -->|"class composition"| Classes["cn utility"]
+    Loading --> Skeleton["OrganizationCardSkeleton"]
+    Skeleton --> MediaSkeleton["MediaSkeleton and TextLineSkeleton"]
+    Skeleton --> Image

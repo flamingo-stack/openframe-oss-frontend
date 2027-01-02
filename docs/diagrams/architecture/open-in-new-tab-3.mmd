@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Returned handler runs"] --> Prevent["Prevent default link navigation"]
+    Prevent --> Delegate["Delegate href to executeNewTabNavigation"]
+    Delegate --> RuntimeCheck{{"Is a chat runtime available?"}}
+    RuntimeCheck -->|"No, runtime is null"| WindowOpen["Call window.open"]
+    RuntimeCheck -->|"Yes, in other callers"| RuntimeNavigation["Resolve runtime-aware navigation"]
+    WindowOpen --> NewTab["Open target _blank with new-tab features"]
+    RuntimeNavigation --> NewTab

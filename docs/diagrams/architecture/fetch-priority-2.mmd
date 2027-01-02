@@ -1,0 +1,6 @@
+flowchart LR
+    ReactVersion["React.version"] --> IsReact19["Major version is 19 or later?"]
+    IsReact19 -->|"Yes"| CamelCase["Return fetchPriority"]
+    IsReact19 -->|"No"| LowerCase["Return fetchpriority"]
+    CamelCase --> DOMAttribute["Rendered DOM uses fetchpriority"]
+    LowerCase --> DOMAttribute

@@ -1,0 +1,16 @@
+flowchart TD
+    SelectAction["User Selects Webhook Action"] --> ChooseKind["Create Discriminated Dialog Value"]
+    ChooseKind --> ExistingPayload{{"Existing Webhook?"}}
+    ExistingPayload -->|"No"| AddState["kind: add"]
+    ExistingPayload -->|"Yes"| RowPayload["Attach WebhookRow"]
+    RowPayload --> DeliveryPayload{{"Needs Delivery Settings?"}}
+    DeliveryPayload -->|"Yes"| EditOrTest["Attach DeliveryFacts"]
+    DeliveryPayload -->|"No"| SecretOrLifecycle["Secret, Regenerate, Disable, or Delete"]
+    AddState --> Render["Render Mounted Dialog"]
+    EditOrTest --> Render
+    SecretOrLifecycle --> Render
+    Render --> SecretOperation{{"Secret Issued?"}}
+    SecretOperation -->|"Yes"| IssuedState["kind: issued with IssuedSecret"]
+    SecretOperation -->|"No"| Close["Close Dialog"]
+    IssuedState --> RenderIssued["Render Issued Secret"]
+    RenderIssued --> Close

@@ -1,0 +1,11 @@
+flowchart TD
+    Surface["Ask Surface Mounts"] --> Eligibility{{"Eligible To Pick?"}}
+    Eligibility -->|"No"| Waiting["No Queue Turn"]
+    Eligibility -->|"Yes"| Enter["Enter Endpoint Queue"]
+    Enter --> Turn["Wait For Earlier Surfaces"]
+    Turn --> Exclusions["Read Questions Already Settled"]
+    Exclusions --> Fetch["Fetch Host Questions"]
+    Fetch --> Settle["Settle Prompt IDs"]
+    Settle --> Render["Render Stable Prompt List"]
+    Render --> Open["Open Chat And Report Ask"]
+    Surface --> Leave["Leave Queue On Unmount"]

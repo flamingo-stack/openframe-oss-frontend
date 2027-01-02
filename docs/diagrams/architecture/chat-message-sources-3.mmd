@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant User as User
+    participant Chip as Source Chip
+    participant Resolver as Destination Resolver
+    participant Menu as Source Row Menu
+    participant Anchor as Record Anchor
+    participant Actions as Record Actions
+
+    User->>Chip: Select source chip
+    Chip->>Resolver: Resolve group row destination
+    alt Group has a table
+        Resolver-->>Chip: Return row destinations
+        Chip->>Menu: Open row menu
+        User->>Menu: Select Open or Ask
+        alt Open selected
+            Menu->>Anchor: Navigate to record target
+            Anchor-->>User: Show record in host navigation
+        else Ask selected
+            Menu->>Actions: Run row discussion action
+            Actions-->>User: Start source-specific discussion
+        end
+    else Group has no table
+        Resolver-->>Chip: Return first row destination
+        alt Openable source
+            Chip->>Anchor: Follow record target
+        else Non-openable source
+            Chip-->>User: Keep static label and optional Ask action
+        end
+    end

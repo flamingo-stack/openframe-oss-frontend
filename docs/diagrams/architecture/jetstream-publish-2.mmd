@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant App as OpenFrame Desktop Application
+    participant Context as JetStream Context
+    participant Client as NATS Rust Client
+    participant Server as JetStream Server
+
+    App->>Context: Request message publish
+    Context->>Client: Send JetStream publish request
+    Client->>Server: Publish subject and payload
+    Server-->>Client: Acknowledgment payload
+    Client-->>Context: Deserialize response
+    Context-->>App: Return PublishAck

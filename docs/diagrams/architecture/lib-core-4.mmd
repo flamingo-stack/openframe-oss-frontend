@@ -1,0 +1,8 @@
+flowchart TD
+    Request["Request with subject and payload"] --> Token["Create inbox prefix and request token"]
+    Token --> Register["Register one-shot sender in multiplexer"]
+    Register --> Publish["Publish request with reply subject"]
+    Publish --> Reply["Receive reply on shared inbox"]
+    Reply --> Match["Extract token from reply subject"]
+    Match --> Forward["Forward Message to waiting request"]
+    Forward --> Complete["Remove token and complete future"]

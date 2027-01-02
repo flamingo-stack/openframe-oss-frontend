@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["React Consumer"] --> Hook["useLocalStorage Hook"]
+    Hook --> State["React State"]
+    Hook --> Adapter["Local Storage Adapter"]
+    Adapter --> Browser["Browser localStorage"]
+    Browser --> Native["Native storage event"]
+    EventBus["localStorageUpdate event"] --> EventReader["Storage Event Detail Reader"]
+    Native --> Hook
+    EventReader --> Hook
+    Hook --> State

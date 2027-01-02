@@ -1,0 +1,12 @@
+flowchart LR
+    SafeTop["--native-safe-top"] --> ReadStyle["Read Computed Root Style"]
+    Keyboard["--of-keyboard-inset"] --> ReadStyle
+    ViewportEvents["Visual Viewport Resize or Scroll"] --> MeasureBottom["Measure Keyboard Bottom"]
+    ReadStyle --> Measure["Measure Padding"]
+    MeasureBottom --> Measure
+    Measure --> Compare["Compare With Previous Snapshot"]
+    Compare -->|"Changed"| Notify["Notify Subscribers"]
+    Compare -->|"Unchanged"| Stable["Keep Snapshot Identity"]
+    Notify --> React["React External Store"]
+    React --> MergeDock["Merge Composer Dock"]
+    MergeDock --> Padding["Top and Bottom Padding"]

@@ -1,0 +1,10 @@
+flowchart TD
+    RoleSnapshot["Levels: area to access level"] --> LevelLookup["levelOf"]
+    AccessChange["Requested area and level"] --> SetLevel["setLevel"]
+    RuleCatalogue["LevelRules.dependencies"] --> SetLevel
+    OfferedLevels["LevelRules.levelsOf"] --> SetLevel
+    SetLevel --> UpdatedSnapshot["Updated levels"]
+    SetLevel --> MovedChanges["MovedLevel records"]
+    RoleSnapshot --> BrokenCheck["brokenDependencies"]
+    RuleCatalogue --> BrokenCheck
+    BrokenCheck --> Violations["Unmet dependencies"]

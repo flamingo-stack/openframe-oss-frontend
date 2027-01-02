@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Host Application"] --> Providers["Runtime Providers"]
+    Providers --> Contexts["Openframe Frontend Core Contexts"]
+    Contexts --> SharedUI["Shared Components and Hooks"]
+    Contexts --> Chat["Chat and Assistant Surfaces"]
+    Contexts --> Navigation["Navigation and Page Surfaces"]
+    Contexts --> APIs["Configured API Endpoints"]
+    Library["OpenFrame OSS Library"] --> Contexts

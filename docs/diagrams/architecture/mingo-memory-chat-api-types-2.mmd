@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Resolve Manage Memory Link"] --> HasDialog{"Dialog ID present?"}
+    HasDialog -->|"No"| General["Use General Mingo Memory Route"]
+    HasDialog -->|"Yes"| LoadOrganizations["Load Dialog Organizations"]
+    LoadOrganizations --> OneOrganization{"Exactly one distinct organization?"}
+    OneOrganization -->|"Yes"| CustomerMemory["Use Customer Memory Tab Route"]
+    OneOrganization -->|"No"| General
+    LoadOrganizations --> RequestError{"Request failed?"}
+    RequestError -->|"Yes"| General
+    RequestError -->|"No"| OneOrganization

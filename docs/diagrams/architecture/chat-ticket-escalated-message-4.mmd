@@ -1,0 +1,8 @@
+flowchart LR
+    Props["Ticket Escalated Message Props"] --> Destructure["Extract Data, Timestamp, And Ref"]
+    Destructure --> Normalize["Normalize Body Text"]
+    Destructure --> Forward["Forward Remaining HTML Attributes"]
+    Normalize --> Assistant["AI Assistant Info"]
+    Forward --> Assistant
+    Ref["Forwarded HTML Div Ref"] --> Assistant
+    Assistant --> Output["Handoff Receipt"]

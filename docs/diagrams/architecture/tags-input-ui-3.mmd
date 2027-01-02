@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User
+    participant Field as TagsInput
+    participant Parent as Parent Form
+    User->>Field: Type tag text
+    User->>Field: Press Enter or select Add
+    Field->>Field: Trim input text
+    alt Empty text
+        Field-->>User: Ignore request
+    else Duplicate tag
+        Field->>Field: Clear transient input
+    else Limit reached
+        Field-->>User: Keep current tags
+    else Valid new tag
+        Field->>Parent: onChange with appended array
+        Parent-->>Field: Render updated value
+        Field->>Field: Clear transient input
+    end
+    User->>Field: Select remove on a badge
+    Field->>Parent: onChange with filtered array
+    Parent-->>Field: Render updated value

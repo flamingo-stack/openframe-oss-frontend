@@ -1,0 +1,8 @@
+flowchart TD
+    ActivityInput["Statuses and Reboot Pending"] --> InstallingCheck{{"Installing status?"}}
+    InstallingCheck -->|"Yes"| Active["Underway is true"]
+    InstallingCheck -->|"No"| RestartCheck{{"Restart pending status?"}}
+    RestartCheck -->|"No"| Inactive["Underway is false"]
+    RestartCheck -->|"Yes"| RebootCheck{{"Reboot pending is YES?"}}
+    RebootCheck -->|"No"| Active
+    RebootCheck -->|"Yes"| Inactive

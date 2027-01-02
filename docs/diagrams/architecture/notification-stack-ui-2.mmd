@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Initial
+    Initial --> Expanded: "items rendered"
+    Expanded --> ArrivalDetected: "item count increases"
+    ArrivalDetected --> Linger: "new item joins visible whole items"
+    Linger --> Folding: "lingerMs elapsed"
+    Folding --> Folding: "foldEveryMs elapsed and more than one whole item"
+    Folding --> Stable: "one whole item remains"
+    Stable --> ArrivalDetected: "item count increases"
+    Expanded --> Reset: "item count decreases"
+    Reset --> Expanded: "visible set opens afresh"

@@ -1,0 +1,7 @@
+flowchart TD
+    Row["QueryDeviceRow"] --> Status["status"]
+    Row --> Connectivity["connectivity"]
+    Status --> Funnel["STATUS Funnel"]
+    Connectivity --> Presence["Current Presence Display"]
+    StatusNote["Managed or pending state"] --> Status
+    ConnectivityNote["Online, offline, or no report"] --> Connectivity

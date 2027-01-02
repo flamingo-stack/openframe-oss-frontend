@@ -1,0 +1,9 @@
+flowchart TD
+    Outer["Outer Scope"] --> OuterState{"Outer Loading?"}
+    OuterState -->|"Yes"| EffectiveOn["Effective Loading: True"]
+    OuterState -->|"No"| Inner["Inner Scope Loading Prop"]
+    Inner --> InnerState{"Inner Loading?"}
+    InnerState -->|"Yes"| EffectiveOn
+    InnerState -->|"No"| EffectiveOff["Effective Loading: False"]
+    EffectiveOn --> SkeletonPath["Render Component Skeletons"]
+    EffectiveOff --> ContentPath["Render Loaded Content"]

@@ -1,0 +1,30 @@
+classDiagram
+    class EntityAuthor {
+        +string id
+        +string full_name
+        +string avatar_url
+        +string job_title
+        +string about
+        +string slug
+        +string email
+    }
+
+    class AuthorSocialLink {
+        +string platform
+        +string url
+        +string username
+    }
+
+    class AuthorProfile {
+        +string id
+        +string slug
+        +string fullName
+        +string avatarUrl
+        +string about
+        +string jobTitle
+        +string company
+        +string[] knowsAbout
+        +AuthorSocialLink[] socialLinks
+    }
+
+    AuthorProfile "1" *-- "0..*" AuthorSocialLink : contains

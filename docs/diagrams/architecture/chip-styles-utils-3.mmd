@@ -1,0 +1,14 @@
+flowchart TD
+    Start["User selects or drops files"] --> Source{"Input source"}
+    Source --> Browser["Browser input or drop event"]
+    Source --> Host["Optional host picker"]
+    Browser --> CandidateList["Build candidate list"]
+    Host --> CandidateList
+    CandidateList --> AcceptCheck{"Accepted type"}
+    AcceptCheck -->|"No"| TypeError["Set validation error"]
+    AcceptCheck -->|"Yes"| SizeCheck{"Within size limit"}
+    SizeCheck -->|"No"| SizeError["Set validation error"]
+    SizeCheck -->|"Yes"| CountCheck{"Within file count"}
+    CountCheck -->|"No"| CountError["Set validation error"]
+    CountCheck -->|"Yes"| Update["Call onChange"]
+    Update --> Render["Render selected or managed files"]

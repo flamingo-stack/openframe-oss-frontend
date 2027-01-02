@@ -1,0 +1,11 @@
+flowchart TD
+    EvidenceData["SecurityStoryEvidence"] --> EvidenceCard["SecurityStoryEvidenceCard"]
+    StoryData["SecurityStoryEvidenceStory"] --> StoryFooter["SecurityStoryEvidenceStoryLink"]
+    LoadingScope["Loading Scope"] --> EvidenceCard
+    EvidenceCard --> Header["Attribution Header"]
+    EvidenceCard --> PostText["Post Text and Short Links"]
+    EvidenceCard --> Footer["Evidence Footer"]
+    Header --> Avatar["Square Avatar"]
+    Header --> BrandMark["X Brand Mark for Posts"]
+    EvidenceCard --> FactCard["Fact Card Container"]
+    StoryFooter --> ContentNavigation["Security Story Navigation"]

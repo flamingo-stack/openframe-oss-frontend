@@ -1,0 +1,8 @@
+stateDiagram-v2
+    state "Ready to render" as Ready
+    state "Props supplied" as Supplied
+    state "Layout displayed" as Displayed
+    [*] --> Ready
+    Ready --> Supplied: Parent renders component
+    Supplied --> Displayed: React evaluates InfoRow
+    Displayed --> Displayed: Parent changes props

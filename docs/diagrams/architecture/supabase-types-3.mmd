@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Feature as "Frontend feature"
+    participant Types as "Supabase Types"
+    participant Client as "Supabase client"
+    participant Store as "Supabase public schema"
+    Feature->>Types: Select Tables<'slack_messages'>
+    Types-->>Feature: Compile-time Row shape
+    Feature->>Client: Build typed select or write request
+    Client->>Store: Execute database operation
+    Store-->>Client: Row data or database error
+    Client-->>Feature: Runtime result

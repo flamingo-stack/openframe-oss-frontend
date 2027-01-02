@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Start with role levels"] --> Copy["Copy levels and set requested area"]
+    Copy --> Direction{{"Requested level reaches previous level?"}}
+    Direction -->|"Yes"| Raise["Raise required areas"]
+    Direction -->|"No"| Lower["Lower dependent areas"]
+    Raise --> Result["Return levels and moved records"]
+    Lower --> Result

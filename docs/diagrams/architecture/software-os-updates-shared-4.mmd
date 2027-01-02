@@ -1,0 +1,9 @@
+flowchart TD
+    QueryResult["autoUpdateCoverageQuery Result"] --> TypeAlias["CoverageCounts"]
+    TypeAlias --> Formatter["coverageCopy"]
+    Formatter --> UpdateStrategy["Updates Strategy"]
+    Formatter --> SettingsStrategy["Settings Strategy"]
+    UpdateStrategy --> UpdateLink["Devices Or Settings Target"]
+    SettingsStrategy --> SettingsLink["Devices Target When Needed"]
+    UpdateLink --> Surface["Rendered Coverage Line"]
+    SettingsLink --> Surface

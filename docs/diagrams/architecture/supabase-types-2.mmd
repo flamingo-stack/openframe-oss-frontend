@@ -1,0 +1,5 @@
+erDiagram
+    ANNOUNCEMENTS ||--o{ ANNOUNCEMENT_ASSETS : "announcement_id references id"
+    SLACK_CHANNELS ||--o{ SLACK_MESSAGES : "channel_id references channel_id"
+    SLACK_USERS ||--o{ SLACK_MESSAGES : "user_id references user_id"
+    PLATFORMS ||--|| WALKTHROUGH_VIDEOS : "platform_id references id"

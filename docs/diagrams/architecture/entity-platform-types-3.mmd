@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Entity as Content Entity
+    participant Hub as Platform Hydration
+    participant Platform as Platform Record
+    participant Consumer as Entity Consumer
+    Entity->>Hub: Provide entity platform associations
+    Hub->>Platform: Resolve referenced platform
+    Platform-->>Hub: Return platform fields
+    Hub-->>Consumer: Return hydrated EntityPlatformAssoc values
+    Consumer->>Consumer: Read feature state and platform metadata

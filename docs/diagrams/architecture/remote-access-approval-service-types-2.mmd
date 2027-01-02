@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> PENDING
+    PENDING --> DELIVERED: client acknowledges prompt
+    PENDING --> APPROVED: policy or decision
+    PENDING --> DENIED: policy or decision
+    PENDING --> TIMED_OUT: request expires while open
+    PENDING --> REVOKED: technician cancels
+    DELIVERED --> APPROVED: end user approves
+    DELIVERED --> DENIED: end user denies
+    DELIVERED --> TIMED_OUT: approval window closes
+    DELIVERED --> REVOKED: technician cancels
+    APPROVED --> [*]
+    DENIED --> [*]
+    TIMED_OUT --> [*]
+    REVOKED --> [*]
+    CANCELLED --> [*]
+    EXPIRED --> [*]

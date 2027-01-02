@@ -1,0 +1,12 @@
+flowchart TD
+    Props["Service Card Props"] --> Card["Service Card"]
+    Card --> Header["Header"]
+    Card --> RowList["Ordered Row List"]
+    Header --> Icon["Custom Icon or OpenFrame Logo"]
+    Header --> Title["Title and Optional Subtitle"]
+    Header --> Tag["Optional Service Card Tag"]
+    RowList --> RowItem["Service Card Row Item"]
+    RowItem --> Label["Optional Label Column"]
+    RowItem --> ValueBox["Value Box"]
+    ValueBox --> Value["Plain or Masked Value"]
+    ValueBox --> Actions["Reveal, Copy, and Open Actions"]

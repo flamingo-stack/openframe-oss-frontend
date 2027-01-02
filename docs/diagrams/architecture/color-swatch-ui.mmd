@@ -1,0 +1,9 @@
+flowchart TD
+    Parent["Parent Selector"] --> Props["ColorSwatchProps"]
+    Props --> Swatch["ColorSwatch"]
+    Swatch --> Scope["useLoadingScope"]
+    Scope --> Decision{{"Loading?"}}
+    Decision -->|"Yes"| Skeleton["UnifiedSkeleton"]
+    Decision -->|"No"| Preview["Color Preview"]
+    Skeleton --> Shared["Shared Swatch Box Classes"]
+    Preview --> Shared

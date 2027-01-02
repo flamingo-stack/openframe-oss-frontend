@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant React as "React"
+    participant Hook as "useEasedGrowth"
+    participant Spacer as "Spacer"
+    participant Observer as "ResizeObserver"
+    participant Scroller as "Scroller"
+
+    React->>Hook: Render with scrollerRef and threadKey
+    Hook->>Hook: Store spacer callback and latest key
+    React->>Hook: Commit DOM
+    Hook->>Observer: Observe spacer in layout effect
+    Spacer-->>Observer: Report size change
+    Observer->>Scroller: Read clientHeight
+    Observer->>Spacer: Read offsetHeight
+    Observer->>Hook: Compare current and previous measurement
+    Hook->>Scroller: Animate inverse shift to zero when eligible

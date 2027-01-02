@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant View as Cancellation View
+    participant Hook as useCancellationImpact
+    participant Query as TanStack Query
+    participant Gate as Admin Role Gate
+    participant Tickets as Ticket GraphQL
+    participant Fleet as Fleet API
+
+    View->>Hook: Render cancellation impact
+    Hook->>Gate: Read current access state
+    Hook->>Query: Read or create cached query
+    Query->>Tickets: POST CancellationTicketTotal
+    alt Fleet access is allowed
+        Query->>Fleet: Request policies count
+        Query->>Fleet: Request saved queries count
+    else Fleet access is denied
+        Query->>Fleet: Skip protected count requests
+    end
+    Tickets-->>Query: totalCount or failure
+    Fleet-->>Query: Policy and query results or failures
+    Query-->>Hook: Normalized counts
+    Hook-->>View: ExternalCancellationImpact or undefined

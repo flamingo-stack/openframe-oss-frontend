@@ -1,0 +1,8 @@
+flowchart TD
+    PlaybookForm["Playbook Form"] --> RecordControl["Chat Playbook Record Control"]
+    RecordControl --> CapabilityCheck["Check Record-Picker Capability"]
+    CapabilityCheck -->|"Available"| RecordField["Record Field"]
+    CapabilityCheck -->|"Unavailable"| TextControl["Playbook Text Control"]
+    RecordField --> ValueChange["onChange with Selected Options"]
+    TextControl --> ValueChange
+    ValueChange --> PlaybookForm

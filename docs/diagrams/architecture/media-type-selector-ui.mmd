@@ -1,0 +1,6 @@
+flowchart LR
+    Consumer["Form or Resource Workflow"] --> Selector["MediaTypeSelector"]
+    Selector --> Catalog["mediaTypeOptions"]
+    Selector --> SelectPrimitive["Shared Select Primitives"]
+    SelectPrimitive --> User["User Selection"]
+    Selector --> Callback["onValueChange Callback"]

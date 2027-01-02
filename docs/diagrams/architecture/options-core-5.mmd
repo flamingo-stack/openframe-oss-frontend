@@ -1,0 +1,14 @@
+flowchart TD
+    Failure["Connection Or Authorization Failure"] --> AuthRefresh{{"Fresh Auth URL Needed?"}}
+    AuthRefresh -->|"Yes"| Refresh["Call Auth URL Callback"]
+    AuthRefresh -->|"No"| Snapshot["Read Server Pool Snapshot"]
+    Refresh --> Snapshot
+    Snapshot --> Select{{"Custom Server Callback?"}}
+    Select -->|"Yes"| Custom["Select Server And Delay"]
+    Select -->|"No"| Default["Use Pool Order And Default Selection"]
+    Custom --> Limit{{"Reconnect Limit Reached?"}}
+    Default --> Limit
+    Limit -->|"No"| Wait["Wait For Delay"]
+    Limit -->|"Yes"| Stop["Report Failure"]
+    Wait --> Retry["Attempt Connection"]
+    Retry --> Failure

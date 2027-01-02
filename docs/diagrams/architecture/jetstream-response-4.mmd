@@ -1,0 +1,12 @@
+flowchart TD
+    Request["Issue JetStream Request"] --> TransportCheck{{"Transport Succeeds?"}}
+    TransportCheck -->|"No"| TransportError["Transport Error"]
+    TransportCheck -->|"Yes"| Decode["Deserialize Response<T>"]
+    Decode --> DecodeCheck{{"Response Shape Valid?"}}
+    DecodeCheck -->|"No"| DecodeError["Deserialization Error"]
+    DecodeCheck -->|"Yes"| Outcome{{"Server Outcome"}}
+    Outcome -->|"Error"| JetStreamError["Response::Err"]
+    Outcome -->|"Success"| Payload["Response::Ok(T)"]
+    Payload --> ApplicationCheck{{"Payload Usable?"}}
+    ApplicationCheck -->|"No"| ApplicationError["Application Error"]
+    ApplicationCheck -->|"Yes"| Complete["Operation Complete"]

@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Hidden
+    Hidden --> Skeleton: Host not yet observed
+    Skeleton --> CodeLoading: Host near viewport
+    CodeLoading --> Ready: Player code resolves
+    Ready --> Playing: Conversation and player mounted
+    Playing --> Paused: Player leaves viewport
+    Paused --> Playing: Player returns to viewport
+    Playing --> Finished: Last frame rendered
+    Finished --> Playing: Replay timeout expires
+    Finished --> Completed: onFinished handles completion
+    Hidden --> Loading: Loading scope or loading prop
+    Loading --> Skeleton: Loading state remains visible

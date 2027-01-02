@@ -1,0 +1,9 @@
+flowchart TD
+    Request["Incoming Mutation"] --> FormGuard{{"Form Already Busy?"}}
+    FormGuard -->|"Yes"| DropForm["Return False"]
+    FormGuard -->|"No"| RowGuard{{"Same Row Busy?"}}
+    RowGuard -->|"Yes"| DropRow["Return No-Op Outcome"]
+    RowGuard -->|"No"| Queue["Depth-One Mutation Queue"]
+    Queue --> Post["Authenticated POST"]
+    Post --> Success["Apply Cache and Feedback"]
+    Post --> Failure["Map Error and Release Guard"]

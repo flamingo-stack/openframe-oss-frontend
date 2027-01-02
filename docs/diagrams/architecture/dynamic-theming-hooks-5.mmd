@@ -1,0 +1,6 @@
+flowchart LR
+    System["System Color Preference"] --> Query["matchMedia Query"]
+    Query --> Sync["syncFromMediaQuery"]
+    Sync --> Dark["isDark"]
+    Consumer["Consumer toggleDark"] --> Invert["Invert Previous Value"]
+    Invert --> Dark

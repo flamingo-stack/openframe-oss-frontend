@@ -1,0 +1,10 @@
+flowchart LR
+    ChatAdapter["Chat Adapter"] -->|"Live NATS Chunks"| ProcessChunk["processChunk"]
+    ChatAdapter -->|"Initial Load or Reconnect"| CatchUp["catchUpChunks"]
+    CatchUp -->|"Fetch Per Chat Type"| HistoryAPI["Historical Chunk API"]
+    HistoryAPI -->|"Chunk Batches"| Reconcile["Deduplicate and Order"]
+    ProcessChunk --> Reconcile
+    Reconcile -->|"Ordered Chunks"| Consumer["Host Chat Reducer"]
+    Reset["resetChunkTracking"] --> State["Tracking Refs"]
+    State --> ProcessChunk
+    State --> CatchUp

@@ -1,0 +1,9 @@
+flowchart TD
+    stored["Stored Block List Entries"] --> compare["Normalize Sender Values"]
+    rows["Current Form Rows"] --> compare
+    compare --> remove["Entries Missing From Rows"]
+    compare --> add["Values Not Already Stored"]
+    rows --> validate["Drop Blanks and Detect Duplicates"]
+    validate --> submit["Mailbox Save Operations"]
+    remove --> submit
+    add --> submit

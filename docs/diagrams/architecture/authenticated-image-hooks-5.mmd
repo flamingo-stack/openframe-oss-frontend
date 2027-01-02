@@ -1,0 +1,15 @@
+flowchart TD
+    Component["React Component"] --> HookCall["Call useAuthenticatedImage"]
+    HookCall --> Merge["Merge Global and Local Config"]
+    Merge --> ResolveUrl["Resolve Full Image URL"]
+    ResolveUrl --> DeriveKey["Derive Cache Key"]
+    DeriveKey --> Lookup["Lookup Cache and Pending Requests"]
+    Lookup --> Hit{{"Cached or Pending?"}}
+    Hit -->|"Cached"| CachedResult["Use Blob URL and Increment Reference"]
+    Hit -->|"Pending"| SharedResult["Await Shared Promise"]
+    Hit -->|"Neither"| FetchImage["Fetch Authenticated Blob"]
+    FetchImage --> StoreImage["Create Object URL and Store Entry"]
+    CachedResult --> Render["Render Image or State"]
+    SharedResult --> Render
+    StoreImage --> Render
+    Render --> Cleanup["Decrement Reference on Key Change or Unmount"]

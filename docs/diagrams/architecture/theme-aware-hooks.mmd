@@ -1,0 +1,4 @@
+flowchart LR
+    WebApp["OpenFrame Web Application"] -->|"calls useThemeAware"| Hook["useThemeAware Hook"]
+    Hook -->|"returns default snapshot"| ThemeConsumer["Theme-Aware Consumer"]
+    Library["OpenFrame OSS Library"] -->|"provides implementation"| Hook

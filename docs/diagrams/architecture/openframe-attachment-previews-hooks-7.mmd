@@ -1,0 +1,6 @@
+flowchart LR
+    FileIntake["File Intake"] --> Uploads["Attachment Uploads"]
+    Uploads --> Status["Attachment Status Poll"]
+    Status --> Protocol["Chat Attachment Protocol"]
+    Protocol --> Previews["Openframe Attachment Previews Hooks"]
+    Previews --> Presentation["Thumbnail And Lightbox Presentation"]

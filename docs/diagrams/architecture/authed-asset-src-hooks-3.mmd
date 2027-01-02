@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Component as React consumer
+    participant Store as Asset store
+    participant Adapter as Auth adapter
+    participant Fetch as Authenticated fetch
+    participant Browser as Browser URL API
+    Component->>Store: Subscribe to resolved bearer URL
+    Store->>Adapter: Check credential-backed load mode
+    Store->>Fetch: Request URL with Accept header
+    Fetch-->>Store: Response or fetch error
+    alt Response is successful and not HTML
+        Store->>Browser: Create object URL from response blob
+        Browser-->>Store: Blob URL
+        Store-->>Component: ready with blob src
+    else Response is non-2xx or text/html
+        Store-->>Component: failed with retry policy
+    end
+    Adapter-->>Store: Credential change notification
+    Store->>Store: Sweep mounted entries and retry eligible failures

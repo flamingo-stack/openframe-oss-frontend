@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Sniffing: addFiles accepts file
+    Sniffing --> Error: unreadable or unsupported bytes
+    Sniffing --> Uploading: MIME accepted
+    Uploading --> Error: mint or PUT fails
+    Uploading --> Ready: signed PUT succeeds
+    Uploading --> [*]: removed or cleared
+    Error --> [*]: removed or conversation cleared
+    Ready --> [*]: conversation cleared

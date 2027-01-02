@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> ResolveData
+    ResolveData --> Empty: No rules and no notes
+    ResolveData --> Collapsed: Memory exists
+    Collapsed --> Expanded: User activates disclosure
+    Expanded --> Collapsed: User activates disclosure
+    Empty --> [*]
+    Collapsed --> [*]
+    Expanded --> [*]

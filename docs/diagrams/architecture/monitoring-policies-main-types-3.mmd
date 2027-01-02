@@ -1,0 +1,7 @@
+flowchart TD
+    FilterState["Policy Filters"] --> StatusState["Optional Status Values"]
+    FilterState --> SourceState["Optional Source Values"]
+    StatusState --> QueryParams["List Query Parameters"]
+    SourceState --> QueryParams
+    QueryParams --> PolicyRequest["Policy List Request"]
+    PolicyRequest --> PolicyResult["Policy Records"]

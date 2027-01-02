@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive task custom_item_id"] --> Check{"Known standard identifier?"}
+    Check -->|"Yes"| Lookup["Select matching CUSTOM_ITEM_ID case"]
+    Lookup --> ReturnLabel["Return display label"]
+    Check -->|"No, null, or undefined"| ReturnNull["Return null"]
+    ReturnLabel --> Consumer["Caller renders task type"]
+    ReturnNull --> Consumer
+    Consumer --> End["Chat or activity-feed presentation"]

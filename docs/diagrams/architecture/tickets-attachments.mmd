@@ -1,0 +1,8 @@
+flowchart LR
+    FeatureFlag["mingo-chat-attachments flag"] --> QueryGuard["Query activation"]
+    QueryGuard --> AttachmentQuery["GET_TICKET_ATTACHMENT_SOURCES_QUERY"]
+    AttachmentQuery --> ChatGraphQL["AI agent /chat/graphql"]
+    ChatGraphQL --> SourceContract["TicketAttachmentSources"]
+    SourceContract --> LabelHelper["ticketAttachmentSourceLabel"]
+    LabelHelper --> AttachmentRow["Ticket attachment row"]
+    TicketContract["Ticket attachment contract"] --> SourceContract

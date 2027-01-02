@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant UI as Remote session console
+    participant R as Action reporter
+    participant M as Action mapper
+    participant API as Recording API
+    UI->>R: report(action)
+    R->>M: toActionInput(session ID, action, event ID, timestamp)
+    M-->>R: mapped input or no input
+    alt input is absent
+        R-->>UI: return immediately
+    else input is accepted
+        R->>R: enqueue and start drain
+        R->>API: send(mapped input)
+        alt request succeeds
+            API-->>R: success
+            R-->>UI: no awaited result
+        else request is retryable
+            API-->>R: transport failure
+            R->>R: wait, then resend same input
+        else request is final
+            API-->>R: refusal or exhausted retries
+            R->>R: drop queue head
+        end
+    end

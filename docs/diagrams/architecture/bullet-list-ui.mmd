@@ -1,0 +1,9 @@
+flowchart LR
+    App["Application View"] --> Props["BulletListProps"]
+    Props --> Normalize["Item Normalization"]
+    Normalize --> Render["BulletList Rendering"]
+    Render --> Container["Spaced Container"]
+    Render --> Rows["Item Rows"]
+    Rows --> Icon["Bullet Icon"]
+    Rows --> Text["Text Paragraph"]
+    Icon --> DefaultIcon["Shape Circle Dash Classic Icon"]

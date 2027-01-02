@@ -1,0 +1,9 @@
+flowchart LR
+    StoryPage["Security Story or CVE Page"] --> Meter["SecurityStoryMeter"]
+    Meter --> Value["SecurityStoryMeterValue"]
+    Meter --> LoadingScope["Loading Scope"]
+    Meter --> Skeletons["Unified Skeleton Components"]
+    Meter --> Typography["Typography Span"]
+    Meter --> ClassNames["Class Name Utility"]
+    Value --> Cells["Filled and Empty Cells"]
+    Cells --> AccessibleMeter["Accessible Meter Image"]

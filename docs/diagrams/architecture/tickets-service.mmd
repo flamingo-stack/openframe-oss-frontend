@@ -1,0 +1,11 @@
+flowchart LR
+    Callers["Ticket Pages, Hooks, And Chat Surfaces"] --> Service["TicketService"]
+    Service --> GraphQL["GraphQL API"]
+    Service --> Messages["Dialog Messages Page Helper"]
+    Service --> ChatProtocol["Mingo Chat Protocol"]
+    Service --> ApprovalState["Approval Decision State"]
+    GraphQL --> TicketRecords["Ticket Connections And Payloads"]
+    TicketRecords --> Normalize["Ticket To Dialog Normalization"]
+    Normalize --> Callers
+    ChatProtocol --> DialogOperations["Dialog And Message Operations"]
+    DialogOperations --> Callers

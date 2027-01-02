@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as "Card or page"
+    participant Builder as "buildCoverImageUrl"
+    participant Folder as "imagesFolder"
+    Consumer->>Builder: "Pass endpoints, title, and options"
+    Builder->>Folder: "Resolve generated-images folder"
+    Folder-->>Builder: "Return folder path"
+    Builder->>Builder: "Select cover asset and encode parameters"
+    Builder-->>Consumer: "Return generated cover URL"

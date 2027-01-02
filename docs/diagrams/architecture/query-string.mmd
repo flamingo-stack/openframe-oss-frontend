@@ -1,0 +1,7 @@
+flowchart LR
+    App["Application Code"] --> QueryString["queryString Utility"]
+    QueryString --> Filter["Remove undefined values"]
+    Filter --> Encode["Encode keys and values"]
+    Encode --> Join["Join pairs with ampersands"]
+    Join --> Result["Query string result"]
+    Library["OpenFrame Frontend Core Library"] --> QueryString

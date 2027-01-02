@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Editor
+    participant Frontend
+    participant API
+    participant AI
+    Editor->>Frontend: Enter interview metadata
+    Frontend->>API: Submit CreateCustomerInterviewData
+    API-->>Frontend: Return CustomerInterview draft
+    Frontend->>AI: Start transcript, summary, or clip processing
+    AI-->>API: Store independent processing results
+    API-->>Frontend: Expose updated CustomerInterview
+    Editor->>Frontend: Mark interview completed
+    Frontend->>API: Submit status update
+    API-->>Frontend: Return completed CustomerInterview

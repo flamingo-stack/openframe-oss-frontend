@@ -1,0 +1,13 @@
+flowchart TD
+    Trigger["Plus Trigger"] --> Root["Root Menu"]
+    Root --> Types["Entity Type List"]
+    Types --> Items["Searchable Item List"]
+    Items --> Resolver["Host Search Resolver"]
+    Resolver --> Items
+    Items --> Toggle["onToggleItem"]
+    Toggle --> HostState["Host Selected Items State"]
+    HostState --> Items
+    HostState --> Chips["Context Chip Strip"]
+    Chips --> Remove["onRemove"]
+    Remove --> HostState
+    HostState --> Send["Host Chat Send Logic"]

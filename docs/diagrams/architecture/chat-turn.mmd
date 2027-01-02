@@ -1,0 +1,12 @@
+flowchart LR
+    Caller["Conversation or Card Caller"] --> Props["ChatTurnProps"]
+    Props --> Scope["useLoadingScope"]
+    Scope --> Decision{{"Loading?"}}
+    Decision -->|"No"| Content["ChatTurn Content Layout"]
+    Decision -->|"Yes"| Skeleton["ChatTurn Skeleton Layout"]
+    Content --> Avatar["Optional Avatar"]
+    Content --> Header["Name, Metadata, and Time"]
+    Content --> Message["Message Content"]
+    Skeleton --> SkeletonAvatar["Optional Avatar Skeleton"]
+    Skeleton --> SkeletonHeader["Name, Metadata, and Time Skeletons"]
+    Skeleton --> SkeletonMessage["Message Lines or Custom Body"]

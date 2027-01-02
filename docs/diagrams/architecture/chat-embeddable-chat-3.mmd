@@ -1,0 +1,10 @@
+flowchart LR
+    Early["Early open request"] --> Hold["ask-AI held state"]
+    Pointer["Pointer or touch"] --> Start["start loader"]
+    Focus["Focus on chat trigger"] --> Start
+    Event["ASK_AI_OPEN_EVENTS"] --> Start
+    Held["Held request detected"] --> Queue["queueMicrotask"]
+    Queue --> Start
+    Props["open or defaultOpen prop"] --> Load["load is true"]
+    Start --> Load
+    Load --> Import["Lazy import"]

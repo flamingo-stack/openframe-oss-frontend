@@ -1,0 +1,5 @@
+stateDiagram-v2
+    [*] --> LoadingValue
+    LoadingValue --> LoadingValue: Parent continues loading
+    LoadingValue --> ReadyValue: Parent supplies value
+    ReadyValue --> [*]

@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> NoSelection
+    NoSelection --> Selected: select urgency
+    Selected --> NoSelection: select active urgency again
+    Selected --> Selected: select another urgency
+    Selected --> NoSelection: parent passes null

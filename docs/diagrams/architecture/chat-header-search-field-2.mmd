@@ -1,0 +1,13 @@
+flowchart TD
+    Mount["Mount with initial value"] --> Local["Store value locally"]
+    Local --> Type["User types or deletes"]
+    Type --> Debounce["Wait 300 milliseconds"]
+    Debounce --> Compare{{"Term changed?"}}
+    Compare -->|"Yes"| Emit["Call onSearchChange"]
+    Compare -->|"No"| Idle["Keep current host query"]
+    Emit --> Idle
+    Idle --> Escape["Escape or empty blur"]
+    Escape --> Clear["Clear and flush empty term"]
+    Clear --> Exit["Start leave animation"]
+    Exit --> Complete["Animation end or 240 millisecond fallback"]
+    Complete --> Collapse["Call onCollapse once"]

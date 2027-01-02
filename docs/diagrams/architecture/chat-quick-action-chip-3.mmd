@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Icon and theme supplied"] --> SpecCheck{"Declarative icon spec?"}
+    SpecCheck -->|"No"| PassThrough["Keep React node unchanged"]
+    SpecCheck -->|"Yes"| OwnAccent{"Icon has explicit accent?"}
+    OwnAccent -->|"Yes"| UseOwn["Use icon accent"]
+    OwnAccent -->|"No"| ThemeAccent{"Theme supplies accent?"}
+    ThemeAccent -->|"Yes"| UseTheme["Copy theme accent"]
+    ThemeAccent -->|"No"| NoAccent["Use default glyph color"]
+    UseOwn --> Tint["Resolve named class or CSS color"]
+    UseTheme --> Tint
+    Tint --> ExplicitColor{"Icon props include color?"}
+    ExplicitColor -->|"Yes"| Explicit["Explicit icon color wins"]
+    ExplicitColor -->|"No"| Accent["Apply accent tint"]
+    NoAccent --> Render["Render through EntityIcon"]
+    Explicit --> Render
+    Accent --> Render
+    PassThrough --> Render

@@ -1,0 +1,5 @@
+flowchart LR
+    HostServer["Host Server Route"] -->|"rebuilds schema from link metadata"| Schema["Meeting Booking Schema"]
+    Browser["Browser Scheduler Widget"] -->|"builds schema from availability"| Schema
+    Schema -->|"validated wire contracts"| HubSpot["HubSpot Meetings API"]
+    Schema -->|"sanitized payloads"| Browser

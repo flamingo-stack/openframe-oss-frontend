@@ -1,0 +1,11 @@
+flowchart TD
+    PageKind["Current Record Kind"] --> PolicyLookup["Policy Lookup"]
+    PolicyLookup --> KnownKind["Known Map Entry"]
+    PolicyLookup --> UnknownKind["Unlisted Kind"]
+    KnownKind --> OrderedKinds["Declared Related Kinds"]
+    UnknownKind --> ServerFallback["Server-Defined Fallback"]
+    OrderedKinds --> CountRules["Same-Type and Other-Type Limits"]
+    ServerFallback --> CountRules
+    CountRules --> SuggestionRequest["Suggestion Request"]
+    SuggestionRequest --> ServerResult["Server Result"]
+    ServerResult --> PageSections["Page Sections"]

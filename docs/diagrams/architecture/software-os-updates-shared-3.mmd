@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Query as Coverage Query
+    participant Caller as Surface Caller
+    participant Copy as Coverage Copy
+    participant View as Surface View
+    Query-->>Caller: osUpdatePolicyDeviceCounts
+    Caller->>Copy: coverageCopy(surface, counts)
+    Copy->>Copy: Apply empty and manageability guards
+    Copy->>Copy: Format sentence and link target
+    Copy-->>Caller: CoverageCopy or null
+    Caller->>View: Render lead, link, and tail
+    View-->>Caller: Navigate to devices or Settings on activation

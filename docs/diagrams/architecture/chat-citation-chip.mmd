@@ -1,0 +1,9 @@
+flowchart LR
+    MessageMarkdown["Message Markdown"] -->|"citation link [n]"| CitationChip["CitationChip"]
+    CitationChip -->|"useMessageSourceOfNumber"| MessageCitations["Message Citation Context"]
+    CitationChip -->|"useChatRuntime"| ChatRuntime["Chat Runtime Context"]
+    MessageCitations -->|"source"| SourceUtils["Cited Source Utilities"]
+    SourceUtils -->|"source row input and title"| Destination["Record Destination Resolver"]
+    ChatRuntime -->|"runtime"| Destination
+    Destination -->|"record link target"| RecordAnchor["RecordAnchor"]
+    RecordAnchor -->|"host-aware navigation"| RecordNavigation["Record Navigation"]

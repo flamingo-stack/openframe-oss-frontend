@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Receive color"] --> IsKey{{"Recognized palette key?"}}
+    IsKey -->|"Yes"| UseKey["Use supplied palette key"]
+    IsKey -->|"No"| UseDefault["Use default scheme"]
+    UseKey --> Render["Render StatusBadge"]
+    UseDefault --> Render

@@ -1,0 +1,12 @@
+flowchart LR
+    Host["Chat Composer Host"] --> Hook["useComposerPopups"]
+    Hook --> Slash["Slash Command Popup"]
+    Hook --> Picker["Record Picker Popup"]
+    Hook --> Editor["Composer Editor"]
+    Hook --> Command["useRecordCommand"]
+    Hook --> Capability["useCanPickRecords"]
+    Command --> Draft["Draft and Listed Commands"]
+    Capability --> Picker
+    Slash --> Hook
+    Picker --> Hook
+    Hook --> Draft

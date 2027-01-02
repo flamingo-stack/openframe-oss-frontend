@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive Provider Key And Optional Metadata"] --> Stated["Is Stated Field Non-Empty?"]
+    Stated -->|"Yes"| UseStated["Use Stated Field"]
+    Stated -->|"No"| Known["Is Provider Key In Registry?"]
+    Known -->|"Yes"| UseKnown["Use Registry Field"]
+    Known -->|"No"| Normalize["Normalize Key Words"]
+    Normalize --> Derived["Create Label Or Icon Fallback"]
+    UseStated --> Result["Return AiProvider"]
+    UseKnown --> Result
+    Derived --> Result

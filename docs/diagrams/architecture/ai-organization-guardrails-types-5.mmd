@@ -1,0 +1,12 @@
+flowchart LR
+    Organization["Organization Selection"] --> Read["Load Effective Guardrails"]
+    Read --> Normalize["Normalize Nullable Rule Fields"]
+    Normalize --> Display["Display Rules And Overrides"]
+    Display --> Choice{{"Choose Action"}}
+    Choice -->|"Save"| Input["Template ID And Overrides"]
+    Choice -->|"Reset"| Confirm["Confirm Reset"]
+    Input --> Update["Update Mutation"]
+    Confirm --> Reset["Reset Mutation"]
+    Update --> Invalidate["Invalidate Organization Cache"]
+    Reset --> Invalidate
+    Invalidate --> Read

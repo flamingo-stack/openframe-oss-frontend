@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller
+    participant Context
+    participant Client
+    participant JetStream
+    Caller->>Context: request(subject, payload)
+    Context->>Context: Serialize payload as JSON
+    Context->>Context: Prefix subject and apply timeout
+    Context->>Client: Send request with reply inbox
+    Client->>JetStream: Publish request
+    JetStream-->>Client: JSON response envelope
+    Client-->>Context: Reply message
+    Context->>Context: Deserialize Response
+    Context-->>Caller: Typed result or RequestError

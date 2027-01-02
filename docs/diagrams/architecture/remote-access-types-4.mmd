@@ -1,0 +1,8 @@
+flowchart TD
+    DeviceOverride["Device Override"] -->|"if present"| EffectiveMode["Effective Remote Access Mode"]
+    DeviceOverride -->|"otherwise"| OrganizationOverride["Organization Override"]
+    OrganizationOverride -->|"if present"| EffectiveMode
+    OrganizationOverride -->|"otherwise"| TenantDefault["Tenant Default"]
+    TenantDefault -->|"if present"| EffectiveMode
+    TenantDefault -->|"otherwise"| BuiltInDefaults["Built-In Defaults"]
+    BuiltInDefaults --> EffectiveMode

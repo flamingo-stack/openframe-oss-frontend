@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Renderer as Markdown Renderer
+    participant ChatLink as Chat Markdown Link
+    participant Context as Chat Runtime Context
+    participant Policy as Navigation Policy
+    participant Anchor as Host Anchor
+    participant Chip as Inline Chip
+    Renderer->>ChatLink: Provide anchor, href, children, and props
+    ChatLink->>Context: Read current runtime
+    alt Runtime is absent
+        ChatLink->>Anchor: Render href with original children
+    else Runtime is present
+        ChatLink->>Policy: Classify runtime and href
+        alt Destination opens in a new tab
+            ChatLink->>Anchor: Render href with original children
+        else Destination stays in the current window
+            ChatLink->>Chip: Create linked chip from children
+            ChatLink->>Anchor: Render href around the chip
+        end
+    end

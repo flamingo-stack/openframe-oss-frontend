@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as Approver
+    participant Flow as Chat Approval Flow
+    participant Adapter as noteApprovalOutcome
+    participant Store as Refusal Store
+    participant View as Approval Card or Host Editor
+    User->>Flow: Choose Approve or Reject
+    Flow->>Adapter: Report request ID and outcome
+    alt Transport returns an error
+        Adapter->>Store: note(requestId, normalized Error)
+        Store-->>View: Refusal available for request ID
+    else Transport succeeds
+        Adapter->>Store: clear(requestId)
+        Store-->>View: Refusal removed for request ID
+    end
+    View-->>User: Show current request state

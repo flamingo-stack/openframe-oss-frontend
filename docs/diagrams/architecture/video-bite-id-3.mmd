@@ -1,0 +1,14 @@
+flowchart TD
+    Incoming["Incoming bite array"] --> Normalize["Ensure incoming ids"]
+    Existing["Existing bite array"] --> Candidates["Available existing elements"]
+    Normalize --> Iterate["Process each incoming element"]
+    Candidates --> Iterate
+    Iterate --> Find["Find one candidate using matchBiteElement"]
+    Find --> Found{{"Candidate found?"}}
+    Found -->|"Yes"| Consume["Consume candidate once"]
+    Consume --> Preserve["Preserve or merge identity"]
+    Found -->|"No"| NewElement["Treat as new element"]
+    Preserve --> More{{"More incoming elements?"}}
+    NewElement --> More
+    More -->|"Yes"| Iterate
+    More -->|"No"| Result["Reconciled bite array"]

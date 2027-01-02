@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Surface as "Chat surface"
+    participant Engine as "Chat Engine"
+    participant Tail as "Live tail"
+    participant Backend as "Chat backend"
+    participant Store as "Thread store"
+
+    Surface->>Engine: Send text and options
+    Engine->>Store: Push optimistic send
+    Engine->>Tail: Publish after subscription when required
+    Tail->>Backend: Subscribe or publish
+    Backend-->>Tail: UI chunks
+    Tail-->>Engine: Raw payload and message type
+    Engine->>Store: Decode, batch, and apply
+    Store-->>Surface: Changed snapshot

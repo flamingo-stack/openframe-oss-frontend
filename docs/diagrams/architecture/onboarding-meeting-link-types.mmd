@@ -1,0 +1,11 @@
+flowchart LR
+    OnboardingPromo["Onboarding Book a Call Promo"] --> Hook["useOnboardingMeetingLink"]
+    Hook --> Query["useSchedulingLinks"]
+    Query --> Endpoint["EP.meetings"]
+    Query --> Fetch["embedAuthedFetch"]
+    Fetch --> ContentHub["Content Meeting Directory"]
+    ContentHub --> Payload["SchedulingLinksPayload"]
+    Payload --> Selector["pickOnboardingLink"]
+    Selector --> Result["OnboardingMeetingLinkResult"]
+    Result --> OnboardingPromo
+    Schema["Shared Meeting Booking Schema"] --> Payload

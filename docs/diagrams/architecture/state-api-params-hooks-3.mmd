@@ -1,0 +1,11 @@
+flowchart TD
+    Write["setParam, setParams, or clearParams"] --> Normalize["Apply schema inclusion rules"]
+    Normalize --> Base["Use latest pending URL or committed URL"]
+    Base --> Merge["Replace managed keys and preserve external keys"]
+    Merge --> Reset["Clear dependent reset keys when needed"]
+    Reset --> NoOp{{"URL changed?"}}
+    NoOp -->|"No"| Stop["Skip navigation"]
+    NoOp -->|"Yes"| Queue["Queue pending URL"]
+    Queue --> History{{"Push requested?"}}
+    History -->|"Yes"| Push["router.push"]
+    History -->|"No"| Replace["router.replace"]

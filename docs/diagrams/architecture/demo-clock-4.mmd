@@ -1,0 +1,10 @@
+flowchart TD
+    Begin["Receive seed and options"] --> Defaults["Apply default options"]
+    Defaults --> Generator["Create deterministic generator"]
+    Generator --> First["Choose first minute"]
+    First --> HasTurns{{"More turns requested?"}}
+    HasTurns -->|"No"| EmptyOrDone["Return formatted results"]
+    HasTurns -->|"Yes"| Gap["Choose and add a gap"]
+    Gap --> Append["Append formatted time"]
+    Append --> HasTurns
+    EmptyOrDone --> EndState["Return string array"]

@@ -1,0 +1,12 @@
+classDiagram
+    class MingoApprovalRefusalState {
+        +Readonly refusals: Record~string, Error~
+        +note(requestId: string, error: Error): void
+        +clear(requestId: string): void
+    }
+
+    class Error {
+        +message: string
+    }
+
+    MingoApprovalRefusalState --> Error : stores by request ID

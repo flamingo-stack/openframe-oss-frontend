@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Start Service"] --> ValidateVersion["Validate SemVer Version"]
+    ValidateVersion --> ValidateName["Validate Service Name"]
+    ValidateName --> Initialize["Initialize Identity, State, and Shutdown Channel"]
+    Initialize --> Subscribe["Subscribe to PING, INFO, and STATS"]
+    Subscribe --> Spawn["Spawn Discovery Handler"]
+    Spawn --> Ready["Return Running Service"]
+    ValidateVersion -->|"Invalid"| Fail["Return Error"]
+    ValidateName -->|"Invalid"| Fail

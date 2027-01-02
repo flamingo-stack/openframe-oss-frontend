@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Key down in menu content"] --> IsTab{{"Unmodified Tab?"}}
+    IsTab -->|"No"| PassThrough["Return false"]
+    IsTab -->|"Yes"| Resolve["Resolve adjacent target"]
+    Resolve --> Record["Record target and moved false"]
+    Record --> Stop["Prevent default and stop propagation"]
+    Stop --> DisableAnimation["Disable exit animation"]
+    DisableAnimation --> Close["flushSync setOpen false"]
+    Close --> IsClosed{{"Did open commit false?"}}
+    IsClosed -->|"Yes"| Move["Mark moved and focus target"]
+    IsClosed -->|"No"| Wait["Check next animation frame"]
+    Wait --> StillOpen{{"Still open with same pending record?"}}
+    StillOpen -->|"Yes"| Clear["Clear pending record and restore animation"]
+    StillOpen -->|"No"| CloseLifecycle["Allow close lifecycle to settle"]
+    Move --> CloseLifecycle
+    CloseLifecycle --> PreventAutoFocus["Prevent default autofocus"]
+    PreventAutoFocus --> Complete["Focus remains at tab destination"]

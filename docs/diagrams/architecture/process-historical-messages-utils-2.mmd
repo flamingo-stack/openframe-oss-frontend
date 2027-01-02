@@ -1,0 +1,12 @@
+flowchart LR
+    TableHook["useDataTable"] --> TanStack["TanStack table instance"]
+    TanStack --> TableRoot["DataTable root"]
+    TableRoot --> Header["Header and controls"]
+    TableRoot --> Body["Body and rows"]
+    TableRoot --> Footer["Infinite footer"]
+    TableRoot --> GridState["Grid geometry and preferences"]
+    Header --> SortFilter["Sort and filter controls"]
+    Body --> CardRows["Card rows"]
+    Body --> GridRows["Grid rows"]
+    Footer --> LoadStore["Load-more store"]
+    LoadStore --> Body

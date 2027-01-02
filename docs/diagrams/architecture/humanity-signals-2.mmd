@@ -1,0 +1,9 @@
+flowchart TD
+    Body["Unknown Request Body"] --> Extract["extractHumanitySignals"]
+    Extract --> Honeypot["Normalize Honeypot To String"]
+    Extract --> Elapsed["Accept Finite Numeric Elapsed Time"]
+    Honeypot --> Decision["evaluateHumanitySignals"]
+    Elapsed --> Decision
+    Decision --> CopyCheck["Check Autofill Copy Source"]
+    CopyCheck --> TimingCheck["Apply Minimum Fill Time"]
+    TimingCheck --> Verdict["Humanity Verdict With Diagnostics"]

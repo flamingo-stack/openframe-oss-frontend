@@ -1,0 +1,10 @@
+flowchart TD
+    Admin["Administrator"] --> Form["Cohort Form"]
+    Form --> Decision{{"Create or Update?"}}
+    Decision -->|"Create"| CreatePayload["CreateAccessCodeCohort"]
+    Decision -->|"Update"| UpdatePayload["UpdateAccessCodeCohort"]
+    CreatePayload --> CohortService["Cohort API Adapter"]
+    UpdatePayload --> CohortService
+    CohortService --> CohortRecord["AccessCodeCohort"]
+    CohortRecord --> Stats["CohortWithStats"]
+    Stats --> Dashboard["Cohort Dashboard"]

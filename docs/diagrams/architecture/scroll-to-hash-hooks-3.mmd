@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Component as "React component"
+    participant Hook as "useScrollToHash"
+    participant Window as "Browser window"
+    participant DOM as "Rendered DOM"
+
+    Component->>Hook: Render with readyDep and options
+    Hook->>Window: Attempt current hash
+    Hook->>DOM: Look up target
+    alt Target is not mounted
+        Hook->>Window: Request animation frame
+        Window-->>Hook: Frame callback
+        Hook->>DOM: Retry target lookup
+    else Target is mounted
+        Hook->>DOM: Scroll target into view
+    end
+    Window-->>Hook: hashchange
+    Hook->>Window: Cancel prior poll
+    Hook->>DOM: Attempt the new hash
+    Component->>Hook: Unmount or dependencies change
+    Hook->>Window: Remove hashchange listener
+    Hook->>Window: Cancel outstanding animation frame

@@ -1,0 +1,11 @@
+flowchart TD
+    View["Knowledge Base View"] --> Hook["useTagSearchState"]
+    Hook --> ApiParams["useApiParams"]
+    Hook --> SearchParam["useSearchParam"]
+    Hook --> TagType["SelectableTag"]
+    ApiParams --> Url["URL Query Parameters"]
+    SearchParam --> Url
+    Hook --> Derived["Derived Tag Options and IDs"]
+    Hook --> Actions["Search and Tag Actions"]
+    Actions --> Url
+    Url --> Query["Knowledge Base Query"]

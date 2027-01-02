@@ -1,0 +1,6 @@
+flowchart LR
+    HintData["Readonly Hint Data"] --> Props["KeyHints Props"]
+    StyleOverride["Optional Class Override"] --> Props
+    Props --> Render["Deterministic Render"]
+    Render --> Markup["div, span, and kbd Markup"]
+    Markup --> Browser["Browser Layout and Styling"]

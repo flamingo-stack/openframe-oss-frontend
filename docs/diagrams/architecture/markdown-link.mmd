@@ -1,0 +1,11 @@
+flowchart TD
+    EditorInput["Editor Text and Selection"] --> SelectionParser["findMarkdownLinkAt"]
+    SelectionParser --> MarkdownParser["Markdown Link Parser"]
+    SelectionParser --> HtmlParser["HTML Anchor Parser"]
+    MarkdownParser --> LinkFields["MarkdownLinkFields"]
+    HtmlParser --> LinkFields
+    LinkFields --> RelHelpers["authoredRelTokens and isNofollowRel"]
+    LinkFields --> Formatter["formatMarkdownLink"]
+    RelHelpers --> RendererRel["renderedLinkRel"]
+    Formatter --> StoredContent["Serialized Link Content"]
+    RendererRel --> RenderedAnchor["Renderer rel Attribute"]

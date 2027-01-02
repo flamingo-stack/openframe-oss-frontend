@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Fetching: catchUpChunks()
+    Fetching --> Fetching: another request, queue latest parameters
+    Fetching --> Reconcile: fetch resolves and run is current
+    Fetching --> Abandoned: dialog or run is stale
+    Reconcile --> QueuedReplay: pending request exists for dialog
+    Reconcile --> Complete: no pending request
+    QueuedReplay --> Fetching: re-arm and await replay
+    Abandoned --> Idle: release only stale run state
+    Complete --> Idle: close buffering window

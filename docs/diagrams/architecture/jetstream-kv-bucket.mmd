@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame Desktop Application"] --> AsyncNats["async_nats Artifact"]
+    AsyncNats --> BucketModule["Jetstream Kv Bucket"]
+    BucketModule --> Status["Status"]
+    Status --> StreamInfo["jetstream::stream::Info"]
+    StreamInfo --> StreamConfig["Stream Configuration"]
+    StreamInfo --> StreamState["Stream State"]
+    Status --> BucketName["Bucket Name"]

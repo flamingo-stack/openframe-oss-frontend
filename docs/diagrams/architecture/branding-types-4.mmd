@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant UI as Branding Settings UI
+    participant Spec as BRAND_ICONS
+    participant API as Icon REST API
+    participant Brand as Saved Branding
+    participant Fae as Fae Desktop App
+
+    UI->>Spec: Select icon slot and read endpoint
+    UI->>UI: Validate PNG, dimensions, and file size
+    UI->>API: POST multipart file
+    API-->>UI: Updated icon asset
+    UI->>Brand: Save branding record
+    Brand-->>Fae: New revision
+    Fae->>Fae: Compare revision and refresh stale copy

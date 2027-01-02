@@ -1,0 +1,8 @@
+flowchart TD
+    DemoData["Demo conversation person"] --> DemoPersonFace["DemoPersonFace"]
+    AgentSlug["Agent slug"] --> AgentAccents["useAgentAccents"]
+    AgentAccents --> DemoPersonFace
+    DemoPersonFace --> ClassMerge["cn class merging"]
+    DemoPersonFace --> SquareAvatar["SquareAvatar"]
+    ClassMerge --> SquareAvatar
+    SquareAvatar --> AvatarUI["Avatar UI"]

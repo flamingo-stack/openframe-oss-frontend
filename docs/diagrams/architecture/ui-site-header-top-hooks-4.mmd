@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Unsubscribed
+    Unsubscribed --> Subscribed: "React calls subscribe"
+    Subscribed --> SnapshotInvalidated: "Body resize or window resize"
+    SnapshotInvalidated --> Subscribed: "React reads readTop"
+    Subscribed --> Unsubscribed: "Cleanup disconnects observer and listener"

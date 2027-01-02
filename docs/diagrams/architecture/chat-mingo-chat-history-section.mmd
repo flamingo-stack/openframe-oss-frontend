@@ -1,0 +1,12 @@
+flowchart TD
+    Host["Mingo host application"] --> Section["MingoChatHistorySection"]
+    Section --> Header["Section header and actions"]
+    Section --> History["HistoryList"]
+    Section --> SearchModal["MingoChatSearchModal"]
+    SearchModal --> ModalContent["SearchModalContent"]
+    ModalContent --> History
+    History --> DayGroups["DayGroup"]
+    DayGroups --> Rows["SectionRow"]
+    Rows --> ChatItem["ChatListItem"]
+    Section --> Callbacks["Host callbacks"]
+    Callbacks --> Host

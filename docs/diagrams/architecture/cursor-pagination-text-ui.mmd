@@ -1,0 +1,5 @@
+flowchart LR
+    DataSource["Cursor-Paginated Data Source"] --> PageState["Page State"]
+    PageState --> Formatter["cursorPaginationText"]
+    Formatter --> Summary["Human-Readable List Summary"]
+    Summary --> ListUi["List Information Line"]

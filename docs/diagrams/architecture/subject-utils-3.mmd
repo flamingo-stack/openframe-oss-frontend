@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller
+    participant Serde
+    participant Subject
+    participant Nats
+    Caller->>Serde: Serialize Subject
+    Serde->>Subject: Read as_str
+    Subject-->>Serde: UTF-8 text
+    Serde-->>Caller: String value
+    Caller->>Serde: Deserialize String
+    Serde->>Subject: Convert String into Subject
+    Subject-->>Caller: UTF-8 Subject
+    Caller->>Nats: Validate before routing when required

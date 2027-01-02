@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Render or selection update"] --> Run["Effect runs for selectedKey"]
+    Run --> ReadLine["Read scroll-line ref"]
+    ReadLine --> FindSelected["Query aria-pressed=true"]
+    FindSelected --> Present{{"Both elements present?"}}
+    Present -->|"No"| FinishNoOp["Finish without scrolling"]
+    Present -->|"Yes"| Compute["Compute selected start and end"]
+    Compute --> LeftCheck{{"Selected start is left of viewport?"}}
+    LeftCheck -->|"Yes"| ScrollLeft["Scroll line to selected start"]
+    LeftCheck -->|"No"| RightCheck{{"Selected end is right of viewport?"}}
+    RightCheck -->|"Yes"| ScrollRight["Scroll line to selected end"]
+    RightCheck -->|"No"| FinishVisible["Finish with existing scroll position"]
+    ScrollLeft --> FinishScrolled["Finish"]
+    ScrollRight --> FinishScrolled

@@ -1,0 +1,12 @@
+flowchart TD
+    PanelState["Panel receives rows and loading options"] --> Explicit{{"Explicit loading is true?"}}
+    Explicit -->|"Yes"| SkeletonRows["Draw loading rows"]
+    Explicit -->|"No"| EmptyScope{{"Loading scope active and rows empty?"}}
+    EmptyScope -->|"Yes"| SkeletonRows
+    EmptyScope -->|"No"| LoadedRows["Draw supplied rows"]
+    SkeletonRows --> Count["Resolve row count from loadingRows, previewRows, skeleton.rows, or 3"]
+    Count --> Shape["Resolve columns and label bars from skeleton"]
+    Shape --> Card["Render aria-hidden card"]
+    LoadedRows --> NullFields{{"Field value or label is null in loading scope?"}}
+    NullFields -->|"Yes"| FieldBar["Draw field-level skeleton bar"]
+    NullFields -->|"No"| FieldText["Draw loaded field"]

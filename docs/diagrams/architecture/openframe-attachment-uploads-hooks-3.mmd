@@ -1,0 +1,10 @@
+flowchart TD
+    Pick["Files picked, dropped, or pasted"] --> Intake["Serialized intake line"]
+    Intake --> Counts["Compute message and chat counts"]
+    Counts --> Checks["Validate size, type, archive policy, and limits"]
+    Checks --> Decision{{"Accepted?"}}
+    Decision -->|"No"| ErrorTile["Add refused tray entry"]
+    Decision -->|"Yes"| Stage["Stage uploading entry"]
+    Stage --> Preview["Create image preview when applicable"]
+    Preview --> Enqueue["Enqueue upload"]
+    ErrorTile --> RefillWait["Wait for removal or freed limit"]

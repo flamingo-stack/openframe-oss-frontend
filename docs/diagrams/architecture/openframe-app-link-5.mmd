@@ -1,0 +1,8 @@
+flowchart TD
+    Trigger["User Chooses AI Playbook Action"] --> Command["Receive Playbook Command"]
+    Command --> OptionalSource["Attach Optional Source"]
+    OptionalSource --> BuildPlaybook["Build ai/playbook Link"]
+    BuildPlaybook --> OpenMingo["Open Mingo"]
+    OpenMingo --> Prefill["Place Command In Message Box"]
+    Prefill --> UserReview["User Reviews And Sends"]
+    UserReview --> Run["Playbook Run Begins"]

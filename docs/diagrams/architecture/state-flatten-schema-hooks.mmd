@@ -1,0 +1,11 @@
+flowchart LR
+    QueryText["GraphQL Query"] --> Parser["GraphQL Variable Parser"]
+    Parser --> Variables["VariableDefinition Map"]
+    Variables --> Flatten["flattenQueryVariables"]
+    Introspection["GraphQLIntrospector"] --> Flatten
+    Flatten --> Schema["Flattened Parameter Schema"]
+    Defaults["Default Values"] --> Merge["mergeDefaults"]
+    Schema --> Merge
+    Merge --> Validate["validateSchema"]
+    Validate --> UrlState["URL State Utilities"]
+    Validate --> ApiParams["API Parameter Utilities"]

@@ -1,0 +1,9 @@
+flowchart TD
+    SettingsHook["Software Os Updates Settings Hooks"] --> CoreApi["openframe-frontend-core useApiParams"]
+    SettingsHook --> LocalSort["Frontend useServerSort"]
+    SettingsHook --> LocalDeferred["Frontend useDeferredQuery"]
+    SettingsHook --> ReactMemo["React useMemo"]
+    SettingsHook --> Columns["OS Policies Columns"]
+    SettingsHook --> Table["OS Policies Table"]
+    LocalSort --> Columns
+    Table --> Query["Policy Data Query"]

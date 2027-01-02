@@ -1,0 +1,6 @@
+flowchart LR
+    TabHost["Tabbed Host"] -->|"showHeading true"| SharedView["Dev Section View"]
+    FullHost["Dev Section Page"] -->|"showHeading false"| SharedView
+    SharedView --> SearchFilter["Shared Search and Filter Chrome"]
+    SharedView --> List["Section List"]
+    FullHost --> PageTitle["Unified Page Title and Description"]

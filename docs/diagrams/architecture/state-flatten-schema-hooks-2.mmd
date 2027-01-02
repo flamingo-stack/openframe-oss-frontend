@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive query variables and introspector"] --> Iterate["Visit each variable"]
+    Iterate --> Primitive{{"Primitive or array?"}}
+    Primitive -->|"Yes"| Keep["Create top-level parameter"]
+    Primitive -->|"No"| Loaded{{"Introspection loaded and type exists?"}}
+    Loaded -->|"Yes"| Fields["Read input-object fields"]
+    Fields --> Expand["Create one parameter per field"]
+    Loaded -->|"No"| Fallback["Keep object as top-level parameter"]
+    Keep --> More{{"More variables?"}}
+    Expand --> More
+    Fallback --> More
+    More -->|"Yes"| Iterate
+    More -->|"No"| Result["Return flattened schema"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Layout as AppLayout
+    participant Context as Content Width Context
+    participant Hook as Content Breakpoint Hook
+    participant Consumer as Responsive Component
+    Layout->>Context: Publish content step width
+    Consumer->>Hook: Request effective breakpoint
+    Hook->>Context: Read content width
+    alt Content width exists
+        Context-->>Hook: Numeric width
+        Hook-->>Consumer: Content breakpoint
+    else No content width
+        Hook->>Hook: Read viewport media queries
+        Hook-->>Consumer: Viewport breakpoint or undefined
+    end

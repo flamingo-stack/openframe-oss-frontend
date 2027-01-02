@@ -1,0 +1,12 @@
+flowchart LR
+    Messages["Message history"] --> Writing["Writing turn"]
+    Writing --> Parts["Chat parts"]
+    Parts --> Visible["Visible content"]
+    Parts --> Waiting["Approval or tier waiting"]
+    Parts --> Ended["Ended tool or plan state"]
+    Messages --> EarlierPlan["Earlier plan context"]
+    Visible --> LoaderDecision["turnNeedsLoader"]
+    Waiting --> LoaderDecision
+    Ended --> LoaderDecision
+    EarlierPlan --> LoaderDecision
+    LoaderDecision --> ThreadUI["Thread working indicator"]

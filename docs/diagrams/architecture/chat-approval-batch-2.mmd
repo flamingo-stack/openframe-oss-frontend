@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Pending Tool Calls"] --> Filter["Keep Calls Requiring Approval"]
+    Filter --> HasGated{{"Any Gated Calls?"}}
+    HasGated -->|"No"| Empty["Return No Rule Scopes"]
+    HasGated -->|"Yes"| Session["Check SESSION on Every Gated Call"]
+    Session --> Always["Check ALWAYS on Every Gated Call"]
+    Always --> Ordered["Return Supported Scopes in Canonical Order"]

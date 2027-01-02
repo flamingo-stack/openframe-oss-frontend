@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Frontend Consumer"] --> Resolver["brandMarkDataUri(name)"]
+    Resolver --> Normalize["Lowercase Name"]
+    Normalize --> Registry["BRAND_MARK_SVGS"]
+    Registry --> SVG["Inline SVG String"]
+    SVG --> Encode["encodeURIComponent"]
+    Encode --> URI["data:image/svg+xml URI"]
+    URI --> CSS["CSS mask-image"]

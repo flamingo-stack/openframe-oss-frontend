@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["Frontend caller"] --> CountOf["countOf utility"]
+    CountOf --> NumberFormat["en-US number formatting"]
+    CountOf --> NounChoice["Singular or plural selection"]
+    NumberFormat --> Phrase["Formatted count phrase"]
+    NounChoice --> Phrase

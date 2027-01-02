@@ -1,0 +1,10 @@
+flowchart TD
+    Edit["Visitor edits field"] --> Trim["Trim text"]
+    Trim --> Length{"At least two letters?"}
+    Length -->|"No"| NoRequest["No suggestion request"]
+    Length -->|"Yes"| Compare{"Different from active search?"}
+    Compare -->|"No"| NoRequest
+    Compare -->|"Yes"| Pause["Wait 300 milliseconds"]
+    Pause --> Fetch["Build URL and fetch up to five records"]
+    Fetch --> Map["Map response with itemsOf"]
+    Map --> Rows["Render suggestion rows"]

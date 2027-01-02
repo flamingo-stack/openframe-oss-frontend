@@ -1,0 +1,7 @@
+flowchart LR
+    RemoteSessionApi["Remote Session Services"] --> ReadModels["Session Recording Types"]
+    ReadModels --> SessionsTab["Remote Sessions Tab"]
+    ReadModels --> RecordingPage["Recording Page"]
+    ReadModels --> LivePage["Live Session Page"]
+    ReadModels --> Player["Recording Player"]
+    ReadModels --> RetentionUi["Retention And Storage UI"]

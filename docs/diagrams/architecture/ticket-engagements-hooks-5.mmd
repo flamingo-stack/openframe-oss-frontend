@@ -1,0 +1,9 @@
+flowchart TD
+    Result["Query success or error"] --> Missing["Find attachments without URLs"]
+    Missing --> Budget["Compute next relink budget"]
+    Budget -->|"No relink needed"| Done["Delete query relink state"]
+    Budget -->|"Delay selected"| Timer["Wait approximately 2, 4, or 8 seconds"]
+    Timer --> Conditions{"Active, idle, focused, and online?"}
+    Conditions -->|"No"| Defer["Wait for a later query result"]
+    Conditions -->|"Yes"| Relink["Fetch with relink metadata"]
+    Relink --> Result

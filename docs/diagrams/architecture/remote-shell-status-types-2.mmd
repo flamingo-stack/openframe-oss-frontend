@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Remote Shell Status Inputs"] --> FailedCheck{{"Failed?"}}
+    FailedCheck -->|"Yes"| FailedLabel["Connection failed"]
+    FailedCheck -->|"No"| StateLookup["Look Up Tunnel State Label"]
+    StateLookup --> ProgressCheck{{"Connecting?"}}
+    FailedLabel --> ProgressCheck
+    ProgressCheck -->|"Yes"| AppendEllipsis["Append Unicode Ellipsis"]
+    ProgressCheck -->|"No"| RenderLabel["Render Resolved Label"]
+    AppendEllipsis --> RenderLabel

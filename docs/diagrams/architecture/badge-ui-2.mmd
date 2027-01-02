@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Badge Render"] --> Scope{{"Loading Scope Active?"}}
+    Scope -->|"Yes"| Skeleton["Render Badge Skeleton"]
+    Scope -->|"No"| Explicit{{"loading is true?"}}
+    Explicit -->|"Yes"| Skeleton
+    Explicit -->|"No"| Content["Render Badge Content"]
+    Skeleton --> Held{{"holdsContent and children?"}}
+    Held -->|"Yes"| Sized["Render Content Sized Placeholder"]
+    Held -->|"No"| Fixed["Render Fixed Width Placeholder"]
+    Content --> Classes["Apply badgeVariants and className"]
+    Sized --> Classes
+    Fixed --> Classes
+    Classes --> EndNode["Return React Element"]

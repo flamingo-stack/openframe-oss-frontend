@@ -1,0 +1,6 @@
+flowchart TD
+    Options["GetTeamOptions"] --> Request["Team request"]
+    Request --> Aggregate["TeamData"]
+    Aggregate --> Founder["Founder: TeamMember or null"]
+    Aggregate --> Sections["TeamSection array"]
+    Sections --> Members["TeamMember array"]

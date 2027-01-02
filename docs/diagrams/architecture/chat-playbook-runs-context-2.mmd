@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Current playbook run state"] --> Mapping["PlaybookRuns keyed by plan identifier"]
+    Mapping --> Provider["PlaybookRunsProvider value"]
+    Provider --> Descendants["Descendant chat components"]
+    Descendants --> Hook["usePlaybookLiveness(planId)"]
+    Hook --> Lookup["Lookup by plan identifier"]
+    Lookup --> Result["PlaybookRunLiveness or undefined"]

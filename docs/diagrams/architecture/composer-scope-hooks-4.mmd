@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Hook as useComposerScope
+    participant Transition as nextComposerScope
+    participant Composer as Composer
+    participant Effect as Post Commit Effect
+
+    Host->>Hook: Render with dialog and creation inputs
+    Hook->>Transition: Evaluate stored scope and surroundings
+    Transition-->>Hook: Return next scope and move
+    Hook->>Hook: Apply scope and reset decisions during render
+    Hook-->>Host: Return key, ref, move, and draft callback
+    Host->>Composer: Render with composerKey
+    Composer-->>Hook: Report draft text changes
+    Hook->>Hook: Track whether draft is empty
+    Hook->>Effect: Schedule created-dialog notification
+    Effect-->>Host: Invoke onDialogCreated after commit

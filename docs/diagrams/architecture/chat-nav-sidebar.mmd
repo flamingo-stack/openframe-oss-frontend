@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Chat host"] --> Sidebar["ChatNavSidebar"]
+    Host --> Rows["ChatListItem rows"]
+    Host --> Empty["Empty state or other list content"]
+    Sidebar --> Brand["Logo area"]
+    Sidebar --> Actions["Primary navigation actions"]
+    Sidebar --> ListRegion["Caption, header, and scrolling list"]
+    Sidebar --> Footer["Pinned footer"]
+    Rows --> RowButton["Button row"]
+    Rows --> LoadingRow["Loading row"]
+    Rows --> Tooltip["Clipped-title tooltip"]

@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive Props"] --> CheckName{{"Valid Device Name?"}}
+    Start --> CheckOrg{{"Valid Organization?"}}
+    CheckName --> NamePresent["Include Name Line"]
+    CheckName --> NameAbsent["Omit Name Line"]
+    CheckOrg --> OrgPresent["Include Organization Line"]
+    CheckOrg --> OrgAbsent["Omit Organization Line"]
+    NamePresent --> Combine["Evaluate Combined Output"]
+    NameAbsent --> Combine
+    OrgPresent --> Combine
+    OrgAbsent --> Combine
+    Combine --> AnyValue{{"At Least One Line?"}}
+    AnyValue -->|"No"| EmptyResult["Return Empty Fragment"]
+    AnyValue -->|"Yes"| RootResult["Render Root Container"]

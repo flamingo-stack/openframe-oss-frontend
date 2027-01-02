@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Parent as Consumer
+    participant Picker as TimezoneSelect
+    participant Options as timezoneOptions
+    participant Intl as Intl Runtime
+    participant Auto as Autocomplete
+
+    Parent->>Picker: value, onChange, loading props
+    Picker->>Picker: read useLoadingScope()
+    Picker->>Options: compute when value changes
+    Options->>Intl: discover zones and format offsets
+    Intl-->>Options: supported identifiers and offset parts
+    Options-->>Picker: value and label options
+    Picker->>Auto: value, options, loading, and clear policy
+    Auto-->>Picker: selected identifier or empty result
+    Picker-->>Parent: onChange(identifier or null)

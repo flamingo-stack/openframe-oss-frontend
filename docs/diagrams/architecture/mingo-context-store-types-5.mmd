@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User Session
+    participant Logout as Logout Flow
+    participant Store as Mingo Context Store
+    participant Storage as Browser Storage
+    participant Next as Next Session
+    User->>Logout: Sign out
+    Logout->>Store: clearMingoContext()
+    Store->>Store: Reset openView and recentViews
+    Store->>Storage: clearStorage()
+    Storage-->>Store: Remove persisted context
+    Logout-->>Next: Continue without stale context

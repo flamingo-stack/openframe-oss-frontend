@@ -1,0 +1,9 @@
+flowchart TD
+    Props["TruncateText Props"] --> LoadingCheck{{"Loading?"}}
+    LoadingCheck -->|"Yes"| Skeleton["TextLineSkeleton"]
+    LoadingCheck -->|"No"| Mode["Choose Single-Line or Multi-Line Mode"]
+    Mode --> Measure["useIsTruncated Measures Inner Span"]
+    Measure --> Trigger["FloatingTooltip Trigger Wrapper"]
+    Trigger --> Text["ODS-Styled Text Span"]
+    Measure --> TooltipState["disabled = Not Truncated"]
+    TooltipState --> Tooltip["Full Text Tooltip When Needed"]

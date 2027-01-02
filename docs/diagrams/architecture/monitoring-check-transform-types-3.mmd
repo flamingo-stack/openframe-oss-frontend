@@ -1,0 +1,11 @@
+flowchart TD
+    EditForm["Edit Form"] --> Draft["CheckSettingDraft"]
+    Draft --> EmptyCheck{{"Draft Empty?"}}
+    EmptyCheck -->|"Yes"| Reset["Perform Reset Flow"]
+    EmptyCheck -->|"No"| Scope["CheckScope"]
+    Scope --> ScopeFields["scopeInput"]
+    Draft --> Parameters["Parameter Record"]
+    Parameters --> ParameterList["Parameter Array"]
+    ScopeFields --> Update["toUpdateInput"]
+    ParameterList --> Update
+    Update --> Mutation["UpdateInsightCheckSettingInput"]

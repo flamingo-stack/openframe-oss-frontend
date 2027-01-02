@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Typing: "User changes search text"
+    Typing --> Waiting: "Debounce starts"
+    Waiting --> Loading: "Stable query changes"
+    Loading --> Results: "Items page accepted"
+    Loading --> Failed: "Context item read fails"
+    Failed --> Loading: "User types again"
+    Results --> Typing: "User changes search text"
+    Results --> Idle: "Field is disabled"

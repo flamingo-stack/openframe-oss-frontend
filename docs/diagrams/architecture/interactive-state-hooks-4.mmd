@@ -1,0 +1,8 @@
+flowchart TD
+    BrowserEvent["Browser Pointer or Focus Event"] --> HandlerLookup["handlers Event Callback"]
+    HandlerLookup --> FunctionalUpdate["Functional State Update"]
+    FunctionalUpdate --> StateFlags["InteractiveState Flags"]
+    StateFlags --> ComponentRender["Consumer Component Render"]
+    ComponentRender --> VisualTreatment["Component Visual Treatment"]
+    ActiveInput["Application Active Input"] --> SetActive["setActive(active)"]
+    SetActive --> FunctionalUpdate

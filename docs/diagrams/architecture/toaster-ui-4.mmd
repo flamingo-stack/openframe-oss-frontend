@@ -1,0 +1,11 @@
+flowchart TD
+    ToasterUi["Toaster Ui"] --> SonnerPkg["Sonner package"]
+    ToasterUi --> CnUtil["Class-name utility"]
+    ToasterUi --> ButtonComp["Button component"]
+    ToasterUi --> ToolIconComp["ToolIcon component"]
+    ToasterUi --> IconSet["Generated icon components"]
+    ToasterUi --> ToolTypes["ToolType definitions"]
+    SonnerPkg --> Queue["Toast queue and lifecycle"]
+    ButtonComp --> Actions["Close and approval actions"]
+    ToolIconComp --> CommandContext["Command tool identity"]
+    IconSet --> Controls["Close and expand affordances"]

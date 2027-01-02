@@ -1,0 +1,13 @@
+flowchart TD
+    Consumer["Table or Dense List Consumer"] --> PeopleCell["PeopleCell"]
+    Consumer --> PersonCell["PersonCell"]
+    PeopleCell -->|"Zero or One Person"| PersonCell
+    PeopleCell -->|"Several People"| AvatarStack["AvatarStack"]
+    PersonCell --> SquareAvatar["SquareAvatar"]
+    PersonCell --> TruncateText["TruncateText"]
+    PersonCell --> Button["Button"]
+    PersonCell --> FloatingTooltip["FloatingTooltip"]
+    PeopleCell --> FloatingTooltip
+    PersonCell --> LoadingScope["useLoadingScope"]
+    PeopleCell --> LoadingScope
+    PersonCell --> Skeleton["PersonCellSkeleton"]

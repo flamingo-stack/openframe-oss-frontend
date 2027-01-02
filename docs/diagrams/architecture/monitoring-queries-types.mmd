@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Monitoring UI Consumer"] --> Hook["useQueries Hook"]
+    Hook --> Contracts["Monitoring Query Contracts"]
+    Contracts --> ListParams["ListQueriesParams"]
+    Contracts --> CreateData["CreateQueryData"]
+    Contracts --> UpdateData["UpdateQueryData"]
+    Hook --> Api["fleetApiClient"]
+    Api --> Fleet["Fleet Query API"]
+    Hook --> Cache["TanStack Query Cache"]
+    Hook --> Feedback["Toast and API Error Feedback"]
+    Fleet --> QueryRecord["Query Record"]
+    QueryRecord --> Hook

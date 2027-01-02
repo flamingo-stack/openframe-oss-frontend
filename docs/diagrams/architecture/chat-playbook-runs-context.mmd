@@ -1,0 +1,5 @@
+flowchart LR
+    Producer["Chat or playbook state producer"] -->|"PlaybookRuns mapping"| Provider["PlaybookRunsProvider"]
+    Provider --> Context["React context"]
+    Context --> Hook["usePlaybookLiveness(planId)"]
+    Hook --> Consumer["Chat playbook consumer"]

@@ -1,0 +1,6 @@
+flowchart LR
+    ParentField["Field Loading Scope"] --> FieldValueSkeleton["FieldValueSkeleton"]
+    FieldValueSkeleton --> TextLineSkeleton["TextLineSkeleton"]
+    FieldValueSkeleton --> FieldStyle["FIELD_VALUE_SKELETON_CLASS"]
+    TextLineSkeleton --> RenderedBar["Rendered h4 Value Bar"]
+    FieldStyle --> RenderedBar

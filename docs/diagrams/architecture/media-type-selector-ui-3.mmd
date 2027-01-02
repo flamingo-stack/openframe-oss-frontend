@@ -1,0 +1,9 @@
+flowchart TD
+    Render["Render MediaTypeSelector"] --> Select["Create Select"]
+    Select --> Trigger["SelectTrigger"]
+    Trigger --> Value["SelectValue with Placeholder"]
+    Select --> Content["SelectContent"]
+    Content --> Map["Map mediaTypeOptions"]
+    Map --> Item["SelectItem per Option"]
+    Item --> Icon["Option Icon"]
+    Item --> Label["Option Label"]

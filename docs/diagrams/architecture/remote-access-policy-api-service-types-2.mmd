@@ -1,0 +1,7 @@
+flowchart TD
+    Tenant["Tenant policy"] --> Organization["Organization policy"]
+    Organization --> Device["Device policy"]
+    Tenant --> Defaults["Inherited defaults"]
+    Organization --> Defaults
+    Device --> Effective["Effective mode and scope"]
+    Defaults --> Effective

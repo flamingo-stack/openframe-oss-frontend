@@ -1,0 +1,10 @@
+flowchart TD
+    Line["Read Raw Source Line"] --> Match["Matches Fence Pattern?"]
+    Match -->|"No"| State["Is A Fence Open?"]
+    State -->|"No"| Text["Return text"]
+    State -->|"Yes"| Inside["Return inside"]
+    Match -->|"Yes"| OpenState["Is A Fence Open?"]
+    OpenState -->|"No"| Open["Record Marker And Length, Return open"]
+    OpenState -->|"Yes"| Validate["Check Marker, Length, And Blank Tail"]
+    Validate -->|"All Valid"| Close["Clear State, Return close"]
+    Validate -->|"Any Invalid"| Content["Return inside"]

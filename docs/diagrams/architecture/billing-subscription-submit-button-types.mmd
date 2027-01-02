@@ -1,0 +1,9 @@
+flowchart LR
+    PlanSelection["Plan Selection"] --> SubmitButton["Subscription Submit Button"]
+    CheckoutDetails["Checkout Details"] --> SubmitButton
+    FeatureFlags["Billing Feature Flags"] --> SubmitButton
+    SubmitButton -->|"New subscription"| CheckoutHook["Create Checkout Session"]
+    SubmitButton -->|"Existing subscription"| UpdateHook["Update Subscription"]
+    CheckoutHook --> Stripe["Stripe Checkout"]
+    UpdateHook --> BillingMutation["Subscription Update Mutation"]
+    SubmitButton --> Toast["Billing Validation Toast"]

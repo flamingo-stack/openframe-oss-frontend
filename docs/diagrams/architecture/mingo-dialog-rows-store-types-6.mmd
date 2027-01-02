@@ -1,0 +1,8 @@
+flowchart TD
+    Decision["Approval Decided"] --> Scan["Scan Rows"]
+    Scan --> Match{{"approvalRequestId Matches?"}}
+    Match -->|"No"| Next["Inspect Next Row"]
+    Next --> Scan
+    Match -->|"Yes"| Clear["Clear Approval Flags"]
+    Clear --> Publish["Publish One New Rows Map"]
+    Match -->|"No Matching Rows"| Keep["Return Existing State"]

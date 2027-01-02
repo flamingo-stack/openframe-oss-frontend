@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Route as Route state
+    participant Nav as Doc Tree Nav
+    participant Sidebar as Sidebar
+    Route->>Nav: Provide cleaned initial path
+    Nav->>Nav: Detect file-like path
+    Nav->>Nav: Remove final segment when needed
+    Nav->>Nav: Build cumulative lower-case IDs
+    Nav-->>Sidebar: Return initial expanded node IDs

@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> PageContext
+    PageContext --> StandardFrame: "not in Actions Menu header"
+    PageContext --> FlushFrame: "Actions Menu header context detected"
+    StandardFrame --> PageContext: "context changes"
+    FlushFrame --> PageContext: "context changes"

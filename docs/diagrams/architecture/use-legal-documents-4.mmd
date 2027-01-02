@@ -1,0 +1,30 @@
+classDiagram
+    class UseLegalDocumentsOptions {
+        +string apiEndpoint
+        +boolean enabled
+    }
+    class UseLegalDocumentsReturn {
+        +LegalDocumentSummary[] documents
+        +boolean isLoading
+        +string error
+    }
+    class LegalDocumentSummary {
+        +string docType
+        +string title
+        +string summary
+        +string route
+        +string sourceFile
+        +string version
+        +string effectiveDate
+        +boolean published
+    }
+    class useLegalDocuments {
+        +UseLegalDocumentsReturn invoke(options)
+    }
+    class toLegalDocumentSummaries {
+        +LegalDocumentSummary[] decode(payload)
+    }
+    useLegalDocuments --> UseLegalDocumentsOptions
+    useLegalDocuments --> UseLegalDocumentsReturn
+    UseLegalDocumentsReturn --> LegalDocumentSummary
+    useLegalDocuments --> toLegalDocumentSummaries

@@ -1,0 +1,9 @@
+flowchart TD
+    Request["Request Bucket Metadata"] --> Server["JetStream Server"]
+    Server --> Metadata["Stream Info Response"]
+    Metadata --> Construct["Construct Status"]
+    Construct --> Inspect["Inspect Accessors"]
+    Inspect --> Present["Present Metrics"]
+    Inspect --> Refresh{{"Need New Server State?"}}
+    Refresh -->|"Yes"| Request
+    Refresh -->|"No"| Complete["Complete Local Read"]

@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Loaded
+    [*] --> Loading
+    Loading --> LoadingHeader
+    LoadingHeader --> LoadingAvatar
+    LoadingAvatar --> LoadingSocials
+    LoadingSocials --> ChildControlledLoading
+    ChildControlledLoading --> Loaded
+    Loaded --> [*]

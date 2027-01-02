@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Admin as "Administrator"
+    participant Form as "Announcement Form"
+    participant Api as "Announcement API"
+    participant Store as "Announcement Storage"
+    participant Bar as "Announcement Bar"
+    participant Host as "Surface Host"
+    Admin->>Form: Enter content, targeting, and CTA values
+    Form->>Api: Submit create or update payload
+    Api->>Store: Persist announcement and assets
+    Store-->>Api: Return announcement record
+    Api-->>Form: Return success or error
+    Host->>Bar: Provide surface and optional SSR seed
+    Bar->>Api: Request active announcement when needed
+    Api-->>Bar: Return announcement envelope or null
+    Bar->>Bar: Check active state, path, surface, and dismissal
+    Bar-->>Host: Report expanded or collapsed state

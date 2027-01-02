@@ -1,0 +1,8 @@
+flowchart TD
+    Input["TourStepOptions"] --> Flag{"Software Management enabled?"}
+    Flag -->|"Yes"| Software["Devices action asks about installed software and vulnerabilities"]
+    Flag -->|"No"| Disk["Devices action asks about low disk space"]
+    Software --> Assemble["Assemble seven TourStep values"]
+    Disk --> Assemble
+    Assemble --> Result["Return readonly tour-step list"]
+    Result --> Default["TOUR_STEPS uses softwareManagement true"]

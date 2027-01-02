@@ -1,0 +1,12 @@
+flowchart LR
+    Items["Tab Item Definitions"] --> Map["Map Items"]
+    Value["Controlled Value"] --> Compare["Compare Item Id"]
+    Map --> Compare
+    Compare --> State["Active and Disabled Attributes"]
+    Options["Variant Size and Scroll Options"] --> Classes["Derived Layout Classes"]
+    State --> Render["Button Segments"]
+    Classes --> Render
+    Render --> Click["Enabled Click"]
+    Click --> Callback["onValueChange(item id)"]
+    Callback --> Owner["Parent Updates Value"]
+    Owner --> Value

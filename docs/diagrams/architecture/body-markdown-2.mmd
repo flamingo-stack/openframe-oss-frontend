@@ -1,0 +1,8 @@
+flowchart LR
+    Input["size prop"] --> BodyChoice{{"body?"}}
+    BodyChoice -->|"yes"| BodyMap["BODY_TEXT_SIZE"]
+    BodyChoice -->|"no"| NoteMap["NOTE_TEXT_SIZE"]
+    BodyMap --> BodyClasses["Primary color and H4 body rhythm"]
+    NoteMap --> NoteClasses["Secondary color and H6 caption rhythm"]
+    BodyClasses --> Shared["SimpleMarkdownRenderer"]
+    NoteClasses --> Shared

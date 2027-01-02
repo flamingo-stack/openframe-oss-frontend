@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Source as External Context
+    participant Window as Browser Window
+    participant Hook as useLocalStorage
+    participant Adapter as Storage Adapter
+    participant React as React State
+
+    Source->>Window: Change selected key
+    Window-->>Hook: storage or localStorageUpdate event
+    Hook->>Hook: Check event key
+    Hook->>Adapter: load()
+    Adapter-->>Hook: Valid value or null
+    Hook->>React: Set value and mark storage origin
+    React-->>Hook: Persistence effect runs
+    Hook->>Hook: Skip write-back

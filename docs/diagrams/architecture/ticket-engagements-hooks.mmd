@@ -1,0 +1,9 @@
+flowchart LR
+    TicketDrawer["Ticket timeline drawer"] --> TicketHook["useTicketEngagements"]
+    TicketHook --> Runtime["Chat runtime endpoint config"]
+    TicketHook --> Identity["useChatIdentity"]
+    TicketHook --> Query["TanStack Query"]
+    TicketHook --> Fetch["embedAuthedFetch"]
+    Fetch --> Endpoint["POST /api/chat/agent/list-engagements"]
+    Endpoint --> Hub["Ticket engagement services"]
+    Query --> TicketDrawer

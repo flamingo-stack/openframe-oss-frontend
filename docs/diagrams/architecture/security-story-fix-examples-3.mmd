@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Visitor
+    participant Examples as Security Story Fix Examples
+    participant Tabs as Vertical Tab List
+    participant Chat as Demo Conversation
+
+    Examples->>Tabs: Render examples with first tab active
+    Examples->>Chat: Start the active conversation
+    Chat-->>Examples: Conversation finishes
+    Examples->>Examples: Advance when no tab was picked
+    Visitor->>Tabs: Select an example
+    Tabs-->>Examples: Return selected example ID
+    Examples->>Examples: Mark the selection as picked
+    Examples->>Chat: Render selected conversation without auto-advance

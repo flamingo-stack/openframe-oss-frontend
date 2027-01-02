@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Device List, Picker, Dashboard, or Fleet Consumer"] --> QueryApi["Devices Api Types Boundary"]
+    QueryApi --> Relay["Relay Query Runtime"]
+    QueryApi --> Graphql["GraphQL API"]
+    Relay --> MachineEdges["Machine Edge Reader"]
+    MachineEdges --> Device["Normalized Device Values"]
+    Graphql --> Envelopes["Facet and Detail Envelopes"]
+    Envelopes --> Maps["Count Maps or Raw Device Node"]

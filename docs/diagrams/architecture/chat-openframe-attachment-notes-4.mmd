@@ -1,0 +1,10 @@
+flowchart LR
+    AddButton["Attach button"] --> Tray["Attachment tray"]
+    DropOverlay["Drop overlay"] --> Tray
+    Tray --> Tile["Attachment tiles"]
+    Tray --> Notes["Attachment notes"]
+    Hooks["Attachment hooks"] --> Tray
+    Hooks --> Notes
+    Validation["Validation and view utilities"] --> Notes
+    Tray --> Composer["Chat composer"]
+    Composer --> Message["Chat message attachments"]

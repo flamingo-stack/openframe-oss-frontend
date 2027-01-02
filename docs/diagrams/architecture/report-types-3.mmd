@@ -1,0 +1,12 @@
+flowchart TD
+    Report["Margin Report"] --> Summary["Aggregate Cost Summary"]
+    Report --> Strategic["Strategic Recommendations"]
+    Report --> OpenFrame["OpenFrame Recommendations"]
+    Report --> Entries["Replacement Entries"]
+    Strategic --> CardA["Recommendation Card"]
+    OpenFrame --> CardB["Recommendation Card"]
+    Entries --> Entry["Replacement Entry"]
+    Entry --> Current["Current Vendor or Null"]
+    Entry --> Alternative["Alternative Vendor or Null"]
+    Entry --> EntryCost["Entry Cost Structure"]
+    Summary --> Totals["Current, Alternative, and Savings Totals"]

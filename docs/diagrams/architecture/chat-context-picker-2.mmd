@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Root
+    Root --> Types: Assign Item
+    Root --> Types: Mention open
+    Types --> Root: Back
+    Types --> Items: Select entity type
+    Items --> Types: Back or Escape
+    Types --> [*]: Escape on normal open
+    Root --> [*]: Escape or outside click
+    Items --> [*]: Close or outside click

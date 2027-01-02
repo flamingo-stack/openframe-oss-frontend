@@ -1,0 +1,6 @@
+flowchart TD
+    TicketPage["Ticket Page"] -->|"ticket ID"| ExternalRefQuery["Get Ticket External Ref Query"]
+    ExternalRefQuery -->|"GraphQL request"| ChatGraphql["AI Agent /chat/graphql"]
+    ChatGraphql -->|"externalRef projection"| ExternalRefModel["TicketExternalRef"]
+    ExternalRefModel -->|"system, externalId, optional url"| TicketPage
+    PsaIntegration["PSA Integration"] -->|"writes through External API"| ChatGraphql

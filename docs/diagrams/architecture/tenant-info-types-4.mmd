@@ -1,0 +1,6 @@
+flowchart TD
+    ReadValue["Read TenantInfo Field"] --> Presence{"Value Present?"}
+    Presence -->|"No, omitted or null"| EmptyState["Render Or Initialize Empty State"]
+    Presence -->|"Yes, string or image"| DisplayState["Render Existing Value"]
+    FormDecision["Should Field Change?"] -->|"No"| OmitField["Omit Update Field"]
+    FormDecision -->|"Yes"| IncludeField["Include Non-Null String"]

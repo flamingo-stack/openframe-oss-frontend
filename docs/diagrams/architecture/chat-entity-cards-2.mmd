@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Message as "Chat message"
+    participant Loader as "ChatCardLoader"
+    participant Runtime as "Chat runtime"
+    participant API as "Card data API"
+    participant Card as "Entity card"
+
+    Message->>Loader: ChatRef type and id
+    Loader->>Runtime: Resolve destination rules
+    Runtime-->>Loader: URL, platform, host route, tab decision
+    Loader->>API: Fetch full item when registry requires hydration
+    API-->>Loader: Item or failure
+    Loader->>Card: Render item, destination, and actions
+    Card-->>Runtime: Navigate through RecordNavWrap

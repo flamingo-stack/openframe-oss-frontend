@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Consumer Props"] --> Validate["TypeScript Shape Check"]
+    Validate --> Tone["Choose Accent Or Secondary Class"]
+    Validate --> Destination["Pass href To Link Shim"]
+    Validate --> Content["Pass children To Link Shim"]
+    Tone --> Render["Render Policy Link"]
+    Destination --> Render
+    Content --> Render
+    Render --> Interaction["Handle Browser Click"]
+    Interaction --> Stop["Stop Parent Propagation"]
+    Stop --> NewTab["Navigate In New Tab"]

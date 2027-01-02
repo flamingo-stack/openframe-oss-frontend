@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Source as Delivery Producer
+    participant Wire as Delivery Types Contract
+    participant Surface as Delivery Surface
+    participant User as User
+    Source->>Wire: Provide DeliveryItem values
+    Wire-->>Surface: Expose task fields and optional assignees
+    Surface->>Surface: Resolve badge label and text color
+    Surface->>Surface: Render lists, status, timestamps, and avatars
+    Surface-->>User: Present delivery task information

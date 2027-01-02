@@ -1,0 +1,8 @@
+flowchart LR
+    Browser["Browser lifecycle"] --> Blur["Window blur"]
+    Browser --> Visibility["Document visibilitychange"]
+    Blur --> Hook["useResetOnPageHidden"]
+    Visibility --> Hook
+    Hook --> Reset["Caller reset callback"]
+    Reset --> Surface["Marquee or hover-sensitive surface"]
+    Surface --> State["Transient hover or pause state"]

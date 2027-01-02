@@ -1,0 +1,13 @@
+flowchart TD
+    Inputs["Dialog ID, creation state, naming state"] --> ScopeHook["useComposerScope"]
+    Draft["Draft text changes"] --> DraftHandler["onDraftChange"]
+    Staged["Staged files or context"] --> ScopeHook
+    DraftHandler --> ScopeHook
+    ScopeHook --> Key["composerKey"]
+    ScopeHook --> Ref["composerKeyRef"]
+    ScopeHook --> Move["move"]
+    Key --> Instance["Keyed composer instance"]
+    Ref --> Async["Long-lived callback"]
+    Move --> LocalReset["Host-owned related state"]
+    ScopeHook --> CreatedEffect["Post-commit created callback"]
+    CreatedEffect --> Navigation["Host-owned navigation or identity update"]

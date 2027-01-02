@@ -1,0 +1,17 @@
+flowchart LR
+    Props["Media props"] --> ImageCheck{{"imageSrc present?"}}
+    ImageCheck -->|"Yes"| ImageFrame["Image with initials fallback"]
+    ImageFrame --> ErrorCheck{{"Image load fails?"}}
+    ErrorCheck -->|"Yes"| Initials["Show personInitials(imageAlt)"]
+    ErrorCheck -->|"No"| ImageVisible["Show image"]
+    ImageCheck -->|"No"| IconCheck{{"icon present?"}}
+    IconCheck -->|"Yes"| IconFrame["Show boxed icon"]
+    IconCheck -->|"No"| NoMedia["Render no leading media"]
+    ImageVisible --> Text["Title and description"]
+    Initials --> Text
+    IconFrame --> Text
+    NoMedia --> Text
+    Text --> StatusCheck{{"status present?"}}
+    StatusCheck -->|"Yes"| Status["Render shared tag variant"]
+    StatusCheck -->|"No"| Finish["Finish content region"]
+    Status --> Finish

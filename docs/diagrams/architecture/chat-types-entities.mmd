@@ -1,0 +1,9 @@
+flowchart LR
+    Sources["Source Systems And Content"] --> Mappers["Host And Server Mappers"]
+    Mappers --> Visibility["Authorization And Redaction"]
+    Visibility --> Contracts["Chat Types Entities"]
+    Contracts --> Transport["Chat And Read API Transport"]
+    Transport --> Cards["Chat Entity Cards"]
+    Cards --> Actions["Navigation And Entity Actions"]
+    Contracts --> Runtime["Meshcentral Runtime Contracts"]
+    Runtime --> Sessions["Remote Session UI"]

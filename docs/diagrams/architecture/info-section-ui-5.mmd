@@ -1,0 +1,10 @@
+flowchart TD
+    DataSource["Feature Data And State"] --> RowModel["InfoSectionRow[]"]
+    RowModel --> Section["InfoSection"]
+    Section --> TextControl["Text And Link Presentation"]
+    Section --> AssigneeControl["AssigneeDropdown"]
+    Section --> StatusControl["TicketStatusTag"]
+    Section --> CustomContent["Caller Supplied ReactNode"]
+    TextControl --> DesignTokens["ODS Design Tokens"]
+    AssigneeControl --> AssigneeLogic["Assignee Search And Selection"]
+    StatusControl --> StatusLogic["Ticket Status Presentation And Selection"]

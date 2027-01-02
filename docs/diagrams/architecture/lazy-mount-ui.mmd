@@ -1,0 +1,7 @@
+flowchart TD
+    Caller["Parent Component"] --> LazyMount["LazyMount"]
+    LazyMount --> Box["Sized Outer Box"]
+    LazyMount --> NearViewport["useNearViewport"]
+    NearViewport --> Observer["Shared IntersectionObserver"]
+    Box --> Placeholder["Placeholder Before Threshold"]
+    Box --> Content["Children After Threshold"]

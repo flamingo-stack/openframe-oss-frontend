@@ -1,0 +1,10 @@
+flowchart TD
+    ChatProtocol["Chat protocol messages and parts"] --> Classification["Turn Drawing Utils classification"]
+    Classification --> Text["Visible text checks"]
+    Classification --> Empty["Empty or metadata-only turn checks"]
+    Classification --> Plan["Plan and stage checks"]
+    Classification --> Approval["Approval and tier checks"]
+    Classification --> Loader["Working-line and loader decisions"]
+    Loader --> ChatView["Chat thread presentation"]
+    Selection["Selection source value"] --> Badge["SelectionSourceBadge"]
+    Badge --> VendorTag["VendorTag presentation"]

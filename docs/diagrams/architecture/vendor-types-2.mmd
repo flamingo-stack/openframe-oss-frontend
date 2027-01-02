@@ -1,0 +1,13 @@
+flowchart TD
+    Search["Vendor Search"] --> Result["VendorSearchResult"]
+    Result --> Vendor["Vendor"]
+    Vendor --> Relations["Normalized Relations"]
+    Relations --> Media["VendorMedia"]
+    Relations --> Pricing["VendorPricing"]
+    Relations --> Github["VendorGithub"]
+    Relations --> Classification["VendorClassification"]
+    Vendor --> FeatureValues["VendorFeatureValue"]
+    FeatureValues --> Feature["SubcategoryFeature"]
+    Feature --> Flat["EnhancedVendorFeature"]
+    Flat --> Detailed["DetailedVendorFeature"]
+    Detailed --> Matrix["CategoryWithFeatures"]

@@ -1,0 +1,15 @@
+flowchart TD
+    Inputs["Attachments And Resolver"] --> Hook["useOpenFrameAttachmentPreviews"]
+    Hook --> Snapshot["useSyncExternalStore Snapshot"]
+    Snapshot --> Decode["Decode Snapshot To Readonly Map"]
+    Hook --> Acquire["Acquire IDs On Mount"]
+    Acquire --> Store["Entries Map By Attachment ID"]
+    Store --> Ask["Initial Ask"]
+    Store --> Renew["Renew Stale Or Failed URL"]
+    ViewEvent["Lightbox View Event"] --> ViewAPI["viewOpenFrameAttachmentPreview"]
+    ViewAPI --> Renew
+    LoadEvent["Image Load Failure"] --> RetryAPI["retryOpenFrameAttachmentPreview"]
+    RetryAPI --> Renew
+    Ask --> Settle["Settle Entry And Notify"]
+    Renew --> Settle
+    Settle --> Snapshot

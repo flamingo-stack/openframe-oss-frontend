@@ -1,0 +1,9 @@
+flowchart TD
+    RenderStart["Render Component"] --> ScopeState["Read Loading Scope"]
+    ScopeState --> EffectiveState["Combine Scope, Prop, and Story State"]
+    EffectiveState --> HasStory{{"Story Available?"}}
+    HasStory -->|"No"| LoadingLink["Render Loading Mingo Link"]
+    HasStory -->|"Yes"| Resolve["Resolve Agent Fix Href"]
+    Resolve --> HasHref{{"Destination Available?"}}
+    HasHref -->|"No and Not Loading"| Empty["Render Nothing"]
+    HasHref -->|"Yes or Loading"| Link["Render Mingo Link"]

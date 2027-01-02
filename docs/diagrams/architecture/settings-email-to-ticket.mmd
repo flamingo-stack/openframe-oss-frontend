@@ -1,0 +1,10 @@
+flowchart LR
+    mailbox_data["Mailbox GraphQL Data"] --> presentation["Presentation Utilities"]
+    forwarding_data["Forwarding Test Data"] --> presentation
+    held_data["Held Email Data"] --> actions["Held Email Actions"]
+    form_rows["Mailbox Form Rows"] --> block_logic["Block List Validation and Diff"]
+    presentation --> settings_ui["Settings Email To Ticket UI"]
+    block_logic --> settings_ui
+    actions --> api["GraphQL and API Endpoints"]
+    api --> refresh["List Refresh Signals"]
+    refresh --> settings_ui

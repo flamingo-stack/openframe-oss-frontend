@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame OSS Frontend app"] --> Package["@flamingo-stack/openframe-frontend-core"]
+    Package --> Contract["ChatRef interface"]
+    App --> HostPolicy["Host entity vocabulary and renderer"]
+    HostPolicy --> Contract
+    Contract --> ChatUI["Cards, chips, and message views"]

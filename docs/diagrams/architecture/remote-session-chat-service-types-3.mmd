@@ -1,0 +1,9 @@
+flowchart TD
+    Dialog["Remote Session Dialog"] -->|"dialogId"| HistoryCall["history(dialogId)"]
+    HistoryCall --> Contract["IRemoteSessionChatService"]
+    Contract --> Implementation["API Implementation"]
+    Implementation --> Fetch["Fetch Client Chat Page"]
+    Fetch --> Normalize["Normalize Participant Lines"]
+    Normalize --> Order["Reverse To Oldest First"]
+    Order --> Envelope["RemoteSessionChatHistory"]
+    Envelope --> Render["Transcript Consumer"]

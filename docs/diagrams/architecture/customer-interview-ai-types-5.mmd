@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant App as Frontend Application
+    participant Job as Processing Service
+    participant Provider as AI Provider
+    participant Callback as Webhook Receiver
+    App->>Job: Submit AI Processing Request
+    Job-->>App: Return Job Identifier And Estimate
+    Job->>Provider: Start Transcription Or Clip Processing
+    Provider-->>Callback: Send Completion Or Failure Payload
+    Callback->>Job: Update Processing Status
+    Job-->>App: Expose AI Status Response
+    App->>Job: Read Normalized Result

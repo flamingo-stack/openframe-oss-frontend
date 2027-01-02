@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Application"] --> Props["CheckboxProps"]
+    Props --> Checkbox["Checkbox"]
+    Checkbox --> Loading["Loading Scope"]
+    Loading --> Skeleton["Unified Skeleton"]
+    Checkbox --> Radix["Radix Checkbox Root"]
+    Radix --> Indicator["Radix Checkbox Indicator"]
+    Indicator --> Icon["Checkbox Checkmark Icon"]
+    Checkbox --> Styles["Control Size and Class Utility"]

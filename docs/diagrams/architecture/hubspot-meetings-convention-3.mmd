@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Hubspot as HubSpot Link Record
+    participant Directory as Booking Directory
+    participant Convention as Convention Module
+    participant Lookup as Scheduling Lookup
+    Hubspot->>Directory: Provide link name and opaque slug
+    Directory->>Convention: parseSchedulingLinkName(name)
+    Convention-->>Directory: title, description, audienceLabel
+    Directory->>Convention: isListedSchedulingName(name)
+    Convention->>Convention: schedulingAudienceKey(audienceLabel)
+    Convention-->>Directory: Listed flag and grouping key
+    Directory->>Convention: isValidSchedulingSlug(slug)
+    Convention->>Convention: normalizeSchedulingSlug(slug)
+    Convention-->>Directory: Valid or invalid slug shape
+    Directory->>Lookup: Resolve only a valid normalized slug

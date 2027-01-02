@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Facts as Security Story Host Facts
+    participant Page as Story Page
+    participant Action as Fix Action
+    participant Agent as Mingo or OpenFrame Flow
+    Host->>Facts: Provide host facts
+    Page->>Facts: Resolve back href and label
+    Page->>Facts: Select reader copy
+    Page->>Action: Render configured Fix behavior
+    alt In-app Mingo mode
+        Action->>Facts: Read runInMingo
+        Action->>Agent: Send story command
+    else External try-free mode
+        Action->>Facts: Read downloadUrl and sourceTag
+        Action->>Agent: Open try-free destination
+    end

@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Caught value or API payload"] --> ApiCheck{"Has string error field?"}
+    ApiCheck -->|"Yes"| ApiText["Return payload.error"]
+    ApiCheck -->|"No"| ErrorCheck{"Recognized message value?"}
+    ErrorCheck -->|"Error message"| ErrorText["Return error.message"]
+    ErrorCheck -->|"String value"| StringText["Return string"]
+    ErrorCheck -->|"Object message"| ObjectText["Return object.message"]
+    ErrorCheck -->|"No"| Fallback["Return fallback"]

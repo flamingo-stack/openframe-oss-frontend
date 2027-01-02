@@ -1,0 +1,10 @@
+flowchart LR
+    GraphQLApi["AI Agent GraphQL API"] --> ResponseTypes["Guardrail Policy GraphQL Types"]
+    ResponseTypes --> SummaryMapper["Summary Mapping"]
+    ResponseTypes --> DetailMapper["Detail Mapping"]
+    SummaryMapper --> TemplateList["Policy Template Picker"]
+    DetailMapper --> TemplateEditor["Policy Template Editor"]
+    DetailMapper --> RuleMapper["Policy Rule Conversion"]
+    RuleMapper --> TemplateEditor
+    TemplateEditor --> PolicyMutations["Activation and Custom Policy Mutations"]
+    PolicyMutations --> GraphQLApi

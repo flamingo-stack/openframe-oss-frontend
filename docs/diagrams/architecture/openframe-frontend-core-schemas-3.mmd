@@ -1,0 +1,11 @@
+flowchart TD
+    RawQuestion["Raw HubSpot Question"] --> Resolve["Resolve Field Control"]
+    Resolve --> Supported["Supported Native Control"]
+    Resolve --> Display["Display-Only Field"]
+    Resolve --> Unanswerable["Unanswerable Field"]
+    Supported --> Normalize["Normalize Field"]
+    Normalize --> Validate["Schema Validator"]
+    Display --> Omit["Omit From Submission"]
+    Unanswerable --> RequiredCheck{{"Required Field?"}}
+    RequiredCheck -->|"No"| Omit
+    RequiredCheck -->|"Yes"| Fallback["Use Upstream Booking Page"]

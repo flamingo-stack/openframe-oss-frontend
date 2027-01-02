@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Defaults as Script Defaults
+    participant Store as Schedule Data
+    participant Form as Schedule Editor
+    participant Mapper as Parameter Mapper
+    participant Backend as Schedule Mutation
+    Store-->>Form: Stored custom parameter entries
+    Defaults-->>Mapper: Script default arguments and environment variables
+    Mapper->>Form: Effective values for each script row
+    Form->>Mapper: Edited rows with original defaults
+    Mapper->>Mapper: Compare fields and remove unchanged inheritance
+    Mapper->>Backend: Sparse ScriptCustomParamsInput array
+    Backend-->>Store: Replace stored custom parameter set

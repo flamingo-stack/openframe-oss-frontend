@@ -1,0 +1,13 @@
+flowchart TD
+    Domains["Input domain array"] --> ArrayCheck{{"Is an array?"}}
+    ArrayCheck -->|"No"| ArrayError["Return array error"]
+    ArrayCheck -->|"Yes"| Next["Read next domain"]
+    Next --> Single["validateEmailDomain()"]
+    Single --> ItemValid{{"Valid and normalized?"}}
+    ItemValid -->|"No"| FirstError["Return first item error"]
+    ItemValid -->|"Yes"| Duplicate{{"Already seen?"}}
+    Duplicate -->|"Yes"| DuplicateError["Return duplicate error"]
+    Duplicate -->|"No"| Store["Add normalized domain"]
+    Store --> More{{"More domains?"}}
+    More -->|"Yes"| Next
+    More -->|"No"| Success["Return cleanedDomains"]

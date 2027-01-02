@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Paged Table Host
+    participant Rows as Table Rows Per Page Ui
+    participant Menu as Dropdown Button
+    Host->>Rows: Provide current page size and options
+    Rows->>Rows: Build memoized radio items
+    Rows->>Menu: Render label and menu items
+    Menu-->>Rows: User selects a page size
+    Rows-->>Host: Call onChange with selected number
+    Host->>Host: Update pagination state or data request
+    Host->>Rows: Render with the new page size

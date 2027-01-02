@@ -1,0 +1,8 @@
+flowchart LR
+    FrontendApp["OpenFrame OSS Frontend"] --> CoreArtifact["openframe-frontend-core"]
+    CoreArtifact --> ChatProtocol["Chat Protocol Types"]
+    CoreArtifact --> ChatMessages["Chat Message Types"]
+    CoreArtifact --> ChatRefs["Chat Reference Types"]
+    CoreArtifact --> ReactContext["React Context"]
+    FrontendApp --> ChatSurface["Chat Surface"]
+    ChatSurface --> Extensions["Chat Host Extensions"]

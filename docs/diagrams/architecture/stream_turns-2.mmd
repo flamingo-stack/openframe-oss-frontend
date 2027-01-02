@@ -1,0 +1,8 @@
+flowchart TD
+    Send["send or answer"] --> Build["Build ChatStreamTurn"]
+    Build --> Open["transport.openTurn"]
+    Open --> Read["Read AsyncIterable UiChunk"]
+    Read --> Identify["Identify minted dialog"]
+    Identify --> Apply["Apply chunk to bound thread"]
+    Apply --> Flush["Flush pending reducer deltas"]
+    Flush --> Settle["End or fail the turn"]

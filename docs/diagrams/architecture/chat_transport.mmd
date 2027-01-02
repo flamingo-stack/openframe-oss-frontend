@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Chat Host"] --> Provider["Chat Engine Provider"]
+    Provider --> Engine["Chat Engine"]
+    Engine --> Transport["Chat Transport"]
+    Engine --> History["Chat History Backend"]
+    Transport --> Backend["NATS, JetStream, Tauri, or SSE Backend"]
+    History --> Persistence["Dialog and Message Persistence"]
+    Engine --> Store["Chat Thread Store"]
+    Store --> UI["Chat Components"]

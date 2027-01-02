@@ -1,0 +1,7 @@
+flowchart LR
+    HostApp["Web Application"] --> Layout["Page and Bar Layouts"]
+    Layout --> SiteFrame["Site Frame Utility"]
+    SiteFrame --> Classes["Tailwind Class Strings"]
+    Classes --> CSSVars["Layout CSS Variables"]
+    CSSVars --> Browser["Rendered Horizontal Geometry"]
+    Library["OpenFrame Frontend Core Library"] --> SiteFrame

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller as "JetStream Caller"
+    participant Api as "JetStream API"
+    participant Serde as "Serde"
+    participant Model as "Account Model"
+    Caller->>Api: Request account information
+    Api-->>Caller: JSON response
+    Caller->>Serde: Deserialize response
+    Serde->>Model: Populate Account
+    Serde->>Model: Populate Limits and Tier values
+    Serde->>Model: Map api to requests
+    Model-->>Caller: Account snapshot

@@ -1,0 +1,10 @@
+flowchart LR
+    TicketForm["Ticket Create or Edit Form"] --> OptionsHook["useCustomerDeviceOptions"]
+    OptionsHook --> OrgOptions["useOrganizationOptions"]
+    OptionsHook --> DeviceOptions["useDeviceOptions"]
+    OptionsHook --> Debounce["useDebounce"]
+    OptionsHook --> OptionPinning["withOption"]
+    TicketForm --> TicketData["Ticket or Route Prefill"]
+    TicketData --> OptionsHook
+    OrgOptions --> Customers["Customer FieldOptions"]
+    DeviceOptions --> Devices["Device FieldOptions"]

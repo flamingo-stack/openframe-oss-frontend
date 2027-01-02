@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Reason
+    Reason --> Offer: "Reason confirmed"
+    Reason --> [*]: "Close"
+    Offer --> Cancelled: "Cancellation succeeds"
+    Offer --> [*]: "Close"
+    Offer --> [*]: "Change plan"
+    Cancelled --> [*]: "Close"

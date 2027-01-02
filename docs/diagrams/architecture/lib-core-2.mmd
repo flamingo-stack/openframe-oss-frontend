@@ -1,0 +1,14 @@
+flowchart TD
+    Start["connect or connect_with_options"] --> Parse["Normalize server addresses"]
+    Parse --> Configure["Build connector and shared channels"]
+    Configure --> Initial{{"Initial connection succeeds?"}}
+    Initial -->|"yes"| Client["Create cloneable Client"]
+    Initial -->|"no and retry disabled"| Error["Return ConnectError"]
+    Initial -->|"no and retry enabled"| Background["Defer connection to background task"]
+    Client --> Tasks["Spawn event and connection tasks"]
+    Background --> Tasks
+    Tasks --> Running["Run ConnectionHandler"]
+    Running --> Reconnect{{"Connection lost?"}}
+    Reconnect -->|"yes"| Retry["Reconnect through Connector"]
+    Retry --> Running
+    Reconnect -->|"no"| Closed["Close after drain or command channel shutdown"]

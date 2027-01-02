@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Stub as Auth Stub Module
+    participant Component as Library Component
+    Host->>Stub: Register host auth hook
+    Component->>Stub: Call useAuth()
+    Stub->>Host: Invoke registered hook
+    Host-->>Stub: Return AuthContextType
+    alt User is available
+        Stub-->>Component: Return real auth state
+    else User is absent or hook fails
+        Stub-->>Component: Return mock user state
+    end

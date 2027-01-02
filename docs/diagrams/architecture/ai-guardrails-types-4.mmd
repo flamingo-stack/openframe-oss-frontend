@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Hook as Guardrail Hook
+    participant Model as Ai Guardrails Types
+    participant Picker as Policy Picker
+    participant Editor as Policy Editor
+    participant Api as Policy API
+    Hook->>Model: Produce PolicyTemplateSummary values
+    Model->>Picker: Render available templates
+    Picker->>Hook: Select policy identifier
+    Hook->>Model: Produce PolicyTemplateDetail
+    Model->>Editor: Render rules and current overrides
+    Editor->>Model: Build CustomPolicyRequest
+    Model->>Api: Submit templateId and overrides
+    Api-->>Hook: Return updated policy data

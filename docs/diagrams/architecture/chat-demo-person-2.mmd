@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Render DemoPerson"] --> SelectLabel["Select label or person name"]
+    SelectLabel --> RenderGroup["Create compact header group"]
+    RenderGroup --> RenderFace["Render DemoPersonFace at 24 pixels"]
+    RenderGroup --> RenderLabel["Render Span with truncation"]
+    RenderFace --> Complete["Return header fragment"]
+    RenderLabel --> Complete

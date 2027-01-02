@@ -1,0 +1,12 @@
+flowchart TD
+    Data["SecurityStoryScript"] --> Request["asksFor"]
+    Data --> Collection["steps[]"]
+    Request --> RequestView["Secondary Request Text"]
+    Collection --> Mapping["Array Mapping"]
+    Mapping --> Position["Array Position plus One"]
+    Mapping --> Content["Step Text"]
+    Mapping --> Gate["Approval Flag"]
+    Position --> Marker["Numbered Marker"]
+    Content --> Instruction["Instruction Text"]
+    Gate -->|"True"| ApprovalText["Approval Note"]
+    Gate -->|"False"| Omit["No Approval Note"]

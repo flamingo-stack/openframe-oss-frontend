@@ -1,0 +1,9 @@
+flowchart TD
+    FrontendApp["OpenFrame Frontend Application"] --> LogsFeature["Logs Table Feature"]
+    LogsFeature --> FrontendCore["OpenFrame Frontend Core Artifact"]
+    FrontendCore --> DataTable["Data Table Primitives"]
+    FrontendCore --> FilterControls["Search and Filter Controls"]
+    FrontendCore --> DisplayPrimitives["Tags, Tool Badges, and Truncation"]
+    FrontendCore --> LoadingPrimitives["Loading and Empty-State Primitives"]
+    FrontendCore --> NavigationUtilities["New-Tab Navigation Utility"]
+    LogsFeature --> HostData["Host-Owned Log Queries and State"]

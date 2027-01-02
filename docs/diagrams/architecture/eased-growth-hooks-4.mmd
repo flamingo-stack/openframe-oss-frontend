@@ -1,0 +1,11 @@
+stateDiagram-v2
+    state "Motion allowed" as Allowed
+    state "Reduced motion" as Reduced
+    state "Observing spacer" as Observing
+    state "No observer" as None
+
+    Allowed --> Observing: "Spacer is available"
+    Observing --> None: "Preference enables reduced motion"
+    Reduced --> None: "Spacer is available"
+    None --> Observing: "Motion becomes allowed"
+    Observing --> None: "Spacer removed or effect cleaned up"

@@ -1,0 +1,6 @@
+flowchart LR
+    Items["Roadmap Items"] --> Bucket["Bucket by quarter"]
+    Bucket --> StatusSort["Sort by status priority"]
+    StatusSort --> QuarterSort["Sort quarters chronologically"]
+    QuarterSort --> Accordion["Render quarter accordions"]
+    Accordion --> QuarterGrid["Render card grid per quarter"]

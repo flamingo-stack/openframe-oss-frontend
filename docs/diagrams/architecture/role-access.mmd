@@ -1,0 +1,10 @@
+flowchart LR
+    Permissions["Held permissions from /me"] --> EditorContext["Editor context"]
+    RoleRecords["Role records"] --> AccessChecks["Role operation checks"]
+    EditorContext --> AccessChecks
+    LevelRules["Level rules"] --> AccessChecks
+    AccessChecks --> RolesView["Roles view"]
+    AccessChecks --> RoleEditor["Role editor"]
+    AccessChecks --> ActionMessages["Disabled actions and explanations"]
+    RolesView --> Backend["Backend authorization"]
+    RoleEditor --> Backend

@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Typing: "setQuery called"
+    Typing --> Typing: "Input changes before 300 milliseconds"
+    Typing --> Settled: "Timer completes"
+    Settled --> Loading: "Host renderer suspends"
+    Settled --> Results: "Host renderer succeeds"
+    Settled --> Error: "Host renderer fails"
+    Loading --> Results: "Host renderer resolves"
+    Loading --> Error: "Host renderer rejects"
+    Error --> Loading: "Retry pressed"
+    Error --> Settled: "Type or query reset key changes"
+    Results --> Typing: "User changes input"
+    Results --> Ready: "clear called"
+    Settled --> Ready: "clear called"

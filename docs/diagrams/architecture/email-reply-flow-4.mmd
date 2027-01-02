@@ -1,0 +1,11 @@
+flowchart TD
+    Chunk["Raw Live Chunk"] --> Enabled{{"Email Feature Enabled?"}}
+    Enabled -->|"No"| ReturnRaw["Return Chunk Unchanged"]
+    Enabled -->|"Yes"| Inbound{{"Inbound Email?"}}
+    Inbound -->|"No"| ReturnRaw
+    Inbound -->|"Yes"| Remember["Remember Email Identifier"]
+    Remember --> Queue["Queue One Re-read"]
+    Queue --> Reload["Reload Thread and Notify Email Side"]
+    Reload --> ReadPage["Read First History Page"]
+    ReadPage --> Hold["Wait Until Email Is Present"]
+    Hold --> Render["Render Stored Email Envelope"]

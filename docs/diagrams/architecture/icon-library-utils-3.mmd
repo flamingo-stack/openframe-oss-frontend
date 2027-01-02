@@ -1,0 +1,9 @@
+flowchart TD
+    Links["Social icon links"] --> Grouping{{"Group by visibility?"}}
+    Grouping -->|"No"| Flat["Render one row"]
+    Grouping -->|"Yes"| Split["Separate external and internal links"]
+    Split --> Both{{"Both groups non-empty?"}}
+    Both -->|"No"| Flat
+    Both -->|"Yes"| External["Render external links"]
+    External --> Divider["Render divider"]
+    Divider --> Internal["Render internal links"]

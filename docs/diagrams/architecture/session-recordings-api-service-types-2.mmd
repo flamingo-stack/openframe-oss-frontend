@@ -1,0 +1,12 @@
+flowchart TD
+    List["list(deviceId)"] --> ListQuery["remoteSessions"]
+    Detail["get(recordingId)"] --> DetailQuery["remoteSessionRecording"]
+    Live["live(sessionId)"] --> LiveQuery["remoteSession"]
+    Detail --> DeviceQuery["device(machineId)"]
+    Live --> DeviceQuery
+    Detail --> ChatHistory["Remote Session Chat History"]
+    Storage["storage()"] --> StorageQuery["recordingStorage"]
+    Delete["delete(sessionId)"] --> DeleteMutation["deleteRemoteSession"]
+    Keep["keep(sessionId)"] --> KeepMutation["keepRecording"]
+    Release["release(sessionId)"] --> ReleaseMutation["releaseRecording"]
+    Download["downloadSegment(segment)"] --> FileFetch["Recording File Fetch"]

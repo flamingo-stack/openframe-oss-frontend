@@ -1,0 +1,11 @@
+flowchart LR
+    HostConfig["Host ChatContextPickerConfig"] --> PickerShell["Library Picker Shell"]
+    HostTypes["ChatContextEntityType[]"] --> PickerShell
+    PickerShell --> Search["Search and Active Type"]
+    Search --> RenderItems["Host renderItems"]
+    RenderItems --> HostData["Host Data Hooks"]
+    HostData --> ItemList["Context Items List"]
+    ItemList --> Selection["Selected Item State"]
+    Selection --> Chips["Selected Item Chips"]
+    Selection --> Send["sendMessage with contextItems"]
+    Send --> Payload["Chat Message Payload"]

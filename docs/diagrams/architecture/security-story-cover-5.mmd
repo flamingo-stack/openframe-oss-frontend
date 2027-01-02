@@ -1,0 +1,32 @@
+sequenceDiagram
+    participant Parent as Parent Surface
+    participant Cover as Security Story Cover
+    participant Scope as Loading Scope
+    participant Hook as Image Fallback Hook
+    participant Image as Image Shim
+    participant Icon as Kind Icon Map
+
+    Parent->>Cover: Provide story and variant
+    Cover->>Scope: Read current loading scope
+    Scope-->>Cover: Loading state
+    alt Loading is active
+        Cover-->>Parent: Render reserved skeleton slot
+    else Story is available
+        Cover->>Hook: Initialize with cover URL
+        Hook-->>Cover: Source and error handler
+        alt Source is available
+            Cover->>Image: Render contained image
+            Image-->>Cover: Load success or error
+            alt Image fails
+                Cover->>Hook: Invoke error handler
+                Hook-->>Cover: Clear or replace source
+                Cover->>Icon: Select icon by story kind
+                Icon-->>Parent: Render fallback icon
+            else Image succeeds
+                Image-->>Parent: Display cover illustration
+            end
+        else Source is unavailable
+            Cover->>Icon: Select icon by story kind
+            Icon-->>Parent: Display fallback icon
+        end
+    end

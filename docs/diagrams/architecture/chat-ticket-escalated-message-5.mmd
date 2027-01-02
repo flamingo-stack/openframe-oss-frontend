@@ -1,0 +1,5 @@
+stateDiagram-v2
+    [*] --> AssistantConversation
+    AssistantConversation --> TechnicianHandoff: Escalation message received
+    TechnicianHandoff --> TechnicianResponse: Technician replies
+    TechnicianHandoff --> TechnicianHandoff: Receipt remains visible

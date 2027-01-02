@@ -1,0 +1,17 @@
+flowchart TD
+    Caller["Embedded Surface"] --> Guard["Same-Origin And Scheme Guard"]
+    Guard --> Normalize["Normalize Request Headers"]
+    Normalize --> Proxy["Apply Proxy Authentication"]
+    Proxy --> Adapter["Apply Host Auth Adapter"]
+    Adapter --> Request["Browser Fetch"]
+    Request --> ResponseHook["Run Response Hook"]
+    ResponseHook --> Status{{"401 On First Attempt?"}}
+    Status -->|"No"| Result["Return Response"]
+    Status -->|"Yes"| Refresh["Deduplicated Host Refresh"]
+    Refresh -->|"Success"| Retry["Recompute Headers And Retry Once"]
+    Refresh -->|"Failure"| Result
+    Retry --> Result
+
+    Registry["Global Adapter Registry"] --> Adapter
+    ProxyStore["Session Storage Proxy Credentials"] --> Proxy
+    Origins["Page And Allowlisted Origins"] --> Guard

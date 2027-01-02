@@ -1,0 +1,12 @@
+flowchart LR
+    App["OpenFrame web application"] --> IconLibrary["Icon Library Utils"]
+    IconLibrary --> NamedIcons["Named icon APIs"]
+    IconLibrary --> SocialRow["Social icon row"]
+    IconLibrary --> VendorIcon["Vendor icon"]
+    NamedIcons --> IconRefs["icon-refs registry"]
+    NamedIcons --> IconLoading["icon-loading loader"]
+    SocialRow --> SocialPlatforms["Social platform normalization"]
+    SocialRow --> IconLoading
+    VendorIcon --> VendorMedia["Vendor media lookup"]
+    VendorIcon --> ImageProxy["Proxied image URL hook"]
+    VendorIcon --> Avatar["Shared SquareAvatar"]

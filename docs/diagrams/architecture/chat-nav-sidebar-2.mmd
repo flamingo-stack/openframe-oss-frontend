@@ -1,0 +1,11 @@
+flowchart LR
+    Sidebar["ChatNavSidebar"] --> NavItem["ChatNavSidebarItem"]
+    Sidebar --> Section["Section label and actions"]
+    Sidebar --> Header["Optional list header"]
+    Sidebar --> Content["Children"]
+    Content --> ListItem["ChatListItem"]
+    Content --> LoadingPage["ChatListItemLoadingPage"]
+    LoadingPage --> ListItem
+    ListItem --> Button["Button variant row"]
+    ListItem --> Skeleton["Text and media skeletons"]
+    ListItem --> Fade["Scroll fade"]

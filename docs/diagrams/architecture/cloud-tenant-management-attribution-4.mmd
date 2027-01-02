@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Form as Form State
+    participant Helper as Attribution Helper
+    participant API as Update Directory Connection
+    Form->>Helper: attributionToInput(values)
+    alt Sole mode
+        Helper->>Helper: Create one ALL rule
+    else Shared mode
+        Helper->>Helper: Omit empty kinds and map value IDs
+    end
+    Helper-->>API: DirectoryConnectionCustomerInput list

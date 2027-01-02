@@ -1,0 +1,10 @@
+flowchart TD
+    Props["Card Props"] --> Border["Border Class"]
+    Props --> Accent["Accent Selection"]
+    Props --> Variant["Variant Selection"]
+    Props --> Custom["Custom className"]
+    Border --> Merge["cn Utility"]
+    Accent --> Merge
+    Variant --> Merge
+    Custom --> Merge
+    Merge --> Render["Rendered Element"]

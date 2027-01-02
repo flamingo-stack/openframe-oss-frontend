@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Reader
+    participant Agent as Agent
+    participant Computers
+    participant Person
+    Reader->>Agent: Ask whether the story affects the environment
+    Agent->>Computers: Check every computer
+    Computers-->>Agent: Findings and proposed changes
+    Agent-->>Reader: Show findings before changing anything
+    Reader->>Person: Request approval
+    Person-->>Agent: Approve or decline
+    Agent->>Computers: Apply approved remediation only

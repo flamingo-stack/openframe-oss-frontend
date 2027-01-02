@@ -1,0 +1,6 @@
+flowchart TD
+    Record["Role Record: last read"] --> Overlay["withEdits"]
+    Draft["Role Draft: changed values only"] --> Overlay
+    Overlay --> Effective["Edited Role: values shown and saved"]
+    Effective --> Summary["Role Changes"]
+    Effective --> Payload["Update Input"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Record["Last-Read RoleRecord"] --> Overlay["withEdits"]
+    SparseDraft["Sparse RoleDraft"] --> Overlay
+    Overlay --> Effective["Effective EditedRole"]
+    Effective --> Summary["RoleChanges"]
+    Effective --> Input["Update Input"]
+    Input --> Mutation["Surrounding Save Flow"]
+    Mutation --> Backend["Backend Role Service"]

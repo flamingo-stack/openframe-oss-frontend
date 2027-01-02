@@ -1,0 +1,7 @@
+flowchart LR
+    StoryData["Security Story Data"] --> Person["SecurityStoryEditor"]
+    Person --> StoryPerson["StoryPersonLink"]
+    StoryPerson --> Decision{{"Public URL and slug?"}}
+    Decision -->|"Yes"| RecordLink["StoryRecordLink"]
+    Decision -->|"No"| PlainName["Plain Person Name"]
+    RecordLink --> LinkedName["Inline Author Link"]

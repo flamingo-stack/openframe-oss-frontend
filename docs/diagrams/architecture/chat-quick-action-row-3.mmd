@@ -1,0 +1,9 @@
+flowchart LR
+    View["Available Row Width"] --> Scroller["Horizontal Scroller"]
+    Scroller --> Left["Left Edge State"]
+    Scroller --> Center["Visible Chip Tags"]
+    Scroller --> Right["Right Edge State"]
+    Left --> FadeLeft["Left Fade When Hidden Content Exists"]
+    Right --> FadeRight["Right Fade When Hidden Content Exists"]
+    Center --> Wheel["Vertical Wheel Converted to Horizontal Scroll"]
+    Scroller --> AllTag["Pinned All Tag"]

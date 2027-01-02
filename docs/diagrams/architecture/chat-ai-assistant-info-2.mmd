@@ -1,0 +1,14 @@
+flowchart TD
+    RootCard["Root bordered card"] --> LeadingChoice{{"Custom leading supplied?"}}
+    LeadingChoice -->|"Yes"| CustomLeading["Render leading unchanged"]
+    LeadingChoice -->|"No"| IconFrame["Render 48px icon frame"]
+    IconFrame --> IconContent["Render icon inside frame"]
+    RootCard --> ContentColumn["Flexible content column"]
+    ContentColumn --> TitleRow["Title row"]
+    TitleRow --> TitleText["Truncated title"]
+    TitleRow --> OptionalTime{{"Timestamp supplied?"}}
+    OptionalTime -->|"Yes"| FormattedTime["Formatted timestamp"]
+    OptionalTime -->|"No"| NoTime["No timestamp"]
+    ContentColumn --> OptionalBody{{"Body is non-empty?"}}
+    OptionalBody -->|"Yes"| WrappedBody["Wrapping secondary body"]
+    OptionalBody -->|"No"| NoBody["No body paragraph"]

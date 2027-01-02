@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Stored criteria"] --> Present{{"Value present?"}}
+    Present -->|"No"| Empty["Use empty criteria"]
+    Present -->|"Yes"| Normalize["Normalize each missing or null dimension to an empty array"]
+    Normalize --> Clone["Clone arrays into mutable editor values"]
+    Empty --> Editor["ScheduleCriteria"]
+    Clone --> Editor

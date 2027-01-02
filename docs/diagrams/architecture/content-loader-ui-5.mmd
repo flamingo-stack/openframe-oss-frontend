@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Application host
+    participant Loader as Content Loader Ui
+    participant Region as LoadingRegion
+    participant Items as LoadingItems
+    participant Skeleton as UnifiedSkeleton
+    Host->>Loader: Render with loading props
+    Loader->>Loader: Apply defaults and select variant
+    Loader->>Region: Create accessible loading boundary
+    Loader->>Items: Request repeated item count
+    Items->>Skeleton: Render skeleton children
+    Skeleton-->>Host: Display themed placeholder
+    Host->>Loader: Replace with real content when ready

@@ -1,0 +1,12 @@
+flowchart LR
+    CompanyOptions["companySizeOptions"] --> CompanyRule["companySize refinement"]
+    ReferralOptions["referralSourceOptions"] --> ReferralRule["referralSource refinement"]
+    LinkedIn["LinkedInUrlSchema"] --> LinkedInField["linkedin_url"]
+    CompanyRule --> ContactSchemaNode["ContactSchema"]
+    ReferralRule --> ContactSchemaNode
+    LinkedInField --> BaseNode["ContactBaseSchema"]
+    BaseNode --> ContactSchemaNode
+    ContactSchemaNode --> DataType["ContactFormData"]
+    HelpDefaults["defaultHelpCategoryOptions"] --> CustomForm["Contact form UI fallback"]
+    ContactSchemaNode --> ApiPayload["Validated API payload"]
+    ApiPayload --> Response["ContactApiResponse"]

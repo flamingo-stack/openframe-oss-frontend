@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Receive TitleContentBlockProps"] --> Defaults["Resolve Optional Defaults"]
+    Defaults --> SpacingLookup["Look Up spacingMap"]
+    SpacingLookup --> TitleClasses["Combine titleClassName and titleColor"]
+    TitleClasses --> Outer["Render Outer Container"]
+    SpacingLookup --> Outer
+    Outer --> Title["Render Selected Title Element"]
+    Outer --> Content["Render Selected Content Element"]
+    Input --> Title
+    Input --> Content

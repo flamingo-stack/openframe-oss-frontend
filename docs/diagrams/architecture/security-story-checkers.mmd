@@ -1,0 +1,12 @@
+flowchart TD
+    StoryData["Security Story Data"] --> Checkers["SecurityStoryCheckers"]
+    StoryData --> Byline["SecurityStoryByline"]
+    Checkers --> AvatarStack["Avatar Stack"]
+    Checkers --> Tooltip["Floating Tooltip"]
+    Checkers --> CheckIcon["Check Circle Icon"]
+    Byline --> AvatarStack
+    Byline --> PersonLink["Story Person Link"]
+    Byline --> PolicyLink["How We Check Link"]
+    Byline --> DateHelper["Story Date Helper"]
+    Checkers --> LoadingScope["Loading Scope"]
+    Byline --> LoadingScope

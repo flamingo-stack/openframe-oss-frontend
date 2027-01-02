@@ -1,0 +1,13 @@
+flowchart TD
+    Host["Host Page or Embedder"] --> View["Product Releases View"]
+    View --> Url["URL Search, Status, and Page State"]
+    View --> Fetch["useSelfFetch"]
+    Fetch --> Endpoint["Configured Releases Endpoint"]
+    Fetch --> Response["Product Release List Response"]
+    View --> CardProps["Card Prop Builder"]
+    CardProps --> Card["Product Release Card"]
+    View --> Link["useContentCardLink"]
+    Link --> Card
+    View --> Pager["Unified Pagination"]
+    View --> Empty["List Empty State"]
+    View --> Status["Page Data Sync"]

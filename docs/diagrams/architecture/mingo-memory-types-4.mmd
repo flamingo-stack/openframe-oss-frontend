@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> ACTIVE
+    ACTIVE --> ACTIVE: EDIT, PROMOTE, or MOVE
+    ACTIVE --> FORGOTTEN: FORGET
+    ACTIVE --> EXPIRED: Expiry reached
+    FORGOTTEN --> ACTIVE: RESTORE
+    EXPIRED --> ACTIVE: RESTORE
+    FORGOTTEN --> [*]: DELETE
+    EXPIRED --> [*]: DELETE

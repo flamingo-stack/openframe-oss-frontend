@@ -1,0 +1,7 @@
+flowchart LR
+    WebApp["OpenFrame Web Application"] --> FrontendCore["OpenFrame Frontend Core"]
+    FrontendCore --> Utils["Frontend Core Utilities"]
+    Utils --> AppConfig["App Config"]
+    AppConfig --> Identity["Application Identity"]
+    AppConfig --> Flags["Feature Flags"]
+    AppConfig --> AppType["Resolved Application Type"]

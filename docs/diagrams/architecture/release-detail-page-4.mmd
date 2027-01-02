@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Page as Release Detail Page
+    participant Release as Release endpoint
+    participant Roadmap as Roadmap endpoint
+    participant Delivery as Delivery endpoint
+    participant Host as Injected sections
+    Page->>Release: GET endpoint plus encoded slug
+    Release-->>Page: Release record
+    alt Release has roadmap links and RoadmapSection exists
+        Page->>Roadmap: GET task_ids list
+        Roadmap-->>Page: Items or non-success response
+        Page->>Host: Render roadmap items and loading state
+    end
+    alt Release has delivery links and DeliverySection exists
+        Page->>Delivery: GET task_ids list
+        Delivery-->>Page: Completed and in-progress items
+        Page->>Host: Render delivery data and loading state
+    end

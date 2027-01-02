@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Application Consumer"] --> Menu["MoreActionsMenu"]
+    Menu --> Trigger["DropdownMenuTrigger"]
+    Menu --> Content["DropdownMenuContent"]
+    Trigger --> DefaultButton["Button with Ellipsis Icon"]
+    Trigger --> CustomTrigger["Optional Custom Trigger"]
+    Content --> ItemMap["Items Array Mapping"]
+    ItemMap --> LinkItem["Link Item"]
+    ItemMap --> ButtonItem["Button Item"]
+    LinkItem --> NextLink["Next Link Shim"]
+    ButtonItem --> Callback["onClick Callback"]
+    Menu --> Dropdown["DropdownMenu State and Focus"]

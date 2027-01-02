@@ -1,0 +1,28 @@
+classDiagram
+    class OnboardingMeetingLinkResult {
+        +SchedulingLink link
+        +boolean isLoading
+    }
+    class SchedulingLinksPayload {
+        +PurposeGroup[] purposes
+    }
+    class PurposeGroup {
+        +string purpose
+        +SchedulingLink[] links
+    }
+    class SchedulingLink {
+        +meeting URL and metadata
+    }
+    class useSchedulingLinks {
+        +query SchedulingLinksPayload or null
+    }
+    class useOnboardingMeetingLink {
+        +OnboardingMeetingLinkResult result
+    }
+
+    useOnboardingMeetingLink --> useSchedulingLinks
+    useSchedulingLinks --> SchedulingLinksPayload
+    SchedulingLinksPayload --> PurposeGroup
+    PurposeGroup --> SchedulingLink
+    useOnboardingMeetingLink --> OnboardingMeetingLinkResult
+    OnboardingMeetingLinkResult --> SchedulingLink

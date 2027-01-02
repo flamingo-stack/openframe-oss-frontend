@@ -1,0 +1,9 @@
+flowchart TD
+    Registry["PLATFORM_DOMAINS registry"] --> Overrides["Environment URL overrides"]
+    Registry --> Canonical["Canonical production and site URLs"]
+    Registry --> Reverse["Hostname to platform resolver"]
+    Canonical --> Origins["Deployment and request origins"]
+    Canonical --> Cookies["Cookie base-domain derivation"]
+    Reverse --> PlatformUrl["platformOfUrl"]
+    Origins --> Redirects["Safe redirect resolution"]
+    Cookies --> CookieMatch["Cookie-domain matching"]

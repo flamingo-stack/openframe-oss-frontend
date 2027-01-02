@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] --> Core["OpenFrame Frontend Core"]
+    Core --> Hook["Ui Image Edge Color Hooks"]
+    Hook --> Loading["Loading Scope"]
+    Hook --> Resize["Resized Image URL Helper"]
+    Hook --> Sizes["Image Size Tokens"]
+    Hook --> Browser["Browser Image and Canvas APIs"]

@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Chat list host"] --> Contract["MingoChatListProps"]
+    Contract --> Rows["Dialog rows"]
+    Contract --> Status["Status resolution"]
+    Contract --> Ownership["Ownership resolution"]
+    Contract --> Paging["Load-more sentinel"]
+    Status --> Glyphs["MINGO_DIALOG_STATUS_GLYPHS"]
+    Ownership --> Rows
+    Paging --> Host
+    Rows --> Rail["Mingo chat rail"]
+    Rows --> History["Chat history section"]

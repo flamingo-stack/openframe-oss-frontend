@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Document as "Document head"
+    participant Browser as "Browser navigator"
+    participant Script as "Before-paint script"
+    participant Css as "Host CSS"
+    Document->>Script: "Execute before first paint"
+    Script->>Browser: "Read platform and touch points"
+    Browser-->>Script: "Return available signals"
+    Script->>Script: "Apply shared detection order"
+    Script->>Document: "Set desktop attribute or leave absent"
+    Document->>Css: "Expose matching platform variant"
+    Css-->>Document: "Render the first frame"

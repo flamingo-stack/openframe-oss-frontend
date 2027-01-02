@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Receive Table and Key"] --> HasKey{{"Key Is Present?"}}
+    HasKey -->|"No"| ReturnUndefined["Return undefined"]
+    HasKey -->|"Yes"| OwnProperty{{"Table Has Own Key?"}}
+    OwnProperty -->|"No"| ReturnUndefined
+    OwnProperty -->|"Yes"| ReturnValue["Return map[key]"]

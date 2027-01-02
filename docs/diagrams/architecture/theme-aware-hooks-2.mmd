@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Consumer invokes useThemeAware"] --> Build["Construct default theme snapshot"]
+    Build --> Colors["Set themeColors to empty object"]
+    Colors --> Context["Set platformContext and platform to default"]
+    Context --> Mode["Set isDarkMode and isDark to false"]
+    Mode --> Accent["Set accentColor to #FFC008"]
+    Accent --> Return["Return snapshot to consumer"]

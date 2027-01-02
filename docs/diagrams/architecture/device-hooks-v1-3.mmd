@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as "User"
+    participant Surface as "Devices Surface"
+    participant Url as "URL Hook"
+    participant RelayHook as "Relay Hook"
+    participant API as "Devices GraphQL API"
+    participant Mapper as "Device Mapper"
+
+    User->>Surface: Change search, filter, sort, or page
+    Surface->>Url: Read normalized list state
+    Url->>Url: Debounce search and reset stale cursor when needed
+    Url->>RelayHook: Pass filters, search, sort, and cursor
+    RelayHook->>API: Request one devices page
+    API-->>RelayHook: Return edges, count, and pageInfo
+    RelayHook->>Mapper: Map machine nodes and list fields
+    Mapper-->>Surface: Return Device rows
+    Surface-->>User: Render the current page

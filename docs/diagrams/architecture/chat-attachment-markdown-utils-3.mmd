@@ -1,0 +1,11 @@
+flowchart TD
+    Source["Markdown source"] --> Preprocess["Optional preprocessing"]
+    Preprocess --> StreamTail["Complete streaming fence tail"]
+    StreamTail --> EscapeTags["Escape unknown HTML tags"]
+    EscapeTags --> Remark["remark GFM and line breaks"]
+    Remark --> Raw["rehype-raw"]
+    Raw --> Allowlist["rehype-sanitize allowlist"]
+    Allowlist --> Strip["Defense-in-depth unsafe-content stripping"]
+    Strip --> URLTransform["Record-aware URL transform"]
+    URLTransform --> Renderers["Shared React renderers"]
+    Renderers --> Surface["Chat or authored-content surface"]

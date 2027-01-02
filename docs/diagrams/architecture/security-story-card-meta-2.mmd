@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Component Input"] --> LoadingCheck{{"Loading or Missing Story?"}}
+    LoadingCheck -->|"Yes"| Placeholder["Loading Row"]
+    LoadingCheck -->|"No"| Loaded["Loaded Row"]
+    Placeholder --> PlaceholderKind["Loading Kind Tile"]
+    Placeholder --> PlaceholderUrgency["Loading Urgency Badge"]
+    Placeholder --> PlaceholderDate["Date Skeleton"]
+    Loaded --> ActualKind["Story Kind Tile"]
+    Loaded --> ActualUrgency["Urgency Badge"]
+    Loaded --> DateCheck{{"First Reported Date Present?"}}
+    DateCheck -->|"Yes"| ActualDate["Formatted Date"]
+    DateCheck -->|"No"| NoDate["No Date Part"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Base["Base Program Item"] --> Event["Event Item"]
+    Base --> Podcast["Podcast Item"]
+    Base --> Webinar["Webinar Item"]
+    Config["Program Configuration"] --> Base
+    Filters["Program Filters"] --> Lists["Typed Program Lists"]
+    Event --> Lists
+    Podcast --> Lists
+    Webinar --> Lists

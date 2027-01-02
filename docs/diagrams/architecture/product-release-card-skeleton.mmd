@@ -1,0 +1,9 @@
+flowchart TD
+    ReleaseView["Product Releases View"] -->|"loading state"| Skeleton["Product Release Card Skeleton"]
+    ReleaseView -->|"resolved state"| Card["Product Release Card"]
+    Skeleton --> Classes["Product Release Card Classes"]
+    Card --> Classes
+    Skeleton --> Loading["Unified Skeleton Primitives"]
+    Skeleton --> Metadata["Author Metadata Cell"]
+    Skeleton --> Badge["Loading Status Badge"]
+    Card --> ReleaseData["Product Release Data"]

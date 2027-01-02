@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render TagsInput"] --> Scope["Read loading scope"]
+    Scope --> LoadingDecision{{"Scope active or loading prop true?"}}
+    LoadingDecision -->|"Yes"| Skeleton["Render TagsInputSkeleton"]
+    LoadingDecision -->|"No"| Editable["Render LoadedTagsInput"]
+    Skeleton --> Preserve["Preserve known tag badge positions"]
+    Preserve --> Inert["Show inert Add button and input skeleton"]
+    Editable --> Interactive["Enable editing and tag actions"]

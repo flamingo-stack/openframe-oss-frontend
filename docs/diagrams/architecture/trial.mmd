@@ -1,0 +1,4 @@
+flowchart LR
+    BillingPlan["Billing Plan Data"] -->|"trial duration"| TrialLabels["trialLabels"]
+    TrialTerms["TRIAL_TERMS"] -->|"fixed reassurance labels"| TrialLabels
+    TrialLabels -->|"stable label object"| TrialSurface["Trial Presentation Surface"]

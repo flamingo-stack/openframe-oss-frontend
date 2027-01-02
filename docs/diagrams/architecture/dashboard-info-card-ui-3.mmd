@@ -1,0 +1,9 @@
+flowchart TD
+    SizeInput["progressSize"] --> NumberSize{{"Number or responsive object?"}}
+    NumberSize -->|"Number"| NumberMapping["base 24, md supplied size"]
+    NumberSize -->|"Object"| ObjectMapping["Use base, md, and lg values"]
+    NumberMapping --> Rings["Responsive ring set"]
+    ObjectMapping --> Rings
+    Rings --> Mobile["Mobile ring"]
+    Rings --> Tablet["md ring when configured"]
+    Rings --> Desktop["lg ring when configured"]

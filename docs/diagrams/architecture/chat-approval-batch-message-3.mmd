@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as "Chat Host"
+    participant Message as "Approval Batch Message"
+    participant User as "Client User"
+    participant Server as "Approval Server"
+
+    Host->>Message: Provide batch data and pending status
+    Message->>User: Show title, Waiting for you, and actions
+    User->>Message: Select Approve or Reject
+    Message->>Server: Invoke supplied approval callback
+    Server-->>Host: Return approval outcome
+    Host->>Message: Update status and resolver details
+    Message->>User: Show resolved status and notices

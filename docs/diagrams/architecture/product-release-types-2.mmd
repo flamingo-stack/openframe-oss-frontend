@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Create Or Update Input"] --> Validation["Required Fields And Domain Unions"]
+    Validation --> Persistence["Release Persistence Layer"]
+    Persistence --> Hydration["Relationship And Author Hydration"]
+    Hydration --> ProductRelease["ProductRelease"]
+    ProductRelease --> Presentation["Release Pages, SEO, Analytics, And Marketing"]

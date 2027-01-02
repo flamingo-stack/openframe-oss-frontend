@@ -1,0 +1,11 @@
+flowchart TD
+    RecordCard["Inline Record Card"] --> Ref["DiscussPromptRef"]
+    Ref --> Builder["buildDiscussPrompt"]
+    Builder --> CleanTitle["sanitizeTitleForChat"]
+    Builder --> CleanPrompt["Shared Discuss Prompt"]
+    CleanPrompt --> Sse["SSE or Guide Transport"]
+    CleanPrompt --> Mingo["Mingo or NATS Transport"]
+    Sse --> Filter["Structured Entity ID Filter"]
+    Mingo --> Reference["Optional Type and ID Suffix"]
+    Tags["Tag Input Context"] --> Popup["HiddenTagsPopup"]
+    Highlights["Highlight Data"] --> Card["HighlightCard or HighlightCardGrid"]

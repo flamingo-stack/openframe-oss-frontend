@@ -1,0 +1,13 @@
+flowchart TD
+    Enter["File drag enters zone"] --> DepthUp["Increment drag depth"]
+    DepthUp --> Active["Set dragging true"]
+    Active --> Over["Prevent default and set copy effect"]
+    Over --> Decision{{"Drop or leave?"}}
+    Decision -->|"leave"| DepthDown["Decrement drag depth"]
+    DepthDown --> LeaveDecision{{"Depth is zero?"}}
+    LeaveDecision -->|"yes"| Inactive["Set dragging false"]
+    LeaveDecision -->|"no"| Over
+    Decision -->|"drop"| Drop["Prevent default and stop propagation"]
+    Drop --> Reset["Reset depth and dragging state"]
+    Reset --> Files["Copy dropped files"]
+    Files --> Callback["Call host onFiles with File[]"]

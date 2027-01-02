@@ -1,0 +1,10 @@
+flowchart LR
+    Host["Chat Host"] --> Welcome["MingoWelcome"]
+    Welcome --> Suggestions["MingoSuggestions"]
+    Welcome --> Wall["MingoQuickActionWall"]
+    Welcome --> Identity["AgentMark"]
+    Welcome --> Loading["Loading Scope and Skeletons"]
+    Suggestions --> Composer["Chat Composer Area"]
+    Wall --> Composer
+    Host --> Actions["Quick Actions and Cards"]
+    Actions --> Welcome

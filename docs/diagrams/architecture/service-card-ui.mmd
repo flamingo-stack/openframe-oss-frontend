@@ -1,0 +1,6 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] -->|"uses pinned package"| Library["OpenFrame Frontend Core"]
+    Library --> Card["Service Card Ui"]
+    Card --> Rows["Service Card Rows"]
+    Card --> Loading["Loading Scope and Skeletons"]
+    Card --> Interactions["Copy, Reveal, and Open Actions"]

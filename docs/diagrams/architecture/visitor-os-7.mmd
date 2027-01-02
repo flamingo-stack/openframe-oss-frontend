@@ -1,0 +1,11 @@
+flowchart TD
+    Request["Request User-Agent"] --> ServerDetect["Server detection"]
+    ClientHint["Client Hints platform"] --> ServerDetect
+    Touch["Browser touch points"] --> ClientDetect["Client refinement"]
+    ServerDetect --> ServerOs["Initial VisitorOs"]
+    ClientDetect --> ClientOs["Browser VisitorOs"]
+    ServerOs --> Hydration["Server-rendered platform UI"]
+    ClientOs --> Hydration
+    ClientOs --> ShortcutUi["Shortcut labels"]
+    ServerOs --> InstallerUi["Desktop installer selection"]
+    BeforePaint["Before-paint script"] --> ImmediateUi["First-frame desktop variant"]

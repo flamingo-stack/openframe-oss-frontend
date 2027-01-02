@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User as User
+    participant Control as StepArrowButton
+    participant Owner as Navigation Owner
+    participant View as Carousel or Presentation View
+    User->>Control: Activate previous or next control
+    Control->>Owner: Invoke forwarded onClick handler
+    Owner->>Owner: Update navigation state
+    Owner->>View: Render selected step
+    View-->>User: Show new slide or presentation step

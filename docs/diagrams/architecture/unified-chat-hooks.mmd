@@ -1,0 +1,10 @@
+flowchart TD
+    Panel["Chat Panel Consumer"] --> Unified["useUnifiedChat"]
+    Unified --> Context["useChatEngineContext"]
+    Unified --> Adapter["useSseChatAdapter"]
+    Context --> Host["Host Chat Engine"]
+    Adapter --> Hub["Hub SSE Chat Adapter"]
+    Host --> Active["Active Chat State"]
+    Hub --> Active
+    Active --> State["UnifiedChatState"]
+    State --> Panel

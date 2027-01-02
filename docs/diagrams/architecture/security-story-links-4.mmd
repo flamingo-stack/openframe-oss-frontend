@@ -1,0 +1,6 @@
+flowchart TD
+    StartSteps["Reader Chooses Send Steps"] --> ReadSteps["Read Story Title, URL, and Steps"]
+    ReadSteps --> FormatSteps["Number Actions and Add Owners"]
+    FormatSteps --> ComposeSteps["Compose Security Subject and Request"]
+    ComposeSteps --> EncodeSteps["Create Encoded Mailto URL"]
+    EncodeSteps --> OpenClient["Open Mail Client"]

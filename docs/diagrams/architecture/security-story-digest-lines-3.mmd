@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as Parent Security Story Surface
+    participant Digest as Security Story Digest Lines
+    participant Scope as Loading Scope
+    participant UI as Digest UI
+    Parent->>Digest: Provide story and optional loading flag
+    Digest->>Scope: Read ambient loading state
+    Scope-->>Digest: Return loading status
+    alt loading is active
+        Digest->>UI: Render two responsive skeleton groups
+    else story is ready
+        Digest->>Digest: Select subtitle or fixLine as recap
+        Digest->>Digest: Select separate fix only when subtitle exists
+        Digest->>UI: Render recap and fix rows
+    end

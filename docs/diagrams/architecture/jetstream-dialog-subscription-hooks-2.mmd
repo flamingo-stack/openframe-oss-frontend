@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Subscription Effect"] --> HasObserved{{"Observed Stream Sequence?"}}
+    HasObserved -->|"Yes"| Resume["Start At Highest Sequence Plus One"]
+    HasObserved -->|"No"| HasOption{{"Initial Sequence Provided?"}}
+    HasOption -->|"Yes"| Initial["Start At optStartSeq Plus One"]
+    HasOption -->|"No"| Live["Deliver New Messages"]
+    Resume --> Create["Create Ordered Consumer"]
+    Initial --> Create
+    Live --> Create
+    Create --> Tail["Deliver Dialog Tail"]

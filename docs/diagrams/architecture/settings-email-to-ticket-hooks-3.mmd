@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Starting: User action
+    Starting --> Waiting: Server accepts request
+    Starting --> Idle: Request rejected
+    Waiting --> Polling: Mailbox reports pending
+    Polling --> Polling: Refresh after 3 seconds
+    Polling --> Succeeded: Terminal outcome
+    Polling --> Failed: User error or request error
+    Polling --> TimedOut: Client safety limit
+    Polling --> Cancelled: Component unmounts
+    Succeeded --> [*]
+    Failed --> [*]
+    TimedOut --> [*]
+    Cancelled --> [*]

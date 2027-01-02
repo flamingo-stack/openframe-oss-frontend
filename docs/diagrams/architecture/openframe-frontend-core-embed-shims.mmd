@@ -1,0 +1,14 @@
+flowchart LR
+    SharedComponents["Shared OpenFrame Components"] --> DynamicShim["Dynamic Shim"]
+    SharedComponents --> ImageShim["Image Shim"]
+    SharedComponents --> NavigationShim["Navigation Shim"]
+
+    DynamicShim -->|"Registered implementation"| NextDynamic["next/dynamic"]
+    DynamicShim -->|"Fallback"| ReactLazy["React.lazy"]
+
+    ImageShim -->|"Registered implementation"| NextImage["next/image"]
+    ImageShim -->|"Fallback"| PlainImage["Plain image element"]
+    ImageShim --> AssetHooks["Authenticated asset hooks"]
+
+    NavigationShim -->|"Registered implementation"| NextNavigation["next/navigation"]
+    NavigationShim -->|"Fallback"| BrowserRuntime["Window, History API, and URLSearchParams"]

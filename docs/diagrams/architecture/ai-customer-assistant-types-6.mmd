@@ -1,0 +1,12 @@
+flowchart TD
+    Load["Load AgentAiConfig And ClientView"] --> Initialize["Build Form Defaults"]
+    Initialize --> Render["Render Combined Settings Form"]
+    Render --> Edit["User Edits Appearance Or AI Logic"]
+    Edit --> Validate["Run Zod Validation"]
+    Validate -->|"Invalid"| RenderErrors["Render Field Errors"]
+    RenderErrors --> Edit
+    Validate -->|"Valid"| Split["Split Into Two Payloads"]
+    Split --> SaveAi["Save AI Configuration"]
+    Split --> SaveView["Save Client View"]
+    SaveAi --> Complete["Refresh Or Confirm Settings"]
+    SaveView --> Complete

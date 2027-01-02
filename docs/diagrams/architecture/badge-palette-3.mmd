@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant RowStore as "Row Data"
+    participant Picker as "Badge Palette"
+    participant Consumer as "Badge Consumer"
+    RowStore->>Picker: Existing palette values as avoid
+    Picker->>Picker: Build unused candidate pool
+    Picker->>Picker: Select using random provider
+    Picker-->>RowStore: New BadgePaletteKey
+    RowStore->>Consumer: Persisted or in-memory key
+    Consumer->>Consumer: Resolve key to ODS badge styling

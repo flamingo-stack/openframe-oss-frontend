@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant View as "Filter View"
+    participant Hook as "useQueryParams"
+    participant Parser as "GraphQL Parser"
+    participant Schema as "Schema and Flattener"
+    participant Router as "Navigation Shim"
+    participant Url as "Browser URL"
+    View->>Hook: Call with DocumentNode and options
+    Hook->>Parser: Extract variable definitions
+    Hook->>Schema: Introspect and flatten when enabled
+    Schema-->>Hook: Validated flattened schema
+    Hook->>Url: Read current search parameters
+    Url-->>Hook: Raw values
+    Hook-->>View: Variables, params, schema, status
+    View->>Hook: setParam or setParams
+    Hook->>Router: replace serialized URL
+    Router->>Url: Update search parameters
+    Url-->>Hook: Updated search parameters
+    Hook-->>View: Recomputed variables

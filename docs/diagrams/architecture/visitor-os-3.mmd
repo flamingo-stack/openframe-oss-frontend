@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Detection request"] --> Hint["Normalize Client Hints platform"]
+    Hint --> KnownHint{{"Known hint?"}}
+    KnownHint -->|"Yes"| HintOs["Map hint to VisitorOs"]
+    KnownHint -->|"No"| UserAgent["Read User-Agent"]
+    HintOs --> Touch["Apply touch-point refinement"]
+    UserAgent --> Empty{{"User-Agent present?"}}
+    Empty -->|"No"| Unknown["Return null"]
+    Empty -->|"Yes"| Mobile["Check iOS and Android markers"]
+    Mobile --> DesktopMarkers["Check Windows, Mac, and Linux markers"]
+    DesktopMarkers --> Touch
+    Touch --> Result["Return VisitorOs"]

@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Active: First subscriber
+    Active --> Active: Add subscriber
+    Active --> Active: Root style or viewport changes
+    Active --> Idle: Last subscriber removed
+    Idle --> Active: New subscriber

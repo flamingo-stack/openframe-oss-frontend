@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Help Center"] --> Identity["Resolve Viewer Identity"]
+    Identity --> Loading{"Identity Still Loading?"}
+    Loading -->|"Yes"| Skeleton["Render Authenticated Layout Skeleton"]
+    Loading -->|"No"| SignedIn{"Authenticated User Has Email?"}
+    SignedIn -->|"No"| SignIn["Render Sign In Empty State"]
+    SignedIn -->|"Yes"| Authenticated["Render Ticket Form and Ticket List"]
+    Authenticated --> Fetch["Fetch Customer Tickets"]

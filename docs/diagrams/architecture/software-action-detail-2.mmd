@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Absent
+    Absent --> Opening: toggle
+    Opening --> Open: after paint
+    Open --> Closing: toggle
+    Closing --> Absent: collapse completed
+    Opening --> Closing: toggle again
+    Closing --> Opening: toggle again

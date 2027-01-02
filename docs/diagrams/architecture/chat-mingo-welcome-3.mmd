@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive Props"] --> HasCards{{"Cards supplied or loading?"}}
+    HasCards -->|"No"| SplitActions["Split quickActions at playbook limit"]
+    SplitActions --> SuggestionsA["Initial actions become suggestions"]
+    SplitActions --> WallA["Remaining actions become wall actions"]
+    HasCards -->|"Yes"| UseCards["Use cards as suggestion content"]
+    UseCards --> WallB["All quickActions become wall actions"]
+    SuggestionsA --> Render["Render welcome"]
+    WallA --> Render
+    WallB --> Render

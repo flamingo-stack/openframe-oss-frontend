@@ -1,0 +1,11 @@
+flowchart TD
+    OsUpdatesScreen["OS Updates Screen"] --> SharedHook["useTurnOnForAll"]
+    SharedHook --> RelayMutation["Relay useMutation"]
+    RelayMutation --> GraphQLApi["turnOnOsUpdatePolicies GraphQL Mutation"]
+    SharedHook --> CustomerScope["useCustomerLimit"]
+    SharedHook --> DeviceSetting["useAddNewDevicesSetting"]
+    SharedHook --> ToastService["useToast"]
+    SharedHook --> ErrorMapper["getRelayErrorMessage"]
+    RelayMutation --> RelayStore["Relay Store Invalidation"]
+    RelayStore --> OsUpdatesScreen
+    GraphQLApi --> PolicyState["OS Update Policy State"]

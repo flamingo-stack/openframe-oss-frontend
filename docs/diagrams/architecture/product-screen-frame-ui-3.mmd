@@ -1,0 +1,10 @@
+flowchart TD
+    Frame["Product Screen Frame"] --> Boundary["Collision Boundary Context"]
+    Frame --> Layer["Selected Screen Layer"]
+    Layer --> Host["Layer Portal Host"]
+    Layer --> Content["Product Screen Content"]
+    Content --> Overlay["Menu or Action Overlay"]
+    Overlay --> Host
+    Overlay --> Boundary
+    Host --> Scaled["Overlay Scales with Screen"]
+    Boundary --> Clipped["Overlay Collides with Frame Edges"]

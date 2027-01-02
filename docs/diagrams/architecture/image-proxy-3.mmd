@@ -1,0 +1,4 @@
+flowchart LR
+    ImageUrl["Image URL"] --> SvgTest["urlPathLooksLikeSvg"]
+    SvgTest -->|"SVG"| Direct["Use direct HTTPS policy"]
+    SvgTest -->|"Raster or unknown"| Proxy["Keep proxy policy"]

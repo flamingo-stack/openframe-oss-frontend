@@ -1,0 +1,9 @@
+flowchart LR
+    Backend["Log Backend"] --> Retrieval["Log Retrieval"]
+    Retrieval --> Entry["LogEntry"]
+    Entry --> CopyDetails["CopyableLogDetails"]
+    Entry --> Device["PartialNamedDevice"]
+    Entry --> Edge["LogEdge"]
+    FilterOptions["Available Filter Options"] --> Filters["LogFilters"]
+    UserSelection["User Filter Selection"] --> Input["LogFilterInput"]
+    Input --> Retrieval

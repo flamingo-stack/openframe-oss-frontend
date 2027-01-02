@@ -1,0 +1,6 @@
+flowchart LR
+    OpenFrameDesktop["OpenFrame Desktop"] -->|"async_nats API"| ClientCore["Client Core"]
+    ClientCore -->|"Command messages"| ConnectionTask["NATS Connection Handler"]
+    ConnectionTask -->|"NATS protocol"| NatsServer["NATS Server"]
+    ConnectionTask -->|"State and server info"| ClientCore
+    ClientCore -->|"Messages"| ApplicationTasks["Application Tasks"]

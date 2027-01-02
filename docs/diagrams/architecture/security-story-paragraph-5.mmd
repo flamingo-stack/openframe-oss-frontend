@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Story Text And Optional Prefix"] --> Props["StoryParagraph Props"]
+    Props --> Context["Read Loading Context"]
+    Context --> Decision{{"Content Ready?"}}
+    Decision -->|"No Content And Not Loading"| Skip["Return Null"]
+    Decision -->|"Loading Or Content Available"| Configure["Configure P"]
+    Configure --> Output["Typography Output"]

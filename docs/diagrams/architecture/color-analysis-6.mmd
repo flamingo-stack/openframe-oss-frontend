@@ -1,0 +1,8 @@
+flowchart LR
+    Source["Image Source"] --> LoadImage["Load With Anonymous CORS"]
+    LoadImage --> ReducedCanvas["Reduced Canvas"]
+    ReducedCanvas --> DominantPath["Dominant Pixel Path"]
+    ReducedCanvas --> EdgePath["Perimeter Pixel Path"]
+    DominantPath --> ContrastPath["WCAG Contrast Against Design Palette"]
+    ContrastPath --> BadgeOutput["ColorPalette For Badge Or Accent"]
+    EdgePath --> EdgeOutput["Hex Fill For Image Surround"]

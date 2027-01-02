@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Endpoint Fragment Reference"] --> Read["Read Inline Relay Data"]
+    Read --> Name["Trim Description or Derive URL Host"]
+    Read --> State["Derive Webhook State"]
+    Read --> Delivery["Compare Success and Failure Times"]
+    Read --> Dates["Parse Nullable Instants"]
+    Name --> Result["Assemble Webhook Row"]
+    State --> Result
+    Delivery --> Result
+    Dates --> Result
+    Result --> Consumer["List and Dialog Consumers"]

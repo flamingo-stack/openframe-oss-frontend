@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Collecting
+    Collecting --> Collecting: Foldable unplaced part
+    Collecting --> Boundary: Text, approval, batch, or non-foldable part
+    Boundary --> Collecting: Start next candidate run
+    Boundary --> [*]: No candidate run
+    Collecting --> FoldCreated: Three or more parts with a tool call
+    FoldCreated --> Collecting: Mark later indexes as placed
+    Collecting --> [*]: End of message

@@ -1,0 +1,11 @@
+flowchart LR
+    TicketForm["Ticket Form"] --> Actions["useTicketActions"]
+    TicketDrawer["Ticket Detail Drawer"] --> Actions
+    Actions --> Runtime["Chat Runtime Configuration"]
+    Actions --> AuthFetch["embedAuthedFetch"]
+    AuthFetch --> Endpoint["Ticket Action Endpoint"]
+    Endpoint --> Handler["Chat Tool Handler"]
+    Handler --> HubSpot["HubSpot REST API"]
+    Actions --> Query["TanStack Query Cache"]
+    Query --> TicketList["Ticket List and Drawer"]
+    Actions --> Live["Optional Ticket Live Provider"]

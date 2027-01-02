@@ -1,0 +1,10 @@
+flowchart LR
+    Input["Story Data and Props"] --> LoadingDecision["Calculate Effective Loading"]
+    LoadingDecision --> Skeletons["Render Skeleton Regions"]
+    LoadingDecision --> Loaded["Render Loaded Regions"]
+    Loaded --> Metadata["Metadata and Title"]
+    Loaded --> Text["Narrative Text"]
+    Loaded --> Points["First Three Highlights"]
+    Loaded --> Attribution["Sources and Checkers"]
+    Loaded --> Actions["Fix and Read Actions"]
+    Actions --> LinkSystem["Content Card Link System"]

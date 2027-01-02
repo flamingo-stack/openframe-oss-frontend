@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive DecideNewTabInput"] --> ExplicitNew{{"openIn is new-tab?"}}
+    ExplicitNew -->|"yes"| NewTab["Return true"]
+    ExplicitNew -->|"no"| ExplicitSame{{"openIn is same-tab?"}}
+    ExplicitSame -->|"yes"| SameTab["Return false"]
+    ExplicitSame -->|"no"| PlatformAvailable{{"targetPlatform exists and currentSource is non-empty?"}}
+    PlatformAvailable -->|"yes"| Compare["Compare targetPlatform with currentSource"]
+    Compare --> PlatformResult["Return whether platforms differ"]
+    PlatformAvailable -->|"no"| HasHref{{"href exists?"}}
+    HasHref -->|"no"| SameTab
+    HasHref -->|"yes"| Origin["Evaluate isCrossOriginUrl"]
+    Origin --> Result["Return origin comparison"]

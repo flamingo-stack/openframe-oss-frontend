@@ -1,0 +1,9 @@
+flowchart LR
+    Console["Remote session console"] --> Reporter["RemoteSessionActionReporter"]
+    Reporter --> Mapper["toActionInput"]
+    Mapper --> Queue["Per-session FIFO queue"]
+    Queue --> Drain["One-request-at-a-time drain"]
+    Drain --> Classifier["isRetryableReportError"]
+    Drain --> Api["recordRemoteSessionAction"]
+    Api --> Backend["Remote session action API"]
+    Drain --> Outcome["Accepted, retried, or dropped"]

@@ -1,0 +1,6 @@
+flowchart TD
+    SelectMethod["Select package manager"] --> PackageCommand["Run package install command"]
+    PackageCommand --> Installed["Client installed in standard location"]
+    Installed --> RegisterCommand["Build register command"]
+    RegisterCommand --> Auth["Run client auth command"]
+    Auth --> Registered["Device enrolled"]

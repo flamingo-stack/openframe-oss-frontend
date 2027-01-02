@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Component as "Responsive Icons Block Ui"
+    participant React as "React Renderer"
+    Caller->>Component: Provide children and optional className
+    Component->>Component: Create wrapper div
+    Component->>React: Return wrapper with children
+    React-->>Caller: Render icon block boundary

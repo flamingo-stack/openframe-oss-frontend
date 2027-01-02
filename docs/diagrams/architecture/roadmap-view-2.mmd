@@ -1,0 +1,10 @@
+flowchart TD
+    SectionChrome["Section Chrome"] -->|"Writes search and status parameters"| RoadmapViewNode["Roadmap View"]
+    RoadmapViewNode -->|"GET filtered list"| ListEndpoint["Roadmap List Endpoint"]
+    ListEndpoint -->|"items and optional sync"| FetchState["Fetch State"]
+    FetchState --> GridNode["Roadmap Grid"]
+    GridNode -->|"Vote refresh"| ItemEndpoint["Per Task Refresh Endpoint"]
+    ItemEndpoint -->|"Updated item"| GridNode
+    GridNode -->|"Updated item callback"| RoadmapViewNode
+    RoadmapViewNode --> SyncNode["Data Sync Line"]
+    RoadmapViewNode --> ErrorNode["Load Error"]

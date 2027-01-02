@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Measuring
+    Measuring --> Static: Content fits
+    Measuring --> Animated: Overflow and motion allowed
+    Measuring --> Static: Reduced motion
+    Animated --> Frozen: Run gate paused
+    Frozen --> Animated: Run gate resumes
+    Animated --> Static: Content fits or motion becomes reduced
+    Static --> Animated: Overflow and motion becomes allowed
+    Static --> [*]

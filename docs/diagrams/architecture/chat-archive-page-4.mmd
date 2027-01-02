@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Host page
+    participant Page as Chat Archive Page
+    participant Layout as Metadata layout
+    participant History as MingoChatHistory
+    participant User as User
+
+    Host->>Page: Provide dialogs and view callbacks
+    Page->>Layout: Derive row metadata and pager mode
+    Layout-->>Page: drawn, paged, and layout state
+    Page->>History: Provide dialogs, selection, loading, and pagination props
+    History-->>User: Render grouped archived chat rows
+    User->>History: Select a dialog
+    History->>Page: Invoke onSelectDialog(id)
+    Page->>Host: Forward selected dialog id
+    User->>History: Request more rows in incremental mode
+    History->>Page: Invoke onLoadMore()
+    Page->>Host: Forward page request callback

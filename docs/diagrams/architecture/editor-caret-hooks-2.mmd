@@ -1,0 +1,20 @@
+classDiagram
+    class EditorCaret {
+        +rememberCaret() void
+        +onFocus() void
+        +onPointerDown() void
+        +onPointerUp() void
+    }
+    class useEditorCaret {
+        -caretRef Range or null
+        -pointerFocusRef boolean
+        +editorRef RefObject
+        +return EditorCaret
+    }
+    class placeCaretAtEnd {
+        +el HTMLElement
+        +return void
+    }
+    useEditorCaret --> EditorCaret : returns
+    useEditorCaret --> placeCaretAtEnd : fallback
+    useEditorCaret ..> Range : clones and restores

@@ -1,0 +1,9 @@
+flowchart LR
+    ChatSurface["Chat header or history group"] --> ChatDayLabel["chatDayLabel"]
+    ChatDayLabel --> InputCheck["Validate timestamp"]
+    InputCheck --> RelativeDay["Compare with today and yesterday"]
+    RelativeDay --> Today["Today"]
+    RelativeDay --> Yesterday["Yesterday"]
+    RelativeDay --> OlderDate["formatDateWithTimezone"]
+    OlderDate --> ViewerTimezone["VIEWER_TIMEZONE and viewer locale"]
+    ChatDayLabel --> Missing["null for missing or invalid input"]

@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant Consumer as Mingo Consumer
+    participant Rules as Approval Rules Api
+    participant Memory as Memory GraphQL Client
+    participant Server as GraphQL Server
+    Consumer->>Rules: fetchApprovalRules(signal)
+    Rules->>Memory: filtered toolApprovalRules query
+    Memory->>Server: GraphQL request
+    alt Filter supported
+        Server-->>Memory: enabled ApprovalRule array
+        Memory-->>Rules: query data
+        Rules-->>Consumer: enabled rules
+    else Filter unsupported
+        Server-->>Memory: unknown filter argument error
+        Memory-->>Rules: compatibility error
+        Rules->>Memory: legacy toolApprovalRules query
+        Memory->>Server: GraphQL request
+        Server-->>Memory: all ApprovalRule records
+        Memory-->>Rules: query data
+        Rules-->>Consumer: client-filtered enabled rules
+    end
+    Consumer->>Rules: disableApprovalRule(id)
+    Rules->>Memory: disableToolApprovalRule mutation
+    Memory->>Server: GraphQL request
+    Server-->>Memory: rule and userErrors
+    Memory-->>Rules: mutation data
+    Rules-->>Consumer: void or normalized error

@@ -1,0 +1,11 @@
+flowchart TD
+    Api["MeshCentral REST API"] --> Info["MeshCentralDeviceInfo"]
+    Info --> Status["Status And Last Seen Parsers"]
+    Status --> Device["Device Store Entity"]
+    Relay["MeshCentral Relay WebSocket"] --> Tunnel["MeshTunnel"]
+    Tunnel --> Desktop["MeshDesktop Runtime"]
+    Desktop --> Display["DisplayInfo"]
+    Settings["RemoteDesktopSettings"] --> Tunnel
+    Settings --> Desktop
+    Device --> Views["Device And Remote Session Views"]
+    Desktop --> Views

@@ -1,0 +1,15 @@
+flowchart TD
+    Host["Tickets Page Or Embed Host"] --> List["HelpCenterList"]
+    List --> Identity["useChatIdentity"]
+    List --> Page["DevSectionPage"]
+    Page --> Form["HelpCenterCreateForm"]
+    Page --> Viewer["HelpCenterListForViewer"]
+    Viewer --> Gate{"Authenticated With Email?"}
+    Gate -->|"No"| SignIn["Sign In EmptyState"]
+    Gate -->|"Loading"| Loading["Authenticated Layout Skeleton"]
+    Gate -->|"Yes"| Authed["HelpCenterListAuthed"]
+    Authed --> Tickets["useTicketsList"]
+    Authed --> Actions["useTicketActions"]
+    Authed --> Card["HelpCenterCard"]
+    Authed --> Pagination["UnifiedPagination"]
+    Authed --> Hash["useScrollToHash"]

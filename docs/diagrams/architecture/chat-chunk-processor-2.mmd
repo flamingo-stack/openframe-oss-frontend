@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Stream as Stream Subscription
+    participant Processor as Chat Chunk Processor
+    participant Thread as Bound Chat Thread
+    participant Reducer as Thread Reducer
+    participant Host as Host Observers
+    Stream->>Processor: Receive unknown chunk
+    Processor->>Thread: Decode chunk
+    Thread-->>Processor: Return chat stream entry
+    Processor->>Processor: Classify own direct echoes
+    Processor->>Thread: Consume armed text echo when needed
+    Processor->>Thread: Apply filtered entry
+    Thread->>Reducer: Reduce visible chunks
+    Processor->>Host: Report decoded side effects
+    Reducer-->>Host: Expose updated chat state

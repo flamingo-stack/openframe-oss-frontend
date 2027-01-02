@@ -1,0 +1,13 @@
+flowchart TD
+    Source["Chat source or platform"] --> Namespace["Resolve storage namespace"]
+    Identity["Optional proxy-auth email"] --> Namespace
+    Namespace --> Key["mingo-chat-source-user.conversation"]
+    Conversation["Server-minted conversation ID"] --> Persist["Persist validated record"]
+    Persist --> Key
+    Key --> Reopen["Reopen chat and fetch history"]
+    Reopen --> Server["Server chat history"]
+
+    FileTable["FileManagerTable"] --> Header["Selection header"]
+    FileTable --> Rows["FileManagerTableRow instances"]
+    FileTable --> Empty["FileManagerEmpty when no files"]
+    Rows --> Loading["Skeleton row while loading"]

@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> Waiting
+    Waiting --> Creating: queue slot available
+    Creating --> DraftCreated: createUpload succeeds
+    Creating --> Failed: createUpload fails
+    Creating --> Cancelled: signal aborted
+    DraftCreated --> Transferring: onCreated
+    Transferring --> Transferring: progress changes
+    Transferring --> Completing: PUT succeeds
+    Transferring --> Failed: PUT fails
+    Transferring --> Cancelled: signal aborted
+    Completing --> Uploaded: completeUpload succeeds
+    Completing --> Failed: completeUpload fails
+    Completing --> Cancelled: signal aborted
+    Uploaded --> [*]
+    Failed --> [*]
+    Cancelled --> [*]

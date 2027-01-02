@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Input receives props"] --> Mode{"Input type is range?"}
+    Mode -->|"No"| Status["Resolve status and loading flags"]
+    Status --> Surface["Build labelled field surface"]
+    Surface --> StartAdornment["Render start adornment when supplied"]
+    StartAdornment --> Mask["Render loading skeleton when active"]
+    Mask --> NativeInput["Render native input"]
+    NativeInput --> Pending{"Pending action?"}
+    Pending -->|"Yes"| Spinner["Render spinner"]
+    Pending -->|"No"| EndAdornment["Render end adornment when supplied"]
+    Spinner --> Wrapper["Wrap with FieldWrapper"]
+    EndAdornment --> Wrapper

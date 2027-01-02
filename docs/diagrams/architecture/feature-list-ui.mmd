@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Frontend App"] --> Package["openframe-frontend-core package"]
+    Package --> FeatureList["Feature List Ui"]
+    FeatureList --> NumberedStep["NumberedStep"]
+    FeatureList --> Button["Button"]
+    FeatureList --> LoadingScope["useLoadingScope"]
+    FeatureList --> Skeletons["UnifiedSkeleton and TextLineSkeleton"]

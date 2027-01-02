@@ -1,0 +1,7 @@
+flowchart TD
+    ChatPlaybookField["Chat Playbook Field"] -->|"PlaybookFieldProps"| PlaybookChoiceControl["Playbook Choice Control"]
+    PlaybookChoiceControl -->|"playbookQuestionOf(field)"| Label["Question Label"]
+    PlaybookChoiceControl -->|"field.options"| FilterPill["Filter Pills"]
+    FilterPill -->|"Click"| Toggle["Selection Toggle"]
+    Toggle -->|"onChange(nextValue)"| ChatPlaybookField
+    PlaybookChoiceControl -->|"ChatPlaybookOption"| PlaybookProtocol["Chat Playbook Protocol"]

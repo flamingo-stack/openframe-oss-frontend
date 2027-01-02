@@ -1,0 +1,12 @@
+flowchart TD
+    Merged["Merged Chunks"] --> Group["Group by Message Type"]
+    Group --> Boundary["Find Latest Message Boundaries"]
+    Boundary --> Incomplete{{"Latest Incomplete Message?"}}
+    Incomplete -->|"Yes"| FromStart["Keep From Latest Message Start"]
+    Incomplete -->|"No"| Complete{{"Latest Complete Message?"}}
+    Complete -->|"Yes"| AfterEnd["Keep After Latest Message End"]
+    Complete -->|"No"| KeepAll["Keep All Chunks"]
+    FromStart --> Restore["Restore Cross-Stream Order"]
+    AfterEnd --> Restore
+    KeepAll --> Restore
+    Restore --> Deliver["Process Accepted Chunks"]

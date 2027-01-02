@@ -1,0 +1,11 @@
+flowchart TD
+    Input["ProgressBar Props"] --> Scope["Read Loading Scope"]
+    Scope --> LoadingCheck{{"Loading Active?"}}
+    LoadingCheck -->|"Yes"| SkeletonView["Render UnifiedSkeleton"]
+    LoadingCheck -->|"No"| Responsive["Select Responsive Segment Width"]
+    Responsive --> Measure["Measure Container Width"]
+    Measure --> Count["Calculate Segment Count"]
+    Count --> Clamp["Clamp Progress"]
+    Clamp --> Fill["Calculate Filled Segment Count"]
+    Fill --> Colour["Select Segment Colours"]
+    Colour --> BarView["Render Segmented Bar"]

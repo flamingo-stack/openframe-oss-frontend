@@ -1,0 +1,8 @@
+flowchart TD
+    ticket_input["Ticket Input"] --> source_check{"Supported Source?"}
+    source_check -->|No| no_receipt["No Receipt"]
+    source_check -->|Yes| creator_check{"End User Request?"}
+    creator_check -->|No| no_receipt
+    creator_check -->|Yes| receipt_builder["Receipt Builder"]
+    receipt_builder --> message_shape["ChatMessage Wrapper"]
+    message_shape --> chat_thread["Chat Thread"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Trigger["Overlay Trigger"] --> Measure["Radix Measures Position"]
+    Measure --> BoundaryChoice{{"Boundary Provided?"}}
+    BoundaryChoice -->|"No"| Viewport["Use Viewport Geometry"]
+    BoundaryChoice -->|"Yes"| Panel["Use Owning Panel Geometry"]
+    Viewport --> Placement["Flip or Shift Within Viewport"]
+    Panel --> PlacementPanel["Flip or Shift Within Panel"]
+    Placement --> Render["Render Overlay"]
+    PlacementPanel --> Render

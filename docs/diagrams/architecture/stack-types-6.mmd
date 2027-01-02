@@ -1,0 +1,8 @@
+flowchart TD
+    Existing["Existing User Stack"] --> Edit["Edit Stack Metadata or Selections"]
+    Edit --> Update["Submit Update Request"]
+    Update --> Recalculate["Refresh Cost and Margin Analysis"]
+    Recalculate --> ShareDecision{{"Share Stack?"}}
+    ShareDecision -->|"No"| Complete["Finish"]
+    ShareDecision -->|"Yes"| Share["Submit ShareStackRequest"]
+    Share --> Complete

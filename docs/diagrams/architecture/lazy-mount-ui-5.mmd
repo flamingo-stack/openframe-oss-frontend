@@ -1,0 +1,23 @@
+classDiagram
+    class LazyMount {
+        +children: ReactNode
+        +placeholder?: ReactNode
+        +className?: string
+        +style?: CSSProperties
+        +rootMargin?: string
+        +render(): div
+    }
+    class UseNearViewport {
+        +ref: callback
+        +isNear: boolean
+        +observe(element)
+        +unsubscribe(element)
+    }
+    class IntersectionObserver {
+        +rootMargin
+        +threshold
+        +observe(element)
+        +unobserve(element)
+    }
+    LazyMount ..> UseNearViewport : delegates viewport state
+    UseNearViewport ..> IntersectionObserver : shares observers

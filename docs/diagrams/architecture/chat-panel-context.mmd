@@ -1,0 +1,16 @@
+flowchart TD
+    AppShell["App Shell"] --> Provider["Mingo Chat Provider"]
+    Provider --> Registration["Surface Registration"]
+    Registration --> Runner["Mingo Chat Runner"]
+    Runner --> Unified["Unified Mingo Chat State"]
+    Unified --> Engine["Chat Engine"]
+    Engine --> Transport["NATS JetStream Live Tail"]
+    Engine --> History["GraphQL Dialog History"]
+    Engine --> Commands["Slash Command Registry"]
+    Runner --> Store["Mingo Chat Store"]
+    Store --> Surfaces["Chat Surfaces"]
+    Surfaces --> Composer["Composer and Dock"]
+    Surfaces --> Thread["Chat Thread"]
+    Panel["Chat Panel Context"] --> InlineCards["Inline Cards"]
+    InlineCards --> PanelActions["Close or Send Prompt"]
+    PanelActions --> Surfaces

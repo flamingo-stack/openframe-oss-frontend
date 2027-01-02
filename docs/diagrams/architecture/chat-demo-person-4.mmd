@@ -1,0 +1,14 @@
+flowchart TD
+    Input["Header inputs"] --> PersonInput["Read person"]
+    Input --> AgentInput["Read agent slug"]
+    Input --> LabelInput["Read optional label"]
+    LabelInput --> LabelDecision{{"Label provided?"}}
+    LabelDecision -->|"Yes"| UseOverride["Use label"]
+    LabelDecision -->|"No"| UseName["Use person.name"]
+    PersonInput --> FaceInput["Build face props"]
+    AgentInput --> FaceInput
+    FaceInput --> FaceRender["Render face at 24 pixels"]
+    UseOverride --> TextRender["Render truncated Span"]
+    UseName --> TextRender
+    FaceRender --> Output["Combined header fragment"]
+    TextRender --> Output

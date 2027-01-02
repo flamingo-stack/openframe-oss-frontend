@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Absent
+    Absent --> Uploading: put
+    Uploading --> Available: metadata publish acknowledged
+    Available --> Available: update_metadata
+    Available --> Available: add_link or add_bucket_link
+    Available --> Reading: get
+    Reading --> Available: all chunks read and digest verified
+    Available --> Deleted: delete
+    Deleted --> Uploading: put same name
+    Available --> Sealed: seal bucket
+    Deleted --> Sealed: seal bucket
+    Sealed --> [*]

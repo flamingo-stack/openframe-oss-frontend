@@ -1,0 +1,12 @@
+flowchart TD
+    ConsumerConfig["Pull Consumer Config"] --> Consumer["Consumer<Config>"]
+    Consumer --> StreamBuilder["StreamBuilder"]
+    Consumer --> FetchBuilder["FetchBuilder"]
+    Consumer --> BatchBuilder["BatchBuilder"]
+    Consumer --> Sequence["Sequence"]
+    StreamBuilder --> Stream["Stream"]
+    FetchBuilder --> Batch["Batch"]
+    BatchBuilder --> Batch
+    Sequence --> Batch
+    OrderedConfig["OrderedConfig"] --> Ordered["Ordered"]
+    Ordered --> Stream

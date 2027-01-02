@@ -1,0 +1,13 @@
+flowchart TD
+    Start["User types after slash"] --> HostFilter["Host filters and arranges commands"]
+    HostFilter --> Render["Render ordered suggestion rows"]
+    Render --> Input{{"Keyboard or pointer?"}}
+    Input -->|"Arrow keys"| Keyboard["Host updates highlighted index"]
+    Keyboard --> Scroll["Component scrolls active row into view"]
+    Input -->|"Pointer moves"| Pointer["Component calls onHover"]
+    Pointer --> Stable["Active row follows pointer without forced scroll"]
+    Input -->|"Enter or row click"| Select["Component calls onSelect"]
+    Select --> Complete["Host writes command prefix and continues input"]
+    Input -->|"Action button"| Action["Component calls onAction"]
+    Action --> CommandAction["Host performs command-specific action"]
+    Input -->|"Escape"| Close["Escape layer closes the menu"]

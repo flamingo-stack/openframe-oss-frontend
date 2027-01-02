@@ -1,0 +1,10 @@
+flowchart TD
+    Form["Playbook Form State"] --> Props["RecordFieldProps"]
+    Props --> Field["RecordField"]
+    Field --> Query["Trimmed Debounced Query"]
+    Query --> Reader["Hidden ContextItems Reader"]
+    Reader --> Page["ItemsPage"]
+    Page --> Mapping["Option Mapping"]
+    Mapping --> Control["Autocomplete Control"]
+    Control --> Change["onChange with ChatPlaybookOption Array"]
+    Change --> Form

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Picker as Device picker
+    participant Relay as Relay inline data
+    participant Adapter as Policy adapter
+    participant Form as Policy form
+    Picker->>Relay: Read machine connection edges
+    Relay-->>Adapter: Machine references with device and policy fields
+    Adapter->>Adapter: Read osUpdatePolicy through policyDevice_machine
+    Adapter->>Adapter: Convert machine fields to Device
+    Adapter-->>Picker: Return PolicyDevice rows
+    Picker->>Form: Report selected rows
+    Form->>Adapter: Find devicesToMove
+    Adapter-->>Form: Return devices with current policies
+    Form->>Adapter: Build policiesLeft summary
+    Adapter-->>Form: Return grouped policy text

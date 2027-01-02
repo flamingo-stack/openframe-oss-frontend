@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> ReadyToFetch
+    ReadyToFetch --> ScopeHeld: Loading scope active
+    ScopeHeld --> ReadyToFetch: Scope released
+    ReadyToFetch --> Fetching: URL enabled and not held
+    Fetching --> Loaded: Successful response
+    Fetching --> Failed: Non-404 failure
+    Fetching --> Missing: 404 response
+    Fetching --> ReadyToFetch: URL changed or unmounted
+    Loaded --> Fetching: URL changed or reload
+    Failed --> Fetching: reload
+    Missing --> Fetching: reload

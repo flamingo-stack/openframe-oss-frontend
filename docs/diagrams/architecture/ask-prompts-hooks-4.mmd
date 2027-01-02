@@ -1,0 +1,9 @@
+flowchart LR
+    Runtime["Assistant Runtime"] -->|"askPromptsUrl"| SurfaceHook["useAskSurface"]
+    SurfaceHook -->|"topic, count, exclude"| UrlBuilder["buildAskPromptsUrl"]
+    UrlBuilder --> SelfFetch["useSelfFetch"]
+    SelfFetch -->|"AskPromptsResponse"| SurfaceHook
+    SurfaceHook -->|"prompt IDs"| Queue["Per-Endpoint Ask Queue"]
+    SurfaceHook -->|"topic and request"| OpenStrategy["useAssistantOpen"]
+    OpenStrategy -->|"open or ask-ai behavior"| Runtime
+    SurfaceHook -->|"prompt ID and topic"| AskReport["Assistant onAsk"]

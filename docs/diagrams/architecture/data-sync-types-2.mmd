@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Unknown input"] --> IsString{{"Is it a string?"}}
+    IsString -->|"No"| Reject["Reject as an invalid source"]
+    IsString -->|"Yes"| RegistryLookup["Check own key in DATA_SYNC_SOURCES"]
+    RegistryLookup -->|"No"| Reject
+    RegistryLookup -->|"Yes"| Accept["Accept and narrow to DataSyncSource"]
+    Accept --> Display["Read display name from registry"]

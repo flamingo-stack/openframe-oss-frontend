@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Catalogue And Chosen Events"] --> Known["Identify Known Names"]
+    Known --> Missing["Find Missing Chosen Names"]
+    Missing --> Preserve["Preserve Unknown Names"]
+    Preserve --> Group["Build Ordered Event Groups"]
+    Chosen["Selected Event Names"] --> SummaryCheck{{"Includes All Events Sentinel?"}}
+    SummaryCheck -->|"Yes"| AllEvents["All events"]
+    SummaryCheck -->|"No"| Count["Pluralized Count And Distinct Groups"]

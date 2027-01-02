@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Field value is loading"] --> Parent["Parent field enters loading scope"]
+    Parent --> Render["Render FieldValueSkeleton"]
+    Render --> Configure["Configure TextLineSkeleton as h4"]
+    Configure --> Style["Apply FIELD_VALUE_SKELETON_CLASS"]
+    Style --> Placeholder["Display value-slot placeholder"]
+    Placeholder --> Loaded{{"Value available?"}}
+    Loaded -->|"No"| Placeholder
+    Loaded -->|"Yes"| Value["Render real field value"]

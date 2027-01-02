@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Event as "Event Renderer"
+    participant Info as "Ai Assistant Info"
+    participant Time as "formatTime Utility"
+    participant Surface as "Chat Thread Surface"
+    Event->>Info: "Provide title, body, visual, timestamp"
+    Info->>Time: "Format timestamp when present"
+    Time-->>Info: "Displayable time text"
+    Info-->>Surface: "Render lifecycle status card"

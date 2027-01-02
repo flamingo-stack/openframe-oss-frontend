@@ -1,0 +1,10 @@
+flowchart LR
+    HostPage["Article detail page"] --> Byline["Article Author Byline"]
+    HostPage --> Props["ArticleAuthorBylineProps"]
+    Props --> AuthorData["Author and article metadata"]
+    Byline --> ImageShim["Image embed shim"]
+    Byline --> LinkShim["Link embed shim"]
+    Byline --> ImageProxy["Proxied image URL hook"]
+    Byline --> Formatters["Bio and date formatters"]
+    Byline --> LoadingScope["Loading scope"]
+    Byline --> DesignSystem["Shared styles and skeletons"]

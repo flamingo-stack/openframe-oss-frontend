@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Component Input"] --> Choice{{"Token, Semantic Name, or Raw Hex?"}}
+    Choice -->|"Token"| Registry["ODS Token Registry"]
+    Registry --> TokenResult["Resolved Token Value"]
+    Choice -->|"Semantic Name"| Platform["Active Platform Attribute"]
+    Platform --> Css["Computed CSS Custom Property"]
+    Css --> SemanticResult["Resolved Semantic Value"]
+    Choice -->|"Raw Hex"| Convert["Hex, RGB, or HSL Conversion"]
+    Convert --> ColorResult["Normalized Color"]
+    TokenResult --> Presentation["Component Presentation"]
+    SemanticResult --> Presentation
+    ColorResult --> Presentation

@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Render Authenticated Body"] --> Error{"Request Error?"}
+    Error -->|"Yes"| Retry["Error Panel And Retry Button"]
+    Error -->|"No"| LoadingCheck{"Initial Or Bridge Loading?"}
+    LoadingCheck -->|"Yes"| Skeleton["Loading Ticket Cards"]
+    LoadingCheck -->|"No"| Results{"Merged Results Exist?"}
+    Results -->|"No And Filters Active"| FilteredEmpty["Filtered Empty State With Reset"]
+    Results -->|"No And No Filters"| Empty["No Tickets Yet Empty State"]
+    Results -->|"Yes"| Rows["Ticket Cards"]
+    Retry --> Pagination["Unified Pagination"]
+    Skeleton --> Pagination
+    FilteredEmpty --> Pagination
+    Empty --> Pagination
+    Rows --> Pagination

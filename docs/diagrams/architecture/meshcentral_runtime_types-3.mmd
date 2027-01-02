@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant UI as Display Selector
+    participant Desktop as MeshDesktop
+    participant Agent as MeshCentral Agent
+    UI->>Desktop: Request Display List
+    Desktop->>Agent: Display List Command
+    Agent-->>Desktop: Display IDs And Selected ID
+    Desktop->>Agent: Display Location Request Or Update
+    Agent-->>Desktop: Display Geometry
+    Desktop-->>UI: DisplayInfo Array And Current Display
+    UI->>Desktop: Switch Display
+    Desktop->>Agent: Pause, Switch, Unpause, Refresh
+    Agent-->>Desktop: New Frames

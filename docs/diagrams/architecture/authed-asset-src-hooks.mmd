@@ -1,0 +1,13 @@
+flowchart LR
+    Consumer["React consumer"] --> Hook["useAuthedAsset or useAuthedAssetSrc"]
+    Hook --> Store["Module asset store"]
+    Store --> Resolver["resolveAssetUrl"]
+    Store --> Mode["assetLoadMode"]
+    Mode --> Native["Native browser load"]
+    Mode --> Bearer["Bearer fetch path"]
+    Bearer --> Fetch["embedAuthedFetch"]
+    Fetch --> Blob["Blob object URL"]
+    Store --> ReactStore["useSyncExternalStore"]
+    ReactStore --> Consumer
+    Credential["Credential source"] --> Store
+    Network["Browser online event"] --> Store

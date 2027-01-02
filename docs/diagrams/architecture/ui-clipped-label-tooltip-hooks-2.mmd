@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render Hook"] --> Measure["Create Truncation Ref"]
+    Measure --> Query["Evaluate Hover Media Query"]
+    Query --> Ready{{"Media Query Answered?"}}
+    Ready -->|"No"| Disabled["enabled is false"]
+    Ready -->|"Yes"| Clip{{"Label Is Truncated?"}}
+    Clip -->|"No"| Disabled
+    Clip -->|"Yes"| Hover{{"Pointer Can Hover?"}}
+    Hover -->|"No"| Disabled
+    Hover -->|"Yes"| Armed["enabled is true"]

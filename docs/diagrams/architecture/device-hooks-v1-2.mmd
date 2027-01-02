@@ -1,0 +1,10 @@
+flowchart LR
+    Address["URL Address"] --> Parse["useApiParams Schema"]
+    Parse --> Picks["Status and Agent Picks"]
+    Picks --> Narrowing["Outdated-Client Narrowing"]
+    Parse --> Other["OS, Organization, and Tag Filters"]
+    Picks --> Table["Table Filter Groups"]
+    Narrowing --> RelayFilters["Relay Device Filter"]
+    Other --> RelayFilters
+    Table --> FilterUI["Filter UI State"]
+    RelayFilters --> Query["useDevicesV1"]

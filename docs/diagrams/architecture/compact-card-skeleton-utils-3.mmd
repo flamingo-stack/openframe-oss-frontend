@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as "Card consumer"
+    participant Skeleton as "Skeleton component"
+    participant Primitive as "Shared loading primitives"
+    Consumer->>Skeleton: Provide card or row geometry
+    Skeleton->>Primitive: Render configured skeleton bars
+    Primitive-->>Skeleton: Return visual loading elements
+    Skeleton-->>Consumer: Return stable loading layout
+    Consumer->>Skeleton: Replace with loaded content when data arrives

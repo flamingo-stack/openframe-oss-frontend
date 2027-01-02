@@ -1,0 +1,12 @@
+flowchart TD
+    ServerRules["Server Rules"] --> BaseLevels["Build Baseline Map"]
+    ServerRules --> ApplyEdits["Apply Draft Edits"]
+    DraftEdits["Sparse Draft Map"] --> ApplyEdits
+    BaseLevels --> RuleChange["Rule or Category Change"]
+    RuleChange --> Compare["Compare with Baseline"]
+    Compare -->|"same approval level"| DropOverride["Remove Override"]
+    Compare -->|"different approval level"| StoreOverride["Store Override"]
+    DropOverride --> DraftEdits
+    StoreOverride --> DraftEdits
+    ApplyEdits --> GroupRules["Group by Policy Group and Category"]
+    GroupRules --> EditorRows["Rendered Policy Rows"]

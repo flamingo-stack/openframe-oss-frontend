@@ -1,0 +1,22 @@
+classDiagram
+    class MarqueeEngineOptions {
+        +boolean active
+        +number speed
+        +isPaused(now) boolean
+        +getWrapSize() number
+        +getWrapMin() number
+        +apply(pos) void
+        +readBack() number
+        +onAfterFrame() void
+    }
+    class MarqueeEngineHandle {
+        +MutableRefObject posRef
+        +glideBy(px) void
+        +wrap(pos) number
+    }
+    class useMarqueeEngine {
+        +requestAnimationFrame tick
+        +cancelAnimationFrame cleanup
+    }
+    useMarqueeEngine ..> MarqueeEngineOptions : reads
+    useMarqueeEngine ..> MarqueeEngineHandle : returns

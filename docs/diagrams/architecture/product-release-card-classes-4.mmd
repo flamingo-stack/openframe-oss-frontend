@@ -1,0 +1,9 @@
+flowchart TD
+    SizeTokens["MEDIA_ASPECT.og"] --> CoverClass["Cover Box Class"]
+    DesignTokens["OpenFrame Design System Tokens"] --> SharedClasses["Shared Class Constants"]
+    SharedClasses --> CardComponent["Product Release Card"]
+    SharedClasses --> SkeletonComponent["Product Release Card Skeleton"]
+    ReleaseData["Release Data"] --> CardComponent
+    LoadingState["Loading State"] --> SkeletonComponent
+    CardComponent --> RenderedCard["Rendered Release Card"]
+    SkeletonComponent --> PlaceholderCard["Rendered Placeholder Card"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Drawer as Timeline drawer
+    participant Hook as useTicketEngagements
+    participant Query as TanStack Query
+    participant Fetch as embedAuthedFetch
+    participant Service as Engagement endpoint
+
+    Drawer->>Hook: Provide ticket ID and enabled state
+    Hook->>Query: Resolve query key and eligibility
+    Query->>Fetch: POST with ticket_id
+    Fetch->>Service: Authenticated request through embed proxy
+    Service-->>Fetch: JSON response or HTTP error
+    Fetch-->>Query: Response
+    Query-->>Hook: Data, fetching, and error state
+    Hook-->>Drawer: Engagements and timeline state

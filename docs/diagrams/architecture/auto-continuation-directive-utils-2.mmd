@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Approval Succeeds"] --> Inputs["Read Tool Name, Ticket ID, and Status"]
+    Inputs --> CreateCheck{{"Tool is create_ticket?"}}
+    CreateCheck -->|"Yes"| CreateDirective["Build Diagnostic Questions Directive"]
+    CreateCheck -->|"No"| CloseCheck{{"Update Status is CLOSED?"}}
+    CloseCheck -->|"Yes"| CloseDirective["Build Resolution Question Directive"]
+    CloseCheck -->|"No"| UpdateDirective["Build Acknowledgement Directive"]
+    CreateDirective --> Prefix["Prepend Internal Directive Prefix"]
+    CloseDirective --> Prefix
+    UpdateDirective --> Prefix
+    Prefix --> Hidden["Send as Hidden User Message"]

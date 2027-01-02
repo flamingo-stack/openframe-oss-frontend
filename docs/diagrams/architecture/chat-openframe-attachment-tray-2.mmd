@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive items and profile"] --> Empty{{"Items empty?"}}
+    Empty -->|"Yes"| Null["Render nothing"]
+    Empty -->|"No"| Resolve["Resolve explicit placement or profile placement"]
+    Resolve --> Position{{"Placement"}}
+    Position -->|"below"| Wrap["Render wrapping list below the input row"]
+    Position -->|"above"| Scroll["Render horizontal scrolling list with edge fade"]
+    Wrap --> Tiles["Render one attachment tile per item"]
+    Scroll --> Tiles

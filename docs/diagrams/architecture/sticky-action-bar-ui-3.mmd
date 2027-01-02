@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Scroll or Resize Event"] --> Schedule["Schedule One Animation Frame"]
+    Schedule --> Measure["Read Anchor Rectangles"]
+    Measure --> HasAfter{{"Initial Anchor Available?"}}
+    HasAfter -->|"no"| NotVisible["Set false"]
+    HasAfter -->|"yes"| PastFirst["Check after.bottom < topOffset"]
+    PastFirst --> HasBefore{{"Closing Anchor Available?"}}
+    HasBefore -->|"no"| SecondPass["Treat closing check as true"]
+    HasBefore -->|"yes"| BeforeSecond["Check before.top > viewportHeight - bottomMargin"]
+    SecondPass --> Combine["Combine Both Checks"]
+    BeforeSecond --> Combine
+    Combine --> State["Update between State"]
+    NotVisible --> State

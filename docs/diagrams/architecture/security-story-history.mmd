@@ -1,0 +1,12 @@
+flowchart TD
+    StoryData["Security Story Data"] --> StoryHistory["StoryHistory"]
+    PolicyInput["Optional Policy URL"] --> StoryHistory
+    StoryHistory --> SafeHref["safeHref URL Validation"]
+    StoryHistory --> ChangeEvents["Change Timeline Events"]
+    StoryHistory --> CheckerEvents["Editor and Checker Events"]
+    StoryHistory --> Attribution["checkedBy Attribution"]
+    ChangeEvents --> Timeline["Shared Timeline"]
+    CheckerEvents --> Timeline
+    Attribution --> Typography["P Typography"]
+    PolicyLink["How We Check Link"] --> Typography
+    PersonLink["StoryPersonLink"] --> Timeline

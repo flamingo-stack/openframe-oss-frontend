@@ -1,0 +1,13 @@
+flowchart LR
+    SettingsUI["AI Settings UI"] --> ClientHook["useClientAiConfig"]
+    SettingsUI --> AdminHook["useAdminAiConfig"]
+    SettingsUI --> ClientMutation["useUpdateClientAiConfig"]
+    SettingsUI --> AdminMutation["useUpdateAdminAiConfig"]
+    ClientHook --> QueryClient["React Query Cache"]
+    AdminHook --> QueryClient
+    ClientMutation --> GraphQL["Chat GraphQL Endpoint"]
+    AdminMutation --> GraphQL
+    ClientHook --> GraphQL
+    AdminHook --> GraphQL
+    ClientMutation --> OrgCache["Organization AI Config Cache"]
+    AdminMutation --> DialogCache["Dialog Model Cache"]

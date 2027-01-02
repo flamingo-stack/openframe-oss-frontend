@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as "User"
+    participant Composer as "Chat Composer"
+    participant State as "Attachment State"
+    participant Summary as "Summary Builder"
+    participant Counter as "Attachment Counter"
+
+    User->>Composer: Selects or removes files
+    Composer->>State: Updates staged attachment state
+    State->>Summary: Provides upload, scan, limit, and context state
+    Summary-->>Composer: Supplies OpenFrameTraySummary
+    Composer->>Counter: Passes summary
+    Counter-->>Composer: Renders summary.counter

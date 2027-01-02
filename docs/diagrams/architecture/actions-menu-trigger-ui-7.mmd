@@ -1,0 +1,6 @@
+flowchart TD
+    ConfigureCustom["Host Provides Custom Trigger Props"] --> CustomLabel["Use Custom Aria Label When Provided"]
+    CustomLabel --> CustomGlyph["Use Custom Trigger Node When Provided"]
+    CustomGlyph --> CustomStyle["Use Custom Trigger Class Name When Provided"]
+    CustomStyle --> ForwardProps["Forward Remaining Button Props And Ref"]
+    ForwardProps --> CustomReady["Render Customized Trigger"]

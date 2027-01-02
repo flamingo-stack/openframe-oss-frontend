@@ -1,0 +1,9 @@
+flowchart LR
+    Devices["Device List"] --> FleetId["Get Live Fleet Host ID"]
+    FleetId -->|"No ID"| Skip["Skip Device"]
+    FleetId -->|"Valid ID"| Existing["Check Existing Map Entry"]
+    Existing --> Newer{{"More Recently Seen?"}}
+    Newer -->|"Yes"| Replace["Replace Map Entry"]
+    Newer -->|"No"| Keep["Keep Existing Entry"]
+    Replace --> FleetMap["Fleet Host ID Map"]
+    Keep --> FleetMap

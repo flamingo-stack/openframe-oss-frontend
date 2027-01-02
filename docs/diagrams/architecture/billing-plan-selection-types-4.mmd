@@ -1,0 +1,14 @@
+flowchart LR
+    UserChoice["User Plan Choice"] --> State["Product Selection State"]
+    Product["Relay Product"] --> Catalog["Catalog Product"]
+    State --> Quantity["Selected Quantity"]
+    Catalog --> Quantity
+    State --> Mode["PAYG Or Annual Mode"]
+    Catalog --> Option["Committed Option ID"]
+    Quantity --> Update["Subscription Diff"]
+    Option --> Update
+    Active["Active Package"] --> Update
+    State --> CheckoutTarget["Checkout Product Target"]
+    Catalog --> CheckoutTarget
+    Update --> SubscriptionMutation["updateSubscription"]
+    CheckoutTarget --> CheckoutMutation["createCheckoutSession"]

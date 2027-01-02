@@ -1,0 +1,7 @@
+flowchart LR
+    WebApp["OpenFrame web application"] -->|"imports types"| FrontendCore["OpenFrame Frontend Core"]
+    FrontendCore --> WaitlistTypes["Waitlist Types"]
+    WaitlistTypes --> Signup["CreateWaitlistEntry"]
+    WaitlistTypes --> Entry["WaitlistEntry"]
+    WaitlistTypes --> Response["WaitlistResponse"]
+    Backend["Waitlist API"] -->|"returns data"| Response

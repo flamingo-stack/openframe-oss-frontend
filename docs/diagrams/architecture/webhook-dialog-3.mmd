@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> Add
+    [*] --> Edit
+    [*] --> Test
+    [*] --> Secret
+    [*] --> Regenerate
+    [*] --> Disable
+    [*] --> Delete
+    Add --> [*]
+    Edit --> [*]
+    Test --> [*]
+    Secret --> [*]
+    Regenerate --> Issued
+    Issued --> [*]
+    Disable --> [*]
+    Delete --> [*]

@@ -1,0 +1,9 @@
+flowchart TD
+    ApiResponse["TMCGMembersResponse or TMCGMemberResponse"] --> HookResult["UseTMCGMembersResult or UseTMCGMemberResult"]
+    HookResult --> GridProps["TMCGMembersGridProps"]
+    HookResult --> SocialProps["TMCGSocialLinksProps"]
+    Member["TMCGMember"] --> GridProps
+    Member --> SocialLinks["social_links"]
+    SocialLinks --> SocialProps
+    Roles["TMCG_ROLES"] --> RoleLabels["TMCG_ROLE_DISPLAY_NAMES"]
+    RoleLabels --> GridProps

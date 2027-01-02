@@ -1,0 +1,7 @@
+flowchart TD
+    Avatar["Image URL"] --> Normalize["Normalize protocol-relative URL and hostname"]
+    Normalize --> GoogleHost{{"googleusercontent.com or subdomain?"}}
+    GoogleHost -->|"Yes"| Unoptimized["Skip image optimizer"]
+    GoogleHost -->|"No"| Optimized["Use normal optimizer policy"]
+    Normalize --> Invalid["Parse failure"]
+    Invalid --> Optimized

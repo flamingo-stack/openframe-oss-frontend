@@ -1,0 +1,10 @@
+flowchart TD
+    Value["Figure Value"] --> Days{"Matches Day Count?"}
+    Days -->|"Yes"| DayRange{"15 Through 365 Days?"}
+    DayRange -->|"Yes"| MonthStrip["Round To 12 Month Cells"]
+    DayRange -->|"No"| Plain["Return Null"]
+    Days -->|"No"| Percent{"Matches Percentage?"}
+    Percent -->|"Yes"| PercentRange{"At Most 100 Percent?"}
+    PercentRange -->|"Yes"| TenCells["Round To 10 Cells"]
+    PercentRange -->|"No"| Plain
+    Percent -->|"No"| Plain

@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Discovered plan"] --> Standing["Read current and stopped standing"]
+    Standing --> BusyCurrent{{"Assistant busy and plan current?"}}
+    BusyCurrent -->|"Yes"| Running["Return running"]
+    BusyCurrent -->|"No"| Stopped{{"Plan stopped?"}}
+    Stopped -->|"Yes"| StoppedResult["Return stopped"]
+    Stopped -->|"No"| Ended["Return ended"]

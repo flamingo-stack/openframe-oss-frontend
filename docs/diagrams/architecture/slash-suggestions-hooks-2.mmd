@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Composer as Chat composer
+    participant Hook as Slash suggestions hook
+    participant Provider as Command provider
+    Composer->>Hook: Update draft
+    Hook->>Hook: Match slash prefix
+    Hook->>Hook: Wait 150 milliseconds
+    Hook->>Provider: fetchCommands(prefix, abort signal)
+    Provider-->>Hook: Command summaries
+    Hook->>Hook: Arrange rows and reset highlight
+    Hook-->>Composer: rows, listed, highlightedIdx
+    Composer->>Hook: Change highlightedIdx or call clear

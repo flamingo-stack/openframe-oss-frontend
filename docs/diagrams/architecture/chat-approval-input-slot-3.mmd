@@ -1,0 +1,7 @@
+flowchart TD
+    Report["Editor reports ApprovalInputState"] --> Lookup["Read current state for call id"]
+    Lookup --> Compare["Compare ready and input with Object.is"]
+    Compare -->|"No change"| Keep["Return existing map"]
+    Compare -->|"Changed"| Replace["Copy map and replace call entry"]
+    Keep --> Parent["Parent state remains stable"]
+    Replace --> Parent2["Parent receives updated state"]

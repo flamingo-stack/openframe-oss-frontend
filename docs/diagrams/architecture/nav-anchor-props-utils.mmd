@@ -1,0 +1,9 @@
+flowchart LR
+    Input["Chat link input"] --> Decision["navLinkTarget"]
+    Decision --> Resolve["Runtime href resolution"]
+    Decision --> Tab["New-tab decision"]
+    Resolve --> Address["linkAddress or newTabAddress"]
+    Tab --> Attrs["newTabAnchorAttrs"]
+    Address --> Anchor["Rendered anchor"]
+    Attrs --> Anchor
+    Decision --> Path["docPathFor"]

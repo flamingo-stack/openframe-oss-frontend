@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Header as Demo chat header
+    participant Person as DemoPerson
+    participant Face as DemoPersonFace
+    participant Text as Span typography
+    Header->>Person: Provide person, agent, and optional label
+    Person->>Person: Use label or person.name
+    Person->>Face: Provide person, agent, and size 24
+    Person->>Text: Provide selected display label
+    Face-->>Person: Render face
+    Text-->>Person: Render truncated text
+    Person-->>Header: Return combined header fragment

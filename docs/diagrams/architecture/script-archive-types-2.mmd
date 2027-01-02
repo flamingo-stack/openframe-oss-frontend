@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Caller requests archive state"] --> Inputs["Receive script ID and archive boolean"]
+    Inputs --> Select{"Archive is true?"}
+    Select -->|"Yes"| CommitArchive["Commit archiveScript"]
+    Select -->|"No"| CommitUnarchive["Commit unarchiveScript"]
+    CommitArchive --> Server["Server changes script status"]
+    CommitUnarchive --> Server
+    Server --> Payload["Receive id and status"]
+    Payload --> Store["Relay updates normalized record"]
+    Store --> Lists["Mark scripts list changed"]
+    Lists --> Callback["Run optional completion callback"]
+    CommitArchive -->|"Error"| ErrorCallback["Run optional error callback"]
+    CommitUnarchive -->|"Error"| ErrorCallback

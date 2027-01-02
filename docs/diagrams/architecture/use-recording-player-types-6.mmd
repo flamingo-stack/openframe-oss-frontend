@@ -1,0 +1,12 @@
+flowchart TD
+    Mount["Hook mounts"] --> CreatePlayer["Create McrecPlayer"]
+    CreatePlayer --> Ready["Expose controls and refs"]
+    Ready --> Load["Load or extend segments"]
+    Load --> Replace{{"New load starts?"}}
+    Replace -->|"Yes"| Cancel["Cancel pending wait and invalidate older generation"]
+    Cancel --> Load
+    Replace -->|"No"| Playback["Continue playback"]
+    Playback --> Unmount["Hook unmounts"]
+    Unmount --> DisposePlayer["Dispose player"]
+    DisposePlayer --> DisposeTerminal["Dispose terminal if initialized"]
+    DisposeTerminal --> End["Resources released"]

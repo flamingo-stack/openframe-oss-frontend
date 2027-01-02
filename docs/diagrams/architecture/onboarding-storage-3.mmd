@@ -1,0 +1,5 @@
+flowchart LR
+    Query["Status Query"] --> Load["loadOnboardingState"]
+    Load --> State["OnboardingState"]
+    State --> Predicate["includes or boolean check"]
+    Predicate --> Result["Boolean Result"]

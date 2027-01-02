@@ -1,0 +1,11 @@
+flowchart TD
+    Node["Mingo Dialog Node"] --> Key["dialogId as Row Key"]
+    Node --> Relay["id as nodeId"]
+    Node --> Status["streamState and pendingApproval"]
+    Node --> Metadata["createdAt, owner, unread count"]
+    Key --> Row["MingoDialogRow"]
+    Relay --> Row
+    Status --> Row
+    Metadata --> Row
+    Row --> Rows["rows Map"]
+    Missing["Unavailable Dialog"] --> MissingSet["missing Set"]

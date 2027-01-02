@@ -1,0 +1,10 @@
+flowchart TD
+    SchedulerUI["Meeting Scheduler UI"] --> MeetingHook["useMeetingBooking"]
+    MeetingHook --> ReactQuery["React Query"]
+    MeetingHook --> ContentFetch["contentFetch"]
+    ReactQuery --> AvailabilityCache["Month Availability Cache"]
+    ContentFetch --> HostProxy["Host Proxy"]
+    HostProxy --> AvailabilityEndpoint["Availability Endpoint"]
+    HostProxy --> BookingEndpoint["Booking Endpoint"]
+    MeetingHook --> BookingMutation["Booking Mutation"]
+    BookingMutation --> ContentFetch

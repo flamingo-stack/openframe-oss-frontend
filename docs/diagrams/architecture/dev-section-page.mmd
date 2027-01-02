@@ -1,0 +1,11 @@
+flowchart TD
+    HostPage["Host Page"] --> DevSectionPage["DevSectionPage"]
+    DevSectionPage --> SectionRegistry["OPENFRAME_DEV_SECTIONS"]
+    DevSectionPage --> PageShell["PageShell"]
+    DevSectionPage --> PageLayout["PageLayout"]
+    PageLayout --> DevSectionView["DevSectionView"]
+    PageLayout --> SharedFaq["SharedPageFaq"]
+    DevSectionView --> SearchFilter["Search and Filter Controls"]
+    DevSectionView --> ListBody["Host-Supplied List Body"]
+    DevSectionView --> SyncProvider["PageDataSyncProvider"]
+    PageLayout --> TitleBlock["Canonical Title Block"]

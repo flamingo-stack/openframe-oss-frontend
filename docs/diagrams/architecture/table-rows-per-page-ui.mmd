@@ -1,0 +1,6 @@
+flowchart LR
+    Host["Paged Table Host"] -->|"pageSize, options, disabled"| Rows["Table Rows Per Page Ui"]
+    Host -->|"onChange callback"| Rows
+    Rows -->|"radio menu items"| Dropdown["Dropdown Button"]
+    Dropdown -->|"selected option"| Rows
+    Rows -->|"onChange selected size"| Host

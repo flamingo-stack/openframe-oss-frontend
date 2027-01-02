@@ -1,0 +1,9 @@
+flowchart LR
+    Payload["API Payload"] --> Decoder["toPlatformConfigs"]
+    Decoder --> Records["PlatformConfig[]"]
+    Records --> Cache["platformCache"]
+    Records --> HookState["platforms State"]
+    HookState --> SimpleOptions["platformOptions"]
+    HookState --> RichOptions["selectableOptions"]
+    HookState --> Lookup["Value Lookup and Validation"]
+    RequestError["HTTP or Shape Error"] --> ErrorState["error State"]

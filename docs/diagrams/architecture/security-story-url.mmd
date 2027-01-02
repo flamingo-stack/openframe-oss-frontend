@@ -1,0 +1,7 @@
+flowchart LR
+    StoryTypes["Security Story Types"] --> UrlRules["Security Story Url"]
+    CopyRules["Security Story Copy"] --> UrlRules
+    UrlRules --> ListViews["Story List Views"]
+    UrlRules --> DetailViews["Story Detail Views"]
+    UrlRules --> CveViews["CVE Pages and API"]
+    UrlRules --> ExternalRefs["NVD, CVE, and CWE References"]

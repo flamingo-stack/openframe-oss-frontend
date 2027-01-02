@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Plan as Billing Plan Source
+    participant App as Host Application
+    participant Trial as Trial Module
+    participant UI as Trial Surface
+    Plan->>App: Provide trial duration
+    App->>Trial: Call trialLabels with duration or absence
+    Trial->>Trial: Reuse fixed reassurance terms
+    Trial-->>App: Return labels with length or null
+    App->>UI: Render trial copy

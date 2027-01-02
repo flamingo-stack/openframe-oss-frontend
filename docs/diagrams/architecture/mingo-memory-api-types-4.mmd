@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Feature as Mingo Feature
+    participant Api as Memory API
+    participant Client as API Client
+    participant Service as Chat GraphQL
+    Feature->>Api: Call typed memory function
+    Api->>Api: Normalize filters, IDs, and content
+    Api->>Client: Post query and variables
+    Client->>Service: POST /chat/graphql
+    Service-->>Client: GraphQL envelope
+    Client-->>Api: HTTP response
+    Api->>Api: Extract data and inspect payload
+    Api-->>Feature: Typed result or MemoryWriteError

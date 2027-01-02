@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant View as Frontend View
+    participant Context as AuthContextType
+    participant Runtime as Authentication Runtime
+    participant Provider as SSO Provider
+    View->>Context: Read user, status, and isLoading
+    alt User starts SSO sign-in
+        View->>Context: signInWithSSO(provider)
+        Context->>Runtime: Start provider flow
+        Runtime->>Provider: Authenticate user
+        Provider-->>Runtime: Identity and token
+        Runtime-->>Context: Update user and status
+        Context-->>View: Resolve sign-in promise
+    else User signs out
+        View->>Context: signOut()
+        Context->>Runtime: Clear authenticated session
+        Runtime-->>Context: Update user and status
+        Context-->>View: Resolve sign-out promise
+    end

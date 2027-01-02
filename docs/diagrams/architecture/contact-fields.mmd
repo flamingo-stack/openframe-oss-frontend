@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Dashboard, server writer, or script"] --> Contract["Contact Fields Contract"]
+    Contract --> ContactSchema["Contact Field Names and Labels"]
+    Contract --> CompanySchema["Company Field Names and Labels"]
+    Contract --> EmailSchema["Email Verification Metadata"]
+    Contract --> HubspotAdapter["HubSpot Conversion Boundary"]
+    HubspotAdapter --> Hubspot["HubSpot Contact Properties"]
+    Contract --> Enrichment["Contact Enrichment and Shared Data Tables"]

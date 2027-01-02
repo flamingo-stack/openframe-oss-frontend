@@ -1,0 +1,8 @@
+flowchart LR
+    Initial["initialQuery"] --> Local["Immediate query state"]
+    Local --> Debounce["Trimmed debounced query"]
+    Debounce --> Results["Provider result rows"]
+    Local --> Close["onClose query"]
+    Results --> Pick["onPick selected record"]
+    Pick --> Caller["Command Or Field State"]
+    Close --> Caller

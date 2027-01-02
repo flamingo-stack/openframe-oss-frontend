@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render Text Question"] --> ReadField["Read Playbook Field"]
+    ReadField --> DeriveQuestion["Derive Question Label"]
+    ReadField --> ReadValue["Read First Existing Option"]
+    DeriveQuestion --> Render["Render Shared Input"]
+    ReadValue --> Render
+    Render --> Disabled{{"Disabled?"}}
+    Disabled -->|"Yes"| Wait["Wait for Parent State Change"]
+    Disabled -->|"No"| Edit["Accept User Edit"]
+    Edit --> Normalize["Normalize Text"]
+    Normalize --> Emit["Emit Options Through onChange"]
+    Emit --> Parent["Parent Updates Playbook State"]
+    Parent --> Render

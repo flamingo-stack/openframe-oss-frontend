@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant List as Help Center List
+    participant Identity as Session Identity
+    participant Form as Help Center Create Form
+    participant Contact as Contact Form
+    List->>Identity: Resolve authenticated viewer
+    Identity-->>List: Name and email
+    List->>Form: Pass sessionName and sessionEmail
+    Form->>Contact: Set hidden defaults
+    Contact-->>Form: Message and attachment data
+    Form->>List: Submit through actions bag

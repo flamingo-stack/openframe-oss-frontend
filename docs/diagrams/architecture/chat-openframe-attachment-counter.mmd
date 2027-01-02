@@ -1,0 +1,6 @@
+flowchart LR
+    AttachmentState["Staged attachment state"] --> AttachmentRules["Upload, scanning, and limit rules"]
+    AttachmentRules --> TraySummary["OpenFrameTraySummary"]
+    TraySummary --> Counter["OpenFrameAttachmentCounter"]
+    Counter --> ComposerRow["Chat composer input row"]
+    ComposerRow --> SendControl["Send control"]

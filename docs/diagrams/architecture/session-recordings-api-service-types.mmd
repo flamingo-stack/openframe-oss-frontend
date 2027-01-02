@@ -1,0 +1,13 @@
+flowchart LR
+    DeviceView["Remote Sessions Device View"] --> Contract["ISessionRecordingsService"]
+    RecordingPage["Recording Detail Page"] --> Contract
+    LivePage["Live Session Page"] --> Contract
+    StorageBanner["Recording Storage Banner"] --> Contract
+    Contract --> Adapter["SessionRecordingsApiService"]
+    Adapter --> Relay["Relay Environment"]
+    Adapter --> GraphQL["GraphQL Queries and Mutations"]
+    Adapter --> Chat["Remote Session Chat Service"]
+    Adapter --> Models["Session Recording Models"]
+    Adapter --> Errors["Recording Domain Errors"]
+    GraphQL --> Backend["Remote Session API"]
+    Chat --> Backend

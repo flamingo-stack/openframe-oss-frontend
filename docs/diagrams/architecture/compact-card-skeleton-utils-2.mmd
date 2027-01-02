@@ -1,0 +1,15 @@
+flowchart LR
+    Input["Consumer configuration"] --> CardBranch{"Card or activity row?"}
+    CardBranch -->|"Card"| CardLayout["Build slot, title, rows, and optional icon"]
+    CardLayout --> BadgeCheck{"Title badges present?"}
+    BadgeCheck -->|"Yes"| WrappedTitle["Use wrapping title row"]
+    BadgeCheck -->|"No"| SingleTitle["Use single title row"]
+    WrappedTitle --> RowCheck{"Row has multiple lines?"}
+    SingleTitle --> RowCheck
+    RowCheck -->|"Yes"| Preview["Render multi-line preview block"]
+    RowCheck -->|"No"| Meta["Render fixed metadata row"]
+    Meta --> CardEnd["Return aria-hidden card skeleton"]
+    Preview --> CardEnd
+    CardBranch -->|"Activity row"| ActivityLayout["Render lead and flexible text"]
+    ActivityLayout --> Trailing["Append fixed trailing skeletons"]
+    Trailing --> ActivityEnd["Return activity row skeleton"]

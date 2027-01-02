@@ -1,0 +1,11 @@
+flowchart LR
+    Controls["Filter controls"] --> Params["TicketFilterParams"]
+    Params --> Input["TicketFilterInput"]
+    Params --> Key["Dialogs query key"]
+    Input --> Request["Ticket service request"]
+    Key --> Query["React Query operation"]
+    Request --> Response["GraphQL HTTP response"]
+    Response --> Extract["extractGraphQlData or extractGraphQlField"]
+    Extract --> Page["Tickets page or statistics"]
+    Page --> Cache["React Query cache"]
+    Cache --> Board["Ticket list or board"]

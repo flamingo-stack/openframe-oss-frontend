@@ -1,0 +1,7 @@
+flowchart LR
+    SourceData["Provider Or Editor Name"] --> Resolver["complianceStandardForName"]
+    Resolver --> Folding["Lowercase And Remove Non-Alphanumeric Characters"]
+    Folding --> Matching["Longest Alias Prefix Match"]
+    Matching --> Registry["COMPLIANCE_STANDARDS"]
+    Registry --> Metadata["ComplianceStandard Metadata"]
+    Metadata --> Badge["Badge Or Logo Presentation"]

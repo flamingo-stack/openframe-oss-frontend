@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant View as AI Settings View
+    participant Display as Ai Settings Display Types
+    participant Icons as Frontend Core Icon System
+    participant Form as Settings Form Or Hook
+    View->>Display: Read provider options or answer-style options
+    Display-->>View: Return labels, descriptions, values, and icon references
+    View->>Icons: Resolve selected provider icon reference
+    Icons-->>View: Return rendered provider mark
+    View->>Form: Submit selected domain value
+    Form-->>View: Return configuration state or mutation result

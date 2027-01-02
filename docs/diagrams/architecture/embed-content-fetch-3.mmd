@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as "Embedding Host"
+    participant Registry as "Auth Adapter Registry"
+    participant Content as "contentFetch"
+    participant AuthFetch as "embedAuthedFetch"
+    participant Endpoint as "Content Endpoint"
+
+    Host->>Registry: Register shared EmbedAuthAdapter
+    Content->>Registry: Check adapter availability
+    Registry-->>Content: Adapter present
+    Content->>AuthFetch: Forward URL and RequestInit
+    AuthFetch->>Endpoint: Send authenticated request
+    Endpoint-->>AuthFetch: Return response
+    AuthFetch-->>Content: Return Promise<Response>

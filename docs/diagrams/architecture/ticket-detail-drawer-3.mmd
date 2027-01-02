@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Conversation
+    Loading --> ReadError
+    Conversation --> BackgroundRefresh
+    BackgroundRefresh --> Conversation
+    Conversation --> Empty
+    Empty --> Conversation
+    ReadError --> Loading: Retry

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Row as ActivityRow
+    participant Hook as useElapsed
+    participant Clock as Browser clock
+    participant Document as Document visibility
+    Row->>Hook: "startedAt, endedAt, running"
+    Hook->>Clock: "Read current time"
+    Hook-->>Row: "Formatted elapsed value"
+    alt running and document visible
+        Hook->>Clock: "Read time every second"
+        Clock-->>Row: "Updated elapsed value"
+    else document hidden
+        Document-->>Hook: "visibilitychange"
+        Hook-->>Row: "Stop interval while hidden"
+    end

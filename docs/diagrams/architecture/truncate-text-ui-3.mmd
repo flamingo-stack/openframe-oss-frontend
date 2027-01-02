@@ -1,0 +1,10 @@
+flowchart TD
+    Lines["lines Property"] --> Single{{"Exactly 1?"}}
+    Single -->|"Yes"| Horizontal["truncate block"]
+    Single -->|"No"| Clamp["line-clamp-N"]
+    Horizontal --> Width["Compare scrollWidth and clientWidth"]
+    Clamp --> Height["Compare scrollHeight and clientHeight"]
+    Width --> OverflowResult["isTruncated"]
+    Height --> OverflowResult
+    OverflowResult -->|"true"| Enabled["Tooltip Enabled"]
+    OverflowResult -->|"false"| Disabled["Tooltip Disabled"]

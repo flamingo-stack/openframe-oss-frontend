@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host Page
+    participant Strip as QuoteCardsStrip
+    participant Engine as CardsStrip
+    participant Tile as QuoteCardTile
+    participant Destination as Case Study Destination
+    Host->>Strip: Supply quotes and loading state
+    Strip->>Engine: Supply items, keys, and render function
+    Engine->>Tile: Render quote with card context
+    Tile->>Engine: Report pointer activation on non-touch devices
+    Engine-->>Tile: Mark loop clone as decorative when applicable
+    Tile->>Destination: Navigate through CardHitLayer on activation

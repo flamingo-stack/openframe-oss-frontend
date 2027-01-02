@@ -1,0 +1,13 @@
+flowchart TD
+    Product["Product"] --> UnitSize["unitSize"]
+    Product --> Packages["packageOptions"]
+    Packages --> Annual["Yearly Package"]
+    Annual --> AnnualTiers["Annual Price Tiers"]
+    Product --> Payg["payAsYouGoOption"]
+    Payg --> PaygTiers["Monthly Price Tiers"]
+    Subscription["Subscription Product Detail"] --> ActivePackage["activePackage Helper"]
+    UnitSize --> CatalogBuilder["Catalog Normalization"]
+    AnnualTiers --> CatalogBuilder
+    PaygTiers --> CatalogBuilder
+    ActivePackage --> OpeningState["Opening State"]
+    CatalogBuilder --> OpeningState

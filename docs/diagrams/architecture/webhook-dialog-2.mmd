@@ -1,0 +1,10 @@
+flowchart LR
+    RowData["WebhookRow Data"] --> ExistingDialog["Existing Webhook Dialogs"]
+    DeliveryData["DeliveryFacts Data"] --> EditDialog["Edit Dialog"]
+    DeliveryData --> TestDialog["Test Dialog"]
+    SecretResult["IssuedSecret Result"] --> IssuedDialog["Issued Secret Dialog"]
+    AddSelection["Add Selection"] --> DialogUnion["WebhookDialog Union"]
+    ExistingDialog --> DialogUnion
+    IssuedDialog --> DialogUnion
+    DialogUnion --> PageState["Page-Local Open Dialog State"]
+    PageState --> RenderedView["Rendered Dialog"]

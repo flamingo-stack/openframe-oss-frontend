@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive Policy Data"] --> Required["Read Required Policy Fields"]
+    Required --> Optional["Check Optional Fields"]
+    Optional --> Definition["Present Definition And Ownership"]
+    Definition --> Counts["Present Passing And Failing Counts"]
+    Counts --> Freshness{{"Host Count Timestamp Available?"}}
+    Freshness -->|"Yes"| ShowFreshness["Present Count Freshness"]
+    Freshness -->|"No"| SkipFreshness["Use Default Freshness Behavior"]
+    ShowFreshness --> Hosts{{"Included Hosts Available?"}}
+    SkipFreshness --> Hosts
+    Hosts -->|"Yes"| ShowHosts["Present Host References"]
+    Hosts -->|"No"| Finish["Complete Policy Presentation"]
+    ShowHosts --> Finish

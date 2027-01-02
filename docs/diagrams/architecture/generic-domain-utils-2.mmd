@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Caller Supplies Email, Domain, or Website"] --> Kind{{"Input Kind?"}}
+    Kind -->|"Email"| Extract["extractDomainFromEmail"]
+    Kind -->|"Domain or Website"| Normalize["normalizeDomain"]
+    Extract --> Valid{{"Domain Extracted?"}}
+    Valid -->|"No"| False["Return false"]
+    Valid -->|"Yes"| Normalize
+    Normalize --> Compare["Compare Normalized Domain With Registry"]
+    Compare --> Match{{"Exact Registry Match?"}}
+    Match -->|"Yes"| True["Return true"]
+    Match -->|"No"| False

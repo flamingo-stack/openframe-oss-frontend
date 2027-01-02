@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Editor as Editor
+    participant Api as Design Doc API
+    participant Dal as Hub DAL
+    participant Gate as Readiness Gate
+    Editor->>Api: Add root comment or reply
+    Api->>Dal: Validate parent and vocabulary values
+    Dal->>Dal: Re-parent reply-of-reply to root
+    Dal->>Gate: Recompute completion and readiness
+    Gate-->>Api: Updated document projection
+    Api-->>Editor: Comment thread and readiness

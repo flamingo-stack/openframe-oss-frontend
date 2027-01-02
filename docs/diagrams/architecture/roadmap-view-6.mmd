@@ -1,0 +1,6 @@
+flowchart LR
+    VoteControl["Vote Control"] --> RefreshTask["Refresh Task"]
+    RefreshTask --> UpdatedItem["Updated Roadmap Item"]
+    UpdatedItem --> UpdateCallback["onItemUpdate"]
+    UpdateCallback --> PatchData["Patch Matching Item"]
+    PatchData --> CurrentGrid["Current Roadmap Grid"]

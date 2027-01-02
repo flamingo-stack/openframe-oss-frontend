@@ -1,0 +1,10 @@
+flowchart LR
+    Database["Platforms Table"] --> Record["Platform Record"]
+    Record --> Mapping["Application Mapping"]
+    Mapping --> Config["Platform Config"]
+    Mapping --> Option["Platform Option"]
+    Record --> Scope["Content and Activity Scope"]
+    Scope --> Statistics["Platform Stats"]
+    Config --> Client["API Consumers"]
+    Option --> Controls["Dropdown and Filter Controls"]
+    Statistics --> Content["Announcement and Blog Reporting"]

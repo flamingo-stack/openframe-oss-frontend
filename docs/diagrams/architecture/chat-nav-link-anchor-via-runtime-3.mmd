@@ -1,0 +1,10 @@
+flowchart TD
+    Invoke["Call navigate(input)"] --> HasHref{"href present?"}
+    HasHref -->|"No"| Ignore["Return without navigation"]
+    HasHref -->|"Yes"| HasModifier{"modifierEvent present?"}
+    HasModifier -->|"No"| Normal["executeNavigationImperative with policy"]
+    HasModifier -->|"Yes"| Modifier["Check isModifierClick"]
+    Modifier -->|"No"| Normal
+    Modifier -->|"Yes"| Button{"Button is primary or middle?"}
+    Button -->|"No, such as right click"| IgnoreClick["Return without navigation"]
+    Button -->|"Yes"| NewTab["Imperatively open as new tab"]

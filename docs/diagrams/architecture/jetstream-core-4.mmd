@@ -1,0 +1,11 @@
+flowchart TD
+    Connect["Connect to NATS"] --> CreateContext["Create JetStream Context"]
+    CreateContext --> EnsureStream["Get or Create Stream"]
+    EnsureStream --> PublishMessage["Publish Message"]
+    PublishMessage --> EnsureConsumer["Get or Create Consumer"]
+    EnsureConsumer --> Fetch["Fetch Message or Batch"]
+    Fetch --> Process["Process Message"]
+    Process --> Acknowledge["Acknowledge Message"]
+    Acknowledge --> MoreMessages{"More Messages?"}
+    MoreMessages -->|"Yes"| Fetch
+    MoreMessages -->|"No"| Complete["Complete Consumption"]

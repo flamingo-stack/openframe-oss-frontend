@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Height input"] --> Measured{{"Layer measured?"}}
+    Measured -->|"No"| First["Use percentage for null height"]
+    Measured -->|"Yes"| Ceiling["Compute layer ceiling"]
+    Ceiling --> Floor["Lower configured floor if needed"]
+    Floor --> Clamp["Round and clamp height"]
+    First --> Render["Render initial panel"]
+    Clamp --> Render

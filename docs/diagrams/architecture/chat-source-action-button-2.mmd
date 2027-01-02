@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as "User"
+    participant Source as "Source Action Button"
+    participant Footer as "Footer Action"
+    participant Action as "Card Discuss Action"
+    participant Record as "Record Container"
+    User->>Source: "Click action"
+    Source->>Source: "Prevent default and stop propagation"
+    Source->>Action: "Check disabled"
+    alt "Action is enabled"
+        Source->>Action: "Invoke run()"
+    else "Action is disabled"
+        Source-->>User: "No callback"
+    end
+    Source-->>Record: "No surrounding click activation"

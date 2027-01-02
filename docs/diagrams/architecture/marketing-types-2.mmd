@@ -1,0 +1,10 @@
+flowchart TD
+    Source["Content source"] --> Campaign["Marketing campaign"]
+    Campaign --> Settings["Generation settings"]
+    Campaign --> Text["AI content"]
+    Campaign --> Artwork["AI media"]
+    Text --> Publication["Publication metadata"]
+    Artwork --> Storage["Stored media and thumbnail"]
+    Artwork --> Dimensions["Media dimensions"]
+    Text --> Channel["Distribution channel"]
+    Artwork --> Channel

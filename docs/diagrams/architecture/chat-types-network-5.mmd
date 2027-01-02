@@ -1,0 +1,9 @@
+flowchart LR
+    Source["NATS, JetStream, WebSocket, or API"] --> Envelope["Network envelope"]
+    Envelope --> Chunk["ChunkData or WebSocketMessage"]
+    Chunk --> Buffering["Buffer, ordering, and catch-up"]
+    Buffering --> Processing["Chunk processing and decoding"]
+    Processing --> State["Dialog and thread state"]
+    State --> View["Message and chat components"]
+    State --> History["History and pagination"]
+    History --> Source

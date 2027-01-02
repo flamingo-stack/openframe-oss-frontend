@@ -1,0 +1,7 @@
+flowchart TD
+    Input["HistoryMergeInput"] --> Snapshot["Processed history snapshot"]
+    Input --> Existing["Existing host-store rows"]
+    Snapshot --> Signals["Persisted IDs, content, request IDs, sequence metadata"]
+    Existing --> Signals
+    Signals --> Identity["Twin and coverage decisions"]
+    Identity --> Output["One chronological thread"]

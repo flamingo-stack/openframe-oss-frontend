@@ -1,0 +1,12 @@
+flowchart LR
+    Editor["Policy editor"] --> Form["useOsPolicyForm"]
+    Form --> Schema["osPolicySchema"]
+    Form --> Selection["usePolicyDeviceSelection"]
+    Selection --> Picker["Device picker"]
+    Picker --> Bulk["usePolicyPickerBulk"]
+    Bulk --> Relay["Relay device queries"]
+    Form --> Save["OsPolicySave"]
+    Save --> Mutation["Policy save mutation"]
+    Schema --> Input["toPolicyInput"]
+    Selection --> Input
+    Input --> Mutation

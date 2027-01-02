@@ -1,0 +1,20 @@
+flowchart TD
+    Start["Receive TicketEventData"] --> KnownKind{{"Known lifecycle kind?"}}
+    KnownKind -->|"RESOLVED"| Resolved["Title: Ticket Resolved"]
+    KnownKind -->|"REOPENED"| Reopened["Title: Ticket Reopened"]
+    KnownKind -->|"Other"| Unknown["Humanize the event kind"]
+    Resolved --> ResolvedBody["Use actor name or generic resolved copy"]
+    Reopened --> ReasonCheck{{"Reason supplied?"}}
+    ReasonCheck -->|"Yes"| ReasonBody["Use the reason"]
+    ReasonCheck -->|"No"| TargetCheck{{"Target status supplied?"}}
+    TargetCheck -->|"Yes"| TargetBody["Use target-status copy"]
+    TargetCheck -->|"No"| ActorCheck{{"AI actor type?"}}
+    ActorCheck -->|"Yes"| AiBody["Use AI continuation copy"]
+    ActorCheck -->|"No"| TechBody["Use technician reply copy"]
+    Unknown --> UnknownBody["Use reason or actor copy when available"]
+    ResolvedBody --> Output["Render AiAssistantInfo"]
+    ReasonBody --> Output
+    TargetBody --> Output
+    AiBody --> Output
+    TechBody --> Output
+    UnknownBody --> Output

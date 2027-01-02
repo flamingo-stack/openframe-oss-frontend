@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as "Schedule action"
+    participant Hook as "Schedule archive hook"
+    participant Relay as "Relay mutation"
+    participant Server as "Schedule API"
+    participant Lists as "Schedule lists"
+
+    User->>Hook: Toggle archive state
+    Hook->>Relay: Commit mutation with schedule ID
+    Relay->>Server: archive or unarchive schedule
+    Server-->>Relay: Return ID and status
+    Relay-->>Hook: Update normalized schedule record
+    Hook->>Lists: Mark scriptSchedules changed
+    Lists->>Server: Read current list page
+    Server-->>Lists: Return list membership and page data

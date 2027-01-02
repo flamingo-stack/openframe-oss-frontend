@@ -1,0 +1,5 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] -->|"consumes 0.0.1124"| Core["openframe-frontend-core"]
+    Core -->|"contains"| Autoplay["useAutoplay"]
+    Core -->|"contains"| Reduced["usePrefersReducedMotionState"]
+    Autoplay -->|"returns playing"| Frontend

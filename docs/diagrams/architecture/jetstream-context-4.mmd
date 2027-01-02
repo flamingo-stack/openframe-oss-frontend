@@ -1,0 +1,8 @@
+flowchart LR
+    Configure["Configure Context"] --> Connect["Use NATS Client"]
+    Connect --> Manage["Manage Streams And Consumers"]
+    Manage --> Publish["Publish Messages"]
+    Publish --> AwaitAck["Await Or Defer Acknowledgments"]
+    Manage --> Storage["Use Key-Value Or Object Store"]
+    AwaitAck --> Errors["Handle Typed Errors"]
+    Storage --> Errors

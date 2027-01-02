@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant Test as Test Suite
+    participant Fixture as Fixture Module
+    participant Hub as OpenFrame Hub
+    participant Manifest as Contract Manifest
+
+    Test->>Fixture: readHubContract(file)
+    Fixture->>Fixture: Check HUB_CONTRACTS_CONFIGURED
+    alt Contracts unavailable
+        Fixture-->>Test: null
+    else Contracts configured
+        Fixture->>Manifest: GET manifest with Bearer token
+        Manifest-->>Fixture: File-to-digest map
+        Fixture->>Hub: GET requested contract with Bearer token
+        Hub-->>Fixture: Contract text
+        Fixture->>Fixture: Compute SHA-256
+        Fixture->>Fixture: Compare actual and expected digest
+        alt Digest matches
+            Fixture->>Fixture: Parse JSON
+            Fixture-->>Test: Typed contract value
+        else Digest differs
+            Fixture-->>Test: Throw verification error
+        end
+    end

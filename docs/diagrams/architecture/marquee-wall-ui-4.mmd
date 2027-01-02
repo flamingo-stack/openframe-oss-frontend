@@ -1,0 +1,8 @@
+flowchart TD
+    Capture["FLIP capture"] --> Applied["Read current DOM transform"]
+    Applied --> Origin["Capture visible item origin"]
+    Unmount["Source wall unmounts"] --> Registry["Retain last track offset"]
+    Registry --> Correct["Correct drift during morph"]
+    Remount["Same track remounts"] --> Correct
+    Correct --> Twin["Resolve clone twin when needed"]
+    Twin --> Flight["Animate visible item flight"]

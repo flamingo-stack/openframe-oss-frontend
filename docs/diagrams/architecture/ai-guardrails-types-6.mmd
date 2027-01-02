@@ -1,0 +1,7 @@
+flowchart LR
+    PolicyIntegration["Guardrail Policy Integration"] --> Summary["PolicyTemplateSummary"]
+    PolicyIntegration --> Detail["PolicyTemplateDetail"]
+    OrganizationIntegration["Organization Guardrails Integration"] --> Rule["PolicyRule"]
+    Rule --> Editor["Guardrails Editor"]
+    Detail --> Editor
+    Editor --> CustomRequest["CustomPolicyRequest"]

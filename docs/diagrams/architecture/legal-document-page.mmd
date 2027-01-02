@@ -1,0 +1,9 @@
+flowchart LR
+    HostApp["OpenFrame OSS Frontend Host"] --> LegalPage["Legal Document Page"]
+    LegalPage --> DocsHook["useLegalDocs"]
+    LegalPage --> ListHook["useLegalDocuments"]
+    LegalPage --> Markdown["Markdown Renderer"]
+    LegalPage --> SharedUI["Shared Page UI"]
+    DocsHook --> DocumentApi["Document Endpoint"]
+    ListHook --> DocumentsApi["Documents List Endpoint"]
+    Markdown --> DocumentBody["Rendered Legal Content"]

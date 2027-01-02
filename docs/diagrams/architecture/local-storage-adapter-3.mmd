@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Resolve key"] --> Namespace["Evaluate namespace function"]
+    Namespace --> Present{{"Truth-y namespace?"}}
+    Present -->|"Yes"| Qualified["namespace dot base key"]
+    Present -->|"No"| Base["base key"]
+    Qualified --> Return["Return resolved key"]
+    Base --> Return

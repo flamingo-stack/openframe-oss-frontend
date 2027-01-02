@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant Page as Billing Settings UI
+    participant Hook as useCancelPendingDowngrade
+    participant Relay as React Relay
+    participant Backend as Billing Backend
+    participant Toast as Toast System
+
+    Page->>Hook: mutate({ onSettled })
+    Hook->>Relay: commit variables {}
+    Relay->>Backend: cancelPendingDowngrade
+    Backend-->>Relay: subscription and errors
+    Relay-->>Hook: onCompleted(response, errors)
+    alt response contains errors
+        Hook->>Toast: show Undo Failed
+        Hook->>Page: onSettled()
+    else response succeeds
+        Hook->>Toast: show Downgrade Undone
+        Hook->>Page: onSettled()
+    end
+    opt transport failure
+        Relay-->>Hook: onError(error)
+        Hook->>Toast: show Undo Failed
+        Hook->>Page: onSettled()
+    end

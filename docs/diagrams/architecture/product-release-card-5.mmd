@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Host Consumer"] --> RouteHook["Navigation Hook Or Equivalent"]
+    RouteHook --> AnchorProps["Href, Target, Rel, Click Handler"]
+    AnchorProps --> Card["Product Release Card"]
+    Card --> RealAnchor["Shared Link Element"]
+    Card --> LegacyClick["Legacy OnClick Path"]
+    RealAnchor --> Browser["Modifier And Middle Click Behavior"]
+    RealAnchor --> SameOrigin["Host Same-Origin Navigation"]
+    RealAnchor --> CrossOrigin["Host Cross-Origin New Tab"]
+    LegacyClick --> InteractiveSurface["Interactive Card Or Keyboard Span"]

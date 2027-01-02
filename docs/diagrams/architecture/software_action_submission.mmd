@@ -1,0 +1,8 @@
+flowchart TD
+    ActionForm["Software action form"] --> SubmitHook["Software Action Submission"]
+    BundleDraft["Software bundle draft"] --> SubmitHook
+    SubmitHook --> RelayMutation["submitSoftwareBundle mutation"]
+    RelayMutation --> ServerValidation["Server validation"]
+    ServerValidation --> ExecutionRows["Software action run rows"]
+    SubmitHook --> Toasts["Toast feedback"]
+    SubmitHook --> Router["Next.js router"]

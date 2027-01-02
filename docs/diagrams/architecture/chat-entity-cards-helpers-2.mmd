@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Message as "Chat message"
+    participant App as "Web mention resolver"
+    participant API as "REST or GraphQL API"
+    participant Chip as "RecordChip"
+    participant Destination as "Destination resolver"
+    participant Runtime as "Chat runtime"
+    participant Browser as "Browser"
+
+    Message->>App: Read marker and record ID
+    App->>API: Resolve display label and URL
+    API-->>App: Return record data or a failed lookup
+    App->>Chip: Render label, ID, and optional href
+    Chip->>Destination: Resolve record destination when needed
+    Destination-->>Chip: Return URL, host route, path, and tab decision
+    Chip->>Runtime: Route a primary anchor click
+    Runtime->>Browser: Navigate in place or open a new tab

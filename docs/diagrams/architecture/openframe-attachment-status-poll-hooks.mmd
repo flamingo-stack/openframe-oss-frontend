@@ -1,0 +1,7 @@
+flowchart LR
+    UploadFlow["Attachment Upload Flow"] -->|"waiting files and callbacks"| StatusHook["useOpenFrameAttachmentStatusPoll"]
+    StatusHook -->|"getStatuses"| Uploader["OpenFrameAttachmentUploader"]
+    Uploader -->|"server statuses"| StatusHook
+    StatusHook -->|"onStatus"| UploadFlow
+    StatusHook -->|"onFail"| UploadFlow
+    StatusHook -->|"server attachment identifiers"| StatusService["Attachment Status Service"]

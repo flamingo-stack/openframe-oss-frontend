@@ -1,0 +1,12 @@
+flowchart TD
+    ParentApp["Parent Application"] -->|"tags and selectedIds"| TagsManager["TagsManager"]
+    TagsManager -->|"onChange"| ParentApp
+    TagsManager -->|"optional async callbacks"| TagMutations["Tag Mutation Handlers"]
+    TagMutations -->|"created, renamed, or deleted data"| ParentApp
+    TagsManager --> Popover["Radix Popover"]
+    TagsManager --> ScrollArea["Radix Scroll Area"]
+    TagsManager --> CoreControls["Frontend Core Controls"]
+    CoreControls --> FieldWrapper["FieldWrapper"]
+    CoreControls --> Tag["Tag"]
+    CoreControls --> Buttons["Button and Input"]
+    TagsManager --> ViewportHook["useViewportCollisionPadding"]

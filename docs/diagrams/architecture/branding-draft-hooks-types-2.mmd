@@ -1,0 +1,15 @@
+flowchart TD
+    Submit["Submit Branding Form"] --> CompareName["Compare Product Name"]
+    Submit --> CompareColor["Compare Brand Color"]
+    Submit --> CompareIcons["Collect Icon Changes"]
+    CompareName --> BuildParts["Build BrandPart List"]
+    CompareColor --> BuildParts
+    CompareIcons --> BuildParts
+    BuildParts --> SaveParts["saveParts"]
+    SaveParts --> NextPart{{"More Parts?"}}
+    NextPart -->|"Yes"| Execute["Await part.save()"]
+    Execute --> Outcome{{"Save Succeeded?"}}
+    Outcome -->|"Yes"| NextPart
+    Outcome -->|"No"| RecordFailure["Record label and reason"]
+    RecordFailure --> NextPart
+    NextPart -->|"No"| Notify["Show Aggregate Result"]

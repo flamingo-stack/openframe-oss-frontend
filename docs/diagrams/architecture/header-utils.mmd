@@ -1,0 +1,10 @@
+flowchart LR
+    Application["OpenFrame Application"] --> Client["async_nats Client"]
+    Client --> HeaderMap["HeaderMap"]
+    HeaderMap --> HeaderName["HeaderName"]
+    HeaderMap --> HeaderValue["HeaderValue"]
+    HeaderName --> Standard["Standard NATS Names"]
+    HeaderName --> Custom["Validated Custom Names"]
+    HeaderValue --> Conversion["Validated or Lossy Conversion"]
+    HeaderMap --> Wire["NATS Header Block"]
+    HeaderMap --> Serde["Serde Representation"]

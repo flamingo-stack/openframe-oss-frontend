@@ -1,0 +1,7 @@
+flowchart LR
+    SummaryType["SecurityStorySummary Type"] --> Digest["Security Story Digest Lines"]
+    FixCopy["Security Story Fix Copy"] --> Digest
+    LoadingPrimitive["Text Line Skeleton"] --> Digest
+    LoadingContext["Loading Scope Hook"] --> Digest
+    Typography["Span Typography Primitive"] --> Digest
+    Digest --> StorySurface["Security Story Card or Detail Surface"]

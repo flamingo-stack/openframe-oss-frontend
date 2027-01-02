@@ -1,0 +1,7 @@
+flowchart LR
+    Browser["Browser click event"] --> Target["Event target"]
+    Target --> OwnClick["Own Click: isOwnClick"]
+    Container["Clickable container"] --> OwnClick
+    OwnClick --> Decision{{"Container owns click?"}}
+    Decision -->|"Yes"| ContainerAction["Run row or card action"]
+    Decision -->|"No"| NestedAction["Allow nested or external action"]

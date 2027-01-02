@@ -1,0 +1,9 @@
+flowchart LR
+    App["Next.js application"] --> Sources["appStyleSources"]
+    Sources --> Tailwind["Route-aware Tailwind content"]
+    Tailwind --> RouteBuild["Route stylesheet build"]
+    RouteBuild --> Server["Server route CSS"]
+    RouteBuild --> Complete["Complete stylesheet"]
+    Server --> RouteStyle["RouteStyle component"]
+    Complete --> RouteStyle
+    RouteStyle --> Document["HTML head and browser stylesheet"]

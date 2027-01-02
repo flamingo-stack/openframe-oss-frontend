@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as "Host Application"
+    participant Relay as "Relay Provider"
+    participant Chat as "Chat Components"
+    participant Env as "Relay Environment"
+
+    Host->>Relay: Provide children
+    Relay->>Env: Resolve singleton environment
+    Relay->>Chat: Render children with Relay context
+    Chat->>Host: Request callbacks and renderers through typed props
+    Host->>Chat: Supply messages, actions, identity, and navigation

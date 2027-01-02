@@ -1,0 +1,11 @@
+flowchart TD
+    Props["Walkthrough Props"] --> Loading["Resolve Completion Loading"]
+    Props --> Steps["Step Definitions"]
+    Loading --> Header["Render Responsive Header"]
+    Steps --> Cards["Map Steps to OnboardingStepCard"]
+    State["Persisted Onboarding State"] --> Header
+    State --> Cards
+    Header --> Skeleton["Completion Skeleton"]
+    Header --> Close["Close Onboarding"]
+    Header --> Skip["Skip Onboarding"]
+    Cards --> CardState["Completed, Skipped, or Actionable Card"]

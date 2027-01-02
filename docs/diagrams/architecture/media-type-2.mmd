@@ -1,0 +1,7 @@
+flowchart TD
+    Consumer["Frontend Consumer"] --> MediaType["Media Type Module"]
+    MediaType --> NoImports["No Project Imports"]
+    MediaType --> BrowserApis["Browser APIs When Hashing"]
+    BrowserApis --> ArrayBuffer["Blob ArrayBuffer"]
+    BrowserApis --> FileReaderApi["FileReader Fallback"]
+    BrowserApis --> SubtleCrypto["Web Crypto SHA-256"]

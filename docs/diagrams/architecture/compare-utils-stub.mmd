@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["Frontend Caller"] -->|"vendor: unknown"| Summary["getStructuredPricingSummary"]
+    Summary -->|"fixed value"| Result["StructuredPricingSummary"]
+    Result --> Ranges["ComparisonPricing[]"]
+    Result --> Model["primaryModel"]
+    Result --> FreeTier["hasFreeTier"]
+    Result --> Classification["classification"]

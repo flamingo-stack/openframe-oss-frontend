@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Host Chat
+    participant Panel as ChatUsagePanel
+    participant Utils as Chat Usage Utilities
+    participant Bar as ProgressBar
+    Host->>Panel: Provide usage data
+    Panel->>Utils: Resolve ratio, tone, threshold, and labels
+    Utils-->>Panel: Derived display values
+    Panel->>Bar: Render free-token progress
+    Panel->>Bar: Render context progress
+    Panel-->>Host: Render read-only usage sections

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant History as Chat Mingo Chat History
+    participant Host as Host Data Layer
+    participant Service as Dialog Service
+    User->>History: Scroll to list end or activate Show more
+    History->>Host: onLoadMore()
+    Host->>Service: Request next cursor page
+    Service-->>Host: Return dialogs and pagination state
+    Host-->>History: Update dialogs, hasMore, and isLoadingMore
+    History-->>User: Render appended history rows or completion state

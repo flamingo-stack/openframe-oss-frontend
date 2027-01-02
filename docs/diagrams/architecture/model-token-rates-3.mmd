@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Numeric Input"] --> Present{"Value Present and Finite?"}
+    Present -->|"No"| Empty["Return Empty Marker or Null"]
+    Present -->|"Yes"| Domain{"Valid Domain for Operation?"}
+    Domain -->|"No"| Empty
+    Domain -->|"Yes"| Compute["Calculate or Round"]
+    Compute --> Display["Return Formatted Value or Number"]

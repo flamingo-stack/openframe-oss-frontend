@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Source as Content or directory source
+    participant Adapter as Application adapter
+    participant Contract as Entity Author Types
+    participant View as Author-facing UI
+    Source->>Adapter: Provide author payload
+    Adapter->>Contract: Shape EntityAuthor or AuthorProfile
+    Contract-->>Adapter: Type-checked author data
+    Adapter->>View: Pass author model
+    View->>View: Render identity, biography, and links

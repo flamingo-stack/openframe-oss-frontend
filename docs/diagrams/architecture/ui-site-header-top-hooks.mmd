@@ -1,0 +1,10 @@
+flowchart LR
+    Browser["Browser Layout"] --> Header["Site Header"]
+    Browser --> Body["Document Body"]
+    Header --> Geometry["getBoundingClientRect()"]
+    Body --> Resize["ResizeObserver"]
+    Browser --> WindowResize["Window Resize Event"]
+    Geometry --> Hook["useSiteHeaderTop"]
+    Resize --> Hook
+    WindowResize --> Hook
+    Hook --> Surface["Full-Screen Surface"]

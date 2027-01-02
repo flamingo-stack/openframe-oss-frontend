@@ -1,0 +1,11 @@
+flowchart LR
+    Caller["Product Surface"] --> Avatar["AgentAvatar"]
+    Avatar --> Scope["Loading Scope"]
+    Scope --> Skeleton["Round Skeleton"]
+    Avatar --> Mark["AgentMark"]
+    Mark --> Identity["useAgentIdentityIcon"]
+    Identity --> Picture["Identity Picture URL"]
+    Identity --> Glyph["Identity Glyph Name and Props"]
+    Picture --> Image["Next Image Shim"]
+    Glyph --> Resolver["Icon Library Resolver"]
+    Resolver --> Icon["Resolved Glyph Component"]

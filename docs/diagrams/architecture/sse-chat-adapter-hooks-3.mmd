@@ -1,0 +1,8 @@
+flowchart TD
+    FirstTurn["First Turn"] --> ServerId["Server Mints Conversation ID"]
+    ServerId --> StreamMetadata["Stream Metadata Echoes ID"]
+    StreamMetadata --> Save["Save ID in Conversation Storage"]
+    Save --> Remount["Chat Mounts Again"]
+    Remount --> Load["Load ID for Runtime Source"]
+    Load --> History["Fetch Server Transcript"]
+    History --> Restore["Restore Engine Thread"]

@@ -1,0 +1,7 @@
+flowchart LR
+    Engine["Chat Engine"] --> Turn["Active Chat Turn"]
+    Turn --> Stream["Stream or Activity State"]
+    Stream --> Messages["Message Rows"]
+    Stream --> Working["WorkingLine"]
+    Messages --> Scroll["Message Scroller"]
+    Working --> Scroll

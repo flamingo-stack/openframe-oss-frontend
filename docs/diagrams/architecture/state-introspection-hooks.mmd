@@ -1,0 +1,10 @@
+flowchart LR
+    App["Web Application"] --> Shared["Shared Introspector"]
+    Shared --> Manager["GraphQLIntrospector"]
+    Manager --> Cache["Memory Schema"]
+    Manager --> Storage["localStorage Cache"]
+    Manager --> Endpoint["GraphQL Endpoint"]
+    Endpoint --> Response["Introspection Response"]
+    Response --> Schema["GraphQLSchema"]
+    Schema --> Fields["Input Field Metadata"]
+    Fields --> State["URL State Handling"]

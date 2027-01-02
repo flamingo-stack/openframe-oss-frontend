@@ -1,0 +1,7 @@
+flowchart TD
+    Token["Shared Size Token"] --> Component["Rendered Component"]
+    Token --> Skeleton["Loading Skeleton"]
+    Component --> Alignment["Stable Dimensions"]
+    Skeleton --> Alignment
+    Avatar["Avatar CSS Size"] --> Pixel["Avatar Pixel Size"]
+    Pixel --> Image["Intrinsic Image Attributes"]

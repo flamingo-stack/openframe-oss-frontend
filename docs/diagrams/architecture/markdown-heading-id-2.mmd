@@ -1,0 +1,13 @@
+flowchart TD
+    Begin["Read next source line"] --> Fence["Update fence tracker"]
+    Fence -->|"Inside fence"| Ignore["Clear pending setext run"]
+    Fence -->|"Text line"| Prefix["Remove container prefix"]
+    Prefix --> Setext["Check setext underline"]
+    Setext -->|"Matches compatible run"| EmitSetext["Emit level one or two heading"]
+    Setext -->|"No match"| Atx["Check ATX heading"]
+    Atx -->|"Matches"| EmitAtx["Emit level one through six heading"]
+    Atx -->|"No match"| Raw["Check raw HTML heading"]
+    Raw -->|"Matches"| EmitRaw["Emit one or more HTML headings"]
+    Raw -->|"No match"| Paragraph["Update paragraph run"]
+    Paragraph -->|"Blank or thematic break"| Reset["Clear pending run"]
+    Paragraph -->|"Ordinary text"| Accumulate["Start or extend setext run"]

@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] -->|"npm package 0.0.1124"| Core["openframe-frontend-core"]
+    Core --> Module["Mobile Action Bar Ui"]
+    Module --> React["React external-store APIs"]
+    Module --> Browser["ResizeObserver and DOM measurements"]

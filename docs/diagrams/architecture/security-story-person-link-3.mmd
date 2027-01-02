@@ -1,0 +1,10 @@
+flowchart TD
+    Input["SecurityStoryEditor"] --> Name["Read name"]
+    Input --> Href["Read href"]
+    Input --> Slug["Read slug"]
+    Href --> Linkability{{"href and slug are truthy?"}}
+    Slug --> Linkability
+    Name --> Linkability
+    Linkability -->|"Yes"| Props["Build author record-link props"]
+    Props --> OutputLink["Render linked name"]
+    Linkability -->|"No"| OutputText["Render name as text"]

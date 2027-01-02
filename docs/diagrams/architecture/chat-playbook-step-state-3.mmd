@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Row as Playbook Step Row
+    participant Deriver as drawnStateOf
+    participant Mark as StepMark
+    participant Icons as Named Icon Loader
+    Row->>Deriver: Pass step, liveness, and approval flag
+    Deriver-->>Row: Return display state
+    Row->>Mark: Render display state
+    Mark->>Icons: Resolve waiting, done, or terminal icon
+    Icons-->>Mark: Return icon component
+    Mark-->>Row: Render accessible step mark

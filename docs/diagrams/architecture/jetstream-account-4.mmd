@@ -1,0 +1,5 @@
+flowchart TD
+    Input["Wire quota value"] --> Parse["Deserialize as i64"]
+    Parse --> Check{{"Value is negative?"}}
+    Check -->|"Yes"| Unlimited["Return None"]
+    Check -->|"No"| Explicit["Return Some(value)"]

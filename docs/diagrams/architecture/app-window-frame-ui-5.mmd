@@ -1,0 +1,13 @@
+flowchart TD
+    Props["AppWindowFrame props"] --> Resolve["Resolve title, tint, and identity"]
+    Resolve --> RootStyle["Build root classes and style"]
+    RootStyle --> RootRender["Render bordered column frame"]
+    RootRender --> BarRender["Render title bar"]
+    Props --> ChildRender["Render children in body"]
+    Props --> FooterCheck{{"footer is truthy?"}}
+    FooterCheck -->|"Yes"| FooterRender["Render footer bar"]
+    FooterCheck -->|"No"| SkipFooter["Skip footer"]
+    BarRender --> Complete["Complete window presentation"]
+    ChildRender --> Complete
+    FooterRender --> Complete
+    SkipFooter --> Complete

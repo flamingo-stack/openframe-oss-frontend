@@ -1,0 +1,13 @@
+flowchart TD
+    FormData["Form Data and Answers"] --> Pick["Pair Each Field With Selections"]
+    Pick --> Record["Find Playbook Record Field"]
+    Record --> Ref["Build ref With commandAbout"]
+    Pick --> Other["Select Non-Record Fields"]
+    Other --> Empty["Keep Selected Fields and Cleared Prefilled Fields"]
+    Empty --> Inputs["Build inputs by Field Name"]
+    FormData --> StartMeta["Read Optional start Metadata"]
+    Ref --> Request["Assemble PlaybookRequest"]
+    Inputs --> Request
+    StartMeta --> Request
+    Pick --> Words["Build Title and Answer Lines"]
+    Words --> Message["Readable Chat Text"]

@@ -1,0 +1,14 @@
+flowchart TD
+    Input["Input percentage"] --> NonNegative["Clamp lower bound to zero"]
+    NonNegative --> Mode{"Overflow mode?"}
+    Mode -->|"clamp"| Clamp["Ring and label capped at 100"]
+    Mode -->|"wrap"| Above["Value greater than 100?"]
+    Above -->|"no"| Direct["Use value for ring and label"]
+    Above -->|"yes"| Modulo["Ring uses modulo 100"]
+    Modulo --> Exact["Exact multiple of 100?"]
+    Exact -->|"yes"| Full["Use a full ring"]
+    Exact -->|"no"| Partial["Use remainder ring"]
+    Clamp --> Geometry["Calculate dash offset"]
+    Direct --> Geometry
+    Full --> Geometry
+    Partial --> Geometry

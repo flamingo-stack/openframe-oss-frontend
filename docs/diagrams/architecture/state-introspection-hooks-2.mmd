@@ -1,0 +1,13 @@
+flowchart TD
+    GraphQLPackage["graphql Package"] --> QueryBuilder["getIntrospectionQuery"]
+    GraphQLPackage --> SchemaBuilder["buildClientSchema"]
+    GraphQLPackage --> TypeGuard["isInputObjectType"]
+    GraphQLPackage --> SchemaTypes["GraphQLSchema And Input Types"]
+    Parser["GraphQL Parser Types"] --> VariableDefinition["VariableDefinition Contract"]
+    SearchParams["Search Parameter Types"] --> JSType["JSType Contract"]
+    QueryBuilder --> Introspector["GraphQLIntrospector"]
+    SchemaBuilder --> Introspector
+    TypeGuard --> Introspector
+    SchemaTypes --> Introspector
+    VariableDefinition --> Introspector
+    JSType --> Introspector

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive tabs"] --> HasTabs{{"At least one tab?"}}
+    HasTabs -->|"No"| Empty["Render empty tab list"]
+    HasTabs -->|"Yes"| AllLinks{{"Does every tab have href?"}}
+    AllLinks -->|"No"| Tabs["Render ARIA tab list"]
+    AllLinks -->|"Yes"| Responsive["Render links and ARIA tabs"]
+    Responsive --> Narrow["Narrow layout shows links"]
+    Responsive --> Wide["Wide layout shows tabs"]

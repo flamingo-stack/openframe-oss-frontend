@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Source as Session Chat Source
+    participant Types as Remote Session Chat Types
+    participant Panel as Remote Desktop Chat Panel
+    participant Transcript as Session Transcript
+    Source->>Types: Provide RemoteSessionChatMessage
+    Types->>Panel: Apply toDesktopChatMessage()
+    Panel-->>Source: Render technician-side chat row
+    Types->>Transcript: Apply toRecordingChatMessage()
+    Transcript-->>Source: Render read-only transcript row

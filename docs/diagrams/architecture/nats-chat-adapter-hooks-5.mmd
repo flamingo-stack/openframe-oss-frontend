@@ -1,0 +1,12 @@
+flowchart TD
+    Sidebar["Managed Dialog Sidebar"] --> FetchDialogs["fetchDialogs"]
+    FetchDialogs --> DialogState["Dialog List And Pagination"]
+    DialogState --> Select["Select Active Dialog"]
+    Select --> FetchMessages["fetchDialogMessages"]
+    FetchMessages --> Process["Process Historical Messages"]
+    Process --> Thread["Hydrated Chat Thread"]
+    Thread --> Tail["Live NATS Tail For Active Dialog"]
+    Tail --> Thread
+    DialogState --> Archive["Archived Dialog Actions"]
+    Archive --> FetchArchived["fetchArchivedDialogs"]
+    FetchArchived --> ArchivePage["Chat Archive State"]

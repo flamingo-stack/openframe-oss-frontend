@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Test as "Component Test"
+    participant Setup as "Vitest Setup"
+    participant Shim as "Navigation Shim"
+    participant Component as "Rendered Component"
+
+    Test->>Setup: Set mock search parameters
+    Setup->>Shim: Register router and search parameter hooks
+    Shim->>Component: Return deterministic navigation state
+    Component->>Shim: Call replace or push
+    Shim-->>Test: Record mock call for assertion
+    Setup->>Setup: Clear calls and URL state before next test

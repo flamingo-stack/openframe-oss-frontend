@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Consumer as Consumer Component
+    participant Hook as useChatIdentity
+    participant Context as Identity Context
+    participant Runtime as Chat Runtime
+    participant Fetch as Authenticated Fetch
+    participant Endpoint as Identity Endpoint
+
+    Consumer->>Hook: Request identity surface
+    Hook->>Context: Read shared provider value
+    alt Provider value exists
+        Context-->>Hook: Return shared resolution
+        Hook-->>Consumer: Return identity surface
+    else No provider
+        Hook->>Runtime: Read identityUrl
+        Hook->>Fetch: Fetch configured endpoint
+        Fetch->>Endpoint: Send authenticated request
+        Endpoint-->>Fetch: Return identity response
+        Fetch-->>Hook: Resolve response or anonymous fallback
+        Hook-->>Consumer: Return identity surface
+    end

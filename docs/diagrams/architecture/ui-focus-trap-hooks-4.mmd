@@ -1,0 +1,8 @@
+flowchart TD
+    Cleanup["Surface deactivates"] --> Target["Read previously focused element"]
+    Target --> Connected{"Target exists and is connected?"}
+    Connected -->|"No"| Keep["Keep current focus"]
+    Connected -->|"Yes"| Current["Read current active element"]
+    Current --> Inside{"Current is null, body, or inside surface?"}
+    Inside -->|"Yes"| ReturnFocus["Focus previous target without scrolling"]
+    Inside -->|"No"| Keep

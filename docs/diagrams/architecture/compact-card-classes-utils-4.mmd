@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Data as "Card data"
+    participant Guard as "safeHref"
+    participant Frame as "Compact card frame"
+    participant Content as "Card-specific content"
+    participant User as "User"
+
+    Data->>Guard: Candidate destination
+    Guard-->>Frame: Safe URL or null
+    Frame->>Content: Render shared slots and rows
+    Content-->>Frame: Image, icon, title, metadata, preview
+    Frame-->>User: Interactive or static card
+    User->>Frame: Click or hover
+    Frame-->>User: Navigate or show affordance

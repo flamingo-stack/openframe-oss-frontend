@@ -1,0 +1,9 @@
+flowchart TD
+    Parent["Host Component"] -->|"value and parse"| ChipTextarea["ChipTextarea"]
+    ChipTextarea -->|"renders"| FieldWrapper["FieldWrapper"]
+    ChipTextarea -->|"renders loading fallback"| Textarea["Textarea"]
+    ChipTextarea -->|"uses"| ClassNames["Class Name Utility"]
+    ChipTextarea -->|"draws"| EditableBox["Content Editable Box"]
+    EditableBox -->|"onInput value"| ChipTextarea
+    ChipTextarea -->|"onChange"| Parent
+    Parent -->|"ref insert"| ChipTextarea

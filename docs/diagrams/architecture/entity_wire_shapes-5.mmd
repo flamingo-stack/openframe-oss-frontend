@@ -1,0 +1,7 @@
+flowchart TD
+    Need["Identify New Card Or Read API"] --> Projection["Define Minimal Client Projection"]
+    Projection --> Shared["Reuse Existing Shared Contracts"]
+    Shared --> Security["Document Redaction And Visibility"]
+    Security --> Discriminator["Add Discriminator If Variants Exist"]
+    Discriminator --> Consumer["Update Mapper And Card Consumer"]
+    Consumer --> Tests["Test Complete, Partial, Null, And Redacted Data"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Incoming["Incoming UI Chunk"] --> Lifecycle{{"Lifecycle chunk?"}}
+    Lifecycle -->|"Yes"| Current["Update current message"]
+    Lifecycle -->|"No"| Resolve["Find referenced holder"]
+    Resolve --> Found{{"Holder found?"}}
+    Found -->|"Yes"| Holder["Apply to holding message"]
+    Found -->|"No"| Current
+    Current --> Copy["Copy-on-write message update"]
+    Holder --> Copy
+    Copy --> State["Updated ChatMessage list"]

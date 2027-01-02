@@ -1,0 +1,15 @@
+flowchart TD
+    HostApp["OpenFrame Web Application"] --> Runtime["Chat Runtime Context"]
+    Runtime --> ChatHooks["Chat Hooks"]
+    ChatHooks --> ChatEngine["Chat Engine Hooks"]
+    ChatHooks --> Composer["Composer Hooks"]
+    ChatHooks --> Transport["Transport Adapter Hooks"]
+    ChatHooks --> Attachments["Attachment Hooks"]
+    ChatHooks --> Dialogs["Dialog and Navigation Hooks"]
+    ChatHooks --> Presentation["Chat Presentation Hooks"]
+    ChatEngine --> ChatProtocol["Chat Protocol"]
+    Transport --> Backend["SSE or NATS Backend"]
+    Attachments --> AttachmentServices["Attachment Services"]
+    Composer --> ChatSurface["Chat Composer and Chat UI"]
+    Dialogs --> ChatSurface
+    Presentation --> ChatSurface

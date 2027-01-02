@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller as Role Settings Caller
+    participant Words as Role Words
+    participant Number as Number Formatter
+    participant Plural as Pluralization Helpers
+    participant List as List Formatter
+
+    Caller->>Words: Pass HolderCounts
+    Words->>Words: Sum all holder categories
+    Words->>Number: Format user count
+    Number-->>Words: Display-ready number
+    Words->>Plural: Select singular or plural labels
+    Plural-->>Words: Formatted category fragments
+    Words->>List: Join non-zero fragments
+    List-->>Words: Human-readable list
+    Words-->>Caller: Return status or deletion copy

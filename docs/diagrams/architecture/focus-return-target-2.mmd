@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive opener"] --> HasOpener{{"Opener exists?"}}
+    HasOpener -->|"No"| NullResult["Return null"]
+    HasOpener -->|"Yes"| FindMenu["Find nearest labelled menu"]
+    FindMenu --> HasMenu{{"Matching menu exists?"}}
+    HasMenu -->|"No"| Original["Return original opener"]
+    HasMenu -->|"Yes"| ResolveLabel["Resolve aria-labelledby element"]
+    ResolveLabel --> ValidButton{{"Valid external menu button?"}}
+    ValidButton -->|"No"| Original
+    ValidButton -->|"Yes"| Recurse["Evaluate menu button recursively"]
+    Recurse --> FindMenu

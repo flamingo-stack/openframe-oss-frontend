@@ -1,0 +1,10 @@
+flowchart TD
+    ParentState["Archive State Owner"] -->|"dialogs and paging props"| ArchiveList["MingoArchiveList"]
+    ArchiveList -->|"renders"| ChatRows["ChatListItem Rows"]
+    ArchiveList -->|"renders"| LoadingPage["ChatListItemLoadingPage"]
+    ArchiveList -->|"renders"| EmptyState["ChatListEmptyState"]
+    ArchiveList -->|"formats timestamps"| RelativeTime["formatRelativeTime"]
+    ArchiveList -->|"renders owner identity"| Avatar["SquareAvatar"]
+    ArchiveList -->|"renders archive glyph"| ArchiveIcon["BoxArchiveIcon"]
+    ArchiveList -->|"notifies selection"| ParentState
+    ArchiveList -->|"requests another page"| ParentState

@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Reading
+    Reading --> Complete: Loading scope ends
+    Reading: Preserve optional card structure
+    Reading: Show child loading representations
+    Complete --> Executable: Story has script
+    Complete --> Manual: Story has no script
+    Executable: Show Mingo action
+    Executable --> Manual: Reader chooses email steps
+    Manual: Show email steps action

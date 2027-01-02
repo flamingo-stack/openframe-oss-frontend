@@ -1,0 +1,7 @@
+flowchart LR
+    GraphQLField["GraphQL Field Type"] --> OuterNonNull["Remove Outer NonNull"]
+    OuterNonNull --> OuterList["Detect And Remove List"]
+    OuterList --> InnerNonNull["Remove Inner NonNull"]
+    InnerNonNull --> NamedType["Resolve Base Named Type"]
+    NamedType --> Metadata["Required, IsArray, Type Name"]
+    Metadata --> JavaScriptType["Map To JSType"]

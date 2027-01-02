@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant View as Policy View
+    participant Hook as usePolicies
+    participant Query as React Query
+    participant Client as Fleet API Client
+    participant Fleet as Fleet API
+    participant Toast as Toast Feedback
+
+    View->>Hook: call usePolicies(params)
+    Hook->>Query: useQuery(list key, fetch function)
+    Query->>Client: getPolicies(params)
+    Client->>Fleet: request policy list
+    Fleet-->>Client: policy response
+    Client-->>Query: Policy[] or error
+    Query-->>Hook: data, loading, error, refetch
+    Hook-->>View: policies and query state
+    View->>Hook: createPolicy(data)
+    Hook->>Client: createPolicy(data)
+    Client->>Fleet: create policy request
+    Fleet-->>Client: Policy
+    Client-->>Hook: created Policy
+    Hook->>Query: invalidate policies keys
+    Hook->>Toast: show success or error
+    Hook-->>View: invoke callback

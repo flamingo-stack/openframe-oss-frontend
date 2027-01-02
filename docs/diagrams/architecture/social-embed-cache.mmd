@@ -1,0 +1,8 @@
+flowchart LR
+    EmbedA["Reddit or Twitter Embed"] --> Singleton["socialCache Singleton"]
+    EmbedB["Another Embed Instance"] --> Singleton
+    Singleton --> Memory["Per-Page Memory Cache"]
+    Singleton --> Inflight["In-Flight Request Map"]
+    Singleton --> Proxy["Configured GET Proxy Endpoint"]
+    Proxy --> ServerCache["Server Durable Cache"]
+    Proxy --> Upstream["Authenticated Social Upstream"]

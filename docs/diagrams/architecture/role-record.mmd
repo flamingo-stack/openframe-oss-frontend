@@ -1,0 +1,8 @@
+flowchart LR
+    RelayData["Relay Role Fragment"] --> InlineReader["readInlineData"]
+    InlineReader --> RoleMapper["toRoleRecord"]
+    RoleMapper --> RoleModel["RoleRecord"]
+    RoleModel --> RoleList["Role List"]
+    RoleModel --> RoleEditor["Role Editor"]
+    RoleModel --> MutationResults["Mutation Results"]
+    RoleModel --> DraftUtilities["Role Draft Utilities"]

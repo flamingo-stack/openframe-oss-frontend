@@ -1,0 +1,9 @@
+flowchart LR
+    ChatPart["Chat Suggestions Part"] --> SuggestionsDisplay["Suggestions Display"]
+    SuggestionsDisplay --> GroupCaption["Group Caption"]
+    SuggestionsDisplay --> PromptChips["Question Prompt Chips"]
+    SuggestionsDisplay --> Note["Optional Note"]
+    PromptChips --> QuickAction["Quick Action Chip Button"]
+    QuickAction --> Selection["Prompt Selection"]
+    Selection --> ExplicitPick["Explicit onPick Callback"]
+    Selection --> PanelSend["Chat Panel sendPrompt"]

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User as "User"
+    participant Trigger as "Menu or page trigger"
+    participant Root as "DialogRoot"
+    participant Panel as "DialogPanel"
+    participant Radix as "Radix Dialog"
+
+    User->>Trigger: Activate panel opener
+    Trigger->>Root: Set open to true
+    Root->>Root: Capture active element
+    Root->>Panel: Render panel
+    Radix->>Panel: Move focus into panel
+    User->>Panel: Complete interaction
+    Panel->>Radix: Request close
+    Radix->>Panel: Emit close autofocus event
+    Panel->>Panel: Run host callback first
+    Panel->>Panel: Check current focus and opener
+    Panel->>Trigger: Restore focus when safe

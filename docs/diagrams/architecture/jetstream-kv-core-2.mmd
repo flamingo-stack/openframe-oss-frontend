@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant App as Application
+    participant Store as Store
+    participant Consumer as Ordered Consumer
+    participant Server as JetStream Server
+    App->>Store: watch or watch_with_history
+    Store->>Server: Create filtered push consumer
+    Server-->>Store: Consumer and inbox subscription
+    Store-->>App: Watch stream
+    App->>Consumer: Poll next entry
+    Consumer->>Server: Receive stream message
+    Server-->>Consumer: Value or operation marker
+    Consumer-->>App: Entry with revision and operation

@@ -1,0 +1,9 @@
+flowchart LR
+    Props["Chat Archive Page props"] --> Detect["Detect metaRow pager"]
+    Detect -->|"pager absent"| Incremental["Incremental history mode"]
+    Detect -->|"pager present"| Paged["Host pager mode"]
+    Incremental --> More["Pass hasMore, onLoadMore"]
+    Incremental --> MoreLoading["Pass later isLoading as isLoadingMore"]
+    Paged --> PagerMeta["Render DataTableMetaRow"]
+    Paged --> PagerHistory["Suppress list load-more callback"]
+    PagerMeta --> Range["Page range and pager controls"]

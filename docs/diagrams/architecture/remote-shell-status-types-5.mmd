@@ -1,0 +1,4 @@
+flowchart TD
+    MeshcentralTunnel["MeshCentral Tunnel Module"] -->|"TunnelState"| RemoteShellStatusModule["Remote Shell Status Types"]
+    OdsStyles["ODS Typography and Color Classes"] --> RemoteShellStatusModule
+    RemoteShellStatusModule --> DeviceBar["Device Bar UI"]

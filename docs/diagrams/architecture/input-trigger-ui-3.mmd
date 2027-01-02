@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as "Parent Form or Popup"
+    participant Trigger as "InputTrigger"
+    participant Scope as "Loading Scope"
+    participant Skeleton as "FieldValueSkeleton"
+    Parent->>Trigger: "Render with selectedLabel or placeholder"
+    Trigger->>Scope: "Read current loading state"
+    alt "Loading scope is active"
+        Scope-->>Trigger: "true"
+        Trigger->>Skeleton: "Render value skeleton"
+        Trigger-->>Parent: "Field button with aria-busy"
+    else "Loading scope is inactive"
+        Scope-->>Trigger: "false"
+        Trigger-->>Parent: "Field button with value or placeholder"
+    end

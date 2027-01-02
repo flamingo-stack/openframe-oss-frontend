@@ -1,0 +1,8 @@
+flowchart TD
+    MemoryKeys["Shared Memory Query Keys"] --> ContextNamespace["chat-context Namespace"]
+    ContextNamespace --> DialogContext["Dialog Context Key"]
+    MemoryKeys --> RememberNamespace["remember-preview Namespace"]
+    RememberNamespace --> RememberCall["Approval and Tool Call Key"]
+    RememberCall --> RememberDraft["Draft-Specific Preview Key"]
+    MemoryKeys --> ForgetNamespace["forget-preview Namespace"]
+    ForgetNamespace --> ForgetApproval["Approval-Specific Preview Key"]

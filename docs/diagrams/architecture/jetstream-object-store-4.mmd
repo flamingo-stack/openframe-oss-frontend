@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller
+    participant Store as ObjectStore
+    participant Stream as JetStream Stream
+    participant Consumer as Ordered Consumer
+
+    Caller->>Store: get object name
+    Store->>Stream: read latest metadata
+    Stream-->>Store: ObjectInfo
+    Store-->>Caller: Object reader
+    Caller->>Store: AsyncRead poll
+    Store->>Stream: create consumer for chunk NUID
+    Stream-->>Consumer: ordered chunk subscription
+    Consumer-->>Store: chunk messages
+    Store-->>Caller: bytes and digest progress
+    Store->>Store: verify SHA-256 at end of stream

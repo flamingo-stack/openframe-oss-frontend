@@ -1,0 +1,9 @@
+flowchart TD
+    Values["Policy form values"] --> Validation["Zod validation"]
+    Validation --> Valid["Validated policy values"]
+    Devices["Stored and newly picked devices"] --> SelectionState["Selection state"]
+    SelectionState --> DeviceInput["PolicyDevicesInput"]
+    Valid --> Combined["OsPolicySave"]
+    DeviceInput --> Combined
+    Combined --> Conversion["toPolicyInput"]
+    Conversion --> Api["OsUpdatePolicyInput"]

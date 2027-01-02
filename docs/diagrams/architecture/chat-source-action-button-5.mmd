@@ -1,0 +1,13 @@
+flowchart TD
+    Props["SourceActionButton Props"] --> Exists{{"Action exists?"}}
+    Exists -->|"No"| Empty["Return null"]
+    Exists -->|"Yes"| Label["Build accessible verb label"]
+    Label --> Styles["Read density styles"]
+    Styles --> Handler["Create guarded click handler"]
+    Handler --> Footer["Render Footer Action"]
+    Footer --> Busy{{"Loading?"}}
+    Busy -->|"Yes"| Inert["Render skeleton and disable interaction"]
+    Busy -->|"No"| Interactive["Render icon and optional label"]
+    Interactive --> Disabled{{"Action disabled?"}}
+    Disabled -->|"Yes"| Dimmed["Dim and block pointer interaction"]
+    Disabled -->|"No"| Available["Allow guarded action click"]

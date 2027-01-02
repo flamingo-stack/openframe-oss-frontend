@@ -1,0 +1,4 @@
+flowchart LR
+    ThemeInput["Requested theme"] --> ExactLight{{"Exactly light?"}}
+    ExactLight -->|"Yes"| Light["Use light"]
+    ExactLight -->|"No"| Dark["Use dark"]

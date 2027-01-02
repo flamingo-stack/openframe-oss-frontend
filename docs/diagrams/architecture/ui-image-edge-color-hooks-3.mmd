@@ -1,0 +1,11 @@
+flowchart TD
+    Buffer["RGBA buffer"] --> Depth["Calculate ring depth"]
+    Depth --> Ring["Collect outer ring pixels"]
+    Ring --> Alpha["Keep pixels with alpha at least 128"]
+    Alpha --> Coverage{{"At least 50 percent opaque?"}}
+    Coverage -->|"No"| NoGround["Return null"]
+    Coverage -->|"Yes"| Buckets["Group RGB values into 16-level buckets"]
+    Buckets --> Common["Select most populated bucket"]
+    Common --> Near["Keep pixels within 24 levels per channel"]
+    Near --> Median["Take per-channel medians"]
+    Median --> Color["Return rgb(r, g, b)"]

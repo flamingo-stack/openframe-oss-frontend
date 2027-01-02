@@ -1,0 +1,12 @@
+flowchart TD
+    Start["User Enters Subject and Message"] --> StageFiles["Stage Attachments"]
+    StageFiles --> Check["Evaluate Submit Gate"]
+    Check --> Valid{{"All Conditions Valid?"}}
+    Valid -->|"No"| Wait["Keep Form Disabled"]
+    Valid -->|"Yes"| Normalize["Trim Subject and Message"]
+    Normalize --> Submit["Invoke onSubmit"]
+    Submit --> Result{{"Callback Returns True?"}}
+    Result -->|"Yes"| Reset["Clear Text and Attachments"]
+    Result -->|"No"| Preserve["Preserve Draft for Retry"]
+    Reset --> Done["Ready for Another Ticket"]
+    Preserve --> Wait

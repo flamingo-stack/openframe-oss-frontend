@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Request as Mingo Request Flow
+    participant Store as Rows Store
+    participant UI as Chat List
+    Request->>Request: Capture nextMingoRowsTick
+    Request->>Store: noteMingoDialogResponse(data, askedAt)
+    Store->>Store: Extract list and dialog nodes
+    Store->>Store: Normalize status and preserve partial fields
+    Store->>Store: Compare rows and missing identifiers
+    Store-->>UI: Publish changed collections

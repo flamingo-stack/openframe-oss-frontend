@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Platform input"] --> Present{{"Value present?"}}
+    Present -->|"No"| Empty["Return null"]
+    Present -->|"Yes"| Clean["Trim and lowercase"]
+    Clean --> Blank{{"Blank after cleanup?"}}
+    Blank -->|"Yes"| Empty
+    Blank -->|"No"| Alias{{"Known alias?"}}
+    Alias -->|"Yes"| Canonical["Return mapped canonical name"]
+    Alias -->|"No"| PassThrough["Return cleaned name unchanged"]

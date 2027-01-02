@@ -1,0 +1,21 @@
+classDiagram
+    class IRemoteAccessPolicyService {
+        +getTenantPolicy() Promise
+        +updateTenantPolicy(policy) Promise
+        +getOrganizationPolicy(organizationId) Promise
+        +setOrganizationMode(organizationId, mode) Promise
+        +getDevicePolicy(deviceId) Promise
+        +getDevicePolicies(deviceIds) Promise
+        +setDeviceMode(deviceId, mode) Promise
+    }
+    class TenantRemoteAccessPolicy
+    class OrganizationRemoteAccessPolicy
+    class DeviceRemoteAccessPolicy
+    class RemoteAccessMode
+    class RemoteAccessPolicyApiService
+
+    IRemoteAccessPolicyService ..> TenantRemoteAccessPolicy : reads and updates
+    IRemoteAccessPolicyService ..> OrganizationRemoteAccessPolicy : reads and updates
+    IRemoteAccessPolicyService ..> DeviceRemoteAccessPolicy : reads and updates
+    IRemoteAccessPolicyService ..> RemoteAccessMode : accepts overrides
+    RemoteAccessPolicyApiService ..|> IRemoteAccessPolicyService : implements

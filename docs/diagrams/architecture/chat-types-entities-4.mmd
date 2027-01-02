@@ -1,0 +1,8 @@
+flowchart TD
+    EntityTypes["Chat Types Entities"] --> MessageTypes["Chat Message Types"]
+    EntityTypes --> ComponentTypes["Chat Component Types"]
+    EntityTypes --> CardComponents["Chat Entity Cards"]
+    MessageTypes --> CardComponents
+    ComponentTypes --> Composer["Chat Composer And Views"]
+    CardComponents --> Engine["Chat Engine And Stream"]
+    Engine --> Nats["NATS And Stream Transport"]

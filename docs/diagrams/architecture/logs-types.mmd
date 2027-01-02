@@ -1,0 +1,10 @@
+flowchart LR
+    Source["Log Data Source"] --> Entry["LogEntry"]
+    Entry --> List["Logs List Component"]
+    Entry --> Dot["Severity Dot Component"]
+    Severity["LogSeverity"] --> Colors["LOG_SEVERITY_COLORS"]
+    Severity --> Labels["LOG_SEVERITY_LABELS"]
+    Colors --> Dot
+    Labels --> Dot
+    Tool["ToolType"] --> Entry
+    List --> Callback["onLogClick Callback"]

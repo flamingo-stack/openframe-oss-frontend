@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant View as React Consumer
+    participant Hook as useCoverImageUrl
+    participant Context as Chat Runtime Context
+    participant Builder as buildCoverImageUrl
+    View->>Hook: Provide title and cover options
+    Hook->>Context: Read current runtime endpoints
+    Context-->>Hook: Return endpoints or undefined
+    Hook->>Hook: Compare memoization dependencies
+    alt Generation disabled or title missing
+        Hook-->>View: Return null
+    else Generation enabled
+        Hook->>Builder: Build URL with endpoints and metadata
+        Builder-->>Hook: Return URL string
+        Hook-->>View: Return memoized URL
+    end

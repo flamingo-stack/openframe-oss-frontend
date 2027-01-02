@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Parent as "Parent Surface"
+    participant Scope as "Loading Scope"
+    participant Card as "Msp Organization Card"
+    participant UI as "Avatar, Skeletons, and Action"
+    Parent->>Card: "Pass organization props"
+    Scope-->>Card: "Provide loading context"
+    Card->>Card: "Combine context and loading prop"
+    Card->>UI: "Render loaded or loading content"
+    Card->>UI: "Keep configured action present"
+    UI-->>Card: "Action is inert while loading"

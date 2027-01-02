@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Controller as Tunnel Controller
+    participant Status as RemoteShellStatus
+    participant User as Technician
+    Controller->>Status: Provide state, connecting, and failed
+    Status->>Status: Resolve failure before tunnel label
+    Status->>Status: Add ellipsis when connecting is true
+    Status-->>User: Announce rendered status through role=status
+    Controller->>Status: Provide updated props after lifecycle change
+    Status-->>User: Render the new status

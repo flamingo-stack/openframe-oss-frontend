@@ -1,0 +1,8 @@
+flowchart TD
+    Root["Root flex column"] --> Heading["Your Chats heading"]
+    Root --> Frame["Bordered overflow frame"]
+    Frame --> Viewport["Scrollable viewport"]
+    Viewport --> Loaded["Ticket rows"]
+    Viewport --> Skeletons["Skeleton rows"]
+    Loaded --> Row["Chat Ticket Item"]
+    Skeletons --> LoadingRow["Chat Ticket Item in loading mode"]

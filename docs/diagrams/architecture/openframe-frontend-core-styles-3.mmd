@@ -1,0 +1,12 @@
+flowchart LR
+    LayoutSteps["Layout Steps"] --> Tailwind["Tailwind Configuration"]
+    LayoutSteps --> ResponsiveVariants["Responsive Variants"]
+    ComponentSizes["Component Sizes"] --> UIComponents["UI Components"]
+    ComponentSizes --> Skeletons["Loading Skeletons"]
+    ImageSizes["Image Sizes"] --> ImageComponents["Image Components"]
+    ImageSizes --> HostConfig["Image Host Configuration"]
+    ImageSizes --> MediaWorkers["Server Media Workers"]
+    UIComponents --> OpenFrameApp["OpenFrame Web Application"]
+    Skeletons --> OpenFrameApp
+    ImageComponents --> OpenFrameApp
+    ResponsiveVariants --> OpenFrameApp

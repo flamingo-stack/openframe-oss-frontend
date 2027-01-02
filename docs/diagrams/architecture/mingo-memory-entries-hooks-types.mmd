@@ -1,0 +1,12 @@
+flowchart TD
+    Screen["Mingo Memory Screen"] --> Hook["useMemoryEntries"]
+    Hook --> Options["UseMemoryEntriesOptions"]
+    Hook --> Filters["Tab, Search, Scope, Organization, Candidate Filter"]
+    Hook --> Pager["useQueryPage"]
+    Filters --> QueryKey["memoryQueryKeys.list"]
+    Pager --> Fetch["fetchMemoryEntries"]
+    QueryKey --> Cache["Query Identity"]
+    Fetch --> GraphQL["Mingo Memory GraphQL API"]
+    GraphQL --> Page["Memory Entries Page"]
+    Page --> Pager
+    Pager --> Screen

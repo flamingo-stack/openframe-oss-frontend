@@ -1,0 +1,13 @@
+flowchart LR
+    Input["Absolute URL"] --> Local{{"Local host?"}}
+    Local -->|"Yes"| None["Return null"]
+    Local -->|"No"| Parse["Parse and lowercase hostname"]
+    Parse --> Entries["Inspect registry in order"]
+    Entries --> Alias["Resolved host, default host, site host, aliases"]
+    Alias --> Pseudo{{"Pseudo entry?"}}
+    Pseudo -->|"Yes"| Next["Continue lookup"]
+    Pseudo -->|"No"| Match{{"Host matches?"}}
+    Match -->|"Yes"| Result["Return platform key"]
+    Match -->|"No"| Next
+    Next --> Entries
+    Entries -->|"No entries"| None

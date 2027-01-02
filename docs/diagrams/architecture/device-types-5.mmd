@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Query as GraphQL query
+    participant Boundary as DeviceGraphQlNode
+    participant Normalizer as Device normalization
+    participant View as Device view
+    Query->>Boundary: Return device node and optional errors
+    Boundary->>Normalizer: Provide nested organization and tag assignments
+    Normalizer->>View: Provide root-level Device
+    View->>View: Read status, inventory, connections, and metadata

@@ -1,0 +1,8 @@
+flowchart TD
+    Record["Faq Record"] --> Active{"Active?"}
+    Active -->|"Yes"| Topic["Match Page Or Section Topics"]
+    Active -->|"No"| Exclude["Exclude From Published Surface"]
+    Topic --> Order["Sort By Display Order"]
+    Order --> Markdown["Render Markdown Answer"]
+    Markdown --> Accordion["Render FAQ Accordion"]
+    Order --> JsonLd["Build FAQPage JSON-LD"]

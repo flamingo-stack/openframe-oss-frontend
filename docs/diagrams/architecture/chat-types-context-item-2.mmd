@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Composer
+    participant Picker
+    participant Host
+    participant Chat
+    User->>Composer: Open plus menu or @ mention flow
+    Composer->>Picker: Open context picker
+    Picker->>Host: renderItems with type and query
+    Host-->>Picker: Render records for active type
+    User->>Picker: Toggle a record
+    Picker->>Host: onToggle with ChatContextItem
+    Host-->>Picker: Updated selectedKeys and limit state
+    Picker-->>Composer: Render selected item chips
+    User->>Composer: Send message
+    Composer->>Chat: sendMessage with contextItems

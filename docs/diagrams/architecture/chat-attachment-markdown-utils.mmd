@@ -1,0 +1,13 @@
+flowchart TD
+    ChatPart["Chat file part"] --> Formatter["chatFilePartMarkdown"]
+    Formatter --> Escape["escapeMarkdownInline"]
+    Formatter --> ViewUrl["filePartViewUrl and view URL prefix"]
+    Formatter --> Markdown["Image or attached-file Markdown"]
+    Markdown --> Engine["MarkdownEngine"]
+    Engine --> Sanitize["Sanitization and URL policy"]
+    Engine --> Components["Shared Markdown components"]
+    Components --> Image["Authenticated image renderer"]
+    Components --> Link["Runtime-aware link renderer"]
+    Sanitize --> Media["App-origin media policy"]
+    Engine --> Stream["Streaming block handling"]
+    Engine --> Heading["Stable heading IDs"]

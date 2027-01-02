@@ -1,0 +1,8 @@
+flowchart LR
+    MotionSource["MOTION_EASING and MOTION_DURATION_MS"] --> CssTokens["CSS Motion Tokens"]
+    MotionSource --> Waapi["Web Animations API Values"]
+    CssTokens --> CssAnimation["CSS Transition or Animation"]
+    Waapi --> ScriptAnimation["Script Animation"]
+    CssAnimation --> Parity["Parity Test"]
+    ScriptAnimation --> Parity
+    Parity --> Result["Equivalent Timing Contract"]

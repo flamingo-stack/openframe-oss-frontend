@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Parent as Playbook Field Parent
+    participant Control as Playbook Text Control
+    participant Input as Shared Input
+    participant User as User
+    Parent->>Control: Provide field, value, disabled, and onChange
+    Control->>Control: Derive question and initial text
+    Control->>Input: Render label, initial value, disabled, and max length
+    User->>Input: Enter text
+    Input->>Control: Emit input change event
+    Control->>Control: Trim text and build option array
+    Control->>Parent: Call onChange with normalized options

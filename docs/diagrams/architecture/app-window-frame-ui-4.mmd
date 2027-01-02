@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Frame as AppWindowFrame
+    participant Identity as Agent identity hooks
+    participant Surface as Window surface
+
+    Consumer->>Frame: Render with optional agent
+    Frame->>Identity: Resolve tint and identity name
+    Identity-->>Frame: Return style and fallback name
+    Frame->>Surface: Apply surface class and tint style
+    Frame-->>Consumer: Render titled, themed window

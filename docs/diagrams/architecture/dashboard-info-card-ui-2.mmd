@@ -1,0 +1,13 @@
+flowchart TD
+    Card["Dashboard info card"] --> IconRegion["Optional icon region"]
+    Card --> ContentRegion["Flexible content region"]
+    Card --> ProgressRegion["Optional progress region"]
+    ContentRegion --> TitleRow["Title row"]
+    ContentRegion --> ValueRow["Value row"]
+    ContentRegion --> CaptionRow["Caption row"]
+    TitleRow --> Title["Title or title slot"]
+    TitleRow --> TitleTag["Optional title tag"]
+    ValueRow --> MainValue["Primary value"]
+    ValueRow --> SubValue["Optional sub-value"]
+    ValueRow --> Percentage["Optional percentage"]
+    ValueRow --> Tooltip["Optional tooltip"]

@@ -1,0 +1,9 @@
+flowchart TD
+    TagField["Tag field container"] --> Hook["useHiddenTagsList hook"]
+    Badge["+N trigger button"] --> Hook
+    Hook --> State["isOpen state"]
+    Hook --> ListRef["listRef popup ref"]
+    Hook --> Escape["onEscape callback"]
+    Hook --> List["Hidden-tags popup"]
+    Hook --> Focus["Focus restoration"]
+    Document["Document pointer and focus events"] --> Hook

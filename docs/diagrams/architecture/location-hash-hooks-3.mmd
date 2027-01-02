@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Writer as Hash Writer
+    participant Window as Browser Window
+    participant Hook as Location Hash Hook
+    participant React as React Consumer
+    Writer->>Window: Update URL hash
+    alt Native hash navigation
+        Window-->>Hook: hashchange
+    else Browser history navigation
+        Window-->>Hook: popstate
+    else Silent library replacement
+        Writer-->>Window: Location hash sync event
+        Window-->>Hook: Custom synchronization event
+    end
+    Hook->>Window: Read and normalize hash
+    Hook-->>React: Publish current fragment

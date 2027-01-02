@@ -1,0 +1,9 @@
+flowchart TD
+    BrowserHash["Browser location hash"] --> ParseHash["parseFaqHash"]
+    ParseHash --> TargetCheck{{"Recognized target?"}}
+    TargetCheck -->|"No"| DefaultView["Render default FAQ view"]
+    TargetCheck -->|"Section"| FindSection["Find section by slug"]
+    FindSection --> ScrollSection["Scroll to section header"]
+    TargetCheck -->|"Item"| CompareId["Compare rawId with FAQ row id"]
+    CompareId --> ExpandRow["Expand matching FAQ row"]
+    ExpandRow --> ScrollItem["Scroll to row anchor"]

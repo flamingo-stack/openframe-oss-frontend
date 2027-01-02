@@ -1,0 +1,21 @@
+classDiagram
+    class DataAttribution {
+        +icon: ReactNode
+        +source: string
+        +lastUpdated: string|null
+        +action: ReactNode
+    }
+    class DataSyncIcon {
+        +source: DataSyncSource
+        +size: number
+    }
+    class DataSyncLine {
+        +sync: DataSync|null
+        +loading: boolean
+        +stated: boolean
+        +inline: boolean
+        +action: ReactNode
+    }
+    DataSyncLine --> DataSyncIcon : resolves mark
+    DataSyncLine --> DataAttribution : renders line
+    DataAttribution --> DataSyncIcon : accepts icon

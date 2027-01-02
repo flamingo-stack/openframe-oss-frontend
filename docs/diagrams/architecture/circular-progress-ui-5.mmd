@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame Application"] -->|"prepared numeric value"| FrontendCore["OpenFrame Frontend Core"]
+    FrontendCore -->|"CircularProgress"| Presentation["SVG progress presentation"]
+    Presentation --> Browser["Browser rendering"]
+    DesignTokens["CSS design tokens"] --> FrontendCore

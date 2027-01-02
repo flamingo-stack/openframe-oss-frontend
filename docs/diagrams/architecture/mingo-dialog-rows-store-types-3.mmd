@@ -1,0 +1,9 @@
+flowchart TD
+    Request["Request Sent"] --> Asked["Capture askedAt Tick"]
+    ReadAction["Viewer Marks Dialog Read"] --> ReadTick["Store readAt Tick"]
+    Response["Response Arrives"] --> Compare["Compare askedAt with readAt"]
+    Asked --> Compare
+    ReadTick --> Compare
+    Compare --> Decision{{"Was Response Asked Before Read?"}}
+    Decision -->|"Yes"| Preserve["Preserve Existing Unread Count"]
+    Decision -->|"No"| ServerCount["Use Server Unread Count"]

@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Selecting
+    Selecting --> HostActive: Host engine exists
+    Selecting --> HubActive: Host engine is absent
+    HostActive --> HostActive: Host state streams
+    HubActive --> HubActive: Hub state streams
+    HostActive --> Selecting: Host availability changes
+    HubActive --> Selecting: Host availability changes
+    HostActive --> [*]
+    HubActive --> [*]

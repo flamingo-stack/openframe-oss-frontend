@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> NoTarget
+    NoTarget --> Candidate: command name and metadata appear
+    Candidate --> Open: target passes visibility guards
+    Open --> Dismissed: dismiss()
+    Dismissed --> Open: reopen()
+    Open --> NoTarget: record link inserted
+    Candidate --> NoTarget: command or member unresolved
+    Dismissed --> NoTarget: command syntax removed

@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Input URL"] --> Parse["Resolve against page root"]
+    Parse --> Valid{{"Parse Successful?"}}
+    Valid -->|"No"| Reject["Return null"]
+    Valid -->|"Yes"| Page{{"Same page protocol and host?"}}
+    Page -->|"Yes"| Accept["Return resolved URL"]
+    Page -->|"No"| Scheme{{"HTTP or HTTPS?"}}
+    Scheme -->|"No"| Reject
+    Scheme -->|"Yes"| Allowed{{"Origin in allowedOrigins?"}}
+    Allowed -->|"Yes"| Accept
+    Allowed -->|"No"| Reject

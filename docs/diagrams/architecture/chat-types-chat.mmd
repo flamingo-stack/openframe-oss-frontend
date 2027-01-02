@@ -1,0 +1,11 @@
+flowchart TD
+    ChatTypes["Chat Types Chat"] --> Identity["Ownership And Identity"]
+    ChatTypes --> Roles["Message Roles"]
+    ChatTypes --> Approvals["Approval State And Safety"]
+    ChatTypes --> Connectivity["Connection State"]
+    ChatTypes --> Actions["Quick Actions"]
+    Identity --> MessageOwners["Message Owner Records"]
+    Roles --> MessageRendering["Message Rendering"]
+    Approvals --> ApprovalBlocks["Approval Blocks"]
+    Connectivity --> ChatTransport["Chat Transport And Engine"]
+    Actions --> Composer["Chat Composer And Suggestions"]

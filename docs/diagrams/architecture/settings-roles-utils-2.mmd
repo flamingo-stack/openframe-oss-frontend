@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Server as "Backend Role Service"
+    participant Relay as "Relay Store"
+    participant Mapper as "Role Record"
+    participant Editor as "Roles Editor"
+    participant Rules as "Level Rules"
+    participant Draft as "Role Draft"
+    participant Access as "Role Access"
+    Server-->>Relay: Role fragment payload
+    Relay-->>Mapper: Inline fragment reference
+    Mapper-->>Editor: Normalized RoleRecord
+    Editor->>Draft: Create sparse draft
+    Editor->>Rules: Request area level change
+    Rules-->>Editor: Updated levels and moved dependencies
+    Editor->>Draft: Store changed fields and levels
+    Editor->>Access: Check operation permission
+    Access-->>Editor: Allowed or explanatory reason
+    Editor->>Draft: Build update input
+    Draft-->>Server: Role id, version, fields, and levels
+    Server-->>Editor: Authoritative result

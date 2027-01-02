@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Receive props"] --> HasFirst{{"Has a first source?"}}
+    HasFirst -->|"Yes"| Configure["Configure floating tooltip"]
+    HasFirst -->|"No"| Invalid["No valid trigger destination"]
+    Configure --> IntroCheck{{"Intro supplied?"}}
+    IntroCheck -->|"Yes"| RenderIntro["Render intro"]
+    IntroCheck -->|"No"| SourceLoop["Iterate sources"]
+    RenderIntro --> SourceLoop
+    SourceLoop --> RenderRow["Render wrapped source row"]
+    RenderRow --> WhereCheck{{"Where supplied?"}}
+    WhereCheck -->|"Yes"| RenderWhere["Render research location"]
+    WhereCheck -->|"No"| MoreSources{{"More sources?"}}
+    RenderWhere --> MoreSources
+    MoreSources -->|"Yes"| SourceLoop
+    MoreSources -->|"No"| NoteCheck{{"Note supplied?"}}
+    NoteCheck -->|"Yes"| RenderNote["Render note"]
+    NoteCheck -->|"No"| Ready["Tooltip ready"]
+    RenderNote --> Ready

@@ -1,0 +1,10 @@
+flowchart TD
+    HostApplication["OpenFrame OSS Frontend"] --> Authors["Authors Module"]
+    Authors --> AuthorDetail["Author Detail View"]
+    Authors --> ArticleByline["Article Author Byline"]
+    HostApplication --> AuthorProfile["AuthorProfile Data"]
+    AuthorProfile --> AuthorDetail
+    HostApplication --> ArticleData["Article and Author Data"]
+    ArticleData --> ArticleByline
+    AuthorDetail --> SharedPrimitives["Shared Layout, Avatar, Links, and Social Primitives"]
+    ArticleByline --> SharedPrimitives

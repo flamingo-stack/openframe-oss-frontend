@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render StoryHistory"] --> Policy["Normalize policyHref with safeHref"]
+    Policy --> CheckedBy{{"checkedBy available?"}}
+    CheckedBy -->|"Yes"| Attribution["Render Attribution Text"]
+    CheckedBy -->|"No"| Events["Build Event Collections"]
+    Attribution --> PolicyLink{{"Safe Policy URL available?"}}
+    PolicyLink -->|"Yes"| AddLink["Append How We Check Link"]
+    PolicyLink -->|"No"| Events
+    AddLink --> Events
+    Events --> HasEvents{{"Events exist?"}}
+    HasEvents -->|"Yes"| RenderTimeline["Render Timeline"]
+    HasEvents -->|"No"| Finish["Finish with Attribution Only or Empty Container"]
+    RenderTimeline --> Finish

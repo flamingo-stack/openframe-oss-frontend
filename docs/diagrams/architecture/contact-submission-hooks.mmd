@@ -1,0 +1,10 @@
+flowchart TD
+    Form["Contact Form"] --> Hook["useContactSubmission"]
+    Hook --> Endpoint["Endpoints Runtime Context"]
+    Hook --> Toast["Toast Hook"]
+    Hook --> Request["postContactMessage"]
+    Request --> Fetch["contentFetch"]
+    Fetch --> ContactApi["Contact API"]
+    Hook --> Redirect["useRedirectOnceSent"]
+    Redirect --> ChatRuntime["Chat Runtime Context"]
+    ChatRuntime --> Navigation["Imperative Navigation"]

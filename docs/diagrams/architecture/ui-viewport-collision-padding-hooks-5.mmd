@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Consumer as Popper Consumer
+    participant Hook as Viewport Hook
+    participant Store as Shared Store
+    participant Root as Document Root
+    participant Viewport as Visual Viewport
+    participant Dock as Composer Dock Context
+
+    Consumer->>Hook: Request collision padding
+    Hook->>Store: Subscribe through external store
+    Store->>Root: Read computed CSS variables
+    Store->>Viewport: Read viewport geometry
+    Hook->>Dock: Read dock height
+    Dock-->>Hook: Return dock height
+    Store-->>Hook: Return stable shell snapshot
+    Hook-->>Consumer: Return merged top and bottom padding
+    Root-->>Store: Notify style mutation
+    Viewport-->>Store: Notify resize or scroll
+    Store-->>Hook: Publish changed snapshot
+    Hook-->>Consumer: Re-render with updated padding

@@ -1,0 +1,17 @@
+flowchart LR
+    Props["Skeleton Props"] --> Branch["Size Branch"]
+    Branch --> Large["Large Card Layout"]
+    Branch --> Small["Compact Card Layout"]
+    Large --> Frame["Shared Card Frame"]
+    Large --> Hero["Hero Placeholder"]
+    Large --> Changelog["Changelog Placeholder"]
+    Large --> Grid["Metadata Grid Placeholder"]
+    Small --> CompactFrame["Compact Card Frame"]
+    Small --> CompactMedia["Square Media Placeholder"]
+    Small --> CompactText["Three Row Text Placeholder"]
+    Frame --> ReleaseClasses["Release Card Class Constants"]
+    Hero --> LoadingPrimitives["Unified Skeleton"]
+    Changelog --> LoadingPrimitives
+    Grid --> LoadingPrimitives
+    CompactMedia --> LoadingPrimitives
+    CompactText --> LoadingPrimitives

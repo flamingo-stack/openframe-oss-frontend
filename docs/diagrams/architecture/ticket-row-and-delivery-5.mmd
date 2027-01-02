@@ -1,0 +1,8 @@
+flowchart TD
+    Ticket["Ticket With Linked ClickUp Task"] --> Summary["TicketClickupSummary"]
+    Summary --> Adapter["Ticket Linked Delivery Card"]
+    Adapter --> Item["DeliveryItem"]
+    Item --> Row["Delivery Row"]
+    Summary --> Href["Server-Provided delivery_href"]
+    Href --> Row
+    Row --> Destination["Delivery List Filtered By External ID"]

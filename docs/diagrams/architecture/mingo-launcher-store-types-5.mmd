@@ -1,0 +1,8 @@
+flowchart LR
+    Chip["Chip Input"] --> SentByChip["sentByChip"]
+    SentByChip --> Text["Prompt Text"]
+    SentByChip --> Playbook["Optional Playbook"]
+    Text --> StartChip["startChip"]
+    Playbook --> StartChip
+    StartChip --> Send["sendToMingo"]
+    Send --> PromptRequest["prompt Request"]

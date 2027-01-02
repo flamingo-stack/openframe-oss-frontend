@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Query as Overview query
+    participant Relay as Relay runtime
+    participant Hook as Filter adapter
+    participant Helpers as Presentation helpers
+    participant Table as Filter UI
+    Query->>Relay: Request OsUpdateFilters facets
+    Relay-->>Hook: Provide inline fragment reference
+    Hook->>Relay: Read inline fragment data
+    Relay-->>Hook: Return classifications and severities
+    Hook->>Helpers: Resolve classification and severity labels
+    Helpers-->>Hook: Return known labels or null
+    Hook-->>Table: Return positive-count filter options
+    Table->>Query: Apply selected filter values

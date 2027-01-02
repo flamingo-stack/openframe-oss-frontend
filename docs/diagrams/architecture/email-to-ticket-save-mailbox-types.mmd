@@ -1,0 +1,12 @@
+flowchart TD
+    EditPage["Mailbox Edit Page"] -->|"form and stored entries"| SaveHook["useSaveMailbox"]
+    SaveHook -->|"mailbox defaults"| Defaults["mailboxDefaultsValues"]
+    Defaults -->|"UpdateMailboxInput"| Relay["Relay updateMailbox mutation"]
+    SaveHook -->|"Block list delta"| BlockSave["saveBlockList"]
+    BlockSave --> BlockMutations["useBlockListMutations"]
+    SaveHook --> Form["React Hook Form"]
+    SaveHook --> Toast["Toast Notifications"]
+    SaveHook --> Router["Next.js Router"]
+    SaveHook --> Refresh["emailBlockList refresh marker"]
+    Relay -->|"mailbox and userErrors"| SaveHook
+    BlockSave -->|"stored rows and row errors"| SaveHook

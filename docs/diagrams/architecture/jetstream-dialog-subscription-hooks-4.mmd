@@ -1,0 +1,9 @@
+flowchart TD
+    Message["JetStream Message"] --> Cancelled{{"Subscription Cancelled?"}}
+    Cancelled -->|"Yes"| Ignore["Ignore"]
+    Cancelled -->|"No"| Sequence["Track Highest Stream Sequence"]
+    Sequence --> Decode["Decode UTF-8 Payload"]
+    Decode --> Parse{{"Valid JSON?"}}
+    Parse -->|"No"| Drop["Ignore Malformed Payload"]
+    Parse -->|"Yes"| Metadata["Attach streamSeq and streamPublishedAt"]
+    Metadata --> Callback["Call onEvent with Topic"]

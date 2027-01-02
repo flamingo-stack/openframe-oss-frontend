@@ -1,0 +1,11 @@
+flowchart LR
+    App["Application Consumer"] --> CorePackage["OpenFrame Frontend Core"]
+    CorePackage --> StepModule["StepArrowButton Module"]
+    StepModule --> SharedButton["Button Component"]
+    StepModule --> LeftIcon["Left Chevron Icon"]
+    StepModule --> RightIcon["Right Chevron Icon"]
+    App --> NativeProps["Click, Disabled, Ref, Label"]
+    NativeProps --> StepModule
+    SharedButton --> Output["Accessible Stepper Control"]
+    LeftIcon --> Output
+    RightIcon --> Output

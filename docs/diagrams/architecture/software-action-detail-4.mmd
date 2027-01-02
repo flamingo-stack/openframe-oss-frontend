@@ -1,0 +1,11 @@
+flowchart LR
+    User["User Selects Result Toggle"] --> Cell["Result Cell"]
+    Cell --> Toggle["toggle(row ID)"]
+    Toggle --> Transition["toggledPhase(current phase)"]
+    Transition --> Map["Updated Phase Map"]
+    Map --> Context["Context Binding"]
+    Context --> Cell
+    Map --> Panel["Mounted Result Panel"]
+    Panel --> Completion["Collapse Completion Callback"]
+    Completion --> Cleanup["collapsed(row ID)"]
+    Cleanup --> Map

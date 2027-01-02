@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Parent as Cancellation Flow
+    participant Modal as Cancel Offer Modal
+    participant User as User
+    participant Target as Help Center or Plan Picker
+    Parent->>Modal: Pass isOpen, reason, callbacks
+    Modal->>Modal: Select OfferPreset by reason
+    Modal-->>User: Render offer and terminal actions
+    User->>Modal: Select CTA
+    alt Preset has ctaHref
+        Modal->>Target: Open destination in new tab
+    else Preset uses in-place action
+        Modal->>Parent: Invoke onCtaClick
+        Parent->>Target: Open plan picker or equivalent
+    end
+    User->>Modal: Confirm cancellation
+    Modal->>Parent: Invoke onConfirm

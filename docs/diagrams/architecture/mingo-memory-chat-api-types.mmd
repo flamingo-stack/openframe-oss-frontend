@@ -1,0 +1,8 @@
+flowchart LR
+    ChatUi["Mingo Chat UI"] --> ChatApi["Mingo Memory Chat Api Types"]
+    ChatApi --> MemoryApi["Memory API Helpers"]
+    ChatApi --> Relay["Relay ID Utilities"]
+    ChatApi --> Routes["Application Routes"]
+    ChatApi --> Graphql["Chat GraphQL Endpoint"]
+    MemoryApi --> Graphql
+    Graphql --> MemoryState["Memory Context and Approval State"]

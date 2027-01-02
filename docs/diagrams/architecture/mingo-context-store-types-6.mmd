@@ -1,0 +1,8 @@
+flowchart LR
+    Mount["Detail Page Mounts"] --> Pending["Mark Open View Pending"]
+    Pending --> Track["Track Entity Reference"]
+    Track --> Open["setOpenView"]
+    Open --> Message["Mingo Message Includes Current View"]
+    Message --> Navigate["Navigate Away"]
+    Navigate --> Cleanup["clearOpenView Matching Reference"]
+    Cleanup --> History["Previous View Becomes Recent"]

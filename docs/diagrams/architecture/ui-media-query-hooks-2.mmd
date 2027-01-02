@@ -1,0 +1,13 @@
+flowchart TD
+    Render["Initial render"] --> Unknown["Return undefined"]
+    Unknown --> Effect["Run isomorphic layout effect"]
+    Effect --> Available{{"matchMedia available?"}}
+    Available -->|"No"| RemainUnknown["Remain undefined"]
+    Available -->|"Yes"| CreateList["Create MediaQueryList"]
+    CreateList --> ReadMatch["Read matches"]
+    ReadMatch --> UpdateState["Update React state"]
+    UpdateState --> Subscribe["Subscribe to change event"]
+    Subscribe --> BrowserChange["Viewport or preference changes"]
+    BrowserChange --> ReadMatch
+    Unmount["Unmount or query change"] --> Cleanup["Remove change listener"]
+    Subscribe --> Cleanup

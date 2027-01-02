@@ -1,0 +1,8 @@
+flowchart LR
+    Frontend["OpenFrame Desktop Application"] --> AsyncNats["async_nats"]
+    AsyncNats --> Datetime["Datetime Utils"]
+    Datetime --> JetStream["JetStream APIs"]
+    Datetime --> Service["Service APIs"]
+    Datetime --> Backend["time or chrono backend"]
+    JetStream --> NatsServer["NATS Server"]
+    Service --> NatsServer

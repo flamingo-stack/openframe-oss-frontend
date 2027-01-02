@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Field"] --> HasOrigin{{"Origin Present?"}}
+    HasOrigin -->|"No"| NoNote["Render Control Only"]
+    HasOrigin -->|"Yes"| OneValue{{"Exactly One Current Value?"}}
+    OneValue -->|"No"| NoNote
+    OneValue -->|"Yes"| Matches{{"Current Value Matches Supplied Value?"}}
+    Matches -->|"No"| NoNote
+    Matches -->|"Yes"| OriginNote["Render Origin Note"]

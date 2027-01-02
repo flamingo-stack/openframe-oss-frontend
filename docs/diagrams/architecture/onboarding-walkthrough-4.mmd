@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Walk as Onboarding Walkthrough
+    participant Scope as Loading Scope
+    participant Store as Onboarding State
+
+    Host->>Walk: Provide completionStatus
+    Walk->>Scope: Read loading state
+    Scope-->>Walk: Loading or ready
+    alt Completion checks still loading
+        Walk-->>Walk: Reset auto-mark guard
+    else Completion checks ready
+        Walk->>Walk: Compare status with persisted completedSteps
+        alt New completed step IDs exist
+            Walk->>Store: markMultipleComplete(step IDs)
+            Store-->>Walk: Updated state
+        else No new IDs
+            Walk-->>Walk: Record processed status key
+        end
+    end

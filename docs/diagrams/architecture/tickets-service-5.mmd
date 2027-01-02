@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as Approval Surface
+    participant Service as Tickets Service
+    participant Mingo as Mingo GraphQL Command
+    participant State as Approval Decision State
+    User->>Service: resolveApprovalRequest(requestId, decision, options)
+    Service->>Service: Build conditional approval input
+    Service->>Mingo: resolveApprovalRequest mutation
+    alt Command rejected
+        Mingo-->>Service: User error
+        Service-->>User: Error with approval request ID
+    else Command accepted
+        Mingo-->>Service: Success
+        Service->>State: noteApprovalDecision(requestId, decision)
+        Service-->>User: Success
+    end

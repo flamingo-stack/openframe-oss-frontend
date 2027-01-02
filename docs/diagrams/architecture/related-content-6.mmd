@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Page as Record Page
+    participant Suggestions as Record Suggestions
+    participant Section as Related Content Section
+    participant Hook as Related References Hook
+    participant Endpoint as Related Content Endpoint
+    participant Server as Related Content API
+    participant List as Entity List
+
+    Page->>Suggestions: Render with record type and identifier
+    Suggestions->>Section: Pass counts, types, and initial references
+    Section->>Hook: Read related reference source
+    Hook->>Endpoint: Resolve URL and image base
+    Endpoint-->>Hook: Return endpoint details
+    Hook->>Server: Request suggestions when no initial references exist
+    Server-->>Hook: Return content references
+    Hook-->>Section: Return filtered references and loading state
+    Section->>List: Render grouped first pages
+    List-->>Section: Request another page from local references
+    Section-->>List: Return the requested in-memory slice

@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Holding: holdAskAiOpens
+    Holding --> Holding: early open replaces held event
+    Holding --> Listening: chatListensForAskAiOpens
+    Listening --> Listening: another chat listener registers
+    Listening --> Idle: final listener cleanup
+    Holding --> Idle: listener consumes held event

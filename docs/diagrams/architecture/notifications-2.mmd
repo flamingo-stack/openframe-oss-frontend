@@ -1,0 +1,13 @@
+flowchart TD
+    Input["Unknown Notification Field"] --> SeverityCheck{{"Valid Severity?"}}
+    SeverityCheck -->|"Yes"| SeverityValue["Use NotificationSeverity"]
+    SeverityCheck -->|"No"| SeverityDefault["Use INFO Default"]
+    Input --> CategoryCheck{{"Valid Category?"}}
+    CategoryCheck -->|"Yes"| CategoryValue["Use NotificationCategory"]
+    CategoryCheck -->|"No"| CategoryDefault["Use GENERIC Default"]
+    SeverityValue --> SeverityLabel["Read Severity Label"]
+    SeverityDefault --> SeverityLabel
+    CategoryValue --> CategoryLabel["Read Category Label"]
+    CategoryDefault --> CategoryLabel
+    SeverityLabel --> Render["Host Notification Presentation"]
+    CategoryLabel --> Render

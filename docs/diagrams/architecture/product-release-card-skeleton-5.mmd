@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Parent as Release List Or Parent
+    participant Skeleton as Product Release Card Skeleton
+    participant Data as Release Data Source
+    participant Card as Product Release Card
+    Parent->>Data: Request release data
+    Data-->>Parent: Loading state
+    Parent->>Skeleton: Render matching size
+    Skeleton-->>Parent: Reserve card geometry
+    Data-->>Parent: Release data resolved
+    Parent->>Card: Render matching size and data
+    Card-->>Parent: Replace placeholder without layout jump

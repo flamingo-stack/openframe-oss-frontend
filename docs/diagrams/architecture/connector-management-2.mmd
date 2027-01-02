@@ -1,0 +1,10 @@
+flowchart TD
+    Info["Server INFO"] --> URLs["connect_urls"]
+    URLs --> Validate["Validate host and port"]
+    Validate -->|"Invalid"| Ignore["Ignore and log entry"]
+    Validate -->|"Valid"| Existing{{"Already in pool?"}}
+    Existing -->|"Yes"| Preserve["Preserve configured entry"]
+    Existing -->|"No"| Discovered["Add discovered server"]
+    Discovered --> Transport["Copy TCP or WebSocket transport"]
+    Discovered --> TLS["Record whether learned over TLS"]
+    TLS --> Pool["Reconnect pool"]

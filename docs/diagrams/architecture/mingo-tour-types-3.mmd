@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Block as Getting Started block
+    participant Hook as useMingoTour
+    participant Chat as Mingo chat state
+    participant Page as Destination section
+    participant API as Onboarding API
+
+    User->>Block: Select step chip
+    Block->>Hook: onAction(step, action, device)
+    Hook->>Page: Navigate to action href
+    Hook->>Chat: sendMessage(prompt)
+    Chat-->>Hook: Send result
+    alt Send succeeds
+        Hook->>API: Complete backend user step
+    else Send fails or is refused
+        Hook-->>Block: Keep step incomplete
+    end

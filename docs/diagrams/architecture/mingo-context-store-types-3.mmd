@@ -1,0 +1,8 @@
+flowchart TD
+    SetRequest["setOpenView(ref)"] --> HasOpen{"Existing Open View?"}
+    HasOpen -->|"No"| Activate["Activate ref"]
+    HasOpen -->|"Yes"| SameEntity{"Same type:id?"}
+    SameEntity -->|"Yes"| Refresh["Refresh Active Reference"]
+    SameEntity -->|"No"| Demote["Roll Previous View Into Recents"]
+    Demote --> Activate
+    Activate --> RemoveActiveFromHistory["Remove ref From Recents"]

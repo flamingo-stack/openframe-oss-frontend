@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Page as Security Story Page
+    participant Frame as Page Frame Helper
+    participant URL as URL Utility
+    participant Breadcrumbs as Breadcrumb Renderer
+    Page->>Frame: Call storyParents(optional listHref)
+    Frame->>URL: Read default base path when needed
+    URL-->>Frame: Return security-story base path
+    Frame-->>Page: Return ordered parent entries
+    Page->>Breadcrumbs: Provide breadcrumb parents
+    Breadcrumbs-->>Page: Render navigation

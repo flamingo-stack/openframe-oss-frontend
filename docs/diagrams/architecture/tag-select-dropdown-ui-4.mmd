@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Trigger activated"] --> Open["Set isOpen to true"]
+    Open --> Mount["Render popover content in portal"]
+    Mount --> Focus["Auto-focus search input"]
+    Focus --> Interact["Search, select, create, or delete"]
+    Interact --> Close["Popover reports closed"]
+    Close --> Clear["Clear non-empty search query"]
+    Clear --> End["Wait for next trigger activation"]

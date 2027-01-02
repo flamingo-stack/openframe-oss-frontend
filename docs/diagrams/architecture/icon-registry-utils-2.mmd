@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Icon name or color value"] --> Decision{{"Which surface?"}}
+    Decision -->|"Icon"| Normalize["Normalize icon key"]
+    Normalize --> Lookup["Resolve brand icon reference"]
+    Lookup -->|"Found"| Render["Create icon component or element"]
+    Lookup -->|"Missing"| IconFallback["Use file-text or globe fallback"]
+    Decision -->|"Color"| Preset["Select preset or custom mode"]
+    Preset --> Picker["Edit through picker or format inputs"]
+    Picker --> Hex["Emit controlled HEX color"]

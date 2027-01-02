@@ -1,0 +1,5 @@
+flowchart LR
+    StatusSource["Job, task, review, or log status"] --> Resolver["getStatusColorScheme"]
+    Resolver --> Scheme["ColorScheme"]
+    Scheme --> StatusBadge["StatusBadge component"]
+    StatusBadge --> VisualUI["Rendered status badge"]

@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Tooltip Consumer"] --> Hook["useClippedLabelTooltip"]
+    Hook --> Truncation["useIsTruncated"]
+    Hook --> Media["useMediaQuery"]
+    Truncation --> Element["Rendered Label Element"]
+    Truncation --> Enabled["isTruncated"]
+    Media --> Hover["Hover Media Query"]
+    Enabled --> Decision["enabled = isTruncated and canHover"]
+    Hover --> Decision
+    Decision --> Consumer

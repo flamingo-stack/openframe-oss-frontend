@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> Unadmitted
+    Unadmitted --> Watching: watch succeeds
+    Unadmitted --> Ended: WatchEndedError
+    Unadmitted --> Disabled: WatchDisabledError
+    Unadmitted --> Missing: SessionNotFoundError
+    Watching --> Watching: renew succeeds
+    Watching --> Watching: viewer event updates state
+    Watching --> Ended: ended event or WatchEndedError
+    Watching --> Disabled: WatchDisabledError
+    Watching --> Missing: SessionNotFoundError
+    Watching --> Unadmitted: unexpected or malformed failure
+    Ended --> [*]
+    Disabled --> [*]
+    Missing --> [*]

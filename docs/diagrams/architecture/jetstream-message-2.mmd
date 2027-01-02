@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant App as Application
+    participant Msg as Jetstream Message
+    participant Client as NATS Client
+    participant Server as JetStream Server
+    App->>Msg: ack_with(AckKind)
+    Msg->>Client: publish to delivery reply subject
+    Client->>Server: acknowledgement payload
+    Server-->>Client: acknowledgement accepted
+    Client-->>App: publish result
+    App->>Msg: double_ack_with(AckKind)
+    Msg->>Client: create inbox and subscribe
+    Msg->>Client: publish acknowledgement with inbox reply
+    Client->>Server: acknowledgement request
+    Server-->>Client: confirmation on inbox
+    Client-->>App: confirmed result or timeout

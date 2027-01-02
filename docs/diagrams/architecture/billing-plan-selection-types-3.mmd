@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Picker as Plan Picker
+    participant Types as Billing Plan Selection Types
+    participant Catalog as Relay Catalog
+    participant Checkout as Checkout Flow
+    Picker->>Types: Provide selection and product reference
+    Types->>Catalog: Read product name, options, and unit size
+    alt PAYG selected
+        Types->>Checkout: Return product with payAsYouGoEnabled true
+    else Committed package selected
+        Types->>Types: Resolve period option and quantity
+        Types->>Checkout: Return product name, option ID, and quantity
+    end

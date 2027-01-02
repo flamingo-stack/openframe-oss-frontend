@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Writer as "Storage State Writer"
+    participant Browser as "Browser Event Target"
+    participant Decoder as "Storage Event Decoder"
+    participant Consumer as "State Consumer"
+    Writer->>Browser: "Dispatch localStorageUpdate with detail"
+    Browser-->>Consumer: "Deliver event"
+    Consumer->>Decoder: "readLocalStorageUpdateDetail(event)"
+    alt "Payload is valid"
+        Decoder-->>Consumer: "LocalStorageUpdateDetail"
+        Consumer->>Consumer: "Filter key and process serialized value"
+    else "Payload is invalid"
+        Decoder-->>Consumer: "null"
+        Consumer->>Consumer: "Ignore malformed event"
+    end

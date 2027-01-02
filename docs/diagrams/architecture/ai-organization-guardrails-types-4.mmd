@@ -1,0 +1,10 @@
+stateDiagram-v2
+    state "Organization Policy" as OrganizationPolicy
+    state "Reset Pending" as ResetPending
+    state "Inherited Defaults" as InheritedDefaults
+    state "Reset Failed" as ResetFailed
+    OrganizationPolicy --> ResetPending: reset()
+    ResetPending --> InheritedDefaults: mutation succeeds
+    ResetPending --> ResetFailed: GraphQL or transport error
+    InheritedDefaults --> OrganizationPolicy: update with new template
+    ResetFailed --> OrganizationPolicy: caller retries

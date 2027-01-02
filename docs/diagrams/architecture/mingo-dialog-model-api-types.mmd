@@ -1,0 +1,11 @@
+flowchart LR
+    Consumer["Mingo model UI or hook"] -->|"fetchDialogModel"| ReadApi["GraphQL read operation"]
+    Consumer -->|"updateDialogModel"| WriteApi["GraphQL mutation"]
+    ReadApi --> ApiClient["apiClient"]
+    WriteApi --> ApiClient
+    ApiClient --> GraphQl["GraphQL endpoint"]
+    ReadApi --> Extractor["extractGraphQlData"]
+    WriteApi --> Extractor
+    WriteApi --> UserErrors["throwOnUserErrors"]
+    Extractor --> State["DialogModelState"]
+    UserErrors --> State

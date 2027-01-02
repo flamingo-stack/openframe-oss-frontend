@@ -1,0 +1,31 @@
+classDiagram
+    class StepNumberProps {
+        number: number
+        current: boolean
+        accent: string
+        className: string
+    }
+    class NumberedStepProps {
+        title: string
+        description: string
+        titleAs: h3_or_h4_or_p
+        loading: boolean_or_description_flag
+    }
+    class StepNumber {
+        renders_number_ring()
+    }
+    class NumberedStep {
+        renders_step_row()
+        selects_content_or_skeleton()
+    }
+    class NumberedStepSkeleton {
+        renders_number_and_text_bars()
+    }
+    class TextLineSkeleton {
+        renders_loading_bar()
+    }
+    NumberedStepProps --|> StepNumberProps
+    NumberedStep --> StepNumber
+    NumberedStep --> NumberedStepSkeleton
+    NumberedStepSkeleton --> StepNumber
+    NumberedStepSkeleton --> TextLineSkeleton

@@ -1,0 +1,11 @@
+flowchart LR
+    Filter["Customer Filter"] --> URL["URL Customer Parameter"]
+    URL --> Reset["Reset Cursor"]
+    Reset --> First["First Page"]
+    PageAction["Next or Previous Page"] --> Cursor["URL Cursor Parameter"]
+    Cursor --> Request["Forward Page Request"]
+    Request --> Result["GraphQL Page Result"]
+    Result --> CursorCheck["Cursor Accepted"]
+    CursorCheck -->|"yes"| Render["Render Rows"]
+    CursorCheck -->|"no"| Drop["Drop Stale Cursor"]
+    Drop --> First

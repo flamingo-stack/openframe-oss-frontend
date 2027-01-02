@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant App as OpenFrame Application
+    participant Consumer as Consumer Core
+    participant Context as JetStream Context
+    participant Server as NATS JetStream Server
+    App->>Consumer: get_info()
+    Consumer->>Context: Request CONSUMER.INFO stream and consumer
+    Context->>Server: JetStream API request
+    Server-->>Context: Response with Info or error
+    Context-->>Consumer: Decoded Response
+    Consumer-->>App: Fresh Info, cache unchanged
+    App->>Consumer: info()
+    Consumer->>Context: Request CONSUMER.INFO stream and consumer
+    Context->>Server: JetStream API request
+    Server-->>Context: Response with Info
+    Context-->>Consumer: Decoded Info
+    Consumer-->>App: Updated cached Info

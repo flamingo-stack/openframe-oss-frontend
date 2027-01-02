@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as "Host Application"
+    participant Viewer as "DocViewer"
+    participant Tree as "useDocumentTree"
+    participant API as "Documentation API"
+    participant Nav as "DocNavigationProvider"
+
+    Host->>Viewer: Mount with sourceId and baseRoute
+    Viewer->>Tree: Initialize with initial document path
+    Tree->>API: Fetch structure and initial content in parallel
+    Tree->>Nav: Register base route and node selector
+    API-->>Tree: Return validated tree and document content
+    Tree-->>Viewer: Publish selected node and content
+    Viewer-->>Host: Render sidebar, document, and section rail
+    Host->>Nav: Request navigation from search or assistant
+    Nav->>Tree: Resolve route or storage path
+    Tree-->>Viewer: Select node and update browser history

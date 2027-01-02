@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Receipt as Ticket Receipt Core
+    participant Policy as Receipt Policy
+    participant Protocol as Chat Protocol
+    Host->>Receipt: ticketReceiptMessage(ticket, assistant)
+    Receipt->>Policy: ticketHasReceipt(ticket)
+    alt receipt is not eligible
+        Policy-->>Receipt: false
+        Receipt-->>Host: null
+    else receipt is eligible
+        Policy-->>Receipt: true
+        Receipt->>Receipt: Normalize createdAt
+        Receipt->>Receipt: Build stable receipt ID
+        Receipt->>Receipt: Format receipt text
+        Receipt->>Protocol: Assemble assistant ChatMessage
+        Protocol-->>Receipt: ChatMessage
+        Receipt-->>Host: ChatMessage
+    end

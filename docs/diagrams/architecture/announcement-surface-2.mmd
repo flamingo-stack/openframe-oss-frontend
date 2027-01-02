@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive Announcement and Surface"] --> ReadSurfaces["Read announcement.surfaces"]
+    ReadSurfaces --> HasTargets{{"Has at Least One Target?"}}
+    HasTargets -->|"No"| AllSurfaces["Return true for Every Surface"]
+    HasTargets -->|"Yes"| ContainsSurface["Check Whether Targets Include Requested Surface"]
+    ContainsSurface --> Match{{"Surface Is Included?"}}
+    Match -->|"Yes"| Eligible["Return true"]
+    Match -->|"No"| Ineligible["Return false"]

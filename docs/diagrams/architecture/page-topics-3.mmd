@@ -1,0 +1,10 @@
+flowchart TD
+    Place["Requested place"] --> CandidateFn["topicCandidates"]
+    CandidateFn --> Exact["Exact section or page"]
+    Exact -->|"No result"| Parent["Nearest parent page"]
+    Parent -->|"No result"| Ancestor["Broader ancestor"]
+    Ancestor -->|"No result"| Home["Home page fallback"]
+    Exact -->|"Result"| Selected["Selected content"]
+    Parent -->|"Result"| Selected
+    Ancestor -->|"Result"| Selected
+    Home -->|"Result"| Selected

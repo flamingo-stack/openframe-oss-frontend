@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant User
+    participant Picker
+    participant Hook
+    participant Relay
+    participant Server
+    User->>Picker: Choose an assignment action
+    Picker->>Hook: Invoke a returned handler
+    alt Single-device change
+        Hook->>Relay: Commit mutation with optimistic updater
+        Relay-->>Picker: Render row and count immediately
+        Relay->>Server: Submit one machine ID
+        Server-->>Relay: Mutation result
+    else Bulk change
+        Hook->>Relay: Commit live filter and search
+        Relay->>Server: Resolve matching devices
+        Server-->>Relay: Return affected count
+        Hook->>Relay: Fetch assigned and unassigned lists
+        Relay->>Server: Network-only reads with deferred narrowing
+        Server-->>Picker: Reconcile both picker halves
+    else Criteria change
+        Hook->>Relay: Commit converted criteria
+        Relay->>Server: Replace schedule criteria
+        Server-->>Relay: Return mutation result
+        Hook->>Relay: Invalidate schedule record
+        Relay-->>Picker: Force a later network read
+    end
+    Hook-->>User: Show success or error toast

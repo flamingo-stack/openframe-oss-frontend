@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive scheduleId"] --> HasId{{"scheduleId is present?"}}
+    HasId -->|"No"| CreateMode["Create mode"]
+    HasId -->|"Yes"| EditMode["Edit mode"]
+    CreateMode --> CreateMutation["Commit create mutation"]
+    EditMode --> UpdateMutation["Commit update mutation"]
+    CreateMutation --> Continue["Replace with device assignment route"]
+    UpdateMutation --> ReturnDetails["Navigate to schedule details"]

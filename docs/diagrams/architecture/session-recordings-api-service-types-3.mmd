@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Start list(deviceId)"] --> Request["Request up to 100 sessions"]
+    Request --> HasConnection{{"Connection returned?"}}
+    HasConnection -->|"No"| Finish["Return normalized rows"]
+    HasConnection -->|"Yes"| Normalize["Normalize every session row"]
+    Normalize --> MorePages{{"Has next page and cursor?"}}
+    MorePages -->|"Yes"| Limit{{"Ten pages reached?"}}
+    Limit -->|"No"| Request
+    Limit -->|"Yes"| Deduplicate["Deduplicate sessions"]
+    MorePages -->|"No"| Deduplicate
+    Deduplicate --> Finish

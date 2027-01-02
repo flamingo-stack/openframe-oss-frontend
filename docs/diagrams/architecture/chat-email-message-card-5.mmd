@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Transport as "Chat Transport"
+    participant Normalizer as "Message Normalizer"
+    participant Row as "Chat Message Row"
+    participant Card as "Email Message Card"
+    participant Viewer as "Viewer"
+    Transport->>Normalizer: "Receive email message data"
+    Normalizer->>Normalizer: "Separate body from quoted thread"
+    Normalizer->>Row: "Provide email envelope and visible body"
+    Row->>Card: "Pass email, body, and self"
+    Card->>Viewer: "Render metadata and body"
+    Viewer->>Card: "Toggle quoted text or inspect CC"
+    Card-->>Viewer: "Update local disclosure presentation"

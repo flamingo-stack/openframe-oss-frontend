@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Dismissal Operation"] --> Document{"document Available?"}
+    Document -->|"No"| Server["Return Undefined or No-op"]
+    Document -->|"Yes"| Scheme{"URL Starts With http or https?"}
+    Scheme -->|"Yes"| CookieTier["Use Cookie Tier"]
+    Scheme -->|"No"| FallbackTier["Use localStorage Fallback"]
+    CookieTier --> MatchCookie["Read, Write, or Match Cookie"]
+    FallbackTier --> MatchStorage["Read or Write Same-Key Storage Value"]

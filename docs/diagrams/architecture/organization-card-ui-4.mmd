@@ -1,0 +1,9 @@
+flowchart TD
+    Render["Render OrganizationCard"] --> Scope{"Loading scope active?"}
+    Scope -->|"Yes"| Skeleton["Render OrganizationCardSkeleton"]
+    Scope -->|"No"| Loaded["Render loaded card"]
+    Skeleton --> SkeletonImage["EntityImage loading form"]
+    Skeleton --> SkeletonText["Text line skeletons"]
+    Skeleton --> SkeletonDescription["Optional description skeleton"]
+    Skeleton --> SkeletonFooter["Optional footer skeleton"]
+    Loaded --> OrganizationData["Read organization fields"]

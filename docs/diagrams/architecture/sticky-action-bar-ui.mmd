@@ -1,0 +1,9 @@
+flowchart LR
+    App["Frontend Application"] --> Hook["useBetweenAnchors"]
+    App --> Bar["StickyActionBar"]
+    Hook --> Visibility["visible Boolean"]
+    Visibility --> Bar
+    Bar --> React["React Rendering"]
+    Bar --> Styles["cn Class Composition"]
+    React --> Browser["Browser Viewport"]
+    Styles --> Browser

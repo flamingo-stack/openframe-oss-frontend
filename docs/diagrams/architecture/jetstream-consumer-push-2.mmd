@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant App as Application
+    participant Consumer as Push Consumer
+    participant Client as NATS Client
+    participant Server as JetStream Server
+
+    App->>Consumer: messages()
+    Consumer->>Client: subscribe(deliver_subject)
+    Client-->>Consumer: Subscriber
+    Consumer-->>App: Messages stream
+    Server->>Client: Push delivery
+    Client-->>Consumer: NATS message
+    Consumer->>Consumer: Inspect status and heartbeat fields
+    Consumer-->>App: JetStream Message
+    App->>Server: Message acknowledgement when required

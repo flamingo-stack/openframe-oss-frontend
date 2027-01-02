@@ -1,0 +1,11 @@
+flowchart TD
+    Inputs["Hook Filters"] --> Endpoint["Resolve Runtime Endpoint"]
+    Endpoint --> Normalize["Normalize Search, Status, Page, and Page Size"]
+    Normalize --> Identity{{"Customer Email Present?"}}
+    Identity -->|"No"| Disabled["Query Disabled"]
+    Identity -->|"Yes"| Key["Build Identity-Keyed Query Key"]
+    Key --> Request["POST Authenticated Request"]
+    Request --> Response{{"HTTP Response OK?"}}
+    Response -->|"No"| Error["Throw Request Error"]
+    Response -->|"Yes"| Project["Project Response Into Return Contract"]
+    Project --> Render["Ticket List Consumer"]

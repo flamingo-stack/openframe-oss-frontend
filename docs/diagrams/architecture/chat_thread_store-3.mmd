@@ -1,0 +1,14 @@
+flowchart TD
+    Fetch["Fetch Chat History"] --> Tail["Inspect Incomplete Tail"]
+    Tail --> Open{{"Reducer Already Streaming?"}}
+    Open -->|"Yes"| SeedLive["Seed Messages and Disarm Adoption"]
+    Open -->|"No"| Seed["Seed Messages"]
+    Seed --> Busy{{"Incomplete Tail Found?"}}
+    Busy -->|"Yes"| Restore["Restore Busy State"]
+    Busy -->|"No"| Ready["Keep Normal State"]
+    Restore --> Replay{{"Replay Expected?"}}
+    Replay -->|"Yes"| Arm["Arm One-Time Start Adoption"]
+    Replay -->|"No"| Ready
+    Arm --> Start["Replayed Start Reuses Partial Bubble"]
+    Ready --> Live["Apply Live Entries"]
+    SeedLive --> Live

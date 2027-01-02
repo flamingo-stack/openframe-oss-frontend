@@ -1,0 +1,13 @@
+flowchart TD
+    FormState["Form State"] --> DirtyValue["dirty Boolean"]
+    DirtyValue --> Guard["useGuardedClose"]
+    CloseEvent["Modal Close Event"] --> Guard
+    CancelClick["Cancel Button Click"] --> Guard
+    Guard --> CleanCheck{{"Form Is Dirty?"}}
+    CleanCheck -->|"No"| Close["Call onClose"]
+    CleanCheck -->|"Yes"| Ask["Call ask(title, body)"]
+    Ask --> Render["Render Confirmation Dialog"]
+    Render --> Decision{{"User Decision"}}
+    Decision -->|"Confirm"| Close
+    Decision -->|"Cancel or Dismiss"| KeepOpen["Keep Modal Open"]
+    DirtyValue --> Chip["Render UnsavedChangesChip"]

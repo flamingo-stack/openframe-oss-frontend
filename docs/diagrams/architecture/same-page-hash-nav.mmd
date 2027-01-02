@@ -1,0 +1,11 @@
+flowchart TD
+    Caller["Navigation caller or scroll spy"] --> Coordinator["Same Page Hash Nav"]
+    Coordinator --> Parser["normalizeHashFragment"]
+    Coordinator --> Resolver["getHashTargetElement"]
+    Resolver --> DomLookup["Direct and decoded DOM lookup"]
+    Resolver --> AnchorLookup["Normalized heading lookup"]
+    Coordinator --> History["Browser history API"]
+    Coordinator --> Events["hashchange or locationhashsync"]
+    Coordinator --> Scroller["scrollElementIntoView"]
+    AnchorLookup --> AnchorUtility["anchor-id utility"]
+    Scroller --> ScrollUtility["scroll-into-view utility"]

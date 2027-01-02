@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Field as "Context Field"
+    participant Row as "ContextMenuActiveRow"
+    participant Content as "ContextRowContent"
+    participant Handler as "Consumer Handler"
+    Field->>Row: "Render with active state"
+    Row->>Content: "Pass visual content and trailing value"
+    Field->>Row: "Pointer moves over row"
+    Row->>Handler: "Invoke onPointerMove when supplied"
+    Field->>Row: "Click, Enter, or Space"
+    Row->>Row: "Check event target and key"
+    Row->>Handler: "Invoke onClick"

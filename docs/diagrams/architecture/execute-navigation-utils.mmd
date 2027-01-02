@@ -1,0 +1,11 @@
+flowchart LR
+    Caller["Chat card, chip, markdown link, button, or row"] --> Click["executeNavigation"]
+    Caller --> Imperative["executeNavigationImperative"]
+    Click --> Decision["Navigation decision"]
+    Imperative --> Decision
+    Decision --> Policy["navLinkTarget and address helpers"]
+    Policy --> SamePage["Same-page hash navigation"]
+    Policy --> Runtime["Chat runtime navigation"]
+    Policy --> NewTab["Host external opener or browser new tab"]
+    Runtime --> Browser["Browser fallback"]
+    SamePage --> Browser

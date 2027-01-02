@@ -1,0 +1,11 @@
+flowchart TD
+    Module["Chat Nav Link Anchor Via Runtime"] --> RuntimeContext["Required Chat Runtime Context"]
+    Module --> PanelContext["Chat Panel Context"]
+    Module --> Resolution["Chat Navigation Resolution"]
+    Module --> Execution["Execute Navigation"]
+    Module --> AnchorPolicy["Navigation Anchor Properties"]
+    Module --> Referrer["New-Tab Referrer Policy"]
+    Resolution --> TargetDecision["navLinkTarget"]
+    AnchorPolicy --> TargetDecision
+    AnchorPolicy --> AnchorAttrs["newTabAnchorAttrs"]
+    Execution --> ImperativeExecution["executeNavigationImperative"]

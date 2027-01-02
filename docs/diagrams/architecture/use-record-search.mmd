@@ -1,0 +1,12 @@
+flowchart LR
+    SearchInput["Record Search Input"] -->|"setQuery"| UseHook["Use Record Search"]
+    UseHook -->|"debounced request"| ContentFetch["Content Fetch"]
+    ContentFetch -->|"GET search request"| SearchApi["Search Endpoint"]
+    SearchApi -->|"success data envelope"| Decode["Response Validation"]
+    Decode --> MapResults["Result Mapping"]
+    MapResults --> SearchRows["Search Result Rows"]
+    SearchRows -->|"selection"| ActionResolver["Search Action Resolver"]
+    ActionResolver --> Navigation["Imperative Navigation"]
+    ActionResolver --> AskAi["Ask AI Reference Event"]
+    Navigation --> HostPage["Host Record Page"]
+    UseHook -->|"state and callbacks"| SearchInput

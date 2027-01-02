@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Configured
+    Configured --> Cloned
+    Configured --> HandshakeInput
+    Cloned --> HandshakeInput
+    HandshakeInput --> [*]

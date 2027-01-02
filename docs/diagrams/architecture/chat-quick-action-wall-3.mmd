@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Host surface
+    participant Wall as QuickActionWall
+    participant Chip as QuickActionChipFromData
+    participant Engine as MarqueeWall
+    participant User as User
+    Host->>Wall: Supply chips and wall options
+    Wall->>Wall: Resolve loading and layout mode
+    Wall->>Chip: Render each chip with default theme
+    Wall->>Engine: Provide content, spacing, motion, and fade options
+    Engine-->>User: Display chip wall
+    User->>Chip: Select an interactive chip
+    Chip-->>Host: Invoke the chip action

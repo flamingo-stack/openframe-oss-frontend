@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive URL And Tags"] --> Map["Create UTM Parameter Record"]
+    Map --> Optional["Convert Falsy Optional Values To Undefined"]
+    Optional --> Encode["Percent Encode Defined Parameters"]
+    Encode --> Split["Split URL At First Fragment Marker"]
+    Split --> Separator{{"Pre-Fragment URL Contains Question Mark?"}}
+    Separator -->|"No"| Question["Use Question Mark Separator"]
+    Separator -->|"Yes"| Ampersand["Use Ampersand Separator"]
+    Question --> Restore["Restore Fragment When Present"]
+    Ampersand --> Restore
+    Restore --> Finish["Return Tagged URL"]

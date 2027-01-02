@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Server as Server Render
+    participant Row as Reorderable Row
+    participant Hook as useReorderControls
+    participant Media as Media Query
+    participant Hydration as Hydration State
+    Server->>Hook: Read unresolved media query and not hydrated state
+    Hook-->>Row: Return both
+    Row-->>Server: Emit drag handle and move buttons
+    Server->>Row: Browser paints server HTML
+    Row->>Hook: Hydrate on the client
+    Hook->>Media: Read live media query
+    Hook->>Hydration: Read hydrated state
+    Media-->>Hook: Return match or no match
+    Hydration-->>Hook: Return hydrated
+    Hook-->>Row: Return drag or buttons
+    Row-->>Row: CSS or render logic shows the matching control

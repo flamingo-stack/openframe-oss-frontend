@@ -1,0 +1,10 @@
+flowchart LR
+    Browser["Browser URL"] --> Reader["Search Params Reader"]
+    Server["Server Request"] --> Reader
+    Schema["Parameter Schema"] --> Reader
+    Reader --> State["Typed Application State"]
+    State --> Writer["Search Params Writer"]
+    Writer --> Links["Canonical URLs and Pager Links"]
+    Links --> Browser
+    Core["OpenFrame Frontend Core"] --> Reader
+    Core --> Writer

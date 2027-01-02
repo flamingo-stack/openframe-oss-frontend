@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Web Application"] --> Hook["Batch Images Hooks"]
+    Hook --> Core["OpenFrame Frontend Core"]
+    Hook --> Fetch["Browser Fetch API"]
+    Fetch --> Tenant["Tenant Image API"]
+    Fetch --> Blob["Browser Blob URL Store"]
+    Hook --> App

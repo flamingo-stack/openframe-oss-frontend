@@ -1,0 +1,12 @@
+flowchart LR
+    ChatSurface["Chat Surface"] --> Format["Invocation Formatting"]
+    ChatSurface --> Wire["Wire Command Override"]
+    Wire --> Validate["Wire Validation"]
+    Validate --> ChatRoute["Chat Route"]
+    ChatRoute --> Dispatch["Server Dispatch"]
+    Dispatch --> Retrieval["Retrieval Layer"]
+    Dispatch --> Discuss["Discuss Addendum"]
+    Discuss --> Prompt["Chat Prompt"]
+    Retrieval --> Response["Chat Response"]
+    Prompt --> Response
+    Action["Action Requirement"] --> ChatSurface

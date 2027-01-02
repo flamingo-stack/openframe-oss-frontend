@@ -1,0 +1,12 @@
+flowchart TD
+    Begin["Polling step begins"] --> Expiry["Find overdue waiting files"]
+    Expiry --> ExpiryFail["Report UPLOAD_FAILED for overdue files"]
+    ExpiryFail --> Snapshot["Read current waiting set"]
+    Snapshot --> HasFiles{{"Files still waiting?"}}
+    HasFiles -->|"No"| Stop["Do not issue a request"]
+    HasFiles -->|"Yes"| MapIds["Map attachmentId to local id"]
+    MapIds --> Request["Call uploader.getStatuses"]
+    Request --> Response["Receive server statuses"]
+    Response --> Match["Match each status by attachmentId"]
+    Match --> Notify["Call onStatus with local id"]
+    Notify --> Continue["Schedule another step if needed"]

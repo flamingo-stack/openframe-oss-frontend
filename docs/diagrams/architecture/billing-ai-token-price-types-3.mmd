@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Caller
+    participant Resolver as aiTokenPrice
+    participant Relay as Relay Inline Data
+    participant Rate as unitPriceOf
+
+    Caller->>Resolver: Provide catalog and optional subscription references
+    Resolver->>Relay: Read catalog product fragment
+    Relay-->>Resolver: Catalog pricing and unit size
+    alt Subscription reference exists
+        Resolver->>Relay: Read subscription product fragment
+        Relay-->>Resolver: Tenant pricing
+        Resolver->>Rate: Resolve tenant rate
+        Rate-->>Resolver: Rate or null
+    end
+    Resolver->>Rate: Resolve catalog fallback when needed
+    Rate-->>Resolver: Rate or null
+    Resolver->>Resolver: Validate unit size
+    Resolver-->>Caller: Dollars per token or null

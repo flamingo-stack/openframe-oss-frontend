@@ -1,0 +1,12 @@
+flowchart TD
+    Trigger["Trigger clicked"] --> Open["Open non-modal popover"]
+    Open --> Focus["Focus search input"]
+    Focus --> Query["User enters query"]
+    Query --> Render["Render local or server options"]
+    Render --> Empty{{"Any options?"}}
+    Empty -->|"No"| EmptyState["Render emptyText"]
+    Empty -->|"Yes"| Options["Render rows or tiles"]
+    Options --> Select["Click option"]
+    Select --> Notify["Call onValueChange"]
+    Notify --> Close["Close and clear query"]
+    EmptyState --> Close

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Surface as Security story surface
+    participant List as Security Story Card List
+    participant Scope as Loading scope
+    participant Card as Security Story Card
+    Surface->>List: Provide stories, loading, skeletonRows, and size
+    List->>Scope: Read shared loading state
+    Scope-->>List: Return scope loading status
+    List->>List: Resolve effective loading state
+    alt Loading
+        List->>Card: Render one loading card per skeleton row
+    else Loaded
+        List->>Card: Render one card per story
+    end
+    Card-->>Surface: Render card content or skeleton

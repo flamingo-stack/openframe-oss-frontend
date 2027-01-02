@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User as User
+    participant Action as Compaction Action
+    participant Store as Compaction Store
+    participant Watcher as Compaction Watcher
+    participant Stream as Dialog Chunk Stream
+    User->>Action: Request manual compaction
+    Action->>Store: startCompaction(dialogId)
+    alt dialog is not already compacting
+        Store-->>Action: true
+        Action->>Watcher: Start one watcher for dialogId
+        Watcher->>Stream: Open chunk stream
+        Stream-->>Watcher: Stream is live
+        Watcher->>Stream: Send compaction request once
+        Stream-->>Watcher: Compaction turn ends
+        Watcher->>Store: finishCompaction(dialogId)
+    else dialog is already compacting
+        Store-->>Action: false
+        Action-->>User: Do not start a duplicate watcher
+    end

@@ -1,0 +1,10 @@
+flowchart TD
+    Raw["Core NATS Message"] --> HeaderCheck{{"Required headers present?"}}
+    HeaderCheck -->|"No"| Missing["MissingHeader error"]
+    HeaderCheck -->|"Yes"| Sequence["Parse stream sequence"]
+    Sequence --> SequenceCheck{{"Sequence valid?"}}
+    SequenceCheck -->|"No"| ParseError["ParseError"]
+    SequenceCheck -->|"Yes"| Timestamp["Parse RFC 3339 timestamp"]
+    Timestamp --> TimestampCheck{{"Timestamp valid?"}}
+    TimestampCheck -->|"No"| ParseError
+    TimestampCheck -->|"Yes"| Structured["Create StreamMessage"]

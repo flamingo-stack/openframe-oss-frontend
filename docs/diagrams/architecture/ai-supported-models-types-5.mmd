@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant UI as AI Settings UI
+    participant Hook as useSupportedModels
+    participant Access as useMingoAccess
+    participant Query as TanStack Query
+    participant API as apiClient
+    participant Backend as Chat GraphQL
+
+    UI->>Hook: Request supported models
+    Hook->>Access: Read Mingo access state
+    Access-->>Hook: Access state
+    alt Access is shown
+        Hook->>Query: Enable query with supportedModelsQueryKey
+        Query->>API: POST /chat/graphql
+        API->>Backend: SupportedAiModels operation
+        Backend-->>API: Provider groups and model records
+        API-->>Query: Typed GraphQL response
+        Query-->>Hook: Query data or error
+        Hook-->>UI: modelsByProvider, isLoading, error
+    else Access is loading or hidden
+        Hook-->>UI: Loading or disabled-query state
+    end

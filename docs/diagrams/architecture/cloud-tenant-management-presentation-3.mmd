@@ -1,0 +1,6 @@
+flowchart TD
+    Check["Connection check result"] --> Readable{"Readable state?"}
+    Readable -->|"Yes"| Connected["Connected and readable, success tag"]
+    Readable -->|"No"| Pending{"Pending grant?"}
+    Pending -->|"Yes"| Applying["Show provider is applying access"]
+    Pending -->|"No"| Action["Show state hint and required action"]

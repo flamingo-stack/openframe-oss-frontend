@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant View as Ticket Detail View
+    participant Section as Ticket Detail Section Ui
+    participant Utility as Shared cn Utility
+    participant DOM as Rendered UI
+    View->>Section: Pass label, children, and optional className
+    Section->>Utility: Merge default and custom wrapper classes
+    Utility-->>Section: Return merged class string
+    Section->>DOM: Render label and children in wrapper

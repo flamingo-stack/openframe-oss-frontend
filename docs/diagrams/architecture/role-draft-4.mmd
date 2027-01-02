@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Editor as Role Editor
+    participant Draft as Role Draft
+    participant Record as Role Record
+    participant Save as Save Flow
+
+    Editor->>Draft: Apply sparse edits
+    Editor->>Draft: Request effective role
+    Draft->>Record: Read last-read values
+    Record-->>Draft: Role metadata and levels
+    Draft-->>Editor: Edited role
+    Editor->>Draft: Request change summary
+    Draft-->>Editor: Fields and level changes
+    Editor->>Draft: Request update input
+    Draft->>Record: Resolve edited values over role
+    Draft-->>Save: id, version, text fields, and all levels
+    Save->>Save: Submit through role API

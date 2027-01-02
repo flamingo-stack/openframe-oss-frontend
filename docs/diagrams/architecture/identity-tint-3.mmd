@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Owner as "Identity Owner"
+    participant Caller as "Surface Component"
+    participant Utility as "Identity Tint"
+    participant Browser as "Browser CSS Renderer"
+    Owner->>Caller: Provide agent accent
+    Caller->>Utility: Call identityTint(accent)
+    Utility-->>Caller: Return CSSProperties or undefined
+    Caller->>Browser: Apply returned style to surface
+    Browser-->>Caller: Render border, wash, and glow

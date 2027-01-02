@@ -1,0 +1,8 @@
+flowchart LR
+    StoryPage["Security Story Page"] --> NamedLink["StoryNamedLink"]
+    NamedLink --> SafeHref["safeHref"]
+    NamedLink --> InlineClass["INLINE_LINK_CLASS"]
+    NamedLink --> LinkAdapter["Next Link Adapter"]
+    SafeHref --> Decision{{"Usable Destination?"}}
+    Decision -->|"Yes"| LinkAdapter
+    Decision -->|"No"| PlainName["Plain Name Text"]

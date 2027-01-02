@@ -1,0 +1,11 @@
+flowchart TD
+    Consumer["Remote sessions UI"] --> Hook["useRecordingPlayer hook"]
+    Hook --> Contract["UseRecordingPlayerResult"]
+    Hook --> Player["McrecPlayer"]
+    Hook --> Loader["loadSessionSegments"]
+    Player --> Desktop["DesktopRecordingRenderer"]
+    Player --> Terminal["TerminalRecordingRenderer"]
+    Desktop --> Canvas["HTML canvas"]
+    Terminal --> Xterm["Read-only xterm terminal"]
+    Loader --> Parsed["Parsed recording segments"]
+    Parsed --> Player

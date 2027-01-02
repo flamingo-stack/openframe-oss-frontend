@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Host as Search Input Host
+    participant Results as SearchInputResults
+    participant Callback as Host Callback
+    User->>Results: Move pointer over result row
+    Results->>Callback: onHighlight(global index)
+    Callback-->>Host: Update highlightedIndex
+    Host-->>Results: Re-render selected row
+    User->>Results: Click result row
+    Results->>Callback: onPick(result, mouse event)
+    Callback-->>Host: Apply selection behavior

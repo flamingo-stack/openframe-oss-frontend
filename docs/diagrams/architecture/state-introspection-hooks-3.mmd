@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant App as Web Application
+    participant Intro as GraphQLIntrospector
+    participant Store as localStorage
+    participant API as GraphQL Endpoint
+    participant GraphQL as GraphQL Library
+
+    App->>Intro: fetchSchema(endpoint, headers, skipCache)
+    alt Cache allowed and fresh
+        Intro->>Store: Read graphql-schema-cache-v1
+        Store-->>Intro: Versioned introspection payload
+        Intro->>GraphQL: buildClientSchema(cached schema)
+        GraphQL-->>Intro: GraphQLSchema
+    else Cache missing, expired, invalid, or skipped
+        Intro->>GraphQL: getIntrospectionQuery()
+        GraphQL-->>Intro: Introspection query document
+        Intro->>API: POST query with headers
+        API-->>Intro: data or errors
+        Intro->>GraphQL: buildClientSchema(data)
+        GraphQL-->>Intro: GraphQLSchema
+        Intro->>Store: Save schema, timestamp, and version
+    end
+    Intro-->>App: Promise resolves or rejects
+    App->>Intro: getInputTypeFields(typeName)
+    Intro->>GraphQL: Inspect input object fields
+    GraphQL-->>Intro: Field types and wrappers
+    Intro-->>App: Record of VariableDefinition values

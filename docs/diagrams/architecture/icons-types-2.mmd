@@ -1,0 +1,7 @@
+flowchart TD
+    NativeProps["React SVG props for SVGSVGElement"] --> RemoveDimensions["Remove width and height"]
+    RemoveDimensions --> SharedProps["Shared SVG icon props"]
+    SharedProps --> AddClassName["Add className"]
+    AddClassName --> AddSize["Add size"]
+    AddSize --> AddColor["Add color"]
+    AddColor --> IconPropsNode["IconProps"]

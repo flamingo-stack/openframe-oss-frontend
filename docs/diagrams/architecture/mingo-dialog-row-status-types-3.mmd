@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Engine as Chat Engine
+    participant Hook as Row Status Hook
+    participant Store as Dialog Rows Store
+    participant List as Dialog List
+    Engine->>Hook: Update phase and messages
+    Hook->>Hook: Derive live row state
+    Hook->>Store: Record streaming and approval flags
+    Hook-->>List: Return a stable status resolver
+    List->>Hook: Ask for each dialog status
+    Hook-->>List: Return active or stored row status
+    Store-->>List: Refresh server-known background rows

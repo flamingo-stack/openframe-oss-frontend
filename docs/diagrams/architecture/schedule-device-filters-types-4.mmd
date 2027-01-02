@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Picker as Schedule Picker
+    participant Hook as Filter Hook
+    participant Relay as Relay Store And Network
+    participant List as Device List
+    Picker->>Hook: Request assigned or available facets
+    Hook->>Relay: Read schedule facets with UNFILTERED
+    Hook->>Relay: Read fleet tag keys with UNFILTERED
+    Relay-->>Hook: Return scoped facets and tag keys
+    Hook-->>Picker: Return normalized DeviceFilters
+    Picker->>List: Apply selected device filter
+    List-->>Picker: Report narrowed rows through filteredCount
+    Picker->>Hook: Switch schedule half
+    Hook-->>Picker: Read prefetched half without changing variables

@@ -1,0 +1,13 @@
+flowchart TD
+    Record["Program record"] --> Kind{"Program kind?"}
+    Kind -->|"podcast"| Podcast["Use duration when aired and positive"]
+    Kind -->|"event"| Event["Use non-empty location"]
+    Kind -->|"webinar"| Webinar["Use webinar timing when start exists"]
+    Podcast --> Date["Format program date"]
+    Event --> Date
+    Webinar --> Date
+    Date --> Join["Join non-empty metadata with separators"]
+    Podcast --> Join
+    Event --> Join
+    Webinar --> Join
+    Join --> Result["Structured result and display line"]

@@ -1,0 +1,7 @@
+flowchart TD
+    App["OpenFrame application"] --> Package["OpenFrame Frontend Core package"]
+    Package --> Reduced["Ui Prefers Reduced Motion Hooks"]
+    Reduced --> Media["useMediaQuery"]
+    Media --> Layout["useIsomorphicLayoutEffect"]
+    Media --> ReactState["React state"]
+    Media --> MatchMedia["Browser matchMedia API"]

@@ -1,0 +1,13 @@
+flowchart LR
+    Input["SecurityStory Projection"] --> ChangesField["changes"]
+    Input --> CheckersField["checkers"]
+    Input --> PublishedField["publishedAt"]
+    Input --> CheckedField["checkedBy"]
+    ChangesField --> ChangeTransform["Date Sort and Mapping"]
+    CheckersField --> CheckerTransform["Actor Mapping"]
+    PublishedField --> CheckerTransform
+    CheckedField --> Header["Attribution Header"]
+    ChangeTransform --> Events["Combined Events"]
+    CheckerTransform --> Events
+    Events --> Output["Timeline Output"]
+    Header --> Output

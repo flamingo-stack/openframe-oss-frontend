@@ -1,0 +1,13 @@
+flowchart TD
+    CardPosition["Inspect card position"] --> LastInRow{{"Last card in row?"}}
+    LastInRow -->|"No"| RightBorder["Add responsive right border"]
+    LastInRow -->|"Yes"| NoRightBorder["Do not add inter-column border"]
+    RightBorder --> LastRow{{"Final row?"}}
+    NoRightBorder --> LastRow
+    LastRow -->|"Yes"| FinalRow["Use responsive bottom-border removal"]
+    LastRow -->|"No"| RegularRow["Use responsive row border"]
+    FinalRow --> CollectionEnd{{"Final item in collection?"}}
+    RegularRow --> CollectionEnd
+    CollectionEnd -->|"No"| BottomBorder["Keep collection separator"]
+    CollectionEnd -->|"Yes"| Done["Finish card classes"]
+    BottomBorder --> Done

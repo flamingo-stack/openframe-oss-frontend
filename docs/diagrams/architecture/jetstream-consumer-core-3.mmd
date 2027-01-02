@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Obtain Consumer From Stream"] --> Create["Construct Consumer With Config, Info, And Context"]
+    Create --> Cached["Use Cached Info"]
+    Cached --> Fetch["Call get_info() For Fresh Server State"]
+    Fetch --> Refresh["Call info() To Replace Cached State"]
+    Refresh --> Consume["Consume Through Push Or Pull API"]
+    Consume --> ResetCheck{{"Reset Delivery State?"}}
+    ResetCheck -->|"No"| Consume
+    ResetCheck -->|"Yes"| Reset["Call reset(seq)"]
+    Reset --> Updated["Replace Cached Info With Reset Response"]
+    Updated --> Consume

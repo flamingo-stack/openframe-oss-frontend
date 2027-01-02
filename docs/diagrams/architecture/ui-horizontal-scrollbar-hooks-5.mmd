@@ -1,0 +1,8 @@
+flowchart TD
+    RefChange["Callback ref receives node"] --> Cleanup["Disconnect observers and cancel frame"]
+    Cleanup --> StoreNode["Store scroll element"]
+    StoreNode --> InitialMeasure["Measure ratio"]
+    InitialMeasure --> ObserveResize["Observe container and children"]
+    ObserveResize --> ObserveMutations["Observe child-list changes"]
+    ObserveMutations --> InitialFrame["Synchronize on next animation frame"]
+    RefChange -->|"null"| Reset["Reset ratio and edge state"]

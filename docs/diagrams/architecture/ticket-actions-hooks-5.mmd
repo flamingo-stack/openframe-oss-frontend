@@ -1,0 +1,9 @@
+flowchart TD
+    Mutation["Ticket Mutation Succeeds"] --> Status{{"Status Changed?"}}
+    Status -->|"Yes"| UpdateList["Map Matching Rows in Tickets Cache"]
+    Status -->|"No"| KeepList["Keep Ticket List Cache"]
+    UpdateList --> Engagements["Invalidate Ticket Engagements"]
+    KeepList --> Engagements
+    Create["Ticket Created"] --> Mirror{{"Mirror Synchronized?"}}
+    Mirror -->|"Yes"| Refresh["Invalidate Tickets and Remove Placeholder"]
+    Mirror -->|"No"| Retry["Backoff Refetch and Detect External ID"]

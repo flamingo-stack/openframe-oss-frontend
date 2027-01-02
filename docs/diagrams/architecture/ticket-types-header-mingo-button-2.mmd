@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Launcher as "MingoAiButton"
+    participant Runtime as "Assistant runtime"
+    participant EventBus as "ask-ai event bus"
+    participant Panel as "Mounted chat panel"
+
+    User->>Launcher: Click or matching keyboard shortcut
+    alt Runtime opener exists
+        Launcher->>Runtime: open with empty options
+        Runtime->>Panel: Open assistant panel
+    else Runtime opener absent
+        Launcher->>EventBus: Dispatch ask-ai:open with source
+        EventBus->>Panel: Source-filtered open request
+    end

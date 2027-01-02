@@ -1,0 +1,9 @@
+flowchart TD
+    Request["Authenticated records request"] --> Status{{"HTTP response is OK?"}}
+    Status -->|"No"| Failed["Return null"]
+    Status -->|"Yes"| Json["Parse JSON"]
+    Json --> Envelope["Unwrap response envelope"]
+    Envelope --> Shape{{"Body is a record?"}}
+    Shape -->|"No"| Failed
+    Shape -->|"Yes"| Parse["Parse body.records as playbook options"]
+    Parse --> Page["Return options and hasMore"]

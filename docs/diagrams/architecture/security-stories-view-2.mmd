@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Read URL"] --> Normalize["Normalize Search, Urgency, Tags, and Page"]
+    Normalize --> Build["Build Query String"]
+    Build --> Fetch["useSelfFetch"]
+    Fetch --> Loading{"Loading?"}
+    Loading -->|"Yes"| Skeleton["Reserved Grid Skeletons"]
+    Loading -->|"No"| Result["Read Response Data"]
+    Result --> Error{"Request Error?"}
+    Error -->|"Yes"| Retry["Load Error with Retry"]
+    Error -->|"No"| Count["Compute Story and Page Counts"]
+    Count --> Stories{"Stories Available?"}
+    Stories -->|"Yes"| Render["Render Grid and Pagination"]
+    Stories -->|"No"| Empty["Render Contextual Empty State"]
+    Skeleton --> Render
+    Retry --> Fetch

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as Story Consumer
+    participant Named as StoryNamedLink
+    participant Guard as safeHref
+    participant Adapter as Link Adapter
+    Parent->>Named: Provide name and url
+    Named->>Guard: Normalize candidate URL
+    alt Usable destination
+        Guard-->>Named: Return href
+        Named->>Adapter: Render class, href, and name
+        Adapter-->>Parent: Render linked name
+    else Missing or rejected destination
+        Guard-->>Named: Return falsy result
+        Named-->>Parent: Render name as text
+    end

@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Attachment"] --> ImageType{{"Image Media Type?"}}
+    ImageType -->|"No"| File["Render File Tile"]
+    ImageType -->|"Yes"| OwnPicture{{"Has Thumbnail Or Preview?"}}
+    OwnPicture -->|"Yes"| DrawOwn["Render Image Thumbnail"]
+    OwnPicture -->|"No"| Resolve["Ask Host For Preview"]
+    Resolve --> Pending["Keep Grid Slot Pending"]
+    Resolve --> Ready["Render Resolved Thumbnail"]
+    Resolve --> Failed["Render As File Tile"]

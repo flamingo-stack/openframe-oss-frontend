@@ -1,0 +1,12 @@
+flowchart LR
+    HostComposer["OpenFrame Composer"] --> UploadHook["useOpenFrameAttachmentUploads"]
+    UploadHook --> Validation["Attachment Validation"]
+    UploadHook --> Tray["Attachment Tray State"]
+    UploadHook --> Queue["Upload Queue"]
+    UploadHook --> StatusPoll["Attachment Status Poll"]
+    UploadHook --> LimitRefill["Limit Refill"]
+    Queue --> UploadFlow["Create, PUT, Complete"]
+    UploadFlow --> Uploader["Host Uploader Adapter"]
+    StatusPoll --> Uploader
+    UploadHook --> ComposerTray["Composer Attachment Tray"]
+    UploadHook --> MessageSend["Message Send Lifecycle"]

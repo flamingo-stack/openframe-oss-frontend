@@ -1,0 +1,10 @@
+flowchart LR
+    Host["Chat Host"] -->|"item and profile"| Tile["OpenFrame Attachment Tile"]
+    Host -->|"onRemove callback"| Remove["Remove or Dismiss Action"]
+    Host -->|"onOpen callback"| Open["Open Action"]
+    Tile --> Leading["Tile Leading"]
+    Tile --> Name["Tile File Name"]
+    Tile --> Caption["Caption and Accessible Name"]
+    Leading --> ViewUtils["Attachment View Utilities"]
+    Caption --> ViewUtils
+    Tile --> UI["Button and Image Primitives"]

@@ -1,0 +1,11 @@
+flowchart TD
+    State["Host Chat State"] --> List["ChatMessageListProps"]
+    List --> Message["ChatMessageEnhancedProps"]
+    Message --> Parts["Message Parts And Attachments"]
+    Message --> Entity["Host Entity Renderers"]
+    Input["ChatInputProps"] --> Draft["Draft And Mention State"]
+    Draft --> Commands["Slash Commands And Attachments"]
+    Commands --> Send["Host Send Callback"]
+    Send --> State
+    State --> Sidebar["ChatSidebarProps"]
+    Sidebar --> Dialogs["DialogItem Records"]

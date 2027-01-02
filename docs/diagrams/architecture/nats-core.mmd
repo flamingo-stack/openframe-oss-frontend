@@ -1,0 +1,15 @@
+flowchart TD
+    OpenFrame["OpenFrame Desktop Runtime"] --> Options["Options Core"]
+    Options --> Connector["Connector Management"]
+    Connector --> Connection["Connection Management"]
+    Connection --> Client["Client Core"]
+    Client --> Message["Message Core"]
+    Client --> Headers["Header Utils"]
+    Client --> Subjects["Subject Utils"]
+    Client --> Status["Status Utils"]
+    Client --> Services["Service Core"]
+    Client --> Jetstream["Jetstream Core"]
+    Auth["Auth Core"] --> Options
+    Datetime["Datetime Utils"] --> Jetstream
+    Connection --> NatsServer["NATS Server"]
+    Jetstream --> NatsServer

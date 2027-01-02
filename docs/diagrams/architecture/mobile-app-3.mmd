@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer
+    participant Resolver as Mobile App Resolver
+    participant Detector as OS Detector
+    participant ServerData as Server Links
+    Consumer->>Resolver: Provide links, userAgent, and maxTouchPoints
+    Resolver->>Detector: Detect visitor OS
+    Detector-->>Resolver: iOS, Android, or another result
+    alt iOS
+        Resolver->>ServerData: Read appStoreUrl
+        ServerData-->>Resolver: Store URL or null
+    else Android
+        Resolver->>ServerData: Read googlePlayUrl
+        ServerData-->>Resolver: Store URL or null
+    else Other or unknown
+        Resolver-->>Consumer: null
+    end
+    Resolver-->>Consumer: Selected URL or null

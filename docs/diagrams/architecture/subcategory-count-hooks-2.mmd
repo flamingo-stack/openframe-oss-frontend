@@ -1,0 +1,8 @@
+flowchart TD
+    CategoryId["Category identifier"] --> Hook["useSubcategoryCountByCategory"]
+    Hook --> Count["Zero count"]
+    Hook --> Loading["Not loading"]
+    Hook --> ErrorState["No error"]
+    Count --> Consumer["Calling component"]
+    Loading --> Consumer
+    ErrorState --> Consumer

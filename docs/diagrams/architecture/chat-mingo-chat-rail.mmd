@@ -1,0 +1,9 @@
+flowchart TD
+    Entry["MingoChatRail"] --> Variant{"variant?"}
+    Variant -->|"rail"| Panel["MingoChatRailPanel"]
+    Variant -->|"section"| Section["MingoChatHistorySection"]
+    Panel --> Sidebar["ChatNavSidebar"]
+    Section --> History["Embedded chat history section"]
+    Sidebar --> Actions["Navigation actions"]
+    Sidebar --> List["Current chat list"]
+    List --> Row["MingoChatRailRow"]

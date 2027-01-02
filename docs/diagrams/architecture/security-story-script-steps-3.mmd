@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Host as Security Story Host
+    participant View as Security Story Script Steps
+    participant Number as Step Number
+    participant Type as Typography Primitives
+    participant Icon as Lock Icon
+    Host->>View: Provide SecurityStoryScript
+    View->>Type: Render asksFor with secondary tone
+    loop For each script step
+        View->>Number: Render i plus 1
+        View->>Type: Render step text
+        alt Step waits for approval
+            View->>Icon: Render decorative lock
+            View->>Type: Render approval note with secondary tone
+        else Step does not wait
+            View->>View: Omit approval note
+        end
+    end
+    View-->>Host: Rendered ordered playbook

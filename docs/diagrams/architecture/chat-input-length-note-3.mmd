@@ -1,0 +1,7 @@
+flowchart TD
+    Draft["Draft length changes"] --> Compare["length > maxLength?"]
+    Compare -->|"No"| CountOnly["Render count in secondary text"]
+    Compare -->|"Yes"| Status["Render role=status warning"]
+    Status --> ErrorCount["Render count in error text"]
+    CountOnly --> Quiet["No live announcement for each keystroke"]
+    ErrorCount --> Announce["Announce over-limit state"]

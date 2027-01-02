@@ -1,0 +1,7 @@
+flowchart TD
+    Query["Design Doc Filters"] --> Scope["Active Scope and Search"]
+    Scope --> Rows["Document Rows"]
+    Scope --> Facets["Facet Counts"]
+    Scope --> Stats["Active Document Stats"]
+    Rows --> List["List Response"]
+    Facets --> List

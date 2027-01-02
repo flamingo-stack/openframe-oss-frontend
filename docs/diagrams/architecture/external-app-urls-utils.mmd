@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Chat surface or mapper"] --> Helper["clickupTaskUrl"]
+    Helper --> Decision{{"External ID present?"}}
+    Decision -->|"Yes"| Url["https://app.clickup.com/t/{externalId}"]
+    Decision -->|"No"| Empty["null"]
+    Url --> Item["HoverDropdownItem href"]
+    Empty --> Omit["No external link"]
+    Item --> Dropdown["HoverDropdownItem renderer"]

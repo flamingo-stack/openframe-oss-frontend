@@ -1,0 +1,16 @@
+flowchart TD
+    TimelineInput["Timeline props and events"] --> LoadingCheck{{"Loading scope or loading prop?"}}
+    LoadingCheck -->|"Yes"| SkeletonRows["Render loading rows"]
+    LoadingCheck -->|"No"| EventRows["Render event rows"]
+    EventRows --> MarkerChoice{{"Actor supplied?"}}
+    MarkerChoice -->|"Yes"| AvatarMarker["Actor avatar marker"]
+    MarkerChoice -->|"No"| EventMarker["Custom marker or dot"]
+    EventRows --> Hydration["Hydration-aware relative time"]
+    EventRows --> ReserveCheck{{"Events below reserve count?"}}
+    ReserveCheck -->|"Yes"| ReservedRows["Reserve invisible skeleton rows"]
+    ReserveCheck -->|"No"| StableTimeline["Stable timeline layout"]
+    SkeletonRows --> StableTimeline
+    AvatarMarker --> StableTimeline
+    EventMarker --> StableTimeline
+    Hydration --> StableTimeline
+    ReservedRows --> StableTimeline

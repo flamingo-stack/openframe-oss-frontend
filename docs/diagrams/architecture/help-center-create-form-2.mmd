@@ -1,0 +1,6 @@
+flowchart LR
+    Host["Help Center Host"] --> List["Help Center List formLayout"]
+    List --> Context["Help Center Form Layout Context"]
+    Context --> Hook["useHelpCenterFormLayout"]
+    Hook --> Form["Help Center Create Form"]
+    Form --> Contact["Contact Form layout"]

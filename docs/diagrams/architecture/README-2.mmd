@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as User
+    participant UI as Frontend UI
+    participant Hook as Shared Hook
+    participant Transport as API or NATS Transport
+    participant Service as OpenFrame Service
+    participant State as Chat or Domain State
+
+    User->>UI: Interact with application
+    UI->>Hook: Invoke domain or chat operation
+    Hook->>Transport: Send request or subscribe
+    Transport->>Service: Deliver authenticated request
+    Service-->>Transport: Return response or stream
+    Transport-->>Hook: Decode response or event
+    Hook->>State: Normalize and update state
+    State-->>UI: Render updated experience

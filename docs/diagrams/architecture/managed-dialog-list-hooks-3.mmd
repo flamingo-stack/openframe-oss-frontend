@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Host Adapter
+    participant Hook as Managed Dialog List Hook
+    participant Api as Dialog Backend
+    participant Active as Active Dialog State
+
+    Host->>Hook: archiveDialog(id)
+    Hook->>Api: archive(id)
+    alt archive succeeds
+        Api-->>Hook: success
+        Hook->>Hook: remove row locally
+        Hook->>Host: onDialogRemoved(id, archived)
+        Host->>Active: clear active or evict transport state
+    else archive fails
+        Api-->>Hook: error
+        Hook->>Hook: log failure
+        Hook-->>Host: rethrow error
+    end

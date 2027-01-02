@@ -1,0 +1,13 @@
+flowchart TD
+    Source["Design Doc Resolution"] --> Fields["Lifecycle, Readiness, And Completion Fields"]
+    Fields --> StatusDecision{{"Lifecycle Present?"}}
+    StatusDecision -->|"Yes"| Lifecycle["Use Lifecycle Vocabulary"]
+    StatusDecision -->|"No"| ReadinessDecision{{"Readiness Present?"}}
+    ReadinessDecision -->|"Yes"| Readiness["Use Readiness Vocabulary"]
+    ReadinessDecision -->|"No"| Empty["Return Null"]
+    Fields --> Counts["Completed And Total Counts"]
+    Counts --> Base["Build Signed Off Caption"]
+    Fields --> Blocking["Read Open Blocking Count"]
+    Base --> BlockingDecision{{"Open Blocking Greater Than Zero?"}}
+    BlockingDecision -->|"Yes"| Extended["Append Blocking Suffix"]
+    BlockingDecision -->|"No"| Plain["Keep Base Caption"]

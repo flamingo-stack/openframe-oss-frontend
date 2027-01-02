@@ -1,0 +1,9 @@
+flowchart TD
+    HookState["useBrandIcons State"] --> Edits["Staged Edits"]
+    HookState --> Refused["Refused Files"]
+    HookState --> Saved["Recently Saved Previews"]
+    HookState --> Checking["Validation Status"]
+    HookRefs["useRef Support"] --> PickIds["Latest Pick Identifiers"]
+    HookRefs --> ObjectUrls["Tracked Object URLs"]
+    PickIds --> AsyncGuard["Drop Stale Check Results"]
+    ObjectUrls --> Cleanup["Revoke On Unmount"]

@@ -1,0 +1,8 @@
+flowchart LR
+    EditorRecord["SecurityStoryEditor"] --> Classification{{"Editor Flag?"}}
+    Classification -->|"true"| EditedGroup["Edited By Group"]
+    Classification -->|"false or absent"| FactGroup["Fact Checked By Group"]
+    EditorRecord --> AvatarRecord["Avatar Name And URL"]
+    EditedGroup --> BylineText["Detail Byline Text"]
+    FactGroup --> BylineText
+    AvatarRecord --> AvatarStack["Avatar Stack"]

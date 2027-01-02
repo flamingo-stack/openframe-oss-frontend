@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Start Analysis"] --> SelectFiles["Select Reportable Files"]
+    SelectFiles --> ApplyConfig["Apply Trees and Exemptions"]
+    ApplyConfig --> Parse["Parse TypeScript or TSX"]
+    Parse --> Resolve["Resolve Imports, Aliases, Hooks, and Components"]
+    Resolve --> Inspect["Inspect Loading Forms and Data Reads"]
+    Inspect --> CheckRules["Run Active Rules"]
+    CheckRules --> OptOuts["Apply Rule-Scoped Opt-Outs"]
+    OptOuts --> Deduplicate["Deduplicate Findings"]
+    Deduplicate --> Format["Format Findings"]

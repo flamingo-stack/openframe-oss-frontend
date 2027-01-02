@@ -1,0 +1,9 @@
+flowchart TD
+    PlanResponse["Billing Plan Response"] --> DurationValue["Read Trial Duration"]
+    DurationValue --> TrialLabelsCall["Call trialLabels"]
+    FixedTerms["TRIAL_TERMS"] --> TrialLabelsCall
+    TrialLabelsCall --> KnownCheck{{"Duration Known?"}}
+    KnownCheck -->|"Yes"| FormatDuration["Format Duration Label"]
+    KnownCheck -->|"No"| NullLength["Set length to null"]
+    FormatDuration --> LabelObject["Return Shared Trial Labels"]
+    NullLength --> LabelObject

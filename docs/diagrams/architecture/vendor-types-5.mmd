@@ -1,0 +1,8 @@
+flowchart LR
+    Query["Search Or Selection"] --> Compact["VendorSearchResult"]
+    Compact --> Full["Vendor"]
+    Full --> Definition["SubcategoryFeature"]
+    Definition --> Value["VendorFeatureValue"]
+    Value --> Row["EnhancedVendorFeature"]
+    Row --> Comparison["RelatedVendorFeature"]
+    Comparison --> Matrix["Category Feature Matrix"]

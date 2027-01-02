@@ -1,0 +1,5 @@
+flowchart LR
+    EventComponent["Lifecycle Event Component"] -->|"title, body, icon"| AssistantInfo["Chat Ai Assistant Info"]
+    AssistantInfo -->|"className composition"| ClassUtility["Shared cn Utility"]
+    AssistantInfo -->|"timestamp formatting"| TimeUtility["Shared formatTime Utility"]
+    AssistantInfo -->|"rendered card"| ChatThread["Chat Thread Surface"]

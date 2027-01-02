@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Chat as Chat component
+    participant Hook as useCollapsible
+    participant DOM as Content element
+    participant Browser as Browser layout engine
+    Chat->>Hook: Call with expanded and durationMs
+    Hook-->>Chat: Return innerRef and containerStyle
+    Chat->>DOM: Attach innerRef
+    Hook->>DOM: Read scrollHeight in layout effect
+    DOM->>Browser: Report rendered content height
+    Browser-->>Hook: Return measured height
+    Hook-->>Chat: Update maxHeight in returned style
+    Chat->>DOM: Apply overflow and transition styles

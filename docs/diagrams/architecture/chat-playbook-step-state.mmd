@@ -1,0 +1,8 @@
+flowchart LR
+    Protocol["Chat Playbook Protocol"] --> Step["Chat Playbook Step"]
+    Liveness["Playbook Run Liveness"] --> Derive["drawnStateOf"]
+    Approval["Approval Awaiting Signal"] --> Derive
+    Step --> Derive
+    Derive --> State["Drawn State"]
+    State --> Mark["StepMark"]
+    Mark --> Row["Playbook Step Row"]

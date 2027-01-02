@@ -1,0 +1,6 @@
+flowchart TD
+    ActionInput["href and onOpenWebsite"] --> HasHref{"href Provided?"}
+    HasHref -->|"yes"| AnchorAction["Outline Button with New-Tab Link"]
+    HasHref -->|"no"| HasHandler{"onOpenWebsite Provided?"}
+    HasHandler -->|"yes"| CallbackAction["Outline Button with Click Handler"]
+    HasHandler -->|"no"| NoAction["No Trailing Action"]

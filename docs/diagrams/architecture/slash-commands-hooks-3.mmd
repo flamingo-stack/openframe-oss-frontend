@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Waiting: "prefix becomes non-null"
+    Waiting --> Fetching: "150 millisecond timer expires"
+    Waiting --> Waiting: "prefix changes, old timer cancelled"
+    Fetching --> Answered: "successful response"
+    Fetching --> Answered: "ordinary failure becomes empty list"
+    Fetching --> Waiting: "prefix changes or component unmounts"
+    Answered --> Waiting: "new prefix"
+    Answered --> Idle: "prefix becomes null"
+    Fetching --> [*]: "abort on unmount"

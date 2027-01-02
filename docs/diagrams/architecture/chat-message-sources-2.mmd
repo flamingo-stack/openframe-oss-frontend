@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Receive ChatMessage"] --> Role{"Assistant message?"}
+    Role -->|"No"| Empty["Render nothing"]
+    Role -->|"Yes"| Memo["Split cited and uncited sources"]
+    Memo --> Any{"Any source groups?"}
+    Any -->|"No"| Empty
+    Any -->|"Yes"| Render["Render source strip"]
+    Render --> CitedCheck{"Cited groups present?"}
+    CitedCheck -->|"Yes"| CitedFirst["Render cited chips"]
+    CitedCheck -->|"No"| Fallback["Render top retrieved fallback"]
+    CitedFirst --> Overflow{"Uncited rows remain?"}
+    Overflow -->|"Yes"| Expander["Render expansion control"]
+    Overflow -->|"No"| Complete["Finish"]
+    Expander --> Complete
+    Fallback --> Complete

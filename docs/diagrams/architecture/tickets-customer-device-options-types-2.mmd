@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Resolve Initial Field Value"] --> TicketValue{{"Ticket value exists?"}}
+    TicketValue -->|"Yes"| TicketOption["Build option from ticket"]
+    TicketValue -->|"No"| PrefillValue{{"Prefill value exists?"}}
+    PrefillValue -->|"Yes"| PrefillOption["Build option from prefill"]
+    PrefillValue -->|"No"| EmptyOption["Return null"]
+    TicketOption --> KeepVisible["Pass through withOption"]
+    PrefillOption --> KeepVisible
+    EmptyOption --> KeepVisible

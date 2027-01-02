@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Evidence Card Has Story"] --> Validate["Receive Required Story Fields"]
+    Validate --> Resolve["Resolve Security Story Content Link"]
+    Resolve --> Render["Render Footer Link"]
+    Render --> Fit{"Title Fits Available Width?"}
+    Fit -->|"Yes"| Full["Show Full Title"]
+    Fit -->|"No"| Short["Show Truncated Title"]
+    Short --> Hover["Expose Full Title in Tooltip"]
+    Full --> Arrow["Keep Arrow Visible"]
+    Hover --> Arrow
+    Arrow --> End["User Can Open Story"]

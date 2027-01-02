@@ -1,0 +1,6 @@
+flowchart TD
+    FilterStart["Receive TicketActivityFilter selection"] --> Query["Send server-side activity filter"]
+    Query --> Results["Receive Dialog results"]
+    Results --> Timestamp["Read lastActivityAt"]
+    Timestamp --> Threshold["Apply status staleAfterMinutes"]
+    Threshold --> Presentation["Present active, stale, or awaiting external state"]

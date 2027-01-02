@@ -1,0 +1,8 @@
+flowchart TD
+    Classification["Classification facet"] --> PositiveCheck{{"count greater than zero?"}}
+    PositiveCheck -->|"No"| Omit["Omit option"]
+    PositiveCheck -->|"Yes"| KnownCheck["classificationLabel(value)"]
+    KnownCheck -->|"Known label"| KnownOption["Use normalized label"]
+    KnownCheck -->|"Unknown value"| ServerOption["Use server label"]
+    KnownOption --> Output["Classification filter option"]
+    ServerOption --> Output

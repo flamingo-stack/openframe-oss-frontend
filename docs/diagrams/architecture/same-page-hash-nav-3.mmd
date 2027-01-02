@@ -1,0 +1,9 @@
+flowchart LR
+    ScrollSpy["Scroll spy or tab state"] --> Replace["replaceLocationHash"]
+    Replace --> ReplaceState["history.replaceState"]
+    ReplaceState --> Marker["Private hash marker in history state"]
+    Replace --> SyncEvent["locationhashsync"]
+    SyncEvent --> StateFollower["Hash state follower"]
+    Marker --> BrowserRestore["Reload or back and forward"]
+    BrowserRestore --> IsSynced["isScrollSyncedHash"]
+    IsSynced --> SkipScroll["Avoid duplicate scroll"]

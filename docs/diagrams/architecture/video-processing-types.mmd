@@ -1,0 +1,13 @@
+flowchart LR
+    SourceVideo["Source Video"] --> Processing["Transcription and Video Analysis"]
+    Processing --> Transcript["TranscriptWord and Transcript Fields"]
+    Processing --> Clips["VideoClip Results"]
+    Processing --> Speakers["Speaker and SpeakerMapping"]
+    Processing --> Quotes["EntityQuote Items"]
+    Editors["Editors and Admin Workflows"] --> Teasers["VideoTeaser Persistence"]
+    Clips --> Teasers
+    Transcript --> Fields["VideoProcessingFields"]
+    Speakers --> Fields
+    Teasers --> Preview["Preview and Public Surfaces"]
+    Fields --> Entity["Video-Enabled Entity"]
+    Quotes --> Entity

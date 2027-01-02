@@ -1,0 +1,7 @@
+flowchart LR
+    Protocol["Chat protocol types and part helpers"] --> HistoryMerge["History Merge Utils"]
+    HistoryMerge --> Mingo["Mingo host"]
+    HistoryMerge --> Tickets["Ticket chat host"]
+    HistoryMerge --> Embedded["OpenFrame chat host"]
+    HistoryMerge -.-> Transport["Realtime transport owned by host"]
+    HistoryMerge -.-> Persistence["History fetch owned by host"]

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Server as Server Render
+    participant Grid as Roadmap Grid
+    participant Effect as Client Effect
+    participant User as User
+    Server->>Grid: Render with empty expanded state
+    Grid-->>Server: Stable accordion markup
+    Effect->>Grid: Read current quarter after hydration
+    Effect->>Grid: Apply defaults or expand all for active filters
+    User->>Grid: Toggle a quarter
+    Grid-->>User: Update controlled accordion state

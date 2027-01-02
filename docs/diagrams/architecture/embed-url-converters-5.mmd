@@ -1,0 +1,10 @@
+flowchart TD
+    ClaudeInput["Claude URL"] --> ParseClaude["Parse URL and normalize host"]
+    ParseClaude --> Published{{"Published artifact path?"}}
+    Published -->|"Yes"| ClaudeEmbed["Return claude.ai public embed URL"]
+    Published -->|"No"| ClaudeNoEmbed["Return null"]
+    ParseClaude --> MirrorId{{"Eligible UUID artifact path?"}}
+    MirrorId -->|"No"| ClaudeNoMirror["Return null"]
+    MirrorId -->|"Yes"| BasePresent{{"Storage view base present?"}}
+    BasePresent -->|"No"| ClaudeNoMirror
+    BasePresent -->|"Yes"| MirrorPath["Build design-briefs UUID HTML path"]

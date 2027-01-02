@@ -1,0 +1,14 @@
+flowchart TD
+    Resolve["External approval resolution"] --> Offer["Create escalation offer"]
+    Offer --> Status{{"Status?"}}
+    Status -->|"pending"| Pending["Return offer only"]
+    Status -->|"approved"| ApprovedResponse["Add approved response"]
+    ApprovedResponse --> Scope{{"Rule scope supplied?"}}
+    Scope -->|"Yes"| PreserveScope["Attach approved rule scope"]
+    Scope -->|"No"| ApprovedDone["Return offer and response"]
+    PreserveScope --> ApprovedDone
+    Status -->|"Other non-pending status"| DeniedResponse["Add denied response"]
+    DeniedResponse --> Cancelled{{"Status is cancelled?"}}
+    Cancelled -->|"Yes"| CancelReason["Attach canonical cancellation reason"]
+    Cancelled -->|"No"| DeniedOutput["Add tool-output-denied"]
+    CancelReason --> DeniedOutput

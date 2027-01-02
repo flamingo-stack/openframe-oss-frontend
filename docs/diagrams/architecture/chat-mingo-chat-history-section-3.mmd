@@ -1,0 +1,13 @@
+flowchart TD
+    Start["List rendered"] --> More{{"Has more dialogs?"}}
+    More -->|"No"| Done["Keep current page"]
+    More -->|"Yes"| Mode{{"Pagination mode"}}
+    Mode -->|"Scroll"| Sentinel["Observe load-more sentinel"]
+    Mode -->|"Button"| Button["Render Show more"]
+    Sentinel --> Loading{{"Already loading?"}}
+    Loading -->|"No"| Load["Call onLoadMore"]
+    Loading -->|"Yes"| Wait["Wait for current request"]
+    Button --> Click["User activates button"]
+    Click --> Load
+    Load --> Append["Host appends dialogs"]
+    Append --> Start

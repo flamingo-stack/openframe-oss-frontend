@@ -1,0 +1,14 @@
+flowchart TD
+    DocContent["Loaded documentation content"] --> Title["documentPageTitle"]
+    DocNode["Selected documentation node"] --> Title
+    Title --> Heading["Rendered page heading"]
+    DocContent --> Own["isOwnDocument"]
+    DocNode --> Own
+    ContentPath["Loaded content path"] --> Own
+    DocNode --> Selected["isSelectedDocument"]
+    ContentPath --> Selected
+    Structure["Documentation tree"] --> Find["findDocumentNode"]
+    Address["Route or address"] --> Find
+    Markdown["Markdown body"] --> Strip["withoutTitleHeading"]
+    Sections["Parsed section list"] --> Strip
+    Strip --> Body["Body without duplicate title heading"]

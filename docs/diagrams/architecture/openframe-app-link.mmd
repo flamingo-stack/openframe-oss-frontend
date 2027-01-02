@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Web Surface"] --> Builder["openFrameAppLink"]
+    Builder --> Normalize["Normalize Route"]
+    Builder --> Query["Serialize Optional Parameters"]
+    Normalize --> Link["openframe-console://route"]
+    Query --> Link
+    Link --> Desktop["OpenFrame Desktop App"]
+    Playbook["aiPlaybookLink"] --> Builder
+    Playbook --> Route["ai/playbook Route"]
+    Route --> Builder

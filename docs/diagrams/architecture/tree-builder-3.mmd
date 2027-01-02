@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Caller as Source DAL
+    participant Builder as Tree Builder
+    participant Mapper as mapFn
+    participant Resolver as Path Resolvers
+    participant Consumer as Navigation Consumer
+    Caller->>Builder: Provide flat docs and callbacks
+    loop Each document
+        Builder->>Mapper: mapFn(doc)
+        Mapper-->>Builder: Extended tree node
+        Builder->>Resolver: getPath(doc)
+        Resolver-->>Builder: Stable path key
+    end
+    loop Each document
+        Builder->>Resolver: getParentPath(doc)
+        Resolver-->>Builder: Parent path or null
+        Builder->>Builder: Attach node or classify as root
+    end
+    Builder->>Builder: Recursively sort roots and descendants
+    Builder-->>Consumer: Sorted hierarchical tree

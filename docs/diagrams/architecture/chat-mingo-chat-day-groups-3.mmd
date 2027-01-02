@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Host as "Chat history host"
+    participant Grouper as "groupDialogsByDay"
+    participant Normalizer as "dialogTimestamp"
+    participant Formatter as "chatDayLabel"
+    participant View as "History list view"
+    Host->>Grouper: Provide DialogItem list and optional now
+    loop Each dialog in input order
+        Grouper->>Normalizer: Read timestamp
+        Normalizer-->>Grouper: Epoch milliseconds or null
+        alt Missing or invalid timestamp
+            Grouper->>Grouper: Queue dialog for Older
+        else Today or yesterday
+            Grouper->>Grouper: Compare with local midnight boundaries
+        else Earlier date
+            Grouper->>Formatter: Format local calendar date
+            Formatter-->>Grouper: Localized date label
+        end
+    end
+    Grouper-->>Host: Return DialogDayGroup list
+    Host->>View: Render labels and ordered items

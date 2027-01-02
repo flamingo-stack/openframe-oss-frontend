@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Caller as "Demo caller"
+    participant Formatter as "Demo Person formatter"
+    participant Helper as "Sentence normalizer"
+    participant View as "Demo view"
+    Caller->>Formatter: Provide person fields
+    Formatter->>Helper: Normalize role or business when needed
+    Helper-->>Formatter: Return adjusted copy
+    Formatter-->>Caller: Return string or undefined
+    Caller->>View: Render returned copy

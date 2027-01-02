@@ -1,0 +1,8 @@
+flowchart LR
+    TrialInput["trialDays and terms"] --> Labels["trialLabels"]
+    Labels --> TermLookup["Label by term"]
+    TermLookup --> HasLabel{"Label exists?"}
+    HasLabel -->|"Yes"| AddItem["Add icon and label"]
+    HasLabel -->|"No"| SkipTerm["Skip term"]
+    AddItem --> TrialItems["Trial BenefitItem array"]
+    SkipTerm --> TrialItems

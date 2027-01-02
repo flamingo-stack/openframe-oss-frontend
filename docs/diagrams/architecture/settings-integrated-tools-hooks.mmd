@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Settings or Architecture Consumer"] --> Hook["useIntegratedTools"]
+    Hook --> Toast["Shared useToast"]
+    Hook --> Client["Application apiClient"]
+    Client --> GraphQL["POST /api/graphql"]
+    GraphQL --> Resolver["integratedTools Resolver"]
+    Resolver --> Hook
+    Hook --> Consumer

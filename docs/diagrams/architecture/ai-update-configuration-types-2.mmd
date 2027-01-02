@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant User as Settings User
+    participant View as AI Settings View
+    participant Hook as useUpdateAiConfiguration
+    participant Client as apiClient
+    participant Chat as Chat GraphQL
+    participant Backend as Tenant Configuration
+    participant Toast as Toast System
+    User->>View: Select provider and model
+    View->>Hook: updateAiConfiguration(input)
+    Hook->>Client: POST /chat/graphql
+    Client->>Chat: SaveTenantAiModelConfig(input)
+    Chat->>Backend: Persist active provider and model
+    Backend-->>Chat: Payload with userErrors
+    Chat-->>Client: GraphQL response
+    Client-->>Hook: GraphqlResponse
+    Hook->>Hook: throwOnErrors(response, message)
+    alt Mutation succeeds
+        Hook-->>View: isPending becomes false
+    else GraphQL or request failure
+        Hook->>Toast: Show destructive failure feedback
+        Hook-->>View: isPending becomes false
+    end

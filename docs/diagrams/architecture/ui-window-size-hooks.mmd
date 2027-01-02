@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["React Consumer"] --> Hook["useWindowSize Hook"]
+    Hook --> State["React State: width and height"]
+    Hook --> Effect["Layout Effect"]
+    Effect --> InitialRead["Initial window measurement"]
+    Effect --> Listener["Browser resize listener"]
+    Listener --> Guard["Compare previous and current dimensions"]
+    Guard --> State
+    Effect --> Cleanup["Unmount cleanup"]
+    Cleanup --> Remove["Remove resize listener"]

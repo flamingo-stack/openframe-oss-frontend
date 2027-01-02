@@ -1,0 +1,5 @@
+flowchart LR
+    SyncedRow["Synchronized Source Row"] --> Sync["DataSync"]
+    Sync --> Content["DocContent.sync"]
+    Content --> Viewer["Document Viewer"]
+    Viewer --> SyncLine["Shared Sync Line"]

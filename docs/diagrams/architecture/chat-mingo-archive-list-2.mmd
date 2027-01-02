@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> DialogRows: "loading is false and dialogs exist"
+    Loading --> EmptyArchive: "loading is false and dialogs are empty"
+    DialogRows --> DialogRows: "additional page is requested"
+    DialogRows --> EmptyArchive: "archive becomes empty"
+    EmptyArchive --> Loading: "first page request starts"
+    EmptyArchive --> DialogRows: "dialogs arrive"

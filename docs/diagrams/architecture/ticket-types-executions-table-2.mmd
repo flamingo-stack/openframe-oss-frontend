@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Shell as "ExecutionsTabShell"
+    participant Query as "Caller Relay query"
+    participant Table as "ExecutionsTable"
+    participant Core as "Frontend core cells"
+
+    User->>Shell: Change search, filter, date, or sort
+    Shell->>Shell: Write URL state and defer query variables
+    Shell->>Query: Request with filter, search, sort, and page variables
+    Query-->>Shell: Return execution edges and facets
+    Shell->>Table: Provide normalized rows and table state
+    Table->>Core: Render status, device, result, timestamp, and source cells
+    User->>Table: Open a row or action menu
+    Table-->>User: Navigate, copy execution ID, or open details

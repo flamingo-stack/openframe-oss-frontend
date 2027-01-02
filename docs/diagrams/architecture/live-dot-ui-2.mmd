@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Parent Renders LiveDot"] --> Props["Read Optional className"]
+    Props --> Merge["Merge Base and Consumer Classes with cn"]
+    Merge --> Element["Create Decorative Span"]
+    Element --> Size["Apply Fixed Size and No Shrink"]
+    Size --> Shape["Apply Circular Shape"]
+    Shape --> Color["Use Current Text Color"]
+    Color --> Motion["Apply Pulse Unless Reduced Motion Is Requested"]
+    Motion --> Output["Display Live Indicator"]

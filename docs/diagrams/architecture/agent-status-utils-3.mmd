@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Producer as Status producer
+    participant Resolver as Agent Status Utils
+    participant Badge as StatusBadge
+    Producer->>Resolver: Pass status string
+    Resolver->>Resolver: Check exact mappings
+    Resolver->>Resolver: Check lowercase partial mappings
+    Resolver-->>Badge: Return ColorScheme
+    Badge->>Badge: Map scheme to concrete badge colors
+    Badge-->>Producer: Render status presentation

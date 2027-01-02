@@ -1,0 +1,12 @@
+flowchart TD
+    Request["Icon Request"] --> Resolve["Resolve Name or IconRef"]
+    Resolve --> Known["Check Name Catalog"]
+    Known -->|"Known"| Component["Get Stable Icon Component"]
+    Known -->|"Unknown"| Missing["Return Undefined or Throw"]
+    Component --> Loaded["Check Loaded Module"]
+    Loaded -->|"Loaded"| Draw["Render Loaded Icon"]
+    Loaded -->|"Loading"| Placeholder["Render or Preserve SVG"]
+    Loaded -->|"Not Started"| Table["Fetch Shared Loader Table"]
+    Table --> Import["Import Named Icon Module"]
+    Import --> Draw
+    Import --> Failure["Record Failure for Retry Window"]

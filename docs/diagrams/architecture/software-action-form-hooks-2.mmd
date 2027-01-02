@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant User
+    participant Form as "Software Action Form"
+    participant Assign as "Device Assignment Hook"
+    participant Submit as "Submission Hook"
+    participant Relay
+    participant Server as "GraphQL Server"
+    participant Router as "Next.js Router"
+
+    User->>Form: Select devices and packages
+    Form->>Assign: Add, remove, or bulk assign devices
+    Assign->>Relay: Commit assignment mutation
+    Relay->>Server: Change draft bundle assignments
+    Server-->>Relay: Assignment result
+    Relay-->>Assign: Update or refresh picker data
+    Assign-->>Form: Return busy state and callbacks
+    User->>Form: Submit action
+    Form->>Submit: Pass SoftwareActionForm
+    Submit->>Submit: Validate packages, devices, and schedule
+    Submit->>Relay: Commit software bundle submission
+    Relay->>Server: Submit bundle
+    Server-->>Relay: Bundle id and execution ids
+    Relay-->>Submit: Complete submission
+    Submit->>Router: Open run detail or actions list

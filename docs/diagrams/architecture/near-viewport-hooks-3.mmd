@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant React as React Component
+    participant Hook as Near Viewport Hook
+    participant Registry as Subscriber Registry
+    participant IO as Shared Observer
+
+    React->>Hook: Attach callback ref with element
+    Hook->>Registry: Register element callback
+    Hook->>IO: Observe element
+    IO-->>Hook: Intersection entry
+    Hook->>Registry: Re-read current callback
+    Hook-->>React: Set isNear to true
+    Hook->>IO: Unobserve element
+    Hook->>Registry: Delete element callback
+    React->>Hook: Detach callback ref or unmount
+    Hook->>Registry: Remove remaining subscription if present
+    Hook->>IO: Unobserve remaining element

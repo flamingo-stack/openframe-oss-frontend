@@ -1,0 +1,10 @@
+flowchart TD
+    Disconnect["Realtime Disconnect"] --> Reconnect["Realtime Reconnect"]
+    Reconnect --> Resume["resetAndCatchUp"]
+    Resume --> Global["Read Latest Global Sequence"]
+    Resume --> Buffer["Open or Preserve Buffer"]
+    Global --> PerType["Select Per-Type Checkpoints"]
+    PerType --> Fetch["Fetch Missing Chunks"]
+    Buffer --> Merge["Merge Returned and Buffered Chunks"]
+    Fetch --> Merge
+    Merge --> Deliver["Deliver Ordered Chunks"]

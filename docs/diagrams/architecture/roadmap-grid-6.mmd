@@ -1,0 +1,31 @@
+classDiagram
+    class RoadmapGrid {
+        +items: RoadmapItem[]
+        +groupByQuarter: boolean
+        +columns: 1 or 2
+        +votes: boolean
+        +render()
+    }
+    class RoadmapGridSingle {
+        +render(items)
+        +render one card grid
+    }
+    class RoadmapCard {
+        +item: RoadmapItem
+        +userVote
+        +isVoting
+        +onVote
+    }
+    class UseRoadmapVoting {
+        +getVote(taskId)
+        +toggleVote(taskId, voteType)
+    }
+    class Accordion {
+        +expandedQuarters
+        +onValueChange
+    }
+    RoadmapGrid --> RoadmapGridSingle : creates flat grids
+    RoadmapGrid --> Accordion : grouped mode
+    RoadmapGridSingle --> RoadmapCard : renders cards
+    RoadmapGrid --> UseRoadmapVoting : shares voting state
+    Accordion --> RoadmapGridSingle : contains quarter grid

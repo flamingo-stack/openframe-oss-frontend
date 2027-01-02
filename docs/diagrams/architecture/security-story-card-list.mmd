@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["Security story surface"] --> CardList["Security Story Card List"]
+    LoadingScope["Loading scope"] --> CardList
+    StoryData["SecurityStorySummary[]"] --> CardList
+    CardList --> LoadingDecision["Effective loading state"]
+    CardList --> Rows["Story rows or skeleton rows"]
+    Rows --> Card["Security Story Card"]
+    CardList --> ClassNames["cn class-name composition"]
+    LoadingDecision --> Card

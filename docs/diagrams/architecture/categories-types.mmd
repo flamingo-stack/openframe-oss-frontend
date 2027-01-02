@@ -1,0 +1,4 @@
+flowchart LR
+    Library["OpenFrame OSS Library"] -->|"publishes frontend-core types"| Package["frontend-core package"]
+    Package -->|"supplies categories contracts"| Frontend["OpenFrame OSS Frontend"]
+    Frontend -->|"passes typed values"| CategoryUI["Category views and cards"]

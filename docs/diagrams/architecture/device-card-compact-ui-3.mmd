@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Parent as Parent View
+    participant Card as DeviceCardCompact
+    participant Utility as cn Utility
+    Parent->>Card: Provide deviceName, organization, and div attributes
+    Card->>Card: Evaluate each value independently
+    alt Both values are missing
+        Card-->>Parent: Return empty fragment
+    else At least one value is usable
+        Card->>Utility: Compose base classes with className
+        Utility-->>Card: Return merged class string
+        Card-->>Parent: Render stacked summary
+    end

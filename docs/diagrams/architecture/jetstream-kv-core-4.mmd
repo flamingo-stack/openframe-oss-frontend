@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Absent
+    Absent --> Present: "create or put"
+    Present --> Present: "put or update"
+    Present --> Deleted: "delete"
+    Present --> Purged: "purge"
+    Deleted --> Present: "create or put"
+    Purged --> Present: "create or put"
+    Deleted --> Deleted: "delete"
+    Purged --> Purged: "purge"

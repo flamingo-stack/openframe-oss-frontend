@@ -1,0 +1,12 @@
+flowchart TD
+    Hook["useIsHydrated"] --> Navigation["Navigation components"]
+    Hook --> Theme["Theme provider behavior"]
+    Hook --> Forms["Client-aware forms"]
+    Hook --> Scheduling["Meeting and scheduling UI"]
+    Hook --> Content["Trust center and content UI"]
+    Navigation --> SSRBoundary["SSR-safe fallback"]
+    Theme --> SSRBoundary
+    Forms --> SSRBoundary
+    Scheduling --> SSRBoundary
+    Content --> SSRBoundary
+    SSRBoundary --> HydratedBehavior["Browser-only behavior after hydration"]

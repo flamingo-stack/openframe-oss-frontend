@@ -1,0 +1,6 @@
+flowchart TD
+    State["Chat and Panel State"] -->|"title, owner, archive state"| Header["MingoChatHeader"]
+    State -->|"listOpen and callbacks"| Header
+    User["User Input"] --> Header
+    Header -->|"intent callbacks"| State
+    State -->|"updated props"| Header

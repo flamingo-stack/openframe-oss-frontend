@@ -1,0 +1,12 @@
+flowchart TD
+    FixData["FixDisruption data"] --> CopyConstants["Disruption and fix copy constants"]
+    FixData --> FactMapper["fixDisruptionFacts"]
+    FixData --> SummaryBuilder["beforeYouRunSummary"]
+    FixData --> SentenceBuilder["beforeYouRunSentence"]
+    FormatHelper["lowerFirst"] --> SentenceBuilder
+    CopyConstants --> FactMapper
+    CopyConstants --> SummaryBuilder
+    CopyConstants --> SentenceBuilder
+    FactMapper --> ProductSurfaces["Page, PDF, chat, and loading surfaces"]
+    SummaryBuilder --> RunSurfaces["Run controls and Fix dialogs"]
+    SentenceBuilder --> FullContextSurfaces["Chat records and second checks"]

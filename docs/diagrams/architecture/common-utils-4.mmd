@@ -1,0 +1,7 @@
+flowchart LR
+    RawValue["Raw value"] --> Clamp["clamp"]
+    RawValue --> Pick["pick"]
+    RawValue --> Truncate["truncateString"]
+    Clamp --> Normalized["Normalized output"]
+    Pick --> Normalized
+    Truncate --> Normalized

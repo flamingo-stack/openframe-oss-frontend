@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Previous requested"] --> First{"First page?"}
+    First -->|"Yes"| Disabled["No route"]
+    First -->|"No"| History{"Matching history entry?"}
+    History -->|"Yes"| Back["history.back()"]
+    History -->|"No"| PageTwo{"Page is 2?"}
+    PageTwo -->|"Yes"| FirstPage["Push first-page URL"]
+    PageTwo -->|"No"| ServerPrev{"Server backward paging and start cursor?"}
+    ServerPrev -->|"Yes"| Server["Push last and before request"]
+    ServerPrev -->|"No"| Disabled

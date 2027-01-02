@@ -1,0 +1,11 @@
+flowchart TD
+    StringInput["String Input"] --> ToastFunction["toast"]
+    OptionsInput["ToastOptions Input"] --> ToastFunction
+    ToastFunction --> StringBranch{{"Input is a string?"}}
+    StringBranch -->|"Yes"| TitleObject["Create title object"]
+    StringBranch -->|"No"| OptionObject["Read structured options"]
+    OptionObject --> NormalizeVariant["Normalize variant"]
+    TitleObject --> ShowToastFunction["showToast"]
+    NormalizeVariant --> ShowToastFunction
+    ShowToastFunction --> CustomToast["Sonner custom toast"]
+    CustomToast --> ToastCard["Shared toast card"]

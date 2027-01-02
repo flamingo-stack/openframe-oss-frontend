@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Resolver as Resolver
+    participant Registry as Registry
+    Consumer->>Resolver: Supply one or more names
+    Resolver->>Resolver: Fold current name
+    Resolver->>Registry: Compare folded value with aliases
+    Registry-->>Resolver: Return longest matching standard
+    Resolver-->>Consumer: Return metadata or null
+    Consumer->>Consumer: Render mark or select logo

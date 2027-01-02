@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant UI as "Event UI"
+    participant Query as "Query Layer"
+    participant Source as "Luma Source"
+    participant Mapper as "Display Mapper"
+    UI->>Query: "Provide EventFilters"
+    Query->>Source: "Request filtered event data"
+    Source-->>Query: "Return EventsResponse and EventStatsResponse"
+    Query-->>UI: "Expose LumaEvent records and statistics"
+    UI->>Mapper: "Convert schedule and location data"
+    Mapper-->>UI: "Return EventTimeInfo and EventLocationInfo"
+    UI->>UI: "Render EventCardProps and dashboard content"

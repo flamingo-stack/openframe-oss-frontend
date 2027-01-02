@@ -1,0 +1,10 @@
+flowchart TD
+    CampaignState["TestRunCampaignState"] --> Hook["useTestRunState"]
+    Hook --> Active["isActive and showResults"]
+    Hook --> Outcome["status and firstError"]
+    Hook --> Clock["startedLabel and durationLabel"]
+    Hook --> Rows["displayRows"]
+    Active --> Results["TestRunResults"]
+    Outcome --> Status["TestRunStatusStat"]
+    Clock --> Stats["TimingStat"]
+    Rows --> Results

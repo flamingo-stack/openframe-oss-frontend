@@ -1,0 +1,10 @@
+flowchart TD
+    Provider["Page Data Sync Provider"] --> HeadingChoice{{"Show heading?"}}
+    HeadingChoice -->|"Yes"| HeadingWithSync["Section Heading with Inline Sync Row"]
+    HeadingChoice -->|"No"| SyncOnly["Standalone Sync Row"]
+    HeadingWithSync --> PreControls["Optional Pre-controls"]
+    SyncOnly --> PreControls
+    PreControls --> ControlsChoice{{"Search or filter configured?"}}
+    ControlsChoice -->|"Yes"| Controls["Search and Filter Group"]
+    ControlsChoice -->|"No"| Children["List Children"]
+    Controls --> Children

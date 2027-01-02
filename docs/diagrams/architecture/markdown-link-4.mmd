@@ -1,0 +1,7 @@
+flowchart LR
+    Editor["Markdown Editor"] -->|"selection and source text"| Discovery["findMarkdownLinkAt"]
+    Discovery -->|"editable fields"| Dialog["Link Editing Dialog"]
+    Dialog -->|"updated fields"| Format["formatMarkdownLink"]
+    Format -->|"stored Markdown or anchor"| Content["Persisted Content"]
+    Content -->|"rendered link state"| Rel["renderedLinkRel"]
+    Rel -->|"rel attribute policy"| Renderer["Content Renderer"]

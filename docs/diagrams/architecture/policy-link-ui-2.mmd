@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant FormActor as Consent Form
+    participant PolicyActor as PolicyLink
+    participant ShimActor as Link Embed Shim
+    participant BrowserActor as Browser
+    FormActor->>PolicyActor: Render href, tone, and children
+    PolicyActor->>PolicyActor: Select tone class
+    PolicyActor->>ShimActor: Render link with target and rel
+    FormActor->>PolicyActor: User clicks policy text
+    PolicyActor->>PolicyActor: Stop event propagation
+    PolicyActor->>BrowserActor: Open policy destination in a new tab

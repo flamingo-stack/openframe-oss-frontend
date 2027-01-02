@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Menu And Tooltip Consumer"] --> Hook["useMenuTriggerTooltip"]
+    Hook --> MenuState["Menu Open State"]
+    Hook --> TooltipState["Tooltip Open State"]
+    Hook --> TriggerProps["Shared Trigger Pointer Props"]
+    MenuState --> MenuPrimitive["Menu Primitive"]
+    TooltipState --> TooltipPrimitive["Tooltip Primitive"]
+    TriggerProps --> Trigger["Menu And Tooltip Trigger"]
+    MenuPrimitive --> Trigger
+    TooltipPrimitive --> Trigger

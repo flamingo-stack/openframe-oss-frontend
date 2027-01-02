@@ -1,0 +1,7 @@
+flowchart LR
+    Config["Cached Configuration"] --> HasRecord{{"Named Record?"}}
+    HasRecord -->|"No"| Unchanged["Use Actions As Received"]
+    HasRecord -->|"Yes"| Commands["Name Command Records"]
+    HasRecord -->|"Yes"| Answers["Name Answer Records"]
+    Commands --> Personalized["Personalized Actions"]
+    Answers --> Personalized

@@ -1,0 +1,13 @@
+flowchart TD
+    Input["Story record name and identity"] --> Props["name, type, slug, url"]
+    Props --> Hook["useContentCardLink"]
+    Hook --> Runtime["Current chat runtime"]
+    Hook --> Href["Resolved href"]
+    Hook --> Platform["Target platform"]
+    Hook --> Attributes["Shared link attributes"]
+    Hook --> Handler["Navigation click handler"]
+    Href --> Output["Rendered inline record link"]
+    Platform --> Output
+    Attributes --> Output
+    Handler --> Output
+    Output -->|"click not prevented"| HostNavigation["Host-aware navigation"]

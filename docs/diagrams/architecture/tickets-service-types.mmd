@@ -1,0 +1,8 @@
+flowchart LR
+    FeatureCallers["Ticket and chat feature callers"] --> ServiceContract["TicketService contract"]
+    ServiceContract --> RequestTypes["Query and mutation parameter types"]
+    ServiceContract --> ResponseTypes["Page, dialog, message, and count types"]
+    ServiceImplementation["Concrete ticket service"] --> ServiceContract
+    ServiceImplementation --> Transport["Backend transport"]
+    RequestTypes --> Transport
+    Transport --> ResponseTypes

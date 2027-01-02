@@ -1,0 +1,13 @@
+flowchart TD
+    NameInput["String or HeaderName"] --> NameTrait["IntoHeaderName"]
+    NameTrait --> NameValidation["Header Name Validation"]
+    NameValidation --> NameRepresentation["Standard or Custom Representation"]
+    ValueInput["String, Number, or HeaderValue"] --> ValueTrait["IntoHeaderValue"]
+    ValueTrait --> ValueSanitization["Line Break Replacement"]
+    ValueInput --> FallibleValue["TryFrom or FromStr"]
+    FallibleValue --> ValueValidation["Reject CR or LF"]
+    NameRepresentation --> MapOperations["HeaderMap Insert and Append"]
+    ValueSanitization --> MapOperations
+    ValueValidation --> MapOperations
+    MapOperations --> ReadOperations["Get, Get Last, Get All, and Iter"]
+    MapOperations --> Encoders["Wire and Serde Encoders"]

@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Component renders"] --> Invoke["Invoke hook with category identifier"]
+    Invoke --> Ignore["Category identifier is unused"]
+    Ignore --> Build["Build static result object"]
+    Build --> ReturnResult["Return zero count result"]
+    ReturnResult --> Render["Component renders its view"]

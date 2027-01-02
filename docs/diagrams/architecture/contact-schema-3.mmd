@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as "Form user"
+    participant Form as "Contact form"
+    participant Schema as "ContactSchema"
+    participant Endpoint as "Public contact endpoint"
+    participant Result as "ContactApiResponse"
+    User->>Form: "Enter contact details"
+    Form->>Schema: "Parse submitted values"
+    alt Validation fails
+        Schema-->>Form: "Validation issues"
+        Form-->>User: "Display field messages"
+    else Validation succeeds
+        Schema-->>Form: "ContactFormData"
+        Form->>Endpoint: "Submit parsed payload"
+        Endpoint-->>Form: "Return response envelope"
+        Form-->>User: "Display success or error state"
+    end

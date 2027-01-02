@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Context Used and Limit"] --> Ratio["Calculate Context Ratio"]
+    Ratio --> Valid{{"Ratio Valid?"}}
+    Valid -->|"No"| Default["Use Default Tone"]
+    Valid -->|"Yes"| Threshold["Resolve Compaction Threshold"]
+    Threshold --> Over{{"Ratio Above Threshold?"}}
+    Over -->|"Yes"| Error["Use Error Tone"]
+    Over -->|"No"| Near{{"Ratio Near Threshold?"}}
+    Near -->|"Yes"| Warning["Use Warning Tone"]
+    Near -->|"No"| Default

@@ -1,0 +1,7 @@
+flowchart TD
+    Caller["OpenFrame UI or shared component"] --> Public["Public date formatter"]
+    Public --> DayHead["formatDayHead"]
+    DayHead --> Split["splitYmd"]
+    Split --> UtcFormat["formatDateWithTimezone"]
+    UtcFormat --> Output["Stable display string"]
+    DayHead --> Fallback["Original input fallback"]

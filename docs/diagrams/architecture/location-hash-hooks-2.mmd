@@ -1,0 +1,12 @@
+flowchart TD
+    Hook["useLocationHash"] --> ExternalStore["useSyncExternalStore"]
+    ExternalStore --> Subscribe["subscribe"]
+    ExternalStore --> Read["readHash"]
+    ExternalStore --> Server["Server Snapshot"]
+    Subscribe --> HashChange["hashchange"]
+    Subscribe --> PopState["popstate"]
+    Subscribe --> Sync["Location Hash Sync Event"]
+    Read --> Normalize["Normalize Hash Fragment"]
+    Normalize --> RemoveMarker["Remove Leading Hash Marker"]
+    RemoveMarker --> Decode["Decode Fragment"]
+    Server --> Empty["Empty String"]

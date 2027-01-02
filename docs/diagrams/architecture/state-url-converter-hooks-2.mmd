@@ -1,0 +1,8 @@
+flowchart TD
+    SchemaSource["Schema construction"] --> FlattenedSchema["Flattened parameter schema"]
+    FlattenedSchema --> Converter["State Url Converter Hooks"]
+    UrlState["URL search parameters"] --> Converter
+    UiState["UI or GraphQL variable state"] --> Converter
+    Converter --> QueryVariables["Nested typed variables"]
+    Converter --> QueryString["URLSearchParams"]
+    Converter --> Errors["Validation error strings"]

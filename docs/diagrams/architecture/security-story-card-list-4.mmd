@@ -1,0 +1,7 @@
+flowchart TD
+    ListElement["ul flex column"] --> SizeCheck{{"size is digest?"}}
+    SizeCheck -->|"Yes"| SmallGap["Apply compact spacing token"]
+    SizeCheck -->|"No"| MediumGap["Apply default spacing token"]
+    SmallGap --> Custom["Merge className"]
+    MediumGap --> Custom
+    Custom --> Items["Render li elements"]

@@ -1,0 +1,8 @@
+flowchart LR
+    App["Application"] --> Engine["Chat Engine"]
+    Engine --> SharedStore["Chat Dialog Sides Store"]
+    SharedStore --> ThreadStore["Chat Thread Store"]
+    SharedStore --> DialogStore["Chat Dialog Store"]
+    DialogStore --> Reducers["Side-specific Stream Reducers"]
+    DialogStore --> Projection["Cross-side Projections"]
+    Projection --> SharedStore

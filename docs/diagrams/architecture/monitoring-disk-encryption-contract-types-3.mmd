@@ -1,0 +1,17 @@
+classDiagram
+    class ProfileListItem {
+        id
+        name
+        organizationIds
+        createdAt
+        verified
+        verifying
+        pending
+        failed
+    }
+    class ProfileListEntry {
+        builtIn
+        createdAt
+    }
+    ProfileListEntry ..|> ProfileListItem : regular entry
+    ProfileListEntry ..> ProfileListItem : built-in variant omits createdAt

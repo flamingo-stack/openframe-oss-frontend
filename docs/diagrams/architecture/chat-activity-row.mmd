@@ -1,0 +1,7 @@
+flowchart TD
+    Caller["Chat thread or message renderer"] --> ActivityRow["ActivityRow"]
+    ActivityRow --> ActivityDisclosure["ActivityDisclosure"]
+    ActivityRow --> UseElapsed["useElapsed"]
+    ActivityRow --> SharedStyles["cn and LIVE_PULSE_CLASS"]
+    ActivityRow --> FailureIcon["XmarkCircleIcon"]
+    ActivityDisclosure --> DisclosureContent["Nested activity detail"]

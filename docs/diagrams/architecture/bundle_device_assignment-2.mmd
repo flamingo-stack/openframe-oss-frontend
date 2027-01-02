@@ -1,0 +1,6 @@
+flowchart LR
+    Live["Live Filter And Search"] --> LiveRef["Committed Live Narrowing Ref"]
+    Deferred["Deferred Filter And Search"] --> QueryRef["Mounted Query Narrowing Ref"]
+    LiveRef --> Bulk["Bulk Mutation Variables"]
+    QueryRef --> Patch["Connection Store Patch"]
+    QueryRef --> Refresh["Network Refresh Variables"]

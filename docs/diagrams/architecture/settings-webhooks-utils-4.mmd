@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> active
+    active --> failing: Delivery failures begin
+    failing --> active: Delivery succeeds
+    failing --> turnedOff: Failure limit reached
+    active --> inactive: User disables endpoint
+    failing --> inactive: User disables endpoint
+    turnedOff --> active: Endpoint is enabled again
+    inactive --> active: Endpoint is enabled again

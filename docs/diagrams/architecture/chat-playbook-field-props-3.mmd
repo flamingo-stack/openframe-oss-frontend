@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Editing
+    Editing --> Editing: User changes answer
+    Editing --> Ready: All required answers exist
+    Ready --> Started: Form submitted
+    Editing --> Locked: Start unavailable
+    Started --> Locked
+    Locked --> [*]

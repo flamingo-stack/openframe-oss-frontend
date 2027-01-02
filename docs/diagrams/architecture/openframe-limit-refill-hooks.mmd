@@ -1,0 +1,13 @@
+flowchart LR
+    Caller["Chat attachment flow"] --> Hook["useOpenFrameLimitRefill"]
+    Caller --> Freed["freed counter"]
+    Freed --> Hook
+    Hook --> Snapshot["Current refs and tray snapshot"]
+    Snapshot --> Counts["Count staged and sent files"]
+    Counts --> Decision["openFrameLimitRefills"]
+    Decision --> Apply["applyOpenFrameLimitRefill"]
+    Apply --> Commit["commit tray change"]
+    Decision --> Admit["Admitted files"]
+    Admit --> Preview["makePreview"]
+    Admit --> Enqueue["enqueue upload"]
+    Enqueue --> Uploads["Attachment upload flow"]

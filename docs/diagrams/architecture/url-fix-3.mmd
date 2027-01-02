@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Input URL"] --> Empty{{"Empty value?"}}
+    Empty -->|"Yes"| ReturnOriginal["Return input"]
+    Empty -->|"No"| Protocol{{"Starts with HTTP protocol?"}}
+    Protocol -->|"Yes"| Split["Separate protocol from remainder"]
+    Split --> NormalizeRest["Collapse repeated slashes in remainder"]
+    NormalizeRest --> Recombine["Recombine protocol and remainder"]
+    Protocol -->|"No"| NormalizeAll["Collapse repeated slashes in full value"]
+    Recombine --> Output["Normalized URL"]
+    NormalizeAll --> Output
+    ReturnOriginal --> Output

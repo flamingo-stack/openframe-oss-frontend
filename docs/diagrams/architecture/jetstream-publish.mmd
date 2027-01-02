@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame Desktop Application"] --> Context["JetStream Context"]
+    Context --> Client["NATS Rust Client"]
+    Client --> Server["JetStream Server"]
+    Server --> AckPayload["Publish Acknowledgment"]
+    AckPayload --> Serde["Serde Deserialization"]
+    Serde --> PublishAck["PublishAck"]
+    PublishAck --> App

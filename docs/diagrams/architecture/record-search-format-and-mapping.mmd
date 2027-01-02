@@ -1,0 +1,10 @@
+flowchart LR
+    SearchApi["RAG /api/search response"] --> WireResults["RecordSearchResult[]"]
+    WireResults --> Mapper["mapRecordSearchResults"]
+    Mapper --> SearchRows["SearchResult[]"]
+    SearchRows --> SearchBar["RecordSearchBar dropdown"]
+    SearchBar --> ActionResolver["resolveSearchResultAction"]
+    ActionResolver --> Destination["Record or document destination"]
+    PathInput["Markdown document path"] --> PathFormatter["formatRelativePath"]
+    PathFormatter --> Breadcrumb["Readable parent breadcrumb"]
+    Breadcrumb --> SearchBar

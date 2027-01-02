@@ -1,0 +1,8 @@
+flowchart LR
+    ChatThread["Chat Thread"] --> AttachmentView["Attachment Presentation"]
+    AttachmentView --> PreviewHook["useOpenFrameAttachmentPreviews"]
+    PreviewHook --> PreviewStore["Shared Preview Store"]
+    PreviewStore --> HostResolver["Host Preview Resolver"]
+    HostResolver --> PreviewStore
+    PreviewStore --> AttachmentView
+    AttachmentView --> Lightbox["Lightbox Viewer"]

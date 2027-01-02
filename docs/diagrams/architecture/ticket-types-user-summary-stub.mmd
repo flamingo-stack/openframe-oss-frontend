@@ -1,0 +1,10 @@
+flowchart TD
+    HostApp["OpenFrame Web Application"] --> UserSummary["UserSummary"]
+    HostApp --> YesNoDisplay["YesNoDisplay"]
+    UserSummary --> ImageShim["Image Shim"]
+    UserSummary --> ProxiedImage["useProxiedImageUrl"]
+    YesNoDisplay --> CustomIcons["Custom Check and X Icons"]
+    Vitest["Vitest Test Runner"] --> TestSetup["Vitest Setup"]
+    TestSetup --> NavigationShim["Registered Navigation Implementation"]
+    TestSetup --> BrowserShims["matchMedia, ResizeObserver, Storage"]
+    NavigationShim --> HostApp

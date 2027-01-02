@@ -1,0 +1,8 @@
+flowchart LR
+    WireEvent["Ticket lifecycle event"] --> EventData["TicketEventData"]
+    EventData --> TicketMessage["TicketEventMessage"]
+    TicketMessage --> CopyRules["Title and body rules"]
+    TicketMessage --> StatusIcon["Status icon selection"]
+    CopyRules --> AssistantInfo["AiAssistantInfo"]
+    StatusIcon --> AssistantInfo
+    AssistantInfo --> ChatRow["Rendered chat row"]

@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Bar as Announcement Bar
+    participant Storage as Announcement Storage
+    participant Primitive as Dismissal Cookie Utility
+    participant Browser as Browser Storage
+    participant Server as Server Layout
+    Bar->>Storage: dismissAnnouncement(platform, id)
+    Storage->>Primitive: write canonical key and id
+    Primitive->>Browser: cookie or local-storage fallback
+    Bar->>Storage: isAnnouncementDismissed(platform, id)
+    Storage->>Primitive: read canonical key
+    Primitive-->>Storage: stored id or no value
+    alt canonical value is absent
+        Storage->>Browser: read legacy per-id key
+        Browser-->>Storage: key presence or storage error
+    end
+    Storage-->>Bar: dismissal result
+    Server->>Browser: read canonical cookie on next request
+    Browser-->>Server: last dismissed announcement id

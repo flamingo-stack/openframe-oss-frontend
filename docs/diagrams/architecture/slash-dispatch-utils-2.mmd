@@ -1,0 +1,11 @@
+flowchart TD
+    Raw["Unknown Request Value"] --> ObjectCheck{"Object?"}
+    ObjectCheck -->|"No"| NullResult["Return null"]
+    ObjectCheck -->|"Yes"| Fields["Inspect Entity Filter and Query"]
+    Fields --> EntityCheck["Validate Table ID and Record ID"]
+    Fields --> QueryCheck["Validate Non-empty Query and Length"]
+    EntityCheck --> Result["Keep Valid Fields"]
+    QueryCheck --> Result
+    Result --> AnyField{"Any Valid Field?"}
+    AnyField -->|"No"| NullResult
+    AnyField -->|"Yes"| Override["Return Wire Command Override"]

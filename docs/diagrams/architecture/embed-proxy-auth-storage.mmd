@@ -1,0 +1,8 @@
+flowchart LR
+    Surface["Embedded Surface"] --> AuthApi["Embed Proxy Auth API"]
+    AuthApi --> Storage["Namespaced Local Storage"]
+    AuthApi --> Request["Request Header Application"]
+    Request --> Route["Chat or Embedded Route"]
+    Storage --> AuthApi
+    AppType["Application Type"] --> Storage
+    Route --> Server["Proxy Authentication Middleware"]

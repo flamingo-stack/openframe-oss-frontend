@@ -1,0 +1,13 @@
+flowchart LR
+    IdentityRecord["Agent Identity Record"] --> IconLookup["useAgentIdentityIcon"]
+    IconLookup --> MarkConsumer["Agent Mark Consumer"]
+    IconLookup --> NameLookup["useAgentIdentityName"]
+    NameLookup --> NameConsumer["Name Consumer"]
+    IdentityRecord --> AccentLookup["useAgentAccents"]
+    AccentLookup --> AccentConsumer["Accent Consumer"]
+    AccentLookup --> TintBuilder["identityTint"]
+    TintBuilder --> TintConsumer["Surface Consumer"]
+    MarkConsumer --> SharedUI["Consistent Agent Presentation"]
+    NameConsumer --> SharedUI
+    AccentConsumer --> SharedUI
+    TintConsumer --> SharedUI

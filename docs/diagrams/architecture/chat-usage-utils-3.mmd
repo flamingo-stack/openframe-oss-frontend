@@ -1,0 +1,10 @@
+flowchart TD
+    Inputs["Used, limit, threshold"] --> Ratio["Calculate context ratio"]
+    Ratio --> Known{{"Ratio is known?"}}
+    Known -->|"No"| Default["default tone"]
+    Known -->|"Yes"| Effective["Resolve reported threshold or 0.75"]
+    Effective --> Past{{"Ratio is greater than threshold?"}}
+    Past -->|"Yes"| Error["error tone"]
+    Past -->|"No"| Near{{"Ratio is at least threshold minus 0.1?"}}
+    Near -->|"Yes"| Warning["warning tone"]
+    Near -->|"No"| Default

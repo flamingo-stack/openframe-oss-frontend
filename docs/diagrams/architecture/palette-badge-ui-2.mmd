@@ -1,0 +1,13 @@
+flowchart TD
+    Input["PaletteBadgeProps"] --> Text["text"]
+    Input --> Color["color"]
+    Input --> Variant["variant"]
+    Input --> ClassName["className"]
+    Color --> Validator["isBadgePaletteKey"]
+    Validator -->|"recognized key"| Scheme["Original palette key"]
+    Validator -->|"unknown or missing value"| DefaultScheme["default scheme"]
+    Text --> Render["StatusBadge"]
+    Scheme --> Render
+    DefaultScheme --> Render
+    Variant --> Render
+    ClassName --> Render

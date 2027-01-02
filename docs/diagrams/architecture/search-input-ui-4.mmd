@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Input as SearchInput
+    participant Host
+    participant Popover
+    User->>Input: Types a query
+    Input->>Host: onChange(raw value)
+    Input->>Input: Debounce current value
+    Input->>Popover: Open when threshold is met
+    Host->>Input: Supplies loading or result state
+    Input->>Popover: Render loading, empty, or result rows
+    User->>Input: Selects a row
+    Input->>Host: onResultSelect(result, modifiers)
+    Input->>Popover: Close dropdown

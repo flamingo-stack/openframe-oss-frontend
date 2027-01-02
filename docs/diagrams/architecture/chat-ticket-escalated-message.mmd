@@ -1,0 +1,8 @@
+flowchart TD
+    MessageData["Ticket Escalated Data"] --> Adapter["Ticket Escalated Message"]
+    Adapter --> Body["Backend Text Or Default Body"]
+    Adapter --> Icon["Information Icon"]
+    Adapter --> Shell["AI Assistant Info Shell"]
+    Shell --> ChatRow["Rendered Chat Message Block"]
+    Timestamp["Optional Message Timestamp"] --> Shell
+    Attributes["HTML Div Attributes"] --> Shell

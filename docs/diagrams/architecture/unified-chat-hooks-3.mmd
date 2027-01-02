@@ -1,0 +1,7 @@
+flowchart LR
+    Stream["Streaming State Changes"] --> NewState["New Active State Object"]
+    NewState --> Commit["React Commit"]
+    Commit --> Ref["Update activeStateRef"]
+    Gesture["User Gesture"] --> Wrapper["Stable Command Wrapper"]
+    Wrapper --> Ref
+    Ref --> Command["Latest Active Command"]

@@ -1,0 +1,11 @@
+flowchart TD
+    Catalog["Billing Catalog"] --> FindDevices["Find Managed Devices Product"]
+    Catalog --> FindAI["Find AI Assistance Product"]
+    Catalog --> FindOther["Find Remaining Products"]
+    FindDevices --> DevicePlan["Device Plan Selection"]
+    FindAI --> AIChoice["AI Credit Choice"]
+    FindOther --> OtherInputs["Other Product Inputs"]
+    AIChoice --> AIInput["AI Product With Meter Disabled"]
+    DevicePlan --> ProductList["Complete Checkout Product List"]
+    AIInput --> ProductList
+    OtherInputs --> ProductList

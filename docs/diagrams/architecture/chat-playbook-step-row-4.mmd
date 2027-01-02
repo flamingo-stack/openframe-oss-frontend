@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as Playbook Parent
+    participant Row as Chat Playbook Step Row
+    participant Disclosure as Activity Disclosure
+    participant Reader as Reader
+
+    Parent->>Row: Provide number, text, state, failed, and children
+    Row->>Row: Derive active and default expanded values
+    Row->>Disclosure: Provide line, expanded, and onToggle
+    Disclosure-->>Reader: Render step line and optional control
+    Reader->>Disclosure: Toggle the row
+    Disclosure->>Row: Invoke onToggle
+    Row->>Row: Store explicit chosen value
+    Row->>Disclosure: Re-render with explicit expansion

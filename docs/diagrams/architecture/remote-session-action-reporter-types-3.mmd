@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Queued
+    Queued --> Sending: drain selects queue head
+    Sending --> Sent: API answers successfully
+    Sending --> Refused: non-retryable error
+    Sending --> Waiting: retryable error with attempts left
+    Waiting --> Sending: delay expires
+    Sending --> Dropped: retry limit reached
+    Sent --> [*]
+    Refused --> [*]
+    Dropped --> [*]

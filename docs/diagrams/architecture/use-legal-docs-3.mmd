@@ -1,0 +1,9 @@
+flowchart LR
+    Json["JSON Body"] --> Record{{"Object?"}}
+    Record -->|"No"| Invalid["Invalid Document"]
+    Record -->|"Yes"| Content{{"Non-Empty Content?"}}
+    Content -->|"No"| Invalid
+    Content -->|"Yes"| Sections["Filter Valid Section Entries"]
+    Sections --> Metadata["Normalize Optional Fields"]
+    Metadata --> Counts["Derive Missing Counts"]
+    Counts --> Document["LegalDocument"]

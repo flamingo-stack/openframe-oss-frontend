@@ -1,0 +1,13 @@
+flowchart LR
+    SlackService["Slack Service Or Adapter"] --> ApiEnvelope["SlackApiResponse"]
+    ApiEnvelope --> Community["SlackCommunityData"]
+    Community --> Stats["SlackCommunityStats"]
+    Community --> Channels["SlackChannel Collection"]
+    Community --> Messages["SlackMessage Collection"]
+    Community --> Users["SlackUser Collections"]
+    Messages --> Reactions["SlackReaction Data"]
+    Messages --> Attachments["SlackAttachment Data"]
+    Community --> Hook["UseSlackCommunityReturn"]
+    Hook --> CommunityUi["Community UI"]
+    Hook --> MessageComposer["Message Composer"]
+    MessageComposer --> SendRequest["SlackMessageSendRequest"]

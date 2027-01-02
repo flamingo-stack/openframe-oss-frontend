@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Source as "AI Enrichment Source"
+    participant Container as "Feature Container"
+    participant Helper as "Confidence Helpers"
+    participant View as "Confidence View"
+    Source-->>Container: "Return enrichment and optional score"
+    Container->>Helper: "Pass confidence score"
+    Helper-->>Container: "Return level, label, or class"
+    Container->>View: "Provide presentation values"
+    View-->>Container: "Render confidence state"

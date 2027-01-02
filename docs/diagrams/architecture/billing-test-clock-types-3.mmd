@@ -1,0 +1,7 @@
+flowchart LR
+    ResetStart["User requests reset"] --> ResetMutation["resetTestClock"]
+    ResetMutation --> ResetResult{{"Mutation completed without errors?"}}
+    ResetResult -->|"No"| ResetError["Show Reset Failed toast"]
+    ResetResult -->|"Yes"| ResetInvalidate["Invalidate Relay store"]
+    ResetInvalidate --> ResetCallback["Invoke optional success callback"]
+    ResetCallback --> Refresh["Read current billing state"]

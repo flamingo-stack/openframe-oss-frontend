@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Table as "OS Policies Table"
+    participant Hook as "useOsPoliciesView"
+    participant Sort as "useServerSort"
+    participant Url as "URL State"
+    participant Query as "Policy Query"
+
+    User->>Table: Selects a sortable column
+    Table->>Hook: Calls onSortChange(columnId)
+    Hook->>Sort: Applies sortable-column rules
+    Sort->>Url: Writes sortBy and sortDir
+    Url-->>Hook: Provides updated parameters
+    Hook->>Query: Supplies deferred sort input
+    Query-->>Table: Returns policies for the new order

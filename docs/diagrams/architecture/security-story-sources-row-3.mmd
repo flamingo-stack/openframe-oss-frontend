@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant View as Security Story View
+    participant Adapter as Security Story Sources Row
+    participant Shared as Shared Sources Row
+    participant UI as Avatar Stack and Text
+    View->>Adapter: Provide source fields and loading state
+    Adapter->>Adapter: Normalize sources and total
+    Adapter->>Shared: Pass sources, total, and loading
+    Shared->>UI: Render avatars, names, overflow, or skeleton
+    UI-->>View: Display source attribution row

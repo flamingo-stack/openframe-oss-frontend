@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Host Configuration"] --> Managed{{"History Lists Dialogs?"}}
+    Managed -->|"Yes"| ManagedSelection["Engine-Managed Selection"]
+    Managed -->|"No"| Controlled{{"Host Supplies Dialog Id?"}}
+    Controlled -->|"Yes"| ControlledSelection["Controlled Selection"]
+    Controlled -->|"No"| InternalSelection["Engine-Owned Selection"]
+    ManagedSelection --> Key["Dialog or Dialog-Side Key"]
+    ControlledSelection --> Key
+    InternalSelection --> Key
+    Key --> Retained["Retained Chat Thread"]

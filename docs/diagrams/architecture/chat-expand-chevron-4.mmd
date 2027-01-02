@@ -1,0 +1,8 @@
+flowchart LR
+    Input["expanded boolean"] --> Decision{{"Expanded?"}}
+    Decision -->|"Yes"| Rotate["Add rotate-180"]
+    Decision -->|"No"| Default["Keep default orientation"]
+    Rotate --> Classes["Compose className"]
+    Default --> Classes
+    Custom["Optional className"] --> Classes
+    Classes --> Render["Render Chevron02DownIcon"]

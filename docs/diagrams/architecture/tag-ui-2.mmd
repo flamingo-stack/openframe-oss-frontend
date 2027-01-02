@@ -1,0 +1,25 @@
+flowchart TD
+    Input["Tag Props"] --> LoadingCheck{"Loading or Empty Label?"}
+    LoadingCheck -->|"Yes"| Skeleton["TagSkeleton"]
+    LoadingCheck -->|"No"| Root["Div or Span Root"]
+    Root --> Style["tagVariants and Disabled Classes"]
+    Root --> Icon["Optional Icon Box"]
+    Root --> LabelMode{"Wrap Enabled?"}
+    LabelMode -->|"Yes"| Wrapped["Balanced Wrapping Label"]
+    LabelMode -->|"No"| SingleLine["Single-Line Label"]
+    SingleLine --> IsString{"String Label?"}
+    IsString -->|"No"| NodeLabel["Truncated Node Wrapper"]
+    IsString -->|"Yes"| Measure["useIsTruncated"]
+    Measure --> TooltipState{"Actually Truncated?"}
+    TooltipState -->|"Yes"| Tooltip["Floating Tooltip with Full Label"]
+    TooltipState -->|"No"| Plain["Truncated Label"]
+    Root --> CloseCheck{"onClose Provided?"}
+    CloseCheck -->|"Yes"| CloseButton["Transparent Inline Button"]
+    CloseCheck -->|"No"| Complete["Rendered Tag"]
+    Icon --> Complete
+    Wrapped --> Complete
+    NodeLabel --> Complete
+    Tooltip --> Complete
+    Plain --> Complete
+    CloseButton --> Complete
+    Skeleton --> Complete

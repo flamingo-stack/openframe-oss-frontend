@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> NotStarted
+    NotStarted --> CreatingConversation: Start with Mingo handoff
+    CreatingConversation --> Active: Conversation created and recorded
+    Active --> Active: Step prompt sent
+    Active --> Finished: Finish tour
+    Active --> Skipped: Skip confirmed
+    Active --> Aside: Close tour block
+    Aside --> Active: Continue or conversation visible
+    Active --> Recreating: Recorded dialog missing
+    Recreating --> Active: Replacement recorded
+    Finished --> [*]
+    Skipped --> [*]

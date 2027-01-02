@@ -1,0 +1,7 @@
+flowchart LR
+    DeviceUi["Device and Remote Desktop UI"] -->|"creates and renders"| RemoteTypes["Remote Access Types"]
+    ApprovalService["Approval API Service"] -->|"request and policy models"| RemoteTypes
+    SessionService["Remote Session Services"] -->|"session models"| RemoteTypes
+    NotificationTransport["Technician Notification Transport"] -->|"decision and lifecycle events"| RemoteTypes
+    MeshRelay["MeshCentral Desktop Relay"] -->|"request and protocol identity"| RemoteTypes
+    RemoteTypes -->|"typed contracts"| Backend["Backend Approval and Session APIs"]

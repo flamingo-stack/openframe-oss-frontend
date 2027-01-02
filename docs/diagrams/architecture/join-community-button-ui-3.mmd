@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Button activation"] --> ExplicitHref{{"Explicit href supplied?"}}
+    ExplicitHref -->|"Yes"| NavigateCustom["Navigate to explicit href"]
+    ExplicitHref -->|"No"| ReadEnv["Read NEXT_PUBLIC_SLACK_COMMUNITY_JOIN_URL"]
+    ReadEnv --> EnvPresent{{"Environment value present?"}}
+    EnvPresent -->|"Yes"| NavigateConfigured["Navigate to configured community URL"]
+    EnvPresent -->|"No"| Warn["Log configuration warning"]
+    Warn --> Fallback["Use built-in OpenMSP Slack invite URL"]
+    Fallback --> NavigateFallback["Navigate to fallback URL"]

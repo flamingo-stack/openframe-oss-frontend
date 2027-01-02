@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive Optional Score"] --> Present["Does the Score Provide a Value?"]
+    Present -->|"No"| Missing["Return none, Unknown, or Empty Class"]
+    Present -->|"Yes"| HighCheck["Is Score at Least 80?"]
+    HighCheck -->|"Yes"| High["Use High and Green"]
+    HighCheck -->|"No"| MediumCheck["Is Score at Least 50?"]
+    MediumCheck -->|"Yes"| Medium["Use Medium and Yellow"]
+    MediumCheck -->|"No"| Low["Use Low and Red"]

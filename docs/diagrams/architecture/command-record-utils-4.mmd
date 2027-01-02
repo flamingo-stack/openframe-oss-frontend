@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as "Host page"
+    participant Command as "Command Record Utils"
+    participant Protocol as "Record and playbook protocols"
+    participant Chat as "Chat context"
+
+    Host->>Command: Command text and page record
+    Command->>Protocol: Parse playbook command and record links
+    Protocol-->>Command: Command and record identities
+    Command->>Command: Compare type and id
+    Command-->>Host: Named command or named answers
+    Host->>Command: Command and attached context
+    Command->>Protocol: Normalize record kind
+    Protocol-->>Command: OpenFrame context kind
+    Command->>Command: Reuse, deduplicate, and order items
+    Command-->>Chat: Command-first context items

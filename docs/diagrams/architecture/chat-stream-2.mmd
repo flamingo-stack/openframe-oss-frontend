@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Source as "Stream source"
+    participant Batch as "Delta batcher"
+    participant Store as "Dialog store"
+    participant Reducer as "Stream reducer"
+    participant View as "Chat view"
+
+    Source->>Batch: Receive ChatStreamEntry
+    Batch->>Store: Flush ordered delta batch
+    Store->>Reducer: Apply entry to dialog and side
+    Reducer->>Reducer: Gate sequence and classify chunks
+    Reducer->>Reducer: Accumulate messages and metadata
+    Reducer->>View: Notify subscribers
+    View->>Store: Read stable snapshot

@@ -1,0 +1,7 @@
+flowchart TD
+    PickerShell["Chat Context Picker or Record Field"] --> SearchLevel["Context Items Search"]
+    SearchLevel --> SearchState["useItemsSearch"]
+    SearchLevel --> HostRenderer["Host renderItems Function"]
+    HostRenderer --> ItemsBoundary["Context Items Loading and Error Boundary"]
+    ItemsBoundary --> ItemsList["Context Items List"]
+    ItemsList --> Selection["Selected Keys and onToggle"]

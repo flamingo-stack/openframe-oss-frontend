@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Search input changes"] --> Normalize["Trim and lowercase query"]
+    Normalize --> Empty{{"Query empty?"}}
+    Empty -->|"Yes"| All["Use all options"]
+    Empty -->|"No"| Match["Match label or keywords"]
+    Match --> Results["Render filtered options"]
+    All --> Results

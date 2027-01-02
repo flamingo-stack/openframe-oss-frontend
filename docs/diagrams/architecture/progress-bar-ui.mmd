@@ -1,0 +1,14 @@
+flowchart TD
+    Host["Host View"] --> ProgressBar["ProgressBar"]
+    ProgressBar --> LoadingScope["useLoadingScope"]
+    ProgressBar --> Breakpoint["useContentMdUp"]
+    ProgressBar --> ResizeObserver["ResizeObserver"]
+    ProgressBar --> Skeleton["UnifiedSkeleton"]
+    ProgressBar --> Segments["Segment Row"]
+    LoadingScope --> LoadingDecision["Loading Decision"]
+    Breakpoint --> WidthDecision["Responsive Width Decision"]
+    ResizeObserver --> SegmentCount["Segment Count"]
+    LoadingDecision --> Skeleton
+    LoadingDecision --> Segments
+    WidthDecision --> Segments
+    SegmentCount --> Segments

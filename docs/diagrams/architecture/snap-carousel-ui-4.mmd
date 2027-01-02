@@ -1,0 +1,12 @@
+flowchart TD
+    Action["Arrow, focus, or autoplay action"] --> ReadTrack["Read track and first slide"]
+    ReadTrack --> HasStep{{"Step available?"}}
+    HasStep -->|"No"| Ignore["Do nothing"]
+    HasStep -->|"Yes"| Clamp["Clamp target to valid index"]
+    Clamp --> Scroll["Smooth scroll to target step"]
+    Scroll --> ScrollEvent["Browser emits scroll event"]
+    ScrollEvent --> EndCheck{{"At maximum scroll?"}}
+    EndCheck -->|"Yes"| Last["Set index to last item"]
+    EndCheck -->|"No"| Round["Round scroll offset to step"]
+    Last --> Controls["Update dots and counter"]
+    Round --> Controls

@@ -1,0 +1,10 @@
+stateDiagram-v2
+    state "Editable Form" as Editable
+    state "Read-Only Replay" as Replay
+    state "Playbook Started" as Started
+    state "No New Start" as NoStart
+    Editable --> Replay: Host removes onStart
+    Editable --> Editable: User changes answers
+    Editable --> Started: Valid Start submission
+    Replay --> Replay: Display existing values
+    Replay --> NoStart: Submit unavailable

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller
+    participant Hook as useDialogCreate
+    participant Backend as Create Callback
+    participant Engine as Open Callback
+    participant Ref as dialogCreateRef
+
+    Caller->>Hook: trackCreate(start, create, open)
+    Hook->>Hook: Set creating to start
+    Hook->>Backend: create()
+    Hook->>Ref: Store tracked operation
+    Backend-->>Hook: dialog id
+    Hook->>Engine: open(dialog id)
+    Engine-->>Hook: Selection changes
+    Hook->>Hook: Clear matching creating state
+    Hook-->>Caller: Resolve dialog id

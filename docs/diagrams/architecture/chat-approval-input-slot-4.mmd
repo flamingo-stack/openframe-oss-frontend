@@ -1,0 +1,8 @@
+flowchart TD
+    Slot["ApprovalInputSlot"] --> React["React useCallback"]
+    Slot --> Extensions["useChatHostExtensions"]
+    Slot --> State["ApprovalInputState"]
+    Slot --> CallType["PendingToolCallData"]
+    Extensions --> Renderer["Host approvalInput renderer"]
+    CallType --> ApprovalFlow["Chat approval workflow"]
+    State --> ParentMap["Record keyed by tool execution request id"]

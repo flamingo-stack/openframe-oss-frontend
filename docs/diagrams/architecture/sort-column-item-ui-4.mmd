@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Item as SortColumnItem
+    participant Parent as ParentController
+    participant Data as TableOrQueryState
+    User->>Item: Click column row
+    Item->>Item: Evaluate currentDirection
+    alt Unsorted state
+        Item->>Parent: onSort asc
+    else Ascending state
+        Item->>Parent: onSort desc
+    else Descending state with clear callback
+        Item->>Parent: onClear
+    else Descending state without clear callback
+        Item->>Parent: onSort asc
+    end
+    Parent->>Data: Update controlled sort state
+    Data-->>Parent: Provide new direction
+    Parent-->>Item: Re-render with currentDirection

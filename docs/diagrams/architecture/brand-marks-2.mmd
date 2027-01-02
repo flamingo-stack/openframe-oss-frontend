@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Caller provides a brand name"] --> Lower["Convert name to lowercase"]
+    Lower --> Lookup{"Known registry key?"}
+    Lookup -->|"No"| Empty["Return empty string"]
+    Lookup -->|"Yes"| Read["Read SVG string"]
+    Read --> Encode["URI-encode SVG"]
+    Encode --> Prefix["Add data:image/svg+xml prefix"]
+    Prefix --> Result["Return CSS-ready URI"]

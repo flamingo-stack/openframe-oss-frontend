@@ -1,0 +1,11 @@
+flowchart TD
+    Session["Host Session"] --> Provider["ChatEngineProvider"]
+    Provider --> Dock["Dock Surface"]
+    Provider --> Sidebar["History Sidebar"]
+    Provider --> Phone["Phone Chat List"]
+    Provider --> Approval["Approval Surface"]
+    Dock --> EngineWork["Shared Engine Behavior"]
+    Sidebar --> EngineWork
+    Phone --> EngineWork
+    Approval --> EngineWork
+    Session --> HostEffects["Host UI Effects"]

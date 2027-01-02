@@ -1,0 +1,15 @@
+flowchart TD
+    RolesPage["Roles Page"] --> UseRoles["useRoles"]
+    RolesPage --> UseRoleDraft["useRoleDraft"]
+    RolesPage --> DiscardQuestion["useDiscardQuestion"]
+    UseRoles --> RolesQuery["Relay Roles Query"]
+    RolesQuery --> Catalogue["Access Catalogue"]
+    RolesQuery --> RoleRecords["Role Records"]
+    UseRoles --> RolesData["Roles Data"]
+    UseRoleDraft --> DraftStore["Role Draft Store"]
+    UseRoleDraft --> SaveRole["useSaveRole"]
+    UseRoleDraft --> UnsavedWarning["useUnsavedWarning"]
+    SaveRole --> Mutation["Relay Save Mutation"]
+    SaveRole --> RolesQuery
+    DraftStore --> AuthStore["Auth Store"]
+    DiscardQuestion --> UseRoleDraft

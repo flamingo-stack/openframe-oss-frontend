@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Viewer
+    participant List as "AuditLogList"
+    participant Query as "useAuditLogQuery"
+    participant Relay as "Relay GraphQL"
+    participant API as "Audit API"
+    participant Table as "AuditLogTable"
+
+    Viewer->>List: Open audit log
+    List->>Query: Read URL state
+    Query->>Table: Provide deferred query and pager
+    Table->>Relay: Request audit events and tenant name
+    Relay->>API: auditEvents filter, search, first, after
+    API-->>Relay: Event edges and page info
+    Relay-->>Table: Page data
+    Table->>Table: Map nodes with toAuditRow
+    Table-->>Viewer: Render rows and pagination
+    Viewer->>List: Open a facet
+    List->>Relay: Request selected facet lists
+    Relay->>API: auditEventFilters without topLevelOnly
+    API-->>Relay: Options and counts
+    Relay-->>List: Render facet options

@@ -1,0 +1,11 @@
+flowchart TD
+    Input["accent: CSS color string"] --> MixBorder["30% accent plus transparent"]
+    Input --> MixWash["2% accent plus transparent"]
+    Input --> MixGlow["4% accent plus transparent"]
+    MixBorder --> Border["borderColor"]
+    MixGlow --> Radial["Lower-right radial-gradient"]
+    MixWash --> Linear["Uniform linear-gradient"]
+    Radial --> Background["backgroundImage layer 1"]
+    Linear --> Background
+    Border --> Output["Surface style"]
+    Background --> Output

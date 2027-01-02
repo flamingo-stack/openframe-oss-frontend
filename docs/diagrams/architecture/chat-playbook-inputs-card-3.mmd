@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Person as Person
+    participant Card as Chat Playbook Inputs Card
+    participant Helper as playbookStartOf
+    participant Host as Chat Host
+    participant Runtime as Playbook Runtime
+    Person->>Card: Choose field values
+    Person->>Card: Submit Start
+    Card->>Card: Prevent default form submission
+    Card->>Card: Check callback and required fields
+    Card->>Helper: Convert data and answers
+    Helper-->>Card: Readable text and PlaybookRequest
+    Card->>Host: onStart(text, request)
+    Host->>Runtime: Start playbook

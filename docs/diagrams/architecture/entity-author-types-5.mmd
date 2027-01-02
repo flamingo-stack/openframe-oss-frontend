@@ -1,0 +1,10 @@
+flowchart LR
+    Start["Receive author data"] --> Classify["Classify target surface"]
+    Classify --> Embedded["Embedded content surface"]
+    Classify --> Public["Public author page"]
+    Embedded --> ValidateEmbedded["Handle optional and nullable EntityAuthor fields"]
+    Public --> ValidatePublic["Handle required AuthorProfile fields"]
+    ValidateEmbedded --> RenderEmbedded["Render content author presentation"]
+    ValidatePublic --> RenderPublic["Render profile and ordered social links"]
+    RenderEmbedded --> Finish["Complete"]
+    RenderPublic --> Finish

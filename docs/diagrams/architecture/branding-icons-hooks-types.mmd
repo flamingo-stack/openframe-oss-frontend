@@ -1,0 +1,6 @@
+flowchart LR
+    BrandingForm["Branding Settings Form"] -->|"pick, clear, discard"| BrandHook["useBrandIcons"]
+    BrandHook -->|"check selected file"| IconCheck["Brand Icon Validator"]
+    BrandHook -->|"read current icons and endpoints"| BrandingTypes["Branding Types"]
+    BrandHook -->|"authenticated upload or delete"| ImageApi["Image API"]
+    ImageApi -->|"updated branding record"| BrandingForm

@@ -1,0 +1,7 @@
+flowchart LR
+    Total["Total Rows"] --> Count["pageCount"]
+    Size["Page Size"] --> Count
+    Count --> Pages["At Least One Page"]
+    Requested["Requested Page"] --> Clamp["clampPageToTotal"]
+    Pages --> Clamp
+    Clamp --> Current["Renderable Page"]

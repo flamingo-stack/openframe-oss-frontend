@@ -1,0 +1,10 @@
+flowchart TD
+    Source["API or database response"] --> Real["RealCategory"]
+    Real --> Stats["CategoryWithStats enrichment"]
+    Real --> Card["RealCategoryCardProps"]
+    Stats --> Summary["Category summary view"]
+    Source --> Adapter["Explicit mapping or normalization"]
+    Adapter --> Normalized["Category"]
+    Normalized --> Presentation["Presentation-oriented view"]
+    Legacy["Legacy card data"] --> LegacyProps["CategoryCardProps"]
+    LegacyProps --> LegacyCard["Legacy category card"]

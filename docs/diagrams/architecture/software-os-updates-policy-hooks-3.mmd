@@ -1,0 +1,11 @@
+flowchart TD
+    FormValues["OsPolicyFormValues"] --> Deadline["Normalize restart values"]
+    FormValues --> Window["Normalize install window"]
+    FormValues --> Incidents["Apply incident feature gate"]
+    FormValues --> Scope["Normalize organization and product scope"]
+    DevicesInput["PolicyDevicesInput"] --> Machines["Copy machine ids and move flag"]
+    Deadline --> PolicyInput["OsUpdatePolicyInput"]
+    Window --> PolicyInput
+    Incidents --> PolicyInput
+    Scope --> PolicyInput
+    Machines --> PolicyInput

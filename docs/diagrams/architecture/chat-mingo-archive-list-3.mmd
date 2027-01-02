@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as "Archive State Owner"
+    participant List as "MingoArchiveList"
+    participant Observer as "IntersectionObserver"
+    participant User as "User"
+
+    Parent->>List: "Provide dialogs and loading flags"
+    List->>List: "Resolve loading scope and render state"
+    List-->>User: "Show skeletons, rows, or empty archive"
+    User->>List: "Select archived dialog"
+    List->>Parent: "onSelectDialog(dialog.id)"
+    Observer->>List: "Sentinel enters preload area"
+    List->>Parent: "onLoadMore() when not loading more"
+    Parent->>List: "Append the next dialog page"

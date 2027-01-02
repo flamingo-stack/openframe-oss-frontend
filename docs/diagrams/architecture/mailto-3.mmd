@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Mailto as "mailtoHref"
+    participant Query as "queryString"
+    participant Joiner as "withQuery"
+    Caller->>Mailto: options with recipient, subject, and body
+    Mailto->>Query: subject and body parameters
+    Query-->>Mailto: encoded query string or empty string
+    Mailto->>Joiner: mailto path and query string
+    Joiner-->>Mailto: URI with optional query
+    Mailto-->>Caller: mailto URI

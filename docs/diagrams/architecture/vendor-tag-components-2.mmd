@@ -1,0 +1,9 @@
+flowchart LR
+    ServerValue["Server Classification Value"] --> Lookup["vendorClassificationCopy"]
+    Lookup -->|"Configured"| Copy["Label, Word, Group, Icon Config"]
+    Lookup -->|"Unknown"| Fallback["formatClassification"]
+    Copy --> Label["Display Label"]
+    Copy --> IconName["Configured Icon Name"]
+    Copy --> Group["Classification Group"]
+    IconName --> Resolver["resolveIcon"]
+    Resolver --> Icon["Rendered Icon"]

@@ -1,0 +1,16 @@
+flowchart LR
+    Props["ActionsMenu Props"] --> Menu["ActionsMenu"]
+    DropdownProps["ActionsMenuDropdown Props"] --> Dropdown["ActionsMenuDropdown"]
+    Dropdown --> Trigger["Dropdown Trigger"]
+    Dropdown --> Popup["Dropdown Menu Content"]
+    Popup --> Menu
+    Menu --> Context["Row Context"]
+    Menu --> Frame["ActionsMenuFrame"]
+    Frame --> Header["Optional Header"]
+    Frame --> ScrollRegion["Rows Scroll Region"]
+    Frame --> Footer["Optional Footer"]
+    ScrollRegion --> Item["MenuItem"]
+    Item --> Plain["Plain or Choice Row"]
+    Item --> Link["Link Row"]
+    Item --> Submenu["Nested Submenu"]
+    Item --> Secondary["Secondary Icon Action"]

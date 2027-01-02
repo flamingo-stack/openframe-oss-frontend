@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Receive component props"] --> Read["Read children and className"]
+    Read --> Create["Create wrapper div"]
+    Create --> Apply["Assign className to wrapper"]
+    Apply --> Insert["Insert children unchanged"]
+    Insert --> Result["Return rendered wrapper"]

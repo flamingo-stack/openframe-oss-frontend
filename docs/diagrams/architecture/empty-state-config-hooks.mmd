@@ -1,0 +1,7 @@
+flowchart LR
+    Page["Page Context"] -->|"topic and record"| Hook["Empty State Hook"]
+    Hook -->|"URL and auth"| Fetch["Authenticated Fetch"]
+    Fetch -->|"JSON response"| Normalize["Playbook Normalization"]
+    Normalize --> Cache["React Query Cache"]
+    Cache --> Chat["Chat Empty State"]
+    Record["Record Context"] --> Hook

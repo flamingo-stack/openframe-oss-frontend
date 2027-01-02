@@ -1,0 +1,9 @@
+flowchart TD
+    Component["StatusIndicator"] --> LoadingHook["useLoadingScope"]
+    Component --> SizeToken["DOT_SIZE.md"]
+    Component --> Navigation["Next Link Shim"]
+    Component --> SkeletonParts["Unified Skeleton Primitives"]
+    LoadingHook --> LoadingContext["Page Loading Scope"]
+    SizeToken --> DotGeometry["Medium Rounded Dot"]
+    Navigation --> ExternalDestination["Related Resource"]
+    SkeletonParts --> LoadingPlaceholder["Accessible Placeholder Row"]

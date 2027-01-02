@@ -1,0 +1,15 @@
+flowchart LR
+    Backend["Chat Backends"] -->|"NATS events"| Decoder["Mingo Decoder"]
+    Backend -->|"GraphQL history"| History["GraphQL History Reader"]
+    Backend -->|"SSE UI stream"| SseDecoder["UI Chunk Decoder"]
+    Decoder --> Chunks["Validated UI Chunks"]
+    History --> Chunks
+    SseDecoder --> Chunks
+    Chunks --> ListReducer["Message List Reducer"]
+    ListReducer --> PartReducer["Part Accumulator"]
+    PartReducer --> Messages["Chat Messages"]
+    Messages --> Renderers["Chat UI Renderers"]
+    Messages --> Storage["Stored Message Rows"]
+    Storage --> History
+    Composer["Composer and Attachment Host"] --> Commands["GraphQL Commands"]
+    Commands --> Backend

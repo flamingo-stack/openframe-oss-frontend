@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant View as Roles view
+    participant Access as Role Access
+    participant Rules as Level rules
+    participant Words as Role wording
+    participant Backend as Backend role service
+    View->>Access: Build editor context from held permissions
+    Access->>Rules: Derive and compare area levels
+    View->>Access: Ask whether an operation has a problem
+    Access->>Words: Format holder or permission explanation when needed
+    Access-->>View: undefined or user-facing reason
+    View->>Backend: Submit an allowed role operation
+    Backend-->>View: Authoritative success or rejection

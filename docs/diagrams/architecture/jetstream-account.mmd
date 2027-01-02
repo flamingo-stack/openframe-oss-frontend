@@ -1,0 +1,6 @@
+flowchart LR
+    Server["NATS JetStream Server"] -->|"Account information response"| Decoder["Serde Deserializer"]
+    Decoder --> Account["Account Snapshot"]
+    Account --> Usage["Usage And Quota Consumers"]
+    Account --> Monitoring["Runtime Monitoring"]
+    Account --> Frontend["Desktop Integration Layer"]

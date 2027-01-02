@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller
+    participant Utility as Color Analysis
+    participant Browser as Browser Image And Canvas
+    Caller->>Utility: analyzeImageColor(imageSrc)
+    Utility->>Browser: Load image with anonymous CORS mode
+    Browser-->>Utility: Image loaded
+    Utility->>Browser: Draw image at reduced size
+    Browser-->>Utility: Canvas pixels
+    Utility->>Utility: Extract dominant RGB color
+    Utility->>Utility: Select highest-contrast palette entry
+    Utility-->>Caller: Promise<ColorPalette>

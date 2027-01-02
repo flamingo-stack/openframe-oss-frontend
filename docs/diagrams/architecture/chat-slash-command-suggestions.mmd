@@ -1,0 +1,10 @@
+flowchart LR
+    Composer["Chat Composer"] -->|"rows, query, highlighted index"| Suggestions["Chat Slash Command Suggestions"]
+    Composer -->|"onSelect and onAction"| Suggestions
+    Suggestions -->|"selection callbacks"| Composer
+    Suggestions --> Rows["Arranged Slash Commands"]
+    Suggestions --> MenuUI["Context Menu UI"]
+    Suggestions --> Highlight["Match Highlight"]
+    Suggestions --> Icons["Icon Resolver"]
+    Suggestions --> Escape["Escape Layer"]
+    Suggestions --> Hints["Key Hints"]

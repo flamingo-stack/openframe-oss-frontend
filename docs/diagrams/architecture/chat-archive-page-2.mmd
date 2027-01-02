@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Evaluate
+    Evaluate --> FirstLoad: "loading scope or empty first fetch"
+    Evaluate --> HasDialogs: "not first load and dialogs exist"
+    Evaluate --> FailedFirstPage: "no dialogs and loadError"
+    Evaluate --> EmptyArchive: "no dialogs and no loadError"
+    FirstLoad --> HistoryLoading: "render MingoChatHistory loading state"
+    HasDialogs --> HistoryRows: "render archived dialogs"
+    FailedFirstPage --> RetryView: "render ChatListLoadError"
+    EmptyArchive --> EmptyView: "render ChatListEmptyState"
+    HistoryLoading --> [*]
+    HistoryRows --> [*]
+    RetryView --> [*]
+    EmptyView --> [*]

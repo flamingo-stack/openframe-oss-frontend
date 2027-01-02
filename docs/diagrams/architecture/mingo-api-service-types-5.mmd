@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant UI as Mingo UI
+    participant Mutation as Create Dialog Mutation
+    participant Ticket as Ticket Service
+    participant Server as AI Agent Server
+    UI->>Mutation: mutate optional dialog options
+    Mutation->>Mutation: Add ADMIN agent type
+    Mutation->>Mutation: Add supplied insight and intent fields
+    Mutation->>Ticket: createDialog request
+    Ticket->>Server: Create administrator dialog
+    Server-->>Ticket: Raw dialog ID
+    Ticket-->>Mutation: Mutation result
+    Mutation-->>UI: Raw dialog ID

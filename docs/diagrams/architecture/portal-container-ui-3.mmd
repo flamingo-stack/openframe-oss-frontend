@@ -1,0 +1,5 @@
+flowchart LR
+    Default["No Provider"] --> Body["Radix Mounts in document.body"]
+    Provider["Portal Provider"] --> LocalTarget["Local Portal Target"]
+    LocalTarget --> Stack["Surface Stacking Context"]
+    Stack --> LocalOverlay["Overlay with Local Z-Index"]

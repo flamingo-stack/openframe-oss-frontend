@@ -1,0 +1,7 @@
+flowchart TD
+    Page["Dev Section Page"] --> View["Dev Section View"]
+    View --> Controls["Search and Filter Controls"]
+    View --> List["Section Record List"]
+    List --> Host["Record Row Host"]
+    Host --> Row["Dev Card Row Content"]
+    Row --> Badges["Record-Specific Badges"]

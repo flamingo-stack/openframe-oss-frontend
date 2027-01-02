@@ -1,0 +1,7 @@
+flowchart LR
+    App["Application Attachment Flow"] -->|"URL, Blob, options"| Utility["Put File With Progress"]
+    Utility -->|"XMLHttpRequest PUT"| Storage["Signed Storage URL"]
+    Storage -->|"HTTP status"| Utility
+    Utility -->|"Promise result or error"| App
+    Utility -->|"fraction 0 to 1"| Progress["Upload Progress Consumer"]
+    App -->|"AbortSignal"| Utility

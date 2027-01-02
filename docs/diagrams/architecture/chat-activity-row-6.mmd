@@ -1,0 +1,9 @@
+flowchart TD
+    ChatState["Chat state or message data"] --> Mapper["Thread activity mapper"]
+    Mapper --> Props["ActivityRowProps"]
+    Props --> Row["ActivityRow"]
+    Row --> Status["Indicator, label, note, duration"]
+    Row --> Disclosure["Optional ActivityDisclosure"]
+    Disclosure --> Details["Arguments and output"]
+    Status --> Reader["Chat reader"]
+    Details --> Reader

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as "User"
+    participant Card as "OrganizationCard"
+    participant Action as "Action button"
+    participant Handler as "Consumer callback"
+    participant Route as "Link navigation"
+    User->>Action: "Click action"
+    Action->>Card: "Mouse event"
+    Card->>Card: "Prevent default and stop propagation"
+    Card->>Handler: "onClick(organization, event)"
+    User->>Card: "Click card surface"
+    Card->>Route: "Navigate when href exists"

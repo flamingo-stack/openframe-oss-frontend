@@ -1,0 +1,6 @@
+flowchart LR
+    FrontendApp["OpenFrame OSS Frontend app"] --> FrontendCore["openframe-frontend-core"]
+    FrontendCore --> ListToolbarModule["ListToolbar module"]
+    ListToolbarModule --> React["React rendering primitives"]
+    ListToolbarModule --> UtilityClasses["Responsive utility classes"]
+    ListToolbarModule --> SpacingTokens["Spacing CSS variables"]

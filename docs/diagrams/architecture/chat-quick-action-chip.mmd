@@ -1,0 +1,13 @@
+flowchart TD
+    ActionSource["Chat or marketing action source"] --> ChipData["QuickActionChip data"]
+    ChipData --> Mapper["QuickActionChipFromData"]
+    WallDefaults["Wall-level theme and lozenge defaults"] --> Mapper
+    Mapper --> ChipButton["QuickActionChipButton"]
+    ChipButton --> ThemeResolution["Theme and lozenge resolution"]
+    ChipButton --> IconResolution["Icon resolution"]
+    ChipButton --> LoadingDecision["Loading-scope decision"]
+    ThemeResolution --> Tag["Tag presentation"]
+    IconResolution --> EntityIcon["EntityIcon"]
+    LoadingDecision --> Skeleton["Geometry-matched skeleton"]
+    Tag --> Interactive["Button wrapper when interactive"]
+    Tag --> Decorative["Plain Tag when non-interactive"]

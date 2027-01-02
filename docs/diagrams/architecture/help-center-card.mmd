@@ -1,0 +1,12 @@
+flowchart TD
+    ParentList["Help Center List"] --> CardEntry["Help Center Card"]
+    CardEntry --> LoadingScope["Loading Scope"]
+    CardEntry --> LoadedBranch["Loaded Card"]
+    LoadingScope --> Skeleton["Help Center Card Skeleton"]
+    LoadedBranch --> SummaryButton["Summary Button"]
+    SummaryButton --> RowContent["Dev Card Row Content"]
+    LoadedBranch --> DrawerBoundary["Expanded Drawer Boundary"]
+    DrawerBoundary --> TicketDrawer["Ticket Detail Drawer"]
+    LoadedBranch --> LiveProvider["Optional Ticket Live Provider"]
+    LoadedBranch --> ScrollHelper["Scroll Into View Helper"]
+    RowContent --> StatusBadge["Status Badge"]

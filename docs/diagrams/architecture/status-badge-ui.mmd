@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame Application"] --> Package["OpenFrame Frontend Core Package"]
+    Package --> Badge["StatusBadge"]
+    Badge --> Variants["statusBadgeVariants"]
+    Badge --> Loading["useLoadingScope"]
+    Badge --> Skeleton["UnifiedSkeleton"]
+    Badge --> Classes["cn Utility"]
+    Badge --> Tokens["ODS Color And Typography Tokens"]

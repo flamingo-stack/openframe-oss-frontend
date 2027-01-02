@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Page as Trust Center Page
+    participant Route as Controls Route
+    participant Matcher as Query Matcher
+    User->>Page: Enter control search
+    Page->>Page: Normalize and debounce query
+    Page->>Route: Request domain and q
+    Route->>Matcher: Escape and match original text
+    Matcher-->>Route: Matching controls and categories
+    Route-->>Page: TrustCenterControlsPage
+    Page-->>User: Render matching controls

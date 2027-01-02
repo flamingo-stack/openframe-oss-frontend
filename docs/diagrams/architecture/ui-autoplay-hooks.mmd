@@ -1,0 +1,13 @@
+flowchart LR
+    Caller["Moving UI Caller"] --> Hook["useAutoplay"]
+    Hook --> Viewport["onScreen Input"]
+    Hook --> Motion["Reduced Motion State"]
+    Hook --> Tab["Document Visibility"]
+    Hook --> Pointer["Pointer Hold Events"]
+    Hook --> Focus["Keyboard Focus Events"]
+    Hook --> Hover["Optional Mouse Hover"]
+    Hook --> Result["Autoplay Result"]
+    Result --> Playing["playing"]
+    Result --> Held["held"]
+    Result --> Props["holdProps"]
+    Result --> Release["release"]

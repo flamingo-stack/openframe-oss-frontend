@@ -1,0 +1,7 @@
+flowchart LR
+    DepartmentRef["DepartmentRef Type"] --> DepartmentProps["DepartmentBadgeProps"]
+    PaletteProps["PaletteBadgeProps"] --> DepartmentProps
+    DepartmentProps --> DepartmentBadge["DepartmentBadge"]
+    DepartmentBadge --> PaletteBadge["PaletteBadge"]
+    PaletteBadge --> PaletteValidation["Palette Key Validation"]
+    PaletteBadge --> StatusBadge["StatusBadge"]

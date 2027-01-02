@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Parent as Parent View
+    participant Block as TitleContentBlock
+    participant React as React Renderer
+    Parent->>Block: Provide title, content, and optional presentation props
+    Block->>Block: Resolve defaults and spacing utility
+    Block->>Block: Build title class string
+    Block->>React: Return container with title and content children
+    React-->>Parent: Display the composed block

@@ -1,0 +1,6 @@
+flowchart LR
+    Index["skeletonIndex"] --> Modulo["Modulo Available Widths"]
+    Modulo --> TitleWidth["Shared Title Width"]
+    Modulo --> RowVariant["Slash Width And Description Lines"]
+    TitleWidth --> SkeletonRow["Stable Loading Row"]
+    RowVariant --> SkeletonRow

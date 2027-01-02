@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Social link or source row"] --> Dynamic["getDynamicIcon"]
+    Caller --> Component["getIconComponent"]
+    Dynamic --> Registry["iconRefFor"]
+    Component --> Registry
+    Registry --> Reference["Brand IconRef"]
+    Reference --> DynamicOutput["NamedIcon element"]
+    Reference --> ComponentOutput["IconComponent"]
+    Missing["Missing or unknown name"] --> DynamicFallback["Globe fallback"]
+    Missing --> ComponentFallback["file-text fallback"]

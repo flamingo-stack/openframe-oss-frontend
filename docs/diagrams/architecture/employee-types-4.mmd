@@ -1,0 +1,5 @@
+flowchart TD
+    Source["Directory Or Embedded Payload"] --> Identity["Read id And full_name"]
+    Identity --> Optional["Read Optional Email Avatar And Job Title"]
+    Optional --> Relation["Read department_id Or Embedded department"]
+    Relation --> Render["Render Picker Embed Or Reference"]

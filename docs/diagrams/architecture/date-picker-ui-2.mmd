@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User as User
+    participant Trigger as Date Trigger
+    participant Calendar as DatePickerCalendar
+    participant Consumer as Consumer
+    User->>Trigger: Open picker
+    Trigger->>Calendar: Render selected value and visible month
+    User->>Calendar: Select a day
+    Calendar->>Calendar: Validate bounds and disabled matchers
+    alt Single mode
+        Calendar->>Consumer: Emit selected date
+        Calendar->>Trigger: Close popover
+    else Range mode, first click
+        Calendar->>Calendar: Store range start
+        Calendar->>Consumer: Emit incomplete range
+    else Range mode, second click
+        Calendar->>Calendar: Order range endpoints
+        Calendar->>Consumer: Emit complete range
+        Calendar->>Trigger: Close popover
+    end

@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Filter, Search, and Cursor"] --> Normalize["Normalize Defaults and Relay Filter"]
+    Normalize --> PageRequest["Execute Device Page Query"]
+    PageRequest --> Validate["Validate Devices Payload"]
+    Validate --> ReadEdges["Read Machine Edges"]
+    ReadEdges --> PageResult["Return DevicesPage"]
+    PageResult --> More{{"More Pages?"}}
+    More -->|"Yes"| Cursor["Advance to End Cursor"]
+    Cursor --> PageRequest
+    More -->|"No"| Fleet["Return Complete Device Array"]

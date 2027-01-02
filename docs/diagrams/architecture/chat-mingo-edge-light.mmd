@@ -1,0 +1,6 @@
+flowchart LR
+    Host["Relative Host Surface"] --> Edge["Mingo Edge Light"]
+    Edge --> Frame["mingo-edge-frame Overlay"]
+    Frame --> Arc["mingo-edge Animated Arc"]
+    Styles["chat-animations.css"] --> Arc
+    ClassNames["Shared cn Utility"] --> Frame

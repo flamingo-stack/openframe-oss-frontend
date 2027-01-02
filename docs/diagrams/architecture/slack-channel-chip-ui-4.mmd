@@ -1,0 +1,16 @@
+flowchart TD
+    Input["Caller Inputs"] --> NameInput["name"]
+    Input --> HrefInput["href"]
+    Input --> ClassInput["className"]
+    LoadingScopeState["useLoadingScope()"] --> LoadingCheck{{"Loading?"}}
+    LoadingCheck -->|"Yes"| SkeletonOutput["Skeleton Output"]
+    LoadingCheck -->|"No"| LabelCheck{{"name is truthy?"}}
+    LabelCheck -->|"Yes"| ChannelLabel["#name"]
+    LabelCheck -->|"No"| SlackLabel["Slack"]
+    ChannelLabel --> HrefCheck{{"href is truthy?"}}
+    SlackLabel --> HrefCheck
+    HrefCheck -->|"Yes"| LinkOutput["Link-wrapped Chip"]
+    HrefCheck -->|"No"| PlainOutput["Plain Chip"]
+    ClassInput --> SkeletonOutput
+    ClassInput --> LinkOutput
+    ClassInput --> PlainOutput

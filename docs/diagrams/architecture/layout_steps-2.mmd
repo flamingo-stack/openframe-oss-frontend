@@ -1,0 +1,8 @@
+flowchart TD
+    DragRequest["List Reordering Interaction"] --> FinePointer{{"Fine Pointer?"}}
+    FinePointer -->|"No"| DisableDrag["Disable Drag Reordering"]
+    FinePointer -->|"Yes"| HoverSupport{{"Hover Supported?"}}
+    HoverSupport -->|"No"| DisableDrag
+    HoverSupport -->|"Yes"| ViewportCheck{{"Viewport at Least md?"}}
+    ViewportCheck -->|"No"| DisableDrag
+    ViewportCheck -->|"Yes"| EnableDrag["Enable Drag Reordering"]

@@ -1,0 +1,5 @@
+flowchart LR
+    Pair["dialogId plus side"] --> Encode["chatDialogSideKey"]
+    Encode --> Key["dialogId plus separator plus side"]
+    Key --> Decode["chatDialogSideOf"]
+    Decode --> PairAgain["dialogId plus side"]

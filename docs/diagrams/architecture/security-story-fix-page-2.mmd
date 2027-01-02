@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render Security Story Fix Page"] --> Resolve["Resolve Agent Name and Story Subject"]
+    Resolve --> Header["Render Breadcrumb, Title, and Supporting Line"]
+    Header --> Steps["Render Fix Steps"]
+    Steps --> Examples["Render Fix Examples"]
+    Examples --> Actions["Render Back and Mingo Actions"]
+    Actions --> Disclosure{{"Disclosure Provided?"}}
+    Disclosure -->|"Yes"| ShowDisclosure["Render Secondary Disclosure Text"]
+    Disclosure -->|"No"| Related{{"Related Content Provided?"}}
+    ShowDisclosure --> Related
+    Related -->|"Yes"| ShowRelated["Render Related Content"]
+    Related -->|"No"| Finish["Complete Page"]
+    ShowRelated --> Finish

@@ -1,0 +1,6 @@
+flowchart TD
+    Density["density prop"] --> Decision{{"roomy?"}}
+    Decision -->|"yes"| Roomy["Large header and body insets"]
+    Decision -->|"no"| Default["Default header and body insets"]
+    Roomy --> Layout["Shared frame and content structure"]
+    Default --> Layout

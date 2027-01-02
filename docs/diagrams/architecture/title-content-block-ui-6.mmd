@@ -1,0 +1,7 @@
+flowchart TD
+    Consumer["Consumer Chooses Block"] --> SelectContent["Prepare Title and React Content"]
+    SelectContent --> SelectSemantics["Choose titleAs and contentAs"]
+    SelectSemantics --> SelectStyle["Choose Spacing and Class Overrides"]
+    SelectStyle --> RenderBlock["Render TitleContentBlock"]
+    RenderBlock --> ReviewSemantics["Review Heading Order and Labels"]
+    ReviewSemantics --> Display["Display Composed Block"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Caller["Chat presentation caller"] --> Label["chatDayLabel"]
+    Label --> JavaScriptDate["JavaScript Date parsing and calendar boundaries"]
+    Label --> Formatter["formatDateWithTimezone"]
+    Formatter --> Timezone["VIEWER_TIMEZONE"]
+    Formatter --> Locale["Viewer locale"]
+    Label --> Result["Caption or null"]

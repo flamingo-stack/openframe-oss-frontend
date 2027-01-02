@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as User
+    participant List as ContextItemRows
+    participant Host as Host paging callback
+    participant Data as Host data source
+    User->>List: Scroll toward list end
+    List->>List: Measure remaining scroll distance
+    alt Within 48 pixels and another page exists
+        List->>Host: Call onLoadMore()
+        Host->>Data: Request next page
+        Data-->>Host: Return additional items
+        Host-->>List: Update items and loadingMore
+        List-->>User: Append rows
+    else Not ready to load
+        List-->>User: Keep current rows
+    end

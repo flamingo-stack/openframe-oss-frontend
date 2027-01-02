@@ -1,0 +1,46 @@
+classDiagram
+    class AccessCodeCohort {
+        +string id
+        +string name
+        +string description
+        +string launch_date
+        +number capacity
+        +string created_at
+        +string updated_at
+    }
+    class AccessCode {
+        +string id
+        +string cohort_id
+        +string waitlist_entry_id
+        +string code
+        +string used_at
+        +string expires_at
+        +string created_at
+    }
+    class CohortMembership {
+        +string id
+        +string cohort_id
+        +string waitlist_entry_id
+        +string access_code_id
+        +MembershipStatus status
+        +string created_at
+    }
+    class AccessCodeValidation {
+        +string email
+        +string code
+    }
+    class AccessCodeValidationResponse {
+        +boolean valid
+        +string message
+        +string cohort_name
+    }
+    class AccessCodeConsumptionResponse {
+        +boolean success
+        +boolean consumed
+        +string message
+        +string cohort_name
+    }
+    AccessCodeCohort "1" --> "many" AccessCode : contains
+    AccessCode "1" --> "many" CohortMembership : supports
+    AccessCodeValidation --> AccessCodeValidationResponse : produces
+    AccessCodeValidationResponse --> AccessCodeConsumptionResponse : precedes

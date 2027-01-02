@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Remote session viewer"] --> Service["RemoteSessionWatchApiService"]
+    Service --> Relay["Relay mutation client"]
+    Relay --> GraphQL["OpenFrame SaaS GraphQL API"]
+    GraphQL --> Relay
+    Relay --> Service
+    Service --> Grant["WatchGrant"]
+    Notifications["Caller notification subject"] --> Parser["parseWatchEvent"]
+    Parser --> Normalizer["currentViewers"]
+    Normalizer --> ViewerState["Normalized viewer state"]

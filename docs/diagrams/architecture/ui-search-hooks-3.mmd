@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as "User"
+    participant Hook as "useSearch"
+    participant Backend as "searchFn"
+    User->>Hook: "Enter query A"
+    Hook->>Backend: "Search A"
+    User->>Hook: "Enter query B"
+    Hook->>Hook: "Cleanup search A and mark it cancelled"
+    Hook->>Backend: "Search B"
+    Backend-->>Hook: "Search A response"
+    Hook-->>Hook: "Ignore cancelled response"
+    Backend-->>Hook: "Search B response"
+    Hook-->>User: "Publish mapped results for B"

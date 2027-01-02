@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Reader
+    participant Body as SecurityStoryBody
+    participant Hook as PhoneBarHook
+    participant Header as HeaderMetadata
+    participant Rail as ActionRail
+    participant Bar as PhoneActionBar
+    Reader->>Body: Scrolls the story page
+    Body->>Hook: Provides metadata and rail refs
+    Hook->>Header: Checks metadata anchor
+    Hook->>Rail: Checks rail anchor
+    Hook-->>Body: Returns visibility state
+    alt Narrow viewport and between anchors
+        Body->>Bar: Renders visible phone action
+    else Wide viewport or outside article interval
+        Body->>Bar: Keeps phone action hidden
+    end

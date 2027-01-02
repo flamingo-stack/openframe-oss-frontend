@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Hook Renders"] --> InitialData{{"Initial Data Provided?"}}
+    InitialData -->|"Yes"| Seed["Seed Shared Entry"]
+    InitialData -->|"No"| EnabledCheck{{"Enabled and Not Held?"}}
+    Seed --> EnabledCheck
+    EnabledCheck -->|"No"| Idle["Return Current State"]
+    EnabledCheck -->|"Yes"| Existing{{"Request or Cached Data Exists?"}}
+    Existing -->|"Yes"| Idle
+    Existing -->|"No"| Loading["Publish Loading State"]
+    Loading --> Fetch["Call contentFetch"]
+    Fetch --> Response{{"Response Successful?"}}
+    Response -->|"Yes"| Success["Parse JSON and Publish Data"]
+    Response -->|"No"| Failure["Preserve Data and Publish Error"]
+    Success --> Clear["Clear Request Reference"]
+    Failure --> Clear
+    Clear --> Idle

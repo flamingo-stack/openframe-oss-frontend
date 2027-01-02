@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Caller
+    participant EventMessage as SystemEventMessage
+    participant InfoRow as AiAssistantInfo
+    participant Visual as SquareAvatarOrInfoIcon
+    Caller->>EventMessage: Provide text and optional timestamp
+    EventMessage->>EventMessage: Match joined or left contract
+    alt Joined event
+        EventMessage->>Visual: Create SquareAvatar from captured name
+        EventMessage->>InfoRow: Pass joined title, body, timestamp, and avatar
+    else Left event
+        EventMessage->>Visual: Create InfoCircleIcon
+        EventMessage->>InfoRow: Pass left title, body, timestamp, and icon
+    else Other system line
+        EventMessage->>Visual: Create InfoCircleIcon
+        EventMessage->>InfoRow: Pass original text as title and no body
+    end
+    InfoRow-->>Caller: Render informational chat row

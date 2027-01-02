@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Campaign as Campaign Transport
+    participant Hook as useTestRunState
+    participant View as TestRunResults
+    participant Table as TestResultsTable
+    Consumer->>Hook: run(start)
+    Hook->>Consumer: set isStarting
+    Consumer->>Campaign: create campaign
+    Campaign-->>Hook: running, startedAt
+    Campaign-->>Hook: result rows
+    Hook->>View: displayRows and isActive
+    View->>Table: render rows
+    Campaign-->>Hook: finished and stopReason
+    Hook->>View: final status and firstError

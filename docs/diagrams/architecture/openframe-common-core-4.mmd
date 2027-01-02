@@ -1,0 +1,7 @@
+flowchart TD
+    Request["Notification Request"] --> Select{{"Which operating system?"}}
+    Select -->|"macOS"| MacAdapter["macOS User Notification Adapter"]
+    Select -->|"Windows"| WindowsAdapter["Windows Toast Adapter"]
+    Select -->|"Other or unavailable"| Error["Unavailable Error"]
+    MacAdapter --> Present["Display or Handle Action"]
+    WindowsAdapter --> Present

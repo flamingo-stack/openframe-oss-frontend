@@ -1,0 +1,8 @@
+flowchart TD
+    FlatRefs["Flat Content References"] --> Extract["Extract Reference Types"]
+    Extract --> SharedOrder["Apply Shared Type Order"]
+    SharedOrder --> HostFirst["Move Host Type First"]
+    HostFirst --> Group["Create One Group per Type"]
+    Group --> Labels["Add Display Labels and Totals"]
+    Labels --> ImageBase["Resolve Relative Images"]
+    ImageBase --> Grouped["Grouped Entity List Data"]

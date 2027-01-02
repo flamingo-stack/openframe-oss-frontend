@@ -1,0 +1,16 @@
+flowchart LR
+    LogRecord["Normalized Log Record"] --> LogId["Log ID and Timestamp"]
+    LogRecord --> Status["Status Tag"]
+    LogRecord --> Tool["Tool Badge"]
+    LogRecord --> Source["Device and Organization"]
+    LogRecord --> Details["Truncated Log Details"]
+    LogRecord --> Actions["Copy, Quick View, and Open"]
+    Widths["Default or Override Widths"] --> LogId
+    Widths --> Status
+    Widths --> Tool
+    Widths --> Source
+    Widths --> Details
+    Visibility["Hidden Columns and Breakpoints"] --> Tool
+    Visibility --> Source
+    Visibility --> Details
+    Visibility --> Actions

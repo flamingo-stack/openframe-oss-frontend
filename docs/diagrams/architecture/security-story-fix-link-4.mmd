@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Host Story View
+    participant FixComponent as Security Story Fix Link
+    participant Card as Content Card Link Utility
+    participant Url as Security Story URL Utility
+    participant Mingo as Mingo Link
+    participant Page as Story Fix Page
+    Host->>FixComponent: Provide story and display options
+    FixComponent->>Card: Resolve document link from type, slug, and URL
+    Card-->>FixComponent: Return base href
+    FixComponent->>Url: Build agent-fix href with fixPage option
+    Url-->>FixComponent: Return destination or no destination
+    FixComponent->>Mingo: Render label and href
+    Host->>Mingo: User selects fix link
+    Mingo->>Page: Navigate to host-served fix page

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive Fix Assessment"] --> CheckLevel["Review Disruption Level"]
+    CheckLevel --> CheckRestart["Review Restart Boundary"]
+    CheckRestart --> CheckImpact["Review Downtime and Possible Impact"]
+    CheckImpact --> CheckUndo["Review Reversibility"]
+    CheckUndo --> CheckTiming["Review Best Time"]
+    CheckTiming --> CheckRefs["Resolve Evidence Positions"]
+    CheckRefs --> Decide["Owner Decides Whether and When to Apply"]

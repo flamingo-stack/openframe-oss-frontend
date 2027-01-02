@@ -1,0 +1,7 @@
+flowchart LR
+    DomainValue["Security-story urgency"] --> UrgencyBadge["UrgencyBadge"]
+    CopyMap["Urgency labels"] --> UrgencyBadge
+    ColorMap["Urgency color schemes"] --> UrgencyBadge
+    IconMap["Urgency icon map"] --> UrgencyBadge
+    UrgencyBadge --> StatusBadge["StatusBadge"]
+    StatusBadge --> RenderedBadge["Rendered urgency badge"]

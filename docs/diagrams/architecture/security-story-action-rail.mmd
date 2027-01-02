@@ -1,0 +1,9 @@
+flowchart LR
+    StoryPage["Security Story Detail Page"] --> StoryContent["Story Content and Steps"]
+    StoryPage --> ActionRail["Security Story Action Rail"]
+    ActionRail --> MingoButton["Fix With Mingo Button"]
+    ActionRail --> EmailButton["Email Steps Button"]
+    ActionRail --> FixLink["Security Story Fix Link"]
+    MingoButton --> MingoDialog["Mingo Fix Dialog or Host Runner"]
+    EmailButton --> Mailto["Email Steps Address"]
+    FixLink --> FixPage["How Mingo Fixes It Page"]

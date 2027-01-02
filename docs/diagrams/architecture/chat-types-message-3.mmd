@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Backend as Backend
+    participant Stream as Stream Decoder
+    participant State as Chat State
+    participant View as Tool Part View
+    Backend->>Stream: EXECUTING_TOOL chunk
+    Stream->>State: ToolExecutionData with executing state
+    State->>View: Render title, explanation and policy review
+    Backend->>Stream: EXECUTED_TOOL chunk
+    Stream->>State: Merge result and success state
+    State->>View: Render completion status and result

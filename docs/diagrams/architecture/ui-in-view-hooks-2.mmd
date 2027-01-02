@@ -1,0 +1,6 @@
+flowchart TD
+    Entry["Intersection Entry"] --> Intersecting{"isIntersecting?"}
+    Intersecting -->|"No"| Hidden["inView = false"]
+    Intersecting -->|"Yes"| ElementCheck["intersectionRatio >= threshold"]
+    ElementCheck --> ViewportCheck["intersection height >= viewport height times threshold"]
+    ViewportCheck --> Visible["inView = element check OR viewport check"]

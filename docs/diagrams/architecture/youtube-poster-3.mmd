@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Caller as Caller
+    participant Utility as youtubePosterUrl
+    participant Consumer as Image Consumer
+    participant YouTube as YouTube Image Delivery
+    Caller->>Utility: videoId
+    Utility-->>Caller: encoded hqdefault URL
+    Caller->>Consumer: poster URL
+    Consumer->>YouTube: request JPEG thumbnail
+    YouTube-->>Consumer: poster image or HTTP response

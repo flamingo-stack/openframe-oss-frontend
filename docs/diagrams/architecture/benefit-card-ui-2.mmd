@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Grid as BenefitCardGrid
+    participant Helper as benefitCardBorderClass
+    participant Card as BenefitCard
+    participant Browser as Browser
+    Consumer->>Grid: Provide children and columns
+    Grid->>Grid: Convert children to an array
+    loop For each child
+        Grid->>Helper: Compute index, count, and columns
+        Helper-->>Grid: Return divider classes
+        Grid->>Card: Clone child with className
+    end
+    Grid-->>Browser: Render responsive card surface
+    Card-->>Browser: Render icon, title, and description

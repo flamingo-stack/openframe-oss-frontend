@@ -1,0 +1,7 @@
+flowchart TD
+    App["OpenFrame Application"] --> Package["openframe-frontend-core Artifact"]
+    Package --> CardModule["Card Ui Module"]
+    CardModule --> React["React forwardRef and Element Types"]
+    CardModule --> Cn["Shared cn Utility"]
+    CardModule --> Ods["ODS and Tailwind Class Tokens"]
+    CardModule --> Output["React DOM Elements"]

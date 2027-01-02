@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User
+    participant Field as RecordField
+    participant Debounce as Debounced Search
+    participant Items as Context Items
+    participant Source as Record Source
+    participant Auto as Autocomplete
+
+    User->>Field: Type search text
+    Field->>Debounce: Trim and debounce text
+    Debounce-->>Field: Stable query
+    Field->>Items: Request page for query
+    Items->>Source: Read customer or device records
+    Source-->>Items: Return page and optional icons
+    Items-->>Field: Present page through field presenter
+    Field->>Auto: Map items to options
+    Auto-->>User: Render matching records

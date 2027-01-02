@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Outside
+    Outside --> Inside: valid opener
+    Inside --> Inside: ordinary content or invalid closer candidate
+    Inside --> Outside: matching valid closer
+    Outside --> Outside: ordinary text
+    Inside --> Inside: different marker, short run, or info tail

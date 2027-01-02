@@ -1,0 +1,9 @@
+flowchart TD
+    SheetInput["Google Sheets URL"] --> ExistingEmbed{{"Already contains htmlembed?"}}
+    ExistingEmbed -->|"Yes"| KeepEmbed["Return input unchanged"]
+    ExistingEmbed -->|"No"| SheetId{{"Spreadsheet ID found?"}}
+    SheetId -->|"No"| KeepSheet["Return input unchanged"]
+    SheetId -->|"Yes"| ReadGid["Read numeric gid or use 0"]
+    ReadGid --> EmbedSheet["Build HTML embed URL"]
+    SheetInput --> OriginalSheet["Original URL converter"]
+    OriginalSheet --> EditableSheet["Build edit URL with gid"]

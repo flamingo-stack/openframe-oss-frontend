@@ -1,0 +1,9 @@
+flowchart LR
+    HubTransport["Hub SSE Transport"] --> Adapter["Unified Chat Adapter"]
+    NatsTransport["OpenFrame NATS Transport"] --> Adapter
+    Adapter --> State["Chat Types Unified Chat State"]
+    State --> Embeddable["Embeddable Chat"]
+    State --> Custom["Advanced Custom Embedders"]
+    State --> Composer["Chat Composer"]
+    State --> Thread["Message Thread"]
+    State --> Dialogs["Dialog History Surface"]

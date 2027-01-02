@@ -1,0 +1,13 @@
+flowchart TD
+    Item["Ticket, article, or insight"] --> Reads["Four parallel assignedItems reads"]
+    Reads --> Combine["Combine refs, rows, loading, and failures"]
+    Combine --> View["Assigned items panel"]
+    View --> Tabs["Target tabs"]
+    Tabs --> Customer["Customer table"]
+    Tabs --> Device["Device table"]
+    Tabs --> Ticket["Ticket table"]
+    Tabs --> Article["Knowledge article table"]
+    Search["Assignment search"] --> Form["Assignment form"]
+    Form --> Diff["Compute assignment diff"]
+    Diff --> Mutations["assignItem and unassignItem"]
+    Mutations --> Invalidate["Invalidate assigned-items queries"]

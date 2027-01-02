@@ -1,0 +1,9 @@
+flowchart LR
+    DeviceView["Device View"] --> Availability["Device Action Availability"]
+    DeviceView --> MenuBuilder["Menu And Search Presentation"]
+    Availability --> MenuBuilder
+    Routes["Application Routes"] --> MenuBuilder
+    MenuBuilder --> MenuItems["Actions Menu Items"]
+    LogText["Log Search Text"] --> SearchParser["Device Log Search Parser"]
+    SearchParser --> LogFilters["Contains and Excludes Filters"]
+    LogFilters --> LogQuery["Device Log Query"]

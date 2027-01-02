@@ -1,0 +1,6 @@
+flowchart TD
+    Card["Stage Card"] --> Narrow{{"Container narrower than 720 pixels?"}}
+    Narrow -->|"Yes"| Phone["Stacked actions and hidden highlights"]
+    Narrow -->|"No"| Wide["Horizontal footer and visible highlights"]
+    Phone --> Fixed["Stable card rhythm"]
+    Wide --> Fixed

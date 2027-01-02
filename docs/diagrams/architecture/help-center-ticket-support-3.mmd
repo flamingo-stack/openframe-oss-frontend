@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant Form as Help Center Create Form
+    participant Contact as Contact Form
+    participant Actions as Ticket Actions
+    participant List as Help Center List
+    User->>Form: Enter subject, message, and attachments
+    Form->>Contact: Validate shared fields
+    Contact->>Form: Return message and attachment data
+    Form->>Actions: Submit trimmed subject and content
+    Actions->>List: Add optimistic ticket placeholder
+    Actions-->>Form: Return submission result
+    List->>List: Reconcile placeholder with server data

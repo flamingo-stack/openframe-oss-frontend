@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Hook receives ticket ID and enabled flag"] --> Fetchable{"Enabled, ID present, and not temp?"}
+    Fetchable -->|"No"| Ineligible["No timeline request"]
+    Fetchable -->|"Yes"| IdentityReady{"Authenticated identity with email?"}
+    IdentityReady -->|"No, identity loading"| InitialLoading["Report initial loading state"]
+    IdentityReady -->|"No, anonymous"| Anonymous["Remain inactive and not loading"]
+    IdentityReady -->|"Yes"| QueryEnabled["Enable TanStack Query"]
+    QueryEnabled --> Request["POST ticket_id to engagements endpoint"]
+    Request --> Result["Return timeline state"]

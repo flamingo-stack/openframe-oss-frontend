@@ -1,0 +1,10 @@
+flowchart LR
+    HubData["Resolved Design Doc Data"] --> Status["designDocStatusDisplay"]
+    HubData --> Completion["DesignDocCompletion"]
+    Completion --> Label["formatCompletionLabel"]
+    Completion --> Blocking["formatCompletionLabelWithBlockers"]
+    Status --> Badge["Shared Status Badge"]
+    Blocking --> Caption["Sign Off Caption"]
+    Label --> Caption
+    Badge --> Surfaces["Hub, Doc Page, And Design Doc Cards"]
+    Caption --> Surfaces

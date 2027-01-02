@@ -1,0 +1,8 @@
+flowchart TD
+    Start["User dismisses walkthrough"] --> Input["Receive key and walkthrough id"]
+    Input --> Write["Call dismissWalkthrough"]
+    Write --> Capability{{"Cookies available?"}}
+    Capability -->|"Yes"| Cookie["Write encoded value to cookie"]
+    Capability -->|"No"| Fallback["Write value to fallback store"]
+    Cookie --> Complete["Dismissal persisted"]
+    Fallback --> Complete

@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Host Search Logic"] -->|"value and results"| Search["Search Input Ui"]
+    Search -->|"onChange and onSubmit"| Host
+    Search -->|"onResultSelect"| Host
+    Search -->|"filter removal"| Host
+    Search --> Popover["Results Popover"]
+    Search --> Chips["Filter Chips"]
+    Popover --> Rows["Search Result Rows"]

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller as Dashboard caller
+    participant Card as DashboardInfoCard
+    participant Scope as Loading scope
+    participant UI as Rendered card
+    Caller->>Card: Provide props
+    Card->>Scope: Read page loading state
+    Scope-->>Card: Scope loading status
+    Card->>Card: Combine loading sources
+    Card->>Card: Format numeric value
+    Card->>UI: Render content and state
+    UI-->>Caller: Display metric or skeleton

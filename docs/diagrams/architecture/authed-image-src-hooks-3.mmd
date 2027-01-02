@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant Component as Image Consumer
+    participant Hook as Authed Image Hook
+    participant Store as Shared Asset Store
+    participant Auth as Embed Auth Adapter
+    participant Browser as Browser
+
+    Component->>Hook: Provide source URL
+    Hook->>Store: Resolve and acquire with image/*
+    Store->>Auth: Request authentication context
+    Auth-->>Store: Credential or unavailable
+    alt Native URL
+        Store-->>Hook: native source
+        Hook-->>Browser: Draw original URL
+    else Authenticated URL succeeds
+        Store->>Store: Fetch and create blob URL
+        Store-->>Hook: ready source
+        Hook-->>Browser: Draw blob URL
+    else Request fails
+        Store-->>Hook: failed status
+        Hook-->>Component: No renderable source
+    end
+    Component-->>Hook: Unmount or change source
+    Hook->>Store: Release tracked entry

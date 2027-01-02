@@ -1,0 +1,6 @@
+flowchart TD
+    Contract["TrackOpenViewInput"] --> ContextKind["ContextEntityKind"]
+    Hook["useTrackOpenView"] --> Contract
+    Hook --> ContextStore["useMingoContextStore"]
+    Hook --> PageResolver["viewPageOf"]
+    ContextStore --> MessageContext["Mingo Message Context"]

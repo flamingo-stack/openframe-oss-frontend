@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive rail props"] --> NewAction["Render Start New Chat when available"]
+    NewAction --> ScopeCheck{"Scope and change handler provided?"}
+    ScopeCheck -->|"Yes"| Scope["Render ownership selector"]
+    ScopeCheck -->|"No"| ErrorCheck{"Load error?"}
+    Scope --> ErrorCheck
+    ErrorCheck -->|"Yes"| Error["Render retryable load error"]
+    ErrorCheck -->|"No"| ListCheck{"Loading or dialogs or search?"}
+    ListCheck -->|"Yes"| History["Render Mingo chat history"]
+    ListCheck -->|"No"| Empty["Render No Current Chats"]

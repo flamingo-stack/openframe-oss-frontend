@@ -1,0 +1,8 @@
+flowchart LR
+    StoryData["Security Story Data"] --> ParentView["Story Card Or Tab"]
+    ParentView --> KindTile["Security Story Kind Tile"]
+    KindTile --> KindIcon["Security Story Kind Icon Map"]
+    KindTile --> KindLabel["Security Story Kind Labels"]
+    KindTile --> SizeTokens["Component Size Tokens"]
+    KindTile --> LoadingScope["Loading Scope"]
+    LoadingScope --> Skeleton["Unified Skeleton"]

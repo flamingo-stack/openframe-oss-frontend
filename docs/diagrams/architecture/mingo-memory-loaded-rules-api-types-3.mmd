@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Loaded rules request"] --> Scope["Organization scope"]
+    Scope --> Query["mingoMemoryLoadedSummary"]
+    Query --> Counts["Workspace and customer rule counts"]
+    Query --> Tokens["Estimated and maximum token values"]
+    Counts --> Summary["LoadedRulesSummary"]
+    Tokens --> Summary
+    Summary --> Decision["Consumer-specific display or policy"]

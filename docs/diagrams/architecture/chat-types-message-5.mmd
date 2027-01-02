@@ -1,0 +1,11 @@
+flowchart TD
+    Live["Live NATS Or SSE Data"] --> Chunk["Protocol Chunk"]
+    Stored["GraphQL History"] --> Row["Historical Message"]
+    Chunk --> Normalize["Normalize And Decode"]
+    Row --> Normalize
+    Normalize --> Parts["MessageData Parts"]
+    Parts --> Group["Group Message Parts"]
+    Group --> Render["Message And Part Views"]
+    Render --> Actions["Chat Message Actions"]
+    Actions --> Transport["Approval, Reply Or Playbook Transport"]
+    Transport --> Live

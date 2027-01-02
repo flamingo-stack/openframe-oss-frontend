@@ -1,0 +1,7 @@
+flowchart LR
+    HostChat["Host Chat Experience"] --> UsageData["ChatUsagePanelData"]
+    UsageData --> Panel["ChatUsagePanel"]
+    Panel --> UsageUtils["Chat Usage Utilities"]
+    Panel --> Progress["ProgressBar"]
+    Panel --> Loading["Loading Scope and Skeleton"]
+    Panel --> UsageView["Read-Only Usage View"]

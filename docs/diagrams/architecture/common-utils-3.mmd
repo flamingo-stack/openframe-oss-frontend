@@ -1,0 +1,5 @@
+flowchart TD
+    Schema["JSON-LD schema value"] --> Stringify["JSON.stringify"]
+    Stringify --> Escape["Replace less-than characters"]
+    Escape --> SafeJson["Serialized JSON-LD text"]
+    SafeJson --> ScriptBlock["application/ld+json block"]

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as "Host page"
+    participant View as "LogsPageView"
+    participant Table as "LogsTableView"
+    participant Source as "Source label mapper"
+    participant Data as "Shared DataTable"
+
+    Host->>View: rows and page controls
+    View->>Table: search and table children
+    Table->>Source: device name and organization
+    Source-->>Table: display-safe source labels
+    Table->>Data: columns, rows, filters, and loading state
+    Data-->>Host: filter and pagination callbacks
+    Host->>Host: fetch or refetch logs

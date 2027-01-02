@@ -1,0 +1,12 @@
+flowchart TD
+    Host["Case Study Host"] --> QuotePanel["Entity Quotes Panel"]
+    Host --> QuoteStrip["Quote Cards Strip"]
+    Host --> Experience["Share Experience Section"]
+    QuotePanel --> Rows["Stacked Rows Panel"]
+    QuoteStrip --> StripEngine["Cards Strip"]
+    StripEngine --> QuoteTile["Quote Card Tile"]
+    QuoteTile --> Person["Person Cell"]
+    QuoteTile --> HitLayer["Card Hit Layer"]
+    Experience --> Benefits["Review Platform Benefits"]
+    Experience --> Contact["Contact Form"]
+    Contact --> Runtime["Ambient Endpoints Runtime"]

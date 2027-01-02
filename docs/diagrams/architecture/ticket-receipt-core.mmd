@@ -1,0 +1,10 @@
+flowchart LR
+    TicketData["Ticket Data"] --> ReceiptPolicy["Ticket Receipt Core"]
+    AssistantAuthor["Assistant Author"] --> ReceiptPolicy
+    ReceiptPolicy --> SourceCheck["Creation Source Check"]
+    ReceiptPolicy --> TextBuilder["Receipt Text Builder"]
+    ReceiptPolicy --> MessageBuilder["Chat Message Builder"]
+    SourceCheck --> MessageBuilder
+    TextBuilder --> MessageBuilder
+    MessageBuilder --> ChatProtocol["Chat Protocol ChatMessage"]
+    MessageBuilder --> NoReceipt["Null For Unsupported Source"]

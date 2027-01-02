@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Timestamp And Reference Time"] --> Difference["Compute Elapsed Minutes"]
+    Difference --> Future{{"Less Than Zero?"}}
+    Future -->|"Yes"| JustNow["Just now"]
+    Future -->|"No"| Minute{{"Less Than One Minute?"}}
+    Minute -->|"Yes"| JustNow
+    Minute -->|"No"| Hour{{"Less Than One Hour?"}}
+    Hour -->|"Yes"| Minutes["N minutes ago"]
+    Hour -->|"No"| Day{{"Less Than One Day?"}}
+    Day -->|"Yes"| Hours["N hours ago"]
+    Day -->|"No"| Week{{"Less Than Seven Days?"}}
+    Week -->|"Yes"| Days["N days ago"]
+    Week -->|"No"| Month{{"Less Than 30 Days?"}}
+    Month -->|"Yes"| Weeks["N weeks ago"]
+    Month -->|"No"| Older["UTC-Pinned Month And Day"]

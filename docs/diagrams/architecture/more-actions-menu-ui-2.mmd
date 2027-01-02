@@ -1,0 +1,11 @@
+flowchart LR
+    Props["MoreActionsMenuProps"] --> TriggerChoice{{"Custom trigger provided?"}}
+    TriggerChoice -->|"Yes"| Custom["Caller trigger"]
+    TriggerChoice -->|"No"| Default["Outline ellipsis button"]
+    Props --> Placement["align, side, sideOffset"]
+    Placement --> Popup["Dropdown content placement"]
+    Props --> ContentStyle["contentClassName"]
+    ContentStyle --> Popup
+    Items["items"] --> RenderChoice{{"href provided?"}}
+    RenderChoice -->|"Yes"| Anchor["Dropdown item with anchor"]
+    RenderChoice -->|"No"| Action["Dropdown item with callback"]

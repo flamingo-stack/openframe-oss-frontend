@@ -1,0 +1,9 @@
+flowchart TD
+    Host["Host Page"] -->|"AuthorProfile and options"| View["Author Detail View"]
+    View --> Header["Page Title Header"]
+    View --> ImageProxy["Proxied Image URL Hook"]
+    ImageProxy --> Avatar["Square Avatar"]
+    View --> Socials["Social Icon Row"]
+    View --> Content["Children Content Slot"]
+    View --> Loading["Loading Scope and Skeletons"]
+    Header --> Breadcrumbs["Page Breadcrumb Parents"]

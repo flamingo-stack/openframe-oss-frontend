@@ -1,0 +1,9 @@
+flowchart TD
+    Input["LinkedIn field input"] --> UrlCheck{{"Valid URL?"}}
+    UrlCheck -->|"No"| Reject["Reject with URL validation message"]
+    UrlCheck -->|"Yes"| HostParse["Parse and lowercase hostname"]
+    HostParse --> HostCheck{{"Host is linkedin.com or a subdomain?"}}
+    HostCheck -->|"No"| RejectProfile["Reject with profile URL message"]
+    HostCheck -->|"Yes"| Accept["Accept LinkedIn URL"]
+    Input --> EmptyCheck{{"Empty string or omitted?"}}
+    EmptyCheck -->|"Yes"| OptionalAccept["Accept as optional value"]

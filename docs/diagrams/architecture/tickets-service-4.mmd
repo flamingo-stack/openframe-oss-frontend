@@ -1,0 +1,9 @@
+flowchart TD
+    Compose["Composer Provides Content And Context"] --> Attachments{{"Attachments Present?"}}
+    Attachments -->|"No"| Plain["Build Standard Message Input"]
+    Attachments -->|"Yes"| Files["Add Attachment IDs"]
+    Plain --> Standard["Run Standard Send Mutation"]
+    Files --> FileMutation["Run File-Aware Mutation With Extended Timeout"]
+    Standard --> Errors["Throw Mingo User Errors"]
+    FileMutation --> Errors
+    Errors --> Stream["Chat Stream Receives The Result"]

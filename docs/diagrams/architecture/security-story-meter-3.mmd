@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Caller Props"] --> LoadingDecision{{"Loading Active?"}}
+    LoadingDecision -->|"Yes"| LoadingView["Title and Skeleton View"]
+    LoadingDecision -->|"No"| MeterValue{{"Meter Value Present?"}}
+    MeterValue -->|"No"| EmptyView["Invisible Layout Placeholder"]
+    MeterValue -->|"Yes"| ReadValue["Read Cells, Filled, Label, Caption"]
+    ReadValue --> BuildCells["Create Cell Sequence"]
+    BuildCells --> ColorCells["Accent Filled Cells and Border Empty Cells"]
+    ColorCells --> AccessibleView["Role Image with Accessible Label"]
+    LoadingView --> Output["Rendered Meter Region"]
+    EmptyView --> Output
+    AccessibleView --> Output

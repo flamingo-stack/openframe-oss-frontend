@@ -1,0 +1,10 @@
+flowchart LR
+    Address["Address statuses and agent-version values"] --> ReadParams["readAgentVersionParams"]
+    ReadParams --> BaseStatuses["Selected statuses or defaults"]
+    BaseStatuses --> FacetStatuses["agentVersionStatuses"]
+    ReadParams --> VersionPicks["Recognized agent-version picks"]
+    VersionPicks --> Narrowing["agentVersionNarrowing"]
+    FacetStatuses --> Narrowing
+    Narrowing --> StatusInput["Server statuses input"]
+    Narrowing --> OutdatedInput["Optional clientOutdated input"]
+    Narrowing --> FacetInput["Facet count statuses"]

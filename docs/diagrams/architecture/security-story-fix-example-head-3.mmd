@@ -1,0 +1,11 @@
+flowchart TD
+    Root["Header Flex Row"] --> Text["Flexible Text Column"]
+    Root --> DesktopResult["Desktop Result Slot"]
+    Text --> Company["Primary Company Paragraph"]
+    Text --> Meta["Secondary Metadata Paragraph"]
+    DesktopResult --> Result["Security Story Fix Result"]
+    Mobile["Small Viewport"] --> Company
+    Mobile --> Meta
+    Desktop["Content Medium Viewport"] --> Company
+    Desktop --> Meta
+    Desktop --> Result

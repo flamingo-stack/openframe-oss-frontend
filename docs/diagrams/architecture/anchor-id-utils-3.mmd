@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Nav as Same Page Hash Navigation
+    participant Anchor as Anchor Id Utils
+    participant Doc as Document
+    User->>Nav: Activate in-page hash link
+    Nav->>Doc: Try normal hash target resolution
+    Nav->>Anchor: Resolve unresolved fragment
+    Anchor->>Doc: Normalize and inspect headings
+    Doc-->>Anchor: Matching heading or no match
+    Anchor-->>Nav: HTMLElement or null
+    Nav-->>User: Navigate to match or preserve default behavior

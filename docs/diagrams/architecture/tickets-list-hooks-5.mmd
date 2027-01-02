@@ -1,0 +1,9 @@
+flowchart TD
+    Mutation["Ticket Mutation"] --> Invalidate["Invalidate tickets Query Family"]
+    LiveEvent["Ticket Live Event"] --> Invalidate
+    Focus["Window Focus"] --> Refetch["Fresh Refetch"]
+    Mount["List Mount"] --> Refetch
+    Invalidate --> Refetch
+    Refetch --> Endpoint["find-ticket Endpoint"]
+    Endpoint --> Updated["Update Active Query Slot"]
+    Updated --> View["Render Current Ticket List"]

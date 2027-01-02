@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant AppliedNote as AppliedRulesNote
+    participant Host as Chat host adapter
+    participant UI as Chat UI primitives
+
+    User->>AppliedNote: Render answer with applied-rules data
+    AppliedNote->>Host: Load rules when no snapshot exists
+    Host-->>AppliedNote: Rules or load failure
+    AppliedNote->>UI: Render summary button
+    User->>UI: Activate summary
+    UI->>AppliedNote: Toggle expanded state
+    AppliedNote->>UI: Render rules and session notes
+    User->>UI: Select a saved rule
+    AppliedNote->>Host: Invoke onOpen(rule), when provided
+    Host-->>User: Open host-specific rule view

@@ -1,0 +1,9 @@
+flowchart LR
+    Html["Initial HTML"] --> Script["Generated Pre-Paint Script"]
+    Script --> Cookie["Read Encoded Cookie"]
+    Cookie --> Compare{"Stored Value Equals Active Id?"}
+    Compare -->|"Yes"| Attribute["Set Root Attribute"]
+    Compare -->|"No"| Visible["Leave Surface Visible"]
+    Attribute --> Css["Host CSS Hides Surface"]
+    Css --> Paint["First Paint Without Flash"]
+    Visible --> Paint

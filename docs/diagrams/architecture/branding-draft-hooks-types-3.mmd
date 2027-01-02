@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as User
+    participant Hook as useBrandingDraft
+    participant Parts as saveParts
+    participant Store as Branding Stores
+    participant Toast as Toast System
+
+    User->>Hook: Submit changed branding
+    Hook->>Parts: Pass ordered BrandPart list
+    Parts->>Store: Save first part
+    Store-->>Parts: Resolve or reject
+    Parts->>Store: Save next part
+    Store-->>Parts: Resolve or reject
+    Parts-->>Hook: Return failed parts
+    Hook->>Toast: Report all failures or success

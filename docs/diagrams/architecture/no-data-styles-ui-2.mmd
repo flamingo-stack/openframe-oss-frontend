@@ -1,0 +1,7 @@
+flowchart LR
+    CVA["class-variance-authority"] --> Factory["noDataActionsVariants"]
+    Factory --> Classes["Generated Surface Classes"]
+    TypeAPI["VariantProps Type"] --> Type["NoDataActionsVariant"]
+    IconConst["Responsive Icon Class String"] --> Classes
+    Classes --> EmptyState["NoData Empty-State UI"]
+    Type --> ConsumerTypes["Consumer Type Checking"]

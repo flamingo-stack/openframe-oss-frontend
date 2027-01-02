@@ -1,0 +1,9 @@
+flowchart LR
+    Panel["Development Test-Clock Panel"] --> Hook["useBillingProvisioningStatus"]
+    Hook --> Relay["Relay fetchQuery"]
+    Relay --> Query["billingProvisioningStatus query"]
+    Query --> Billing["Billing Provisioning API"]
+    Billing --> Response["state and message"]
+    Response --> Status["ProvisioningStatus"]
+    Status --> Panel
+    Enum["BillingProvisioningState"] --> Hook

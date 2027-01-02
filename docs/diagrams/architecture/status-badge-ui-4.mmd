@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as "Parent UI"
+    participant Badge as "StatusBadge"
+    participant Scope as "Loading Scope"
+    participant CSS as "ODS CSS Tokens"
+    Parent->>Badge: "Pass text and presentation props"
+    Badge->>Scope: "Read current loading state"
+    Scope-->>Badge: "Loading or ready"
+    alt "Loading and not static text"
+        Badge-->>Parent: "Render UnifiedSkeleton span"
+    else "Ready"
+        Badge->>CSS: "Resolve utility classes and variables"
+        Badge-->>Parent: "Render status span with text and title"
+    end

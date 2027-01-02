@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Parent as Parent Component
+    participant Status as Status Line Ui
+    participant Output as Rendered Line
+    Parent->>Status: Provide tone, label, and optional className
+    Status->>Status: Merge shared classes with className
+    Status->>Status: Select text class from tone
+    Status->>Status: Select optional indicator from tone
+    Status->>Output: Render indicator and plain text label

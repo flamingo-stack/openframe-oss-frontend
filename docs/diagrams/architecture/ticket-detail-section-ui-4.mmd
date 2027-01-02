@@ -1,0 +1,10 @@
+flowchart TD
+    TicketScreen["Ticket Screen"] --> TicketInformation["Ticket Information Content"]
+    TicketScreen --> TicketNotes["Ticket Notes Content"]
+    TicketScreen --> StatusContent["Status Content"]
+    TicketInformation --> SectionA["Ticket Detail Section Ui"]
+    TicketNotes --> SectionB["Ticket Detail Section Ui"]
+    StatusContent --> SectionC["Ticket Detail Section Ui"]
+    SectionA --> SharedLayout["Consistent Section Layout"]
+    SectionB --> SharedLayout
+    SectionC --> SharedLayout

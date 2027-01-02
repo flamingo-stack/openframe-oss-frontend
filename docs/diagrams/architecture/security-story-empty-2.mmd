@@ -1,0 +1,30 @@
+classDiagram
+    class EmptySecurityStory {
+        +string id
+        +string slug
+        +string url
+        +string title
+        +string urgency
+        +string kind
+        +array highlights
+        +array sources
+        +array steps
+        +object impact
+        +object stats
+        +boolean withdrawn
+        +boolean noLongerUpdated
+    }
+    class Impact {
+        +nullable money
+        +nullable time
+        +nullable data
+        +nullable law
+        +nullable revenueBands
+        +nullable note
+    }
+    class Stats {
+        +number voices
+        +number outlets
+    }
+    EmptySecurityStory *-- Impact
+    EmptySecurityStory *-- Stats

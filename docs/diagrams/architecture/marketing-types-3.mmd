@@ -1,0 +1,10 @@
+flowchart TD
+    Create["Create campaign"] --> Source["Choose or omit content source"]
+    Source --> Configure["Configure strategy, copy, image, and video settings"]
+    Configure --> Generate["Generate content or media"]
+    Generate --> Review{{"Review status"}}
+    Review -->|"revision_requested"| Generate
+    Review -->|"approved"| Select["Select content for publishing"]
+    Select --> Publish["Publish to distribution channel"]
+    Publish --> Complete["Record publication identifiers and timestamps"]
+    Review -->|"rejected"| Reject["Keep rejected artifact"]

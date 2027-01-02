@@ -1,0 +1,9 @@
+flowchart LR
+    ProgramRow["Program Row"] --> Resolver["programDateInstant"]
+    Resolver --> Instant["ProgramInstant"]
+    ProgramRow --> Timing["webinarTiming"]
+    Instant --> MetaLine["programMetaLine"]
+    Timing --> MetaLine
+    Formatters["Caller Formatters"] --> MetaLine
+    MetaLine --> PublicCard["Public Program Card"]
+    MetaLine --> ChatCard["Chat Program Card"]

@@ -1,0 +1,14 @@
+flowchart TD
+    ChatTransport["Chat transport and history"] --> ChatReducer["Chat stream reducer"]
+    ChatReducer --> ThreadState["Chat messages and parts"]
+    ThreadState --> DisplayRules["Thread display rules"]
+    DisplayRules --> Dedupe["Deduplicate display blocks"]
+    DisplayRules --> Pending["Resolve pending decisions"]
+    DisplayRules --> Authors["Resolve message authors"]
+    Dedupe --> ChatBubbles["Rendered chat bubbles"]
+    Pending --> ChatBubbles
+    Authors --> ChatBubbles
+    ResultsData["Paginated result data"] --> ResultsCount["Results Count"]
+    TimelineData["History events"] --> Timeline["Timeline"]
+    ResultsCount --> ListView["List and search views"]
+    Timeline --> HistoryView["Activity and history views"]

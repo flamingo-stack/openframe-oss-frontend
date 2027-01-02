@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Evaluate Autoplay"] --> Screen{{"On Screen?"}}
+    Screen -->|"No"| Stop["playing = false"]
+    Screen -->|"Yes"| Visible{{"Tab Visible?"}}
+    Visible -->|"No"| Stop
+    Visible -->|"Yes"| HeldCheck{{"Visitor Holding?"}}
+    HeldCheck -->|"Yes"| Stop
+    HeldCheck -->|"No"| MotionKnown{{"Reduced Motion?"}}
+    MotionKnown -->|"Yes"| Stop
+    MotionKnown -->|"No"| MotionAllowed{{"Preference Known and Motion Allowed?"}}
+    MotionAllowed -->|"No"| Stop
+    MotionAllowed -->|"Yes"| Play["playing = true"]

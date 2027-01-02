@@ -1,0 +1,17 @@
+flowchart TD
+    Rows["Form Script Rows"] --> Iterate["Inspect Rows In Order"]
+    Iterate --> HasId{{"Script ID Present?"}}
+    HasId -->|"No"| Next["Skip Row"]
+    HasId -->|"Yes"| Seen{{"Script ID Already Seen?"}}
+    Seen -->|"Yes"| Next
+    Seen -->|"No"| Convert["Serialize Arguments And Environment Variables"]
+    Convert --> CompareArgs["Compare Arguments With Defaults"]
+    Convert --> CompareEnv["Compare Environment Variables With Defaults"]
+    CompareArgs --> Changed{{"Either Field Changed?"}}
+    CompareEnv --> Changed
+    Changed -->|"No"| Next
+    Changed -->|"Yes"| Emit["Emit Changed Fields And Null For Inherited Fields"]
+    Emit --> Payload["Return Sparse Payload"]
+    Next --> More{{"More Rows?"}}
+    More -->|"Yes"| Iterate
+    More -->|"No"| Payload

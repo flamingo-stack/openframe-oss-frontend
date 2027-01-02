@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Launcher
+    participant Utility
+    participant Loader
+    participant Chat
+    User->>Launcher: Interacts before chat is ready
+    Launcher->>Utility: Dispatches an open event
+    Utility->>Utility: Stores the latest type and detail
+    Utility->>Loader: askAiOpenIsHeld returns true
+    Loader->>Chat: Loads and mounts chat
+    Chat->>Utility: Registers with chatListensForAskAiOpens
+    Utility->>Chat: Redispatches the held event
+    Chat->>User: Opens with the original ask intent

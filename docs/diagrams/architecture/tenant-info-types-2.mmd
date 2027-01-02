@@ -1,0 +1,8 @@
+flowchart LR
+    ProfileQuery["Profile Query"] --> ProfileResponse["TenantInfo Response"]
+    ProfileResponse --> SettingsForm["Settings Form State"]
+    SettingsForm --> FormValues["Name And Website Values"]
+    FormValues --> MutationInput["UpdateTenantInfoInput"]
+    MutationInput --> UpdateMutation["updateTenantInfo Mutation"]
+    UpdateMutation --> UpdatedProfile["Updated Tenant Profile"]
+    UpdatedProfile --> ProfileResponse

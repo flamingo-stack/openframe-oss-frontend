@@ -1,0 +1,13 @@
+flowchart TD
+    EventPage["Audit Event Detail Page"] --> TargetBlock["Target, Origin and IDs"]
+    EventPage --> ChainSection["Audit Chain Section"]
+    TargetBlock --> TargetFragment["Relay Target Fragment"]
+    TargetFragment --> LiveRecords["Live Customer and Device Records"]
+    TargetFragment --> StoredFields["Stored Historical Fields"]
+    ChainSection --> ReadBlock["Isolated Read Block"]
+    ReadBlock --> ChainWalk["Ancestor Walk"]
+    ChainWalk --> AncestorQuery["Root-Scoped Ancestor Query"]
+    ChainWalk --> RootQuery["Root Event Query"]
+    ChainWalk --> ChainTree["Chain Tree"]
+    ChainTree --> RowFrame["Chain Row Frame"]
+    RowFrame --> EventRoute["Audit Event Route"]

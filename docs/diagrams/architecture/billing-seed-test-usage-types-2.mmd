@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Panel as Billing Test Clock Panel
+    participant Hook as useSeedTestUsage
+    participant Relay as Relay Mutation
+    participant Server as Billing API
+    participant Store as Relay Store
+    participant Caller as Success Callback
+
+    Panel->>Hook: mutate(metricType, value, onSuccess)
+    Hook->>Relay: commit variables
+    Relay->>Server: seedTestUsage(metricType, value)
+    Server-->>Relay: metricType, billingDate, dayValue
+    Relay-->>Hook: onCompleted(response, errors)
+    Hook->>Store: invalidateStore()
+    Hook-->>Caller: SeedTestUsageResult
+    Store-->>Panel: Usage data is re-requested

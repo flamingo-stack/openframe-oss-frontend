@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Pending draft A"] --> CreateA["Dialog creation starts with A"]
+    CreateA --> Replace["User selects draft B"]
+    Replace --> Current["Store now contains B"]
+    CreateA --> AdoptA["Adopt A after creation"]
+    AdoptA --> CheckA{"Current draft is A?"}
+    CheckA -->|"No"| KeepB["Keep draft B"]
+    CheckA -->|"Yes"| Clear["Clear the draft"]

@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant UI as Billing UI
+    participant Hook as Cancellation hook
+    participant Relay as Relay environment
+    participant API as Billing API
+    participant Store as Relay store
+    participant Toast as Toast service
+    UI->>Hook: mutate(options?)
+    Hook->>Hook: Normalize reason and description
+    Hook->>Relay: Commit cancelSubscription(input)
+    Relay->>API: Send GraphQL mutation
+    API-->>Relay: Return bare Boolean
+    Relay-->>Hook: onCompleted
+    Hook->>Store: Invalidate the Relay store
+    Hook-->>UI: Invoke onSuccess when supplied
+    Relay-->>Hook: onError on failure
+    Hook->>Toast: Show destructive failure toast

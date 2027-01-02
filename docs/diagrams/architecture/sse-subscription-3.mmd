@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer
+    participant Client as Sse Subscription
+    participant Server
+    Consumer->>Client: createSseSubscription(options)
+    Client->>Server: GET with Accept text/event-stream
+    Server-->>Client: HTTP stream opens
+    Client-->>Consumer: status open
+    Server-->>Client: status retrying or subscribed
+    alt subscribed
+        Client-->>Consumer: connected true
+        Client-->>Consumer: onEvent(status, data)
+    else retrying
+        Client-->>Consumer: connected false
+        Client->>Client: Wait up to 90 seconds for server recovery
+    else no confirmation
+        Client->>Client: Reconnect after 15 seconds
+    end

@@ -1,0 +1,7 @@
+flowchart TD
+    Root["Suggestions Display Root"] --> Groups["Suggestion Groups"]
+    Groups --> Group["One Group"]
+    Group --> Label["Group Label"]
+    Group --> PromptRow["Wrapping Prompt Row"]
+    PromptRow --> Prompt["Question Chip"]
+    Root --> OptionalNote["Optional Note"]

@@ -1,0 +1,13 @@
+flowchart TD
+    Enter["Player Becomes Eligible"] --> CanPlay{{"Playing?"}}
+    CanPlay -->|"No"| Wait["Preserve Remaining Time"]
+    Wait --> Enter
+    CanPlay -->|"Yes"| Resolve["Resolve Current Last Step"]
+    Resolve --> Final{{"At Final Step?"}}
+    Final -->|"No"| Normal["Run For stepMs"]
+    Final -->|"Yes"| Hold["Run For holdMs"]
+    Normal --> Advance["Increment Step"]
+    Advance --> Enter
+    Hold --> Rotate["Select Next Scenario"]
+    Rotate --> Reset["Reset Step To Zero"]
+    Reset --> Enter

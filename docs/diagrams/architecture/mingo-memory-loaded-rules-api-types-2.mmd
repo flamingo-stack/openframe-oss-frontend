@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Mingo memory consumer
+    participant Loader as fetchLoadedRulesSummary
+    participant Transport as memoryGraphql
+    participant API as Memory GraphQL API
+    Consumer->>Loader: Pass organizationId and optional signal
+    Loader->>Transport: Send MingoMemoryLoadedRules and variables
+    Transport->>API: Request mingoMemoryLoadedSummary
+    API-->>Transport: Counts and token limits, or null
+    Transport-->>Loader: Typed GraphQL response
+    Loader-->>Consumer: LoadedRulesSummary or null

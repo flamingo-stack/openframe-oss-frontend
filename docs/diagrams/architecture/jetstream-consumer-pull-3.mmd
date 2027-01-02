@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant App as Application
+    participant Stream as Pull Stream
+    participant Task as Request Task
+    participant Nats as NATS Server
+    participant Inbox as Reply Inbox
+
+    App->>Stream: poll_next()
+    Stream->>Task: request more when buffer threshold is reached
+    Task->>Nats: publish pull request with reply inbox
+    Nats-->>Inbox: messages, timeout, or heartbeat
+    Inbox-->>Stream: status and message frames
+    Stream-->>App: yield JetStream message
+    App->>Stream: continue processing and acknowledge message

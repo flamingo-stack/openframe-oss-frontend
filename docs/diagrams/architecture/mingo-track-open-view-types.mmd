@@ -1,0 +1,5 @@
+flowchart LR
+    DetailPage["Entity Detail Page"] -->|"TrackOpenViewInput"| OpenViewHook["useTrackOpenView"]
+    OpenViewHook -->|"setOpenView"| ContextStore["Mingo Context Store"]
+    OpenViewHook -->|"clearOpenView"| ContextStore
+    ContextStore -->|"openView and recentViews"| MingoMessage["Mingo Message Context"]

@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant View as Image View
+    participant Hook as Authenticated Image Hook
+    participant Cache as Global Cache
+    participant Browser as Browser Fetch
+    participant Api as Tenant Image Endpoint
+
+    View->>Hook: Request image URL and optional refresh key
+    Hook->>Cache: Check cache and pending request maps
+    alt Cached blob exists
+        Cache-->>Hook: Return cached blob URL
+        Hook-->>View: Render blob URL
+    else Request is already pending
+        Cache-->>Hook: Share pending promise
+        Browser-->>Hook: Resolve shared blob URL or error
+        Hook-->>View: Publish settled result
+    else No cache entry or pending request
+        Hook->>Browser: GET with cookies and optional bearer token
+        Browser->>Api: Authenticated image request
+        Api-->>Browser: Image response
+        Browser-->>Hook: Response blob
+        Hook->>Cache: Create and store object URL
+        Hook-->>View: Publish blob URL
+    end

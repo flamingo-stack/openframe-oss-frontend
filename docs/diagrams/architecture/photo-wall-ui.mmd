@@ -1,0 +1,13 @@
+flowchart TD
+    Caller["Caller Provides Images And Options"] --> PhotoWall["Photo Wall Ui"]
+    PhotoWall --> Measure["Orientation Measurement"]
+    PhotoWall --> Arrange["Column Arrangement"]
+    PhotoWall --> Repeat["Height-Based Repetition"]
+    PhotoWall --> ImageAdapter["Image Adapter And Resizing"]
+    PhotoWall --> LoadingScope["Loading Scope"]
+    PhotoWall --> Skeleton["Unified Skeleton"]
+    PhotoWall --> Marquee["Marquee Wall"]
+    Arrange --> Marquee
+    Repeat --> Marquee
+    ImageAdapter --> RenderedImages["Cover-Fit Image Frames"]
+    Marquee --> RenderedImages

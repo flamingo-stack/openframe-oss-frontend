@@ -1,0 +1,12 @@
+flowchart TD
+    BackendTicket["Backend Ticket"] --> TicketFields["Ticket Fields"]
+    TicketFields --> ReceiptFunction["ticketReceiptMessage"]
+    ReceiptFunction --> Eligibility["ticketHasReceipt"]
+    Eligibility -->|"Eligible"| CreatedTime["ISO Timestamp Normalization"]
+    CreatedTime --> Lead["Select Lead Sentence"]
+    Lead --> Subject["Format Bold Title"]
+    Subject --> Description["Append Description"]
+    Description --> Message["Assistant ChatMessage"]
+    Eligibility -->|"Not Eligible"| NullResult["null"]
+    Message --> Thread["Chat Thread Assembly"]
+    NullResult --> Thread

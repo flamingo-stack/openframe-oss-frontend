@@ -1,0 +1,12 @@
+flowchart TD
+    Start["User Changes Filter"] --> Local["Update Local Search or Tag Selection"]
+    Local --> Debounce{{"Search Debounce?"}}
+    Debounce -->|"Yes"| Wait["Wait 300 Milliseconds"]
+    Debounce -->|"No"| Write["Write URL Parameters"]
+    Wait --> Write
+    Write --> Reset["Reset Cursor Pager Keys"]
+    Reset --> Read["Read URL-Backed Search and Tags"]
+    Read --> Decode["Decode Tag Entries"]
+    Decode --> Build["Build Query Values"]
+    Build --> Fetch["Fetch Knowledge Base Page"]
+    Fetch --> Render["Render Matching Results"]

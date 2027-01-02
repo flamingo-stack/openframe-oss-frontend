@@ -1,0 +1,6 @@
+flowchart TD
+    DeliveryTimes["Success and Failure Timestamps"] --> SuccessExists{{"Success Exists and Is Newer or Equal?"}}
+    SuccessExists -->|"Yes"| Delivered["Latest Delivery Delivered"]
+    SuccessExists -->|"No"| FailureExists{{"Failure Exists?"}}
+    FailureExists -->|"Yes"| Failed["Latest Delivery Failed"]
+    FailureExists -->|"No"| NoDelivery["No Delivery Yet"]

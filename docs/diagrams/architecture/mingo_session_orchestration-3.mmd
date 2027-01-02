@@ -1,0 +1,14 @@
+flowchart LR
+    Surface["Chat Surface"] --> Send["Send Request"]
+    Send --> Snapshot["Snapshot Page Context"]
+    Snapshot --> TicketApi["Ticket Service"]
+    TicketApi --> Agent["AI Agent"]
+    Agent --> Subject["admin-message Subject"]
+    Subject --> LiveTail["JetStream Live Tail"]
+    LiveTail --> Engine["Chat Engine"]
+    Engine --> Store["Shared Snapshot Store"]
+    Store --> Surface
+    Engine --> Read["GraphQL Read"]
+    Read --> Graphql["chat/graphql"]
+    Graphql --> DialogRows["Dialog Rows and History"]
+    DialogRows --> Engine

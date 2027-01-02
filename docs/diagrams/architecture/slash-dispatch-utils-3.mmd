@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Surface as "Chat Surface"
+    participant Formatter as "Invocation Formatter"
+    participant Parser as "Slash Parser"
+    Surface->>Formatter: Command ID and optional title
+    Formatter->>Formatter: Collapse control characters
+    Formatter->>Formatter: Escape backslashes
+    Formatter->>Formatter: Escape double quotes
+    Formatter-->>Surface: Quoted or bare slash invocation
+    Surface->>Parser: Submit chat message
+    Parser->>Parser: Select singular lookup, search, or browse

@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant Surface as "Chat Surface"
+    participant Provider as "Mingo Chat Provider"
+    participant Runner as "Mingo Chat Runner"
+    participant State as "Unified Chat State"
+    participant Store as "Mingo Chat Store"
+    participant Backend as "GraphQL and NATS"
+
+    Surface->>Provider: Register surface
+    Provider->>Runner: Mount when first surface appears
+    Runner->>State: Configure engine once
+    State->>Backend: Read dialogs and history
+    State->>Backend: Subscribe to live dialog chunks
+    Runner->>Store: Publish chat snapshot
+    Store-->>Surface: Notify subscribers
+    Surface->>State: Send text or resolve approval
+    State->>Backend: Publish command or message
+    Backend-->>State: Stream response chunks
+    State->>Runner: Update unified state
+    Runner->>Store: Publish changed snapshot
+    Store-->>Surface: Render updated thread
+    Surface->>Provider: Unregister on unmount
+    Provider->>Runner: Unmount after final surface

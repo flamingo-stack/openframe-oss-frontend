@@ -1,0 +1,7 @@
+flowchart TD
+    App["OpenFrame application"] --> Core["OpenFrame frontend core artifact"]
+    Core --> PhoneFrame["PhoneFrame component"]
+    PhoneFrame --> Clock["Locale-aware clock subscription"]
+    PhoneFrame --> Wallpaper["Shared device wallpaper class"]
+    PhoneFrame --> Glyphs["Status, camera, and flashlight glyphs"]
+    PhoneFrame --> Content["Caller-provided notification content"]

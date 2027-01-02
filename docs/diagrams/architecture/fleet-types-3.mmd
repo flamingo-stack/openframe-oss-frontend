@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Api as Fleet MDM API
+    participant Service as Device data layer
+    participant Types as Fleet Types
+    participant View as Device view
+    Api-->>Service: Host response envelope
+    Service->>Types: Interpret host as FleetHostResponse
+    Types-->>Service: Typed FleetHost aggregate
+    Service-->>View: Host state and nested records
+    View->>View: Render status, inventory, policies, and management state

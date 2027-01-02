@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant UI as "Chat UI"
+    participant Api as "ChatConversationsApi"
+    participant Fetch as "embedAuthedFetch"
+    participant Service as "Conversation service"
+    participant Mapper as "Envelope and row mapper"
+
+    UI->>Api: fetchDialogs(status, cursor, limit, search)
+    Api->>Api: Build URLSearchParams
+    Api->>Fetch: GET conversation URL
+    Fetch->>Service: Authenticated request
+    Service-->>Fetch: Response envelope
+    Fetch-->>Api: Response
+    Api->>Mapper: unwrapEnvelope and map rows
+    Mapper-->>Api: DialogItem list and next cursor
+    Api-->>UI: FetchDialogsResult
+
+    UI->>Api: renameDialog, archiveDialog, or unarchiveDialog
+    Api->>Fetch: PATCH encoded dialog path
+    Fetch->>Service: JSON mutation
+    Service-->>Fetch: Response
+    Fetch-->>Api: Response
+    Api-->>UI: Resolve or throw operation error

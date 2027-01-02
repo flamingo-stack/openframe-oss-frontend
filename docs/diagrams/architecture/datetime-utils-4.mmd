@@ -1,0 +1,6 @@
+flowchart TD
+    Input["RFC 3339 string"] --> ParseBackend["Parse with selected backend"]
+    ParseBackend --> Valid{{"Input valid?"}}
+    Valid -->|"No"| ParseError["Return crate::Error"]
+    Valid -->|"Yes"| Normalize["Convert instant to UTC"]
+    Normalize --> Result["Return DateTime"]

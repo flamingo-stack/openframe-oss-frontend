@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Hook renders"] --> Read["Read store and gate state"]
+    Read --> Build["Place open view before recent views"]
+    Build --> Loading{{"Profiles gate is loading?"}}
+    Loading -->|"No"| Available["Filter by resolved availability"]
+    Loading -->|"Yes"| Gated{{"Any gated view present?"}}
+    Gated -->|"No"| Available
+    Gated -->|"Yes"| Wait["Return no items while pending"]
+    Available --> Return["Return items, callback, and pending"]
+    Wait --> Return
+    Return --> EndState["Chat strip renders current state"]

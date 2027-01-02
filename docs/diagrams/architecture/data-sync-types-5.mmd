@@ -1,0 +1,9 @@
+flowchart TD
+    External["External source identifiers"] --> Guard["isDataSyncSource"]
+    Guard --> SourceType["DataSyncSource"]
+    SourceType --> DataSync["DataSync"]
+    Registry["DATA_SYNC_SOURCES"] --> Labels["Display labels"]
+    DataSync --> Status["Sync status presentation"]
+    PicturedSource["PicturedSource"] --> LiveSources["DataLiveSources"]
+    LiveSources --> SourcesRow["Sources row presentation"]
+    DataChannel["DataChannel"] --> Access["Data access presentation"]

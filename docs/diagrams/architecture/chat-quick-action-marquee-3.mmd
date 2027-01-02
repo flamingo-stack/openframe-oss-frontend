@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive items"] --> Empty{{"Items empty?"}}
+    Empty -->|"Yes"| Null["Render nothing"]
+    Empty -->|"No"| Map["Map items to chips"]
+    Map --> Mode{{"Mode plain?"}}
+    Mode -->|"Yes"| Static["Render one static row"]
+    Mode -->|"No"| Pad["Repeat short track to minChips"]
+    Pad --> Motion["Run horizontal marquee"]
+    Static --> Finish["Show quick-action strip"]
+    Motion --> Finish
+    Null --> Finish

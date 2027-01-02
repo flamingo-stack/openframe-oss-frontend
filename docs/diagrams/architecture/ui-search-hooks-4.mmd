@@ -1,0 +1,8 @@
+flowchart TD
+    Consumer["Search Consumer"] -->|"Provides config"| Hook["useSearch"]
+    Consumer -->|"Reads query"| Input["Input value"]
+    Consumer -->|"Reads results"| Panel["Results panel"]
+    Consumer -->|"Reads isLoading"| Loading["Loading indicator"]
+    Consumer -->|"Reads error"| ErrorView["Error message"]
+    Consumer -->|"Calls clearResults"| Hook
+    Hook -->|"Returns state and controls"| Consumer

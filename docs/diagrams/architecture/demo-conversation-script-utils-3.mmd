@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Build Answer"] --> Find["Find First Waiting Step"]
+    Find --> NoWait{{"Waiting Step Exists?"}}
+    NoWait -->|"No"| Run["Emit Run Progress"]
+    NoWait -->|"Yes"| Pending["Emit Waiting Step and Approval Request"]
+    Pending --> Decision{{"Visitor Answer"}}
+    Decision -->|"Approved"| Approved["Emit Approval Response"]
+    Decision -->|"Rejected"| Rejected["Stop Run and Emit Refusal"]
+    Approved --> Scheduled{{"Scheduled Change?"}}
+    Scheduled -->|"Yes"| Deferred["Keep Step Todo and Emit Outcome"]
+    Scheduled -->|"No"| Continue["Mark Step Doing and Continue"]
+    Run --> Outcome["Emit Final Outcome"]
+    Continue --> Outcome
+    Deferred --> Outcome
+    Rejected --> Stopped["Mark Step Stopped"]

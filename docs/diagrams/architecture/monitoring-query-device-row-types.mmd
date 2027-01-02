@@ -1,0 +1,7 @@
+flowchart LR
+    FleetHosts["Assigned Fleet Hosts"] --> RowBuilder["Query Row Builder"]
+    DeviceRegistry["Device Registry"] --> RowBuilder
+    RowBuilder --> QueryDeviceRow["QueryDeviceRow"]
+    QueryDeviceRow --> AssignedDevices["Assigned Devices Table"]
+    QueryDeviceRow --> StatusFilter["Status Funnel"]
+    QueryDeviceRow --> TagFilter["Tag Filtering"]

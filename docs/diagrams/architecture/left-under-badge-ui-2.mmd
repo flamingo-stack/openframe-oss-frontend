@@ -1,0 +1,9 @@
+flowchart TD
+    BadgeRect["Badge Bounding Rectangle"] --> Subtract["Subtract Field Left Edge"]
+    FieldRect["Field Bounding Rectangle"] --> Subtract
+    Subtract --> Preferred["Preferred Field Relative Left"]
+    FieldWidth["Field Client Width"] --> Furthest["Compute Furthest Safe Left"]
+    PopupWidth["Popup Offset Width"] --> Furthest
+    Furthest --> Clamp["Clamp Preferred Left"]
+    Preferred --> Clamp
+    Clamp --> CssValue["Return CSS Pixel String"]

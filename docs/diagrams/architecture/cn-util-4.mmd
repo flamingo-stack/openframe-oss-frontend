@@ -1,0 +1,8 @@
+flowchart TD
+    Component["Component styling intent"] --> Conditional["Conditional class values"]
+    Conditional --> Cn["cn helper"]
+    Cn --> Standard["Standard Tailwind conflict resolution"]
+    Cn --> OpenFrame["OpenFrame typography conflict rules"]
+    Standard --> Final["Final class string"]
+    OpenFrame --> Final
+    Final --> Render["Rendered element"]

@@ -1,0 +1,34 @@
+sequenceDiagram
+    participant Page as Edit Page
+    participant Hook as Save Hook
+    participant Relay as Relay Mutation
+    participant Block as Block List Saver
+    participant Form as Form State
+    participant User as User Interface
+
+    Page->>Hook: save submitted form data
+    alt mailbox is not loaded
+        Hook-->>Page: return without saving
+    else mailbox is available
+        Hook->>Relay: updateMailbox with mailbox defaults
+        alt request error
+            Relay-->>Hook: transport error
+            Hook->>User: destructive error toast
+        else mailbox user error
+            Relay-->>Hook: userErrors
+            Hook->>User: destructive mailbox error toast
+        else mailbox defaults accepted
+            Relay-->>Hook: updated mailbox
+            Hook->>Block: save Block list difference
+            Block-->>Hook: stored rows and row errors
+            Hook->>Form: update rows and field errors
+            alt Block list request error
+                Hook->>User: destructive error toast
+            else row refusals exist
+                Hook->>User: warning partial-save toast
+            else all values accepted
+                Hook->>User: success toast
+                Hook->>Page: replace with mailbox details route
+            end
+        end
+    end

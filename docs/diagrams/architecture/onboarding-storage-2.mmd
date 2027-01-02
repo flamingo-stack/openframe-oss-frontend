@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant UI as "Onboarding UI"
+    participant Store as "Onboarding Storage"
+    participant Browser as "Browser localStorage"
+    participant Listeners as "Same-Tab Listeners"
+    UI->>Store: "Call state-changing helper with key"
+    Store->>Browser: "Read JSON state"
+    Browser-->>Store: "Stored value or no value"
+    Store->>Store: "Apply step or dismissal transition"
+    Store->>Browser: "Write serialized state"
+    Browser-->>Store: "Write succeeds or throws"
+    Store-->>Listeners: "Dispatch localStorageUpdate"
+    Store-->>UI: "Return resulting state"

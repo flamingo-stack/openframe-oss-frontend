@@ -1,0 +1,12 @@
+flowchart LR
+    MetadataSubject["Bucket Metadata Subjects"] --> ListConsumer["All Consumer"]
+    MetadataSubject --> NewConsumer["New Consumer"]
+    MetadataSubject --> HistoryConsumer["Last Per Subject Consumer"]
+    ListConsumer --> ListStream["List Stream"]
+    NewConsumer --> WatchStream["Watch Stream"]
+    HistoryConsumer --> HistoryWatchStream["Watch With History Stream"]
+    ListStream --> FilterDeleted["Skip deleted records"]
+    WatchStream --> Decode["Decode ObjectInfo"]
+    HistoryWatchStream --> Decode
+    FilterDeleted --> Caller["Caller"]
+    Decode --> Caller

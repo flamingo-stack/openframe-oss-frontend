@@ -1,0 +1,22 @@
+flowchart TD
+    Story["Security Story"] --> StoryUrl["Story URL"]
+    Story --> StoryTitle["Story Title"]
+    Story --> StorySteps["Story Steps"]
+    Story --> ProviderMessage["Provider Message"]
+    StoryUrl --> FillLink["Fill Story Link"]
+    ProviderMessage --> FillLink
+    StorySteps --> FormatSteps["Format Story Steps"]
+    StoryTitle --> StepsEmail["Build Steps Email"]
+    StoryUrl --> StepsEmail
+    FormatSteps --> StepsEmail
+    StoryTitle --> ProviderEmail["Build Provider Email"]
+    StoryUrl --> ProviderEmail
+    FillLink --> ProviderEmail
+    FormatSteps --> ProviderEmail
+    StoryTitle --> SelfEmail["Build Self Check Email"]
+    StoryUrl --> SelfEmail
+    AgentName["Agent Name"] --> AgentLabel["Build Agent Label"]
+    AgentLabel --> SelfEmail
+    StepsEmail --> EncodeSteps["Encode Mailto URL"]
+    ProviderEmail --> EncodeProvider["Encode Mailto URL"]
+    SelfEmail --> EncodeSelf["Encode Mailto URL"]

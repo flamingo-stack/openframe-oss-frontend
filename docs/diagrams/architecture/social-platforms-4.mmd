@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Page as Page metadata
+    participant Network as Share network
+    participant Builder as Share URL builder
+    participant Browser as Browser
+    Page->>Builder: Provide URL and title
+    Network->>Builder: Provide share URL pattern
+    Builder->>Builder: Encode URL and title
+    Builder-->>Browser: Return completed share-form URL
+    Browser->>Network: Open share destination

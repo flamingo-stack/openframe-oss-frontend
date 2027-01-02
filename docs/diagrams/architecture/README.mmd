@@ -1,0 +1,20 @@
+flowchart TD
+    App[\"OpenFrame Applications\"] --> Web[\"apps/web\"] 
+    App --> Mobile[\"apps/mobile\"]
+    App --> Desktop[\"Rust Desktop Runtime\"]
+
+    Web --> FrontendCore[\"OpenFrame Frontend Core\"]
+    Mobile --> FrontendCore
+    Desktop --> Common[\"openframe_common\"]
+
+    FrontendCore --> Components[\"Components and UI\"]
+    FrontendCore --> Hooks[\"Hooks and State Integration\"]
+    FrontendCore --> Types[\"Shared TypeScript Types\"]
+    FrontendCore --> Utils[\"Utilities and Schemas\"]
+    FrontendCore --> Chat[\"Chat Protocol and Chat Engine\"]
+    FrontendCore --> Nats[\"Frontend NATS Layer\"]
+
+    Desktop --> AsyncNats[\"async_nats 0.53.1\"]
+    Common --> Auth[\"Authentication and Connection Helpers\"]
+    Nats --> Services[\"NATS and JetStream Services\"]
+    Hooks --> APIs[\"GraphQL, API, and Platform Services\"]

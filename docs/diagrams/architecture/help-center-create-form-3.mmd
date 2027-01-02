@@ -1,0 +1,13 @@
+flowchart TD
+    Start["User Selects Open Ticket"] --> Read["Read Trimmed Subject"]
+    Read --> HasSubject{"Subject Present?"}
+    HasSubject -->|"No"| SubjectError["Set Subject Required Error"]
+    SubjectError --> KeepDraft["Throw Without Resetting Draft"]
+    HasSubject -->|"Yes"| HasActions{"Actions Available?"}
+    HasActions -->|"No"| LoadingError["Throw Ticket Form Loading Error"]
+    HasActions -->|"Yes"| Submit["Call submitTicket"]
+    Submit --> Result{"Submission Succeeds?"}
+    Result -->|"Yes"| Clear["Clear Subject"]
+    Result -->|"No"| Failure["Throw Ticket Submit Failed"]
+    Failure --> Retry["Keep Draft For Retry"]
+    Clear --> Complete["Contact Form Completes Submission"]

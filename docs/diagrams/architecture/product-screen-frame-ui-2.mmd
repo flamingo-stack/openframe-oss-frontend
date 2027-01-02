@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Measure frame width"] --> Text["Read body text size"]
+    Text --> Thresholds["Compute layout thresholds"]
+    Thresholds --> Match{{"Eligible layout found?"}}
+    Match -->|"Yes"| Choose["Choose first eligible layout"]
+    Match -->|"No"| Last["Choose final narrow layout"]
+    Choose --> Scale{{"Frame narrower than design width?"}}
+    Last --> Scale
+    Scale -->|"Yes"| Scaled["Scale layout to frame"]
+    Scale -->|"No"| Natural["Render at natural width"]

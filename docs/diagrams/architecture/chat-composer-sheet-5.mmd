@@ -1,0 +1,9 @@
+flowchart LR
+    State["Host state"] --> Props["Controlled props"]
+    Props --> Measure["Layer measurement"]
+    Measure --> Resolve["Height resolution"]
+    Props --> Resolve
+    Resolve --> Panel["Panel style"]
+    Input["Scrim, drag, keyboard, reset"] --> Callbacks["Host callbacks"]
+    Callbacks --> State
+    Panel --> Content["Conversation children"]

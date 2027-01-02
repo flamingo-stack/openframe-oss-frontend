@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Screen as "Monitoring screen"
+    participant Hook as "Query hook"
+    participant Api as "Monitoring API"
+    participant Types as "Typed contracts"
+    Screen->>Hook: "Request query or report"
+    Hook->>Types: "Build QueryReportParams"
+    Hook->>Api: "Fetch query report"
+    Api-->>Hook: "Return QueryReportResponse"
+    Hook->>Types: "Interpret QueryReportResult rows"
+    Hook-->>Screen: "Expose report data"

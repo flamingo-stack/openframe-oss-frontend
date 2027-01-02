@@ -1,0 +1,13 @@
+flowchart TD
+    Input["Image Reference"] --> Absolute{"Absolute HTTP URL?"}
+    Absolute -->|"Yes"| Keep["Keep Reference"]
+    Absolute -->|"No"| ApiPath{"Starts With /api/?"}
+    ApiPath -->|"Yes"| Api["Prefix With Tenant Host"]
+    ApiPath -->|"No"| RootPath{"Starts With /?"}
+    RootPath -->|"Yes"| Root["Prefix Tenant Host And /api"]
+    RootPath -->|"No"| Relative["Prefix Tenant Host And /api/"]
+    Keep --> Cache["Append Timestamp Query"]
+    Api --> Cache
+    Root --> Cache
+    Relative --> Cache
+    Cache --> Request["Fetch Request URL"]

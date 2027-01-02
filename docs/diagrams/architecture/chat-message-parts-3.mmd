@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as "Chat message host"
+    participant View as "useMessageBodyView"
+    participant Body as "MessageBody"
+    participant Part as "MessagePart"
+    participant Card as "Specialized card"
+
+    Host->>View: Provide enhanced message and citations
+    View->>View: Filter sources and classify layout
+    View->>View: Group asks and approval batches
+    View->>View: Prepare Markdown and record cards
+    View-->>Host: Return MessageBodyView
+    Host->>Body: Render normalized parts
+    Body->>Part: Render each visible index
+    Part->>Card: Dispatch by protocol type
+    Card-->>Part: Return visible React node
+    Part-->>Body: Preserve ordered output
+    Body-->>Host: Render body and interruption notice

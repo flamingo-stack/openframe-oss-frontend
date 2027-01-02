@@ -1,0 +1,9 @@
+flowchart LR
+    DialogList["DialogItem list"] --> GroupFunction["groupDialogsByDay"]
+    GroupFunction --> TimestampFunction["dialogTimestamp"]
+    TimestampFunction --> TimestampValue["Epoch milliseconds or null"]
+    GroupFunction --> CalendarBoundaries["Viewer local calendar boundaries"]
+    GroupFunction --> DayLabel["chatDayLabel"]
+    DayLabel --> GroupResult["DialogDayGroup list"]
+    TimestampValue --> GroupResult
+    CalendarBoundaries --> GroupResult

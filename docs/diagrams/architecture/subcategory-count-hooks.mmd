@@ -1,0 +1,4 @@
+flowchart LR
+    FrontendApp["OpenFrame OSS Frontend App"] --> FrontendCore["OpenFrame Frontend Core"]
+    FrontendCore --> CountHook["useSubcategoryCountByCategory"]
+    CountHook --> Result["data: 0, isLoading: false, error: null"]

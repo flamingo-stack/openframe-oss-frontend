@@ -1,0 +1,14 @@
+flowchart TD
+    Page["Ticket Pages and Detail Views"] --> Hooks["Tickets Hooks"]
+    Hooks --> Query["TanStack Query Cache"]
+    Hooks --> Relay["Relay GraphQL Reads"]
+    Hooks --> GraphQL["GraphQL Mutations"]
+    Hooks --> Service["Ticket Service"]
+    Hooks --> Chat["Shared Chat Engine"]
+    Hooks --> URL["URL Parameters and Cursor Pager"]
+    Query --> UI["Lists, Board, Forms, and Dialogs"]
+    Relay --> UI
+    GraphQL --> Backend["Ticket and Dialog APIs"]
+    Service --> Backend
+    Chat --> NATS["JetStream Live Tail"]
+    Chat --> Backend

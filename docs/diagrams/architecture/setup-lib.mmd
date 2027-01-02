@@ -1,0 +1,9 @@
+flowchart LR
+    Installer["Installer Output"] --> LogParser["Install Log Parser"]
+    LogParser --> AgentLogs["Agent Logs Rows"]
+    SetupWizard["Setup Wizard"] --> TourMarker["Per User Local Storage Marker"]
+    TourMarker --> Dashboard["Dashboard Redirect"]
+    TourMarker --> MingoPanel["Mingo Panel"]
+    MingoPanel --> Conversation["Tour Conversation"]
+    Conversation --> ServerProgress["Server Onboarding Progress"]
+    AuthStore["Authenticated User Store"] --> TourMarker

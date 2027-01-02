@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Query as "GraphQL query"
+    participant Relay as "Relay store"
+    participant Reader as "readFacet"
+    participant Transform as "Facet transformer"
+    participant Filter as "facetFilter"
+    participant Table as "Table filter"
+
+    Query->>Relay: "Select ScriptFilterOption fields"
+    Relay-->>Reader: "Inline fragment references"
+    Reader->>Relay: "Read value, label, and count"
+    Relay-->>Reader: "FacetEntry[]"
+    Reader-->>Transform: "Plain facet entries"
+    Transform-->>Filter: "FacetOption[]"
+    Filter-->>Table: "Options and pending state"

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Line as WorkingLine
+    participant Assistive as Assistive Technology
+    Host->>Line: Set isTyping true
+    Host->>Line: Set shown true and provide status text
+    Line-->>Assistive: Publish polite atomic status
+    Host->>Line: Update status text in place
+    Line-->>Assistive: Announce updated status
+    Host->>Line: Set isTyping false
+    Line-->>Assistive: Collapse the reserved room

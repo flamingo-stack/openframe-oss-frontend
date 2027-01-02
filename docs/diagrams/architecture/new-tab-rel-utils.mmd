@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["Link or window.open caller"] --> Decision["New Tab Rel Utils"]
+    Decision --> Platform["Platform hostname resolution"]
+    Decision --> Local["Local URL detection"]
+    Decision --> Relationship["noopener or noopener noreferrer"]
+    Relationship --> Anchor["Anchor rel attribute"]
+    Relationship --> Window["window.open features"]

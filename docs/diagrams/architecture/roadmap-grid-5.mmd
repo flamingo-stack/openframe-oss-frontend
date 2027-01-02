@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Empty: "items empty after loading"
+    Loading --> Loaded: "items available"
+    Loaded --> Loading: "host starts another read"
+    Empty --> Loading: "host starts another read"
+    Loaded --> Loaded: "vote refresh updates one item"

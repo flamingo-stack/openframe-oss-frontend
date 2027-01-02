@@ -1,0 +1,7 @@
+flowchart LR
+    StartToken["Start Token"] --> StartRgb["Start RGB"]
+    EndToken["End Token"] --> EndRgb["End RGB"]
+    StartRgb --> Interpolate["Per-Channel Linear Interpolation"]
+    EndRgb --> Interpolate
+    Progress["Progress 0 to 1"] --> Interpolate
+    Interpolate --> HexResult["Clamped Hex Result"]

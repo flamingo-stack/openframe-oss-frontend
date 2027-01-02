@@ -1,0 +1,7 @@
+flowchart LR
+    StoryRecordLink["StoryRecordLink"] -->|"record identity"| UseContentCardLink["useContentCardLink"]
+    UseContentCardLink -->|"runtime URL composer and record fields"| ResolveContentHref["resolveContentHref"]
+    UseContentCardLink -->|"resolved href and target platform"| UseEntityCardLink["useEntityCardLink"]
+    UseContentCardLink -->|"click event and navigation target"| ExecuteNavigation["executeNavigation"]
+    StoryRecordLink -->|"resolved props and inline class"| LinkShim["Next-compatible Link shim"]
+    LinkShim -->|"reader activation"| ExecuteNavigation

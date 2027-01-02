@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Visitor
+    participant JoinButton as JoinCommunityButton
+    participant Resolver as URL resolver
+    participant Button as Shared Button
+    participant Slack as Slack
+    Visitor->>JoinButton: Activate button
+    JoinButton->>Resolver: Resolve destination when href is absent
+    Resolver-->>JoinButton: Configured or fallback URL
+    JoinButton->>Button: Render link-capable button
+    Button-->>Visitor: Begin browser navigation
+    Visitor->>Slack: Open community join address

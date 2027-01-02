@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as Security Story Parent
+    participant Result as Security Story Fix Result
+    participant Map as Result Copy Map
+    participant Badge as Status Badge
+    Parent->>Result: Pass optional example
+    alt example is absent
+        Result->>Badge: Render empty loading badge
+        Badge-->>Parent: Display reserved placeholder
+    else example is present
+        Result->>Map: Read result mapping
+        Map-->>Result: Return label and color scheme
+        Result->>Badge: Render mapped status
+        Badge-->>Parent: Display outcome badge
+    end

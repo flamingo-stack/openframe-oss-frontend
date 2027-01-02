@@ -1,0 +1,9 @@
+flowchart LR
+    TicketUi["Ticket Attachment UI"] -->|"attachment ID and filename"| DownloadHook["useDownloadTicketAttachment"]
+    DownloadHook -->|"downloadFile"| FileDownload["useFileDownload"]
+    DownloadHook -->|"GraphQL request"| ApiClient["apiClient"]
+    ApiClient -->|"POST"| GraphQlEndpoint["GraphQL Endpoint"]
+    GraphQlEndpoint -->|"download URL"| ApiClient
+    ApiClient --> DownloadHook
+    DownloadHook --> FileDownload
+    FileDownload -->|"file transfer"| Browser["Browser Download"]

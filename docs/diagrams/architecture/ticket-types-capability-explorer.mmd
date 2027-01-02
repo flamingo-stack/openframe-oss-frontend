@@ -1,0 +1,10 @@
+flowchart TD
+    Host["OpenFrame OSS Frontend host"] -->|"items, labels, activeId"| Explorer["CapabilityExplorer"]
+    Host -->|"renderScreen(item, options)"| Screen["Capability product screen"]
+    Explorer -->|"wide viewport"| Tabs["Vertical capability tablist"]
+    Explorer -->|"narrow viewport"| Carousel["Snap carousel cards"]
+    Explorer -->|"loading state"| Skeleton["Responsive loading skeleton"]
+    Explorer --> Shared["Shared frontend primitives"]
+    Shared --> Breakpoint["Content breakpoint hook"]
+    Shared --> Loading["Loading scope and skeletons"]
+    Shared --> Controls["Buttons, icons, avatars, truncation"]

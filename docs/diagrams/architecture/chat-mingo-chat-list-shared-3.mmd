@@ -1,0 +1,7 @@
+flowchart TD
+    Dialog["Dialog item"] --> Override{{"ownedByOther supplied?"}}
+    Override -->|"yes"| Answer["Return host answer"]
+    Override -->|"no"| Owner["Read dialog.owner.id"]
+    Owner --> Compare{{"Current user and owner IDs both exist and differ?"}}
+    Compare -->|"yes"| Other["Owned by another user"]
+    Compare -->|"no"| Viewer["Treat as viewer's chat"]

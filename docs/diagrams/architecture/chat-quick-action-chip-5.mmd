@@ -1,0 +1,11 @@
+flowchart LR
+    Core["Chat Quick Action Chip"] --> Entity["EntityIcon"]
+    Core --> TagNode["Tag"]
+    Core --> ButtonNode["Button"]
+    Core --> LoadingNode["Loading scope and skeleton"]
+    Core --> ThemeNode["Document theme"]
+    Row["Quick-action row"] --> Core
+    Wall["Quick-action wall"] --> Core
+    Marquee["Quick-action marquee"] --> Core
+    Empty["Chat empty states"] --> Core
+    Core --> Frontend["OpenFrame Frontend web app"]

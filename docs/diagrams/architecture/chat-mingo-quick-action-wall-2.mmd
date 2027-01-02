@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Chat host
+    participant Wall as MingoQuickActionWall
+    participant Set as QuickActionSet
+    participant Row as QuickActionRow
+    Host->>Wall: Provide quickActions and callbacks
+    Wall->>Wall: Map MingoQuickAction to QuickActionChip
+    Wall->>Set: Pass normalized chips and layout props
+    Set->>Set: Resolve topic visibility and reservation
+    Set->>Row: Render chips, all, loading, and accent
+    Row-->>Host: Display interactive quick-action row
+    Host->>Row: User selects a chip
+    Row->>Host: Invoke normalized onSelect callback

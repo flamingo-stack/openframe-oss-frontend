@@ -1,0 +1,17 @@
+flowchart LR
+    ChatMessage["Chat message or context item"] --> MentionResolver["Application mention resolver"]
+    ChatMessage --> CardDispatch["Chat card dispatch"]
+    MentionResolver --> RecordChip["RecordChip"]
+    CardDispatch --> ProgramCard["ProgramCard"]
+    CardDispatch --> RoadmapCard["RoadmapCard"]
+    CardDispatch --> SlackCard["SlackMessageCard"]
+    CardDispatch --> ContentCard["Content card helpers"]
+    RecordChip --> Destination["Resolved record destination"]
+    ProgramCard --> LinkResolver["useEntityCardLink"]
+    RoadmapCard --> LinkResolver
+    SlackCard --> LinkResolver
+    ContentCard --> ContentLink["useContentCardLink"]
+    LinkResolver --> Navigation["RecordNavWrap and executeNavigation"]
+    ContentLink --> Navigation
+    Navigation --> Runtime["Chat runtime and panel"]
+    Navigation --> Browser["Host route, external URL, or new tab"]

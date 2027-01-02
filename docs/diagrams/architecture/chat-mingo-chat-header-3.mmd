@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant User
+    participant Header as ChatHeader
+    participant Host
+    participant Panel
+    User->>Header: Activates list, collapse, or close control
+    Header->>Host: Invokes the corresponding callback
+    Host->>Panel: Updates panel and list state
+    Panel-->>Header: Re-renders with new props

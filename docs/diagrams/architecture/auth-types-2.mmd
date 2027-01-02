@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> loading
+    loading --> authenticated: Session resolved
+    loading --> unauthenticated: No session
+    unauthenticated --> loading: Sign-in started
+    loading --> authenticated: SSO completed
+    authenticated --> loading: Session refresh or sign-out started
+    authenticated --> unauthenticated: Sign-out completed
+    loading --> unauthenticated: Sign-in failed

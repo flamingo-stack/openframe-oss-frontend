@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User as User
+    participant Hook as Script Edit Form Types
+    participant Relay as Relay Mutation
+    participant Router as Next Router
+    participant Toast as Toast System
+    User->>Hook: Activate Save
+    Hook->>Hook: Validate and map form data
+    alt Update mode with script ID
+        Hook->>Relay: Commit update
+        Relay-->>Hook: Completion or error
+        Hook->>Toast: Report update result
+        Hook->>Router: Navigate to script details
+    else Create mode or missing edit ID
+        Hook->>Relay: Commit create
+        Relay-->>Hook: Completion or error
+        Hook->>Toast: Report create result
+        Hook->>Router: Navigate to details or list
+    end

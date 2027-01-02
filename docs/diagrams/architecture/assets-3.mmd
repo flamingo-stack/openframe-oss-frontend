@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant App as Web application
+    participant Bundle as Frontend bundle
+    participant UI as Modal UI
+    participant Browser as Browser
+
+    App->>Bundle: Import SAD_FLAMINGO_SVG_DATA_URI
+    Bundle-->>App: Return static string
+    App->>UI: Provide data URI as image source
+    UI->>Browser: Create image element with inline URI
+    Browser-->>UI: Decode SVG and embedded PNG
+    Browser-->>App: Display sad flamingo illustration

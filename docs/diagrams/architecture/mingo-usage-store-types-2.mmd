@@ -1,0 +1,5 @@
+stateDiagram-v2
+    [*] --> Unread
+    Unread --> Hydrated: setCompany(company)
+    Hydrated --> Hydrated: setCompany(newCompany)
+    Hydrated --> [*]

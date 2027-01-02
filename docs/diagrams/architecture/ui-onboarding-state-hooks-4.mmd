@@ -1,0 +1,12 @@
+flowchart TD
+    Configure["Configure Onboarding Steps"] --> Load["Load Persisted State"]
+    Load --> Render["Render Current Step Status"]
+    Render --> Action{{"User Chooses Action"}}
+    Action -->|"Finish Step"| Complete["Mark Complete"]
+    Action -->|"Skip Step"| Skipped["Mark Skipped"]
+    Action -->|"Close Flow"| Dismiss["Dismiss Onboarding"]
+    Complete --> More{{"All Steps Resolved?"}}
+    Skipped --> More
+    More -->|"No"| Render
+    More -->|"Yes"| Finished["Show Completed Experience"]
+    Dismiss --> End["Hide Onboarding"]

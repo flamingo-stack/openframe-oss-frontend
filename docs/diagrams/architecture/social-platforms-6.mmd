@@ -1,0 +1,6 @@
+flowchart TD
+    App["OpenFrame frontend"] --> CorePackage["openframe-frontend-core package"]
+    CorePackage --> SocialModule["Social Platforms"]
+    SocialModule --> PlatformRows["Caller-provided channel_platforms rows"]
+    SocialModule --> PureResults["Names, hosts, links, and share URLs"]
+    PureResults --> UI["Rendering and interaction surfaces"]

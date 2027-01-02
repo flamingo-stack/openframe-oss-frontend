@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Server as "GraphQL Server"
+    participant Mapper as "Script Mappers Types"
+    participant Form as "Script Editor Form"
+    participant Write as "Script Mutation"
+    Server-->>Mapper: "Stored variable, secret value masked as null"
+    Mapper->>Form: "Empty value plus hasStoredValue marker"
+    Form->>Mapper: "ScriptArgument pairs"
+    Mapper->>Mapper: "Drop blank names"
+    Mapper->>Write: "ScriptEnvVarInput with null for untouched secret"
+    Write->>Server: "Create or update script"

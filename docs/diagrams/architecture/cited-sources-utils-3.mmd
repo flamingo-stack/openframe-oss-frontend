@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Answer as "Chat Answer"
+    participant Splitter as "splitCitedSources"
+    participant Protocol as "Chat Protocol Helpers"
+    participant Grouping as "Source Grouping"
+    participant Strip as "Source Strip"
+
+    Answer->>Splitter: Pass chat parts
+    Splitter->>Protocol: Read source parts and citation numbers
+    Splitter->>Protocol: Read record links and card records
+    Protocol-->>Splitter: Canonical references
+    Splitter->>Grouping: Group cited rows by table
+    Splitter->>Grouping: Group uncited rows by table
+    Grouping-->>Splitter: Source groups
+    Splitter-->>Strip: CitedSources
+    Strip->>Splitter: Resolve titles and row CTA input as needed

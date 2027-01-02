@@ -1,0 +1,8 @@
+flowchart TD
+    Requirement["New Tool or Provider"] --> Contract["Confirm Canonical Identifier"]
+    Contract --> ValuesEdit["Add to ToolTypeValues"]
+    ValuesEdit --> TypeCheck["ToolType Union Updates"]
+    TypeCheck --> LabelEdit["Add toolLabels Entry"]
+    LabelEdit --> ConsumersReview["Review Consumer Behavior"]
+    ConsumersReview --> Tests["Run Type Checks and Tests"]
+    Tests --> Release["Release Shared Library"]

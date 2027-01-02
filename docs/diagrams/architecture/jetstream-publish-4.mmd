@@ -1,0 +1,5 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> AsyncNats["async_nats 0.53.1"]
+    AsyncNats --> NatsRepo["NATS Rust Client"]
+    PublishModule["Jetstream Publish"] --> AsyncNats
+    PublishModule --> Serde["Serde Deserialization"]

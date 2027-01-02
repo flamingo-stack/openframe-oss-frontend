@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as UI view
+    participant Hook as Resumable timeout hook
+    participant Ref as Banked elapsed ref
+    participant Timer as Browser timer
+    participant Handler as Elapsed handler
+
+    View->>Hook: Provide running, durationMs, resetKey, onElapsed
+    Hook->>Ref: Initialize or reset bank for key
+    Hook->>Timer: Schedule remaining duration
+    View->>Hook: Set running to false
+    Hook->>Timer: Clear active timer
+    Hook->>Ref: Add elapsed stretch
+    Hook-->>View: Return banked elapsed milliseconds
+    View->>Hook: Set running to true for same key
+    Hook->>Ref: Read banked milliseconds
+    Hook->>Timer: Schedule only remaining duration
+    Timer->>Handler: Invoke latest onElapsed callback

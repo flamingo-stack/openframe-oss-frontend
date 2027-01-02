@@ -1,0 +1,9 @@
+flowchart TD
+    Address["Server Address"] --> TLSDecision{{"TLS Policy Configured?"}}
+    TLSDecision -->|"Required"| Secure["Establish TLS For Every Target"]
+    TLSDecision -->|"Optional"| PerServer["Use URL Or Server INFO Per Target"]
+    TLSDecision -->|"Not Requested"| Plain["Use Plain Transport When Allowed"]
+    Secure --> Verify["Verify Certificates And Server Name"]
+    Verify --> Handshake["Complete NATS Handshake"]
+    PerServer --> Handshake
+    Plain --> Handshake

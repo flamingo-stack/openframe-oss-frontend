@@ -1,0 +1,6 @@
+flowchart TD
+    Wire["Relay fragment data"] --> ModeCheck["Validate mode values"]
+    ModeCheck --> ScopeCheck["Validate device effective scope"]
+    ScopeCheck --> ReadModel["Application read model"]
+    ModeCheck -->|"Invalid value"| Error["Throw malformed policy error"]
+    ScopeCheck -->|"Invalid value"| Error

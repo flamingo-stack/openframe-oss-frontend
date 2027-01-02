@@ -1,0 +1,10 @@
+flowchart LR
+    Source["Host Data Source"] --> RecordQuote["Entity Quote Data"]
+    Source --> CardQuote["Quote Card Data"]
+    RecordQuote --> Panel["Entity Quotes Panel"]
+    CardQuote --> Strip["Quote Cards Strip"]
+    Loading["Loading Scope"] --> Panel
+    Loading --> Strip
+    Panel --> Optional["Optional Stacked Panel"]
+    Strip --> Skeleton["Quote Card Skeletons"]
+    Strip --> Navigation["Case Study Destination"]

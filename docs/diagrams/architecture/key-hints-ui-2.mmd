@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive KeyHints Props"] --> ReadHints["Read Ordered Hints"]
+    ReadHints --> MergeClasses["Merge Default and Caller Classes"]
+    MergeClasses --> RenderContainer["Render Hidden Hint Container"]
+    RenderContainer --> RenderItems["Render One Span per Hint"]
+    RenderItems --> RenderKey["Render keys in kbd"]
+    RenderKey --> RenderAction["Render does Text"]
+    RenderAction --> Complete["Display Keyboard Legend"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Hook as "useChatAttachments"
+    participant API as "Upload URL API"
+    participant Storage as "Signed Storage URL"
+    participant Sender as "Chat Sender"
+
+    User->>Hook: addFiles(file)
+    Hook->>Hook: Deduplicate and inspect magic bytes
+    Hook->>API: POST authenticated mint request
+    API-->>Hook: uploadUrl, filePath, viewToken, token
+    Hook->>Storage: PUT bytes with progress and abort signal
+    Storage-->>Hook: Upload succeeds
+    Hook->>Hook: Mark staged item ready
+    Hook-->>Sender: readyAttachments

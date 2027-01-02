@@ -1,0 +1,10 @@
+flowchart TD
+    Route["Log Details Route"] --> Hook["useLogDetails Hook"]
+    Hook --> Api["apiClient POST /api/graphql"]
+    Api --> Query["GET_LOG_DETAILS_QUERY"]
+    Query --> Response["LogEntry or null"]
+    Response --> Section["DetailsSection"]
+    Section --> Split["splitLogDetails"]
+    Split --> Panel["JsonPanel"]
+    Panel --> Format["formatJson and tokenizeJson"]
+    Format --> View["Syntax-Colored JSON View"]

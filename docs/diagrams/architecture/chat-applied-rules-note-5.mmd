@@ -1,0 +1,23 @@
+classDiagram
+    class AppliedRulesNote {
+        +messageId: string
+        +rules: ChatAppliedRule[]
+        +sessionNotes: SessionNote[]
+        +expanded: boolean
+        +render()
+    }
+    class ChatHostExtensions {
+        +load(messageId)
+        +scopeLabel(rule)
+        +renderRuleActions(rule)
+        +renderSessionNoteActions(note)
+        +onOpen(rule)
+    }
+    class MemoryUsageRow {
+        +children: ReactNode
+        +scope: ReactNode
+        +actions: ReactNode
+        +render()
+    }
+    AppliedRulesNote --> ChatHostExtensions : reads optional adapter
+    AppliedRulesNote --> MemoryUsageRow : renders entries

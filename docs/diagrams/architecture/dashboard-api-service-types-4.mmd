@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Dashboard as Dashboard Consumer
+    participant Service as DashboardApiService
+    participant Client as apiClient
+    participant GraphQL as GraphQL Endpoint
+    participant Helpers as Ticket Statistics Helpers
+
+    Dashboard->>Service: fetchTicketStats()
+    Service->>Client: POST ticketStatistics query
+    Client->>GraphQL: Execute query
+    GraphQL-->>Client: Ticket statistics response
+    Client-->>Service: Typed GraphQL response
+    Service->>Helpers: Resolve count, kind counts, and color
+    Helpers-->>Service: Normalized ticket metrics
+    Service-->>Dashboard: DashboardTicketStats

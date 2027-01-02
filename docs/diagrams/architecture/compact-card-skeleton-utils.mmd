@@ -1,0 +1,13 @@
+flowchart TD
+    Consumer["Chat or entity-card consumer"] --> Card["CompactCardSkeleton"]
+    Consumer --> Activity["ActivityRowSkeleton"]
+    Card --> Slot["Optional image or icon slot"]
+    Card --> Title["Title skeleton and optional status badges"]
+    Card --> Metadata["Configurable metadata rows"]
+    Card --> Link["Optional external-link icon"]
+    Activity --> Lead["Loaded row leading cells"]
+    Activity --> Flexible["Flexible text skeleton"]
+    Activity --> Trailing["Fixed trailing-cell skeletons"]
+    Card --> Loading["UnifiedSkeleton and TextLineSkeleton"]
+    Card --> Status["StatusBadge loading variant"]
+    Activity --> Loading

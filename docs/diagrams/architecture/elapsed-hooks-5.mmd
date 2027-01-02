@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Hook renders"] --> CheckStart{{"Start timestamp defined?"}}
+    CheckStart -->|"No"| ReturnNull["Return null"]
+    CheckStart -->|"Yes"| CheckRunning{{"Running?"}}
+    CheckRunning -->|"No"| CheckEnd{{"End timestamp defined?"}}
+    CheckRunning -->|"Yes"| Install["Install visibility-aware ticking"]
+    Install --> Visible{{"Document visible?"}}
+    Visible -->|"Yes"| Sample["Sample Date.now"]
+    Visible -->|"No"| Pause["Keep interval cleared"]
+    Sample --> Calculate["Calculate current duration"]
+    Calculate --> Display["Return formatted duration"]
+    Pause --> Resume{{"Becomes visible?"}}
+    Resume -->|"Yes"| Sample
+    Resume -->|"No"| Pause
+    CheckEnd -->|"No"| ReturnNull
+    CheckEnd -->|"Yes"| Completed["Calculate completed duration"]
+    Completed --> Display

@@ -1,0 +1,13 @@
+flowchart TD
+    Host["Case Study Host"] --> Panel["EntityQuotesPanel"]
+    Host --> Strip["QuoteCardsStrip"]
+    Panel --> QuoteType["EntityQuote Type"]
+    Panel --> LoadingScopeA["useLoadingScope"]
+    Panel --> Rows["StackedRowsPanel"]
+    Strip --> QuoteTypeB["QuoteCard Type"]
+    Strip --> LoadingScopeB["useLoadingScope"]
+    Strip --> Engine["CardsStrip"]
+    Engine --> Tile["QuoteCardTile"]
+    Tile --> Person["PersonCell"]
+    Tile --> HitLayer["CardHitLayer"]
+    Tile --> Card["Card"]

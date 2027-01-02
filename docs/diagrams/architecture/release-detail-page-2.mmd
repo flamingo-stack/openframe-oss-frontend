@@ -1,0 +1,13 @@
+flowchart TD
+    Page["ReleaseDetailPage"] --> Fetch["Release read and loading state"]
+    Page --> Shell["PageShell or padding-only host container"]
+    Shell --> Layout["PageLayout"]
+    Layout --> Identity["Tags, metadata, author, media"]
+    Layout --> Summary["Release summary"]
+    Layout --> Video["Video display or default video fallback"]
+    Layout --> Markdown["Markdown renderer"]
+    Layout --> Changelog["Changelog sections"]
+    Layout --> Roadmap["Optional roadmap section"]
+    Layout --> Delivery["Optional delivery section"]
+    Layout --> Links["Related links"]
+    Layout --> Related["Related-content slot or shared suggestions"]

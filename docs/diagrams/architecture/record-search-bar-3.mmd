@@ -1,0 +1,9 @@
+flowchart TD
+    Props["Record Search Bar Props"] --> Bar["Record Search Bar"]
+    Bar --> SearchInput["SearchInput"]
+    Bar --> Row["Record Search Result Row"]
+    SearchInput --> SearchResult["SearchResult Shape"]
+    Consumer["Application Consumer"] --> Props
+    Consumer --> Fetching["Hub-Side useRecordSearch"]
+    Fetching --> Props
+    Consumer --> Navigation["Navigation and New-Tab Policy"]

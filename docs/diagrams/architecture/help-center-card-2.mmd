@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Render Help Center Card"] --> ScopeCheck{{"Loading Scope Active?"}}
+    ScopeCheck -->|"Yes"| Skeleton["Render Skeleton"]
+    ScopeCheck -->|"No"| TicketCheck{{"Ticket Is Null?"}}
+    TicketCheck -->|"Yes"| Skeleton
+    TicketCheck -->|"No"| Loaded["Render Loaded Card"]

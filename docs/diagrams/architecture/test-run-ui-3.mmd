@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Starting: run(start)
+    Starting --> Running: campaign is running
+    Starting --> Finished: start resolves without active campaign
+    Running --> Finished: campaignStatus is finished
+    Running --> Idle: stop or reset
+    Finished --> Starting: run(start)
+    Finished --> Idle: reset
+    Finished --> Finished: completed, error, timeout, or canceled

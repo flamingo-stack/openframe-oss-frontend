@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Component calls useAuth()"] --> Registered{{"Real hook registered?"}}
+    Registered -->|"No"| Fallback["Return mock user and isLoading false"]
+    Registered -->|"Yes"| Invoke["Invoke the registered hook"]
+    Invoke --> Throws{{"Hook throws?"}}
+    Throws -->|"Yes"| Fallback
+    Throws -->|"No"| HasUser{{"Returned value has a user?"}}
+    HasUser -->|"Yes"| Real["Return real authentication state"]
+    HasUser -->|"No"| Fallback

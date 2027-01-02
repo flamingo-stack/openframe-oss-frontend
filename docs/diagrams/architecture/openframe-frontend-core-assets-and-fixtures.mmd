@@ -1,0 +1,7 @@
+flowchart TD
+    Library["OpenFrame OSS Library"] --> Assets["Assets"]
+    Library --> Fixtures["Chat Protocol Hub Contracts Fixtures"]
+    Assets --> Package["Frontend Core Package"]
+    Fixtures --> TestSupport["Integration and Compatibility Tests"]
+    Package --> WebApp["Web Application"]
+    TestSupport --> Hub["OpenFrame Hub"]

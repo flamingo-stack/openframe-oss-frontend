@@ -1,0 +1,5 @@
+flowchart LR
+    HostPage["Security Story Host Page"] --> Frame["Security Story Page Frame"]
+    Frame --> BreadcrumbType["Page Breadcrumb Parent"]
+    Frame --> UrlConstant["Security Story Base Path"]
+    BreadcrumbType --> BreadcrumbRenderer["Breadcrumb Renderer"]

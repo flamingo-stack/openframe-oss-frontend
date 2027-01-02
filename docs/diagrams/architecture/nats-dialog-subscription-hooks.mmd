@@ -1,0 +1,10 @@
+flowchart LR
+    Host["Chat Host"] --> Hook["useNatsDialogSubscription"]
+    Hook --> Url["buildNatsWsUrl"]
+    Hook --> Shared["Shared NATS Connection"]
+    Shared --> Client["NATS WebSocket Client"]
+    Client --> Subjects["chat.dialogId.topic Subjects"]
+    Subjects --> Decode["Decode Bytes and Parse JSON"]
+    Decode --> Event["onEvent Payload and Message Type"]
+    Shared --> Lifecycle["Connection Lifecycle"]
+    Lifecycle --> State["isConnected and Reconnection Count"]

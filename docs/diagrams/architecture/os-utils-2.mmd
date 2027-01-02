@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Raw OS value"] --> Present{{"Value present?"}}
+    Present -->|"No"| Unknown["Return undefined"]
+    Present -->|"Yes"| Prepare["Lowercase and trim"]
+    Prepare --> WordMatch["Check exact and word-boundary aliases"]
+    WordMatch -->|"Matched"| Canonical["Return canonical OSType"]
+    WordMatch -->|"No match"| Partial["Check partial aliases"]
+    Partial -->|"Matched"| Canonical
+    Partial -->|"No match"| Unknown

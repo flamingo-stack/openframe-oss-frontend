@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Editor as "Ticket Type Editor"
+    participant Preview as "SEOEditorPreview"
+    participant Upload as "Host upload handler"
+    participant Share as "Link share previews"
+
+    Editor->>Preview: Render controlled SEO values
+    Preview->>Preview: Compute lengths and fallback values
+    Preview->>Share: Render effective title, description, image, and URL
+    Editor->>Preview: Type a new SEO value
+    Preview-->>Editor: Invoke corresponding change callback
+    Editor->>Preview: Provide updated controlled value
+    Editor->>Preview: Select an OG image file
+    Preview->>Upload: Call onOgImageUpload(file)
+    Upload-->>Preview: Resolve uploaded URL
+    Preview-->>Editor: Invoke onOgImageUrlChange(url)
+    Editor->>Preview: Render the persisted or pending image URL

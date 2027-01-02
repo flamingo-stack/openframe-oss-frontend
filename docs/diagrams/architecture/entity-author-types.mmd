@@ -1,0 +1,9 @@
+flowchart LR
+    Source["Content or author data source"] --> Hydration["Author hydration or entity join"]
+    Hydration --> EntityAuthor["EntityAuthor"]
+    EntityAuthor --> Detail["Content detail surfaces"]
+    EntityAuthor --> Byline["Article author byline"]
+    Directory["Author directory data"] --> Profile["AuthorProfile"]
+    Social["Ordered social links"] --> SocialLink["AuthorSocialLink"]
+    SocialLink --> Profile
+    Profile --> AuthorPage["Public author detail view"]

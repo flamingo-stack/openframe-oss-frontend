@@ -1,0 +1,13 @@
+flowchart TD
+    Entry["Incoming Chat Stream Entry"] --> Origin["Apply to Origin Side"]
+    Origin --> Chunks["Inspect Entry Chunks"]
+    Chunks --> Approval{{"Approval Response?"}}
+    Approval -->|"Yes"| OwnGrant{{"Own-Row Grant?"}}
+    OwnGrant -->|"Yes"| ToolGrant["Project Tool Chunk"]
+    OwnGrant -->|"No"| ApprovalProjection["Project Approval Resolution"]
+    Approval -->|"No"| ToolChunk{{"Tool Input or Output?"}}
+    ToolChunk -->|"Yes"| ToolProjection["Project Tool Chunk"]
+    ToolChunk -->|"No"| LocalOnly["Keep Side-Local"]
+    ToolGrant --> OtherSides["Other Sides of Same Dialog"]
+    ApprovalProjection --> OtherSides
+    ToolProjection --> OtherSides

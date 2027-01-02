@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Check Announcement"] --> Browser{{"Browser Document Available?"}}
+    Browser -->|"No"| NotDismissed["Return false"]
+    Browser -->|"Yes"| Primary["Read Canonical Platform Value"]
+    Primary --> Value{{"Canonical Value Exists?"}}
+    Value -->|"Yes"| Match{{"Value Equals Announcement ID?"}}
+    Match -->|"Yes"| Dismissed["Return true"]
+    Match -->|"No"| NotDismissed
+    Value -->|"No"| Legacy["Read Legacy Per-ID Local-Storage Key"]
+    Legacy --> LegacyFound{{"Legacy Key Exists?"}}
+    LegacyFound -->|"Yes"| Dismissed
+    LegacyFound -->|"No or Storage Error"| NotDismissed

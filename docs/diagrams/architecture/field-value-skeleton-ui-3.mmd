@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Scope as Loading Scope
+    participant Control as Field Control
+    participant Skeleton as FieldValueSkeleton
+    participant Line as TextLineSkeleton
+    Scope->>Control: Value is still loading
+    Control->>Skeleton: Render placeholder
+    Skeleton->>Line: Pass type h4 and field-value class
+    Line-->>Control: Return text-line skeleton
+    Control-->>Scope: Show placeholder in value slot

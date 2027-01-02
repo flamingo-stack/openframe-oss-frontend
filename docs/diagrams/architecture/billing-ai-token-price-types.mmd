@@ -1,0 +1,10 @@
+flowchart LR
+    CatalogRef["Catalog Product Reference"] --> CatalogFragment["aiTokenPrice_product Fragment"]
+    SubscriptionRef["Subscription Product Reference"] --> SubscriptionFragment["aiTokenPrice_subscriptionProduct Fragment"]
+    CatalogFragment --> CatalogProduct["Catalog Pricing Shape"]
+    SubscriptionFragment --> SubscriptionProduct["Tenant Pricing Shape"]
+    CatalogProduct --> Resolver["aiTokenPrice"]
+    SubscriptionProduct --> Resolver
+    Resolver --> TokenPrice["Dollars Per Token"]
+    TokenPrice --> Estimate["tokensForUsd"]
+    Estimate --> Display["Whole-Token Estimate"]

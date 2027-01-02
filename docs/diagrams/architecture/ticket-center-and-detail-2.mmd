@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render Ticket Center"] --> Scope{{"Host loading scope?"}}
+    Scope -->|"Yes"| Pending["Render inert form and ticket skeletons"]
+    Scope -->|"No"| Identity["Resolve chat identity"]
+    Identity --> IdentityLoading{{"Identity loading?"}}
+    IdentityLoading -->|"Yes"| Pending
+    IdentityLoading -->|"No"| Auth{{"Authenticated email available?"}}
+    Auth -->|"No"| SignIn["Render sign-in empty state"]
+    Auth -->|"Yes"| Query["Read tickets for session email"]
+    Query --> Loaded["Merge optimistic rows with server rows"]
+    Loaded --> Render["Render ticket rows and actions"]

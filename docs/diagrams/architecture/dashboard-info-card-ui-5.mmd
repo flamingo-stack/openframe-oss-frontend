@@ -1,0 +1,8 @@
+flowchart TD
+    Inputs["Card inputs"] --> HasHref{{"href provided?"}}
+    HasHref -->|"No"| StaticCard["Static card container"]
+    HasHref -->|"Yes"| IsLoading{{"Loading?"}}
+    IsLoading -->|"Yes"| StaticCard
+    IsLoading -->|"No"| LinkCard["Navigable link card"]
+    StaticCard --> BusyState["Optional aria-busy"]
+    LinkCard --> HoverState["Pointer and hover styling"]

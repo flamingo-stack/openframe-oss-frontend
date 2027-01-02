@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller as "JetStream Caller"
+    participant Client as "NATS Client"
+    participant Server as "JetStream Server"
+    participant Serde as "Serde Decoder"
+    Caller->>Client: Send request
+    Client->>Server: Publish request
+    Server-->>Client: Return serialized response
+    Client->>Serde: Deserialize as Response<T>
+    alt Error-shaped response
+        Serde-->>Client: Response::Err
+        Client-->>Caller: Propagate JetStream error
+    else Successful response
+        Serde-->>Client: Response::Ok(payload)
+        Client-->>Caller: Return typed payload
+    end

@@ -1,0 +1,10 @@
+flowchart LR
+    App["OpenFrame Rust Application"] --> Context["JetStream Context"]
+    Context --> Store["ObjectStore"]
+    Store --> Metadata["Object Metadata Subject"]
+    Store --> Chunks["Object Chunk Subjects"]
+    Store --> Consumers["Ordered Push Consumers"]
+    Metadata --> Stream["JetStream Stream"]
+    Chunks --> Stream
+    Consumers --> Stream
+    Stream --> Backend["File or Memory Storage"]

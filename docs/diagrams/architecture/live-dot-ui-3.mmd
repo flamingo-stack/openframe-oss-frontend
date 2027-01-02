@@ -1,0 +1,7 @@
+flowchart TD
+    User["User Preference"] --> Preference["Reduced Motion Enabled"]
+    Preference --> Variant["motion-reduce:animate-none"]
+    Variant --> Static["Static Current-Color Dot"]
+    User --> Default["Default Motion Preference"]
+    Default --> Pulse["animate-live-pulse"]
+    Pulse --> Animated["Pulsing Current-Color Dot"]

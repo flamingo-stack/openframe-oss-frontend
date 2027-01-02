@@ -1,0 +1,10 @@
+flowchart LR
+    Surface["Chat Or Ticket Surface"] --> Fetcher["Embed Authed Fetch"]
+    Fetcher --> Registry["Embed Auth Adapter Registry"]
+    Fetcher --> ProxyStorage["Embed Proxy Auth Storage"]
+    Fetcher --> AppOrigins["App Origins"]
+    Fetcher --> Browser["Browser Fetch API"]
+    Registry --> HostAuth["Host Authentication Layer"]
+    ProxyStorage --> ProxyIdentity["Bearer And Act-As Identity"]
+    AppOrigins --> OriginPolicy["Page And Allowlisted Origin Policy"]
+    Browser --> Gateway["OpenFrame Gateway Or Same-Origin API"]

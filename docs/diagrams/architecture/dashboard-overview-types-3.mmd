@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> ResolvingAccess
+    ResolvingAccess --> Disabled: "Session or permission unresolved"
+    Disabled --> CountsAllowed: "Authenticated and device access allowed"
+    Disabled --> OrganizationsOnly: "Authenticated without device access"
+    Disabled --> [*]: "Unauthenticated"
+    CountsAllowed --> Refreshing: "Query enabled"
+    OrganizationsOnly --> Refreshing: "Query enabled"
+    Refreshing --> Ready: "Organization request succeeds"
+    Refreshing --> ErrorState: "Organization request fails"
+    Ready --> Refreshing: "Dashboard mount or manual refresh"
+    ErrorState --> Refreshing: "Retry or reconnect refetch"

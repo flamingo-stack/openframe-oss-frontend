@@ -1,0 +1,21 @@
+flowchart TD
+    Start["report(action)"] --> Map["Map action with session ID, event ID, and timestamp"]
+    Map --> Valid{{"Input exists?"}}
+    Valid -->|"No"| Ignore["Return without queueing"]
+    Valid -->|"Yes"| Capacity{{"Queue has 100 reports?"}}
+    Capacity -->|"Yes"| Evict["Drop oldest queued report"]
+    Capacity -->|"No"| Enqueue["Append report with zero resends"]
+    Evict --> Enqueue
+    Enqueue --> Trigger["Start drain without awaiting it"]
+    Trigger --> Send["Send queue head"]
+    Send --> Success{{"Request answered successfully?"}}
+    Success -->|"Yes"| Remove["Remove queue head"]
+    Success -->|"No"| Retryable{{"Retryable and retries remain?"}}
+    Retryable -->|"Yes"| Wait["Wait 1, 3, or 10 seconds"]
+    Wait --> Increment["Increment resend count"]
+    Increment --> Send
+    Retryable -->|"No"| Drop["Drop queue head"]
+    Remove --> More{{"More queued reports?"}}
+    Drop --> More
+    More -->|"Yes"| Send
+    More -->|"No"| Finish["Clear draining flag"]

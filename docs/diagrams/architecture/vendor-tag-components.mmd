@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Vendor Card Or View"] --> VendorTag["VendorTag"]
+    VendorTag --> TypeMapping["Type Mapping"]
+    TypeMapping --> ClassificationTag["Classification Tag"]
+    ClassificationTag --> ClassificationConfig["Vendor Classification Configuration"]
+    ClassificationTag --> ClassificationIcon["VendorClassificationIcon"]
+    ClassificationIcon --> IconResolver["Shared Icon Resolver"]
+    VendorTag --> LoadingScope["Loading Scope Context"]
+    LoadingScope --> Skeleton["Vendor Tag Skeleton"]
+    VendorTag --> DesignTokens["OpenFrame Design Tokens"]

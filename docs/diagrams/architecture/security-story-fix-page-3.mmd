@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Page as Security Story Fix Page
+    participant Identity as Agent Identity Hook
+    participant Copy as Security Story Copy
+    participant Examples as Fix Examples
+    participant Mingo as Fix with Mingo Button
+
+    Host->>Page: Provide story, storyHref, examples, host, and relatedContent
+    Page->>Identity: Resolve SECURITY_STORY_AGENT name
+    Page->>Copy: Derive subject, crumb, title, and supporting line
+    Page->>Examples: Pass examples for presentation
+    Page->>Mingo: Pass story and host integration values
+    Mingo-->>Host: Start the Mingo fix interaction
+    Host-->>Page: Render optional disclosure and related content

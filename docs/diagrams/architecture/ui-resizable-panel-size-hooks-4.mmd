@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Fallback
+    Fallback --> Selected : setSize
+    Selected --> Selected : available room changes
+    Selected --> Fallback : resetSize
+    Fallback --> Fallback : default or room changes
+    Selected --> Selected : setSize again

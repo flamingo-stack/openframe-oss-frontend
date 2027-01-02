@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Application Consumer"] --> LoaderApi["Page Loader Ui API"]
+    LoaderApi --> PageLoader["Page Loader"]
+    LoaderApi --> CompactLoader["Compact Page Loader"]
+    PageLoader --> LoaderMark["Loader Mark"]
+    CompactLoader --> LoaderMark
+    LoaderMark --> Logo["OpenFrame Logo Icon"]
+    LoaderMark --> Pulse["Live Pulse Class"]
+    PageLoader --> ClassMerge["Class Name Merge"]
+    CompactLoader --> ClassMerge

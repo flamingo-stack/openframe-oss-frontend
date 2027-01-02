@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Receive menus and pathname"] --> Current["Normalize pathname"]
+    Current --> Valid{{"Valid internal path?"}}
+    Valid -->|"No"| None["Return null"]
+    Valid -->|"Yes"| Menu["Inspect each menu"]
+    Menu --> Candidates["Use match entries or href"]
+    Candidates --> Prefix["Normalize candidate prefix"]
+    Prefix --> Holds{{"Boundary match?"}}
+    Holds -->|"No"| Next["Inspect next candidate"]
+    Holds -->|"Yes"| Compare{{"Longer than current best?"}}
+    Compare -->|"No"| Next
+    Compare -->|"Yes"| Best["Store menu id and prefix length"]
+    Best --> Next
+    Next --> More{{"More candidates?"}}
+    More -->|"Yes"| Prefix
+    More -->|"No"| Finish["Return best menu id or null"]

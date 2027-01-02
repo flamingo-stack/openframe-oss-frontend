@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Page as Security Story Page
+    participant List as StorySoftware
+    participant Name as SoftwareName
+    participant Slug as detailSlugOf
+    participant Record as StoryRecordLink
+
+    Page->>List: Pass software array
+    loop For each software record
+        List->>Name: Pass one software record
+        Name->>Slug: Resolve supplied URL
+        alt Slug is available
+            Name->>Record: Pass name, vendor type, slug, and URL
+            Record-->>Name: Render directory link
+        else Slug is unavailable
+            Name-->>List: Render plain product name
+        end
+        List-->>Page: Render one styled row
+    end

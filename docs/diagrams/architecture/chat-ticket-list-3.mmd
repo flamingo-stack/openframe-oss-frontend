@@ -1,0 +1,8 @@
+flowchart TD
+    Viewport["Scrollable viewport"] --> Scroll["Scroll event"]
+    Resize["Resize observer"] --> Measure["Scroll fade measurement"]
+    Mutation["Mutation observer"] --> Measure
+    Scroll --> Measure
+    Measure --> Decision{{"Content beyond an edge?"}}
+    Decision -->|"Yes"| Mask["Apply edge fade mask"]
+    Decision -->|"No"| Border["Keep edge border visible"]

@@ -1,0 +1,11 @@
+flowchart TD
+    CloseAction["Select Close Ticket"] --> Dialog["Open Confirmation Dialog"]
+    Dialog --> EditNote["Edit Optional Resolution Note"]
+    EditNote --> Cancel{{"Cancel?"}}
+    Cancel -->|"Yes"| Keep["Keep Note in Local State"]
+    Cancel -->|"No"| Confirm["Invoke onClose"]
+    Confirm --> Outcome{{"Closed or Note Sent?"}}
+    Outcome -->|"Yes"| Clear["Clear Resolution Note"]
+    Outcome -->|"No"| Retry["Preserve Note for Retry"]
+    Clear --> Status["Parent Updates Ticket Status"]
+    Retry --> Dialog

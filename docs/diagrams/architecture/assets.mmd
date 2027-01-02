@@ -1,0 +1,6 @@
+flowchart LR
+    SourceFile["sad-flamingo.ts"] --> ExportedAsset["SAD_FLAMINGO_SVG_DATA_URI"]
+    ExportedAsset --> FrontendCore["openframe-frontend-core artifact"]
+    FrontendCore --> WebApp["apps/web application"]
+    WebApp --> Modal["Don't set it up alone modal"]
+    Modal --> Browser["Browser image renderer"]

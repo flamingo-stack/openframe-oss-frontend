@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Render Chat Mingo Chat History"] --> LoadingCheck{"Initial Loading?"}
+    LoadingCheck -->|"Yes"| Skeleton["Render Page-Sized Skeleton"]
+    LoadingCheck -->|"No"| Group["Group Dialogs by Date"]
+    Group --> SearchCheck{"Search Has No Matches?"}
+    SearchCheck -->|"Yes"| Empty["Render No Chats Found"]
+    SearchCheck -->|"No"| List["Render Date Groups and Rows"]
+    List --> MoreCheck{"More Dialogs Exist?"}
+    MoreCheck -->|"Scroll Mode"| Sentinel["Attach Load-More Sentinel"]
+    MoreCheck -->|"Button Mode"| ShowMore["Render Show More"]
+    MoreCheck -->|"No"| Complete["Finish List"]
+    Sentinel --> Complete
+    ShowMore --> Complete
+    Empty --> Complete
+    Skeleton --> Complete

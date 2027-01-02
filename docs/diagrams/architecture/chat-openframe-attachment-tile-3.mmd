@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Render item"] --> State{"Attachment state?"}
+    State -->|"error"| Error["Banned icon and error styling"]
+    State -->|"uploading or scanning"| Progress["Loader and always-visible remove"]
+    State -->|"ready"| Ready["Preview or file icon"]
+    Error --> RemoveAvailable{"onRemove supplied?"}
+    Progress --> RemoveAvailable
+    Ready --> OpenAvailable{"onOpen supplied?"}
+    RemoveAvailable -->|"yes"| Remove["Invoke onRemove with item.id"]
+    RemoveAvailable -->|"no"| NoRemove["No remove control"]
+    OpenAvailable -->|"yes"| Button["Render tile frame as button"]
+    OpenAvailable -->|"no"| Static["Render tile frame as static card"]

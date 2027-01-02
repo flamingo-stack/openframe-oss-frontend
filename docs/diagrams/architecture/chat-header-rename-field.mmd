@@ -1,0 +1,7 @@
+flowchart TD
+    Header["Chat Header"] -->|"initialValue"| RenameField["Chat Header Rename Field"]
+    Header -->|"onSubmit"| RenamePolicy["Host Rename Policy"]
+    Header -->|"onCancel"| RenamePolicy
+    RenameField -->|"draft title"| Input["Native Input"]
+    RenamePolicy --> Persistence["Host Persistence or State Update"]
+    RenameField -->|"cn utility"| Styling["OpenFrame Styling Utility"]

@@ -1,0 +1,6 @@
+flowchart LR
+    Provider["Vendor Data Provider"] --> Adapter["Comparison Integration"]
+    Adapter --> Stub["Compare Utils Stub"]
+    Stub --> Contract["Structured Pricing Summary"]
+    Contract --> Presentation["Comparison Presentation"]
+    Contract --> Future["Future Pricing Logic"]

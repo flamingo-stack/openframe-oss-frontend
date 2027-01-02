@@ -1,0 +1,7 @@
+flowchart TD
+    Event["Incoming Chat Stream Entry"] --> Single["Exactly One Chunk?"]
+    Single -->|"No"| Reject["Return False"]
+    Single -->|"Yes"| Type["Text or Reasoning Delta?"]
+    Type -->|"No"| Reject
+    Type -->|"Yes"| Queue["Queue and Return True"]
+    Reject --> Sync["Caller Flushes and Applies Synchronously"]

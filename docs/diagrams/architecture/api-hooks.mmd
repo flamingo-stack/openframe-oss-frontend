@@ -1,0 +1,6 @@
+flowchart LR
+    Consumers["Consuming Application Components"] --> Hooks["Api Hooks"]
+    Hooks --> CategoryResult["Category Result"]
+    Hooks --> VendorResult["Vendor Result"]
+    Hooks --> CountResult["Subcategory Count Result"]
+    Hooks -.-> FutureApi["Future API Implementation"]

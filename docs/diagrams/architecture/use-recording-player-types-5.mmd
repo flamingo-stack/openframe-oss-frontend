@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> empty
+    empty --> playing: play
+    empty --> paused: load and pause
+    playing --> paused: pause
+    paused --> playing: play
+    playing --> seeking: seek exceeds delay
+    paused --> seeking: seek exceeds delay
+    seeking --> playing: seek completes and was playing
+    seeking --> paused: seek completes and was paused
+    seeking --> empty: newer load replaces player

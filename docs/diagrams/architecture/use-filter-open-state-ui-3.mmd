@@ -1,0 +1,5 @@
+flowchart LR
+    ClosedWithQueries["Closed With Previous Queries"] -->|"isOpen becomes true"| EmptyQueries["Shared Empty Query Object"]
+    EmptyQueries -->|"setQuery"| ActiveQueries["Queries By List Id"]
+    ActiveQueries -->|"isOpen becomes false"| ClosingQueries["Retain Queries During Fade Out"]
+    ClosingQueries -->|"next opening"| EmptyQueries

@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Latest Timeline Result"] --> HasUnlinked{{"Any Unlinked Files?"}}
+    HasUnlinked -->|"No"| Complete["Return Undefined"]
+    HasUnlinked -->|"Yes"| Previous["Use Existing Budget Or Initialize"]
+    Previous --> Expired["Check Result Offset"]
+    Expired --> Restart{{"New File Or Expired Run With Linked File?"}}
+    Restart -->|"Yes"| Reset["Set Since To Current Results"]
+    Restart -->|"No"| Preserve["Preserve Since"]
+    Reset --> Rebuild["Rebuild File Status Map"]
+    Preserve --> Rebuild
+    Rebuild --> Delay["Select Delay By Result Offset"]
+    Delay --> Return["Return Budget And Delay"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Request["CreateCustomerRequest"] --> ContactInfo["ContactInformationDto"]
+    ContactInfo --> Contacts["ContactPersonDto[]"]
+    ContactInfo --> Physical["AddressDto: physical address"]
+    ContactInfo --> Mailing["AddressDto: mailing address"]
+    Request --> Metadata["Customer metadata"]
+    CreateHook["useCreateCustomer"] --> Request
+    CreateHook --> Response["CreatedOrganization"]

@@ -1,0 +1,12 @@
+flowchart LR
+    Host["Host Page or Chat Surface"] --> PromptData["AskPrompt Data"]
+    PromptData --> AskPrompts["AskPrompts"]
+    PromptData --> AskCard["AskCard"]
+    AskPrompts --> Chips["Question Chips"]
+    AskCard --> Chips
+    Chips --> QuickAction["QuickActionChipButton"]
+    AskPrompts --> Launcher["MingoAiButton"]
+    AskCard --> Launcher
+    QuickAction --> Request["AssistantOpenRequest"]
+    Launcher --> OpenChat["Open Assistant Chat"]
+    Request --> OpenChat

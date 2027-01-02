@@ -1,0 +1,7 @@
+flowchart TD
+    React["React Context APIs"] --> PanelContext["ChatPanelContext"]
+    PlaybookType["PlaybookRequest Type"] --> Handle["ChatPanelHandle"]
+    Handle --> PanelContext
+    PanelContext --> Hook["useChatPanel"]
+    ChatShell["Embeddable Chat Shell"] -->|"provider value"| PanelContext
+    Hook --> Cards["Inline Card Descendants"]

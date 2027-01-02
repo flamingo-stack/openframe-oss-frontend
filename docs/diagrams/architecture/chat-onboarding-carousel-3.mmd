@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Initial render"] --> First["Index 0"]
+    First -->|"Next or ArrowRight"| Advance["Increment index"]
+    Advance --> Clamp["Clamp to valid range"]
+    Clamp --> Card["Render selected card"]
+    Card -->|"Dot click"| Select["Select requested index"]
+    Select --> Clamp
+    Card -->|"Previous or ArrowLeft"| Back["Decrement index"]
+    Back --> Clamp
+    Card -->|"Primary action on final step"| Complete["Invoke onComplete"]
+    Card -->|"Primary action before final step"| Advance

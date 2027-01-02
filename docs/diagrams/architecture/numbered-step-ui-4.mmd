@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Step as NumberedStep
+    participant Ring as StepNumber
+    participant Skeleton as TextLineSkeleton
+    Host->>Step: Pass number, title, current, accent, loading
+    Step->>Step: Choose loaded row or skeleton
+    alt Loaded row
+        Step->>Ring: Pass number, current, accent
+        Ring-->>Step: Render numbered ring
+        Step-->>Host: Render title and optional description
+    else Loading row
+        Step->>Ring: Pass number with resting defaults
+        Ring-->>Step: Render stable step position
+        Step->>Skeleton: Request h3 title bar
+        Step->>Skeleton: Request optional h4 description bar
+        Skeleton-->>Host: Render aria-hidden placeholders
+    end

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Parent as Parent Component
+    participant Lazy as LazyMount
+    participant Hook as useNearViewport
+    participant IO as IntersectionObserver
+
+    Parent->>Lazy: Render children and options
+    Lazy->>Hook: Request ref and isNear
+    Lazy->>IO: Observe outer box through callback ref
+    IO-->>Hook: Report near-viewport intersection
+    Hook-->>Lazy: Set isNear to true
+    Lazy-->>Parent: Render deferred children

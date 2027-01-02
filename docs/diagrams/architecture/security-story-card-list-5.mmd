@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Parent supplies props"] --> Defaults["Apply stories and size defaults"]
+    Defaults --> ScopeRead["Read useLoadingScope"]
+    ScopeRead --> Effective["Compute effective loading"]
+    Effective --> RowsSelect{{"Loading?"}}
+    RowsSelect -->|"Yes"| SkeletonRows["Allocate skeletonRows placeholders"]
+    RowsSelect -->|"No"| StoryRows["Select stories"]
+    SkeletonRows --> ListItems["Create li and loading card"]
+    StoryRows --> ListItems
+    ListItems --> Classes["Apply size gap and custom classes"]
+    Classes --> Output["Return ul"]

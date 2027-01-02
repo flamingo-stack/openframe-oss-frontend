@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Begin mobile install presentation"] --> Load["Obtain install link record"]
+    Load --> Ready{{"Record available?"}}
+    Ready -->|"No"| Fallback["Show caller-owned loading or fallback UI"]
+    Ready -->|"Yes"| Render["Render MobileAppQr"]
+    Render --> Contrast{{"Surface has sufficient contrast?"}}
+    Contrast -->|"No"| Adjust["Move code to a plain contrasting surface"]
+    Contrast -->|"Yes"| Present["Present scan instructions"]
+    Present --> Scan["User scans QR code"]
+    Scan --> Destination["Device opens encoded install URL"]

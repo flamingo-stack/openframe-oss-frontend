@@ -1,0 +1,8 @@
+flowchart TD
+    ColorInput["Consumer Supplies Color"] --> Operation["Call Color Operation"]
+    Operation --> Contextual["applyContextualColor"]
+    Operation --> Gradient["generateThemeGradient"]
+    Operation --> Text["getOptimalTextColor"]
+    Contextual --> Identity["Return Input Color"]
+    Gradient --> Base["Return Base Color"]
+    Text --> Black["Return #000000"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Query["Settings Query"] --> HasRecord{{"Record exists?"}}
+    HasRecord -->|"Yes"| Persisted["Use persisted AgentAiConfig or ClientView"]
+    HasRecord -->|"No"| AgentOrView{{"Which collection?"}}
+    AgentOrView -->|"Agent"| AgentDefault["getDefaultAgentAiConfig(agentType)"]
+    AgentOrView -->|"Client view"| ViewDefault["getDefaultClientView(organizationId)"]
+    AgentDefault --> Unsaved["Render editable unsaved state"]
+    ViewDefault --> Unsaved
+    Unsaved --> Save["First save creates the record"]

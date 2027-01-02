@@ -1,0 +1,17 @@
+classDiagram
+    class ProvisioningStatus {
+        +string state
+        +string message
+    }
+    class BillingProvisioningStatusResult {
+        +ProvisioningStatus status
+        +boolean failed
+        +restart() void
+    }
+    class BillingProvisioningState {
+        <<generated enum>>
+        PENDING
+        READY
+    }
+    BillingProvisioningStatusResult --> ProvisioningStatus : exposes
+    ProvisioningStatus ..> BillingProvisioningState : compared against

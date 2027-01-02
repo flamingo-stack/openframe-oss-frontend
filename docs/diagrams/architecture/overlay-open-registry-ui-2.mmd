@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: acquire, count becomes 1
+    Open --> Open: acquire, count remains above 0
+    Open --> Closed: release, count becomes 0
+    Closed --> Closed: release is not possible without an acquisition

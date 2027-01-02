@@ -1,0 +1,7 @@
+flowchart LR
+    Library["OpenFrame OSS Library"] -->|"publishes shared types"| Package["Frontend Core Package"]
+    Package -->|"exports user contracts"| UserTypes["User Types"]
+    UserTypes --> Profile["Profile And Identity Features"]
+    UserTypes --> Engagement["Vendor Engagement Features"]
+    UserTypes --> Preferences["Preference And Notification Features"]
+    UserTypes --> Department["Department Reference"]

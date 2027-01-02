@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant State as "Chat State"
+    participant Helpers as "Tool Call Helpers"
+    participant Icon as "ToolIcon"
+    participant View as "Chat Tool View"
+
+    State->>Helpers: Provide pending call or execution data
+    Helpers->>Helpers: Resolve title and command line
+    Helpers->>Helpers: Format arguments and result
+    State->>Icon: Provide tool type
+    Icon->>Icon: Resolve conventional logo name
+    Helpers-->>View: Return display-ready text
+    Icon-->>View: Return icon element or null
+    View->>View: Render approval, execution, or activity content

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Hook"] --> Read["Read Ordered Candidates"]
+    Read --> Candidate["Inspect Next Candidate"]
+    Candidate --> Valid{{"Truthy and Not Failed?"}}
+    Valid -->|"Yes"| Selected["Return Candidate as src"]
+    Valid -->|"No"| More{{"More Candidates?"}}
+    More -->|"Yes"| Candidate
+    More -->|"No"| Null["Return null"]

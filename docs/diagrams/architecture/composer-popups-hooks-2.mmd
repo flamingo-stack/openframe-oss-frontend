@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Outside
+    Outside --> Inside : focus enters wrapper
+    Inside --> Inside : focus moves to editor or popup
+    Inside --> Outside : focus leaves wrapper
+    Outside --> Inside : focus returns
+    Inside --> SlashDismissed : Escape dismisses slash list
+    SlashDismissed --> Inside : draft changes
+    SlashDismissed --> Inside : focus leaves and returns

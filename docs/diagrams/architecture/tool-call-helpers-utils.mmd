@@ -1,0 +1,14 @@
+flowchart LR
+    ToolData["Tool Call Data"] --> TitleHelpers["Title And Command Helpers"]
+    ToolData --> ValueHelpers["Argument And Result Formatters"]
+    ToolData --> IconComponent["ToolIcon Component"]
+    TitleHelpers --> ApprovalView["Approval View"]
+    TitleHelpers --> ExecutionView["Execution View"]
+    ValueHelpers --> ArgumentView["Argument View"]
+    ValueHelpers --> ResultView["Result View"]
+    IconComponent --> IconLibrary["Shared Icon Library"]
+    ApprovalView --> OperatorUI["Operator-Facing Chat UI"]
+    ExecutionView --> OperatorUI
+    ArgumentView --> OperatorUI
+    ResultView --> OperatorUI
+    IconLibrary --> OperatorUI

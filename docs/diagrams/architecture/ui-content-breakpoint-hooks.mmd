@@ -1,0 +1,10 @@
+flowchart TD
+    LayoutSteps["Layout Steps"] --> ContentConstants["CONTENT_BREAKPOINTS"]
+    MediaQueries["Viewport Media Queries"] --> BreakpointHook["useContentBreakpoint"]
+    ContentContext["Content Area Width Context"] --> BreakpointHook
+    ContentConstants --> WidthHelpers["contentStepFor and contentBreakpointFor"]
+    ContentContext --> XlHook["useContentXlUp"]
+    MediaQueries --> XlHook
+    BreakpointHook --> LayoutConsumers["Responsive Layout Consumers"]
+    XlHook --> LayoutConsumers
+    ViewportBoundary["ViewportBreakpoints"] --> PortalConsumers["Modal and Drawer Subtrees"]

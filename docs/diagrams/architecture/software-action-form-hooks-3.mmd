@@ -1,0 +1,11 @@
+flowchart LR
+    ClickRow["Click One Device"] --> RowGuard{{"Bulk Operation Active?"}}
+    RowGuard -->|"Yes"| IgnoreRow["Ignore Click"]
+    RowGuard -->|"No"| InFlightGuard{{"Device Already In Flight?"}}
+    InFlightGuard -->|"Yes"| IgnoreDuplicate["Ignore Duplicate"]
+    InFlightGuard -->|"No"| Optimistic["Apply Optimistic Relay Patch"]
+    Optimistic --> RowMutation["Commit Single-Device Mutation"]
+    RowMutation -->|"Success"| RowToast["Show Success Toast"]
+    RowMutation -->|"Failure"| Rollback["Relay Removes Optimistic Layer"]
+    BulkClick["Click Bulk Action"] --> BulkMutation["Commit Server-Resolved Mutation"]
+    BulkMutation --> BulkRefresh["Network-Only Refresh of Both Lists"]

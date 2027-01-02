@@ -1,0 +1,13 @@
+flowchart TD
+    DatePickerUi["Date Picker Ui"] --> React["React State and Memoization"]
+    DatePickerUi --> Radix["Radix Popover"]
+    DatePickerUi --> DayPicker["react-day-picker"]
+    DatePickerUi --> Icons["lucide-react Icons"]
+    DatePickerUi --> DesignSystem["Button, FieldWrapper, Select"]
+    DatePickerUi --> Hooks["Viewport and Responsive Hooks"]
+    DatePickerUi --> Utilities["Date and Class Utilities"]
+    DayPicker --> CalendarGrid["Calendar Grid and Matchers"]
+    Radix --> SafeOverlay["Viewport-Safe Overlay"]
+    DesignSystem --> FormPresentation["Labels and Validation"]
+    Hooks --> SafeOverlay
+    Utilities --> Formatting["Viewer-Locale Formatting"]

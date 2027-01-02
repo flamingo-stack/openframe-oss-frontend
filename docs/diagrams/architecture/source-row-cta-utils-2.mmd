@@ -1,0 +1,14 @@
+flowchart TD
+    row_input["SourceRowInput"] --> repo_resolution["Resolve Source Repository"]
+    context["SourceRowContext"] --> repo_resolution
+    repo_resolution --> icon_resolution["Resolve Icon and Label"]
+    row_input --> url_resolution["Resolve and Sanitize URL"]
+    context --> url_resolution
+    row_input --> ask_resolution["Check Ask Eligibility"]
+    repo_resolution --> chat_ref["Build ChatRef"]
+    url_resolution --> chat_ref
+    ask_resolution --> chat_ref
+    icon_resolution --> result["SourceRowCTA"]
+    url_resolution --> result
+    ask_resolution --> result
+    chat_ref --> result

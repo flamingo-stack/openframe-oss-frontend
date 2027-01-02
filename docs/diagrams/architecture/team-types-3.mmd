@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant View as Team view
+    participant Service as Team data service
+    participant Mapper as Team grouping mapper
+    View->>Service: Request with optional GetTeamOptions
+    Service-->>Mapper: Team-member records
+    Mapper->>Mapper: Resolve department labels and display order
+    Mapper->>Mapper: Build unique section keys
+    Mapper-->>View: TeamData with founder and sections
+    View->>View: Render founder and ordered sections

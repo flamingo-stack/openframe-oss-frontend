@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Platform Identifier"] --> Known{{"Known Platform?"}}
+    Known -->|"Yes"| Row["Use Platform Row"]
+    Known -->|"No"| TextFallback["Return Input for Text"]
+    Known -->|"No"| Universal["Use Universal Brand and Color"]
+    Row --> Derived["Derive Requested Output"]
+    Universal --> Derived
+    TextFallback --> TextOutput["Presentation Text"]
+    Derived --> VisualOutput["Visual or Metadata Output"]

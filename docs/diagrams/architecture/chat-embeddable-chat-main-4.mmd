@@ -1,0 +1,16 @@
+flowchart TD
+    Mount["Mount EmbeddableChat"] --> RuntimeRead["Read Runtime and Identity"]
+    RuntimeRead --> ConfigRead["Load Assistant Configuration"]
+    ConfigRead --> StateRead["Resolve Unified Chat State"]
+    StateRead --> Layout["Choose Drawer, Stacked, Rail, or Split Layout"]
+    Layout --> Render["Render Header, Thread, Welcome, and Composer"]
+    Render --> UserAction{{"User Action?"}}
+    UserAction -->|"Send"| Send["Dispatch Unified Send"]
+    UserAction -->|"Select Dialog"| Select["Load Dialog"]
+    UserAction -->|"Ask or Display"| Discuss["Dispatch Record Action"]
+    UserAction -->|"Navigate"| Close["Close Panel for Same-Tab Navigation"]
+    Send --> Stream["Apply Streaming Updates"]
+    Select --> Stream
+    Discuss --> Stream
+    Stream --> Render
+    Close --> EndState["Host Owns Destination"]

@@ -1,0 +1,12 @@
+flowchart LR
+    Caller["Parent Component"] --> Props["SlackChannelChipProps"]
+    Props --> LoadingDecision{{"Loading Scope Active?"}}
+    LoadingDecision -->|"Yes"| LoadingChip["SlackChannelChipSkeleton"]
+    LoadingDecision -->|"No"| NameDecision{{"Name Provided?"}}
+    NameDecision -->|"Yes"| NamedText["Slack Icon + #name"]
+    NameDecision -->|"No"| FallbackText["Slack Icon + Slack"]
+    NamedText --> LinkDecision{{"href Provided?"}}
+    FallbackText --> LinkDecision
+    LinkDecision -->|"Yes"| LinkedChip["External Channel Link"]
+    LinkDecision -->|"No"| PlainChip["Unlinked Chip"]
+    LoadingChip --> StaticMark["Static Slack Icon + Skeleton Bar"]

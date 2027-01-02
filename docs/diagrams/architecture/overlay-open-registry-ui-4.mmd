@@ -1,0 +1,12 @@
+flowchart LR
+    OverlayOne["Overlay One Open"] --> AcquireOne["Acquire"]
+    OverlayTwo["Overlay Two Open"] --> AcquireTwo["Acquire"]
+    AcquireOne --> Count["Count: 2"]
+    AcquireTwo --> Count
+    Count --> Stable["Surface Remains Suspended"]
+    OverlayOne --> ReleaseOne["Release"]
+    ReleaseOne --> Remaining["Count: 1"]
+    Remaining --> Stable
+    OverlayTwo --> ReleaseTwo["Release"]
+    ReleaseTwo --> Empty["Count: 0"]
+    Empty --> Resume["Surface May Resume"]

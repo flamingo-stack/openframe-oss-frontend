@@ -1,0 +1,6 @@
+flowchart LR
+    Composer["OpenFrame Chat Composer"] -->|"onClick callback"| AttachButton["Chat Openframe Attach Button"]
+    AttachButton -->|"renders"| ButtonPrimitive["Shared Button Primitive"]
+    AttachButton -->|"renders"| PlusIcon["Plus Icon"]
+    AttachButton -->|"invokes"| Composer
+    Composer -->|"starts"| AttachmentFlow["File Attachment Flow"]

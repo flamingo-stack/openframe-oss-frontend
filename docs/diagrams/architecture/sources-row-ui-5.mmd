@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Parent as "Parent Surface"
+    participant Row as "SourcesRow"
+    participant Scope as "Loading Scope"
+    participant Stack as "AvatarStack"
+    participant Text as "Span or TextLineSkeleton"
+    Parent->>Row: "Pass sources, total, and optional loading"
+    Row->>Scope: "Read ambient loading state"
+    Scope-->>Row: "Return loading status"
+    Row->>Row: "Select two names and calculate remainder"
+    Row->>Stack: "Pass sources, total, face limit, and loading"
+    alt "Loading"
+        Row->>Text: "Render TextLineSkeleton"
+    else "Ready"
+        Row->>Text: "Render names and optional remainder"
+    end
+    Stack-->>Parent: "Render source faces"
+    Text-->>Parent: "Render source label or placeholder"

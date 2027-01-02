@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Page as Detail Page
+    participant Hook as useTrackOpenView
+    participant Store as Mingo Context Store
+    participant Mingo as Mingo Message
+    Page->>Hook: Pass TrackOpenViewInput
+    Hook->>Hook: Read pathname and search params
+    Hook->>Store: setOpenView(entity, page)
+    Store-->>Mingo: Provide openView and recentViews
+    Page-->>Hook: Unmount or change entity
+    Hook->>Store: clearOpenView(type, id)
+    Store-->>Mingo: Update context history

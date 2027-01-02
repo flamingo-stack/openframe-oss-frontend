@@ -1,0 +1,5 @@
+flowchart TD
+    FolderPath["guides"] --> HasIndex{{"Folder index exists?"}}
+    HasIndex -->|"Yes"| IndexPath["guides/README.md"]
+    HasIndex -->|"No"| FolderFallback["Folder document or first document"]
+    RootPath["Empty selected path"] --> RootIndex["README.md"]

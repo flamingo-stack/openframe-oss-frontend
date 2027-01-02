@@ -1,0 +1,8 @@
+flowchart LR
+    Backend["Execution Service"] --> Generated["Generated Enum Values"]
+    Generated --> StatusTable["Exhaustive Status Table"]
+    Generated --> ReasonTable["Exhaustive Failure Reason Table"]
+    StatusTable --> StatusHelpers["Status Helper Functions"]
+    ReasonTable --> ReasonHelper["Failure Reason Helper"]
+    StatusHelpers --> Badge["Label, Variant, Polling State"]
+    ReasonHelper --> ReasonLabel["Human Failure Reason"]

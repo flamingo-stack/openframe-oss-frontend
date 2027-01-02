@@ -1,0 +1,9 @@
+flowchart TD
+    Inputs["Component Props"] --> Map["Map Numeric Options"]
+    Map --> Item["Create Radio Menu Item"]
+    Item --> Match{{"Option Equals Current Page Size?"}}
+    Match -->|"Yes"| Checked["Set Checked True"]
+    Match -->|"No"| Unchecked["Set Checked False"]
+    Checked --> Menu["Dropdown Button Menu"]
+    Unchecked --> Menu
+    Menu -->|"User Selects Option"| Callback["Call onChange With Number"]

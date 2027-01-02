@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render Ticket Status Tag"] --> LoadingCheck{{"Loading Scope Or Loading Prop?"}}
+    LoadingCheck -->|"Yes"| LoadingRender["Render Loading Tag Without Menu"]
+    LoadingCheck -->|"No"| DisabledCheck{{"Disabled?"}}
+    DisabledCheck -->|"Yes"| DisabledRender["Render Static Tag And Optional Tooltip"]
+    DisabledCheck -->|"No"| OptionsCheck{{"Options And OnSelect Available?"}}
+    OptionsCheck -->|"No"| StaticRender["Render Static Tag"]
+    OptionsCheck -->|"Yes"| InteractiveRender["Render Tag-Shaped Dropdown Trigger"]
+    InteractiveRender --> PendingCheck{{"Pending?"}}
+    PendingCheck -->|"Yes"| BlockSelection["Disable Trigger And Menu Items"]
+    PendingCheck -->|"No"| AllowSelection["Allow Option Selection"]

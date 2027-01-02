@@ -1,0 +1,11 @@
+flowchart TD
+    Side["Panel side"] --> Right["right"]
+    Side --> Left["left"]
+    Side --> Top["top"]
+    Side --> Bottom["bottom"]
+    Right --> Horizontal["Horizontal resize"]
+    Left --> Horizontal
+    Top --> Vertical["Vertical resize"]
+    Bottom --> Vertical
+    Horizontal --> Width["Update width"]
+    Vertical --> Height["Update height"]

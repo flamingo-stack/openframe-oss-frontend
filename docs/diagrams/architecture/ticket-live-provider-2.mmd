@@ -1,0 +1,13 @@
+flowchart TD
+    Event["SSE Ticket Event"] --> Kind{{"Event Type?"}}
+    Kind -->|"ticket-summary"| Summary["Replace Summary From Server"]
+    Kind -->|"ticket-resync"| Resync["Invalidate Ticket List"]
+    Kind -->|"ticket-status"| Status["Invalidate List And Engagements"]
+    Kind -->|"ticket-message"| Message["Invalidate Affected Surfaces"]
+    Message --> Valid{{"Valid Message Payload?"}}
+    Valid -->|"No"| General["Schedule General Invalidation"]
+    Valid -->|"Yes"| Counts{{"Counts As Unread And Drawer Closed?"}}
+    Counts -->|"Yes"| Bump["Optimistically Bump Unread"]
+    Counts -->|"No"| Wait["Await Server Summary"]
+    Summary --> Reconcile["Server Summary Is Authoritative"]
+    Bump --> Reconcile

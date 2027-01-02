@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as User
+    participant Button as Chat Openframe Attach Button
+    participant Composer as Chat Composer
+    participant Flow as Attachment Flow
+
+    User->>Button: Click plus button
+    Button->>Composer: Invoke onClick()
+    Composer->>Flow: Start file selection or attachment action
+    Flow-->>Composer: Resolve selection and attachment state
+    Composer-->>Button: Re-render with current disabled state

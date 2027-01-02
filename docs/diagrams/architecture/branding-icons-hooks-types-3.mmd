@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant User as User
+    participant Hook as useBrandIcons
+    participant Validator as Brand Icon Validator
+    participant Browser as Browser Image Decoder
+    participant Form as Branding Form
+    User->>Form: Select a file
+    Form->>Hook: pick(icon key, file)
+    Hook->>Hook: Increment latest pick identifier
+    Hook->>Validator: Check key and file
+    alt Refused macOS menu bar icon
+        Hook->>Browser: Test whether file is drawable
+        Browser-->>Hook: Drawable or not drawable
+    else Accepted or other refusal
+        Hook->>Hook: Skip drawable preview test
+    end
+    Hook->>Hook: Compare result with latest pick identifier
+    alt Result is current and accepted
+        Hook-->>Form: Staged preview, warnings, checking false
+    else Result is current and refused
+        Hook-->>Form: Refusal and optional preview
+    else Result is stale
+        Hook-->>Form: Ignore result
+    end

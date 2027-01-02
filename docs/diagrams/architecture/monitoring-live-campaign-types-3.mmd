@@ -1,0 +1,15 @@
+flowchart TD
+    Start["startCampaign SQL and host IDs"] --> ValidateSQL{"SQL present?"}
+    ValidateSQL -->|"No"| RejectSQL["Toast validation error"]
+    ValidateSQL -->|"Yes"| ValidateToken{"Fleet token available?"}
+    ValidateToken -->|"No"| RejectToken["Toast token error"]
+    ValidateToken -->|"Yes"| Reset["Reset previous run state"]
+    Reset --> SelectTargets{"Host IDs supplied?"}
+    SelectTargets -->|"Yes"| ExplicitHosts["Use explicit host selection"]
+    SelectTargets -->|"No"| AllHosts["Resolve cached All Hosts label"]
+    ExplicitHosts --> Create["Create Fleet live campaign"]
+    AllHosts --> Create
+    Create --> CampaignOK{"Campaign created?"}
+    CampaignOK -->|"No"| SetupFailure["Finish with error and toast"]
+    CampaignOK -->|"Yes"| OpenSocket["Open SockJS-framed WebSocket"]
+    OpenSocket --> ReturnTrue["Return true"]

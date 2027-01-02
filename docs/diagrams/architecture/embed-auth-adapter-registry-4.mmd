@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Uninitialized
+    Uninitialized --> Registered: "write adapter"
+    Registered --> Registered: "replace adapter"
+    Registered --> Cleared: "write null"
+    Cleared --> Registered: "write adapter"
+    Cleared --> Cleared: "write null"
+    Uninitialized --> Uninitialized: "read returns null"

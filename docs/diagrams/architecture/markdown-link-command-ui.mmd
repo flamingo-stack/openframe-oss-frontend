@@ -1,0 +1,9 @@
+flowchart LR
+    HostEditor["Host Markdown Editor"] --> Hook["useMarkdownLinkCommand"]
+    Hook --> Vendor["Vendor Command Registry"]
+    Hook --> Command["Replacement Link Command"]
+    Command --> Dialog["MarkdownLinkDialog"]
+    Dialog --> Formatter["formatMarkdownLink"]
+    Command --> Finder["findMarkdownLinkAt"]
+    Formatter --> EditorApi["Editor Text API"]
+    EditorApi --> HostEditor

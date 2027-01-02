@@ -1,0 +1,11 @@
+flowchart TD
+    Open["Modal Opens or Target Changes"] --> Compare["Compare isOpen and initialName"]
+    Compare -->|"Changed"| Reseed["Update Seed Marker"]
+    Reseed -->|"Opening"| SetName["Set Input to initialName"]
+    Reseed -->|"Closing"| Keep["Preserve Local Input"]
+    Compare -->|"Unchanged"| Stable["Keep Current Input"]
+    SetName --> Validate["Trim and Validate on Save"]
+    Stable --> Validate
+    Keep --> Closed["Modal Is Closed"]
+    Validate -->|"Empty"| Disabled["Save Disabled"]
+    Validate -->|"Non-empty"| Submit["Call onSave with Trimmed Name"]

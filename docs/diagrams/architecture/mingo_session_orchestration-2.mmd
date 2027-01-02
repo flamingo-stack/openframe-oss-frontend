@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Disabled
+    Disabled --> WaitingForSurface: enabled becomes true
+    WaitingForSurface --> Running: first surface registers
+    Running --> Running: additional surface registers
+    Running --> WaitingForSurface: last surface unregisters
+    WaitingForSurface --> Disabled: enabled becomes false
+    Running --> Failed: runner throws
+    Failed --> Running: surface retries
+    Failed --> WaitingForSurface: last surface unregisters
+    Disabled --> [*]

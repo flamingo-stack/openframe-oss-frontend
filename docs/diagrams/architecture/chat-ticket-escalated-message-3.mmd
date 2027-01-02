@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Stream as Chat Message Stream
+    participant Model as Ticket Escalated Data
+    participant View as Ticket Escalated Message
+    participant Shell as AI Assistant Info
+    participant User as Chat User
+    Stream->>Model: Provide escalation payload
+    Model->>View: Pass data and optional timestamp
+    View->>View: Trim optional backend text
+    alt Text is available
+        View->>Shell: Pass authored body
+    else Text is missing or blank
+        View->>Shell: Pass default technician body
+    end
+    Shell->>User: Render handoff receipt

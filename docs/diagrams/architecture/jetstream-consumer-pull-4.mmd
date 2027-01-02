@@ -1,0 +1,8 @@
+flowchart TD
+    Receive["Receive Message"] --> Validate["Validate Consumer Sequence"]
+    Validate -->|"Expected Sequence"| Yield["Yield Message"]
+    Validate -->|"Gap Detected"| Recreate["Recreate Consumer"]
+    Heartbeat["Heartbeat Monitor"] -->|"Two Missed Heartbeats"| Recreate
+    ServerError["Consumer Deleted or Limit Error"] --> Recreate
+    Recreate --> Resume["Resume at Next Stream Sequence"]
+    Resume --> Receive

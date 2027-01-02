@@ -1,0 +1,7 @@
+flowchart LR
+    Host["Chat host component"] --> Derived["Inline object or filtered array"]
+    Derived --> Hook["Stable Shallow Hooks"]
+    Hook --> State["React state cache"]
+    Hook --> Memo["Memoized consumers"]
+    Memo --> Render["Chat UI rendering"]
+    Protocol["Chat message protocol"] --> Hook

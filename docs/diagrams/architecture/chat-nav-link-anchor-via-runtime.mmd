@@ -1,0 +1,14 @@
+flowchart LR
+    Consumer["Chat markdown, source chip, card, host chrome"] --> Anchor["NavLinkAnchorViaRuntime"]
+    Consumer --> LinkProps["useNavLinkViaRuntime"]
+    Consumer --> Imperative["useNavigateViaRuntime"]
+    Anchor --> LinkProps
+    LinkProps --> Target["useNavLinkTarget"]
+    Target --> Policy["navLinkTarget"]
+    LinkProps --> Executor["executeNavigation"]
+    Imperative --> ImperativeExecutor["executeNavigationImperative"]
+    Policy --> Runtime["Required Chat Runtime"]
+    Executor --> Runtime
+    ImperativeExecutor --> Runtime
+    LinkProps --> Panel["Chat Panel Context"]
+    LinkProps --> AnchorAttrs["newTabAnchorAttrs"]

@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> NoProvider
+    NoProvider --> SharedEngine: Provider mounts
+    SharedEngine --> SharedEngine: Descendants read context
+    SharedEngine --> ReplacedEngine: Host supplies a new engine
+    ReplacedEngine --> SharedEngine: Provider renders replacement
+    SharedEngine --> NoProvider: Provider unmounts
+    NoProvider --> [*]

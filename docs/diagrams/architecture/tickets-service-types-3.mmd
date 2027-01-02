@@ -1,0 +1,11 @@
+flowchart TD
+    ListRequest["List request"] --> GeneralScope{{"Specialized view?"}}
+    GeneralScope -->|"No"| GeneralList["FetchTicketsParams"]
+    GeneralScope -->|"Board"| BoardList["FetchBoardColumnByStatusIdParams"]
+    GeneralScope -->|"Pending approval"| PendingList["FetchPendingApprovalTicketsParams"]
+    GeneralScope -->|"Escalated"| EscalatedList["FetchEscalatedTicketsParams"]
+    GeneralList --> ServerFilters["Backend filters, sort, and cursor"]
+    BoardList --> ServerFilters
+    PendingList --> ServerFilters
+    EscalatedList --> ServerFilters
+    ServerFilters --> Result["Server result"]

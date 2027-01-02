@@ -1,0 +1,6 @@
+flowchart LR
+    InputText["text: string"] --> Classifier["Anchored regex classifier"]
+    InputTime["timestamp?: Date"] --> PresentationProps["Presentation props"]
+    InputAttrs["HTML div attributes"] --> PresentationProps
+    Classifier --> PresentationProps
+    PresentationProps --> InfoRow["AiAssistantInfo"]

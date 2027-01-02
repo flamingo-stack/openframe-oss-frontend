@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Citation number received"] --> Lookup["Look up source by number"]
+    Lookup --> SourceFound{{"Source found?"}}
+    SourceFound -->|"No"| Plain["Render plain [n] marker"]
+    SourceFound -->|"Yes"| Runtime["Read chat runtime"]
+    Runtime --> RuntimeFound{{"Runtime available?"}}
+    RuntimeFound -->|"No"| Plain
+    RuntimeFound -->|"Yes"| RowInput["Build cited source row input"]
+    RowInput --> Resolve["Resolve record destination"]
+    Resolve --> TargetFound{{"Link target found?"}}
+    TargetFound -->|"No"| Plain
+    TargetFound -->|"Yes"| Anchor["Render RecordAnchor"]
+    Anchor --> End["Interactive citation marker"]
+    Plain --> PlainEnd["Non-interactive citation marker"]

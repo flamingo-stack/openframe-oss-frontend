@@ -1,0 +1,8 @@
+flowchart TD
+    Start["DetailsSection receives logDetails"] --> Loading{{"Loading or no log?"}}
+    Loading -->|"Yes"| LoadingPanel["Render Details panel in loading state"]
+    Loading -->|"No"| Shape["Call splitLogDetails"]
+    Shape --> HasInput{{"Input is present?"}}
+    HasInput -->|"Yes"| InputPanel["Render Input panel"]
+    HasInput -->|"No"| OutputPanel["Render Details panel"]
+    InputPanel --> ScriptOutput["Render Output panel"]

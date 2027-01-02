@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Badge as Badge Component
+    participant Scope as Loading Scope
+    participant Variants as Variant Generator
+    participant Skeleton as Skeleton Helper
+
+    Consumer->>Badge: Provide children and props
+    Badge->>Scope: Read loading scope
+    Scope-->>Badge: Active or inactive
+    alt Loading is active
+        Badge->>Skeleton: Render with className and held content
+        Skeleton->>Variants: Request neutral badge frame
+        Variants-->>Skeleton: Return shared classes
+        Skeleton-->>Consumer: Return sized or fixed skeleton
+    else Explicit loading is true
+        Badge->>Skeleton: Render loading branch
+        Skeleton->>Variants: Request neutral badge frame
+        Variants-->>Skeleton: Return shared classes
+        Skeleton-->>Consumer: Return sized or fixed skeleton
+    else Ready
+        Badge->>Variants: Request selected variant
+        Variants-->>Badge: Return variant classes
+        Badge-->>Consumer: Return styled div with props
+    end

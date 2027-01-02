@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["React Consumer"] --> TextHold["TextHold"]
+    Consumer --> LayoutHold["LayoutHold"]
+    TextHold --> TextMetrics["Natural Text Wrapping"]
+    TextHold --> SkeletonSurface["Skeleton Surface Class"]
+    TextHold --> ClassMerge["cn Class Merger"]
+    LayoutHold --> InvisibleBlock["Invisible Inert Block"]
+    TextMetrics --> BarMask["Rounded Line Mask"]
+    SkeletonSurface --> BarMask

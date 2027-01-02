@@ -1,0 +1,5 @@
+flowchart TD
+    Library["OpenFrame OSS Library"] --> Artifact["@flamingo-stack/openframe-frontend-core"]
+    Artifact --> Frontend["OpenFrame OSS Frontend Web App"]
+    Frontend --> Consumer["Chat Empty-State Consumer"]
+    Consumer --> Card["MingoOnboardingCard"]

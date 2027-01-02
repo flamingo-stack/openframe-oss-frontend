@@ -1,0 +1,7 @@
+flowchart LR
+    Transport["Chat Transport"] --> Processing["Message Processing"]
+    Processing --> Part["Escalation Offer Part"]
+    Part --> Render["Chat Escalation Offer Message"]
+    Render --> User["Client Decision"]
+    User --> Mutation["Host Escalation Mutation"]
+    Mutation --> Transport

@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> LoadingScope
+    LoadingScope --> LoadedValues: Scope ends
+    LoadingScope --> LoadingScope: Skeleton keeps size
+    LoadedValues --> Empty: Values array is empty
+    LoadedValues --> Rendered: Values are available
+    Rendered --> HistoryClosed: No details
+    Rendered --> HistoryClosed: Details supplied but closed
+    HistoryClosed --> HistoryLoading: Details opens with null rows
+    HistoryLoading --> HistoryReady: Rows arrive
+    HistoryLoading --> HistoryError: Error supplied
+    HistoryReady --> HistoryClosed: Tooltip closes
+    HistoryError --> HistoryClosed: Tooltip closes

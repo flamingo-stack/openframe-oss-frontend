@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Hook effect starts"] --> Enabled{"Enabled?"}
+    Enabled -->|"No"| Idle["No request and no timer"]
+    Enabled -->|"Yes"| Request["Run network-only query"]
+    Request --> Result{"Request succeeds?"}
+    Result -->|"No"| ErrorCount["Increment consecutive error count"]
+    ErrorCount --> RetryLimit{"Fewer than five errors?"}
+    RetryLimit -->|"Yes"| WaitError["Wait 3 seconds"]
+    WaitError --> Request
+    RetryLimit -->|"No"| Failed["Set failed to true"]
+    Result -->|"Yes"| Save["Store state and message"]
+    Save --> Pending{"State is PENDING?"}
+    Pending -->|"Yes"| WaitPending["Wait 3 seconds"]
+    WaitPending --> Request
+    Pending -->|"No"| Complete["Stop polling"]

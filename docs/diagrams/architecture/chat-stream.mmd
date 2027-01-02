@@ -1,0 +1,11 @@
+flowchart LR
+    Transport["SSE, NATS, or history transport"] --> Entry["ChatStreamEntry"]
+    Entry --> Batcher["Delta Batcher"]
+    Batcher --> Store["Chat Dialog Store"]
+    Store --> Reducer["Chat Stream Reducer"]
+    Reducer --> Protocol["Chat protocol chunk accumulator"]
+    Protocol --> Messages["Chat messages and metadata"]
+    Store --> UI["useSyncExternalStore consumers"]
+    Reducer --> UI
+    Store --> Projection["Cross-side approval and tool projections"]
+    Projection --> Reducer

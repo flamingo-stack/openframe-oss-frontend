@@ -1,0 +1,8 @@
+flowchart LR
+    ChatParts["Flat Chat Source Parts"] --> Grouping["Source Grouping"]
+    RecordLinks["Record Link Parsing"] --> Grouping
+    SourceMetadata["Source Icon Metadata"] --> Grouping
+    Grouping --> Groups["Ordered Source Groups"]
+    Grouping --> Citations["Compact Citation Text"]
+    Groups --> Strip["Sources Strip"]
+    Citations --> Strip

@@ -1,0 +1,10 @@
+flowchart LR
+    ConsumerA["Approval Batch Message"] --> ArgRow["ArgRow"]
+    ConsumerB["Tool Execution Display"] --> ArgRow
+    ConsumerB --> ResultBlock["ResultBlock"]
+    ConsumerC["Expanded Fae Card"] --> CommandBlock["CommandBlock"]
+    ArgRow --> ArgFormatter["formatToolArgValue"]
+    ResultBlock --> ResultFormatter["formatToolResult"]
+    ArgRow --> CodeStyles["Shared Code Block Styles"]
+    ResultBlock --> CodeStyles
+    CommandBlock --> CodeStyles

@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Page as "Security Story Page"
+    participant Highlights as "StoryHighlights"
+    participant Scope as "Loading Scope"
+    participant Browser as "Browser"
+    participant Sources as "Sources Strip"
+    Page->>Highlights: Provide story highlights
+    Highlights->>Scope: Read loading state
+    alt loading
+        Scope-->>Highlights: Active
+        Highlights-->>Page: Render three skeleton rows
+    else loaded with highlights
+        Scope-->>Highlights: Inactive
+        Highlights-->>Page: Render text and reference links
+        Browser->>Highlights: Activate source reference
+        Highlights-->>Sources: Navigate to story-sources
+    else loaded without highlights
+        Scope-->>Highlights: Inactive
+        Highlights-->>Page: Render null
+    end

@@ -1,0 +1,8 @@
+flowchart LR
+    SchemaEnums["Generated Schema Enums"] --> StepCatalog["Step Catalogs"]
+    StepCatalog --> Progress["Progress Helpers"]
+    StepCatalog --> Anchors["Anchor Helpers"]
+    Progress --> Surface["Onboarding Surface"]
+    Anchors --> Surface
+    ReactTypes["React Types"] --> Wiring["Step Row Wiring"]
+    Wiring --> Surface

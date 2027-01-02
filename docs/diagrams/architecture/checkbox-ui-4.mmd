@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Checkbox as Checkbox Ui
+    participant Radix as Radix Checkbox
+    participant Handler as Application Handler
+
+    User->>Checkbox: Activate checkbox
+    Checkbox->>Radix: Delegate activation
+    Radix-->>Checkbox: Report true, false, or indeterminate
+    Checkbox->>Checkbox: Convert state to boolean
+    Checkbox-->>Handler: Invoke onCheckedChange(boolean)
+    Checkbox-->>User: Update checked visual state

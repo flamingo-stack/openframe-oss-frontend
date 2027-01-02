@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Menu as MoreActionsMenu
+    participant Dropdown as DropdownMenuItem
+    participant Target as Link or Button Action
+    User->>Menu: Open the overflow menu
+    Menu->>Dropdown: Render configured item
+    User->>Dropdown: Select item by pointer or keyboard
+    alt Item is disabled
+        Dropdown-->>Target: Block activation
+    else Item has href
+        Dropdown->>Target: Preserve link navigation
+        Target-->>Menu: Invoke optional onClick side effect
+    else Item has no href
+        Dropdown->>Target: Run handleActivate
+        Target-->>Menu: Invoke onClick when enabled
+    end
+    Menu-->>User: Close menu and restore focus by default

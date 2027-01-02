@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Dialog ID"] --> Fetch["Fetch Client Chat Page"]
+    Fetch --> Newest["Messages In Newest-First Order"]
+    Newest --> Reverse["Copy And Reverse Page"]
+    Reverse --> Parse["Read Participant Lines"]
+    Parse --> Filter{"System Line?"}
+    Filter -->|"Yes"| Drop["Discard Line"]
+    Filter -->|"No"| Normalize["Normalize Person Line"]
+    Normalize --> Identity["Assign Stable Transcript ID"]
+    Identity --> Name["Resolve Display Name"]
+    Name --> Flatten["Flatten Derived Rows"]
+    Drop --> Flatten
+    Flatten --> Result["Chronological Remote Session Chat History"]

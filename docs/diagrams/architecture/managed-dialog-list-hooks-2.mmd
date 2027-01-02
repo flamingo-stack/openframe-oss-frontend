@@ -1,0 +1,20 @@
+flowchart TD
+    Start["Caller requests a page"] --> Capability{{"fetchDialogs available?"}}
+    Capability -->|"No"| Inert["Return without network activity"]
+    Capability -->|"Yes"| Request["Increment request ID and mark pending"]
+    Request --> Query["Send cursor, limit, search, and scope"]
+    Query --> Outcome{{"Request succeeds?"}}
+    Outcome -->|"No"| CurrentError{{"Still the current request?"}}
+    CurrentError -->|"No"| IgnoreError["Ignore stale failure"]
+    CurrentError -->|"Yes"| ErrorType{{"First page?"}}
+    ErrorType -->|"Yes"| FirstError["Set first-page error and release initial-load guard"]
+    ErrorType -->|"No"| KeepRows["Keep existing rows and cursor"]
+    Outcome -->|"Yes"| CurrentResult{{"Still the current request?"}}
+    CurrentResult -->|"No"| IgnoreResult["Drop stale response"]
+    CurrentResult -->|"Yes"| PageType{{"First page?"}}
+    PageType -->|"Yes"| Replace["Replace rows and cursor"]
+    PageType -->|"No"| Append["Append unseen rows and update cursor"]
+    Replace --> Finish["Clear pending and settle first-page key"]
+    Append --> Finish
+    FirstError --> Finish
+    KeepRows --> Finish

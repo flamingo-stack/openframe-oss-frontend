@@ -1,0 +1,5 @@
+flowchart TD
+    LocalLoading["loading prop"] --> LoadingDecision{{"Either source loading?"}}
+    ScopeLoading["useLoadingScope()"] --> LoadingDecision
+    LoadingDecision -->|"Yes"| Skeleton["Autocomplete field loading presentation"]
+    LoadingDecision -->|"No"| Interactive["Normal searchable field"]

@@ -1,0 +1,5 @@
+flowchart TD
+    Start["Receive icon and leading props"] --> HasLeading{{"leading is non-null?"}}
+    HasLeading -->|"Yes"| UseLeading["Use leading as the complete visual"]
+    HasLeading -->|"No"| CreateFrame["Create standard 48px frame"]
+    CreateFrame --> UseIcon["Place icon inside frame"]

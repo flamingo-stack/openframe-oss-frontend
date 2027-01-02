@@ -1,0 +1,10 @@
+flowchart LR
+    Shell["Mingo-first shell"] --> Hook["useMingoTour"]
+    Hook --> Chat["UnifiedChatState"]
+    Hook --> Onboarding["Onboarding mutations and store"]
+    Hook --> TourSteps["Tour steps and prompts"]
+    Hook --> Navigation["Router and opened section"]
+    Hook --> Block["Getting Started block"]
+    Hook --> Greeting["Local tour greeting"]
+    Hook --> Analytics["Dashboard activity analytics"]
+    Hook --> Fae["Optional Fae client assistant"]

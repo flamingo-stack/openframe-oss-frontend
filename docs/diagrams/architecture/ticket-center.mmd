@@ -1,0 +1,12 @@
+flowchart LR
+    HostApp["Host Web Application"] -->|"mounts"| TicketCenter["Ticket Center"]
+    HostApp -->|"provides"| QueryProvider["React Query Provider"]
+    HostApp -->|"provides"| ChatRuntime["Chat Runtime Context"]
+    TicketCenter --> Identity["Chat Identity Hook"]
+    TicketCenter --> TicketListHook["Ticket List Hook"]
+    TicketCenter --> TicketActions["Ticket Actions Hook"]
+    TicketCenter --> TicketOpenForm["Ticket Open Form"]
+    TicketCenter --> TicketRow["Ticket Row"]
+    TicketCenter --> SharedUi["Shared Loading and UI Primitives"]
+    TicketListHook --> TicketData["Ticket Data Source"]
+    TicketActions --> TicketData

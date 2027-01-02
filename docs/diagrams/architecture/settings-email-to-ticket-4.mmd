@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Technician
+    participant HeldUI as "Held Email UI"
+    participant Hook as "Held Email Actions"
+    participant API as "Mailbox API"
+    participant Refresh as "List Refresh"
+
+    Technician->>HeldUI: Choose discard or create ticket
+    HeldUI->>Hook: Invoke action
+    Hook->>API: Submit mutation
+    API-->>Hook: Success or user error
+    alt success
+        Hook->>Refresh: Mark heldEmails changed
+        Hook-->>HeldUI: Success toast
+    else row is gone
+        Hook->>Refresh: Mark heldEmails changed
+        Hook-->>HeldUI: Destructive toast and close flow
+    else actionable refusal
+        Hook-->>HeldUI: Field or dialog error
+    end

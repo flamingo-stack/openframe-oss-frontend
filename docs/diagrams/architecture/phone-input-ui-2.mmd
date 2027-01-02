@@ -1,0 +1,10 @@
+flowchart TD
+    Wrapper["Full-width flex wrapper"] --> CountrySelect["Country selector, 130px"]
+    Wrapper --> PhoneField["Telephone input, flexible width"]
+    CountrySelect --> Trigger["Flag and dial code"]
+    CountrySelect --> Menu["Scrollable country menu"]
+    Menu --> PriorityGroup["Priority countries"]
+    Menu --> Separator["Visual separator"]
+    Menu --> OtherGroup["Other countries"]
+    PhoneField --> Placeholder["Optional phone placeholder"]
+    PhoneField --> WarningBorder["Warning border when invalid"]

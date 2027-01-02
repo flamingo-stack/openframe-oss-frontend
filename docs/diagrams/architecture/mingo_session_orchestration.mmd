@@ -1,0 +1,13 @@
+flowchart TD
+    AppShell["App Shell"] --> Provider["MingoChatProvider"]
+    Provider --> Registration["Surface Registration"]
+    Registration --> Runner["MingoChatRunner"]
+    Runner --> UnifiedState["useMingoUnifiedChatState"]
+    UnifiedState --> Engine["OpenFrame Chat Engine"]
+    UnifiedState --> History["Mingo GraphQL History"]
+    UnifiedState --> Transport["Mingo Chat Transport"]
+    Runner --> Store["MingoChatStore"]
+    Store --> Surfaces["Chat Surfaces"]
+    Transport --> Nats["NATS JetStream"]
+    Transport --> Api["Ticket and Chat API"]
+    History --> Graphql["Chat GraphQL Endpoint"]

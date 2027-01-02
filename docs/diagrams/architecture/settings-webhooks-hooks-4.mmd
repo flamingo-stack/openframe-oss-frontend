@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User as "Settings User"
+    participant Page as "Webhook Settings UI"
+    participant Access as "useWebhooksAccess"
+    participant Form as "useWebhookForm"
+    participant Relay as "Relay Environment"
+    participant API as "Webhook GraphQL API"
+
+    User->>Page: Open webhook settings
+    Page->>Access: Read view, manage, and requires
+    Access-->>Page: Access decision
+    User->>Page: Submit add or edit form
+    Page->>Form: Invoke handleSave
+    Form->>Form: Validate and convert values
+    Form->>Relay: Commit create or update mutation
+    Relay->>API: Send GraphQL request
+    API-->>Relay: Endpoint, errors, and optional secret
+    Relay-->>Form: Complete mutation
+    Form-->>Page: Field errors, toast, close, or secret callback
+    Page-->>User: Update the visible webhook state

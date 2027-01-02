@@ -1,0 +1,8 @@
+flowchart LR
+    ActionType["Mingo Quick Action Type"] --> RowProps["Mingo Suggestion Row Props"]
+    RowProps --> Component["Mingo Suggestion Row"]
+    LoadingScope["use Loading Scope"] --> Component
+    Component --> RowButton["Button With Row Variant"]
+    Component --> UnifiedSkeleton["Unified Skeleton"]
+    Component --> TextLineSkeleton["Text Line Skeleton"]
+    Component --> CSSVars["Typography And Spacing Variables"]

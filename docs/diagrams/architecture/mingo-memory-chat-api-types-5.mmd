@@ -1,0 +1,14 @@
+flowchart TD
+    ToolCall["Mingo Tool Call"] --> Approval["Pending User Approval"]
+    Approval --> Kind{"Remember or Forget?"}
+    Kind -->|"Remember"| RememberPreview["Fetch Remember Preview"]
+    RememberPreview --> RememberDecision{"Preview Valid?"}
+    RememberDecision -->|"No"| Refresh["Request Fresh Preview"]
+    RememberDecision -->|"Yes"| RememberWrite["Keep or Remember Entry"]
+    Kind -->|"Forget"| ForgetPreview["Fetch Forget Preview"]
+    ForgetPreview --> CandidateStatus{"Candidates Ready?"}
+    CandidateStatus -->|"No"| Explain["Show Stale or Unavailable Reason"]
+    CandidateStatus -->|"Yes"| ForgetWrite["Execute Forget Action"]
+    RememberWrite --> Updated["Update Chat Memory Context"]
+    ForgetWrite --> Updated
+    Refresh --> RememberPreview

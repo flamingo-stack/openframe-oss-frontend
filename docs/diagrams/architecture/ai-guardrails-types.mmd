@@ -1,0 +1,8 @@
+flowchart LR
+    Backend["Guardrail Policy Data"] --> Integrations["Guardrail Hooks and Adapters"]
+    Integrations --> Types["Ai Guardrails Types"]
+    Types --> Picker["Policy Template Picker"]
+    Types --> Editor["Rules and Overrides Editor"]
+    Types --> Request["Custom Policy Request"]
+    Request --> Integrations
+    Core["Shared Frontend Core"] --> Types

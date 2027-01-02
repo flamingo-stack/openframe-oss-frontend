@@ -1,0 +1,11 @@
+flowchart TD
+    Categories["Generated icon categories"] --> Indexes["Category index.ts exports"]
+    Indexes --> Discover["listGeneratedIcons"]
+    Discover --> LoaderSource["renderIconLoaders"]
+    Discover --> NameSource["renderIconNames"]
+    Lucide["lucide-react dynamic imports"] --> NameSource
+    LoaderSource --> LoaderFile["icon-loaders.ts"]
+    NameSource --> NamesFile["icon-names.ts"]
+    LoaderFile --> Resolver["Name-based icon resolver"]
+    NamesFile --> Resolver
+    Resolver --> Browser["Only requested icon module"]

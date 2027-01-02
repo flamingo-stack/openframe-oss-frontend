@@ -1,0 +1,7 @@
+flowchart LR
+    Request["Member Request"] --> Envelope["Response Envelope"]
+    Envelope --> Success["success"]
+    Envelope --> Payload["data"]
+    Envelope --> Error["Optional error"]
+    Payload --> Collection["members and count"]
+    Payload --> Member["single member"]

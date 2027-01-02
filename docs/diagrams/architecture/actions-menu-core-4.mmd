@@ -1,0 +1,15 @@
+flowchart TD
+    Open["Menu Opens"] --> Measure["Measure Trigger and Available Space"]
+    Measure --> Mobile{{"Mobile Drill-Down Enabled?"}}
+    Mobile -->|"Yes"| MobileFrame["Use Viewport-Gutter Popup"]
+    Mobile -->|"No"| Surface["Use Dropdown Alignment"]
+    Surface --> Boundary{{"Submenu Boundary"}}
+    MobileFrame --> Boundary
+    Boundary -->|"Surface"| SurfaceCollision["Constrain to Owning Surface"]
+    Boundary -->|"Viewport"| ViewportCollision["Constrain to Viewport"]
+    SurfaceCollision --> Update["Floating UI Auto-Update"]
+    ViewportCollision --> Update
+    Update --> Scroll["User Scrolls Trigger Container"]
+    Scroll --> Threshold{{"Movement Exceeds Threshold?"}}
+    Threshold -->|"No"| Stay["Keep Menu Open"]
+    Threshold -->|"Yes"| Close["Close Menu"]

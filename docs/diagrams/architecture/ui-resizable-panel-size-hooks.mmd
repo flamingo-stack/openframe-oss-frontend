@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["Drawer Or Layout Consumer"] --> Hook["useResizablePanelSize"]
+    Hook --> Config["UseResizablePanelSizeArgs"]
+    Hook --> Selection["Chosen Size State"]
+    Hook --> Calculation["Rendered Size Calculation"]
+    Hook --> Actions["setSize And resetSize"]
+    Actions --> Storage["Local Storage Adapter"]
+    Calculation --> Clamp["clamp Utility"]
+    Calculation --> Output["size And clampSize"]

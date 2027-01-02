@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Image Consumer"] --> Hook["useImageFallback"]
+    Hook --> Selection["Derived Source Selection"]
+    Selection --> Image["Picture or Image Element"]
+    Image -->|"onError"| Handler["Returned Error Handler"]
+    Handler --> Failed["Failed URL Set"]
+    Failed --> Hook
+    Hook --> Empty["Consumer-Owned Placeholder"]

@@ -1,0 +1,10 @@
+flowchart LR
+    ChatHost["Chat Host"] -->|"handlers"| RecordProvider["Record Actions Provider"]
+    RecordProvider -->|"context"| Card["Record Card"]
+    RecordProvider -->|"context"| Message["Message Renderer"]
+    Message -->|"inline link scope"| LinkProvider["Message Record Link Provider"]
+    LinkProvider --> Chip["Record Chip"]
+    Card -->|"ChatRef"| Discuss["onDiscuss"]
+    Chip -->|"ChatRef"| Discuss
+    Card -->|"ChatRef"| Display["onDisplay"]
+    Chip -->|"ChatRef"| Display

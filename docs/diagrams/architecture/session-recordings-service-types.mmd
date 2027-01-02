@@ -1,0 +1,14 @@
+flowchart LR
+    DeviceView["Device recording view"] --> Service["ISessionRecordingsService"]
+    Player["Recording player"] --> Service
+    LivePage["Live session page"] --> Service
+    Service --> List["list"]
+    Service --> Detail["get"]
+    Service --> Live["live"]
+    Service --> Files["downloadSegment"]
+    Service --> Retention["keep / release"]
+    Service --> Delete["delete"]
+    Service --> Storage["storage"]
+    Service -.-> Api["SessionRecordingsApiService"]
+    Api --> Backend["Relay and GraphQL backend"]
+    Api --> Blob["Recording file storage"]

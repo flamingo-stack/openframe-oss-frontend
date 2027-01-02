@@ -1,0 +1,16 @@
+flowchart TD
+    Input["Incoming message history"] --> AnsweredPass["Record first answered id-bearing message"]
+    AnsweredPass --> DisplayPass["Filter each message and part"]
+    DisplayPass --> HasId{{"Has dedupe id?"}}
+    HasId -->|"No"| KeepPart["Keep visible part"]
+    HasId -->|"Yes"| AnsweredCopy{{"Answered copy exists in another message?"}}
+    AnsweredCopy -->|"Yes"| DropCopy["Drop older copy"]
+    AnsweredCopy -->|"No"| HolderCopy{{"Another message already holds id?"}}
+    HolderCopy -->|"Yes"| DropCopy
+    HolderCopy -->|"No"| KeepId["Keep first holder"]
+    KeepPart --> MessageCheck["Build displayed message"]
+    KeepId --> MessageCheck
+    DropCopy --> MessageCheck
+    MessageCheck --> EmptyAssistant{{"Assistant has no parts?"}}
+    EmptyAssistant -->|"Yes"| DropMessage["Drop message"]
+    EmptyAssistant -->|"No"| Output["Displayed thread"]

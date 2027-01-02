@@ -1,0 +1,8 @@
+flowchart TD
+    Consumer["Application Or Feature"] -->|"BrandAssociationItem"| Card["BrandAssociationCard"]
+    Card -->|"icon, title, description"| Surface["Card Surface"]
+    Card -->|"targetPlatform is present"| Platform["PlatformBrowseButton"]
+    Card -->|"targetPlatform is absent"| External["External Button"]
+    Platform -->|"href and targetPlatform"| Runtime["useNavLinkViaRuntime"]
+    Platform -->|"outline link action"| Button["Shared Button"]
+    External -->|"href and new-tab behavior"| Button

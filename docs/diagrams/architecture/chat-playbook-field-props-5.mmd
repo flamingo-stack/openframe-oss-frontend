@@ -1,0 +1,6 @@
+flowchart TD
+    Frontend["OpenFrame OSS Frontend"] --> Artifact["OpenFrame Frontend Core"]
+    Artifact --> Module["Chat Playbook Field Props"]
+    Module --> FieldType["ChatPlaybookField"]
+    Module --> OptionType["ChatPlaybookOption"]
+    Module --> Consumers["Playbook Field Controls"]

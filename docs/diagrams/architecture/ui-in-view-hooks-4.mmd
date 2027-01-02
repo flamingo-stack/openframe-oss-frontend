@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Consumer as React Consumer
+    participant Hook as useInView
+    participant Effect as React Effect
+    participant Browser as IntersectionObserver
+
+    Consumer->>Hook: Call useInView(options)
+    Hook-->>Consumer: Return ref and inView
+    Consumer->>Hook: Attach ref to target element
+    Hook->>Effect: Store target node in state
+    Effect->>Browser: Create observer with STEPS and rootMargin
+    Effect->>Browser: Observe target node
+    Browser-->>Hook: Report intersection entries
+    Hook->>Hook: Evaluate isIntersecting and threshold rules
+    Hook-->>Consumer: Update inView
+    Consumer->>Hook: Detach ref or change options
+    Hook->>Browser: Disconnect observer during cleanup

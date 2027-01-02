@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as User
+    participant Input as Search Input
+    participant Hook as useItemsSearch
+    participant Timer as Debounce Timer
+    participant Host as Host Renderer
+
+    User->>Input: Types text
+    Input->>Hook: setQuery(value)
+    Hook->>Timer: Schedule 300 millisecond update
+    User->>Input: Continues typing
+    Hook->>Timer: Cancel previous timer
+    Hook->>Timer: Schedule new update
+    Timer-->>Hook: Timer completes
+    Hook->>Hook: Trim query
+    Hook->>Host: Re-render with debounced query

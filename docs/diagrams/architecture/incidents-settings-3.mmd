@@ -1,0 +1,8 @@
+flowchart TD
+    Commit["Mutation commit"] --> Payload["Mutation payload"]
+    Payload --> RootField["Read mutation root field"]
+    RootField --> TenantCheck{{"Tenant scope?"}}
+    TenantCheck -->|"Yes"| TenantRoot["Link root incidentSettings"]
+    TenantCheck -->|"No"| CustomerRoot["Link root organizationIncidentSettings by organizationId"]
+    TenantRoot --> Updated["Updated settings read by page"]
+    CustomerRoot --> Updated

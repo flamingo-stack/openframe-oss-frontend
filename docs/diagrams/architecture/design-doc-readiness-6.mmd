@@ -1,0 +1,6 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Core["OpenFrame Frontend Core"]
+    Core --> Readiness["Design Doc Readiness"]
+    Readiness --> Types["Design Doc Type Contracts"]
+    Readiness --> Output["Status And Completion Display Values"]
+    Output --> Frontend

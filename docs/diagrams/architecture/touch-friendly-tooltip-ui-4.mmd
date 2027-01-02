@@ -1,0 +1,10 @@
+flowchart LR
+    Input["Pointer Input"] --> Classification{{"Touch Pointer?"}}
+    Classification -->|"Yes"| Touch["Record Touch Origin"]
+    Touch --> Prevent["Prevent Default"]
+    Prevent --> Toggle["Toggle Local Open State"]
+    Toggle --> Previous["Dismiss Previous Instance"]
+    Previous --> Register["Register Current Close Callback"]
+    Register --> Render["Render Tooltip Content"]
+    Classification -->|"No"| Shared["Delegate to Shared Tooltip Behavior"]
+    Shared --> Render

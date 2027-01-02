@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Scheduled: "schedule()"
+    Scheduled --> Reading: "zero-delay timer fires"
+    Reading --> Idle: "no waiting files"
+    Reading --> Reading: "status read succeeds and files remain"
+    Reading --> Scheduled: "poll interval expires"
+    Reading --> Idle: "all files resolved or failed"
+    Reading --> Idle: "cancelRead() or unmount"
+    Scheduled --> Idle: "cancelRead()"

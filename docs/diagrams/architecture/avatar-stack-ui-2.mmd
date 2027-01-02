@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive People And Props"] --> Loading{{"Loading?"}}
+    Loading -->|"Yes"| Skeleton["Render Skeleton"]
+    Loading -->|"No"| Empty{{"People Empty?"}}
+    Empty -->|"Yes"| Nothing["Render Nothing"]
+    Empty -->|"No"| Slots{{"Slots Provided?"}}
+    Slots -->|"Yes"| Fixed["Use Slots And Reserve Overflow Position"]
+    Slots -->|"No"| Max["Use Max Faces"]
+    Fixed --> Render["Render Visible Faces And Optional +N"]
+    Max --> Render
+    Render --> Accessible["Apply Group Label And Face Metadata"]

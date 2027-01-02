@@ -1,0 +1,12 @@
+flowchart TD
+    FilterState["URL and Filter State"] --> TableFilters["TanStack Column Filters"]
+    GroupRowFragment["InsightGroup Row Fragment"] --> GroupRow["IncidentGroupRow"]
+    AffectedFragment["Optional Affected Fragment"] --> GroupRow
+    SourceFragment["Optional Source Fragment"] --> GroupRow
+    GroupRow --> GroupDetails["IncidentGroup"]
+    DetailsFragment["Acknowledgement and Organization Image Fields"] --> GroupDetails
+    MemberFragment["Insight Member Fragment"] --> GroupMember["IncidentGroupMember"]
+    MemberAffectedFragment["Optional Affected Entity Fragment"] --> GroupMember
+    GroupRow --> GroupPage["Grouped Incident List and Detail Consumers"]
+    GroupDetails --> GroupPage
+    GroupMember --> AffectedView["Affected Findings and Resolve Consumers"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Welcome as MingoWelcome
+    participant Scope as Loading Scope
+    participant Suggestions as MingoSuggestions
+    participant Wall as MingoQuickActionWall
+
+    Host->>Welcome: Provide greeting, cards, and quick actions
+    Welcome->>Scope: Read ambient loading state
+    Scope-->>Welcome: Return loading scope status
+    Welcome->>Welcome: Resolve defaults and partition actions
+    Welcome->>Suggestions: Render cards or initial quick actions
+    Welcome->>Wall: Render wall actions and complete action list
+    Host->>Welcome: Update data or loading flags
+    Welcome->>Welcome: Preserve loaded content while pending data is empty

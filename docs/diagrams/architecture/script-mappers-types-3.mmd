@@ -1,0 +1,5 @@
+flowchart LR
+    PlatformIds["UI Platform Ids"] --> PlatformLookup["Derived OsType Lookup"]
+    PlatformLookup --> PlatformEnums["OsType Array"]
+    PlatformEnums --> OsLookup["String Compatibility Map"]
+    OsLookup --> NormalizedIds["windows, darwin, or linux"]

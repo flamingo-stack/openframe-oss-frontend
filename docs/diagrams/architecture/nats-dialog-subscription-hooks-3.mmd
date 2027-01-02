@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Hook as Subscription Hook
+    participant Nats as NATS WebSocket
+    participant Handler as Event Handler
+
+    Host->>Hook: Provide enabled, dialogId, and topics
+    Hook->>Nats: Subscribe to chat.dialogId.topic
+    Nats-->>Hook: Byte message
+    Hook->>Hook: Decode bytes and parse JSON
+    Hook->>Handler: onEvent(payload, messageType)
+    Nats-->>Hook: Disconnected status
+    Hook->>Hook: Abort and unsubscribe dialog subscriptions
+    Hook->>Nats: Reconnect through shared lifecycle

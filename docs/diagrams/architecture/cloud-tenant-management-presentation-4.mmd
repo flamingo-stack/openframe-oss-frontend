@@ -1,0 +1,8 @@
+flowchart TD
+    Attempt["Consent attempt or no attempt"] --> Current["Current readable and pending state"]
+    Current --> Present["consentAlert"]
+    Present --> Missing["No attempt: generic or pending connection alert"]
+    Present --> Partial["PARTIAL: limited-access message"]
+    Present --> Connected["CONNECTED: no alert, or warning when issues remain"]
+    Present --> Failed["Recognized failure: error and reconnect guidance"]
+    Present --> Unknown["Unknown outcome: safe connection fallback"]

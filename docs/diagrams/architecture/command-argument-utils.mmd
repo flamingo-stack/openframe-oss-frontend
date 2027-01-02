@@ -1,0 +1,12 @@
+flowchart LR
+    UserInput["Typed slash-command argument"] --> Reader["readCommandArgument"]
+    CommandActions["SlashCommandSummary actions"] --> Reader
+    Reader --> ArgumentModel["CommandArgument query and form"]
+    ArgumentModel --> SearchOrDisplay["Search or display workflow"]
+    SearchOrDisplay --> Writer["writeCommandArgument"]
+    Writer --> CommandText["Slash-command text"]
+
+    FilterItems["Filter item definitions"] --> FilterList["FilterList"]
+    SelectedIds["Controlled selectedIds"] --> FilterList
+    FilterList --> FilterItem["FilterListItem"]
+    FilterItem --> SelectionCallback["onChange selected IDs"]

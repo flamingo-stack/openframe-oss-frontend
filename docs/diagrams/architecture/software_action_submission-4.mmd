@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Validating: submit
+    Validating --> Draft: client validation fails
+    Validating --> Submitting: input accepted
+    Submitting --> Submitted: mutation succeeds
+    Submitting --> Draft: mutation fails
+    Submitted --> ScheduledList: scheduled action
+    Submitted --> ImmediateList: multiple runs or packages
+    Submitted --> ResolvingRun: one run and one package
+    ResolvingRun --> RunDetail: row found
+    ResolvingRun --> ImmediateList: row pending or lookup fails
+    ScheduledList --> [*]
+    ImmediateList --> [*]
+    RunDetail --> [*]

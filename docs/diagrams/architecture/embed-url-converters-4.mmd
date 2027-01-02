@@ -1,0 +1,8 @@
+flowchart TD
+    FigmaInput["Figma URL"] --> ExistingFigma{{"Already an embed URL?"}}
+    ExistingFigma -->|"Yes"| KeepFigma["Return input unchanged"]
+    ExistingFigma -->|"No"| RecognizedFigma{{"Recognized Figma path?"}}
+    RecognizedFigma -->|"Yes"| MapType["Map source path to embed type"]
+    MapType --> PreserveQuery["Preserve query and add host or client settings"]
+    PreserveQuery --> BuildFigma["Build embed.figma.com URL"]
+    RecognizedFigma -->|"No"| GenericFigma["Build generic Figma embed URL with encoded source"]

@@ -1,0 +1,9 @@
+flowchart TD
+    LogoInput["Select Software Identity"] --> HasLogoName{{"softwareLogo.name exists?"}}
+    HasLogoName -->|"Yes"| UseLogoName["Use Logo Name"]
+    HasLogoName -->|"No"| HasSoftwareName{{"softwareNames has a first item?"}}
+    HasSoftwareName -->|"Yes"| UseSoftwareName["Use First Software Name"]
+    HasSoftwareName -->|"No"| UseTitle["Use Story Title"]
+    UseLogoName --> LogoRender["Render Security Story Software Logo"]
+    UseSoftwareName --> LogoRender
+    UseTitle --> LogoRender

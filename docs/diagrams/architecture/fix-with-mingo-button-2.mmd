@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render component"] --> LoadingCheck{"Loading scope active?"}
+    LoadingCheck -->|"Yes"| LoadingSkeleton["Render interactive button skeleton"]
+    LoadingCheck -->|"No"| ScriptCheck{"Story has script?"}
+    ScriptCheck -->|"No"| Hidden["Render nothing"]
+    ScriptCheck -->|"Yes"| NameCheck{"Assistant name resolved?"}
+    NameCheck -->|"No"| LabelSkeleton["Render text-line skeleton"]
+    NameCheck -->|"Yes"| Ready["Render labeled Fix button"]

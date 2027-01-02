@@ -1,0 +1,14 @@
+flowchart TD
+    Entry["Ticket Center"] --> ScopeCheck{{"Host Loading Scope?"}}
+    ScopeCheck -->|"Yes"| Pending["Pending View"]
+    ScopeCheck -->|"No"| Gate["Identity Gate"]
+    Gate --> IdentityCheck{{"Identity Loading?"}}
+    IdentityCheck -->|"Yes"| Pending
+    IdentityCheck -->|"No"| AuthCheck{{"Authenticated Email?"}}
+    AuthCheck -->|"No"| SignIn["Sign In Empty State"]
+    AuthCheck -->|"Yes"| Authed["Authenticated Controller"]
+    Authed --> View["Ticket Center View"]
+    Pending --> View
+    View --> Form["Open Ticket Form"]
+    View --> Header["Ticket List Header"]
+    View --> List["Ticket List"]

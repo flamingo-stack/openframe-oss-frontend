@@ -1,0 +1,14 @@
+flowchart TD
+    Input["imageUrl Input"] --> Present{{"URL Present?"}}
+    Present -->|"No"| None["No Request"]
+    Present -->|"Yes"| Absolute{{"Absolute URL?"}}
+    Absolute -->|"Yes"| Direct["Use URL Unchanged"]
+    Absolute -->|"No"| ApiPath{{"Starts With /api/?"}}
+    ApiPath -->|"Yes"| ApiUrl["tenantHostUrl + imageUrl"]
+    ApiPath -->|"No"| RootPath{{"Starts With /?"}}
+    RootPath -->|"Yes"| RootUrl["tenantHostUrl + /api + imageUrl"]
+    RootPath -->|"No"| RelativeUrl["tenantHostUrl + /api/ + imageUrl"]
+    Direct --> Key["Build Cache Key"]
+    ApiUrl --> Key
+    RootUrl --> Key
+    RelativeUrl --> Key

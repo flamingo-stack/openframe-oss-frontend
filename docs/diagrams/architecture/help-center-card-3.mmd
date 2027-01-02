@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Summary as Summary Button
+    participant Parent as Parent List
+    participant Card as Help Center Card
+    participant Drawer as Ticket Detail Drawer
+
+    User->>Summary: Activate summary
+    Summary->>Card: Invoke onToggle(ticket.id)
+    Card->>Parent: Request expansion change
+    Parent-->>Card: Render expanded=true
+    Card->>Drawer: Render drawer as sibling
+    Card->>Card: Schedule sticky-header-aware scroll
+    User->>Drawer: Use composer or ticket action
+    Drawer->>Parent: Invoke supplied action callback

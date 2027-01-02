@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Screen as Settings Screen
+    participant Hook as Client View Hook
+    participant Cache as React Query
+    participant Api as API Client
+    participant Graphql as Chat GraphQL
+    Screen->>Hook: useClientView(organizationId)
+    Hook->>Cache: Resolve scoped query key
+    Cache->>Api: POST GET_CLIENT_VIEW_QUERY
+    Api->>Graphql: organizationId variable
+    Graphql-->>Api: ClientViewGql or null
+    Api-->>Cache: GraphQL response
+    Cache-->>Hook: Normalize with toClientView
+    Hook-->>Screen: view and query state

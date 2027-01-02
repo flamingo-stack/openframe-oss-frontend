@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Start put"] --> Existing["Look up existing metadata"]
+    Existing --> Read["Read input buffer"]
+    Read --> More{{"Data available?"}}
+    More -->|"Yes"| Digest["Update SHA-256 and counters"]
+    Digest --> PublishChunk["Publish chunk and await acknowledgement"]
+    PublishChunk --> Read
+    More -->|"No"| Build["Build ObjectInfo"]
+    Build --> PublishMetadata["Publish rolled-up metadata"]
+    PublishMetadata --> Old{{"Previous version exists?"}}
+    Old -->|"Yes"| Purge["Purge previous chunk subject"]
+    Old -->|"No"| Return["Return ObjectInfo"]
+    Purge --> Return

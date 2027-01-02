@@ -1,0 +1,14 @@
+flowchart TD
+    Input["User enters domain"] --> Trim["Trim whitespace"]
+    Trim --> At["Remove one leading @"]
+    At --> Empty{{"Value empty?"}}
+    Empty -->|"Yes"| Required["Return required error"]
+    Empty -->|"No"| Protocol{{"Contains URL protocol?"}}
+    Protocol -->|"Yes"| UrlError["Return URL guidance"]
+    Protocol -->|"No"| Email{{"Contains @?"}}
+    Email -->|"Yes"| EmailError["Return full-email guidance"]
+    Email -->|"No"| Characters["Check spaces and paths"]
+    Characters --> Format["isValidEmailDomain()"]
+    Format --> Valid{{"Format valid?"}}
+    Valid -->|"No"| FormatError["Return format error"]
+    Valid -->|"Yes"| Success["Return lowercase cleanedDomain"]

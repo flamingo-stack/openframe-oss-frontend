@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Form Calls submit"] --> Guard{{"Already Submitting?"}}
+    Guard -->|"Yes"| Stop["Return Without Sending"]
+    Guard -->|"No"| Loading["Set isSubmitting to true"]
+    Loading --> Post["POST JSON to contactUrl"]
+    Post --> Result{{"Response Successful?"}}
+    Result -->|"Yes"| Success["Set isSuccess to true"]
+    Success --> NotifySuccess["Show Success Toast"]
+    NotifySuccess --> Callback["Invoke onSuccess When Configured"]
+    Callback --> RedirectCheck{{"Redirect URL Provided?"}}
+    RedirectCheck -->|"Yes"| Delay["Wait 1.5 Seconds"]
+    Delay --> Navigate["Navigate in Same Tab"]
+    RedirectCheck -->|"No"| Finish["Clear isSubmitting"]
+    Navigate --> Finish
+    Result -->|"No"| Failure["Normalize API Error"]
+    Failure --> NotifyFailure["Show Destructive Toast"]
+    NotifyFailure --> Rethrow["Rethrow Error to Caller"]
+    Rethrow --> Finish

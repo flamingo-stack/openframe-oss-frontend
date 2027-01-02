@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> WaitingForHistory
+    WaitingForHistory --> Subscribing: fromSeq is known
+    Subscribing --> Replaying: Consumer starts at history boundary
+    Replaying --> Live: Initial replay completes
+    Live --> CatchingUp: Reconnect or consumer recreation
+    CatchingUp --> Resync: Replay finishes
+    Resync --> Live: Engine refetches history

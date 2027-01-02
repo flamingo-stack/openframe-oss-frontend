@@ -1,0 +1,12 @@
+flowchart LR
+    Backend["Policy Review Metadata"] --> Review["PolicyReviewData"]
+    Review --> Decision["isPolicyEscalated"]
+    Review --> Presence["hasPolicyReviewRows"]
+    Review --> Rows["PolicyReviewRows"]
+    Review --> Alert["PolicyEscalationAlert"]
+    Decision --> Alert
+    Presence --> Rows
+    Rows --> ArgRow["ArgRow Key-Value Rows"]
+    Alert --> Warning["Warning Note In Chat Thread"]
+    Review --> Level["Approval Level Metadata"]
+    Level --> Rows

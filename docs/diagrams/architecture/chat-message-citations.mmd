@@ -1,0 +1,10 @@
+flowchart LR
+    Parts["Chat Parts"] --> Derive["useMessageCitations"]
+    Derive --> Sources["Stable Sources"]
+    Derive --> Numbers["Citation Number Map"]
+    Sources --> Context["MessageCitations Provider"]
+    Numbers --> Context
+    Context --> RecordLookup["useMessageSourceOf"]
+    Context --> NumberLookup["useMessageSourceOfNumber"]
+    RecordLookup --> RecordUI["Record Links and Cards"]
+    NumberLookup --> CitationUI["Citation Chips"]

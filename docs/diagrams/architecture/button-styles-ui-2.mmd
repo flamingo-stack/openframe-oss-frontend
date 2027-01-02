@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Hovered: pointer enters
+    Hovered --> Active: pointer presses
+    Active --> Hovered: pointer released
+    Idle --> Focused: keyboard focus
+    Focused --> Idle: focus leaves
+    Idle --> Disabled: disabled or aria-disabled
+    Idle --> Selected: data-state active or aria-pressed
+    Idle --> Open: aria-expanded true or data-state open
+    Idle --> Invalid: data-invalid
+    Selected --> Focused: keyboard focus
+    Open --> Invalid: validation fails
+    Invalid --> Open: field remains open

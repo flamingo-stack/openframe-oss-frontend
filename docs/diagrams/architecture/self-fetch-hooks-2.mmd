@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Render with URL"] --> Enabled{{"URL enabled?"}}
+    Enabled -->|"No"| Disabled["Return initial or null data"]
+    Enabled -->|"Yes"| Held{{"Held data matches URL?"}}
+    Held -->|"Yes"| Reuse["Reuse held data"]
+    Held -->|"No"| Request["Create AbortController"]
+    Request --> Loading["Set loading and clear prior status"]
+    Loading --> Fetch["Call contentFetch"]
+    Fetch --> Status{{"Response status"}}
+    Status -->|"404"| Missing["Set notFound"]
+    Status -->|"Other failure"| Failure["Set error"]
+    Status -->|"Success"| Decode["Decode JSON"]
+    Decode --> Commit{{"Request still current?"}}
+    Commit -->|"No"| Ignore["Ignore stale result"]
+    Commit -->|"Yes"| Store["Store data, URL, and timestamp"]
+    Missing --> Finish["Stop loading"]
+    Failure --> Finish
+    Store --> Finish

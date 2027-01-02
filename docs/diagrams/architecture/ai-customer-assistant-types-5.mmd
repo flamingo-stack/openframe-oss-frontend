@@ -1,0 +1,49 @@
+classDiagram
+    class CustomerAiAssistantFormValues {
+        assistantName
+        accentColor
+        llmProvider
+        providerModel
+        answerStyle
+        customPrompt
+        quickActionsIsDefault
+        quickActions
+    }
+    class AgentAiConfig {
+        id
+        agentType
+        llmProvider
+        providerModel
+        answerStyle
+        customPrompt
+        quickActionsIsDefault
+        quickActions
+        createdAt
+        updatedAt
+    }
+    class ClientView {
+        id
+        organizationId
+        assistantName
+        assistantAvatar
+        accentColor
+        createdAt
+        updatedAt
+    }
+    class AgentAiConfigInput {
+        llmProvider
+        providerModel
+        answerStyle
+        customPrompt
+        quickActionsIsDefault
+        quickActions
+    }
+    class ClientViewInput {
+        assistantName
+        applicationTheme
+        accentColor
+    }
+    CustomerAiAssistantFormValues --> AgentAiConfigInput : maps AI fields
+    CustomerAiAssistantFormValues --> ClientViewInput : maps appearance fields
+    AgentAiConfig --> CustomerAiAssistantFormValues : supplies defaults
+    ClientView --> CustomerAiAssistantFormValues : supplies defaults

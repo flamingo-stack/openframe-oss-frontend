@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Chat or ticket feed"] --> Row["ChatMessageRow"]
+    Row --> Scope["Loading scope and loading prop"]
+    Scope -->|"Loading"| Loading["ChatMessageRowLoading"]
+    Scope -->|"Loaded"| Loaded["ChatMessageRowLoaded"]
+    Loaded --> Avatar["Avatar resolution and fallback"]
+    Loaded --> Content["Header, body, and footer"]
+    Loading --> Skeleton["Avatar, header, and body skeletons"]
+    Loading --> Footer["Caller footer loading form"]

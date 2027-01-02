@@ -1,0 +1,10 @@
+flowchart TD
+    InputSources["Backend, Chat, Dialog, Or Integration"] --> Normalizer["Status Normalization"]
+    LifecycleFields["Status Kind, Name, And Color"] --> LifecycleResolver["Lifecycle Resolver"]
+    Normalizer --> StatusConfig["Canonical Status Configuration"]
+    LifecycleResolver --> StatusConfig
+    StatusConfig --> TagRenderer["Ticket Status Tag Renderer"]
+    TagRenderer --> StaticTag["Static Tag Or Loading Skeleton"]
+    TagRenderer --> DisabledTag["Disabled Tag With Optional Tooltip"]
+    TagRenderer --> DropdownTag["Inline Status Dropdown"]
+    DropdownTag --> ParentCallback["Parent OnSelect Callback"]

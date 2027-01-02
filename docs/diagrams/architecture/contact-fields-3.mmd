@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as Application Caller
+    participant Contract as Contact Fields Module
+    participant HubSpot as HubSpot API
+    Caller->>Contract: Provide canonical contact fields
+    Contract->>Contract: Split full_name
+    Contract->>Contract: Map field names to properties
+    Contract-->>Caller: Return HubSpot property record
+    Caller->>HubSpot: Submit properties
+    HubSpot-->>Caller: Return contact properties
+    Caller->>Contract: Provide HubSpot property record
+    Contract->>Contract: Trim string values
+    Contract->>Contract: Rebuild full_name
+    Contract->>Contract: Map properties to canonical fields
+    Contract-->>Caller: Return ContactFields

@@ -1,0 +1,8 @@
+flowchart TD
+    Render["Render Security Story Deck"] --> Scope["Check Loading Scope"]
+    Scope -->|"Scope or prop is loading"| Skeleton["Render Skeleton Frames"]
+    Scope -->|"Neither is loading"| Stories["Render Story Frames and Layers"]
+    Skeleton --> StageSkeleton["Render Loading Stage Card"]
+    StageSkeleton --> Hidden["Hide Placeholder Deck from Assistive Technology"]
+    Stories --> Active["Render Active Stage Card"]
+    Stories --> Edges["Render Pointer Story Edges"]

@@ -1,0 +1,6 @@
+flowchart LR
+    Browser["Browser Window"] -->|"resize event"| Handler["Resize Handler"]
+    Handler -->|"read viewport dimensions"| WindowState["Window Size State"]
+    WindowState -->|"width and height"| Consumer["Consuming Component"]
+    Consumer -->|"unmount"| Cleanup["Effect Cleanup"]
+    Cleanup -->|"remove listener"| Browser

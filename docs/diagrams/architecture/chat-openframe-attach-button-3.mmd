@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Enabled
+    Enabled --> Enabled: "Render and accept click"
+    Enabled --> Disabled: "disabled becomes true"
+    Disabled --> Disabled: "Render without interaction"
+    Disabled --> Enabled: "disabled becomes false"
+    Enabled --> [*]
+    Disabled --> [*]

@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Chat host"] -->|"open, height, callbacks"| Sheet["Composer Sheet"]
+    Sheet -->|"renders"| Scrim["Dismissible scrim"]
+    Sheet -->|"renders"| Dialog["Modal conversation dialog"]
+    Sheet -->|"uses"| Dock["Composer dock context"]
+    Sheet -->|"uses"| Mobile["Mobile action bar hook"]
+    Sheet -->|"uses"| Resize["Panel resize handle"]
+    Dialog -->|"contains"| Content["Portalled header and thread"]

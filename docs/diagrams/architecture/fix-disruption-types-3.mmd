@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Assessor as Assessor
+    participant Types as Fix Disruption Types
+    participant Consumer as Frontend Consumer
+    participant Owner as Owner
+    Assessor->>Types: Create a disruption record
+    Types-->>Consumer: Provide typed classifications and narrative fields
+    Consumer->>Consumer: Render severity, restart, undo, timing, and evidence
+    Consumer-->>Owner: Present remediation impact

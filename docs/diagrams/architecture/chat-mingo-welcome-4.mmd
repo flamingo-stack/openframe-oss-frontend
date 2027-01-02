@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Reading
+    Reading --> GreetingSkeleton: no title or subtitle
+    Reading --> GreetingContent: supplied title or subtitle
+    Reading --> SuggestionsSkeleton: action content pending and empty
+    Reading --> SuggestionsContent: action content available
+    GreetingSkeleton --> GreetingContent: loading completes
+    SuggestionsSkeleton --> SuggestionsContent: actions or cards arrive
+    GreetingContent --> [*]
+    SuggestionsContent --> [*]

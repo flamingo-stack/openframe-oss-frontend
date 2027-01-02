@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Component
+    participant Browser
+    participant ImageHost
+    Component->>Browser: Provide slot sizes and responsive sources
+    Browser->>Browser: Estimate rendered width from viewport and density
+    Browser->>Browser: Choose the smallest covering IMAGE_WIDTHS value
+    Browser->>ImageHost: Request the selected cached variant
+    ImageHost-->>Browser: Return the resized image
+    Browser-->>Component: Render the selected image

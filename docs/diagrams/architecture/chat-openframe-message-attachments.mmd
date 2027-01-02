@@ -1,0 +1,11 @@
+flowchart LR
+    Message["Sent Chat Message"] --> Attachments["OpenFrameMessageAttachments"]
+    Attachments --> Classify["Classify Attachments"]
+    Classify --> Files["File Attachment Tiles"]
+    Classify --> Images["Image Thumbnail Grid"]
+    Images --> Gallery["Image Gallery Modal"]
+    Attachments --> PreviewHook["Attachment Preview Hook"]
+    PreviewHook --> HostResolver["Host Preview Resolver"]
+    HostResolver --> SignedUrl["Fresh Signed Preview URL"]
+    Files --> HostOpen["Host File Open Callback"]
+    Gallery --> HostOpen

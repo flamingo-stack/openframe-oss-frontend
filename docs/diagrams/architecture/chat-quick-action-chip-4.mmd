@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Loading: "loading prop or scope becomes active"
+    Loading --> Skeleton: "render QuickActionChipSkeleton"
+    Skeleton --> Ready: "label and action data available"
+    Ready --> Skeleton: "host starts reading label"

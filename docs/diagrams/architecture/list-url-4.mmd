@@ -1,0 +1,6 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> CorePackage["openframe-frontend-core package"]
+    CorePackage --> ListUrl["List Url"]
+    ListUrl --> ChatLoader["Chat entity-card loader"]
+    ListUrl --> ContentApis["Content hub APIs"]
+    ListUrl --> TrustTypes["Trust-center type constants"]

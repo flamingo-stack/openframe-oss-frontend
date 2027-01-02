@@ -1,0 +1,7 @@
+flowchart TD
+    Source["Source System Or Content Store"] --> Mapper["Server Or Host Mapper"]
+    Mapper --> Redaction["Visibility And Variant Redaction"]
+    Redaction --> Wire["Entity Wire Shape"]
+    Wire --> Transport["Chat Or Read API Transport"]
+    Transport --> Card["Entity Card"]
+    Card --> Action["Navigation Or Card Action"]

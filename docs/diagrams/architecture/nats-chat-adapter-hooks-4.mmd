@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Hook as Nats Chat Adapter
+    participant Engine as Chat Engine
+    participant Tail as NATS WebSocket Tail
+    participant Server as NATS Server
+
+    Host->>Hook: Configure URL, topics, and callbacks
+    Hook->>Engine: Provide engine configuration
+    Engine->>Tail: Open active dialog subscription
+    Tail->>Server: Subscribe to chat dialog subjects
+    Host->>Hook: Submit user text
+    Hook->>Engine: Append local user message and enter thinking phase
+    Engine->>Host: Invoke publishUserMessage
+    Server-->>Tail: Emit assistant chunks
+    Tail-->>Engine: Deliver NATS events
+    Engine-->>Hook: Accumulate trailing assistant message
+    Hook-->>Host: Return updated UnifiedChatState

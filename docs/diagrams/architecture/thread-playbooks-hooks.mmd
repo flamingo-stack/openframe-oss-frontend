@@ -1,0 +1,10 @@
+flowchart LR
+    Messages["Chat message history"] --> Hook["useThreadPlaybooks"]
+    Busy["Assistant busy state"] --> Hook
+    Hook --> Plans["plansOf and standingOf"]
+    Hook --> Activity["callsOfRun and awaitsApprovalIn"]
+    Hook --> Normalize["withBegunStep"]
+    Hook --> Stable["useStableShallow"]
+    Stable --> Runs["Stable run liveness map"]
+    Normalize --> Pinned["Optional pinned plan"]
+    Activity --> Pinned

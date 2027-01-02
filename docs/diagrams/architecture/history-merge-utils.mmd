@@ -1,0 +1,9 @@
+flowchart LR
+    Realtime["Realtime chunk processors"] --> Store["Host chat store"]
+    History["Paged persisted history"] --> Processing["Historical message processing"]
+    Processing --> Merge["History Merge Utils"]
+    Store --> Merge
+    Merge --> Chronological["Merged chronological thread"]
+    Merge --> Pagination["Pagination helpers"]
+    Chronological --> Renderer["Chat renderer"]
+    Pagination --> Store

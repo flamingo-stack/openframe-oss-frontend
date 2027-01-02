@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Incoming href"] --> Mode{{"Embed mode?"}}
+    Mode -->|"No"| Host["Return href unchanged"]
+    Mode -->|"Yes"| AbsoluteCheck{{"Absolute or protocol-relative?"}}
+    AbsoluteCheck -->|"Yes"| Preserve["Preserve href"]
+    AbsoluteCheck -->|"No"| OriginCheck{{"defaultContentOrigin configured?"}}
+    OriginCheck -->|"Yes"| Join["Join origin and path"]
+    OriginCheck -->|"No"| Fallback["Return relative href and warn in development"]
+    Host --> Result["Navigation result"]
+    Preserve --> Result
+    Join --> Result
+    Fallback --> Result

@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Form as Checkout Form
+    participant Hook as usePlanCheckout
+    participant Relay as Relay Fragment
+    participant Device as Device Plan Selection
+    participant Credit as AI Top Up Controller
+    participant Summary as Checkout Summary
+
+    Form->>Hook: Request checkout view model
+    Hook->>Relay: Read catalog and subscription data
+    Relay-->>Hook: Return products and usage
+    Hook->>Device: Resolve device product and fleet size
+    Device-->>Hook: Return mode quantity and update
+    Hook->>Credit: Select required or optional controller
+    Credit-->>Hook: Return amount and token conversion
+    Hook->>Summary: Calculate current and next totals
+    Summary-->>Hook: Return checkout summary
+    Hook-->>Form: Return PlanCheckout
+    Form->>Hook: Change plan credit country or auto top up
+    Hook-->>Form: Return updated checkout state

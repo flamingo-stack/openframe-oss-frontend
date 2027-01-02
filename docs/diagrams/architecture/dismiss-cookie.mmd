@@ -1,0 +1,15 @@
+flowchart TD
+    Surface["Dismissible Surface"] --> Read["readDismissCookie"]
+    Surface --> Match["isDismissedCookieValue"]
+    Surface --> Write["writeDismissCookie"]
+    Surface --> Clear["clearDismissCookie"]
+    PageShell["Server or Page Shell"] --> Paint["dismissedBeforePaintScript"]
+    Read --> Select{"Document Scheme?"}
+    Write --> SelectWrite{"Document Scheme?"}
+    Select --> CookieRead["document.cookie"]
+    Select --> StorageRead["localStorage Adapter"]
+    SelectWrite --> CookieWrite["Cookie Tier"]
+    SelectWrite --> StorageWrite["localStorage Fallback"]
+    Clear --> CookieClear["Expire Cookie"]
+    Clear --> StorageClear["Clear Fallback Key"]
+    Paint --> CookieRead

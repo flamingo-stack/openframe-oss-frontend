@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Tab Or Navigation Consumer"] --> Props["CrossfadePanelsProps"]
+    Props --> Component["CrossfadePanels"]
+    Component --> PanelContract["CrossfadePanel Records"]
+    Component --> ClassNames["cn Utility"]
+    Component --> Stack["Grid Panel Stack"]
+    Stack --> Active["Active Panel"]
+    Stack --> Inactive["Inactive Panels"]

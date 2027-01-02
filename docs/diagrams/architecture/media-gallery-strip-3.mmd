@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive Media Items"] --> LoadingCheck{"Loading Scope Active And Empty?"}
+    LoadingCheck -->|"Yes"| Skeleton["Render Strip Skeleton"]
+    LoadingCheck -->|"No"| EmptyCheck{"Items Empty?"}
+    EmptyCheck -->|"Yes"| NoOutput["Render Nothing"]
+    EmptyCheck -->|"No"| MapItems["Map Items In Input Order"]
+    MapItems --> TypeCheck{"Media Type Is Video Or Demo?"}
+    TypeCheck -->|"Yes"| InlineClip["Render Inline Video Tile"]
+    TypeCheck -->|"No"| ImageButton["Render Image Button Tile"]
+    ImageButton --> ModalCheck{"Any Gallery Images?"}
+    InlineClip --> ModalCheck
+    ModalCheck -->|"Yes"| MountModal["Mount Image Gallery Modal"]
+    ModalCheck -->|"No"| Complete["Complete"]
+    MountModal --> Complete

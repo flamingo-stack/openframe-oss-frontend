@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Chat host"] --> Inputs["Composer surroundings"]
+    Inputs --> Transition["nextComposerScope"]
+    ScopeState["Stored ComposerScope"] --> Transition
+    Transition --> Decision["Scope and move"]
+    Decision --> HookState["React hook state"]
+    HookState --> Result["UseComposerScopeResult"]
+    Result --> Composer["Composer instance"]
+    Result --> HostEffects["Host callbacks and reset state"]

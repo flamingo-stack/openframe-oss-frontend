@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as React Consumer
+    participant Hook as useScrollSelectedIntoView
+    participant React as React Effect
+    participant DOM as Scrollable DOM Line
+
+    Consumer->>Hook: Pass selectedKey
+    Hook-->>Consumer: Return line ref
+    Consumer->>DOM: Attach ref and render aria-pressed state
+    Consumer->>Hook: Change selectedKey
+    Hook->>React: Schedule effect
+    React->>DOM: Read current line
+    React->>DOM: Query aria-pressed=true child
+    DOM-->>React: Return element measurements
+    React->>DOM: Update scrollLeft only when needed

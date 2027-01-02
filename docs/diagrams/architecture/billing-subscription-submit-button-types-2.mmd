@@ -1,0 +1,14 @@
+flowchart TD
+    Press["Buyer presses checkout"] --> PressCallback["Run onPress"]
+    PressCallback --> CustomCheck{{"Custom amount valid?"}}
+    CustomCheck -->|"No"| AmountToast["Show invalid amount toast"]
+    CustomCheck -->|"Yes"| CountryLoading{{"Country flag loading?"}}
+    CountryLoading -->|"Yes"| Wait["Wait for flag state"]
+    CountryLoading -->|"No"| CountrySelected{{"Country required and missing?"}}
+    CountrySelected -->|"Yes"| FocusCountry["Run onCountryMissing"]
+    CountrySelected -->|"No"| TopUpCheck["Run validateTopUp"]
+    TopUpCheck --> TopUpValid{{"Top-up valid?"}}
+    TopUpValid -->|"No"| TopUpToast["Show AI credit toast"]
+    TopUpValid -->|"Yes"| Normalize["Normalize amount and optional fields"]
+    Normalize --> CreateSession["Create checkout session"]
+    CreateSession --> StripeRedirect["Redirect to Stripe"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Counts["Disk Encryption Counts"] --> Row["Built-In Profile Row"]
+    States["Disk Encryption States"] --> Options["State Filter Options"]
+    Row --> Match["Search And Filter Admission"]
+    Options --> Match
+    Match --> Navigation["Profile Navigation"]
+    Copy["Disk Encryption Copy"] --> Row

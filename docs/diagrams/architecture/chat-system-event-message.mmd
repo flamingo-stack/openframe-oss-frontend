@@ -1,0 +1,8 @@
+flowchart LR
+    BackendLine["Backend system line"] --> SystemEventMessage["SystemEventMessage"]
+    SystemEventMessage --> JoinMatch["Joined pattern"]
+    SystemEventMessage --> LeaveMatch["Left pattern"]
+    SystemEventMessage --> OtherLine["Other system line"]
+    JoinMatch --> JoinedView["AiAssistantInfo with SquareAvatar"]
+    LeaveMatch --> LeftView["AiAssistantInfo with InfoCircleIcon"]
+    OtherLine --> OtherView["AiAssistantInfo with InfoCircleIcon"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive PanelRow"] --> HasContent{{"Has arbitrary content?"}}
+    HasContent -->|"Yes"| ContentRow["Render content-driven row"]
+    HasContent -->|"No"| CountColumns["Count columns"]
+    CountColumns --> OneColumn{{"Exactly one column?"}}
+    OneColumn -->|"Yes"| FullRow["Render padded full-width row"]
+    OneColumn -->|"No"| ColumnRow["Render flexible multi-column row"]
+    ContentRow --> Border["Apply bottom border except on last row"]
+    FullRow --> Border
+    ColumnRow --> Border

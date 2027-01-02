@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Visitor
+    participant Section as Share Experience Section
+    participant Form as Contact Form
+    participant Runtime as Endpoints Runtime
+    participant Endpoint as Contact endpoint
+
+    Visitor->>Section: Opens case-study experience section
+    Section->>Form: Renders merged case-study properties
+    Visitor->>Form: Enters contact details
+    Form->>Runtime: Resolves contactUrl
+    Runtime-->>Form: Provides ambient submission URL
+    Form->>Endpoint: Sends contact request
+    Endpoint-->>Form: Returns submission result
+    Form-->>Visitor: Shows success or validation feedback

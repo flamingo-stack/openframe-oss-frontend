@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Unsorted
+    Unsorted --> Ascending: click and onSort asc
+    Ascending --> Descending: click and onSort desc
+    Descending --> Cleared: click with onClear
+    Descending --> Ascending: click without onClear
+    Cleared --> Ascending: parent supplies asc state

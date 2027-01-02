@@ -1,0 +1,23 @@
+classDiagram
+    class RecordActionHandlers {
+        +onDiscuss(ref: ChatRef)
+        +onDisplay(ref: ChatRef)
+        +held: boolean
+    }
+    class RecordActionsProvider {
+        +value: RecordActionHandlers
+        +children: ReactNode
+    }
+    class MessageRecordLinkProvider {
+        +children: ReactNode
+    }
+    class RecordChip {
+        +useRecordActions()
+        +useInMessageRecordLink()
+    }
+    class ChatRef
+
+    RecordActionsProvider --> RecordActionHandlers : provides
+    RecordChip --> RecordActionsProvider : reads actions
+    RecordChip --> MessageRecordLinkProvider : reads location
+    RecordActionHandlers --> ChatRef : receives

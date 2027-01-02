@@ -1,0 +1,10 @@
+flowchart LR
+    SettingsView["AI Settings UI"] -->|"provider and modelName"| InputContract["UpdateAiConfigurationInput"]
+    InputContract --> UpdateHook["useUpdateAiConfiguration"]
+    UpdateHook --> ReactQuery["TanStack Query mutation"]
+    ReactQuery --> ApiClient["apiClient.post"]
+    ApiClient --> ChatGraphql["Chat GraphQL endpoint"]
+    ChatGraphql --> TenantConfig["saveTenantAiModelConfig"]
+    TenantConfig --> ActiveConfig["Active tenant AI configuration"]
+    ChatGraphql --> ErrorParser["throwOnErrors"]
+    ErrorParser --> Toast["Destructive error toast"]

@@ -1,0 +1,11 @@
+flowchart TD
+    Factory["createDeltaBatcher"] --> State["Pending Entries and Pending Key"]
+    Push["push(entry, key)"] --> Classifier["isDeltaEntry"]
+    Classifier -->|"Accepted"| Coalescer["Sequence and Identity Coalescer"]
+    Classifier -->|"Rejected"| Caller["Caller Applies Event Synchronously"]
+    Coalescer --> State
+    State --> Scheduler["Frame and Timer Scheduler"]
+    Scheduler --> Flush["flush()"]
+    Flush --> Apply["applyOne(entry, key)"]
+    Flush --> Callback["onFlushed(appliedCount)"]
+    Dispose["dispose()"] --> Flush

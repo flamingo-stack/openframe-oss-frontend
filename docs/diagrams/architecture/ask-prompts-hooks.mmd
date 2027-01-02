@@ -1,0 +1,6 @@
+flowchart LR
+    HostApp["Host Web Application"] --> FrontendCore["OpenFrame Frontend Core"]
+    FrontendCore --> AskHooks["Ask Prompts Hooks"]
+    AskHooks --> Runtime["Assistant Runtime"]
+    AskHooks --> QuestionsEndpoint["Host Questions Endpoint"]
+    AskHooks --> Chat["Assistant Chat"]

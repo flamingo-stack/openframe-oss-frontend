@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Input as Input Ui
+    participant Scope as Loading scope
+    participant Browser as Native input
+    Consumer->>Input: Provide value and loading props
+    Input->>Scope: Read loading-scope state
+    alt Field loading and userValue is false
+        Input->>Browser: Keep input mounted and hide it
+        Input-->>Consumer: Show FieldValueSkeleton
+    else User value or no field loading
+        Input->>Browser: Keep input visible
+    end
+    alt pending or deprecated loading is true
+        Input-->>Consumer: Show action spinner
+    else No pending action
+        Input-->>Consumer: Show end adornment when supplied
+    end

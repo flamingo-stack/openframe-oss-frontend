@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["Mingo memory consumer"] -->|"organization ID and optional abort signal"| Fetch["fetchLoadedRulesSummary"]
+    Fetch -->|"query and variables"| Transport["memoryGraphql transport"]
+    Transport -->|"GraphQL operation"| MemoryApi["Mingo memory GraphQL API"]
+    MemoryApi -->|"summary or null"| Transport
+    Transport --> Fetch
+    Fetch -->|"LoadedRulesSummary or null"| Consumer

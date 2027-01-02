@@ -1,0 +1,21 @@
+classDiagram
+    class OSPlatformId {
+        <<union>>
+        windows
+        linux
+        darwin
+    }
+    class OSPlatformOption {
+        +OSPlatformId id
+        +string name
+        +ComponentType icon
+    }
+    class OS_PLATFORMS {
+        +OSPlatformOption[] options
+    }
+    class DEFAULT_OS_PLATFORM {
+        +OSPlatformId value
+    }
+    OSPlatformOption --> OSPlatformId : constrains id
+    OS_PLATFORMS o-- OSPlatformOption : contains
+    DEFAULT_OS_PLATFORM --> OSPlatformId : uses

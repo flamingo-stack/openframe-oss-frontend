@@ -1,0 +1,15 @@
+flowchart TD
+    Draft["Composer Draft"] --> Parser["Playbook Command Parser"]
+    SlashProps["Slash Command Provider"] --> Resolver["Command Resolver"]
+    Listed["Commands Already Listed"] --> Resolver
+    Parser --> Resolver
+    Resolver --> Direct["Direct Record Command"]
+    Resolver --> Group["Playbook Group Command"]
+    Direct --> Arguments["Command Argument Reader"]
+    Group --> Member["Group Member Lookup"]
+    Member --> Search["Playbook Record Search"]
+    Arguments --> Target["Record Command Target"]
+    Search --> Target
+    Target --> Links["Existing Record Link Check"]
+    Links --> State["Open, Dismiss, or Reopen State"]
+    State --> Picker["Record Picker"]

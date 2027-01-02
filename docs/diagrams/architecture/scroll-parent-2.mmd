@@ -1,0 +1,13 @@
+flowchart TD
+    Input["HTMLElement input"] --> All["scrollableAncestorsOf"]
+    All --> Walk["Walk parentElement chain"]
+    Walk --> Style["Read computed overflowX and overflowY"]
+    Style --> Match{"Scrollable overflow?"}
+    Match -->|"Yes"| Append["Append ancestor"]
+    Match -->|"No"| Continue["Continue outward"]
+    Append --> Continue
+    Continue --> Stop{"Reached document body or root?"}
+    Stop -->|"No"| Walk
+    Stop -->|"Yes"| Ordered["Ancestors, innermost first"]
+    Ordered --> Nearest["nearestScrollableAncestor"]
+    Nearest --> First["Return first match or null"]

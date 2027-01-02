@@ -1,0 +1,9 @@
+flowchart TD
+    State["Parent State"] --> Mapping["Parent Maps State to Tone and Label"]
+    Mapping --> Inputs["Status Line Props"]
+    Inputs --> Classes["Shared Layout and Tone Classes"]
+    Inputs --> IndicatorChoice["Indicator Choice"]
+    Inputs --> Text["Plain Text Label"]
+    Classes --> Final["Status Line Output"]
+    IndicatorChoice --> Final
+    Text --> Final

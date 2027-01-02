@@ -1,0 +1,7 @@
+flowchart TD
+    Input["ISO/IEC 27017"] --> Fold["isoiec27017"]
+    Fold --> Candidates["Compare All Registered Aliases"]
+    Candidates --> Specific["isoiec27017 Matches"]
+    Candidates --> Other["Shorter Or Non-Matching Aliases"]
+    Specific --> Result["Return iso27017"]
+    Other --> Result

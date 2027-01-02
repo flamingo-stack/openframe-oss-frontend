@@ -1,0 +1,8 @@
+flowchart TD
+    Sections["Participant Sign Offs"] --> Gate["Derived Readiness Gate"]
+    Comments["Open Blocking Root Comments"] --> Gate
+    Gate --> Readiness["Readiness Projection"]
+    Lifecycle["Person-Set Lifecycle Status"] --> Display["Surface Status"]
+    Readiness --> Display
+    Leads["Feature Leads"] --> Attribution["Display Attribution Only"]
+    Dri["DRI"] --> Ownership["Document Ownership"]

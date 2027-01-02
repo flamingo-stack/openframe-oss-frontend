@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Browser event arrives"] --> EventType{{"Event type?"}}
+    EventType -->|"blur"| ResetBlur["Call reset"]
+    EventType -->|"visibilitychange"| ReadState["Read document visibilityState"]
+    ReadState --> Hidden{{"State is hidden?"}}
+    Hidden -->|"yes"| ResetHidden["Call reset"]
+    Hidden -->|"no"| Ignore["Do nothing"]
+    ResetBlur --> Ready["Wait for the next browser event"]
+    ResetHidden --> Ready
+    Ignore --> Ready

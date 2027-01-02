@@ -1,0 +1,6 @@
+flowchart TD
+    SettingsPage["Settings Experience"] --> TenantInfo["TenantInfo"]
+    TenantInfo --> TenantImage["TenantImage"]
+    SettingsForm["Tenant Settings Form"] --> UpdateInput["UpdateTenantInfoInput"]
+    UpdateInput --> UpdateMutation["updateTenantInfo Mutation"]
+    GraphQLResponse["Tenant Profile Response"] --> TenantInfo

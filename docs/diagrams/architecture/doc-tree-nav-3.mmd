@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Selected navigation path"] --> Empty{{"Path is empty?"}}
+    Empty -->|"Yes"| RootIndex["Return configured folder index"]
+    Empty -->|"No"| LookupNode["Find node by exact path"]
+    LookupNode --> Folder{{"Node is a folder?"}}
+    Folder -->|"No"| Original["Return selected path"]
+    Folder -->|"Yes"| Readme{{"Folder has index?"}}
+    Readme -->|"No"| NoFetch["Return null"]
+    Readme -->|"Yes"| AppendIndex["Append folder index filename"]

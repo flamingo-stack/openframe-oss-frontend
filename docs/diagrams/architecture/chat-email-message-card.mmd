@@ -1,0 +1,10 @@
+flowchart LR
+    Envelope["Chat Email Envelope"] --> Card["Email Message Card"]
+    Body["Quote Stripped Body"] --> Card
+    Self["Viewer Side Flag"] --> Card
+    Card --> Header["Email Metadata Bar"]
+    Card --> Content["Body and Disclosure Content"]
+    Card --> Status["Delivery Status Line"]
+    Header --> Tooltip["Copied Recipient Tooltip"]
+    Content --> Quote["Expandable Quoted Text"]
+    Card --> ChatRow["Chat Message Row"]

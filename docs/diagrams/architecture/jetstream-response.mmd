@@ -1,0 +1,9 @@
+flowchart LR
+    Requester["JetStream Requester"] --> Transport["NATS Transport"]
+    Transport --> Wire["Serialized Response"]
+    Wire --> Decoder["Serde Deserializer"]
+    Decoder --> Envelope["Response<T>"]
+    Envelope --> Success["Ok(T)"]
+    Envelope --> Failure["Err { error }"]
+    Success --> Consumer["Higher-Level Consumer"]
+    Failure --> Consumer

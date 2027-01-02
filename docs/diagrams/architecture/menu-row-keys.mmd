@@ -1,0 +1,6 @@
+flowchart LR
+    MenuController["Menu Interaction Controller"] -->|"container and selector"| RowDiscovery["menuRows"]
+    RowDiscovery -->|"ordered HTMLElement array"| MenuController
+    KeyEvent["Keyboard Event"] -->|"key lookup"| KeyMap["MENU_ROW_KEYS"]
+    KeyMap -->|"next row index"| MenuController
+    MenuController -->|"focus selected row"| MenuDom["Rendered Menu DOM"]

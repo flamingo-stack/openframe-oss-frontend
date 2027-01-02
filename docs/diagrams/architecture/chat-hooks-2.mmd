@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Surface as Chat Surface
+    participant Hook as Chat Hook
+    participant Runtime as Chat Runtime
+    participant Transport as Chat Transport
+    participant Service as Backend Service
+    participant State as Chat State
+
+    Surface->>Hook: Provide runtime inputs and callbacks
+    Hook->>Runtime: Resolve endpoints and authentication
+    Hook->>Transport: Start or select adapter
+    Transport->>Service: Fetch history or open stream
+    Service-->>Transport: Messages, chunks, or events
+    Transport-->>Hook: Normalized chat data
+    Hook->>State: Update shared chat state
+    State-->>Surface: Render conversation state

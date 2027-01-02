@@ -1,0 +1,21 @@
+classDiagram
+    class UseNatsClientOptions {
+        +boolean autoConnect
+    }
+    class UseNatsClientResult {
+        +NatsClient client
+        +NatsStatus status
+        +boolean isConnected
+        +unknown lastError
+    }
+    class NatsClient {
+        +connect() Promise
+        +close() Promise
+        +onStatus(listener) unsubscribe
+    }
+    class useNatsClient {
+        +useNatsClient(clientOptions, options) UseNatsClientResult
+    }
+    useNatsClient ..> UseNatsClientOptions : accepts
+    useNatsClient ..> UseNatsClientResult : returns
+    useNatsClient --> NatsClient : manages

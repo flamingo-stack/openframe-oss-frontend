@@ -1,0 +1,10 @@
+flowchart LR
+    FormChoice["AccessChoice"] --> Scope["chosenCustomers"]
+    OfferState["AccessOffer"] --> Scope
+    Scope -->|"null means every customer"| GlobalScope["Omitted customer input"]
+    Scope -->|"selected customers"| ExplicitScope["Organization global IDs"]
+    FormChoice --> RoleCheck["withdrawnAccess"]
+    OfferState --> RoleCheck
+    RoleCheck --> Problems["Field-level access problems"]
+    GlobalScope --> AccessInput["Person or invitation input"]
+    ExplicitScope --> AccessInput

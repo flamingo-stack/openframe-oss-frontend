@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["React Consumer"] --> Hook["useLegalDocs Hook"]
+    Hook --> Scope["Loading Scope"]
+    Hook --> Fetch["contentFetch"]
+    Fetch --> Endpoint["Legal Document Endpoint"]
+    Endpoint --> Payload["Unknown JSON Payload"]
+    Payload --> Decode["Runtime Decoder"]
+    Decode --> State["Document, Loading, and Error State"]
+    State --> Consumer
+    Consumer --> Renderer["Legal Document Renderer"]

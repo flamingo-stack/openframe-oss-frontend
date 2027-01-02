@@ -1,0 +1,5 @@
+flowchart LR
+    Customers["All Form Customers"] --> SameKind["Rules With Requested Kind"]
+    SameKind --> ExcludeCurrent["Exclude Current Customer And Rule"]
+    ExcludeCurrent --> CollectIds["Collect Value IDs"]
+    CollectIds --> ClaimedSet["Read-Only Claimed ID Set"]

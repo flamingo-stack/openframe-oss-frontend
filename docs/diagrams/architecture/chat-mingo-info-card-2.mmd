@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Receive card props"] --> Scope["Read loading scope"]
+    Scope --> LoadingCheck{{"Loading active?"}}
+    LoadingCheck -->|"Yes"| RenderSkeleton["Render span-only skeleton"]
+    LoadingCheck -->|"No"| ReadAction["Read action context"]
+    ReadAction --> MediaCheck["Choose image, icon, or no media"]
+    MediaCheck --> ContentCheck{{"Anchor supplied?"}}
+    ContentCheck -->|"Yes"| RenderAnchor["Render link content region"]
+    ContentCheck -->|"No"| ClickCheck{{"Click handler supplied?"}}
+    ClickCheck -->|"Yes"| RenderButton["Render button content region"]
+    ClickCheck -->|"No"| RenderStatic["Render static content region"]
+    RenderAnchor --> Trailing["Choose host action, menu, or none"]
+    RenderButton --> Trailing
+    RenderStatic --> Trailing
+    Trailing --> Complete["Render complete card"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Read window.location.hash"] --> Normalize["Normalize Fragment"]
+    Normalize --> Strip["Strip Leading Hash Marker"]
+    Strip --> Decode["Attempt URI Decoding"]
+    Decode --> Valid{{"Decoding Succeeds?"}}
+    Valid -->|"Yes"| Decoded["Return Decoded Fragment"]
+    Valid -->|"No"| Raw["Return Normalized Raw Fragment"]

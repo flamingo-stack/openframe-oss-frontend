@@ -1,0 +1,9 @@
+flowchart TD
+    Values["ShellTypeValues"] --> Type["ShellType Union"]
+    Type --> Definition["ShellTypeDefinition"]
+    Values --> Registry["SHELL_TYPES Array"]
+    Definition --> Registry
+    Type --> LabelMap["shellLabels Map"]
+    Registry --> Icon["Icon Component"]
+    Registry --> Value["Serialized Value"]
+    Registry --> Label["Display Label"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Root["AppWindowFrame root"] --> TitleBar["Title bar"]
+    TitleBar --> LeftDots["Visible window dots"]
+    TitleBar --> CenterTitle["Centered title"]
+    TitleBar --> RightDots["Invisible balancing dots"]
+    Root --> Body["Flexible body"]
+    Root --> FooterCheck{{"Footer supplied?"}}
+    FooterCheck -->|"Yes"| Footer["Footer bar"]
+    FooterCheck -->|"No"| NoFooter["No footer region"]

@@ -1,0 +1,9 @@
+flowchart TD
+    RecordingPage["Remote Session Recording Page"] --> Service["Session Events Api Service"]
+    Service --> Query["Relay Events Query"]
+    Service --> Mutation["Relay Played Mutation"]
+    Query --> GraphQL["GraphQL Remote Session API"]
+    Mutation --> GraphQL
+    Query --> Normalize["toSessionTimelinePage"]
+    Normalize --> Page["SessionEventsPage"]
+    Mutation --> Accepted["accepted Boolean"]

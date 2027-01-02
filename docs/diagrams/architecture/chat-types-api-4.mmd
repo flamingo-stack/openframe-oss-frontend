@@ -1,0 +1,10 @@
+flowchart TD
+    Composer["Chat Composer"] --> Submit["Chat API Request"]
+    Submit --> Service["Chat Service"]
+    Service --> Accepted["Chat API Response"]
+    Service --> Publish["Publish Chat Chunk"]
+    Publish --> Nats["NATS Or JetStream"]
+    Nats --> Subscription["Dialog Subscription"]
+    Subscription --> Callback["onEvent Or onChunkReceived"]
+    Callback --> Store["Dialog Or Thread Store"]
+    Store --> View["Chat Message View"]

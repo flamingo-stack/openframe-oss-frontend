@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Organization Props"] --> Variant{"Variant Selected?"}
+    Variant -->|"card"| CardLayout["Large Avatar, Title, Website, Action"]
+    Variant -->|"footer"| FooterLayout["Small Avatar, Caption, Name, Action"]
+    CardLayout --> CardFrame["Card Frame"]
+    FooterLayout --> FooterFrame["Footer Frame"]

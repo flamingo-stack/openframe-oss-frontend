@@ -1,0 +1,6 @@
+stateDiagram-v2
+    state "Content Mode" as ContentMode
+    state "Loading Mode" as LoadingMode
+    [*] --> ContentMode
+    ContentMode --> LoadingMode: loading scope or loading prop becomes true
+    LoadingMode --> ContentMode: both loading sources become false

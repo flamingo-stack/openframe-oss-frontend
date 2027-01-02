@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Parent as "Suggestion Parent"
+    participant Row as "Mingo Suggestion Row"
+    participant Scope as "Loading Scope"
+    participant User as "User"
+
+    Parent->>Row: Render action and loading inputs
+    Row->>Scope: Read scoped loading state
+    Scope-->>Row: Return scoped loading state
+    Row->>Row: Combine scoped and explicit loading
+    alt Loading is active
+        Row-->>Parent: Render disabled skeleton row
+        User->>Row: Attempt to activate row
+        Row-->>User: Ignore activation because button is disabled
+    else Loading is inactive
+        Row-->>Parent: Render action label and optional details
+        User->>Row: Activate suggestion
+        Row->>Parent: Invoke action onClick
+    end

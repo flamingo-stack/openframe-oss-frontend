@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Resolve Opening State"] --> CatalogReady{{"Catalog Available?"}}
+    CatalogReady -->|"No"| LoadingState["PAYG, Quantity 10"]
+    CatalogReady -->|"Yes"| Committed{{"Committed Package And Annual Option?"}}
+    Committed -->|"Yes"| AnnualState["ANNUAL"]
+    Committed -->|"No"| PaygAvailable{{"PAYG Option Available?"}}
+    PaygAvailable -->|"Yes"| PaygState["PAYG"]
+    PaygAvailable -->|"No"| AnnualFallback["ANNUAL Fallback"]
+    AnnualState --> Quantity["Max Of Committed Quantity, Annual Floor, Fleet Size"]
+    PaygState --> Quantity
+    AnnualFallback --> Quantity

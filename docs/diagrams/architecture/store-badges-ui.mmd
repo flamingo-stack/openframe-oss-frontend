@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["OpenFrame Consumer"] --> Links["StoreBadgeLinks"]
+    Links --> Availability["Listing Availability"]
+    Availability --> AppLink["App Store Link"]
+    Availability --> GoogleLink["Google Play Link"]
+    AppLink --> AppBadge["AppStoreBadge"]
+    GoogleLink --> GoogleBadge["GooglePlayBadge"]
+    AppBadge --> AppArtwork["Official Apple SVG Artwork"]
+    GoogleBadge --> GoogleArtwork["Official Google SVG Artwork"]
+    Links --> Layout["Responsive Flex Row"]

@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Editing: accepted input with digits
+    Editing --> Pending: more than four digits
+    Pending --> Valid: debounce completes and number is valid
+    Pending --> Invalid: debounce completes and number is invalid
+    Editing --> Empty: input cleared
+    Invalid --> Pending: accepted input changes
+    Valid --> Pending: accepted input changes
+    Pending --> Valid: blur confirms valid number
+    Pending --> Invalid: blur confirms invalid number
+    Invalid --> Pending: country changes with a value
+    Valid --> Pending: country changes with a value

@@ -1,0 +1,7 @@
+flowchart LR
+    ReleaseData["Product release data"] --> Source["ReleaseCoverSource"]
+    Source --> Resolver["resolveReleaseCover"]
+    Resolver --> Result["ReleaseCoverResult"]
+    Result --> Card["Product release card"]
+    Card --> Image["Cover image or placeholder"]
+    Card --> Overlay["Optional play overlay"]

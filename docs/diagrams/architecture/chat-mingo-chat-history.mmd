@@ -1,0 +1,11 @@
+flowchart LR
+    HostState["Host Dialog State"] --> History["Chat Mingo Chat History"]
+    History --> Grouping["Date Grouping"]
+    History --> Rows["Dialog Rows"]
+    History --> Loading["Loading State"]
+    History --> Pagination["Pagination Trigger"]
+    Rows --> Selection["Dialog Selection Callback"]
+    Rows --> Actions["Rename, Archive, Copy, Compact Callbacks"]
+    Pagination --> HostState
+    Selection --> HostState
+    Actions --> HostState

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive Props"] --> HasExample{{"Example Available?"}}
+    HasExample -->|"No"| Loading["Render Typography Loading States"]
+    HasExample -->|"Yes"| Company["Format Company Line"]
+    HasExample -->|"Yes"| Metadata["Format Duration and People"]
+    Loading --> Reserve["Reserve Mobile Metadata Space"]
+    Company --> Layout["Compose Flexible Header Layout"]
+    Metadata --> Layout
+    Reserve --> Layout
+    Layout --> ResultSlot["Render Desktop Result Slot"]
+    ResultSlot --> Finish["Return Header"]

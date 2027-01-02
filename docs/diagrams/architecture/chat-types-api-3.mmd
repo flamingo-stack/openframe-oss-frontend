@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Client as "Chat Client"
+    participant Hook as "JetStream Hook"
+    participant Stream as "CHAT_CHUNKS Stream"
+    participant History as "Persisted History API"
+    Client->>Hook: Configure dialog and topic
+    Hook->>Stream: Create ordered consumer
+    Stream-->>Hook: Replay retained chunks
+    Hook-->>Client: onReplayComplete
+    Stream-->>Hook: Deliver live events
+    Hook-->>Client: Update currentStreamSeq
+    Stream--xHook: Connection gap
+    Hook-->>Client: Increment reconnectionCount
+    Hook->>Stream: Recreate consumer from last sequence
+    Stream-->>Hook: Replay missed chunks
+    Hook-->>Client: Increment caughtUpCount
+    Client->>History: Refetch persisted history

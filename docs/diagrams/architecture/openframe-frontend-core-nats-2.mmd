@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant UI as "React Application"
+    participant Provider as "NatsProvider"
+    participant Registry as "Shared Connection Registry"
+    participant Client as "NatsClient"
+    participant Server as "NATS Server"
+
+    UI->>Provider: Render with getWsUrl
+    Provider->>Registry: acquireClient(wsUrl)
+    Registry->>Client: Create or reuse client
+    Provider->>Client: startConnectionLifecycle
+    Client->>Server: Connect over WebSocket
+    Server-->>Client: Connected status
+    Client-->>Provider: connected
+    Provider-->>UI: isReady and client
+    UI->>Client: Publish, request, or subscribe
+    Client->>Server: NATS operation
+    Server-->>Client: Message or response
+    Client-->>UI: Decode payload and invoke handler

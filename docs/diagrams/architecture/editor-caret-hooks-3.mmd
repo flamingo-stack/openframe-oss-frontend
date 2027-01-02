@@ -1,0 +1,9 @@
+flowchart TD
+    Focus["Editor receives focus"] --> PointerFlag{{"Pointer focus?"}}
+    PointerFlag -->|"Yes"| KeepBrowser["Keep browser-selected caret"]
+    PointerFlag -->|"No"| Defer["Queue microtask"]
+    Defer --> StillActive{{"Editor still active?"}}
+    StillActive -->|"No"| Skip["Leave selection unchanged"]
+    StillActive -->|"Yes"| SavedRange{{"Saved range is inside editor?"}}
+    SavedRange -->|"Yes"| Restore["Restore cloned range"]
+    SavedRange -->|"No"| End["Place caret at editor end"]

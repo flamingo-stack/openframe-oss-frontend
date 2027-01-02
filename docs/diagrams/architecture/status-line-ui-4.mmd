@@ -1,0 +1,11 @@
+flowchart LR
+    Tone["Supplied Tone"] --> WorkingStyle["Working: Primary Text and Cyan Pulse"]
+    Tone --> WaitingStyle["Waiting: Warning Text"]
+    Tone --> SuccessStyle["Success: Primary Text and Success Icon"]
+    Tone --> ErrorStyle["Error: Error Text and Error Icon"]
+    Tone --> MutedStyle["Muted: Secondary Text"]
+    WorkingStyle --> Status["Rendered Status Line"]
+    WaitingStyle --> Status
+    SuccessStyle --> Status
+    ErrorStyle --> Status
+    MutedStyle --> Status

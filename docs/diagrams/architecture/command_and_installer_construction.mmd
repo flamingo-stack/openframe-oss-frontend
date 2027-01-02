@@ -1,0 +1,10 @@
+flowchart LR
+    Runtime["Tenant runtime configuration"] --> Origin["Download origin"]
+    Platform["Platform"] --> Download["Download and extract step"]
+    Origin --> Download
+    Machine["Machine UUID"] --> Download
+    Download --> Install["Install command"]
+    Download --> Uninstall["Uninstall command"]
+    Download --> Doctor["Doctor command"]
+    Enrollment["Keys and organization"] --> Install
+    Enrollment --> Register["Register command"]

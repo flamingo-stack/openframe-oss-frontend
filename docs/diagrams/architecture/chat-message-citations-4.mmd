@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Chip as Citation Chip
+    participant Hook as useMessageSourceOfNumber
+    participant Context as MessageCitations Context
+    participant Sources as Source List
+    Chip->>Hook: Request citation number
+    Hook->>Context: Read numbers and sources
+    Context-->>Hook: Return message citation data
+    Hook->>Hook: Find matching number
+    Hook->>Sources: Find exact source ID
+    Sources-->>Hook: Return source or no match
+    Hook-->>Chip: Return ChatSourcePart or null

@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Measure Requested"] --> HasDocument{{"Document Available?"}}
+    HasDocument -->|"No"| Zero["Return Zero Padding"]
+    HasDocument -->|"Yes"| RootStyle["Resolve Root Computed Style"]
+    RootStyle --> Top["Read and Round Safe Top"]
+    RootStyle --> Inset["Read Keyboard Inset"]
+    Inset --> HasInset{{"Inset Greater Than Zero?"}}
+    HasInset -->|"No"| NoKeyboard["Keyboard Bottom Is Zero"]
+    HasInset -->|"Yes"| ViewportBottom["Find Visual Viewport Bottom"]
+    ViewportBottom --> KeyboardTop["Find Keyboard Top"]
+    KeyboardTop --> Difference["Clamp Bottom Difference at Zero"]
+    NoKeyboard --> Snapshot["Build Snapshot"]
+    Difference --> Snapshot
+    Top --> Snapshot
+    Snapshot --> Changed{{"Values Changed?"}}
+    Changed -->|"No"| Keep["Keep Existing Snapshot"]
+    Changed -->|"Yes"| Publish["Publish and Notify"]

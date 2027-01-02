@@ -1,0 +1,5 @@
+graph LR
+    StateOwner["Parent State Owner"] -->|"Mount or omit component"| LiveDot["LiveDot"]
+    ClassOverride["Optional className"] --> LiveDot
+    LiveDot -->|"Class string and span"| View["Visual Indicator"]
+    MotionPreference["Browser Motion Preference"] -->|"CSS variant"| View

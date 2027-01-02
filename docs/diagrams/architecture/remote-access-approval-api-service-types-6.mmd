@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Caller requests revoke"] --> Mutation["Commit revokeRemoteAccessRequest"]
+    Mutation --> Errors["Inspect userErrors"]
+    Errors --> Settled{"Only REMOTE_ACCESS_REQUEST_SETTLED?"}
+    Settled -->|"Yes"| Success["Resolve successfully"]
+    Settled -->|"No"| Blocking{"Any blocking error?"}
+    Blocking -->|"No"| Success
+    Blocking -->|"Yes"| Throw["Throw first blocking message"]

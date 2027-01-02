@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant App as "Application"
+    participant Element as "Draggable Element"
+    participant Helper as "Drag Effect Helper"
+    participant Browser as "Browser"
+    participant Transfer as "DataTransfer"
+
+    App->>Helper: "holdMoveDragEffect(element)"
+    Helper->>Element: "addEventListener(dragstart, handler)"
+    Helper-->>App: "cleanup function"
+    Browser->>Element: "dispatch dragstart"
+    Element->>Helper: "invoke handler"
+    Helper->>Transfer: "effectAllowed = move"
+    Transfer-->>Browser: "initial allowed effect is move"
+    Browser-->>Element: "render move drag feedback"
+    App->>Helper: "cleanup() when no longer needed"
+    Helper->>Element: "removeEventListener(dragstart, handler)"

@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> LoadingFirstPage
+    LoadingFirstPage --> ShowingRows: "First page succeeds"
+    LoadingFirstPage --> FirstPageError: "No cached rows and request fails"
+    FirstPageError --> LoadingFirstPage: "onRetry"
+    ShowingRows --> LoadingNextPage: "hasMore and sentinel reached"
+    LoadingNextPage --> ShowingRows: "Next page succeeds"
+    ShowingRows --> ShowingRows: "Later-page failure handled by host"

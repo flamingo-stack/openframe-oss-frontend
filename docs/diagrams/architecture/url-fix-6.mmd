@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller as Web application
+    participant Joiner as joinUrlPath
+    participant Storage as fixSupabaseStorageUrl
+    participant Normalizer as fixUrlDoubleSlashes
+    Caller->>Joiner: Provide path segments
+    Joiner-->>Caller: Return joined path
+    Caller->>Storage: Provide candidate storage URL
+    Storage->>Storage: Check public storage path segment
+    Storage->>Normalizer: Normalize recognized storage URL
+    Normalizer-->>Storage: Return URL with collapsed path slashes
+    Storage-->>Caller: Return fixed or untouched URL

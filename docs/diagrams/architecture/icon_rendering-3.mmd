@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Icon name"] --> Normalize["normalizeIconKey"]
+    Normalize --> Resolve["iconRefFor with brand variant"]
+    Resolve --> Found{{"Reference found?"}}
+    Found -->|"Yes"| Materialize["Materialize icon"]
+    Found -->|"No"| Unknown["Use fallback policy"]
+    Materialize --> Styled["Apply size and optional color"]
+    Unknown --> Globe["Use Globe fallback"]
+    Styled --> Output["React output"]
+    Globe --> Output

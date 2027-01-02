@@ -1,0 +1,7 @@
+flowchart TD
+    Start["fetchApprovalRules called"] --> Preferred["Send filtered GraphQL query"]
+    Preferred -->|"Success"| ReturnPreferred["Return enabled rules"]
+    Preferred -->|"Unknown filter argument"| Legacy["Send legacy GraphQL query"]
+    Preferred -->|"Other error"| Rethrow["Rethrow original error"]
+    Legacy --> Filter["Filter rules where enabled is true"]
+    Filter --> ReturnLegacy["Return enabled rules"]

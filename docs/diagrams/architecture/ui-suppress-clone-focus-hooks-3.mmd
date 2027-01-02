@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Render as "React render"
+    participant Hook as "useSuppressCloneFocus"
+    participant Root as "Clone wrapper"
+    participant Scan as "Suppress scan"
+    participant Observer as "MutationObserver"
+
+    Render->>Hook: active is true and ref is attached
+    Hook->>Root: querySelectorAll(focusable selector)
+    Root-->>Scan: matching descendants
+    Scan->>Scan: set tabindex to -1 when needed
+    Hook->>Observer: observe child list, subtree, and filtered attributes
+    Render->>Root: insert or update descendant
+    Root-->>Observer: mutation notification
+    Observer->>Scan: invoke suppress
+    Scan->>Scan: stamp newly tabbable descendants

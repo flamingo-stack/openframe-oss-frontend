@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive props"] --> Scope["Read loading scope"]
+    Scope --> Combine["Combine scope loading and prop loading"]
+    Combine --> ReadyCheck{"Loading or live total exists?"}
+    ReadyCheck -->|"No"| Hidden["Return null"]
+    ReadyCheck -->|"Yes"| Render["Render attribution row"]
+    Render --> SourceRow["Render live indicator and source row"]
+    SourceRow --> ChannelCheck{"Channels provided?"}
+    ChannelCheck -->|"No"| Complete["Finish"]
+    ChannelCheck -->|"Yes"| Channels["Render alternate channel links"]
+    Channels --> Complete

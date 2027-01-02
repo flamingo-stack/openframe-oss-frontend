@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Grid as Brand Association Grid
+    participant Row as Responsive Row
+    participant Card as Brand Association Card
+    participant Action as Browse Action
+
+    Host->>Grid: Provide items and optional layout classes
+    Grid->>Grid: Select two-column or three-column layout
+    Grid->>Grid: Group items into rows
+    loop For each row
+        Grid->>Row: Render row with responsive grid classes
+        loop For each item in row
+            Grid->>Grid: Derive border classes from row and global indexes
+            Grid->>Card: Pass item and border classes
+            Card->>Card: Render icon, title, and description
+            alt targetPlatform is present
+                Card->>Action: Use platform-aware browse behavior
+            else targetPlatform is absent
+                Card->>Action: Use link in a new tab
+            end
+        end
+    end
+    Grid-->>Host: Return the composed card grid

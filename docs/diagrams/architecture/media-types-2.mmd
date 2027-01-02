@@ -1,0 +1,5 @@
+flowchart TD
+    Library["OpenFrame OSS Library"] --> Package["@flamingo-stack/openframe-frontend-core"]
+    Package --> Contract["Media Contract"]
+    Contract --> Frontend["OpenFrame OSS Frontend"]
+    Frontend --> Consumers["Typed Media Consumers"]

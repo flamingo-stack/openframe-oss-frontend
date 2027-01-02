@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as Host View
+    participant Card as Security Story Card
+    participant Scope as Loading Scope
+    participant Navigator as Content Card Link
+    participant Parts as Card Parts
+    View->>Card: Pass story, size, and loading state
+    Card->>Scope: Read loading status
+    alt Loading or missing story
+        Card->>Parts: Render skeleton frame and line boxes
+        Parts-->>Card: Return non-interactive placeholder
+    else Loaded story
+        Card->>Navigator: Resolve story document link
+        Card->>Parts: Render metadata, text, cover, sources, and checkers
+        Parts-->>Navigator: Return composed card body
+        Navigator-->>Card: Return focused navigable card
+    end
+    Card-->>View: Render standard or digest presentation

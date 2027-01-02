@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: focus, click, or Arrow Down
+    Open --> Open: type or move highlight
+    Open --> Closed: select in single mode
+    Open --> Open: select in multiple mode
+    Open --> Creating: choose create row
+    Creating --> Closed: commit value
+    Open --> Closed: Escape, outside close, or toggle
+    Closed --> Loading: fieldLoading or loading scope
+    Loading --> Closed: field data arrives
+    Open --> Loading: search request with no settled options
+    Loading --> Open: settled options arrive

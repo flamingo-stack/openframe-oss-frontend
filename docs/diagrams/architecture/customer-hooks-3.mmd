@@ -1,0 +1,9 @@
+flowchart LR
+    OrganizationNode["Raw OrganizationNode"] --> Contact["Select first contact"]
+    OrganizationNode --> Defaults["Apply nullable field defaults"]
+    OrganizationNode --> Activity["Resolve last activity timestamp"]
+    OrganizationNode --> Image["Flatten image metadata"]
+    Contact --> Customer["Normalized Customer"]
+    Defaults --> Customer
+    Activity --> Customer
+    Image --> Customer

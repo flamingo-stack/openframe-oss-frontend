@@ -1,0 +1,9 @@
+flowchart TD
+    HostPage["Roadmap Host Page"] -->|"items and options"| RoadmapGrid["Roadmap Grid"]
+    RoadmapGrid -->|"status sorting and quarter bucketing"| QuarterModel["Quarter Presentation Model"]
+    RoadmapGrid -->|"shared vote state"| VotingHook["Roadmap Voting Hook"]
+    RoadmapGrid -->|"one card per item"| RoadmapCard["Roadmap Card"]
+    RoadmapGrid -->|"loading scope"| LoadingScope["Loading Scope"]
+    RoadmapGrid -->|"single-task refresh"| ContentFetch["Content Fetch"]
+    ContentFetch -->|"updated item"| HostPage
+    RoadmapCard -->|"vote action"| RoadmapGrid

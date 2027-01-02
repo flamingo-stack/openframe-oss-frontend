@@ -1,0 +1,11 @@
+flowchart TD
+    Layout["Page Layout Changes"] --> BodyResize["Body Resize Notification"]
+    Viewport["Viewport Changes"] --> WindowResize["Window Resize Event"]
+    BodyResize --> Signal["External Store Change Signal"]
+    WindowResize --> Signal
+    Signal --> Read["readTop Snapshot Reader"]
+    Read --> Selector["Locate Site Header"]
+    Selector --> Geometry["Read Header Top Geometry"]
+    Geometry --> Normalize["Round and Clamp"]
+    Normalize --> ReactSnapshot["React Snapshot"]
+    ReactSnapshot --> Overlay["Overlay Uses Pixel Offset"]

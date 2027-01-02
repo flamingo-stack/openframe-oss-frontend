@@ -1,0 +1,10 @@
+flowchart TD
+    Host["Mingo chat host"] --> Wall["MingoQuickActionWall"]
+    Wall --> Convert["toChip conversion"]
+    Convert --> Set["QuickActionSet"]
+    Set --> Topic["usePageTopicStamp and PageTopicLabel"]
+    Set --> Row["QuickActionRow"]
+    Row --> Chip["QuickActionChip rendering"]
+    Row --> All["Optional All action list"]
+    Chip --> Callback["Translated onSelect callback"]
+    Callback --> Host

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant UI as "Ticket UI"
+    participant Gate as "Identity Gate"
+    participant Graph as "Chat GraphQL"
+    participant Form as "Ticket Form"
+
+    UI->>Gate: Check client identity capability
+    Gate-->>UI: Capability state
+    UI->>Graph: Read ticket requester or row requesters
+    Graph-->>UI: Requester snapshot
+    UI->>Form: Convert snapshot to display option
+    Form-->>UI: Render requester state
+    UI->>Graph: Read open tickets for requester
+    Graph-->>UI: Related open tickets
+    UI->>Graph: Unlink requester when requested
+    Graph-->>UI: Ticket result and user errors

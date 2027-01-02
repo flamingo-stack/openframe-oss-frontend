@@ -1,0 +1,11 @@
+flowchart LR
+    Caller["Application Caller"] -->|"showToast or showCommandApprovalToast"| Helpers["Toast Helpers"]
+    Helpers -->|"sonnerToast.custom"| Sonner["Sonner Toast Engine"]
+    Sonner --> Host["Toaster Host"]
+    Host --> Card["ToastCard"]
+    Host --> Approval["CommandApprovalToast"]
+    Card --> Header["ToastHeader"]
+    Approval --> Header
+    Approval --> Button["Button Controls"]
+    Approval --> ToolIcon["ToolIcon"]
+    Header --> Icons["Close and Chevron Icons"]

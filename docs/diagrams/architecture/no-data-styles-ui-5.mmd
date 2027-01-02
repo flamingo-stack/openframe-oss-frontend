@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as NoData Consumer
+    participant IconStyle as noDataIconClasses
+    participant ActionStyle as noDataActionsVariants
+    participant Browser as Rendered UI
+    Consumer->>IconStyle: Read shared icon slot classes
+    IconStyle-->>Consumer: Return responsive class string
+    Consumer->>ActionStyle: Request default or named variant
+    ActionStyle-->>Consumer: Return composed surface classes
+    Consumer->>Browser: Apply classes to empty-state markup
+    Browser-->>Consumer: Display stable icon slot and action surface

@@ -1,0 +1,19 @@
+flowchart TD
+    Start["Receive path and options"] --> Scope{"Complete entity scope?"}
+    Scope -->|"Yes"| AddScope["Add entityType and entityId"]
+    Scope -->|"No"| Count{"count is defined?"}
+    AddScope --> Count
+    Count -->|"Yes"| AddCount["Add count"]
+    Count -->|"No"| Extras["Inspect extraParams"]
+    AddCount --> Extras
+    Extras --> ExtraValues{"Value is non-empty?"}
+    ExtraValues -->|"Yes"| AddExtra["Add extra parameter"]
+    ExtraValues -->|"No"| NextExtra["Skip parameter"]
+    AddExtra --> MoreExtras{"More parameters?"}
+    NextExtra --> MoreExtras
+    MoreExtras -->|"Yes"| ExtraValues
+    MoreExtras -->|"No"| QueryExists{"Query is non-empty?"}
+    QueryExists -->|"Yes"| AppendQuery["Append question mark and query"]
+    QueryExists -->|"No"| BarePath["Return base plus path"]
+    AppendQuery --> Result["Return composed URL"]
+    BarePath --> Result

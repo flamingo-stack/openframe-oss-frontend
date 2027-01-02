@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["Onboarding Component"] --> Hook["useOnboardingState"]
+    Hook --> React["React State and Effects"]
+    Hook --> Storage["Onboarding Storage Utilities"]
+    Hook --> Events["Local Storage Event Parser"]
+    Storage --> Browser["Browser Local Storage"]
+    Events --> Browser
+    Browser --> Events
+    Events --> Hook

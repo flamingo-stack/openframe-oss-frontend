@@ -1,0 +1,6 @@
+flowchart TD
+    Document["Document"] --> Access{"Public Access?"}
+    Access -->|"No"| Request["Return null and Use Request Flow"]
+    Access -->|"Yes"| External{"Has externalUrl?"}
+    External -->|"Yes"| ExternalLink["Return External URL"]
+    External -->|"No"| HubFile["Return Endpoint/documents/Encoded ID"]

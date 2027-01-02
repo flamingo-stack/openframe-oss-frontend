@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> CaptureTimestamp
+    CaptureTimestamp --> ReadBranding
+    ReadBranding --> CheckConcurrentWrite
+    CheckConcurrentWrite --> Done: Cache timestamp changed
+    CheckConcurrentWrite --> CheckCurrent: Timestamp unchanged
+    CheckCurrent --> CacheCurrent: Predicate accepts value
+    CacheCurrent --> Done
+    CheckCurrent --> WaitBeforeRetry: Value stale, missing, or read failed
+    WaitBeforeRetry --> ReadBranding: Attempts remain
+    WaitBeforeRetry --> InvalidateQuietly: Attempts exhausted
+    InvalidateQuietly --> Done
+    Done --> [*]

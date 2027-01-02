@@ -1,0 +1,8 @@
+flowchart LR
+    App["Web Form"] --> Adapter["useRescuedForm"]
+    Adapter --> RHF["React Hook Form"]
+    Adapter --> RescueHook["useFormRescue"]
+    RescueHook --> RescueUtils["Form Rescue Utilities"]
+    RescueHook --> DraftStore["Local Draft Store"]
+    RescueHook --> DraftEndpoint["Configured Draft Endpoint"]
+    RescueHook --> Analytics["Form Rescue Events"]

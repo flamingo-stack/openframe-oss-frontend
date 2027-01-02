@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Offer
+    Offer --> Opening: Desktop launch selected
+    Opening --> Fallback: 2500 milliseconds elapsed
+    Offer --> Fallback: Phone launch selected
+    Opening --> Offer: Dialog closed and reopened
+    Fallback --> Offer: Dialog closed and reopened
+    Offer --> [*]: Close dialog
+    Opening --> [*]: Close dialog
+    Fallback --> [*]: Close dialog

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Surface as Onboarding Surface
+    participant Catalog as Step Catalog
+    participant Helpers as Onboarding Helpers
+    participant Row as Step Row UI
+    Surface->>Catalog: Select ordered steps
+    Surface->>Helpers: Pass completed steps and loading state
+    Helpers->>Helpers: Count catalog membership
+    Helpers->>Helpers: Find first incomplete step
+    Helpers-->>Surface: Return normalized progress
+    Surface->>Helpers: Format progress line
+    Helpers-->>Surface: Return display text
+    Surface->>Helpers: Build row anchor and wiring
+    Helpers-->>Row: Provide id, expansion, ref, and body
+    Row-->>Surface: Report expansion changes

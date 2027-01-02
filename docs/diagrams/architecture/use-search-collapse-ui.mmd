@@ -1,0 +1,7 @@
+flowchart LR
+    SearchContainer["Search bar container"] --> Hook["useSearchCollapse"]
+    SearchInput["Search input"] --> Hook
+    Hook --> Visibility["Collapsed state"]
+    Hook --> Trigger["Magnifier trigger ref"]
+    Hook --> FocusHandlers["Container focus handlers"]
+    Hook --> SearchContainer

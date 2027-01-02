@@ -1,0 +1,7 @@
+flowchart LR
+    HostState["Host notification state"] -->|"oldest-first items"| Stack["NotificationStack"]
+    Stack -->|"visible item nodes"| Presence["AnimatePresence"]
+    Presence -->|"motion wrappers"| Surface["Notification surface"]
+    Stack -->|"folded edge count"| Pile["Visual pile edges"]
+    Motion["framer-motion"] --> Stack
+    Preference["Reduced-motion preference"] --> Stack

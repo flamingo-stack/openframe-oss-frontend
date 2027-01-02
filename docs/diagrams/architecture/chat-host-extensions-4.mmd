@@ -1,0 +1,6 @@
+flowchart TD
+    AnswerPart["data-record-cards Part"] --> TypeCheck["recordCard.handles"]
+    TypeCheck -->|"Shared Type"| LibraryCard["Library Record Card"]
+    TypeCheck -->|"Host Type"| HostCard["recordCard.render(ChatRef)"]
+    HostCard --> Load["Load Record"]
+    Load --> Open["Open Host Record Page"]

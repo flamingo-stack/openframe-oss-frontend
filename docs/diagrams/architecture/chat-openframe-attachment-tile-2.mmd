@@ -1,0 +1,11 @@
+flowchart TD
+    Group["Outer group"] --> Frame["Tile frame"]
+    Group --> RemoveButton["Optional remove button"]
+    Frame --> OpenFrame["Open button when onOpen exists"]
+    Frame --> StaticFrame["Static div otherwise"]
+    OpenFrame --> Body["Shared tile body"]
+    StaticFrame --> Body
+    Body --> Leading["32px leading area"]
+    Body --> Text["Two-line text area"]
+    Text --> FileName["Filename with middle truncation"]
+    Text --> Caption["State, size, type, or custom caption"]

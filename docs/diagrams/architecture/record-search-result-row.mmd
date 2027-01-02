@@ -1,0 +1,7 @@
+flowchart LR
+    SearchSource["Record Search Consumer"] -->|"result and highlight state"| Row["Record Search Result Row"]
+    Row -->|"metadata sourceId"| RecordLink["Record Link Parser"]
+    Row -->|"document type"| TableId["Document Type Table Mapping"]
+    Row -->|"source mapping"| IconResolver["Source Icon Resolver"]
+    Row -->|"nested path"| PathFormatter["Relative Path Formatter"]
+    Row -->|"rendered content"| Dropdown["Search Results Dropdown"]

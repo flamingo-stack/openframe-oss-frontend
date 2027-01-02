@@ -1,0 +1,14 @@
+flowchart LR
+    DraftInput["Editor Draft"] --> Resolver["useRecordCommand"]
+    SlashInput["Slash Prefix and Count"] --> SlashState["slashOpen Derivation"]
+    Listed["Listed Commands"] --> Resolver
+    Resolver --> RecordState["recordCommand"]
+    RecordState --> CapabilityCheck["useCanPickRecords"]
+    CapabilityCheck --> CanPick["canPickRecord"]
+    FocusEvents["Wrapper Focus Events"] --> FocusState["composerFocused"]
+    FocusState --> SlashState
+    SlashState --> SlashPopup["Slash Popup Visibility"]
+    RecordState --> RecordPopup["Record Popup State"]
+    RecordPopup --> Selection["pickRecord or closeRecordPicker"]
+    Selection --> Apply["applyValue"]
+    Selection --> Refocus["focusEditor"]

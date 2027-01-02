@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Frontend App"] --> Core["openframe-frontend-core"]
+    Core --> Anchor["Anchor Id Utils"]
+    Anchor --> Heading["Markdown Heading ID"]
+    Hash["Same Page Hash Navigation"] --> Anchor
+    App --> Hash

@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Api as Session API
+    participant Notify as Technician Notification
+    participant Ui as Remote Desktop UI
+    Api-->>Notify: REMOTE_SESSION_STARTED
+    Notify-->>Ui: Open active session state
+    Ui->>Api: End session or observe termination
+    Api-->>Notify: REMOTE_SESSION_ENDED
+    Notify-->>Ui: Render end reason and timestamp

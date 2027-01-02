@@ -1,0 +1,8 @@
+flowchart TD
+    ClientLayer["NATS Client Layer"] -->|"ClientOp values"| ConnectionLayer["Connection Management"]
+    ConnectionLayer -->|"AsyncRead and AsyncWrite"| Transport["TCP or TLS Stream"]
+    ConnectionLayer -->|"Optional adapter"| WebSocket["WebSocket Stream"]
+    Transport -->|"NATS server frames"| ConnectionLayer
+    WebSocket -->|"NATS server frames"| ConnectionLayer
+    ConnectionLayer -->|"ServerOp values"| ClientLayer
+    ConnectionLayer -->|"byte counters"| Statistics["Shared Statistics"]

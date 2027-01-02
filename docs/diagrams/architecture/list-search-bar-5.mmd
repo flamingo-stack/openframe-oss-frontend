@@ -1,0 +1,6 @@
+flowchart LR
+    Result["Selected Search Result"] --> Match["Find matching sourceId"]
+    Match -->|"No match"| Ignore["Ignore selection"]
+    Match -->|"Match"| Modifiers["Check click modifiers"]
+    Modifiers --> Navigate["Imperative navigation"]
+    Navigate --> Destination["Suggestion href and target platform"]

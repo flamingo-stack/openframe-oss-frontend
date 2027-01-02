@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Welcome as MingoWelcome
+    participant Suggestions as MingoSuggestions
+    participant Scope as LoadingScope
+    participant Row as MingoSuggestionRow
+    participant User as User
+
+    Welcome->>Suggestions: actions, loading, marquee
+    Suggestions->>Scope: read ambient loading state
+    Scope-->>Suggestions: scoped loading flag
+    alt loading is active
+        Suggestions->>Row: render fixed skeleton rows
+        Row-->>User: stable loading layout
+    else actions are available
+        Suggestions->>Row: render each action
+        Row-->>User: label and optional description
+        User->>Row: activate suggestion
+        Row->>Welcome: invoke action onClick callback
+    end

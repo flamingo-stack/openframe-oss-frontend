@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Render with current value"] --> Read["Read cached state"]
+    Read --> Identity{{"Same reference?"}}
+    Identity -->|"Yes"| Previous["Return cached reference"]
+    Identity -->|"No"| Defined{{"Both values defined?"}}
+    Defined -->|"Yes"| Compare["Compare own keys and Object.is values"]
+    Defined -->|"No"| Changed["Values differ"]
+    Compare --> Equal{{"Shallowly equal?"}}
+    Equal -->|"Yes"| Previous
+    Equal -->|"No"| Changed
+    Changed --> Schedule["Schedule cached value update"]
+    Schedule --> Current["Return current value"]

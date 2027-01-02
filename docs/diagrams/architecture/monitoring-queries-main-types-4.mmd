@@ -1,0 +1,8 @@
+flowchart TD
+    HostRequest["Host report request"] --> HostResponse["HostQueriesResponse"]
+    HostResponse --> HostReports["HostQueryReport entries"]
+    HostReports --> ReportId["report_id"]
+    ReportId --> QueryJoin["Join with Query.id"]
+    QueryJoin --> Frequency["Read query interval"]
+    HostReports --> FirstResult["Read first_result"]
+    FirstResult --> DynamicColumns["Render dynamic columns"]

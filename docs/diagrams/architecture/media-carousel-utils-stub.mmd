@@ -1,0 +1,8 @@
+flowchart LR
+    Producer["Media Producer"] -->|"MediaItem"| Contract["Media Carousel Utils Stub"]
+    Contract --> TypeAccessor["getMediaType"]
+    Contract --> SourceAccessor["getMediaSrc"]
+    Contract --> PosterAccessor["getMediaPoster"]
+    TypeAccessor --> Renderer["Carousel Renderer"]
+    SourceAccessor --> Renderer
+    PosterAccessor --> Renderer

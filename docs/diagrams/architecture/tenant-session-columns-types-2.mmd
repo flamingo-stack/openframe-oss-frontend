@@ -1,0 +1,12 @@
+flowchart TD
+    Ref["Tenant session Relay reference"] --> Inline["readInlineData"]
+    Inline --> Node["Fragment node"]
+    Node --> Session["readSession"]
+    Session --> Summary["fromWireSession"]
+    Node --> Device["Optional device mapping"]
+    Session --> Organization["Optional organization mapping"]
+    Organization --> Logo["customerLogoUrl"]
+    Summary --> Merge["Merge recording summary and context"]
+    Device --> Merge
+    Logo --> Merge
+    Merge --> Row["TenantSessionRow"]

@@ -1,0 +1,15 @@
+flowchart TD
+    Start["User Confirms Auto-Update"] --> BuildInput["Build Organization Scope And Summary"]
+    BuildInput --> EmptyScope{{"Organization List Empty?"}}
+    EmptyScope -->|"Yes"| SendNull["Send Null Scope"]
+    EmptyScope -->|"No"| SendIds["Send Organization IDs"]
+    SendNull --> Commit["Commit Relay Mutation"]
+    SendIds --> Commit
+    Commit --> MutationResult{{"Mutation Succeeds?"}}
+    MutationResult -->|"No"| ErrorToast["Show Destructive Error Toast"]
+    MutationResult -->|"Yes"| Invalidate["Invalidate Relay Store"]
+    Invalidate --> Limited{{"Customer Scope Limited?"}}
+    Limited -->|"Yes"| SuccessToast["Show Success Toast"]
+    Limited -->|"No"| SaveSetting["Save New-Device Enrollment Setting"]
+    SaveSetting --> SuccessToast
+    SuccessToast --> Refresh["Invoke onDone"]

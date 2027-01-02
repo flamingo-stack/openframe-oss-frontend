@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Uploading: accepted local check
+    [*] --> Error: local refusal
+    Error --> Uploading: capacity refill
+    Uploading --> Scanning: server reports scan
+    Uploading --> Ready: server reports ready
+    Uploading --> Error: server reports failure
+    Uploading --> Error: server reports blocked
+    Scanning --> Ready: server reports ready
+    Scanning --> Error: server reports failure
+    Scanning --> Error: server reports blocked
+    Ready --> [*]: sent or removed
+    Error --> [*]: removed

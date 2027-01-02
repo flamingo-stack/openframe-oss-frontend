@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Query as Query Details
+    participant Fleet as Fleet Host Source
+    participant Registry as Device Registry
+    participant Builder as Row Builder
+    participant Table as Assigned Devices Table
+    Query->>Fleet: Load assigned hosts
+    Query->>Registry: Load device records
+    Fleet-->>Builder: Return host identity and host name
+    Registry-->>Builder: Return device display and operational data
+    Builder->>Builder: Match host and device records
+    Builder->>Builder: Apply name and connectivity fallbacks
+    Builder-->>Table: Provide QueryDeviceRow array
+    Table->>Table: Render rows and apply filters

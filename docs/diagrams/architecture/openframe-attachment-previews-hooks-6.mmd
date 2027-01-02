@@ -1,0 +1,14 @@
+flowchart TD
+    LoadFailure["Image Fails To Load"] --> Matches{{"Failure Matches Current URL?"}}
+    Matches -->|"No"| Ignore["Ignore Late Failure"]
+    Matches -->|"Yes"| Renewing{{"Renewal Already Asking?"}}
+    Renewing -->|"Yes"| Wait["Wait For In-Flight Answer"]
+    Renewing -->|"No"| Stale{{"Current URL Stale?"}}
+    Stale -->|"Yes"| RenewStale["Renew And Reset Retry State"]
+    Stale -->|"No"| Retried{{"Fresh URL Already Retried?"}}
+    Retried -->|"No"| RenewFresh["Renew Once"]
+    Retried -->|"Yes"| Terminal["Set Failed"]
+    RenewStale --> Result{{"New URL?"}}
+    RenewFresh --> Result
+    Result -->|"Yes"| NewReady["Set Ready With New URL"]
+    Result -->|"No"| RenewalFailed["Keep Thumbnail Or Set Failed"]

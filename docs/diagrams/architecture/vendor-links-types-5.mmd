@@ -1,0 +1,8 @@
+stateDiagram-v2
+    state "Legacy Only" as LegacyOnly
+    state "Normalized Only" as NormalizedOnly
+    state "Both Available" as BothAvailable
+    state "Resolved Link" as Resolved
+    LegacyOnly --> Resolved: Legacy column selected
+    NormalizedOnly --> Resolved: Normalized link selected
+    BothAvailable --> Resolved: Precedence policy applied

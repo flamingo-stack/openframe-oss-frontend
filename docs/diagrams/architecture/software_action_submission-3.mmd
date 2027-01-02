@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User as User
+    participant Hook as Submission hook
+    participant Relay as Relay mutation
+    participant Server as Software action server
+    participant Router as Application router
+
+    User->>Hook: Submit form
+    Hook->>Hook: Validate packages and devices
+    alt Scheduled action
+        Hook->>Hook: Validate start and build schedule
+    else Immediate action
+        Hook->>Hook: Set schedule to null
+    end
+    Hook->>Relay: submitSoftwareBundle(input)
+    Relay->>Server: Submit bundle
+    Server-->>Relay: id and executionIds
+    Relay-->>Hook: Mutation success
+    Hook->>Router: Navigate to list or run detail

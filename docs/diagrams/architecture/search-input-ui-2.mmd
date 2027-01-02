@@ -1,0 +1,11 @@
+flowchart TD
+    SearchInput["SearchInput"] --> Types["SearchResult and FilterChipData"]
+    SearchInput --> Popover["Radix Popover"]
+    SearchInput --> ScrollArea["Radix Scroll Area"]
+    SearchInput --> Results["SearchInputResults"]
+    SearchInput --> AutoTags["useAutoLimitTags"]
+    SearchInput --> Collapse["useSearchCollapse"]
+    SearchInput --> HiddenTags["HiddenTagsPopup and useHiddenTagsList"]
+    SearchInput --> Debounce["useDebounce"]
+    SearchInput --> Collision["useViewportCollisionPadding"]
+    Results --> ResultRows["Result Rows"]

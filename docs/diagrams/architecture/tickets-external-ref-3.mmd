@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Page as Ticket Page
+    participant Client as GraphQL Client
+    participant Agent as AI Agent GraphQL
+    participant Psa as PSA Integration Data
+    Page->>Client: Request external reference with ticket ID
+    Client->>Agent: GetTicketExternalRef(id)
+    Agent->>Psa: Resolve ticket externalRef
+    Psa-->>Agent: system, externalId, optional url
+    Agent-->>Client: ticket id and externalRef
+    Client-->>Page: TicketExternalRef result

@@ -1,0 +1,7 @@
+flowchart TD
+    Render["Render Security Story Kind Tile"] --> ReadScope["Read Loading Scope"]
+    ReadScope --> CheckExplicit["Check loading prop"]
+    CheckExplicit --> LoadingCheck{{"Scope active or prop true?"}}
+    LoadingCheck -->|"Yes"| SkeletonState["Render Rectangular Skeleton"]
+    LoadingCheck -->|"No"| ResolveKind["Resolve Icon And Label"]
+    ResolveKind --> IconState["Render Accessible Bordered Tile"]

@@ -1,0 +1,7 @@
+flowchart LR
+    DataOwner["Feature Data or Static Copy"] --> Consumer["Parent Component"]
+    Consumer --> CardProps["Card Props and Children"]
+    CardProps --> Presentation["Card Ui Presentation"]
+    Presentation --> Browser["Rendered DOM"]
+    Browser --> NativeEvents["Native DOM Events"]
+    NativeEvents --> Consumer

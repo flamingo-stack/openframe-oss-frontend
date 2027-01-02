@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller as Component
+    participant Cn as cn
+    participant Clsx as clsx
+    participant Merge as Configured twMerge
+    Caller->>Cn: Provide class values
+    Cn->>Clsx: Normalize inputs
+    Clsx-->>Cn: Return class string
+    Cn->>Merge: Resolve utility conflicts
+    Merge-->>Cn: Return merged class string
+    Cn-->>Caller: Return final classes

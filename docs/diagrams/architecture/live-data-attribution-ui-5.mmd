@@ -1,0 +1,7 @@
+flowchart TD
+    ChannelInput["Ordered DataChannel list"] --> First["First channel has no prefix"]
+    ChannelInput --> Middle["Intermediate channels use comma"]
+    ChannelInput --> Last["Final channel uses and"]
+    First --> Links["Linked channel labels"]
+    Middle --> Links
+    Last --> Links

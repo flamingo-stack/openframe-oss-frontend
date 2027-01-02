@@ -1,0 +1,17 @@
+flowchart TD
+    RawField["Raw HubSpot Field"] --> CheckboxCheck{"Checkbox With Options?"}
+    CheckboxCheck -->|"Yes"| MultiSelect["multiselect"]
+    CheckboxCheck -->|"No"| ExplicitType["Explicit Field Type Lookup"]
+    ExplicitType --> CalculationCheck{"Calculation Field?"}
+    CalculationCheck -->|"Yes"| Display["display: Render Only"]
+    CalculationCheck -->|"No"| DataType["Data Type Lookup"]
+    DataType --> Fallback["Fallback By Options"]
+    Fallback -->|"Options Present"| Select["select"]
+    Fallback -->|"No Options"| Text["text"]
+    ExplicitType -->|"Known Control"| NativeControl["Native Control"]
+    ExplicitType -->|"Unknown"| DataType
+    NativeControl --> Normalize["normalizeFormField"]
+    MultiSelect --> Normalize
+    Select --> Normalize
+    Text --> Normalize
+    Display --> EndDisplay["Omit From Form"]

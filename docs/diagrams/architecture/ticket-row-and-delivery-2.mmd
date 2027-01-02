@@ -1,0 +1,8 @@
+flowchart LR
+    Parent["Ticket Center State"] -->|"ticket, expanded, callbacks"| Row["Ticket Row"]
+    Row -->|"summary data"| Summary["Chat Ticket Item"]
+    Row -->|"expanded content"| Collapsible["Collapsible Content"]
+    Collapsible --> Drawer["Ticket Detail Drawer"]
+    Parent -->|"linked task summary"| DeliveryCard["Ticket Linked Delivery Card"]
+    DeliveryCard -->|"DeliveryItem"| Delivery["Delivery Row"]
+    Delivery -->|"delivery href"| Destination["Delivery List Deep Link"]

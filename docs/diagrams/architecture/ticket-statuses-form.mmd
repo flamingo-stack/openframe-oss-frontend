@@ -1,0 +1,6 @@
+flowchart TD
+    Snapshot["Status snapshot"] --> Options["Build replacement options"]
+    Rules["Transition-rule matrix"] --> Filter["Filter allowed destinations"]
+    Options --> Filter
+    Status["Status being deleted"] --> Filter
+    Filter --> View["Replacement selector"]

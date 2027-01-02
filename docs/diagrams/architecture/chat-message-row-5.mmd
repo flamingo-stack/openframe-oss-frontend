@@ -1,0 +1,8 @@
+flowchart TD
+    MessageState["Conversation or ticket state"] --> Caller["Feed caller"]
+    Caller --> Props["ChatMessageRowProps"]
+    Props --> Time["Caller-formatted time label"]
+    Props --> Body["String or rendered message node"]
+    Props --> Footer["Surface-specific footer"]
+    Props --> Row["ChatMessageRow"]
+    Row --> Presentation["Consistent message presentation"]

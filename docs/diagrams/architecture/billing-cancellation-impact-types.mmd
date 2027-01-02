@@ -1,0 +1,12 @@
+flowchart LR
+    Consumer["Cancellation Flow"] --> Hook["useCancellationImpact"]
+    Hook --> RoleGate["useAdminRoleGate"]
+    Hook --> ReactQuery["TanStack Query"]
+    ReactQuery --> TicketFetch["Ticket Count Fetch"]
+    ReactQuery --> FleetFetch["Fleet Count Fetches"]
+    TicketFetch --> TicketsApi["AI Agent GraphQL\n/chat/graphql"]
+    FleetFetch --> PoliciesApi["Fleet Policies REST"]
+    FleetFetch --> QueriesApi["Fleet Queries REST"]
+    TicketsApi --> Normalized["ExternalCancellationImpact"]
+    PoliciesApi --> Normalized
+    QueriesApi --> Normalized

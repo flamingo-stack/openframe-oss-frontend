@@ -1,0 +1,10 @@
+flowchart LR
+    InputValues["Ordered Values"] --> Helpers["Pure Trend Helpers"]
+    ChangeInput["Optional Change"] --> Trendline["Trendline"]
+    Helpers --> Trendline
+    Trendline --> Spark["Line SVG"]
+    Trendline --> Bars["Bars SVG"]
+    Trendline --> ChangeLabel["Formatted Change"]
+    Trendline --> HistoryGate["Details Gate"]
+    HistoryGate --> TrendHistory["TrendHistory"]
+    TrendHistory --> HistoryGrid["History Grid"]

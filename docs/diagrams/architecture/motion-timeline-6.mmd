@@ -1,0 +1,6 @@
+flowchart TD
+    Library["OpenFrame OSS Library"] --> Motion["Motion Utility"]
+    Library --> Timeline["Motion Timeline"]
+    Motion -->|"MOTION_EASING.enter"| Timeline
+    Timeline -->|"Web Animations API"| Browser["Browser Animation Engine"]
+    Frontend["Frontend Application"] -->|"create and control"| Timeline

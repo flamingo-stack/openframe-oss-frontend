@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Catalogue And Chosen Names"] --> Known["Build Known Name Set"]
+    Known --> Missing["Find Chosen Names Missing From Catalogue"]
+    Missing --> Sentinel["Exclude ALL_EVENT_TYPES"]
+    Sentinel --> Synthetic["Create Name-Only Options"]
+    Synthetic --> Combine["Catalogue Then Missing Options"]
+    Combine --> Iterate["Derive Group For Each Option"]
+    Iterate --> Append["Append Option To Existing Group"]
+    Append --> Result["Return Ordered EventTypeGroup Array"]

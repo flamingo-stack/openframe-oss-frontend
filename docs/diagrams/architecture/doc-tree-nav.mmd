@@ -1,0 +1,11 @@
+flowchart LR
+    SourceTree["DocNode tree"] --> Lookup["findDocNodeByPath"]
+    SourceTree --> Defaults["Default path resolution"]
+    SelectedPath["Selected path"] --> Fetch["resolveContentFetchPath"]
+    SelectedPath --> Expand["getInitialExpandedNodeIds"]
+    Lookup --> Fetch
+    Defaults --> Root["rootDocumentPath"]
+    Defaults --> SourceDefault["getDocSourceDefaultPath"]
+    Root --> Content["Document content"]
+    Fetch --> Content
+    Expand --> Sidebar["Expanded navigation nodes"]

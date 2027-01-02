@@ -1,0 +1,9 @@
+flowchart TD
+    Url["Candidate URL"] --> Parse["Parse hostname"]
+    Parse --> Valid{{"Valid URL?"}}
+    Valid -->|"No"| NullResult["Return null"]
+    Valid -->|"Yes"| Rows["Inspect supplied platform rows"]
+    Rows --> Hosts["Compare primary and alternate hosts"]
+    Hosts --> Match{{"Host matches?"}}
+    Match -->|"Yes"| PlatformResult["Return platform.name"]
+    Match -->|"No"| WebsiteResult["Return website"]

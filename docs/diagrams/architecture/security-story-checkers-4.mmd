@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive Checkers"] --> Load["Read Loading Scope And Prop"]
+    Load --> Loading{{"Loading?"}}
+    Loading -->|"Yes"| Skeleton["Render Avatar Stack Loading State"]
+    Loading -->|"No"| HasPeople{{"Reviewers Present?"}}
+    HasPeople -->|"No"| Empty["Render Nothing"]
+    HasPeople -->|"Yes"| Prepare["Map Names And Avatar URLs"]
+    Prepare --> Mark["Render Check Icon And Up To Three Faces"]
+    Mark --> Tooltip["Expose All Names In One Tooltip"]

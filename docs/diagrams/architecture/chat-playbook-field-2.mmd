@@ -1,0 +1,5 @@
+flowchart LR
+    Field["Chat Playbook Field"] --> Kind{{"Field Kind?"}}
+    Kind -->|"text"| Text["Playbook Text Control"]
+    Kind -->|"choice"| Choice["Playbook Choice Control"]
+    Kind -->|"record"| Record["Playbook Record Control"]

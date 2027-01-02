@@ -1,0 +1,7 @@
+flowchart TD
+    Detect["Consumer detects missing or stale chunks"] --> Cursor["Read last known sequence ID"]
+    Cursor --> Fetch["Call FetchChunksFunction"]
+    Fetch --> Result["Receive ChunkData array"]
+    Result --> Order["Order or deduplicate chunks"]
+    Order --> Apply["Apply chunks to chat state"]
+    Apply --> Resume["Resume live subscription"]

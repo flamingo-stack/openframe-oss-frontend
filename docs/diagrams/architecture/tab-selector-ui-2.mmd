@@ -1,0 +1,9 @@
+flowchart TD
+    Root["Root Flex Column"] -->|"optional"| FieldLabel["Large Label"]
+    Root --> Strip["Segment Strip"]
+    Strip --> SegmentOne["Segment Button"]
+    Strip --> SegmentTwo["Segment Button"]
+    Strip --> SegmentMore["Additional Segment Buttons"]
+    SegmentOne -->|"optional"| Icon["Icon Slot"]
+    SegmentOne -->|"optional"| Text["Label Text"]
+    SegmentOne -->|"optional"| Badge["Badge Slot"]

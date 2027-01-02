@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant View as "Table view"
+    participant Hook as "useStickyToolbar"
+    participant Browser as "Browser layout"
+    participant Resize as "ResizeObserver"
+    participant Header as "Sticky table header"
+    View->>Hook: Attach toolbarRef
+    Hook->>Browser: Read offsetHeight
+    Browser-->>Hook: Toolbar height in pixels
+    Hook->>Resize: Observe toolbar
+    Hook-->>View: Return containerStyle and stickyHeaderOffset
+    View->>Header: Apply CSS variable and offset class
+    Resize->>Hook: Report toolbar resize
+    Hook->>Browser: Read offsetHeight again
+    Browser-->>Hook: Updated height
+    Hook-->>View: Re-render with updated variable

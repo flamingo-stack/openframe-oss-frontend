@@ -1,0 +1,10 @@
+flowchart LR
+    HostAdapter["Chat Transport Adapter"] --> Hook["useManagedDialogList"]
+    Hook --> Fetch["fetchDialogs callback"]
+    Hook --> Mutations["Rename, archive, and delete callbacks"]
+    Fetch --> Backend["Dialog List Backend"]
+    Mutations --> Backend
+    Hook --> Rows["Dialog rows and cursor state"]
+    Hook --> Removal["onDialogRemoved callback"]
+    Removal --> HostAdapter
+    HostAdapter --> History["Active dialog and message transport"]

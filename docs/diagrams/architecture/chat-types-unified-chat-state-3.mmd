@@ -1,0 +1,12 @@
+flowchart TD
+    Compose["Composer Input"] --> Send["sendMessage"]
+    Send --> Transport["SSE or NATS Adapter"]
+    Transport --> Chunks["Response Chunks or Events"]
+    Chunks --> Reducer["Message and Status Reduction"]
+    Reducer --> ThreadState["messages and streamingPhase"]
+    Reducer --> Telemetry["Nullable Usage Telemetry"]
+    ThreadState --> Renderer["Chat Thread Renderer"]
+    Telemetry --> Usage["Usage and Model Display"]
+    DialogRequest["Dialog List or History Request"] --> Host["Host Backend Callback"]
+    Host --> DialogState["dialogs and Pagination State"]
+    DialogState --> History["History Surface"]

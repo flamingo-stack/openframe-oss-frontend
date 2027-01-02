@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Host Page
+    participant Bar as Phone Action Bar
+    participant Sticky as Sticky Action Bar
+    participant Button as Email Steps Button
+    participant Mail as Mail Client
+    Host->>Bar: Provide story and visible state
+    Bar->>Sticky: Render with visible and responsive classes
+    Sticky->>Button: Mount the email-step action
+    alt visible on a narrow viewport
+        Sticky-->>Button: Keep action in the fixed bottom bar
+        Button->>Mail: Open stepsMailto story destination
+    else hidden, inactive, or wider viewport
+        Sticky-->>Button: Hide, inert, or remove from the viewport
+    end

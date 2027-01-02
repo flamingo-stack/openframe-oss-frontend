@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Browser
+    participant Surface
+    participant DismissCookie
+    participant Store
+    Browser->>Surface: Mount with active item id
+    Surface->>DismissCookie: readDismissCookie(name)
+    DismissCookie->>Store: Read cookie or fallback value
+    Store-->>DismissCookie: Stored item id or no value
+    DismissCookie-->>Surface: Value or undefined
+    Surface->>DismissCookie: isDismissedCookieValue(value, active id)
+    alt Exact identifier match
+        DismissCookie-->>Surface: true
+        Surface-->>Browser: Keep surface hidden
+    else Missing or different identifier
+        DismissCookie-->>Surface: false
+        Surface-->>Browser: Show surface
+        Browser->>Surface: User selects dismiss
+        Surface->>DismissCookie: writeDismissCookie(name, active id)
+        DismissCookie->>Store: Persist active item id
+    end

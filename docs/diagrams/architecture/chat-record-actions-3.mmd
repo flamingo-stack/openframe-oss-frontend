@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Provider as Record Actions Provider
+    participant Renderer as Record Renderer
+    participant Chip as Record Chip
+    participant Handler as Chat Handler
+
+    Host->>Provider: Supply onDiscuss, onDisplay, and held
+    Provider->>Renderer: Expose RecordActionHandlers
+    Renderer->>Chip: Render record reference
+    Chip->>Provider: Read useRecordActions
+    Chip->>Chip: Read useInMessageRecordLink
+    Chip->>Handler: Invoke selected action with ChatRef
+    Handler-->>Host: Update conversation or display record

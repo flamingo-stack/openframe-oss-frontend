@@ -1,0 +1,9 @@
+flowchart LR
+    RelayData["Relay RemoteSessionTicketLink"] --> InlineFragment["Inline Relay Fragment"]
+    InlineFragment --> Adapter["toRecordingTicket"]
+    ImageHelper["getFullImageUrl"] --> Adapter
+    Adapter --> TicketModel["RecordingTicket"]
+    TicketModel --> Search["matchesTicketSearch"]
+    TicketModel --> Initials["initials"]
+    TicketModel --> Filters["filterOptions"]
+    TicketModel --> Table["Assigned Tickets Table"]

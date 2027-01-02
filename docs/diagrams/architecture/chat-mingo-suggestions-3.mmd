@@ -1,0 +1,11 @@
+flowchart TD
+    MarqueeInput["Actions and marquee=true"] --> LoadingCheck["Loading? "]
+    LoadingCheck -->|"Yes"| FixedSkeleton["Three fixed-height skeleton rows"]
+    LoadingCheck -->|"No"| VerticalWall["Vertical MarqueeWall"]
+    VerticalWall --> Overflow["Overflow content"]
+    Overflow --> Motion["Automatic vertical drift"]
+    Overflow --> Manual["Drag or dominant-axis wheel scroll"]
+    VerticalWall --> Fades["Top and bottom edge fades"]
+    FixedSkeleton --> Stable["Stable suggestion viewport"]
+    Motion --> Stable
+    Manual --> Stable

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Effect starts"] --> Capture["Capture start time"]
+    Capture --> Schedule["Schedule remaining timeout"]
+    Schedule --> RunningCheck{"Still running?"}
+    RunningCheck -->|"Yes"| Running["Continue countdown"]
+    RunningCheck -->|"No"| Cleanup["Run effect cleanup"]
+    Cleanup --> Bank["Add stretch to banked elapsed time"]
+    Bank --> Publish["Publish shown elapsed state"]
+    Publish --> Resume["Resume later from remaining time"]
+    Schedule --> Elapsed["Timeout reaches zero"]
+    Elapsed --> Notify["Call latest onElapsed"]

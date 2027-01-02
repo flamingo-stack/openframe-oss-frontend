@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer as Image Consumer
+    participant Hook as useImageFallback
+    participant Browser as Browser Image Element
+    participant State as Failed URL Set
+    Consumer->>Hook: Pass ordered candidate URLs
+    Hook-->>Consumer: Return first eligible src and onError
+    Consumer->>Browser: Render image with src
+    alt Image loads
+        Browser-->>Consumer: Display image
+    else Image fails
+        Browser->>Consumer: Invoke onError
+        Consumer->>Hook: Run returned error callback
+        Hook->>State: Add selected URL to copied set
+        State-->>Hook: Trigger render
+        Hook-->>Consumer: Return next eligible src or null
+        Consumer->>Browser: Render next image or consumer fallback
+    end

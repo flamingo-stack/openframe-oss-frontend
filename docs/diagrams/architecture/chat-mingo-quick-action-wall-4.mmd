@@ -1,0 +1,12 @@
+flowchart LR
+    Actions["MingoQuickAction array"] --> Normalize["Map fields and callback"]
+    Normalize --> Visible["Visible chip array"]
+    Complete["Optional all action array"] --> NormalizeAll["Map complete set"]
+    NormalizeAll --> Menu["All action list"]
+    Visible --> Row["QuickActionRow"]
+    Menu --> Row
+    LoadingState["Loading state"] --> Row
+    TopicContext["Page topic context"] --> TopicDecision["Resolve showTopic"]
+    TopicDecision --> TopicLabel["PageTopicLabel"]
+    Row --> UserAction["User selects action"]
+    UserAction --> Callback["Mingo onClick callback"]

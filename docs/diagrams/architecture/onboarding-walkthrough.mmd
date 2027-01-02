@@ -1,0 +1,10 @@
+flowchart LR
+    HostApp["Host Application"] --> Walkthrough["OnboardingWalkthrough"]
+    Walkthrough --> StateHook["useOnboardingState"]
+    Walkthrough --> StepCard["OnboardingStepCard"]
+    Walkthrough --> LoadingScope["useLoadingScope"]
+    Walkthrough --> SharedUI["Shared UI Primitives"]
+    StateHook --> Storage["Onboarding Storage"]
+    StateHook --> TabEvents["Local Storage Update Events"]
+    HostApp --> Completion["Completion Status Checks"]
+    Completion --> Walkthrough

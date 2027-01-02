@@ -1,0 +1,8 @@
+flowchart TD
+    Start["User presses a navigation key"] --> Resolve["Resolve the key in MENU_ROW_KEYS"]
+    Resolve -->|"Unsupported key"| Ignore["Leave navigation to the menu controller"]
+    Resolve -->|"Supported key"| Collect["Collect rows with menuRows"]
+    Collect --> Count["Read the row count"]
+    Count --> Calculate["Calculate the target index"]
+    Calculate --> Select["Select the target HTMLElement"]
+    Select --> Focus["Menu controller focuses the row"]

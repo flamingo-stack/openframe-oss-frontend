@@ -1,0 +1,8 @@
+flowchart LR
+    InputSources["Numeric, byte, or string input"] --> Validation["StatusCode validation"]
+    Validation --> ValueObject["StatusCode with NonZeroU16"]
+    Constants["NATS status constants"] --> ValueObject
+    ValueObject --> Conversion["u16 conversion and display"]
+    ValueObject --> Classification["Informational, success, redirection, client error, or server error"]
+    Conversion --> NatsFlows["async_nats request and JetStream flows"]
+    Classification --> NatsFlows

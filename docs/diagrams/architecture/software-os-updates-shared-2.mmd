@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive Surface And Counts"] --> HasDevices{{"Any Windows Devices?"}}
+    HasDevices -->|"No"| Empty["Return Null"]
+    HasDevices -->|"Yes"| Manageable{{"Any Manageable Devices?"}}
+    Manageable -->|"No"| Empty
+    Manageable -->|"Yes"| Select["Select Surface Formatter"]
+    Select --> Updates["Format Updates Copy"]
+    Select --> Settings["Format Settings Copy"]
+    Updates --> Output["Return Coverage Copy"]
+    Settings --> Output

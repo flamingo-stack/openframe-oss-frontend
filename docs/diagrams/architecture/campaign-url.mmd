@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["Frontend Caller"] --> Input["URL And CampaignTags"]
+    Input --> Builder["withCampaignTags"]
+    Builder --> Mapping["Map Fields To UTM Names"]
+    Mapping --> Encoder["queryString Encoder"]
+    Encoder --> Append["Append To URL Before Fragment"]
+    Append --> Output["Campaign-Tagged URL"]

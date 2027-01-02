@@ -1,0 +1,12 @@
+flowchart TD
+    HostApp["Host Application"] --> Runtime["Chat Runtime Context"]
+    Runtime --> Hook["useChatIdentity"]
+    Runtime --> Provider["ChatIdentityProvider"]
+    Hook --> Resolver["Identity Resolver"]
+    Provider --> Resolver
+    Resolver --> ProxyAuth["Embed Proxy Auth Storage"]
+    Resolver --> Fetch["Authenticated Embed Fetch"]
+    Fetch --> IdentityEndpoint["Configured Identity Endpoint"]
+    IdentityEndpoint --> Response["Chat Identity Response"]
+    Response --> Surface["Chat Identity Surface"]
+    Surface --> ChatUI["Chat and Ticket UI"]

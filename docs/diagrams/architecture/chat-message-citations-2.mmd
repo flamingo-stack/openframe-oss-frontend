@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Message Parts"] --> SourceDerivation["useStableSources"]
+    Input --> CitationDerivation["citationNumbers"]
+    CitationDerivation --> EntryObject["Object From Citation Entries"]
+    EntryObject --> StableEntries["useStableShallow"]
+    SourceDerivation --> Memo["Memoized MessageCitations"]
+    StableEntries --> Memo
+    Memo --> Provider["MessageCitationsProvider"]

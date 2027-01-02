@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Visitor
+    participant Controls
+    participant Player as Scenario Player
+    participant Stage
+    Visitor->>Controls: Choose step or scenario
+    Controls->>Player: setStep or go
+    Player->>Player: Clamp or reset state
+    Player->>Player: Release active hold
+    Player-->>Stage: Return updated scenario and step
+    Stage-->>Visitor: Render selected content

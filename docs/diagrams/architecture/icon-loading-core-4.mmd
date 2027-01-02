@@ -1,0 +1,11 @@
+flowchart TD
+    Platform["Platform Name"] --> Special["Is Universal?"]
+    Special -->|"Yes"| Globe["Lucide Globe"]
+    Special -->|"No"| Stem["Build PascalCase Stem"]
+    Stem --> Mark["Try StemMarkIcon"]
+    Mark -->|"Found"| PlatformIcon["Use Platform Mark"]
+    Mark -->|"Missing"| Logo["Try StemLogoIcon"]
+    Logo -->|"Found"| PlatformIcon
+    Logo -->|"Missing"| House["Use Flamingo House Mark"]
+    PlatformIcon --> Palette["Set data-app-type"]
+    House --> Palette

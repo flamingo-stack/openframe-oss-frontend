@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Reading: "Loading scope active and title empty"
+    Reading --> Ready: "Title becomes available or scope ends"
+    state Reading {
+        [*] --> SkeletonHeader
+        SkeletonHeader --> InertBody
+        InertBody --> [*]
+    }

@@ -1,0 +1,13 @@
+flowchart LR
+    People["people"] --> GroupSize["groupSize = max(total or people.length, people.length)"]
+    MaxInput["max"] --> FaceLimit["Face limit"]
+    SlotsInput["slots"] --> FaceLimit
+    GroupSize --> FaceLimit
+    FaceLimit --> Visible["Visible people"]
+    GroupSize --> OverflowCount["groupSize - visible.length"]
+    People --> Names["Known names"]
+    GroupSize --> Unknown["Unknown member count"]
+    Visible --> FaceViews["Round SquareAvatar faces"]
+    OverflowCount --> Overflow["+N circle when positive"]
+    Names --> Aria["Accessible group label"]
+    Unknown --> Aria

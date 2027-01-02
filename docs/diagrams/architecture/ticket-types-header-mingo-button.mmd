@@ -1,0 +1,16 @@
+flowchart LR
+    Host["OpenFrame host application"] --> Header["SiteHeader or application header"]
+    Header --> TopNav["TopNavigation shell"]
+    Header --> MingoLauncher["MingoAiButton"]
+    Header --> HeaderCell["HeaderMingoButton"]
+    MingoLauncher --> Runtime["Assistant runtime opener"]
+    MingoLauncher --> Event["ask-ai:open event"]
+    HeaderCell --> DrawerState["Host-controlled drawer state"]
+    Runtime --> Chat["Mounted Mingo chat panel"]
+    Event --> Chat
+    Header --> MobileSheet["MobileNavSheet"]
+    MobileSheet --> MobileLauncher["MingoAiButton variant field"]
+    MobileLauncher --> Chat
+    Header --> MobileMenu["MobileBurgerMenu"]
+    MobileMenu --> SidebarSlot["Navigation sidebar slot"]
+    SidebarSlot --> ChatHistory["Optional chat history or host action"]

@@ -1,0 +1,27 @@
+flowchart TD
+    Start["Ordered Stream Poll"] --> State["Check Connection State"]
+    State --> Lost{{"Connection Lost?"}}
+    Lost -->|"Yes"| Invalidate["Invalidate Subscriber and Reset Timer"]
+    Lost -->|"No"| Poll["Poll Subscriber Channel"]
+    Invalidate --> Restore{{"Connection Restored?"}}
+    Restore -->|"Yes"| Recreate["Schedule Consumer Recreation"]
+    Restore -->|"No"| Poll
+    Poll --> Heartbeat{{"Heartbeat or Status?"}}
+    Heartbeat -->|"Heartbeat"| ValidateHeartbeat["Validate Sequence and Reply to Flow Control"]
+    Heartbeat -->|"Status"| Poll
+    ValidateHeartbeat --> Poll
+    Poll --> Data{{"Ordinary Message?"}}
+    Data -->|"Yes"| ValidateMessage["Validate Consumer Sequence"]
+    Data -->|"No"| Timeout["Check Heartbeat Timeout"]
+    ValidateMessage --> Match{{"Sequence Matches?"}}
+    Match -->|"Yes"| Yield["Yield JetStream Message"]
+    Match -->|"No"| Reset["Reset and Recreate"]
+    Timeout --> Missed{{"Heartbeat Missed?"}}
+    Missed -->|"Yes"| Reset
+    Missed -->|"No"| Poll
+    Recreate --> Retry["Retry with Backoff"]
+    Retry --> Subscribe["Create Inbox and Subscribe"]
+    Subscribe --> ConsumerCreate["Create Ephemeral Consumer"]
+    ConsumerCreate --> Poll
+    Reset --> Recreate
+    Yield --> Poll

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Close record picker"] --> Active{{"Active record command?"}}
+    Active -->|"No"| Stop["Leave draft unchanged"]
+    Active -->|"Yes"| Dismiss["Dismiss picker"]
+    Dismiss --> Compare["Compare query with typed text"]
+    Compare --> Changed{{"Query changed?"}}
+    Changed -->|"No"| Focus["Restore editor focus"]
+    Changed -->|"Yes"| Write["Serialize query as command argument"]
+    Write --> Apply["Apply updated draft"]
+    Apply --> Focus

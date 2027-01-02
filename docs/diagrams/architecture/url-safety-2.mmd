@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Candidate string"] --> Parse["Resolve with URL parser"]
+    Parse --> Parsed["Parsed URL"]
+    Parse -->|"throws"| Invalid["Return false"]
+    Parsed --> Compare["Compare parsed origin with probe origin"]
+    Compare -->|"equal"| Safe["Return true"]
+    Compare -->|"different"| Unsafe["Return false"]

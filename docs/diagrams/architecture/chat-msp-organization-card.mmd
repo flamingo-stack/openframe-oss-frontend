@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["Chat Orchestration or Welcome Surface"] --> Props["MspOrganizationCardProps"]
+    Props --> Card["MspOrganizationCard"]
+    LoadingScope["Loading Scope Context"] --> Card
+    Card --> Avatar["SquareAvatar"]
+    Card --> Text["Organization Text Stack"]
+    Card --> Action["Website Action"]
+    Action --> Link["Next Link Shim or Callback"]
+    Card --> Design["OpenFrame Design System Classes"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Approval["Approved Ticket Operation"] --> Builder["buildAutoContinuationDirective"]
+    Builder --> HiddenMessage["Hidden Synthetic User Message"]
+    HiddenMessage --> RawQuery["Server Raw Query Routing"]
+    RawQuery --> ToolGuard["Tools Disabled for Directive Turn"]
+    ToolGuard --> FollowUp["Prose Follow-Up Response"]
+    FollowUp --> ChatShell["Chat Shell Filters Directive from Rendered History"]
+    ChatShell --> Analyzing["AnalyzingState for Active Work"]

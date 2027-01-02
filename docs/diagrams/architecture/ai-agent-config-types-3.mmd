@@ -1,0 +1,10 @@
+flowchart TD
+    Submit["Submit AgentAiConfigInput"] --> Request["POST mutation to /chat/graphql"]
+    Request --> ResponseCheck{{"Response and data available?"}}
+    ResponseCheck -->|"No"| TransportError["Throw transport error"]
+    ResponseCheck -->|"Yes"| GraphqlCheck{{"GraphQL errors present?"}}
+    GraphqlCheck -->|"Yes"| GraphqlError["Throw combined GraphQL error"]
+    GraphqlCheck -->|"No"| UserErrorCheck{{"Mutation user errors present?"}}
+    UserErrorCheck -->|"Yes"| UserError["Throw combined user error"]
+    UserErrorCheck -->|"No"| Normalize["Normalize returned AI config"]
+    Normalize --> CacheUpdate["Run success cache updates"]

@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Measure Scroll Container"] --> Direction["Evaluate Selected Axis"]
+    Direction --> Position["Read Scroll Offsets"]
+    Position --> Compare["Compare With Previous Flags"]
+    Compare -->|"Changed"| State["Update React State"]
+    Compare -->|"Unchanged"| Stable["Keep Existing State"]
+    State --> Mask["Rebuild Edge Mask"]
+    Stable --> Wait["Wait For Next Event"]
+    Mask --> Wait
+    Wait --> Scroll["Scroll Event"]
+    Wait --> Resize["Resize Event"]
+    Wait --> Mutation["Content Mutation"]
+    Scroll --> Position
+    Resize --> Position
+    Mutation --> Position

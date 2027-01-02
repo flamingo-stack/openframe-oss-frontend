@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Caller as Frontend Caller
+    participant Utility as escapeRegExp
+    participant Engine as RegExp Engine
+    Caller->>Utility: Pass dynamic text
+    Utility-->>Caller: Return escaped pattern fragment
+    Caller->>Engine: Construct RegExp with fragment
+    Engine-->>Caller: Provide compiled pattern
+    Caller->>Engine: Test or search input
+    Engine-->>Caller: Return match result

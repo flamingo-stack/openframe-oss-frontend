@@ -1,0 +1,5 @@
+flowchart TD
+    Frontend["OpenFrame OSS Frontend"] --> CorePackage["OpenFrame Frontend Core library"]
+    CorePackage --> OwnClick["Own Click utility"]
+    OwnClick --> DomApi["Element.contains and Element.closest"]
+    OwnClick --> EventTargetApi["EventTarget and Element browser APIs"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Name["HubSpot Link Name"] --> ParseName["Parse First Two Pipe Segments"]
+    ParseName --> AudienceSegment["Read Audience Segment"]
+    AudienceSegment --> MakeKey["Slugify Audience Label"]
+    MakeKey --> HasKey{{"Non-empty Key?"}}
+    HasKey -->|"Yes"| Listed["List Meeting And Group By Key"]
+    HasKey -->|"No"| Hidden["Keep Unlisted But Deep-linkable"]

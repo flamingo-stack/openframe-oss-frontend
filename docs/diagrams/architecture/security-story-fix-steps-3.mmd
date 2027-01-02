@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as User
+    participant Story as Security Story Surface
+    participant Steps as Security Story Fix Steps
+    participant Agent as Security Assistant
+    participant Person as Approver
+    User->>Story: Ask whether the subject affects the organization
+    Story->>Steps: Provide agent name and subject
+    Steps-->>User: Show the three investigation and approval steps
+    Story->>Agent: Request a check of computers
+    Agent-->>Story: Return findings and proposed changes
+    Story->>Person: Request approval
+    Person-->>Story: Approve or decline the proposal
+    Story-->>User: Apply or withhold the proposed changes

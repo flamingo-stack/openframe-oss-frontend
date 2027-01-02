@@ -1,0 +1,12 @@
+flowchart TD
+    Save["User Selects Save"] --> Guard["Guarded Submit"]
+    Guard --> ClientValidation["Zod and React Hook Form Validation"]
+    ClientValidation -->|"Invalid"| Scroll["Scroll to First Invalid Field"]
+    ClientValidation -->|"Valid"| Existing{{"Existing Webhook?"}}
+    Existing -->|"No"| Create["createWebhookEndpoint"]
+    Existing -->|"Yes"| Update["updateWebhookEndpoint"]
+    Create --> Errors["Inspect userErrors"]
+    Update --> Errors
+    Errors -->|"Field Error"| FieldError["Set Form Field Error"]
+    Errors -->|"Unscoped Error"| ToastError["Show Error Toast"]
+    Errors -->|"No Errors"| Success["Show Success or Secret Handoff"]

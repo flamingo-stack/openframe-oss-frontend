@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Host View
+    participant Shell as ChatContainer
+    participant Header as ChatHeader
+    participant Body as ChatContent
+    participant Footer as ChatFooter
+    participant Child as Chat Child Views
+
+    Host->>Shell: Mount shell and pass children
+    Shell->>Header: Render identity and optional context
+    Shell->>Body: Render growable content region
+    Shell->>Footer: Render fixed footer region
+    Header-->>Host: Emit new chat, back, close, or settings events
+    Body->>Child: Mount messages or empty state
+    Footer->>Child: Mount composer or bottom actions

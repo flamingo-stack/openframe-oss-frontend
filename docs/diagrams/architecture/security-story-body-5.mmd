@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive story and host"] --> Scope["Read loading scope"]
+    Scope --> Refs["Create metadata and rail refs"]
+    Refs --> Derive["Derive copy sources and share policy"]
+    Derive --> HeaderStep["Render header and first steps run"]
+    HeaderStep --> RailStep["Render action rail and optional share bar"]
+    RailStep --> ReaderStep["Render affects happened cost and optional sections"]
+    ReaderStep --> PhoneStep["Evaluate phone action bar"]
+    PhoneStep --> RelatedStep["Render supplied or default related content"]
+    RelatedStep --> End["Complete story article"]

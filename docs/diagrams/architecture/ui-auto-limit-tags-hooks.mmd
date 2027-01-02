@@ -1,0 +1,10 @@
+flowchart LR
+    App["OpenFrame OSS Frontend app"] --> Hook["useAutoLimitTags hook"]
+    Hook --> Props["Tag count and layout options"]
+    Hook --> Refs["Layout measurement refs"]
+    Refs --> Container["Visible tag and input zone"]
+    Refs --> Copies["Off-screen tag copies"]
+    Refs --> Placeholder["Placeholder measurement"]
+    Refs --> Badge["Overflow badge measurement"]
+    Hook --> Result["visibleCount"]
+    Result --> Chips["Visible chips and overflow UI"]

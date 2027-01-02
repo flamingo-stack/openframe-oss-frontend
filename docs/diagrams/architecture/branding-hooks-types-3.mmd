@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Caller supplies product name"] --> Send["POST update mutation"]
+    Send --> Transport["Transport response available"]
+    Transport -->|"HTTP or body failure"| RequestError["Throw useful request error"]
+    Transport -->|"GraphQL errors"| GraphQLError["Throw joined GraphQL messages"]
+    Transport -->|"User errors"| UserError["Throw joined validation messages"]
+    Transport -->|"No branding payload"| EmptyResult["Return null"]
+    Transport -->|"Branding payload"| Normalize["Normalize BrandingGql"]
+    Normalize --> Saved["Return Branding"]

@@ -1,0 +1,13 @@
+flowchart TD
+    Value["Candidate value"] --> StringCheck{{"Is it a string?"}}
+    StringCheck -->|"No"| Reject["Return null"]
+    StringCheck -->|"Yes"| Trim["Trim whitespace"]
+    Trim --> PathCheck{{"Starts with /?"}}
+    PathCheck -->|"No"| Reject
+    PathCheck -->|"Yes"| Split["Split page and optional section"]
+    Split --> PageNormalize["Normalize page topic"]
+    PageNormalize --> HasSection{{"Section present?"}}
+    HasSection -->|"No"| AcceptPage["Return page topic"]
+    HasSection -->|"Yes"| AnchorCheck{{"Anchor matches allowed pattern?"}}
+    AnchorCheck -->|"No"| Reject
+    AnchorCheck -->|"Yes"| AcceptSection["Return page topic and anchor"]

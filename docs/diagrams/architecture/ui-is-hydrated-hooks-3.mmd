@@ -1,0 +1,6 @@
+flowchart TD
+    Start["React requests a snapshot"] --> Decision{{"Is React rendering server output or hydration?"}}
+    Decision -->|"Yes"| FalseValue["Return false"]
+    Decision -->|"No"| TrueValue["Return true"]
+    FalseValue --> SafeMarkup["Render SSR-safe markup"]
+    TrueValue --> BrowserBranch["Enable browser-only behavior"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Caller["Component or Consumer"] --> Hook["useMemoizedCallback"]
+    Hook --> CallbackRef["Callback Ref"]
+    Hook --> StableForwarder["Stable Forwarding Function"]
+    CallbackRef -->|"Updated after commit"| LatestCallback["Latest Committed Callback"]
+    StableForwarder -->|"Reads at invocation time"| CallbackRef
+    StableForwarder --> Consumer["Event Handler, Child, or Subscription"]

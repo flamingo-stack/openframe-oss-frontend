@@ -1,0 +1,12 @@
+flowchart TD
+    Request["Request public downloads"] --> Response["Receive DownloadsPublic"]
+    Response --> DesktopRows["Render ordered desktop rows"]
+    Response --> MobileLinks["Render available mobile links"]
+    DesktopRows --> KindCheck{{"Binary or command?"}}
+    KindCheck -->|"binary"| Download["Open installer URL"]
+    KindCheck -->|"command"| Copy["Copy install command"]
+    Download --> Track["Emit installer event"]
+    Copy --> TrackCommand["Emit command event"]
+    MobileLinks --> QRCheck{{"Install QR present?"}}
+    QRCheck -->|"yes"| Draw["Draw server-provided QR path"]
+    QRCheck -->|"no"| Skip["Do not draw QR"]

@@ -1,0 +1,6 @@
+flowchart TD
+    Region["LoadingRegion outer container"] --> Padding["Default p-6"]
+    Padding --> ContainerClasses["containerClassName"]
+    ContainerClasses --> Inner["Inner content wrapper"]
+    Inner --> ContentClasses["className"]
+    ContentClasses --> VariantLayout["Selected responsive skeleton"]

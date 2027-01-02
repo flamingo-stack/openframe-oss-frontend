@@ -1,0 +1,6 @@
+flowchart LR
+    Parent["Parent Settings View"] -->|"checked and callback"| SwitchBlock["SwitchBlock"]
+    SwitchBlock -->|"class composition"| Cn["cn utility"]
+    SwitchBlock -->|"control props"| Switch["Switch control"]
+    SwitchBlock -->|"label association"| Label["Label and description"]
+    Switch -->|"checked change"| Parent

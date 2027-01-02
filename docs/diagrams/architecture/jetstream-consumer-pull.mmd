@@ -1,0 +1,9 @@
+flowchart LR
+    App["Application Consumer"] --> Consumer["Pull Consumer"]
+    Consumer --> Builder["Stream, Fetch, or Batch Builder"]
+    Builder --> Pull["Pull Request"]
+    Pull --> Context["JetStream Context"]
+    Context --> Server["NATS JetStream Server"]
+    Server --> Inbox["Client Inbox Subscription"]
+    Inbox --> Message["JetStream Message"]
+    Message --> App

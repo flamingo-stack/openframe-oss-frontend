@@ -1,0 +1,11 @@
+flowchart TD
+    Input["DocContent"] --> TitleCheck["Find first level-one section title"]
+    TitleCheck --> BodyCheck{{"Title and body exist?"}}
+    BodyCheck -->|"No"| Unchanged["Return original content"]
+    BodyCheck -->|"Yes"| Scan["Scan Markdown headings"]
+    Scan --> LeadingCheck{{"First heading is level-one ATX heading?"}}
+    LeadingCheck -->|"No"| Unchanged
+    LeadingCheck -->|"Yes"| PrefixCheck{{"Only frontmatter and blanks precede it?"}}
+    PrefixCheck -->|"No"| Unchanged
+    PrefixCheck -->|"Yes"| Remove["Remove heading and matching section"]
+    Remove --> Normalized["Return normalized DocContent"]

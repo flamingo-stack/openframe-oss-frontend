@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Runtime as Chat Runtime
+    participant Core as Core Components
+    participant Engine as Chat Engine
+    participant Backend as Chat Backend
+
+    Host->>Runtime: Configure identity, navigation, and capabilities
+    Runtime->>Core: Provide host extensions and runtime context
+    Core->>Engine: Send user input or approval decision
+    Engine->>Backend: Submit chat operation
+    Backend-->>Engine: Return history or stream entries
+    Engine->>Core: Publish normalized thread state
+    Core-->>Host: Render messages, actions, and status

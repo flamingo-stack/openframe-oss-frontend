@@ -1,0 +1,8 @@
+flowchart LR
+    Kind["SecurityStoryKind"] --> IconMap["Icon Map"]
+    Kind --> LabelMap["Label Map"]
+    IconMap --> Icon["Icon Component"]
+    LabelMap --> AccessibleName["ARIA Label"]
+    Icon --> Tile["Tile Wrapper"]
+    AccessibleName --> Tile
+    Tile --> Layout["Centered Fixed-Size Presentation"]

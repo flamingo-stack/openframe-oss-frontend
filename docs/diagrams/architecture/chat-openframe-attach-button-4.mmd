@@ -1,0 +1,8 @@
+flowchart TD
+    ParentState["Composer Attachment State"] -->|"derives disabled"| AttachButton["Chat Openframe Attach Button"]
+    UserAction["User Click"] --> AttachButton
+    AttachButton -->|"calls onClick()"| ParentCommand["Parent Attachment Command"]
+    ParentCommand --> Picker["Picker or Intake Layer"]
+    Picker --> Validation["Validation and Upload Layers"]
+    Validation --> ComposerState["Updated Composer State"]
+    ComposerState --> ParentState

@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive Image List"] --> HasImages{{"Images Present?"}}
+    HasImages -->|"No And Not Loading"| Empty["Render Nothing"]
+    HasImages -->|"Yes"| UpFront{{"Sizes And Dimensions Available?"}}
+    UpFront -->|"Yes"| Known["Calculate Orientations From Metadata"]
+    UpFront -->|"No"| MeasureRoot["Measure Root With Resize Observer"]
+    MeasureRoot --> Width["Calculate Column Request Width"]
+    Width --> Probe["Probe Resized URLs"]
+    Probe --> Settled{{"All Probes Settled?"}}
+    Settled -->|"No After Four Seconds"| Fallback["Treat Remaining Images As Wide"]
+    Settled -->|"Yes"| Orientations["Build Orientation Map"]
+    Fallback --> Orientations
+    Known --> Orientations
+    Orientations --> Layout["Arrange And Repeat Columns"]

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Controller as Menu Controller
+    participant Rows as menuRows
+    participant Keys as MENU_ROW_KEYS
+    participant Dom as Menu DOM
+    User->>Controller: Press ArrowDown, ArrowUp, Home, or End
+    Controller->>Rows: Discover rows using the menu selector
+    Rows-->>Controller: Ordered HTMLElement array
+    Controller->>Keys: Calculate target index
+    Keys-->>Controller: Target row index
+    Controller->>Dom: Focus the selected row

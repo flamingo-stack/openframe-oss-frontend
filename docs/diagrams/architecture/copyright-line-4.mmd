@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Caller"] --> Input["legalName and year"]
+    Input --> CopyrightLine["copyrightLine"]
+    CopyrightLine --> TrimName["String trim"]
+    CopyrightLine --> EndsCheck["Final punctuation check"]
+    TrimName --> Output["Copyright sentence"]
+    EndsCheck --> Output
+    Output --> Renderer["Footer renderer"]

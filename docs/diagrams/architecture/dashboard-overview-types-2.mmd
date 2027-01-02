@@ -1,0 +1,17 @@
+flowchart LR
+    Start["Dashboard requests overview"] --> Gate["Authentication and device permission resolved"]
+    Gate -->|"Authenticated"| Parallel["Start independent requests"]
+    Gate -->|"Not ready"| Waiting["Keep query disabled and show loading state"]
+    Parallel --> OrgRequest["Fetch up to 100 organizations"]
+    Parallel --> OnlineRequest["Fetch managed online counts"]
+    Parallel --> OfflineRequest["Fetch managed offline counts"]
+    OnlineRequest -->|"Failure"| EmptyOnline["Use empty count map"]
+    OfflineRequest -->|"Failure"| EmptyOffline["Use empty count map"]
+    OrgRequest --> OrgResult["Organization nodes and filtered count"]
+    EmptyOnline --> Combine["Map counts to organizations"]
+    EmptyOffline --> Combine
+    OrgResult --> Combine
+    Combine --> Derive["Derive totals and percentages"]
+    Derive --> Rank["Sort descending and slice to limit"]
+    Rank --> Result["Rows and total organization count"]
+    Waiting --> Result

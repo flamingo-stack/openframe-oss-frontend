@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Form as Form Component
+    participant Hook as Humanity Signals Hook
+    participant Input as Honeypot Input
+    participant Server as Form Endpoint
+    Form->>Hook: Initialize useHumanitySignals()
+    Hook->>Hook: Record monotonic start time
+    Form->>Input: Render with honeypotInputProps
+    Form->>Hook: Call getSignals()
+    Hook->>Input: Read current value through ref
+    Hook->>Hook: Compute rounded elapsed milliseconds
+    Hook-->>Form: Return HumanitySignals object
+    Form->>Server: POST form data merged with signals
+    Server-->>Form: Return submission result
+    Form->>Hook: Call resetSignals() after success
+    Hook->>Input: Clear honeypot value
+    Hook->>Hook: Restart timing window

@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Bound
+    Bound --> Evicted: Reducer instance removed
+    Evicted --> Replacement: Thread epoch increments
+    Replacement --> StatusesMerged: Persisted approvals available
+    Replacement --> Hydrated: Parked messages available
+    StatusesMerged --> Hydrated
+    Hydrated --> Ready
+    Replacement --> Ready: Nothing to re-seed
+    Ready --> Bound: Subscription continues with stable callback

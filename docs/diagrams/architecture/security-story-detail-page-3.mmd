@@ -1,0 +1,13 @@
+flowchart LR
+    Header["Story Header"] --> Steps["How to Fix It"]
+    Steps --> Affects["Who It Affects"]
+    Affects --> Happened["What Happened"]
+    Happened --> Cost["Impact and Cost"]
+    Cost --> Disruption["Fix Disruption"]
+    Disruption --> Sources["Evidence Sources"]
+    Sources --> Software["Affected Software"]
+    Software --> ItDetails["IT Details and CVEs"]
+    ItDetails --> History["Fact-Check History"]
+    History --> Related["Related Content"]
+    Steps --> Rail["Sticky Action Rail"]
+    Happened --> Rail

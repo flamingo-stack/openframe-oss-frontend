@@ -1,0 +1,11 @@
+flowchart TD
+    Types["Chat Message Types"] --> Data["Escalation Offer Data"]
+    Types --> Batch["Approval Batch Data"]
+    Types --> Handler["Approval Resolution Handler"]
+    Data --> Component["Chat Escalation Offer Message"]
+    Batch --> Component
+    Handler --> Component
+    Component --> Approval["Approval Batch Message"]
+    Component --> ClassNames["Shared cn Utility"]
+    PartView["Escalation Offer Part View"] --> Component
+    PartView --> Bound["boundTo Utility"]

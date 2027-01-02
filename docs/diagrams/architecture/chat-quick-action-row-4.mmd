@@ -1,0 +1,11 @@
+flowchart TD
+    AllClick["Activate All"] --> Breakpoint{{"At md breakpoint or wider?"}}
+    Breakpoint -->|"Yes"| Menu["Open Actions Menu Dropdown Above Row"]
+    Breakpoint -->|"No"| Drawer["Open Bottom Drawer"]
+    Menu --> Pick["Select Action"]
+    Drawer --> Pick
+    Pick --> Callback["Invoke Action onSelect"]
+    Callback --> Close["Close List"]
+    Close --> Focus{{"Did the host move focus?"}}
+    Focus -->|"Yes"| HostFocus["Keep Host-Managed Focus"]
+    Focus -->|"No"| TagFocus["Restore Focus to All Tag"]

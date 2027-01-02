@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Render Legal Document Page"] --> Inputs["Read Props And Loading Scope"]
+    Inputs --> FetchDocument["useLegalDocs"]
+    Inputs --> FetchList["useLegalDocuments When Enabled"]
+    FetchDocument --> ResolveTitle["Resolve Explicit, Document, List, Or Fallback Title"]
+    FetchList --> ResolveTitle
+    ResolveTitle --> IsLoading{"Loading Scope Or Fetching?"}
+    IsLoading -->|"Yes"| HoldSubtitle["Hold Subtitle And Show Skeleton"]
+    IsLoading -->|"No"| HasError{"Error Present?"}
+    HasError -->|"Yes"| ContactError["Show Error And Optional Mail Link"]
+    HasError -->|"No"| HasData{"Data Present?"}
+    HasData -->|"Yes"| Stamp["Build Version And Effective Date Stamp"]
+    Stamp --> RenderContent["Render Markdown Content"]
+    HasData -->|"No"| ContactEmpty["Show Empty Message And Optional Mail Link"]
+    HoldSubtitle --> Finish["Render Shared FAQ And Page Container"]
+    ContactError --> Finish
+    RenderContent --> Finish
+    ContactEmpty --> Finish

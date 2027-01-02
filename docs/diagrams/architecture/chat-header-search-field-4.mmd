@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as "User"
+    participant Field as "Chat Header Search Field"
+    participant Debounce as "useDebounce"
+    participant Host as "Header host"
+    participant Data as "Dialog-list data source"
+
+    User->>Field: "Type search text"
+    Field->>Debounce: "Track value"
+    Debounce-->>Field: "Settled value after 300 milliseconds"
+    Field->>Host: "onSearchChange(query)"
+    Host->>Data: "Refetch dialogs server-side"
+    Data-->>Host: "Filtered dialog list"
+    User->>Field: "Press Escape or blur empty field"
+    Field->>Host: "onSearchChange('') immediately"
+    Field->>Field: "Play leave animation"
+    Field->>Host: "onCollapse after animation or fallback"

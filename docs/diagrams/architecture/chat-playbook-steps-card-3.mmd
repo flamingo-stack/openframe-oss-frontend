@@ -1,0 +1,11 @@
+flowchart TD
+    Url["Optional Open URL"] --> Present{{"URL Is Present?"}}
+    Present -->|"No"| NoAction["Render No Action"]
+    Present -->|"Yes"| Scheme{{"Uses OpenFrame App Scheme?"}}
+    Scheme -->|"Yes"| ProductLabel["Label: Open It in OpenFrame"]
+    Scheme -->|"No"| Address["Resolve Platform Address"]
+    Address --> Known{{"Address Is OpenFrame?"}}
+    Known -->|"Yes"| ProductLabel
+    Known -->|"No"| GenericLabel["Label: Open It"]
+    ProductLabel --> Button["Render Outline Button"]
+    GenericLabel --> Button

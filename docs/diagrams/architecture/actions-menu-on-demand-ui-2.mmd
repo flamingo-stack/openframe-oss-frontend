@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Wrapper renders"] --> Snapshot["Read external store snapshot"]
+    Snapshot --> Ready{{"Dropdown already loaded?"}}
+    Ready -->|"Yes"| Real["Render ActionsMenuDropdown with props"]
+    Ready -->|"No"| Loading["Render trigger inside InertWhileLoading"]
+    Loading --> Effect["Client effect requests shared loader"]
+    Effect --> Promise["Reuse or create dynamic-import promise"]
+    Promise --> Resolve["Store loaded component"]
+    Resolve --> Notify["Notify subscribed wrappers"]
+    Notify --> Rerender["Wrapper rerenders"]
+    Rerender --> Real

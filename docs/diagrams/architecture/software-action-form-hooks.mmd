@@ -1,0 +1,13 @@
+flowchart TD
+    FormPage["Software Action Form"] --> Assignment["useBundleDeviceAssignment"]
+    FormPage --> Submission["useSoftwareActionSubmit"]
+    Assignment --> Relay["Relay Environment"]
+    Submission --> Relay
+    Relay --> GraphQL["GraphQL Mutations"]
+    Assignment --> DevicePicker["Filtered Device Picker"]
+    DevicePicker --> Assignment
+    Submission --> Router["Next.js Router"]
+    Router --> ActionList["Software Actions List"]
+    Router --> ActionDetail["Software Action Detail"]
+    Assignment --> Toasts["Toast Notifications"]
+    Submission --> Toasts

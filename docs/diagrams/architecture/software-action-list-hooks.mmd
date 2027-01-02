@@ -1,0 +1,11 @@
+flowchart LR
+    ListView["Software Actions List"] --> Hook["useSoftwareActionFilters"]
+    Hook --> Relay["React Relay"]
+    Relay --> Query["softwareActionFilters GraphQL field"]
+    Query --> Facets["Kinds, engines, and statuses"]
+    Facets --> Mapper["toOptions"]
+    Mapper --> KindLabels["Software action kind labels"]
+    Mapper --> EngineLabels["Package manager labels"]
+    Mapper --> StatusLabels["Software action status labels"]
+    Mapper --> Options["DataTableFilterOption arrays"]
+    Options --> ListView

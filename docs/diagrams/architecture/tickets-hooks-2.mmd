@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User as "Technician"
+    participant Hook as "Ticket Hook"
+    participant Cache as "Query Cache"
+    participant API as "Ticket API"
+    participant UI as "Ticket UI"
+
+    User->>Hook: "Change, create, move, or annotate ticket"
+    Hook->>Cache: "Read or snapshot relevant state"
+    Hook->>API: "Send service or GraphQL request"
+    API-->>Hook: "Result or user error"
+    alt success
+        Hook->>Cache: "Update optimistically or invalidate queries"
+        Hook-->>UI: "Success state and toast"
+    else failure
+        Hook->>Cache: "Rollback optimistic state when applicable"
+        Hook-->>UI: "Error state and toast"
+    end

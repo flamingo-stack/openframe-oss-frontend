@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive HTMLElement"] --> Find["Find scrollable ancestors"]
+    Find --> Each["Register each ancestor"]
+    Each --> Inside["Register in-edge scrolling"]
+    Each --> Outside["Register overflow scrolling"]
+    Inside --> Collect["Collect cleanup functions"]
+    Outside --> Collect
+    Find --> AddWindow["Register window scrolling"]
+    AddWindow --> Collect
+    Collect --> Combined["Return combined cleanup"]
+    Combined --> Drag["Drag approaches an edge"]
+    Drag --> Move["Matching scroller moves"]

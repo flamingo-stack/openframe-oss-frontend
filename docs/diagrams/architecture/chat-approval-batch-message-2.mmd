@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render Approval Batch Message"] --> Scope{{"Loading scope or no data?"}}
+    Scope -->|"Yes"| Loading["Render Approval Batch Loading"]
+    Scope -->|"No"| Derive["Derive explanations, notices, inputs, and rules"]
+    Derive --> Rows["Render one Tool Call Row per call"]
+    Rows --> Expand{{"Row expanded?"}}
+    Expand -->|"Yes"| Details["Show host details, arguments, policy rows, and result"]
+    Expand -->|"No"| Header["Show command summary and chevron"]
+    Details --> Footer["Render explanations and footer"]
+    Header --> Footer
+    Footer --> Pending{{"Pending or answer pending?"}}
+    Pending -->|"Yes"| Controls["Render input slots and Approve or Reject"]
+    Pending -->|"No"| Status["Render resolved status and notices"]

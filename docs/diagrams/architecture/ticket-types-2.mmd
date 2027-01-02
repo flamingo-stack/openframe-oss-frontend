@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as User
+    participant Screen as Ticket Screen
+    participant Hooks as Ticket Hooks
+    participant Api as Ticket API
+    participant Store as Live and Client State
+    participant Ui as Ticket UI
+
+    User->>Screen: Open or update a ticket
+    Screen->>Hooks: Request ticket data and actions
+    Hooks->>Api: Query or mutate ticket state
+    Api-->>Hooks: Return ticket records and operation results
+    Hooks->>Store: Update cached and live state
+    Store-->>Ui: Provide normalized ticket state
+    Ui-->>User: Render ticket details, status, notes, and actions

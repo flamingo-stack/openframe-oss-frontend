@@ -1,0 +1,11 @@
+flowchart LR
+    Library["OpenFrame Frontend Core Library"] --> Types["Openframe Frontend Core Types"]
+    Types --> Domain["Domain Contracts"]
+    Types --> Api["API and Transport Contracts"]
+    Types --> Ui["UI and Component Contracts"]
+    Types --> State["State and Hook Contracts"]
+    Types --> App["OpenFrame Frontend Application"]
+    Domain --> App
+    Api --> App
+    Ui --> App
+    State --> App

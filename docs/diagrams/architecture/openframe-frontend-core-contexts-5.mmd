@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as "Host Root"
+    participant Providers as "Runtime Providers"
+    participant Page as "Page Surface"
+    participant Chat as "Chat Surface"
+    participant API as "Configured API"
+
+    Host->>Providers: Mount memoized runtime values
+    Page->>Providers: Read page topic and title size
+    Page->>Page: Register current page record
+    Chat->>Providers: Read chat and assistant runtime
+    Chat->>Page: Read current page record when needed
+    Chat->>API: Request chat, commands, identity, or attachments
+    API-->>Chat: Return server-resolved data

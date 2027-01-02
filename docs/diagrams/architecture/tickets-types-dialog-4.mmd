@@ -1,0 +1,7 @@
+flowchart TD
+    Event["Chat message, AI action, or lifecycle transition"] --> LastActivity["Update lastActivityAt"]
+    StatusMove["Status or board move"] --> StatusTime["Update statusUpdatedAt"]
+    ClientMessage["Unread client message"] --> Unread["Update unreadMessageCount"]
+    LastActivity --> Freshness["Compare with staleAfterMinutes"]
+    Freshness --> ActiveFilter["Active or stale board presentation"]
+    Unread --> Badge["Row count and New Message highlight"]

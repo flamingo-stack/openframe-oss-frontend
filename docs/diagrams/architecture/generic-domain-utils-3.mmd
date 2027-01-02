@@ -1,0 +1,7 @@
+flowchart TD
+    Registry["GENERIC_EMAIL_DOMAINS"] --> IsDomain["isGenericDomain"]
+    Normalize["normalizeDomain"] --> IsDomain
+    Extract["extractDomainFromEmail"] --> HasEmail["hasGenericEmailDomain"]
+    IsDomain --> HasEmail
+    Normalize --> Website["isGenericWebsiteDomain"]
+    IsDomain --> Website

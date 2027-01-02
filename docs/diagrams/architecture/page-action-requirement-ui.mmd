@@ -1,0 +1,9 @@
+flowchart LR
+    RequirementSource["Permission or capability state"] --> ActionRequirement["ActionRequirement"]
+    ActionRequirement --> ApplyAction["applyActionRequirement"]
+    ActionModel["Requirable action"] --> ApplyAction
+    ApplyAction --> ActionProps["Disabled action properties"]
+    ActionProps --> PageAction["Page action button"]
+    ActionModel --> TooltipTrigger["pageActionTooltipTrigger"]
+    PageAction --> TooltipTrigger
+    TooltipTrigger --> InteractiveTarget["Button or focusable wrapper"]

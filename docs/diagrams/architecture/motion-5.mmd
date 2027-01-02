@@ -1,0 +1,8 @@
+flowchart LR
+    DesignTokens["ODS Design Tokens"] --> Motion["Motion"]
+    Motion --> Components["UI Components"]
+    Motion --> Hooks["UI Hooks"]
+    Motion --> ScriptConsumers["Script Animation Consumers"]
+    Components --> Browser["Browser Compositor"]
+    Hooks --> Browser
+    ScriptConsumers --> Browser

@@ -1,0 +1,7 @@
+flowchart LR
+    FaqSection["FAQ Section"] -->|"path and options"| Builder["buildSuggestionUrl"]
+    RelatedSection["Related Content Section"] -->|"path and options"| Builder
+    Builder --> Options["SuggestionUrlOptions"]
+    Builder --> UrlSearchParams["URLSearchParams"]
+    Builder --> FetchUrl["Composed Fetch URL"]
+    FetchUrl --> Api["Suggestion API or Proxy"]

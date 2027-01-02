@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Start Rendering Settings Selector"] --> Kind{{"Provider Or Answer Style?"}}
+    Kind -->|"Provider"| ProviderOptions["Read LLM_PROVIDER_OPTIONS"]
+    ProviderOptions --> ProviderValue["Read Provider Label And Icon"]
+    Kind -->|"Answer Style"| StyleOptions["Read ANSWER_STYLE_OPTIONS"]
+    StyleOptions --> StyleValue["Read Label And Description"]
+    ProviderValue --> Render["Render Selectable Options"]
+    StyleValue --> Render
+    Render --> KeepValue["Keep Typed Value For Form State"]
+    KeepValue --> End["Selector Ready"]

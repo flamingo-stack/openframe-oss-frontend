@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User
+    participant Trigger as Plus Trigger
+    participant Parent as Picker Parent
+    participant Popover as Chat Context Picker Popover
+    participant Document
+    participant Picker as Picker Content
+
+    User->>Trigger: Press plus control
+    Trigger->>Parent: Toggle open state
+    Parent->>Popover: Mount with anchor and children
+    Popover->>Popover: Measure visible height
+    Popover->>Document: Register mousedown listener
+    User->>Picker: Press search field or row
+    Popover->>Popover: Preserve focus unless target is text input
+    Picker-->>Parent: Select item or update search
+    User->>Document: Press outside popover
+    Document->>Popover: Dispatch mousedown
+    Popover->>Parent: Call onClose
+    Parent->>Popover: Unmount

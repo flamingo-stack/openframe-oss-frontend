@@ -1,0 +1,12 @@
+flowchart LR
+    BillingUi["Billing UI"] --> Hook["useUpdateAutoTopUp"]
+    Hook --> Relay["Relay useMutation"]
+    Relay --> Graphql["updateAutoTopUp GraphQL field"]
+    Graphql --> Backend["Billing Backend"]
+    Backend --> Response["Auto Top Up Status"]
+    Response --> Updater["Relay Store Updater"]
+    Updater --> Root["autoTopUpSettings Root Record"]
+    Root --> BillingUi
+    Response --> Callback["onCompleted Callback"]
+    Relay --> Failure["onError Handler"]
+    Failure --> Toast["Destructive Toast"]

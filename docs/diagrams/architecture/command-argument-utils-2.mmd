@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as "User"
+    participant Parser as "readCommandArgument"
+    participant Feature as "Search or display feature"
+    participant Writer as "writeCommandArgument"
+
+    User->>Parser: Type command argument
+    Parser->>Parser: Trim text and inspect display action
+    Parser->>Parser: Remove form syntax and derive query
+    Parser-->>Feature: Return query and form
+    Feature->>Writer: Supply form, command ID, and selected value
+    Writer-->>Feature: Return command text
+    Feature-->>User: Update command input

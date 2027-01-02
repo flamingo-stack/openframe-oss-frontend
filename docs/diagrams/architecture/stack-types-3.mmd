@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Selector as Vendor Selector
+    participant Builder as Stack Builder
+    participant API as Stack API
+    participant Analysis as Cost Analysis
+    User->>Selector: Choose current or alternative vendor
+    Selector->>Builder: Emit StackVendorSelectionRequest
+    Builder->>API: Add or update selection
+    API-->>Builder: Return StackVendorSelection
+    Builder->>Analysis: Recalculate using stack selections
+    Analysis-->>Builder: Return cost and margin analysis

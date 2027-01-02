@@ -1,0 +1,6 @@
+flowchart LR
+    Create["Host Creates Engine"] --> Supply["Supply engine Prop"]
+    Supply --> Publish["Publish Context Value"]
+    Publish --> Read["Consumer Calls Hook"]
+    Read --> State["Consumer Receives UnifiedChatState"]
+    State --> Render["Consumer Renders or Delegates Chat Work"]

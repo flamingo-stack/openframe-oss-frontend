@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Schedule page or schedules table"] --> Hook["useScheduleArchive"]
+    Hook --> Mutations["useScheduleArchiveMutations"]
+    Mutations --> Archive["Archive schedule mutation"]
+    Mutations --> Unarchive["Unarchive schedule mutation"]
+    Archive --> Relay["Relay store and server"]
+    Unarchive --> Relay
+    Relay --> Status["Schedule status record"]
+    Mutations --> Refresh["scriptSchedules list changed"]
+    Hook --> Toast["Success or error toast"]

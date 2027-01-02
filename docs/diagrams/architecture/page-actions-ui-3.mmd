@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Page as Page Header
+    participant PA as PageActions
+    participant Req as Requirement Adapter
+    participant Layout as Responsive Variant
+    participant Control as Button or Menu
+    participant Handler as Caller Handler
+    Page->>PA: Provide actions, variant, and loading state
+    PA->>Req: Apply action requirements
+    Req-->>PA: Resolved action descriptors
+    PA->>Layout: Select desktop, narrow, or mobile presentation
+    Layout->>Control: Render button, split button, or menu row
+    Control-->>Handler: Invoke click or navigation when enabled
+    Handler-->>Page: Update page state or navigate

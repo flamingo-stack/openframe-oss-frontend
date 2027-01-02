@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Fragment Reference"] --> Read["Read Inline Role Data"]
+    Read --> Scalars["Copy Identity and Flags"]
+    Scalars --> Description["Normalize Description"]
+    Description --> Template["Normalize Template"]
+    Template --> Levels["Map Area and Level Entries"]
+    Levels --> Version["Normalize Version"]
+    Version --> Holders["Attach Holder Counts"]
+    Holders --> Result["Return RoleRecord"]

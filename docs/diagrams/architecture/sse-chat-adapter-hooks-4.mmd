@@ -1,0 +1,11 @@
+flowchart TD
+    Request["Fetch Dialog Messages"] --> BuildUrl["Encode Dialog ID and Build URL"]
+    BuildUrl --> Get["Authenticated GET"]
+    Get --> Parse["Parse JSON Safely"]
+    Parse --> Envelope["Unwrap Envelope"]
+    Envelope --> Rows["Keep Object Rows"]
+    Rows --> Decode["Decode Stored Messages"]
+    Decode --> Thread["Return Thread"]
+    Envelope --> Missing{{"found is false and no rows?"}}
+    Missing -->|"Yes"| MissingResult["Mark Conversation Missing"]
+    Missing -->|"No"| Thread

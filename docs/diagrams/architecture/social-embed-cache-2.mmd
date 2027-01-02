@@ -1,0 +1,23 @@
+classDiagram
+    class FetchOptions~TData~ {
+        +platform: reddit | twitter
+        +url: string
+        +apiEndpoint: string
+        +dataValidator(data: unknown): boolean
+        +onDataUpdate(data: TData): void
+        +onError(error: string): void
+        +onLoading(loading: boolean): void
+    }
+    class SocialEmbedCache {
+        -instance: SocialEmbedCache
+        +getInstance(): SocialEmbedCache
+        +getFromMemory(url: string): unknown
+        +setInMemory(url: string, data: unknown): void
+        +fetchWithHierarchy(options: FetchOptions): Promise~void~
+        -fetchFromProxy(url, apiEndpoint, dataValidator): Promise
+    }
+    class socialCache {
+        <<shared export>>
+    }
+    FetchOptions --> SocialEmbedCache : configures
+    socialCache --> SocialEmbedCache : references singleton

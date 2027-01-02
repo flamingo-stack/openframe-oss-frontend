@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant UI as "Settings UI"
+    participant Hook as "Incident Settings actions"
+    participant Relay as "Relay"
+    participant API as "GraphQL API"
+    participant Store as "Relay store"
+
+    UI->>Hook: Edit one section
+    UI->>Hook: Save response times or ticket settings
+    Hook->>Relay: Commit mutation with organizationId
+    Relay->>API: Send mutation input
+    API-->>Relay: Return complete IncidentSettings payload
+    Relay->>Hook: Run linkAnswer updater
+    Hook->>Store: Link payload to scope root field
+    Store-->>UI: Re-render effective settings
+    Hook-->>UI: Show success or error toast
+    Hook-->>UI: Invoke onSettled

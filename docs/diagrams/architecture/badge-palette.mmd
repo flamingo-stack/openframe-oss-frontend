@@ -1,0 +1,6 @@
+flowchart TD
+    PaletteConstant["BADGE_PALETTE: Ordered Key Set"] --> PaletteType["BadgePaletteKey: Literal Union"]
+    PaletteConstant --> KeyGuard["isBadgePaletteKey: Runtime Narrowing"]
+    PaletteConstant --> ColorPicker["pickBadgePaletteColor: Selection"]
+    ColorPicker --> SemanticKey["Selected Semantic Key"]
+    SemanticKey --> Consumer["Row or Status Badge Consumer"]

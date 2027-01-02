@@ -1,0 +1,12 @@
+flowchart LR
+    FormData["EditScheduleFormData"] --> Trigger["Resolve trigger mode"]
+    FormData --> Timing["Resolve date, time, and recurrence"]
+    FormData --> Scripts["Map platforms and scripts"]
+    FormData --> Offline["Resolve offline behavior"]
+    FormData --> Params["Collect custom parameters"]
+    Trigger --> Payload["Mutation input"]
+    Timing --> Payload
+    Scripts --> Payload
+    Offline --> Payload
+    Params --> Payload
+    Payload --> Relay["Relay create or update mutation"]

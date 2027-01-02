@@ -1,0 +1,10 @@
+flowchart TD
+    CatalogRef["Relay Product Catalog Reference"] --> Reader["Inline Catalog Reader"]
+    ActiveRef["Active Subscription Product Reference"] --> ActiveReader["Active Package Reader"]
+    Selection["Product Selection State"] --> Diff["Package Update Diff"]
+    Selection --> Checkout["Checkout Product Target"]
+    Reader --> Diff
+    Reader --> Checkout
+    ActiveReader --> Diff
+    Diff --> UpdateInput["Package Update Input"]
+    Checkout --> CheckoutInput["Product Checkout Input"]

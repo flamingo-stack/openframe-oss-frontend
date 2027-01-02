@@ -1,0 +1,9 @@
+flowchart LR
+    Controls["Filter And Sort Controls"] --> Live["Live Selections And Sort"]
+    Live --> Deferred["React Deferred Value"]
+    Live --> Controls
+    Deferred --> Request["Next Policy Request"]
+    Deferred --> DimState["isPending Feedback"]
+    Previous["Previous Query Result"] --> Table["Policies Table"]
+    Request --> Table
+    DimState --> Table

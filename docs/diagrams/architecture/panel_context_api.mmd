@@ -1,0 +1,8 @@
+flowchart TD
+    ChatShell["Chat Shell"] -->|"provides panel actions"| PanelContext["ChatPanelContext"]
+    PanelContext -->|"consumed by hook"| UseChatPanel["useChatPanel()"]
+    UseChatPanel --> InlineCards["Inline Cards"]
+    InlineCards -->|"same-tab navigation"| CloseChat["closeChat()"]
+    InlineCards -->|"suggestion action"| SendPrompt["sendPrompt()"]
+    CloseChat --> ChatShell
+    SendPrompt --> ChatShell

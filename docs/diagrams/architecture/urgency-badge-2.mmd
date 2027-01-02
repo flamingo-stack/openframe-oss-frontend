@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive urgency props"] --> Validate["Use typed SecurityStoryUrgency"]
+    Validate --> SelectLabel["Select urgency label"]
+    Validate --> SelectColor["Select semantic color"]
+    Validate --> SelectIcon["Select urgency icon"]
+    SelectLabel --> Assemble["Assemble StatusBadge props"]
+    SelectColor --> Assemble
+    SelectIcon --> Assemble
+    Assemble --> ApplyState["Apply loading and static-text options"]
+    ApplyState --> Render["Render card badge"]

@@ -1,0 +1,10 @@
+flowchart TD
+    RelayData["Relay Inline Fragment Data"] --> ReadFragments["readInlineData"]
+    ReadFragments --> CheckTransform["Check Transform Functions"]
+    CheckTransform --> CheckModel["Check Model"]
+    CheckTransform --> OverrideModel["Check Override Model"]
+    CheckModel --> DraftModel["Check Setting Draft"]
+    OverrideModel --> ScopeResolution["Scope Resolution"]
+    DraftModel --> MutationInput["Update Mutation Input"]
+    ScopeResolution --> MutationInput
+    MutationInput --> MonitoringMutation["Monitoring Check Mutation"]

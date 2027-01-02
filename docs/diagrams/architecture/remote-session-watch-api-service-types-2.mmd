@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Consumer as Watch consumer
+    participant Service as RemoteSessionWatchApiService
+    participant Relay as Relay mutation client
+    participant API as OpenFrame SaaS GraphQL API
+    Consumer->>Service: watch(sessionId)
+    Service->>Relay: commit watchRemoteSession mutation
+    Relay->>API: sessionId
+    API-->>Relay: requestId, nodeId, session, userErrors
+    Relay-->>Service: mutation payload
+    alt User error is session ended
+        Service-->>Consumer: throw WatchEndedError
+    else User error is not found
+        Service-->>Consumer: throw SessionNotFoundError
+    else User error disables watching
+        Service-->>Consumer: throw WatchDisabledError
+    else Payload is valid
+        Service-->>Consumer: return WatchGrant
+    end

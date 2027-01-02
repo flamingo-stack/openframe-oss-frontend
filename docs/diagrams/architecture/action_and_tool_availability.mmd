@@ -1,0 +1,11 @@
+flowchart TD
+    Device["Device record"] --> Connectivity["Connectivity"]
+    Device --> Lifecycle["Lifecycle status"]
+    Device --> Mesh["MeshCentral connection"]
+    Connectivity --> Reachable["Managed and online"]
+    Lifecycle --> Reachable
+    Mesh --> Live["Live tool connection"]
+    Reachable --> Remote["Remote action flags"]
+    Live --> Remote
+    Lifecycle --> RecordActions["Edit, delete, force delete"]
+    Device --> Fleet["Live Fleet host mapping"]

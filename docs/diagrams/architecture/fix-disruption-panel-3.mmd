@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render Panel"] --> Scope["Check Loading Scope"]
+    Scope --> Prop["Check Loading Prop"]
+    Prop --> Data["Check Disruption Value"]
+    Data --> Decision{{"Any Loading Condition?"}}
+    Decision -->|"Yes"| Skeleton["Fallback Level and Skeleton Values"]
+    Decision -->|"No"| Loaded["Level Meaning and Fact Values"]
+    Skeleton --> Stable["Stable Panel Layout"]
+    Loaded --> Stable

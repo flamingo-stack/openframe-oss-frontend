@@ -1,0 +1,6 @@
+flowchart TD
+    StudyUrl["Study URL from API"] --> SafeHref["safeHref"]
+    SafeHref -->|"Accepted"| Href["Use returned href"]
+    SafeHref -->|"Rejected or empty"| NoHref["Do not create a link"]
+    Href --> LinkText["Render study name as a link"]
+    NoHref --> PlainText["Render study name as secondary text"]

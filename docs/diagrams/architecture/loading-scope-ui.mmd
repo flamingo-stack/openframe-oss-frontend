@@ -1,0 +1,12 @@
+flowchart TD
+    Page["Page Loading State"] --> Scope["LoadingScope"]
+    Scope --> Context["LoadingScopeContext"]
+    Context --> Child["Data Reading Component"]
+    Child --> Hook["useLoadingScope"]
+    Hook --> Skeleton["Component Skeleton"]
+    Scope --> Status["LoadingStatus"]
+    Child --> Switch["LoadingWhen"]
+    Switch --> Announced["AnnouncedLoadingScope"]
+    Switch --> RealContent["Loaded Component Content"]
+    Child --> Controls["InertWhileLoading"]
+    Child --> Items["LoadingItems"]

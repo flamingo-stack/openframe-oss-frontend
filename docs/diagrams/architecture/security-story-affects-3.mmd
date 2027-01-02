@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as Security Story Parent
+    participant Affects as StoryAffects
+    participant Labels as Security Story Copy
+    participant FactCard as SecurityStoryFactCard
+    participant Paragraph as P Typography
+
+    Parent->>Affects: Pass selected story fields
+    Affects->>Labels: Read affected and not affected labels
+    Affects->>Affects: Resolve affected and not affected fallbacks
+    Affects->>FactCard: Render affected fact card
+    Affects->>FactCard: Render not affected fact card
+    Affects->>Paragraph: Render discovery guidance when present
+    FactCard-->>Parent: Render fact-card content
+    Paragraph-->>Parent: Render secondary guidance

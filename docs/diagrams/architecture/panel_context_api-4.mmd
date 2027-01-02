@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Suggestion as Suggestion Chip
+    participant Hook as useChatPanel
+    participant Panel as Chat Panel
+    participant Chat as Open Chat
+    Suggestion->>Hook: Read optional panel handle
+    Hook-->>Suggestion: Return handle or null
+    Suggestion->>Suggestion: Prepare text and optional playbook
+    Suggestion->>Panel: Invoke sendPrompt(text, playbook)
+    Panel->>Chat: Send prompt
+    Chat-->>Panel: Create or update chat session
+    Note over Suggestion,Panel: The existing composer draft remains unchanged

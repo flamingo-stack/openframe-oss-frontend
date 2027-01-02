@@ -1,0 +1,8 @@
+flowchart LR
+    Input["sources and total"] --> Named["Take first two names"]
+    Input --> Faces["Pass sources to AvatarStack"]
+    Named --> Count["Calculate total minus named count"]
+    Faces --> Visuals["Avatar faces and overflow circle"]
+    Count --> Text["Names and optional and N more"]
+    Visuals --> Row["Compact source row"]
+    Text --> Row

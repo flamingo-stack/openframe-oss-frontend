@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as Image Consumer
+    participant Hook as useImageRatio
+    participant Image as Browser Image Element
+    Consumer->>Hook: Pass current src
+    Hook-->>Consumer: Return ratio or null and onLoad
+    Consumer->>Image: Render image with onLoad
+    Image-->>Hook: Emit load event with natural dimensions
+    Hook->>Hook: Validate naturalWidth and naturalHeight
+    Hook->>Hook: Store src and naturalWidth / naturalHeight
+    Hook-->>Consumer: Return matching ratio on next render
+    Consumer->>Hook: Pass a different src
+    Hook-->>Consumer: Return null until the new source loads

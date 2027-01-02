@@ -1,0 +1,10 @@
+flowchart LR
+    RelayProduct["Relay Product Fragment"] --> DeviceHook["useDevicePlanSelection"]
+    RelaySubscription["Relay Subscription Product Fragment"] --> DeviceHook
+    FleetSize["Managed Fleet Size"] --> DeviceHook
+    DeviceHook --> Catalog["Device Plan Catalog"]
+    DeviceHook --> Selection["Product Selection State"]
+    DeviceHook --> Updates["Product Updates"]
+    Updates --> SubscriptionFlow["Subscription Update Flow"]
+    Updates --> CheckoutFlow["Checkout Flow"]
+    DeviceHook --> PlanCard["Billing Plan Card"]

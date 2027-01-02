@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Waiting
+    Waiting --> Playing: In view, tab visible, no hold, motion allowed
+    Playing --> Paused: Out of view or interaction hold
+    Paused --> Playing: Autoplay conditions restored
+    Playing --> Advancing: Interval elapsed
+    Advancing --> Waiting: Scroll to next or first item
+    Waiting --> Disabled: One item or autoAdvanceMs is zero
+    Disabled --> [*]

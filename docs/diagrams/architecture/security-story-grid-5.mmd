@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Start With Effective Cells"] --> Compare{{"reserveSlots Greater Than Cell Count?"}}
+    Compare -->|"No"| None["Render No Fillers"]
+    Compare -->|"Yes"| Difference["Create reserveSlots Minus Cell Count Fillers"]
+    Difference --> Hidden["Render Invisible Aria-Hidden Cards"]
+    None --> EndState["Complete Grid"]
+    Hidden --> EndState

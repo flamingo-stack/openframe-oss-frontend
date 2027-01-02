@@ -1,0 +1,8 @@
+flowchart TD
+    Start["AgentMark receives agent slug"] --> Read["Read identity icon"]
+    Read --> HasUrl{{"Identity has URL?"}}
+    HasUrl -->|"Yes"| RenderPicture["Render circular filled image"]
+    HasUrl -->|"No"| HasName{{"Identity has glyph name?"}}
+    HasName -->|"Yes"| Resolve["Resolve icon component"]
+    Resolve --> RenderGlyph["Render decorative glyph"]
+    HasName -->|"No"| RenderEmpty["Render empty decorative slot"]

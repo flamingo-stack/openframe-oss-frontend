@@ -1,0 +1,9 @@
+flowchart TD
+    Config["Server or host configuration"] --> SiteModel["SiteNav model"]
+    SiteModel --> Header["Site header renderer"]
+    SiteModel --> Mobile["Mobile navigation renderer"]
+    SiteModel --> Footer["Site footer renderer"]
+    HostState["Host route and UI state"] --> SidebarConfig["NavigationSidebarConfig"]
+    SidebarConfig --> Sidebar["Sidebar renderer"]
+    SidebarConfig --> Burger["Mobile burger renderer"]
+    Sidebar --> AppContent["Application content"]

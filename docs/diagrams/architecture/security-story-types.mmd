@@ -1,0 +1,8 @@
+flowchart LR
+    SourceData["Backoffice And External Security Sources"] --> Assembly["Story And CVE Assembly"]
+    Assembly --> Contract["Security Story Types"]
+    Contract --> Lists["List And Card Surfaces"]
+    Contract --> Detail["Story Detail Surfaces"]
+    Contract --> Cve["CVE Detail Surfaces"]
+    Contract --> Automation["Mingo Fix Experience"]
+    Contract --> Syndication["RSS MCP And Embedded Pages"]

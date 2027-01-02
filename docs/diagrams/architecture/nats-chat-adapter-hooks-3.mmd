@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Host Calls useNatsChatAdapter"] --> ActiveCheck{{"Adapter Active?"}}
+    ActiveCheck -->|"No"| Idle["Preserve Local State And Disable Transport"]
+    ActiveCheck -->|"Yes"| Build["Build natsWsEngineConfig"]
+    Build --> Tail["Create natsWsLiveTail"]
+    Build --> Ports["Attach Publish Fetch Stop And Approval Ports"]
+    Tail --> Engine["Call useChatEngine"]
+    Ports --> Engine
+    Engine --> State["Return UnifiedChatState"]

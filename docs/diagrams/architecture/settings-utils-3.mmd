@@ -1,0 +1,10 @@
+flowchart TD
+    KeyRecord["API-key record"] --> ReasonCheck{{"Disabled reason present?"}}
+    ReasonCheck -->|"No"| EnabledCheck{{"Enabled?"}}
+    EnabledCheck -->|"Yes"| Active["ACTIVE"]
+    EnabledCheck -->|"No"| Inactive["INACTIVE"]
+    ReasonCheck -->|"Yes"| ReasonType{{"Known reason?"}}
+    ReasonType -->|"Expired"| Expired["EXPIRED and regenerable"]
+    ReasonType -->|"Access reduced"| Reduced["ACCESS REDUCED and locked"]
+    ReasonType -->|"Owner removed"| Removed["OWNER REMOVED and locked"]
+    ReasonType -->|"Unknown"| Disabled["DISABLED and locked"]

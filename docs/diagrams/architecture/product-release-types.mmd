@@ -1,0 +1,13 @@
+flowchart LR
+    AdminForm["Release Admin Form"] --> CreateData["CreateProductReleaseData"]
+    GitHubImport["GitHub Release Import"] --> GitHubType["GitHubRelease"]
+    VideoPipeline["Video Processing Pipeline"] --> VideoFields["Transcript And Video Fields"]
+    CreateData --> ReleaseRecord["ProductRelease"]
+    GitHubType --> ReleaseRecord
+    VideoFields --> ReleaseRecord
+    ReleaseRecord --> ListResponse["ProductReleaseListResponse"]
+    Filters["ProductReleaseFilters"] --> ReleaseQuery["Release Query"]
+    ReleaseQuery --> ListResponse
+    ListResponse --> PublicPage["Release List And Detail Views"]
+    ReleaseRecord --> Seo["SEO And Social Metadata"]
+    ReleaseRecord --> Marketing["HubSpot Marketing Workflow"]

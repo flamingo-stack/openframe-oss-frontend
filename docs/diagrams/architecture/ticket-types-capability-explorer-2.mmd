@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as "Host page"
+    participant Explorer as "CapabilityExplorer"
+    participant Screen as "Host screen renderer"
+    participant User as "User"
+
+    Host->>Explorer: items, activeId, labels, renderScreen
+    Explorer->>Explorer: Choose wide tabs or narrow carousel
+    Explorer->>Screen: renderScreen(active item, compact mode)
+    Screen-->>Explorer: Product screen node
+    User->>Explorer: Select capability
+    Explorer->>Host: onActiveChange(item.id)
+    Host->>Explorer: Updated activeId
+    Explorer->>Screen: Render newly active screen

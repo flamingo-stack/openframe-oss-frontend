@@ -1,0 +1,12 @@
+flowchart TD
+    Payload["Notification payload"] --> Shape{"Object payload?"}
+    Shape -->|"No"| Ignore["Return null"]
+    Shape -->|"Yes"| SessionMatch{"sessionId matches?"}
+    SessionMatch -->|"No"| Ignore
+    SessionMatch -->|"Yes"| EventType{"Recognized event type?"}
+    EventType -->|"Ended"| Ended["Return ended event"]
+    EventType -->|"Joined or left"| ViewersArray{"viewers is an array?"}
+    EventType -->|"Other"| Ignore
+    ViewersArray -->|"No"| Ignore
+    ViewersArray -->|"Yes"| Normalize["Normalize with currentViewers"]
+    Normalize --> ViewerEvent["Return viewers event"]

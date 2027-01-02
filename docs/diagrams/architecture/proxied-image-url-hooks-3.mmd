@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Image as Image component
+    participant Hook as Proxied image hook
+    participant Context as Chat runtime context
+    participant Utility as Image proxy utility
+    Image->>Hook: Provide image URL and options
+    Hook->>Context: Read ambient runtime
+    Context-->>Hook: Return runtime or null
+    alt Host mapper exists
+        Hook-->>Image: Return mapper result
+    else No host mapper
+        Hook->>Utility: Resolve URL with runtime settings
+        Utility-->>Hook: Return direct URL or proxy URL
+        Hook-->>Image: Return resolved source
+    end

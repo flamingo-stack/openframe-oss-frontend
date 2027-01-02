@@ -1,0 +1,13 @@
+flowchart TD
+    Start["For each RecordSearchResult"] --> Parse["Parse sourceId as a record href"]
+    Parse --> Table["Resolve canonical table id"]
+    Table --> GroupCheck{{"Is table financial and groupable?"}}
+    GroupCheck -->|"Yes"| Collect["Collect row in table group"]
+    GroupCheck -->|"No"| DocumentRow["Create individual SearchResult row"]
+    Collect --> FirstSeen["Keep first-seen table position"]
+    FirstSeen --> Next["Process remaining results"]
+    DocumentRow --> Next
+    Next --> Complete{{"All results processed?"}}
+    Complete -->|"No"| Parse
+    Complete -->|"Yes"| EmitGroups["Emit grouped rows at first-seen positions"]
+    EmitGroups --> Output["Return SearchResult[]"]

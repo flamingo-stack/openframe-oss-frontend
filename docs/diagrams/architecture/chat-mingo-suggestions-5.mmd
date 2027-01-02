@@ -1,0 +1,9 @@
+flowchart TD
+    Data["MingoQuickAction data"] --> Module["Chat Mingo Suggestions"]
+    Protocol["Playbook protocol limit"] --> Module
+    Loading["Loading scope"] --> Module
+    Module --> RowModule["MingoSuggestionRow"]
+    Module --> MarqueeModule["MarqueeWall"]
+    Module --> Surface["MingoWelcome layout"]
+    RowModule --> Interaction["Action callback"]
+    Surface --> Composer["Composer-adjacent welcome experience"]

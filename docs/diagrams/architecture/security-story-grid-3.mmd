@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as Page Consumer
+    participant Grid as Security Story Grid
+    participant Scope as Loading Scope
+    participant Card as Security Story Card
+
+    Consumer->>Grid: Pass stories, loading, skeletonCount, and reserveSlots
+    Grid->>Scope: Read loading scope
+    Scope-->>Grid: Return scoped loading state
+    Grid->>Grid: Resolve effective cells
+    Grid->>Card: Render each story or loading cell
+    Grid->>Grid: Add invisible reserved slots when needed
+    Grid-->>Consumer: Return responsive grid list

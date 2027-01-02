@@ -1,0 +1,12 @@
+flowchart LR
+    ChatCard["Chat inline card"] --> CardFrame["Compact card class constants"]
+    CardFrame --> Loaded["Loaded or static frame"]
+    CardFrame --> Slots["Image and icon slots"]
+    CardFrame --> Text["Title, metadata, and preview rows"]
+    CardFrame --> Safe["safeHref URL validation"]
+    Safe --> Anchor["Safe anchor href"]
+    Safe --> Static["Non interactive card"]
+    FilterSearch["Filter option search"] --> FilterRow["Filter pill row"]
+    FilterFrame["Filter pill row frame"] --> FilterRow
+    FilterRow --> FilterOptions["Scrollable filter options"]
+    Interactive["Interactive card"] --> Hover["Clickable hover behavior"]

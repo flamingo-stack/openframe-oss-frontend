@@ -1,0 +1,42 @@
+classDiagram
+    class MeetingAvailability {
+        +string meetingId
+        +number monthOffset
+        +boolean hasMore
+        +number[] durationsMs
+        +Record slotsByDurationMs
+        +MeetingFormField[] formFields
+        +MeetingLegalConsent legalConsent
+        +MeetingHost[] hosts
+    }
+    class MeetingFormField {
+        +string name
+        +string label
+        +string type
+        +string dataType
+        +boolean required
+        +string[] options
+        +Record optionLabels
+    }
+    class MeetingLegalConsent {
+        +string processingConsentText
+        +string processingConsentCheckboxLabel
+        +string communicationConsentText
+        +ConsentCheckbox[] communicationConsentCheckboxes
+        +string privacyPolicyText
+        +boolean isLegitimateInterest
+    }
+    class MeetingHost {
+        +string name
+        +string avatarUrl
+        +string title
+    }
+    class BookingConfirmation {
+        +string meetingId
+        +string title
+        +number startTimeMs
+        +number durationMs
+    }
+    MeetingAvailability "1" --> "many" MeetingFormField
+    MeetingAvailability "1" --> "zero or many" MeetingHost
+    MeetingAvailability "1" --> "zero or one" MeetingLegalConsent

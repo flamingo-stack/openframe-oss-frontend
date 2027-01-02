@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Desktop Application"] --> Builder["ConnectOptions Builder"]
+    Builder --> Auth["Authentication Configuration"]
+    Builder --> TLS["TLS Configuration"]
+    Builder --> Transport["Transport And Buffer Configuration"]
+    Builder --> Recovery["Reconnect And Discovery Configuration"]
+    Builder --> Connect["Connect"]
+    Connect --> Client["NATS Client"]
+    Client --> Server["NATS Server Or Cluster"]

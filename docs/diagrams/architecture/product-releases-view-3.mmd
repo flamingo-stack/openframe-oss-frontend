@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Browser
+    participant View as Product Releases View
+    participant Fetch as useSelfFetch
+    participant Api as Releases Endpoint
+    participant Row as Release Row
+    participant Card as Product Release Card
+
+    Browser->>View: Render with URL state
+    View->>Fetch: Request endpoint and query key
+    Fetch->>Api: GET release list
+    Api-->>Fetch: data, count, and sync
+    Fetch-->>View: Settled response
+    View->>Row: Pass each ProductRelease
+    Row->>Row: Resolve content-card anchor
+    Row->>Card: Pass common fields and derived extras
+    Card-->>Browser: Render release card

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Effect runs"] --> Check["Is active and is a root attached?"]
+    Check -->|"No"| Stop["Return without setup"]
+    Check -->|"Yes"| ScanNow["Scan matching descendants"]
+    ScanNow --> StampNow["Set non-negative or missing suppression values to -1"]
+    StampNow --> Watch["Observe clone subtree"]
+    Watch --> Change["Relevant child or attribute mutation"]
+    Change --> ScanAgain["Run the same idempotent scan"]
+    ScanAgain --> Watch
+    Watch --> Cleanup["Effect cleanup"]
+    Cleanup --> Disconnect["Disconnect observer"]

@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Start with nested variables"] --> Entry["Read next schema entry"]
+    Entry --> Lookup["Get value at GraphQL path"]
+    Lookup --> Include{{"Include in URL?"}}
+    Include -->|"No"| Next["Continue to next entry"]
+    Include -->|"Yes"| Array{{"Value is an array?"}}
+    Array -->|"Yes"| Append["Append each non-empty item"]
+    Array -->|"No"| Set["Set one serialized value"]
+    Append --> Next
+    Set --> Next
+    Next --> More{{"More schema entries?"}}
+    More -->|"Yes"| Entry
+    More -->|"No"| Finish["Return URLSearchParams"]

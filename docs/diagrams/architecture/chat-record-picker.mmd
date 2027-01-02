@@ -1,0 +1,14 @@
+flowchart TD
+    Caller["Playbook Command Or Record Field"] --> Picker["RecordPicker"]
+    Picker --> ItemsHook["useRecordItems"]
+    ItemsHook --> KindCheck["openFrameRecordKindOf"]
+    KindCheck -->|"OpenFrame kind"| HostContext["RecordPickerHostContext"]
+    KindCheck -->|"Other source"| HubItems["HubRecordItems"]
+    HostContext --> HostRenderer["Host renderItems"]
+    HubItems --> PlaybookRecords["usePlaybookRecords"]
+    Picker --> Search["ContextItemsSearch"]
+    Search --> Popover["ContextPickerPopover"]
+    Search --> Keyboard["usePickerKeyboard"]
+    HostRenderer --> Selected["PickedRecord"]
+    HubItems --> Selected
+    Selected --> Callback["onPick"]

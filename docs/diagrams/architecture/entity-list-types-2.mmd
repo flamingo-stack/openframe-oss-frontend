@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Producer as "Content producer"
+    participant Reference as "ContentRef records"
+    participant Mapper as "List shaping layer"
+    participant Consumer as "List consumer"
+    Producer->>Reference: "Provide content references"
+    Reference->>Mapper: "Select list fields"
+    Mapper->>Consumer: "Provide EntityListGroupData"
+    Consumer->>Consumer: "Render label, count, and items"

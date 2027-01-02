@@ -1,0 +1,10 @@
+flowchart LR
+    LoadingDecision["Loading Decision"] -->|"loading"| Skeleton["Product Release Card Skeleton"]
+    LoadingDecision -->|"resolved"| Loaded["Loaded Product Release Card"]
+    Skeleton --> SharedFrame["Shared Large Card Classes"]
+    Loaded --> SharedFrame
+    SharedFrame --> HeroLayout["Cover And Text Hero"]
+    HeroLayout --> Cover["OpenGraph Cover Box"]
+    HeroLayout --> ReleaseText["Version, Title, Summary"]
+    SharedFrame --> ChangelogRow["Changelog Row"]
+    SharedFrame --> Grid["Four-Cell Metadata Grid"]

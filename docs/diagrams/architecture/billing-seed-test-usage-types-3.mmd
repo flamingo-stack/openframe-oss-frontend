@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Caller invokes mutate"] --> Commit["Relay commit starts"]
+    Commit --> Pending["isPending becomes true"]
+    Pending --> Completion{{"Mutation completion"}}
+    Completion -->|"GraphQL errors"| PartialFailure["Show Seeding Failed toast"]
+    Completion -->|"Transport error"| TransportFailure["Show Seeding Failed toast"]
+    Completion -->|"No errors"| Invalidate["Invalidate Relay store"]
+    Invalidate --> Build["Build SeedTestUsageResult"]
+    Build --> Success["Invoke optional success callback"]
+    PartialFailure --> Finish["Return without success callback"]
+    TransportFailure --> Finish
+    Success --> Finish

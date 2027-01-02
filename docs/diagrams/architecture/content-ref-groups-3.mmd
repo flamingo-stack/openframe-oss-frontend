@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Source as Content Source
+    participant Consumer as Presentation Consumer
+    participant Groups as Content Ref Groups
+    participant View as Rendered Surface
+    Source->>Consumer: Provide content references
+    Consumer->>Consumer: Collect present type identifiers
+    Consumer->>Groups: Request canonical type order
+    Groups-->>Consumer: Registered types, then unknown types
+    Consumer->>Groups: Resolve display label for each type
+    Groups-->>Consumer: Configured label or title-case fallback
+    Consumer->>Groups: Read group page size
+    Groups-->>Consumer: Page size of 12
+    Consumer->>View: Render grouped content

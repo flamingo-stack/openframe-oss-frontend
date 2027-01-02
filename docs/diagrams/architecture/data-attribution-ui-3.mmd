@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Host page
+    participant Line as DataSyncLine
+    participant Registry as Source registries
+    participant Attribution as DataAttribution
+    participant Formatter as Date formatter
+    Host->>Line: Provide sync metadata and presentation flags
+    Line->>Registry: Resolve source label and brand icon
+    Registry-->>Line: Return supported source presentation
+    Line->>Attribution: Pass icon, source, syncedAt, and action
+    Attribution->>Formatter: Format syncedAt when present
+    Formatter-->>Attribution: Return display date
+    Attribution-->>Host: Render attribution line

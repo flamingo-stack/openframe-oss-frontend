@@ -1,0 +1,17 @@
+flowchart TD
+    HostApp["Host Application"] --> Provider["AgentIdentityProvider"]
+    Provider --> InputMode{{"Identity Input"}}
+    InputMode -->|"icons prop"| LocalMap["Provide: Build Slug Map"]
+    InputMode -->|"no icons prop"| ServerReader["ProvideFromServer"]
+    ServerReader --> QueryHook["useAgentIdentities"]
+    QueryHook --> Endpoint["Configured Identity Endpoint"]
+    QueryHook --> LocalMap
+    LocalMap --> Context["Agent Identity Context"]
+    Context --> IconHook["useAgentIdentityIcon"]
+    Context --> NameHook["useAgentIdentityName"]
+    Context --> AccentHook["useAgentAccents"]
+    AccentHook --> TintHook["useAgentTint"]
+    IconHook --> Marks["Agent Marks and Icons"]
+    NameHook --> Labels["Agent Labels"]
+    AccentHook --> Surfaces["Accent-Aware UI"]
+    TintHook --> Surfaces

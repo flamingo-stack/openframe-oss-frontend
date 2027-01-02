@@ -1,0 +1,8 @@
+flowchart LR
+    ApprovalSurface["Approval Surface"] -->|"approvalRequestId, call, disabled"| Slot["ApprovalInputSlot"]
+    Slot -->|"useChatHostExtensions()"| HostContext["Chat Host Extensions"]
+    HostContext -->|"optional approvalInput renderer"| Slot
+    Slot -->|"render({ approvalRequestId, call, disabled, onChange })"| Editor["Host Approval Editor"]
+    Editor -->|"ApprovalInputState"| Slot
+    Slot -->|"setInputs by toolExecutionRequestId"| ParentState["Parent Approval Input State"]
+    ParentState --> ApprovalSubmit["Approval Submission"]

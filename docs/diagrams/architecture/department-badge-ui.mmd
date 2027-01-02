@@ -1,0 +1,6 @@
+flowchart TD
+    Consumer["Feature or Page"] -->|"department reference"| DepartmentBadge["DepartmentBadge"]
+    DepartmentBadge -->|"name and color"| PaletteBadge["PaletteBadge"]
+    PaletteBadge -->|"validated palette color"| StatusBadge["StatusBadge"]
+    PaletteBadge -->|"unknown or missing color"| DefaultBadge["Default Badge Styling"]
+    DepartmentData["Department Data"] -->|"name and optional color"| DepartmentBadge

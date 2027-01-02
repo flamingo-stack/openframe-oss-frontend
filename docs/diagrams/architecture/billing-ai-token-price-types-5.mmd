@@ -1,0 +1,16 @@
+flowchart TD
+    Product["Billing Product"] --> Unit["Read Unit Size"]
+    Product --> CatalogRate["Resolve Catalog Rate"]
+    Subscription["Tenant Subscription Product"] --> TenantRate["Resolve Tenant Rate"]
+    TenantRate --> Choose["Prefer Tenant Rate"]
+    CatalogRate --> Choose
+    Choose --> ValidRate{"Rate Available?"}
+    Unit --> ValidUnit{"Unit Size Valid?"}
+    ValidRate -->|"No"| Unknown["Unknown Price"]
+    ValidUnit -->|"No"| Unknown
+    ValidRate -->|"Yes"| Divide["Rate / Unit Size"]
+    ValidUnit -->|"Yes"| Divide
+    Divide --> PerToken["Price Per Token"]
+    PerToken --> Usd["USD Display Amount"]
+    Usd --> Quantity["tokensForUsd"]
+    Quantity --> Preview["Whole-Token Preview"]

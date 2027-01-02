@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Receive Numbered Step Props"] --> LoadingCheck{{"Loading Enabled?"}}
+    LoadingCheck -->|"Yes"| LoadingShape{{"Boolean Or Object?"}}
+    LoadingShape -->|"true"| LoadingDescription["Show Description Bar"]
+    LoadingShape -->|"object"| ObjectDescription["Use Object Description Flag"]
+    LoadingDescription --> Skeleton["Render Numbered Step Skeleton"]
+    ObjectDescription --> Skeleton
+    LoadingCheck -->|"No"| CurrentCheck{{"Current Step?"}}
+    CurrentCheck -->|"Yes"| AccentCheck{{"Custom Accent?"}}
+    AccentCheck -->|"Yes"| CustomCurrent["Inline Accent Ring And Title"]
+    AccentCheck -->|"No"| DefaultCurrent["Platform Accent Ring And Title"]
+    CurrentCheck -->|"No"| Resting["Secondary Number And Description"]
+    CustomCurrent --> LoadedRow["Render Loaded Step Row"]
+    DefaultCurrent --> LoadedRow
+    Resting --> LoadedRow

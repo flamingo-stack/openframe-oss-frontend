@@ -1,0 +1,8 @@
+flowchart TD
+    Host["Host Application"] -->|"tickets and options"| List["Chat Ticket List"]
+    Scope["Loading Scope Context"] -->|"page loading state"| List
+    List -->|"loaded records"| Item["Chat Ticket Item"]
+    List -->|"loading rows"| Loading["Loading Items"]
+    List -->|"scroll measurements"| Fade["Scroll Fade"]
+    Fade --> Mask["Edge Fade Mask"]
+    Item -->|"row click"| Callback["onTicketClick callback"]

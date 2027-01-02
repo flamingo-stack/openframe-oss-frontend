@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Connection Attempt"] --> Fast{{"Attempt is within first three retries?"}}
+    Fast -->|"Yes"| FastDelay["Use 200 ms base delay"]
+    Fast -->|"No"| Exponential["Use capped exponential backoff"]
+    FastDelay --> Jitter["Apply 50% to 100% random jitter"]
+    Exponential --> Jitter
+    Jitter --> Retry["Retry WebSocket Connection"]
+    Retry --> Start

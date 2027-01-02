@@ -1,0 +1,9 @@
+flowchart LR
+    ParentState["Picker Selection State"] --> SelectedKeys["selectedKeys Set"]
+    ParentState --> Limit["atLimit"]
+    SearchModule["Context Items Search"] --> HostArgs["Host renderItems Arguments"]
+    SelectedKeys --> HostArgs
+    Limit --> HostArgs
+    HostArgs --> Rows["Host Rendered Rows"]
+    Rows --> Toggle["onToggle Chat Context Item"]
+    Toggle --> ParentState

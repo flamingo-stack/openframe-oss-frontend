@@ -1,0 +1,12 @@
+flowchart TD
+    ExamplesProp["examples prop"] --> ExampleType["SecurityStoryFixExample records"]
+    ExampleType --> CompanyLine["Company and size formatting"]
+    ExampleType --> RowView["Example row"]
+    ExampleType --> HeadView["Example header"]
+    ExampleType --> ChatData["Conversation data"]
+    ChatData --> ConversationPlayer["Demo conversation player"]
+    ResultValue["Conversation result"] --> ResultView["Result badge"]
+    CompanyLine --> RowView
+    CompanyLine --> HeadView
+    ResultView --> RowView
+    ResultView --> HeadView

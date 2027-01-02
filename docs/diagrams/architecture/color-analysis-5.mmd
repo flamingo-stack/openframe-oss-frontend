@@ -1,0 +1,11 @@
+flowchart TD
+    Url["Image URL"] --> Environment{{"Browser Window Available?"}}
+    Environment -->|"No"| BlackFallback["Resolve #000000"]
+    Environment -->|"Yes"| Load["Load Image"]
+    Load --> Loaded{{"Image Loaded And Canvas Readable?"}}
+    Loaded -->|"No"| BlackFallback
+    Loaded -->|"Yes"| Resize["Resize To Maximum 50 Pixels"]
+    Resize --> EdgeBand["Inspect Outer 15 Percent Band"]
+    EdgeBand --> Bucket["Bucket And Count Edge Colors"]
+    Bucket --> Average["Average Most Common Bucket"]
+    Average --> Hex["Resolve CSS Hex Color"]

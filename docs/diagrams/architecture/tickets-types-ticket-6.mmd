@@ -1,0 +1,46 @@
+classDiagram
+    class Ticket {
+        +string id
+        +number ticketNumber
+        +string title
+        +TicketStatus status
+        +TicketOwner owner
+        +TicketAttachment[] attachments
+        +TicketNote[] notes
+        +KnowledgeBaseArticle[] linkedArticles
+    }
+    class TicketOwner {
+        +DialogOwnerEnum type
+        +string machineId
+        +Machine machine
+        +string userId
+    }
+    class TicketAttachment {
+        +string id
+        +string ticketId
+        +string fileName
+        +number fileSize
+        +TicketUserInfo uploader
+    }
+    class TicketNote {
+        +string id
+        +string ticketId
+        +string content
+        +TicketUserInfo author
+    }
+    class TicketUserInfo {
+        +string id
+        +string firstName
+        +string lastName
+    }
+    class KnowledgeBaseArticle {
+        +string id
+        +string title
+        +ArticleStatus status
+    }
+    Ticket --> TicketOwner : has owner
+    Ticket "1" --> "0..*" TicketAttachment : includes
+    Ticket "1" --> "0..*" TicketNote : includes
+    Ticket "1" --> "0..*" KnowledgeBaseArticle : links
+    TicketAttachment "0..1" --> TicketUserInfo : uploaded by
+    TicketNote "0..1" --> TicketUserInfo : authored by

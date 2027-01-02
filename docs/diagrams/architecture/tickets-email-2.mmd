@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Page as "Ticket page"
+    participant Side as "Email side hook"
+    participant API as "AI agent GraphQL"
+    participant Composer as "Reply composer"
+    participant Send as "Reply mutation"
+    participant Mailbox as "Support mailbox"
+
+    Page->>Side: Enable email side when flag is on
+    Side->>API: Query ticket email fields
+    API-->>Side: Origin, requester, routes, capabilities
+    Side->>Composer: Expose channels and selected route
+    Composer->>Send: Submit content and email route
+    Send->>API: sendTicketReply with channel EMAIL
+    API->>Mailbox: Store and deliver reply
+    Mailbox-->>API: Delivery state and failure reason
+    API-->>Send: Stored message or user errors
+    Send-->>Composer: Delivery result or refusal

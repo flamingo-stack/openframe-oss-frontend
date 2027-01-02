@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render Security Story Cover"] --> Loading{{"Loading or Story Missing?"}}
+    Loading -->|"Yes"| ShowSkeleton["Render Rectangular Skeleton"]
+    Loading -->|"No"| ReadFallback["Read Fallback Source"]
+    ReadFallback --> HasSource{{"Usable Cover Source?"}}
+    HasSource -->|"Yes"| RenderImage["Render Contained Cover Image"]
+    HasSource -->|"No"| RenderIcon["Render Kind Icon"]
+    RenderImage --> ImageError{{"Image Load Fails?"}}
+    ImageError -->|"No"| Complete["Keep Cover Image"]
+    ImageError -->|"Yes"| RetryFallback["Update Fallback State"]
+    RetryFallback --> RenderIcon
+    ShowSkeleton --> Complete
+    RenderIcon --> Complete

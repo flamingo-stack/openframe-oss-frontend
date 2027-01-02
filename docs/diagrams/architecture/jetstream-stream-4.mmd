@@ -1,0 +1,7 @@
+flowchart LR
+    Stream["Jetstream Stream"] --> Create["Create Or Get Consumer"]
+    Create --> Handle["Typed Consumer Handle"]
+    Stream --> Inspect["Consumer Info And Paged Lists"]
+    Stream --> Admin["Update Delete Pause Resume Reset"]
+    Handle --> Delivery["Pull Or Push Message Delivery"]
+    Delivery --> Ack["Consumer Acknowledgements"]

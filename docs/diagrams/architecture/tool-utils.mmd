@@ -1,0 +1,8 @@
+flowchart LR
+    Input["External tool identifier"] --> Normalize["normalizeToolType"]
+    AliasMap["toolAliasMap"] --> Normalize
+    Normalize --> Canonical["Canonical ToolType"]
+    Canonical --> Labels["toolLabels"]
+    Labels --> Display["Display label"]
+    Normalize --> Validation["isValidToolType"]
+    Canonical --> Reverse["getToolTypeAliases"]

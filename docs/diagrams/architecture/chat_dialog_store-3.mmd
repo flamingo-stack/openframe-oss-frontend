@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Host
+    participant Store as Chat Dialog Store
+    participant Reducer as Stream Reducer
+    participant Callback as Eviction Callback
+    Host->>Store: getReducer(dialog, side)
+    Store->>Store: Find least-recently-used eligible key
+    Store->>Reducer: Capture state and bookkeeping
+    Store->>Store: Delete evicted key
+    Store-->>Callback: onEvict(dialog, side, parked)
+    Host->>Store: getReducer(dialog, side)
+    Store->>Reducer: Create pristine reducer
+    Host->>Store: mutate and initializeWithState(messages, extras)
+    Reducer-->>Store: Notify subscribers

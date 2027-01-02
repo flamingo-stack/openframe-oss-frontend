@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant UI as "AI Settings UI"
+    participant Hook as "useOrganizationClientAiConfig"
+    participant Query as "TanStack Query"
+    participant Client as "apiClient"
+    participant API as "ai-agent GraphQL API"
+
+    UI->>Hook: "Provide organizationId and enabled"
+    Hook->>Query: "Read organization detail key"
+    Query->>Client: "POST GetOrganizationClientAiConfig"
+    Client->>API: "organizationId variable"
+    API-->>Client: "Effective configuration or GraphQL errors"
+    Client-->>Query: "GraphQL response"
+    Query-->>Hook: "config, loading, error, refetch"
+    Hook-->>UI: "Render effective settings"

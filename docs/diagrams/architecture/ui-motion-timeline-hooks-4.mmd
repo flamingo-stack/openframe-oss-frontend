@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> HeldBeforeStart
+    HeldBeforeStart --> HeldRunning: start while playing is false
+    HeldBeforeStart --> Playing: playing becomes true and start is called
+    HeldRunning --> Playing: playing becomes true
+    Playing --> HeldRunning: playing becomes false
+    HeldRunning --> Playing: playing becomes true
+    Playing --> Stopped: component unmounts
+    HeldRunning --> Stopped: component unmounts
+    Stopped --> [*]

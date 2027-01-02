@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Chat Mingo Caller"] --> Props["MingoEdgeLightProps"]
+    Props --> Component["MingoEdgeLight"]
+    Component --> Compose["Compose Required Classes"]
+    Compose --> Frame["Outer Frame: Absolute, Full Inset, No Pointer Events"]
+    Frame --> Inner["Inner Edge: mingo-edge"]
+    Inner --> CSS["Chat Animation Styles"]
+    CSS --> Visual["Accent Arc Around Host Outline"]

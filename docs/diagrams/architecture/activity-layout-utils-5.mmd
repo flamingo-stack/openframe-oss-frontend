@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Renderer as Chat Renderer
+    participant Layout as Activity Layout Utils
+    participant Protocol as Chat Protocol
+    participant Display as Tool Display Helpers
+    Renderer->>Layout: activityLayoutOf(parts, skipFolds)
+    Layout->>Protocol: Identify reasoning, tool, plan, and run parts
+    Protocol-->>Layout: Part classifications and metadata
+    Layout->>Display: argsOf and failedBeforeRunning
+    Display-->>Layout: Normalized arguments and failure status
+    Layout->>Display: toolCallLineOf for fold first call
+    Display-->>Layout: Human-readable call line
+    Layout-->>Renderer: ActivityLayout maps and placed indexes
+    Renderer->>Layout: foldLabelOf(fold) when drawing a fold

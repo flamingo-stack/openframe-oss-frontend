@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Collapsed
+    Collapsed --> Expanded: "Activate show control"
+    Expanded --> Collapsed: "Activate hide control"
+    Collapsed --> [*]
+    Expanded --> [*]

@@ -1,0 +1,10 @@
+flowchart TD
+    HostApp["Host Application"] --> Provider["ChatHostExtensionsProvider"]
+    Provider --> Context["ChatHostExtensionsContext"]
+    Context --> ChatSurface["Shared Chat Surface"]
+    ChatSurface --> Approval["Approval Cards"]
+    ChatSurface --> ToolRows["Tool Call Rows"]
+    ChatSurface --> RecordParts["Record Card Parts"]
+    ChatSurface --> Memory["Applied Rules and Session Notes"]
+    HostApp --> HostRenderers["Host Renderers and Callbacks"]
+    HostRenderers --> Provider

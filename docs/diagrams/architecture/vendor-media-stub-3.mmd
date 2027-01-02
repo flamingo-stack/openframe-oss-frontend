@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant View as Vendor view
+    participant Utility as Vendor Media Stub
+    participant Types as Media type utilities
+    participant URL as URL fix utility
+
+    View->>Utility: Request preferred media URL
+    Utility->>Utility: Read vendor fields and media array
+    Utility->>Types: Classify image or video entries
+    Types-->>Utility: Return media classification
+    Utility->>URL: Normalize selected media URL
+    URL-->>Utility: Return corrected URL
+    Utility-->>View: Return URL, null, or collection

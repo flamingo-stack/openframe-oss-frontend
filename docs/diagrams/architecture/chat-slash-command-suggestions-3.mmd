@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Editor as Chat Composer
+    participant Host as Command Host
+    participant Menu as Slash Command Suggestions
+    participant UI as Shared Menu Primitives
+
+    Editor->>Host: Read slash query
+    Host->>Host: Filter and arrange command summaries
+    Host->>Menu: Pass rows, query, highlighted index, callbacks
+    Menu->>UI: Render headings, rows, icons, highlights, footer
+    Editor->>Host: Arrow key or pointer movement
+    Host->>Menu: Update highlighted index
+    Menu->>Menu: Scroll active row when keyboard selected
+    Editor->>Menu: Enter or click
+    Menu->>Host: onSelect(command)
+    Host->>Editor: Insert command text
+    Editor->>Menu: Click row action
+    Menu->>Host: onAction(command, action id)

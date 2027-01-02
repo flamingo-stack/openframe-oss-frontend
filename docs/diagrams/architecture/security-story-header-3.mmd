@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Parent as "Detail Page"
+    participant Header as "Security Story Header"
+    participant Scope as "Loading Scope"
+    participant Story as "Security Story"
+    participant Children as "Header Children"
+
+    Parent->>Header: "Pass story and host options"
+    Header->>Scope: "Read loading state"
+    Header->>Story: "Read status and content"
+    Header->>Children: "Render navigation, notice, metadata, narrative, and cover"
+    Scope-->>Children: "Select skeleton or loaded presentation"
+    Children-->>Parent: "Render responsive header"

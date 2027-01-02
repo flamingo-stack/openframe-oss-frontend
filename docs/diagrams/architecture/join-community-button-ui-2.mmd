@@ -1,0 +1,15 @@
+flowchart LR
+    Props["Component props"] --> VariantCheck{{"Variant supplied?"}}
+    VariantCheck -->|"No"| Outline["Use outline"]
+    VariantCheck -->|"Yes"| Variant["Use supplied variant"]
+    Outline --> IconCheck{{"Accent variant?"}}
+    Variant --> IconCheck
+    IconCheck -->|"No"| BrandIcon["Use SlackLogoIcon"]
+    IconCheck -->|"Yes"| MonoIcon["Use SlackMonoIcon"]
+    Props --> HrefCheck{{"Custom href supplied?"}}
+    HrefCheck -->|"Yes"| CustomHref["Use custom href"]
+    HrefCheck -->|"No"| DefaultHref["Resolve community join URL"]
+    BrandIcon --> Render["Render shared Button"]
+    MonoIcon --> Render
+    CustomHref --> Render
+    DefaultHref --> Render

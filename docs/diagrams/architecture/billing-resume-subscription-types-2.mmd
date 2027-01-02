@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant Caller as Billing UI Caller
+    participant Hook as Resume Subscription Hook
+    participant Relay as Relay Environment
+    participant Server as Billing GraphQL API
+    participant Store as Relay Store
+    participant Toast as Toast System
+
+    Caller->>Hook: mutate(optional options)
+    Hook->>Relay: Commit resumeSubscription with empty variables
+    Relay->>Server: Execute mutation
+    Server-->>Relay: Boolean result and possible errors
+    alt GraphQL errors or false result
+        Relay-->>Hook: Failure response
+        Hook->>Toast: Show Renew Failed
+    else True result
+        Relay-->>Hook: Successful response
+        Hook->>Store: Invalidate store
+        Hook->>Toast: Show Subscription Renewed
+        Hook-->>Caller: Invoke onSuccess if provided
+    end
+    alt Transport or commit error
+        Relay-->>Hook: Error callback
+        Hook->>Toast: Show Renew Failed with formatted message
+    end

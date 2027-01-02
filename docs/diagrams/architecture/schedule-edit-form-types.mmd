@@ -1,0 +1,11 @@
+flowchart LR
+    FormPage["Schedule form page"] --> Hook["useEditScheduleForm"]
+    Hook --> Contract["UseEditScheduleFormOptions"]
+    Hook --> FormState["React Hook Form state"]
+    Hook --> Validation["Zod schema validation"]
+    Hook --> Payload["Schedule mutation payload"]
+    Payload --> Create["Create schedule mutation"]
+    Payload --> Update["Update schedule mutation"]
+    Create --> Assignment["Device assignment route"]
+    Update --> Details["Schedule details route"]
+    Validation --> Feedback["Toast and invalid-field feedback"]

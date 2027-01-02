@@ -1,0 +1,10 @@
+flowchart TD
+    Inputs["Device, Fleet, organization, and policy inputs"] --> Identity["Resolve id, hostname, name, and machineId"]
+    Inputs --> Metadata["Resolve device, organization, image, and OS metadata"]
+    Inputs --> Fleet["Resolve numeric Fleet host identifier"]
+    Inputs --> Status["Resolve compliance status"]
+    Identity --> Row["Construct PolicyDeviceRow"]
+    Metadata --> Row
+    Fleet --> Row
+    Status --> Row
+    Row --> Presentation["Render, filter, sort, or navigate rows"]

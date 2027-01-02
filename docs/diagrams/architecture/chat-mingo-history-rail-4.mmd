@@ -1,0 +1,9 @@
+flowchart LR
+    User["User reaches list end"] --> Trigger{"Load mode"}
+    Trigger -->|"scroll"| Sentinel["End-of-list sentinel"]
+    Trigger -->|"button"| More["Show More action"]
+    Sentinel --> Callback["Invoke onLoadMore"]
+    More --> Callback
+    Callback --> HostFetch["Host fetches next page"]
+    HostFetch --> HostMerge["Host updates dialogs and hasMore"]
+    HostMerge --> RailRender["Rail forwards updated list"]

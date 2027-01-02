@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Subscription Starts"] --> Buffer["Initial Buffering"]
+    Buffer --> Live["Process Live Chunks"]
+    Live --> Gap{{"Gap Or Reconnect Detected?"}}
+    Gap -->|"No"| Live
+    Gap -->|"Yes"| Reset["Reset Tracking"]
+    Reset --> Catchup["Catch Up From Last Sequence"]
+    Catchup --> Deduplicate["De-Duplicate Chunks"]
+    Deduplicate --> Resume["Resume Live Processing"]
+    Resume --> Live

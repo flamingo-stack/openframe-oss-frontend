@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Footer Action"] --> Scope{{"Loading scope active?"}}
+    Scope -->|"Yes"| Skeleton["Render inert skeleton button"]
+    Scope -->|"No"| Explicit{{"Explicit loading true?"}}
+    Explicit -->|"Yes"| Skeleton
+    Explicit -->|"No"| Ready["Render transparent interactive button"]
+    Skeleton --> Stable["Preserve loaded layout footprint"]
+    Ready --> Stable

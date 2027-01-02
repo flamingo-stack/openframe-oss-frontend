@@ -1,0 +1,7 @@
+flowchart LR
+    User["Chat user"] --> Header["Chat header host"]
+    Header --> Field["Chat Header Search Field"]
+    Field --> Core["OpenFrame Frontend Core"]
+    Field -->|"debounced query"| Host["Host search state"]
+    Host -->|"server-side refetch"| Dialogs["Chat dialog list"]
+    Header -->|"collapse callback"| Field

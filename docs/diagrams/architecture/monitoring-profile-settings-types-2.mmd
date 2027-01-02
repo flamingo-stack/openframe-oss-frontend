@@ -1,0 +1,14 @@
+flowchart LR
+    Start["Profile Payload"] --> Parsed["parseProfile"]
+    Parsed -->|"null"| Empty["Return []"]
+    Parsed -->|"profile root"| Operation["For Each Direct Child"]
+    Operation --> Supported{{"Add or Replace?"}}
+    Supported -->|"No"| NextOperation["Skip Command"]
+    Supported -->|"Yes"| Item["For Each Direct Item"]
+    Item --> Fields["Read Target/LocURI and Data"]
+    Fields --> Complete{{"URI Non Empty and Data Present?"}}
+    Complete -->|"No"| NextItem["Skip Item"]
+    Complete -->|"Yes"| Setting["Append ProfileSetting"]
+    NextOperation --> Finish["Return Settings"]
+    NextItem --> Finish
+    Setting --> Finish

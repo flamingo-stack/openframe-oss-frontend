@@ -1,0 +1,6 @@
+sequenceDiagram
+    participant Component as Calling component
+    participant Hook as Subcategory count hook
+    Component->>Hook: Invoke with category identifier
+    Hook-->>Component: Return count result
+    Component->>Component: Render using data, isLoading, and error

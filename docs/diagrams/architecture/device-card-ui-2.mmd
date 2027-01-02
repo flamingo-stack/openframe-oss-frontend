@@ -1,0 +1,11 @@
+flowchart TD
+    Card["DeviceCard frame"] --> Header["Header row"]
+    Header --> IconBox["Monitor or connectivity icon"]
+    Header --> Identity["OS icon, name, and organization"]
+    Header --> More["More action"]
+    Header --> Details["Details action"]
+    Header --> Custom["Custom actions"]
+    Card --> StatusChoice{{"Lifecycle status line provided?"}}
+    StatusChoice -->|"Yes"| Lifecycle["Text or status tag plus adornment"]
+    StatusChoice -->|"No"| Legacy["Status tag plus last seen"]
+    Card --> Tags["Optional device tags"]

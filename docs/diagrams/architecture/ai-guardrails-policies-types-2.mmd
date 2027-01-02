@@ -1,0 +1,10 @@
+flowchart TD
+    ListQuery["GuardrailPolicies query"] --> SummaryPayload["GuardrailPolicySummaryGql[]"]
+    SummaryPayload --> SummaryMap["Map to PolicyTemplateSummary[]"]
+    SummaryMap --> SortTemplates["Place custom policy last"]
+    SortTemplates --> ActiveSelection["Find active template"]
+    DetailQuery["GuardrailPolicy query"] --> DetailPayload["GuardrailPolicyDetailGql"]
+    DetailPayload --> RuleConversion["Convert GuardrailRuleGql items"]
+    DetailPayload --> OverrideConversion["Convert override array to map"]
+    RuleConversion --> DetailMap["Build PolicyTemplateDetail"]
+    OverrideConversion --> DetailMap

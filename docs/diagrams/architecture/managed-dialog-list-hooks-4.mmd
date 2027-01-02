@@ -1,0 +1,17 @@
+flowchart TD
+    Mount["Adapter mounts with autoLoad"] --> FirstPage["Load first dialog page"]
+    FirstPage --> Render["Render rows and cursor"]
+    Render --> Search["Search or scope changes"]
+    Search --> FirstPage
+    Render --> More{{"User requests more?"}}
+    More -->|"Yes"| NextPage["Load cursor page and dedupe"]
+    NextPage --> Render
+    More -->|"No"| Mutation{{"Dialog mutation?"}}
+    Mutation -->|"Rename"| Rename["Optimistic update and possible rollback"]
+    Mutation -->|"Archive or delete"| Remove["Remote success, local removal, callback"]
+    Mutation -->|"None"| Refresh{{"External refresh?"}}
+    Rename --> Refresh
+    Remove --> Refresh
+    Refresh -->|"Yes"| Fresh["Apply fresh first page unless a load is pending"]
+    Fresh --> Render
+    Refresh -->|"No"| Render

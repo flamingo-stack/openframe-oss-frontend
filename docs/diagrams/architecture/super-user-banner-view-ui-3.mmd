@@ -1,0 +1,6 @@
+flowchart TD
+    PropLoading["Explicit loading prop"] --> Combine["Combine loading signals"]
+    ScopeLoading["Loading scope"] --> Combine
+    Combine --> Decision{{"Either signal active?"}}
+    Decision -->|"Yes"| SkeletonState["Render tenant-name skeleton"]
+    Decision -->|"No"| ReadyState["Render tenant name"]

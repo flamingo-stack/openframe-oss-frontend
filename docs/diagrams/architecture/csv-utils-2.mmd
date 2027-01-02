@@ -1,0 +1,5 @@
+flowchart TD
+    Frontend["OpenFrame OSS Frontend"] -->|"npm dependency"| Core["OpenFrame Frontend Core"]
+    Core --> CsvUtils["Csv Utils"]
+    CsvUtils --> Exporters["Export Features"]
+    CsvUtils --> Importers["Import Features"]

@@ -1,0 +1,6 @@
+flowchart TD
+    ContentChange["Mounted content changes"] --> ResizeObserver["ResizeObserver callback"]
+    ResizeObserver --> ReadHeight["Read current scrollHeight"]
+    ReadHeight --> UpdateState["Update contentHeight"]
+    UpdateState --> ReRender["React re-renders hook output"]
+    ReRender --> NewTarget["Use new maxHeight target"]

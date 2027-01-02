@@ -1,0 +1,8 @@
+flowchart TD
+    Consumer["Suggestion Consumer"] --> Builder["Suggestion URL Builder"]
+    Builder --> NativeUrl["Platform URLSearchParams"]
+    Builder --> RelativeOrAbsolute["Relative or Absolute URL"]
+    RelativeOrAbsolute --> Transport["Application Request Transport"]
+    Transport --> Backend["Suggestion Backend"]
+    Backend --> Transport
+    Transport --> Consumer

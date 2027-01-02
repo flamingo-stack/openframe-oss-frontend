@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Story Input"] --> LinkInput["Build Content Card Link Input"]
+    LinkInput --> BaseHref["Resolve Base Story Href"]
+    BaseHref --> AgentHref["Resolve Agent Fix Href"]
+    FixPage["fixPage Option"] --> AgentHref
+    AgentHref --> Destination["Fix Destination or No Destination"]

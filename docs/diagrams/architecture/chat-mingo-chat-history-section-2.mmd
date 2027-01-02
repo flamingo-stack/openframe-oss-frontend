@@ -1,0 +1,9 @@
+flowchart LR
+    Dialog["DialogItem"] --> Group["groupDialogsByDay"]
+    Group --> Day["DayGroup"]
+    Day --> Status["mingoDialogStatusOf"]
+    Status --> Row["SectionRow"]
+    Dialog --> Owner["dialogOwnedByOther"]
+    Owner --> Row
+    Row --> Item["ChatListItem"]
+    Row --> Actions["chatDialogMenuItems"]

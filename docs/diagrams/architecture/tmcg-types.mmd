@@ -1,0 +1,10 @@
+flowchart TD
+    Source["Tmcg Type Definitions"] --> Domain["Member Domain Models"]
+    Source --> Responses["API Response Envelopes"]
+    Source --> Presentation["Presentation Props"]
+    Source --> Hooks["Hook Result Contracts"]
+    Source --> Roles["Role Constants And Labels"]
+    Domain --> Responses
+    Domain --> Presentation
+    Domain --> Hooks
+    Roles --> Presentation

@@ -1,0 +1,8 @@
+flowchart LR
+    WirePart["Escalation Offer Message Part"] --> PartView["Escalation Offer Part View"]
+    PartView --> Offer["Escalation Offer Message"]
+    Offer --> Adapter["offerBatchOf Adapter"]
+    Adapter --> Approval["Approval Batch Message"]
+    Approval --> ClientCard["Client Approval Card"]
+    PartView --> Actions["Escalation Action Handlers"]
+    Actions --> Offer

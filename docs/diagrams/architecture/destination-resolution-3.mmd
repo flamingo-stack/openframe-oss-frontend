@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Surface as Chat Surface
+    participant Resolver as Destination Resolution
+    participant Row as Source Row Resolver
+    participant Runtime as Chat Runtime
+    participant Policy as Navigation Policy
+    participant Anchor as Record Anchor
+
+    Surface->>Resolver: Provide ChatRef and optional item
+    Resolver->>Resolver: Build SourceRowInput
+    Resolver->>Row: resolveSourceRowCTA(row, context)
+    Row-->>Resolver: Return CTA and href
+    alt No href
+        Resolver-->>Surface: Return nullable destination
+    else Href exists
+        Resolver->>Runtime: Read host navigation context
+        Resolver->>Policy: Apply navLinkTarget
+        Policy-->>Resolver: Return address, path, target, and route mode
+        Resolver-->>Surface: Return RecordDestination
+        Surface->>Anchor: Render resolved link target
+    end

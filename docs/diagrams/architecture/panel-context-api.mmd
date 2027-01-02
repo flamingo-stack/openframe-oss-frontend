@@ -1,0 +1,8 @@
+flowchart TD
+    Shell["Chat Shell"] --> Context["ChatPanelContext"]
+    Context --> Hook["useChatPanel"]
+    Hook --> Cards["Inline Cards"]
+    Cards --> Close["Same Tab: closeChat"]
+    Cards --> Prompt["Suggestion: sendPrompt"]
+    Close --> Shell
+    Prompt --> Shell

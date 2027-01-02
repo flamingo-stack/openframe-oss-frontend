@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant UI as Mingo UI
+    participant Backend as Chat History Backend
+    participant Post as Host GraphQL Post
+    participant Graph as Mingo GraphQL API
+
+    UI->>Backend: fetchDialog(dialogId)
+    par dialog record
+        Backend->>Post: dialog query
+        Post->>Graph: authenticated request
+        Graph-->>Post: dialog node
+    and optional token split
+        Backend->>Post: token usage split query
+        Post->>Graph: authenticated request
+        Graph-->>Post: split node or refusal
+    end
+    Backend->>Backend: normalize dialog and usage
+    Backend-->>UI: ChatDialogRecord or null

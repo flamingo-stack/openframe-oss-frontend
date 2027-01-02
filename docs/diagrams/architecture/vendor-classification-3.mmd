@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Two classification values"] --> FirstKnown{{"First value is curated?"}}
+    FirstKnown -->|"No"| SecondKnown{{"Second value is curated?"}}
+    FirstKnown -->|"Yes"| SecondKnownAfter["Compare curated positions"]
+    SecondKnown -->|"Yes"| UnknownAfter["Place unknown first value after curated value"]
+    SecondKnown -->|"No"| Alpha["Compare unknown values alphabetically"]
+    SecondKnownAfter --> Result["Return comparator result"]
+    UnknownAfter --> Result
+    Alpha --> Result

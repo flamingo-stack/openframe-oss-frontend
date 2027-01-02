@@ -1,0 +1,7 @@
+flowchart LR
+    Snapshot["DataLiveSources snapshot"] --> Count["Read total"]
+    Snapshot --> Entries["Read sources"]
+    Count --> SourceComponent["SourcesRow"]
+    Entries --> SourceComponent
+    SourceComponent --> SourceLink["Link to sourcesHref"]
+    SourceLink --> SourcePage["Complete source list"]

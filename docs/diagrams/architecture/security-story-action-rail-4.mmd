@@ -1,0 +1,26 @@
+sequenceDiagram
+    participant Reader
+    participant Rail as Security Story Action Rail
+    participant Mingo as Fix With Mingo Button
+    participant Email as Email Steps Button
+    participant FixPageLink as Security Story Fix Link
+
+    Reader->>Rail: Open security story
+    Rail->>Rail: Read loading scope and story fields
+    Rail->>Mingo: Render story and host facts
+    Rail->>Email: Render story and reader copy
+    alt Host supports a fix page
+        Rail->>FixPageLink: Render when loading or story qualifies
+    else Host does not support a fix page
+        Rail->>FixPageLink: Do not render
+    end
+    alt Reader chooses Mingo
+        Reader->>Mingo: Activate primary action
+        Mingo-->>Reader: Run in host or open fix dialog
+    else Reader chooses email
+        Reader->>Email: Activate email action
+        Email-->>Reader: Open generated steps message
+    else Reader chooses explanation
+        Reader->>FixPageLink: Open fix-page destination
+        FixPageLink-->>Reader: Show how Mingo fixes the story
+    end

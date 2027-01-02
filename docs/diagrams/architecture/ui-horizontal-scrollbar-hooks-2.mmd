@@ -1,0 +1,8 @@
+flowchart TD
+    ScrollPosition["Current scrollLeft"] --> Normalize["Normalize against maxScroll"]
+    Normalize --> LeftDecision{{"Past left threshold?"}}
+    Normalize --> RightDecision{{"Before right threshold?"}}
+    LeftDecision -->|"Yes"| LeftVisible["canScrollLeft = true"]
+    LeftDecision -->|"No"| LeftHidden["canScrollLeft = false"]
+    RightDecision -->|"Yes"| RightVisible["canScrollRight = true"]
+    RightDecision -->|"No"| RightHidden["canScrollRight = false"]

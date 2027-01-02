@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive Props"] --> Branch{{"Loading or Story Missing?"}}
+    Branch -->|"Yes"| LoadingRow["Create Fixed Height Loading Row"]
+    LoadingRow --> LoadingTile["Add Loading Kind Tile"]
+    LoadingTile --> LoadingBadge["Add Loading Urgency Badge"]
+    LoadingBadge --> LoadingSkeleton["Add Date Skeleton"]
+    LoadingSkeleton --> Finish["Return Row"]
+    Branch -->|"No"| DataRow["Create Fixed Height Data Row"]
+    DataRow --> Kind["Render Story Kind"]
+    Kind --> Urgency["Render Story Urgency"]
+    Urgency --> DateBranch{{"First Reported Date Truthy?"}}
+    DateBranch -->|"Yes"| Format["Format Visible and Full Dates"]
+    DateBranch -->|"No"| FinishLoaded["Return Row Without Date"]
+    Format --> FinishLoaded

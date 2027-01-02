@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Screen as Settings Screen
+    participant Factory as Default Factory
+    participant Hook as Settings Hook
+    participant Api as GraphQL API
+    Screen->>Hook: Request configuration
+    Hook->>Api: Query agent config or client view
+    Api-->>Hook: Record or null
+    alt record exists
+        Hook-->>Screen: Persisted view-model
+    else record is absent
+        Hook->>Factory: Build scoped default
+        Factory-->>Hook: Unsaved view-model with empty id
+        Hook-->>Screen: Default form state
+    end
+    Screen->>Hook: Submit partial input
+    Hook->>Api: Create or update using input
+    Api-->>Hook: Persisted record
+    Hook-->>Screen: Updated view-model with id and timestamps

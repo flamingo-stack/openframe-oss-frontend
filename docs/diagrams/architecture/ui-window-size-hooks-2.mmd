@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Consumer as React Consumer
+    participant Hook as useWindowSize
+    participant Browser as Browser Window
+    participant React as React State
+
+    Consumer->>Hook: Call hook during render
+    Hook->>React: Initialize width and height to zero
+    Hook-->>Consumer: Return current state
+    Hook->>Browser: Read innerWidth and innerHeight
+    Browser-->>Hook: Return current dimensions
+    Hook->>React: Store initial dimensions
+    Hook->>Browser: Add resize listener
+    Browser->>Hook: Emit resize event
+    Hook->>Browser: Read innerWidth and innerHeight
+    Browser-->>Hook: Return current dimensions
+    Hook->>React: Update only when dimensions differ
+    React-->>Consumer: Re-render with current dimensions
+    Consumer->>Hook: Unmount
+    Hook->>Browser: Remove resize listener

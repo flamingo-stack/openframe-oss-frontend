@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Receive person data"] --> HasRole{{"Role is present?"}}
+    HasRole -->|"Yes"| NormalizeRole["Normalize role for a sentence"]
+    HasRole -->|"No"| HasBusiness{{"Business is available?"}}
+    NormalizeRole --> AboutOrSentence{{"Which formatter is called?"}}
+    AboutOrSentence -->|"About"| HasBusinessWithRole{{"Business is present?"}}
+    AboutOrSentence -->|"In sentence"| JoinName["Join name and normalized role"]
+    HasBusinessWithRole -->|"Yes"| NormalizeBusiness["Normalize business"]
+    HasBusinessWithRole -->|"No"| ReturnRole["Return role"]
+    NormalizeBusiness --> JoinAbout["Join role and business with a comma"]
+    HasBusiness -->|"Yes"| ReturnBusiness["Return business"]
+    HasBusiness -->|"No"| ReturnUndefined["Return undefined"]
+    JoinName --> End["Return display text"]
+    JoinAbout --> End
+    ReturnRole --> End
+    ReturnBusiness --> End
+    ReturnUndefined --> End

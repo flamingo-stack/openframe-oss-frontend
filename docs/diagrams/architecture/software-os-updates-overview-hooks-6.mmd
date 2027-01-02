@@ -1,0 +1,7 @@
+flowchart LR
+    Server["GraphQL server"] --> Query["Overview data query"]
+    Query --> Fragment["Relay inline fragment"]
+    Fragment --> Adapter["toOsUpdatesFilterOptions"]
+    Adapter --> Filters["Classification and severity filters"]
+    Filters --> User["User selects a filter"]
+    User --> Query

@@ -1,0 +1,7 @@
+flowchart TD
+    UserSelects["User selects menu item"] --> RawValue["Select reports string"]
+    RawValue --> FindOption["Find matching catalog option"]
+    FindOption --> Valid{{"Matching option?"}}
+    Valid -->|"Yes"| Notify["Call onValueChange with option.value"]
+    Valid -->|"No"| Ignore["Do not notify parent"]
+    Notify --> Parent["Parent updates state or form"]

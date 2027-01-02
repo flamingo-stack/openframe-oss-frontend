@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller
+    participant Converter as Markdown To Plain
+    participant Parser as GFM Parser
+    participant Tree as HAST Tree
+    participant Extractor as Text Extractor
+    Caller->>Converter: markdownToPlainText(source, options)
+    Converter->>Parser: Parse Markdown with GFM
+    Parser-->>Converter: MDAST
+    Converter->>Tree: Add breaks, convert to HAST, parse raw HTML
+    Tree-->>Converter: Renderer-shaped tree
+    Converter->>Tree: Remove pre and img elements
+    Converter->>Extractor: Extract text from filtered tree
+    Extractor-->>Converter: Reader-facing text
+    Converter-->>Caller: Normalize whitespace and apply cap

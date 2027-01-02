@@ -1,0 +1,10 @@
+flowchart LR
+    SourceName["Document Name"] --> Slug["toDocSlug"]
+    TreePath["Document Tree Path"] --> Route["docRoutePath"]
+    Route --> Tail["Browser Route Tail"]
+    Tail --> ReadPath["docTreePathOfRoute"]
+    ReadPath --> TreeLookup["Tree Lookup"]
+    TreePath --> NodeId["pathToNodeId"]
+    NodeId --> Sidebar["Tree Node and UI State"]
+    RouteTail["Raw Route Segments"] --> Normalize["normalizeDocPath"]
+    Normalize --> ContentLookup["Content Lookup"]

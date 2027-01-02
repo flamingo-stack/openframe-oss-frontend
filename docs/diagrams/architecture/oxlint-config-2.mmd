@@ -1,0 +1,7 @@
+flowchart LR
+    Blocks["Ordered Rule Blocks"] --> Validate["Validate Namespaces and File Scope"]
+    Validate --> Normalize["Normalize Globs"]
+    Normalize --> Plugins["Resolve Built-In and JavaScript Plugins"]
+    Plugins --> Overrides["Build Ordered Overrides"]
+    Overrides --> Options["Apply Settings, Ignores, and Type Awareness"]
+    Options --> Result["Oxlint Configuration"]

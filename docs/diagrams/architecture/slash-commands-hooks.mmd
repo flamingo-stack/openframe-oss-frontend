@@ -1,0 +1,13 @@
+flowchart LR
+    HostRuntime["Chat Runtime"] -->|"commandsUrl"| PrefixHook["useSlashCommands"]
+    HostRuntime -->|"commandsUrl and active state"| RegistryHook["useSlashCommandRegistry"]
+    PrefixHook -->|"prefix and optional topic"| Fetcher["fetchSlashCommands"]
+    RegistryHook -->|"empty prefix"| Fetcher
+    Fetcher -->|"authenticated GET"| Endpoint["Host Commands Endpoint"]
+    Endpoint -->|"commands array"| Fetcher
+    Fetcher --> PrefixHook
+    Fetcher --> RegistryHook
+    RegistryHook --> PinnedHook["usePinnedCommands"]
+    RegistryHook --> CommandUI["Command Registry UI"]
+    PrefixHook --> Autocomplete["Slash Autocomplete UI"]
+    PinnedHook --> PinnedUI["Pinned Chat Chips"]

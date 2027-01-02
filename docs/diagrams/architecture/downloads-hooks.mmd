@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Download Button or Page"] --> VisitorHook["useVisitorDesktopDownload"]
+    Consumer --> DownloadsHook["useDownloads"]
+    VisitorHook --> DownloadsHook
+    DownloadsHook --> Store["Endpoint-Keyed Downloads Store"]
+    DownloadsHook --> LoadingScope["Loading Scope"]
+    Store --> ContentFetch["contentFetch"]
+    ContentFetch --> Server["Downloads Public Endpoint"]
+    VisitorHook --> VisitorOs["useVisitorOs"]
+    VisitorHook --> OsMapper["desktopOsOf"]
+    Server --> DownloadsData["DownloadsPublic"]
+    DownloadsData --> Installer["Matching AppDownload"]

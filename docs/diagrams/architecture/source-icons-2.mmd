@@ -1,0 +1,17 @@
+classDiagram
+    class SourceTable {
+        +string tableId
+        +string iconName
+        +string label
+    }
+    class DocumentReference {
+        +string documentType
+        +string recordId
+    }
+    class SourceIconsRegistry {
+        +Record~string,string~ SOURCE_ICON_NAMES
+        +Record~string,string~ SOURCE_LABELS_BY_TABLE
+        +Record~string,string~ DEFAULT_DOCUMENT_TYPE_TO_TABLE_ID
+    }
+    DocumentReference --> SourceIconsRegistry : resolves
+    SourceIconsRegistry --> SourceTable : describes

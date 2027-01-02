@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Consumer as Chat Panel Consumer
+    participant Hook as useUnifiedChat
+    participant Host as Host Chat Engine
+    participant Hub as Hub SSE Adapter
+    Consumer->>Hook: Render with optional hub options
+    Hook->>Host: Read context
+    Hook->>Hub: Initialize adapter with active flag
+    Hook->>Hook: Select active state
+    Hook-->>Consumer: Return unified state and commands
+    Consumer->>Hook: Invoke sendMessage or dialog action
+    Hook->>Hook: Read latest active state from ref
+    Hook->>Host: Forward command when host engine is active
+    Hook->>Hub: Forward command when hub adapter is active
+    Host-->>Hook: Publish updated state
+    Hub-->>Hook: Publish updated state
+    Hook-->>Consumer: Re-render with latest state

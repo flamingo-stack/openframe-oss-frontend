@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Start"] --> ReadOptions["Read avoid and random options"]
+    ReadOptions --> BuildUsed["Build Set from avoid"]
+    BuildUsed --> FindFree["Filter palette to unused keys"]
+    FindFree --> HasFree{{"Unused keys remain?"}}
+    HasFree -->|"Yes"| UseFree["Use unused keys as pool"]
+    HasFree -->|"No"| UseAll["Use complete palette as pool"]
+    UseFree --> ComputeIndex["Compute random pool index"]
+    UseAll --> ComputeIndex
+    ComputeIndex --> ReturnKey["Return BadgePaletteKey"]

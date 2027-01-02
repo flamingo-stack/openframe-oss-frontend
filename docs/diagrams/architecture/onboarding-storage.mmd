@@ -1,0 +1,7 @@
+flowchart TD
+    OnboardingUi["Onboarding UI"] --> OnboardingController["Onboarding Controller or Hook"]
+    OnboardingController --> StorageApi["Onboarding Storage API"]
+    StorageApi --> BrowserGuard["Browser Environment Guard"]
+    BrowserGuard --> LocalStorage["Browser localStorage"]
+    StorageApi --> UpdateEvent["localStorageUpdate CustomEvent"]
+    UpdateEvent --> OtherConsumers["Other Same-Tab Consumers"]

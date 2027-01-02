@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Relay as "Relay Store"
+    participant Mapper as "toIncident"
+    participant Evidence as "toQueryResultRow"
+    participant UI as "Incident Detail Page"
+
+    Relay->>Mapper: Read insightFields fragment
+    Mapper->>Mapper: Build shared IncidentRow
+    Mapper->>Evidence: Normalize each query result row
+    Evidence->>Mapper: Return display-safe QueryResultRow
+    Mapper->>UI: Return Incident with detail payload

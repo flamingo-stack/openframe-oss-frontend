@@ -1,0 +1,13 @@
+flowchart TD
+    Input["URL or Record Input"] --> Key["Read Schema Key"]
+    Key --> ArrayCheck{{"Array Type?"}}
+    ArrayCheck -->|"Yes"| Collect["Collect Repeated or Comma-Separated Values"]
+    ArrayCheck -->|"No"| First["Read First Value"]
+    First --> Coerce["Coerce by Declared Type"]
+    Coerce --> Valid{{"Parsed Value Exists?"}}
+    Valid -->|"Yes"| ScalarOut["Use Parsed Scalar"]
+    Valid -->|"No"| Default["Use Default or Absent Value"]
+    Collect --> ArrayOut["Use Values, Default, or Empty Array"]
+    ScalarOut --> Result["Typed Result"]
+    Default --> Result
+    ArrayOut --> Result

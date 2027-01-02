@@ -1,0 +1,6 @@
+flowchart TD
+    Frontend["OpenFrame OSS Frontend"] --> CorePackage["OpenFrame frontend core package"]
+    CorePackage --> VerticalModule["Vertical Tab List Ui"]
+    VerticalModule --> LinkShim["Next link embed shim"]
+    VerticalModule --> SharedUi["Button and loading primitives"]
+    VerticalModule --> TabContract["TabItem contract"]

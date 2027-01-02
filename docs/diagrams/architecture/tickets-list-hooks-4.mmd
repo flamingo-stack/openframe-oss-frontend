@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Parent as Ticket List Parent
+    participant Hook as Tickets List Hooks
+    participant Runtime as Chat Runtime
+    participant Query as TanStack Query
+    participant Fetch as Authenticated Fetch
+    participant Api as find-ticket Endpoint
+    Parent->>Hook: Pass customerEmail and list filters
+    Hook->>Runtime: Read findTicketUrl
+    Hook->>Query: Register identity and filter query key
+    Query->>Fetch: Execute normalized POST
+    Fetch->>Api: Send query, status, page, and pageSize
+    Api-->>Fetch: Return tickets, totals, and sync metadata
+    Fetch-->>Query: Resolve response or error
+    Query-->>Hook: Expose data and fetch state
+    Hook-->>Parent: Return list, pagination, loading, and sync state

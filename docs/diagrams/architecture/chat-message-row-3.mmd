@@ -1,0 +1,9 @@
+flowchart TD
+    Input["avatarUrl"] --> Proxy["useProxiedImageUrl"]
+    Proxy --> Resolved["Resolved avatar source"]
+    Resolved --> Auth["useAuthedImageSrc"]
+    Auth --> Fallback["useImageFallback"]
+    Fallback -->|"Usable source"| Image["Authenticated image"]
+    Fallback -->|"Missing or failed source"| Initials["Display-name initials"]
+    Image --> SameBox["Shared avatar box"]
+    Initials --> SameBox

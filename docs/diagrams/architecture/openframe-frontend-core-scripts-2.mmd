@@ -1,0 +1,10 @@
+flowchart TD
+    Source["Library source and build configuration"] --> Stamp["Compute source stamp"]
+    Source --> Icons["Read generated icon category indexes"]
+    Icons --> Tables["Write icon loader and name tables"]
+    Source --> Styles["Resolve route and stylesheet inputs"]
+    Stamp --> Distribution["Built package distribution"]
+    Tables --> Distribution
+    Styles --> Distribution
+    Distribution --> Consumer["apps/web consumes package"]
+    Consumer --> Runtime["Browser loads route CSS and icons on demand"]

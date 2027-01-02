@@ -1,0 +1,14 @@
+flowchart TD
+    Key["Picker key event"] --> Escape{{"Escape?"}}
+    Escape -->|"No"| Movement["Resolve navigation key"]
+    Escape -->|"Yes"| Back["Call goBack()"]
+    Back --> Previous{{"Previous level exists?"}}
+    Previous -->|"Yes"| First["Enter previous level and focus first row"]
+    Previous -->|"No"| Close["Close picker"]
+    Close --> Inside{{"Focus was inside picker?"}}
+    Inside -->|"Yes"| Trigger["Focus plus trigger"]
+    Inside -->|"No"| Host["Leave focus unchanged"]
+    Movement --> Rows["Find enabled rows"]
+    Rows --> Input{{"Home or End in input?"}}
+    Input -->|"Yes"| Caret["Keep input caret behavior"]
+    Input -->|"No"| Navigate["Move and wrap among rows"]

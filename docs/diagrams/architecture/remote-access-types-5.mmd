@@ -1,0 +1,16 @@
+flowchart TD
+    RequestApproved["Request Approved"] --> SessionCreated["Remote Session Created"]
+    SessionCreated --> Active["ACTIVE Session"]
+    Active --> Ended["ENDED Session"]
+    Active -->|"technician leaves"| AdminEnd["admin"]
+    Active -->|"user ends access"| ClientEnd["client"]
+    Active -->|"session cap passes"| TimeoutEnd["timeout"]
+    Active -->|"desktop connection lost"| ConnectionEnd["connection_lost"]
+    Active -->|"desktop never connects"| NeverConnected["never_connected"]
+    Active -->|"relay violates approval"| PolicyEnd["policy"]
+    AdminEnd --> Ended
+    ClientEnd --> Ended
+    TimeoutEnd --> Ended
+    ConnectionEnd --> Ended
+    NeverConnected --> Ended
+    PolicyEnd --> Ended

@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Caller Provides Image URL"] --> Input{"Source Provided?"}
+    Input -->|"No"| Empty["Return Undefined Source"]
+    Input -->|"Yes"| Resolve["Resolve Asset URL"]
+    Resolve --> NativeCheck{"Native Load Path?"}
+    NativeCheck -->|"Yes"| Native["Return Native URL"]
+    NativeCheck -->|"No"| Acquire["Acquire Shared Store Entry"]
+    Acquire --> Credential{"Credential Available?"}
+    Credential -->|"No"| Pending["Return Pending"]
+    Credential -->|"Yes"| Fetch["Fetch With Image Accept"]
+    Fetch --> Result{"Fetch Succeeds?"}
+    Result -->|"Yes"| Ready["Create or Reuse Blob URL"]
+    Result -->|"No"| Failed["Return Failed Status"]
+    Ready --> Render["Return Renderable Source"]
+    Native --> Render

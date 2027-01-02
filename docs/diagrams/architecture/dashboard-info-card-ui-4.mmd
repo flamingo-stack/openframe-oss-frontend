@@ -1,0 +1,10 @@
+flowchart TD
+    Explicit["loading prop"] --> Combine["Combine loading sources"]
+    Scope["useLoadingScope"] --> Combine
+    Combine --> Busy["Effective loading state"]
+    Busy --> SkeletonValue["Value skeleton"]
+    Busy --> SkeletonTitle["Title skeleton when required"]
+    Busy --> SkeletonIcon["Icon-slot skeleton when required"]
+    Busy --> SkeletonPercentage["Percentage skeleton when reserved"]
+    Busy --> SkeletonProgress["Progress skeleton when enabled"]
+    Busy --> BusyCard["aria-busy card"]

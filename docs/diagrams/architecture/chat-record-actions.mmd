@@ -1,0 +1,13 @@
+flowchart TD
+    ChatShell["Chat Shell"] --> ActionsProvider["Record Actions Provider"]
+    ActionsProvider --> RecordCard["Record Card"]
+    ActionsProvider --> MessageRenderer["Message Renderer"]
+    MessageRenderer --> LinkProvider["Message Record Link Provider"]
+    LinkProvider --> RecordChip["Record Chip"]
+    ActionsProvider --> ActionsContext["Record Actions Context"]
+    LinkProvider --> LinkContext["Message Record Link Context"]
+    ActionsContext --> RecordCard
+    ActionsContext --> RecordChip
+    LinkContext --> RecordChip
+    RecordCard --> Menu["Shared Record Menu"]
+    RecordChip --> Menu

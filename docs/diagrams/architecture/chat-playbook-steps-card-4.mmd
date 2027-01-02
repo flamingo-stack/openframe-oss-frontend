@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Thread as Chat Thread
+    participant Card as Playbook Steps Card
+    participant Progress as Progress Calculation
+    participant Row as Playbook Step Row
+    participant User as Reader
+
+    Thread->>Card: Supply playbook data and liveness
+    Card->>Progress: Derive current step and status text
+    Progress-->>Card: Return status line
+    loop For each ordered step
+        Card->>Row: Supply number, text, drawn state, and failures
+        Card->>Row: Supply optional nested step content
+        Row-->>Card: Render the step row
+    end
+    Card-->>Thread: Render semantic plan and optional action
+    Card-->>User: Announce progress through status text

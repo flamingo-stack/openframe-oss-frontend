@@ -1,0 +1,9 @@
+flowchart TD
+    Begin["Loading begins"] --> Region["Create loading region"]
+    Region --> HeaderSkeleton["Render one skeleton per column"]
+    Region --> RowCount["Create configured number of rows"]
+    RowCount --> CellCount["Create configured number of cells per row"]
+    CellCount --> Widths["Apply deterministic varied widths"]
+    HeaderSkeleton --> ReportShape["Preserve report shape"]
+    Widths --> ReportShape
+    ReportShape --> Results["Replace with loaded report"]

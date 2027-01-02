@@ -1,0 +1,10 @@
+flowchart LR
+    Protocol["Chat Playbook Steps Part"] --> Active["Active Step Helper"]
+    Protocol --> Number["Current Step Number Helper"]
+    Thread["Rendered Chat Thread"] --> Target["Active Step DOM Target"]
+    Active --> Pinned["Chat Playbook Pinned Step"]
+    Number --> Pinned
+    Target --> Observer["Intersection Observer"]
+    Observer --> Pinned
+    Pinned --> Button["Show Active Step Button"]
+    Button --> Scroll["Thread Scroll Into View"]

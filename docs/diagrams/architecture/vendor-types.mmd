@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] -->|"imports type contracts"| Package["OpenFrame Frontend Core Package"]
+    Package -->|"exports"| VendorModule["Vendor Types Module"]
+    VendorModule --> Identity["Vendor Identity"]
+    VendorModule --> Metadata["Vendor Metadata"]
+    VendorModule --> Features["Feature Capability Types"]
+    VendorModule --> Comparison["Comparison Projections"]

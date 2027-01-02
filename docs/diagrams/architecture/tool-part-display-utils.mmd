@@ -1,0 +1,7 @@
+flowchart LR
+    protocol["Chat Protocol Parts"] --> display["Tool Part Display Utils"]
+    approval["Approval Metadata"] --> display
+    metadata["Tool Metadata"] --> display
+    display --> rows["Tool Execution Rows"]
+    display --> cards["Approval Cards"]
+    display --> visibility["Tier Visibility Decisions"]

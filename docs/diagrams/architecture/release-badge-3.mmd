@@ -1,0 +1,7 @@
+flowchart LR
+    Major["major"] -->|"error"| Error["Red error badge"]
+    Minor["minor"] -->|"cyan"| Cyan["Cyan feature badge"]
+    Patch["patch"] -->|"success"| Success["Green success badge"]
+    Beta["beta"] -->|"warning"| Warning["Yellow preview badge"]
+    Alpha["alpha"] -->|"warning"| Warning
+    Legacy["Unknown, null, or undefined"] -->|"undefined"| Hidden["No colored badge"]

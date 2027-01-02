@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as Parent View
+    participant Row as Info Card Row
+    participant Scope as Loading Scope
+    participant Skeleton as Row Skeleton
+    participant Utility as Class Name Utility
+
+    View->>Row: Provide lead, two stats, and optional class name
+    Row->>Scope: Read current loading scope
+    Scope-->>Row: Return scope state
+    alt Loading scope and empty lead title
+        Row->>Skeleton: Pass icon presence and statistic titles
+        Skeleton->>Utility: Merge frame and cell classes
+        Skeleton-->>View: Return accessible loading geometry
+    else Loaded or outside loading state
+        Row->>Utility: Merge frame, cell, and caller classes
+        Row-->>View: Return lead and two statistic cells
+    end

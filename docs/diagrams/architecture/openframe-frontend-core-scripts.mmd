@@ -1,0 +1,11 @@
+flowchart LR
+    App["OpenFrame OSS Frontend apps/web"] --> Package["OpenFrame Frontend Core package"]
+    Package --> Format["Shared Prettier configuration"]
+    Package --> Icons["Generated icon loaders"]
+    Package --> Styles["Route and stylesheet tooling"]
+    Package --> Snapshot["Local snapshot delivery"]
+    Package --> Stamp["Source fingerprinting"]
+    Icons --> Browser["On-demand icon modules"]
+    Styles --> HTML["Route-aware HTML styles"]
+    Snapshot --> LocalApps["Linked local applications"]
+    Stamp --> Freshness["Stale-build detection"]

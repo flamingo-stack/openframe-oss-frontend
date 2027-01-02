@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Feature or page component"] --> Props["LeaderRowProps"]
+    Props --> Normalize["Normalize row options"]
+    Normalize --> Scope["Read loading scope"]
+    Scope --> Decision{{"Loading required?"}}
+    Decision -->|"No"| Loaded["Render label, leader line, value, and status"]
+    Decision -->|"Yes"| Skeleton["Render same row with skeleton bars"]
+    Loaded --> Row["div or li row"]
+    Skeleton --> Row
+    Row --> Browser["Rendered information row"]

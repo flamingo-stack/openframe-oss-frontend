@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Read next dialog"] --> Normalize["Normalize timestamp"]
+    Normalize --> Valid{{"Timestamp valid?"}}
+    Valid -->|"No"| Undated["Append to Older bucket"]
+    Valid -->|"Yes"| TodayCheck{{"At or after local start of today?"}}
+    TodayCheck -->|"Yes"| Today["Use today bucket"]
+    TodayCheck -->|"No"| YesterdayCheck{{"At or after local start of yesterday?"}}
+    YesterdayCheck -->|"Yes"| Yesterday["Use yesterday bucket"]
+    YesterdayCheck -->|"No"| Earlier["Use local day key and localized date label"]
+    Today --> Next["Append to existing bucket or create it"]
+    Yesterday --> Next
+    Earlier --> Next
+    Undated --> Next
+    Next --> More{{"More dialogs?"}}
+    More -->|"Yes"| Start
+    More -->|"No"| Finish["Append Older bucket if non-empty and return groups"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Story Title, Slug, and URL"] --> Resolve["Resolve Content Card Link"]
+    Resolve --> Anchor["Render Link Element"]
+    Anchor --> Footer["Apply Footer Layout and Border"]
+    Footer --> Text["Render Accent Story Title"]
+    Text --> Truncate["Truncate Long Title"]
+    Truncate --> Tooltip["Expose Full Title on Hover"]
+    Anchor --> Arrow["Render Right Arrow"]

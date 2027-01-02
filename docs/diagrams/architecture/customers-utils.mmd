@@ -1,0 +1,10 @@
+flowchart LR
+    ApiResponse["Legacy Organization Response"] --> Mapper["mapOrganization"]
+    Mapper --> CustomerDetails["Customer Details View Model"]
+    CustomerDetails --> RecordMapper["recordToForm"]
+    CustomerDetails --> PreserveMapper["toPreservedFields"]
+    RecordMapper --> FormData["Customer Form Data"]
+    PreserveMapper --> Preserved["Preserved Customer Fields"]
+    FormData --> WriteMapper["formToWriteInput"]
+    Preserved --> WriteMapper
+    WriteMapper --> WriteRequest["Create Customer Request"]

@@ -1,0 +1,10 @@
+flowchart LR
+    ParentList["Parent List"] -->|"search and onSearch"| ListSearchBar["List Search Bar"]
+    ListSearchBar --> SearchInput["Search Input"]
+    ListSearchBar --> Debounce["useDebounce"]
+    ListSearchBar --> SelfFetch["useSelfFetch"]
+    ListSearchBar --> Runtime["Chat Runtime"]
+    SearchInput -->|"typed text and submit"| ListSearchBar
+    SelfFetch -->|"suggestion response"| ListSearchBar
+    ListSearchBar -->|"normalized results"| ResultRow["Record Search Result Row"]
+    ListSearchBar -->|"imperative destination"| Navigation["Navigation Utility"]

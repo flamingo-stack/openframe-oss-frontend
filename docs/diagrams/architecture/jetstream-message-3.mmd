@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Build PublishMessage"] --> Payload["Set payload"]
+    Payload --> Headers["Add headers and expectations"]
+    Headers --> Subject["Bind target subject"]
+    Subject --> Outbound["Create OutboundMessage"]
+    Outbound --> Publish["JetStream Publisher sends message"]
+    Publish --> Accepted{{"Server state matches?"}}
+    Accepted -->|"Yes"| Ack["Publish acknowledgement"]
+    Accepted -->|"No"| Reject["Publish error"]

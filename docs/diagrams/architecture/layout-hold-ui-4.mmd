@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Parent as "Parent Component"
+    participant Hold as "Layout Hold Ui"
+    participant Browser as "Browser Layout Engine"
+    Parent->>Hold: Render real children in loading state
+    Hold->>Browser: Preserve natural dimensions
+    Browser-->>Hold: Compute inline wrapping or block size
+    Hold-->>Parent: Paint bars, blank space, or invisible block
+    Parent->>Hold: Replace hold with loaded presentation

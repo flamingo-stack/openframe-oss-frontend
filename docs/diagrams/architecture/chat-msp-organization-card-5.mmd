@@ -1,0 +1,12 @@
+flowchart LR
+    Organization["Organization Data"] --> Name["name"]
+    Organization --> Website["website"]
+    Organization --> Logo["logoUrl"]
+    Organization --> Destination["href or onOpenWebsite"]
+    Name --> Avatar["Square Avatar or Initials"]
+    Name --> Title["Generated or Overridden Title"]
+    Website --> WebsiteLine["Card Website Line"]
+    Website --> Label["Accessible Action Label"]
+    Destination --> Action["External Link or Callback Button"]
+    Loading["Explicit or Scoped Loading"] --> Skeletons["Avatar and Text Skeletons"]
+    Loading --> Inert["Inert Action"]

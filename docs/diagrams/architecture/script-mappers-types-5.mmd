@@ -1,0 +1,13 @@
+flowchart TD
+    Form["Edit Script Form Data"] --> Shell["shellToEnum"]
+    Form --> Privilege["run_as_user to PrivilegeLevel"]
+    Form --> Platforms["platformsToEnums"]
+    Form --> Args["serializeKeyValues with Space"]
+    Form --> Env["envVarsToInput"]
+    Form --> Tags["Copy Complete Tag Id Set"]
+    Shell --> Payload["ScriptWriteInput"]
+    Privilege --> Payload
+    Platforms --> Payload
+    Args --> Payload
+    Env --> Payload
+    Tags --> Payload

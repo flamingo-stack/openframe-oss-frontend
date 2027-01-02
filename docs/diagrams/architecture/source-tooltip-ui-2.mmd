@@ -1,0 +1,14 @@
+flowchart LR
+    Props["Source Tooltip Props"] --> Build["Build tooltip content"]
+    Props --> First["Read first source"]
+    First --> TriggerLink["Trigger anchor"]
+    TriggerLink --> TriggerIcon["Info icon"]
+    Build --> Intro["Optional introduction"]
+    Build --> Rows["Source rows"]
+    Rows --> RowButton["Wrapped external link button"]
+    RowButton --> Where["Optional research location"]
+    Build --> Note["Optional note"]
+    TriggerLink --> TooltipShell["Floating Tooltip shell"]
+    Intro --> TooltipShell
+    Rows --> TooltipShell
+    Note --> TooltipShell

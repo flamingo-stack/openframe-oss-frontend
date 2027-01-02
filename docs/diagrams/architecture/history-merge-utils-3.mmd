@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Start merge"] --> Empty{{"History empty?"}}
+    Empty -->|"Yes"| KeepExisting["Return existing messages"]
+    Empty -->|"No"| Coverage["Compute sequence and timestamp coverage"]
+    Coverage --> Trailing["Resolve partial trailing assistant"]
+    Trailing --> Window["Locate fetched history window"]
+    Window --> Twins["Match rows by IDs, request keys, or content"]
+    Twins --> Dedup["Keep uncovered realtime rows"]
+    Dedup --> Receipts["Remove persisted ticket receipts from live copies"]
+    Receipts --> Result["Return chronological merged thread"]

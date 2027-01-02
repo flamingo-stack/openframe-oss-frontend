@@ -1,0 +1,11 @@
+flowchart TD
+    Caller["Feature Or Row"] --> Props["AvatarStackProps"]
+    Props --> AvatarStack["AvatarStack"]
+    AvatarStack --> Display["Visibility And Overflow Calculation"]
+    AvatarStack --> Accessibility["Group Label And Tooltips"]
+    Display --> Faces["SquareAvatar Faces"]
+    Display --> Overflow["+N Overflow Circle"]
+    AvatarStack --> LoadingScope["Loading Scope"]
+    LoadingScope --> Skeleton["AvatarStackSkeleton"]
+    Skeleton --> UnifiedSkeleton["UnifiedSkeleton Items"]
+    AvatarStack --> StyleUtils["cn And Component Size Tokens"]

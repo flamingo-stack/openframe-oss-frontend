@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Component Calls Hook"] --> Select["Select Hook Result"]
+    Select --> Category["useCategories Returns Frozen Empty Array"]
+    Select --> Vendor["useVendors Returns Frozen Empty Array"]
+    Select --> Count["useSubcategoryCountByCategory Returns Empty Object"]
+    Category --> Ready["loading false, error null"]
+    Vendor --> Ready
+    Count --> CountReady["loading false"]

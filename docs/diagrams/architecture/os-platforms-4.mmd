@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Initialize Platform Selection"] --> LoadDefault["Read DEFAULT_OS_PLATFORM"]
+    LoadDefault --> RenderOptions["Render OS_PLATFORMS"]
+    RenderOptions --> UserChoice["User Chooses an Option"]
+    UserChoice --> ReadId["Read Option id"]
+    ReadId --> ValidateId["Type-Constrained Platform Identifier"]
+    ValidateId --> PersistOrSubmit["Persist or Submit Selection"]
+    RenderOptions --> RenderIcon["Render Option icon"]
+    RenderIcon --> UserChoice

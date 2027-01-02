@@ -1,0 +1,10 @@
+flowchart LR
+    HostApp["Host Application"] --> HostFacts["Security Story Host Facts"]
+    HostFacts --> StoryPage["Security Story Page"]
+    HostFacts --> StoryActions["Story Actions"]
+    HostFacts --> ReaderCopy["Reader Copy"]
+    CopyUtils["Security Story Copy Utilities"] --> HostFacts
+    UrlUtils["Security Story URL Utilities"] --> HostFacts
+    SocialUtils["Social Platform Utilities"] --> HostFacts
+    StoryPage --> Components["Security Story Components"]
+    StoryActions --> Mingo["OpenFrame Mingo or Try-Free Flow"]

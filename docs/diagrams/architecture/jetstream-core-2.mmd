@@ -1,0 +1,11 @@
+flowchart LR
+    NatsClient["NATS Client"] --> JetstreamCore["Jetstream Core"]
+    JetstreamCore --> ContextModule["Context Module"]
+    ContextModule --> StreamModule["Stream Module"]
+    ContextModule --> ConsumerModule["Consumer Module"]
+    ContextModule --> MessageModule["Message Module"]
+    ContextModule --> PublishModule["Publish Module"]
+    ContextModule --> AccountModule["Account Module"]
+    ContextModule --> KeyValueModule["Key Value Module"]
+    ContextModule --> ObjectStoreModule["Object Store Module"]
+    ContextModule --> ResponseModule["Response Module"]

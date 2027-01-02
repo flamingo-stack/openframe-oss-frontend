@@ -1,0 +1,7 @@
+flowchart LR
+    RecordPage["Record Page"] --> SuggestionPolicy["Record Suggestions"]
+    SuggestionPolicy --> RelatedTypes["RECORD_RELATED_TYPES"]
+    SuggestionPolicy --> Limits["Display Limits"]
+    RelatedTypes --> ServerReader["Server Suggestion Reader"]
+    Limits --> ServerReader
+    ServerReader --> RelatedSections["Related Content Sections"]

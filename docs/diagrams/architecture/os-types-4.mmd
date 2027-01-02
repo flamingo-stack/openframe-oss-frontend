@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Define canonical value"] --> AddValue["Add OSTypeValues entry"]
+    AddValue --> AddDefinition["Add OS_TYPES definition"]
+    AddDefinition --> AddPlatform["Assign OSPlatformId"]
+    AddPlatform --> AddIcon["Assign SVG icon component"]
+    AddIcon --> AddAliases["Add ordered aliases"]
+    AddAliases --> AddLabel["Add osLabels entry"]
+    AddLabel --> Verify["Verify catalog invariants"]
+    Verify --> Finish["Use shared catalog"]

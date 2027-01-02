@@ -1,0 +1,16 @@
+flowchart TD
+    Action["User Selects Step Action"] --> Guard{{"Action Already In Progress?"}}
+    Guard -->|"Yes"| Ignore["Ignore Duplicate Request"]
+    Guard -->|"No"| Begin["Track Step as In Flight"]
+    Begin --> Execute["Await step.onAction()"]
+    Execute --> Already{{"Already Complete?"}}
+    Already -->|"Yes"| Release["Release In-Flight Guard"]
+    Already -->|"No"| Knowledge{{"Knowledge Base Step?"}}
+    Knowledge -->|"Yes"| Complete["markComplete(step.id)"]
+    Knowledge -->|"No"| Verify{{"checkComplete Provided?"}}
+    Verify -->|"No"| Release
+    Verify -->|"Yes"| Check["Await Completion Check"]
+    Check --> Result{{"Check Returns True?"}}
+    Result -->|"Yes"| Complete
+    Result -->|"No"| Release
+    Complete --> Release

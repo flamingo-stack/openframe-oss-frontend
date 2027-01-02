@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant User
+    participant Launcher
+    participant Window
+    participant Chat
+    User->>Launcher: Interacts with an ask trigger
+    Launcher->>Window: Dispatches ask-ai:open
+    Window->>Chat: Delivers the event
+    Chat->>User: Opens chat and handles the ask payload

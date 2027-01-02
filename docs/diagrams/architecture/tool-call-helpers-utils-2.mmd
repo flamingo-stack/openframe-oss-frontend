@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive Tool Call Metadata"] --> HasArgs{{"Arguments Available?"}}
+    HasArgs -->|"Yes"| ScanKeys["Scan command, query, script, scriptContent, code"]
+    HasArgs -->|"No"| CheckTitle["Check Explicit Title"]
+    ScanKeys --> FoundBody{{"Non-Empty String Found?"}}
+    FoundBody -->|"Yes"| ReturnBody["Return Command Body"]
+    FoundBody -->|"No"| CheckTitle
+    CheckTitle --> HasTitle{{"Title Available?"}}
+    HasTitle -->|"Yes"| ReturnTitle["Return Title"]
+    HasTitle -->|"No"| CheckName["Check Tool Name"]
+    CheckName --> HasName{{"Name Available?"}}
+    HasName -->|"Yes"| ReturnName["Return Tool Name"]
+    HasName -->|"No"| ReturnFallback["Return Tool Call"]

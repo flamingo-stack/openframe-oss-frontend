@@ -1,0 +1,6 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Core["OpenFrame frontend core package"]
+    Core --> ChartModule["Chart module"]
+    ChartModule --> React["React runtime"]
+    ChartModule --> Recharts["Recharts"]
+    ChartModule --> Styling["Shared cn utility"]

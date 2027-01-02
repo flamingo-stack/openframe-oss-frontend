@@ -1,0 +1,13 @@
+flowchart LR
+    Runtime["Chat Runtime"] --> Config["useSseEngineConfig"]
+    Config --> Transport["sseChatTransport"]
+    Config --> History["hubChatHistory"]
+    Config --> Remember["Remembered Conversation"]
+    Config --> Commands["Slash Command Registry"]
+    Transport --> Engine["useChatEngine"]
+    History --> Engine
+    Remember --> Engine
+    Commands --> Engine
+    Engine --> State["Unified Chat State"]
+    Transport --> Stream["Chat Stream Endpoint"]
+    History --> Messages["Conversation Messages Endpoint"]

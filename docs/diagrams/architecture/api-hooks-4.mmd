@@ -1,0 +1,7 @@
+flowchart TD
+    ApiHooks["Api Hooks Module"] --> Categories["useCategories"]
+    ApiHooks --> Vendors["useVendors"]
+    ApiHooks --> SubcategoryCounts["useSubcategoryCountByCategory"]
+    Categories --> CategoryConsumers["Category Consumers"]
+    Vendors --> VendorConsumers["Vendor Consumers"]
+    SubcategoryCounts --> CountConsumers["Count Consumers"]

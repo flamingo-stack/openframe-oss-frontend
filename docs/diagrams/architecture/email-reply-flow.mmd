@@ -1,0 +1,12 @@
+flowchart TD
+    FlagGate["email-to-ticket Feature Flag"] --> TicketSide["Ticket Email Side"]
+    TicketSide --> EmailQuery["Ticket Email Query"]
+    TicketSide --> ChannelRules["Reply Channel Rules"]
+    TicketSide --> EmailRows["Email Thread Rows"]
+    TicketSide --> ComposerState["Reply Composer State"]
+    ComposerState --> SendReply["Send Ticket Email Reply"]
+    SendReply --> TicketCommand["Ticket Command Service"]
+    TicketCommand --> Delivery["Email Delivery State"]
+    LiveStream["Live Email Stream"] --> LiveReread["Live Email Re-read"]
+    LiveReread --> ChatHistory["Chat History"]
+    ChatHistory --> EmailRows

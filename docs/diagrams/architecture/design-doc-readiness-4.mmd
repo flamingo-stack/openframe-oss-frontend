@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Receive Lifecycle And Readiness"] --> LifecycleCheck{{"Lifecycle Is Set?"}}
+    LifecycleCheck -->|"Yes"| ReturnLifecycle["Return Lifecycle Display"]
+    LifecycleCheck -->|"No"| ReadinessCheck{{"Readiness Is Set?"}}
+    ReadinessCheck -->|"Yes"| ReturnReadiness["Return Readiness Display"]
+    ReadinessCheck -->|"No"| ReturnNull["Return Null"]

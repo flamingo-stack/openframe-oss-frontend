@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Card as Inline Card
+    participant Hook as useChatPanel
+    participant Panel as Chat Panel
+    participant Browser as Browser Navigation
+    Card->>Hook: Read optional panel handle
+    Hook-->>Card: Return handle or null
+    Card->>Card: Resolve navigation target
+    alt Same-tab navigation
+        Card->>Panel: Invoke closeChat()
+        Panel-->>Card: Close panel
+        Card->>Browser: Navigate in current tab
+    else New-tab navigation
+        Card->>Browser: Open destination in new tab
+        Note over Card,Panel: Existing chat panel remains open
+    end

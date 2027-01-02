@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant View as Script view
+    participant Hook as useScriptArchive
+    participant Relay as Relay mutation
+    participant API as Script API
+    participant Lists as Scripts list
+    View->>Hook: setArchived(id, archive, options)
+    Hook->>Relay: Commit selected mutation
+    Relay->>API: Send script ID
+    API-->>Relay: Return id and status
+    Relay-->>Hook: Complete mutation
+    Relay->>View: Update normalized script record
+    Hook->>Lists: markListChanged('scripts')
+    Lists->>API: Reread paged list
+    Hook-->>View: Run optional onCompleted

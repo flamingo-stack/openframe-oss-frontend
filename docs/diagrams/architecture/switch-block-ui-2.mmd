@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Parent as Parent Settings View
+    participant Block as SwitchBlock
+    participant Control as Switch Control
+    Parent->>Block: Render checked value and callback
+    Block->>Control: Forward checked, disabled, and loading
+    Control-->>Block: User changes switch
+    Block-->>Parent: onCheckedChange(nextChecked)
+    Parent->>Block: Re-render with new checked value

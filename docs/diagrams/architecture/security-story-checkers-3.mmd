@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Host as Story Host
+    participant Byline as SecurityStoryByline
+    participant Scope as Loading Scope
+    participant Helpers as Story Helpers
+    participant UI as Shared UI Primitives
+    Host->>Byline: Provide story, policyHref, and loading
+    Byline->>Scope: Read ambient loading state
+    Scope-->>Byline: Return loading status
+    alt Loading or story unavailable
+        Byline->>UI: Render avatar and text skeletons
+        UI-->>Host: Display loading byline
+    else Story has no reviewers
+        Byline-->>Host: Render no output
+    else Story has reviewers
+        Byline->>Helpers: Group reviewers and format checked date
+        Helpers-->>Byline: Return groups and display date
+        Byline->>UI: Render avatars, person links, and policy link
+        UI-->>Host: Display editorial byline
+    end

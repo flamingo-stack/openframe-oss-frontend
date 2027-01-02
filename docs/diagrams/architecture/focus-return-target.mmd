@@ -1,0 +1,7 @@
+flowchart LR
+    DialogLifecycle["Dialog lifecycle"] -->|"opener element"| FocusResolver["focusReturnTarget"]
+    FocusResolver -->|"closest menu query"| MenuElement["Menu element"]
+    MenuElement -->|"aria-labelledby"| LabelId["Label identifier"]
+    LabelId -->|"document.getElementById"| MenuButton["Menu button"]
+    FocusResolver -->|"resolved target"| DialogLifecycle
+    DialogLifecycle -->|"focus target after close"| BrowserFocus["Browser focus"]

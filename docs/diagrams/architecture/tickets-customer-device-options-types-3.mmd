@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Form as Ticket Form
+    participant Hook as Options Hook
+    participant Debounce as Debounce
+    participant Query as Option Query
+    participant List as Field Options
+    Form->>Hook: onSearch(search text)
+    Hook->>Debounce: debounce for 300 milliseconds
+    Debounce-->>Hook: stabilized search text
+    Hook->>Query: request matching options
+    Query-->>Hook: options and loading state
+    Hook->>List: merge results with pinned and initial options
+    List-->>Form: render options and isLoading
+    Form->>Hook: pin selected Customer
+    Hook->>Hook: store Customer and clear Device selection
+    Hook->>Hook: clear Device search text
+    Hook->>List: recompute Customer and Device options

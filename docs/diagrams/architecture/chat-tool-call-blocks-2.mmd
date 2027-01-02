@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Tool Argument or Result"] --> TypeCheck{{"Value Is Structured or Text"}}
+    TypeCheck -->|"Object"| JsonBlock["Expanded JSON Block"]
+    TypeCheck -->|"String"| StringCheck{{"String Looks Like JSON"}}
+    TypeCheck -->|"Other Scalar"| ScalarInline["Inline Scalar"]
+    StringCheck -->|"Valid JSON"| JsonBlock
+    StringCheck -->|"Multiline or Long"| TextBlock["Text Block"]
+    StringCheck -->|"Short Single Line"| TextInline["Inline Text"]
+    JsonBlock --> RenderBlock["Scrollable Code Block"]
+    TextBlock --> RenderBlock
+    ScalarInline --> RenderInline["Inline Row"]
+    TextInline --> RenderInline

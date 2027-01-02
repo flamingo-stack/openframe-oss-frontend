@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Component as "Mounted component"
+    participant React as "React effect"
+    participant Window as "Window"
+    participant Document as "Document"
+    participant Reset as "Reset callback"
+
+    Component->>React: "Run effect with reset"
+    React->>Window: "Add blur listener"
+    React->>Document: "Add visibilitychange listener"
+    Window-->>Reset: "Invoke on blur"
+    Document-->>Reset: "Invoke when visibilityState is hidden"
+    Component->>React: "Unmount or reset identity changes"
+    React->>Window: "Remove blur listener"
+    React->>Document: "Remove visibilitychange listener"

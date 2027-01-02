@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Effect starts"] --> Enabled{{"Enabled?"}}
+    Enabled -->|"No"| Fallback["Keep default height and attach nothing"]
+    Enabled -->|"Yes"| FindHeader["Find data-site-header element"]
+    FindHeader --> Present{{"Header present?"}}
+    Present -->|"Yes"| Watch["Watch header"]
+    Present -->|"No"| Wait["Observe body for header arrival"]
+    Wait --> Arrives{{"Header arrives?"}}
+    Arrives -->|"No"| Wait
+    Arrives -->|"Yes"| StopArrival["Disconnect arrival observer"]
+    StopArrival --> Watch
+    Watch --> Transform["Inspect inline transform"]
+    Transform --> Hidden{{"Transform contains -100%?"}}
+    Hidden -->|"Yes"| Zero["Store zero"]
+    Hidden -->|"No"| HeaderHeight["Store header offsetHeight"]
+    Zero --> Observe["Observe size and style mutations"]
+    HeaderHeight --> Observe
+    Observe --> Transform

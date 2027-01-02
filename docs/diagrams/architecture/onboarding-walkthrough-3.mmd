@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Visible
+    Visible --> Visible: Complete or skip a step
+    Visible --> Dismissed: Close or skip onboarding
+    Dismissed --> Visible: Restart from renderDismissed
+    Visible --> Visible: External completion status sync
+    Visible --> Resolved: All steps complete or skipped
+    Resolved --> Dismissed: Close onboarding

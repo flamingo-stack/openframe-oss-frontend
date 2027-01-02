@@ -1,0 +1,31 @@
+classDiagram
+    class SnapCarousel~T~ {
+        +items: readonly T[]
+        +renderItem(item, index): ReactNode
+        +label: string
+        +autoAdvanceMs: number
+        +focusIndex: number
+        +readItems: boolean
+        -index: number
+        -goTo(next): void
+        -goBack(): void
+        -goNext(): void
+        -onScroll(): void
+    }
+    class SnapCarouselSlide {
+        +className?: string
+        +readItem?: boolean
+        +children: ReactNode
+        +aria-label?: string
+        +aria-current?: true
+    }
+    class SnapCarouselControls {
+        +count: number
+        +index?: number
+        +wait?: WaitState
+        +loading?: boolean
+        +onPrevious?: void
+        +onNext?: void
+    }
+    SnapCarousel --> SnapCarouselSlide : renders one per item
+    SnapCarousel --> SnapCarouselControls : supplies state and callbacks

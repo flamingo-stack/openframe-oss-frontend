@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Calendar Host"] --> ResponsiveCheck{{"Medium viewport?"}}
+    ResponsiveCheck -->|"Yes"| Requested["Use requested month count"]
+    ResponsiveCheck -->|"No"| OneMonth["Use one month"]
+    Requested --> Layout["Apply fixed or fluid layout"]
+    OneMonth --> Layout
+    Layout --> SurfaceCheck{{"Bare host?"}}
+    SurfaceCheck -->|"Yes"| BareSurface["Use host surface and elastic columns"]
+    SurfaceCheck -->|"No"| CardSurface["Render bordered calendar surface"]

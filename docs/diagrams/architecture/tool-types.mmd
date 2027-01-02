@@ -1,0 +1,9 @@
+flowchart LR
+    Source["Tool Types Source"] --> Values["ToolTypeValues"]
+    Values --> Union["ToolType Union"]
+    Values --> Labels["toolLabels"]
+    Union --> Consumers["TypeScript Consumers"]
+    Labels --> Consumers
+    Consumers --> Badge["Tool Badge"]
+    Consumers --> Icon["Tool Icon"]
+    Consumers --> Records["Tool-Aware Records"]

@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Uninitialized
+    Uninitialized --> Initialized: getInstance()
+    Initialized --> Initialized: subsequent getInstance()
+    Initialized --> DeviceRequest: fetchDeviceStats()
+    Initialized --> TicketRequest: fetchTicketStats()
+    DeviceRequest --> Initialized: resolved or normalized error
+    TicketRequest --> Initialized: resolved or normalized error

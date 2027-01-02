@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant View as React View
+    participant Hook as Core Hook
+    participant State as Cache or Local State
+    participant Service as Shared Service
+    participant Api as OpenFrame API
+
+    View->>Hook: Provide inputs and lifecycle signals
+    Hook->>State: Read current state
+    Hook->>Service: Start query, mutation, subscription, or browser operation
+    Service->>Api: Request data or perform action
+    Api-->>Service: Return result or event
+    Service-->>Hook: Resolve data, status, or error
+    Hook->>State: Update cache or derived state
+    Hook-->>View: Expose data, actions, and loading state

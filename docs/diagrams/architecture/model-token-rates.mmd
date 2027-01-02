@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Host Application"] --> RateData["Model Rate Data"]
+    RateData --> Types["ModelTokenRate and TokenPrice"]
+    Types --> Calculations["Cost and Balance Calculations"]
+    Types --> Presentation["Formatting and Provider Presentation"]
+    Presentation --> UI["Usage and Pricing UI"]
+    Calculations --> UI
+    ProviderDefaults["Shared AI Provider Defaults"] --> Presentation

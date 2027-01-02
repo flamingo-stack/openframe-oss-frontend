@@ -1,0 +1,9 @@
+flowchart TD
+    Toggle["User toggles row"] --> Identify["Identify clicked and current rows"]
+    Identify --> Measure["Measure previous step body"]
+    Measure --> Decision{{"Body above clicked row?"}}
+    Decision -->|"Yes"| Adjust["Subtract remaining body height"]
+    Decision -->|"No"| Keep["Keep target unchanged"]
+    Adjust --> Animate["Scroll and recompute target"]
+    Keep --> Animate
+    Animate --> Land["Land row below header offset"]

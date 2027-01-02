@@ -1,0 +1,8 @@
+flowchart LR
+    HostPage["AI Settings Host Page"] -->|"isEditMode"| EditorHook["useGuardrailsEditor"]
+    EditorHook -->|"template summaries and details"| PolicyQueries["Guardrails Policy Hooks"]
+    PolicyQueries -->|"GraphQL requests"| ChatGraphql["/chat/graphql"]
+    EditorHook --> RuleHelpers["Rule Edit Helpers"]
+    RuleHelpers --> GroupBuilder["Policy Group Builder"]
+    EditorHook -->|"editor result"| GuardrailsUi["Guardrails Editor UI"]
+    EditorHook -->|"activate or save overrides"| PolicyMutations["Policy Mutations"]

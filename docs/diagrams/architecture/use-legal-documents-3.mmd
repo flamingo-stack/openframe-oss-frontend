@@ -1,0 +1,15 @@
+flowchart LR
+    Payload["Unknown Payload"] --> ObjectCheck["Read payload.documents"]
+    ObjectCheck --> ArrayCheck{{"Is Array?"}}
+    ArrayCheck -->|"No"| Empty["Return Empty Array"]
+    ArrayCheck -->|"Yes"| Rows["Inspect Each Row"]
+    Rows --> RecordCheck{{"Object Row?"}}
+    RecordCheck -->|"No"| Next["Skip Row"]
+    RecordCheck -->|"Yes"| Required["Read docType and title"]
+    Required --> Valid{{"Both Non-Empty?"}}
+    Valid -->|"No"| Next
+    Valid -->|"Yes"| Optional["Normalize Optional Fields"]
+    Optional --> Append["Append Summary"]
+    Next --> Rows
+    Append --> Rows
+    Rows --> Result["Return Summaries"]

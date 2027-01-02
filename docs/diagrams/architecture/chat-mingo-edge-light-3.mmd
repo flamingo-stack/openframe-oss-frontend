@@ -1,0 +1,5 @@
+flowchart TD
+    Host["Relative Host"] --> Frame["Absolute Frame Fills Host Border Box"]
+    Frame -->|"pointer events pass through"| Interaction["Host Interaction"]
+    Frame --> Radius["Caller Radius Class"]
+    Radius --> Outline["Ring Follows Host Outline"]

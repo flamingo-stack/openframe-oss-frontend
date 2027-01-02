@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Frontend Caller"] --> Input["User Or Dynamic Text"]
+    Input --> Escape["escapeRegExp"]
+    Escape --> Fragment["Literal-Safe Pattern Fragment"]
+    Fragment --> Pattern["new RegExp Pattern"]
+    Pattern --> Match["Search Or Match Operation"]
+    Core["OpenFrame Frontend Core Library"] --> Escape
+    App["OpenFrame OSS Frontend Apps"] --> Caller

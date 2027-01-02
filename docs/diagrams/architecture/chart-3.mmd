@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Consumer as Feature component
+    participant Container as ChartContainer
+    participant Recharts as Recharts
+    participant Content as Tooltip or legend content
+    participant Config as ChartConfig
+
+    Consumer->>Container: Provide config and chart children
+    Container->>Config: Publish config through context
+    Container->>Recharts: Mount ResponsiveContainer and primitives
+    Recharts-->>Content: Inject payload and display state
+    Content->>Config: Resolve label, icon, and color
+    Config-->>Content: Return matching entry
+    Content-->>Consumer: Render configured tooltip or legend

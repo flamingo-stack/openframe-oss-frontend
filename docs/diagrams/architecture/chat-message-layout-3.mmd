@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Host as Chat host
+    participant Scroller as Message scroller
+    participant Column as Message column
+    participant Composer as Composer boundary
+    Host->>Scroller: Allocate remaining panel height
+    Scroller->>Column: Render full or narrow non-shrinking column
+    Column->>Column: Keep bottom padding below the last message
+    Scroller->>Composer: End content before the composer fade
+    Host->>Scroller: Scroll vertically when content exceeds viewport

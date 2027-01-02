@@ -1,0 +1,14 @@
+flowchart LR
+    SiteNav["SiteNav"] --> NavMenu["NavMenu"]
+    NavMenu --> NavGroup["NavGroup"]
+    NavGroup --> NavLink["NavLink"]
+    NavMenu --> NavFeature["NavFeature"]
+    SiteNav --> SiteCta["SiteNavPrimaryCta"]
+    SidebarConfig["NavigationSidebarConfig"] --> SidebarItem["NavigationSidebarItem"]
+    SidebarConfig --> Resize["NavigationSidebarResizeConfig"]
+    SidebarConfig --> Slot["NavigationSidebarSlot"]
+    SidebarItem --> Match["NavigationSidebarMatch"]
+    Match --> Rule["NavigationSidebarMatchRule"]
+    Slot --> SlotState["NavigationSidebarSlotState"]
+    Sliding["SlidingSidebarConfig"] --> NavigationItem["NavigationItem"]
+    NavigationItem --> NavigationItem

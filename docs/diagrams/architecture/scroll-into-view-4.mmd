@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Caller
+    participant Helper as Scroll Helper
+    participant Scroller
+    participant Browser
+    participant User
+    Caller->>Helper: Request smooth scroll
+    Helper->>Helper: Cancel prior operation
+    Helper->>Browser: Register wheel and touch listeners
+    Helper->>Browser: Schedule animation frame
+    Browser->>Helper: Frame timestamp
+    Helper->>Scroller: Read current position
+    Helper->>Helper: Recompute geometry and live target
+    Helper->>Scroller: Write eased position
+    Browser->>Helper: Schedule next frame
+    User-->>Browser: Wheel or touch gesture
+    Browser->>Helper: Invoke gesture listener
+    Helper->>Helper: Cancel active operation and teardown

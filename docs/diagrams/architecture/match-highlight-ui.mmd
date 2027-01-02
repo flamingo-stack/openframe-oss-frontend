@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Search Result Caller"] -->|"text and query"| MatchHighlight["MatchHighlight"]
+    MatchHighlight --> MatchStart["matchStart matching helper"]
+    MatchStart --> Decision{{"Match found?"}}
+    Decision -->|"No"| Plain["Original text"]
+    Decision -->|"Yes"| Fragment["React fragment"]
+    Fragment --> Prefix["Unmatched prefix"]
+    Fragment --> Highlight["Bold primary-text span"]
+    Fragment --> Suffix["Unmatched suffix"]

@@ -1,0 +1,11 @@
+flowchart TD
+    HostEditor["Ticket Type Editor"] -->|"controlled values"| SeoEditor["SEOEditorPreview"]
+    HostEditor -->|"change callbacks"| SeoEditor
+    HostEditor -->|"upload handler"| SeoEditor
+    SeoEditor --> Fields["SEO fields"]
+    SeoEditor --> OgImage["OG image manager"]
+    SeoEditor --> SharePreview["Link share previews"]
+    Fields --> TitleRules["Title and description limits"]
+    Fields --> Confidence["AI confidence indicators"]
+    OgImage --> ImageFallback["OG image then featured image"]
+    SharePreview --> NetworkCards["Network-specific previews"]

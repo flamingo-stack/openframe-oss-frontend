@@ -1,0 +1,5 @@
+flowchart TD
+    Input["Prepared row data"] --> Required["Validate label and value"]
+    Required --> Optional["Resolve optional icon"]
+    Optional --> Render["Render InfoRow"]
+    Render --> Output["Single-line information row"]

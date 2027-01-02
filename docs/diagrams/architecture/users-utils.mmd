@@ -1,0 +1,14 @@
+flowchart TD
+    DirectoryData["Directory And Device Data"] --> DevicePresentation["Device Presentation"]
+    DirectoryData --> PrimaryUserPresentation["Primary User Presentation"]
+    RelayAccount["Relay Directory Account"] --> UserPhone["User Phone"]
+    SchemaEnums["Generated Schema Enums"] --> DevicePresentation
+    SchemaEnums --> PrimaryUserPresentation
+    SharedHelpers["Shared Presentation And Formatting Helpers"] --> DevicePresentation
+    SharedHelpers --> PrimaryUserPresentation
+    FrontendViews["Users Views And Edit Flows"] --> DevicePresentation
+    FrontendViews --> PrimaryUserPresentation
+    FrontendViews --> UserPhone
+    DevicePresentation --> FrontendViews
+    PrimaryUserPresentation --> FrontendViews
+    UserPhone --> FrontendViews

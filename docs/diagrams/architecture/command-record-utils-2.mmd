@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive command text"] --> BareAddress{{"Bare record address at command end?"}}
+    BareAddress -->|"Yes"| ValidCommand{{"Leading text is a playbook command?"}}
+    ValidCommand -->|"Yes"| Parsed["Parse command and record"]
+    ValidCommand -->|"No"| LinkScan["Scan formatted record links"]
+    BareAddress -->|"No"| LinkScan
+    Parsed --> Identity["Compare record type and id when needed"]
+    LinkScan --> Identity
+    Identity --> Output["Return transformed text or context items"]

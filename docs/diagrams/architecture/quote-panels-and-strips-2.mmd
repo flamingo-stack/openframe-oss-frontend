@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Render Component"] --> Scope["Read Loading Scope"]
+    Scope --> PanelDecision{{"Entity Quotes Panel?"}}
+    PanelDecision -->|"Yes"| PanelScope{{"Loading Scope Active?"}}
+    PanelScope -->|"Yes"| PanelNone["Render Nothing"]
+    PanelScope -->|"No"| PanelData{{"Quotes Missing Or Empty?"}}
+    PanelData -->|"Yes"| PanelNone
+    PanelData -->|"No"| PanelRows["Build Counted Stacked Rows"]
+    Scope --> StripDecision{{"Quote Cards Strip?"}}
+    StripDecision --> StripLoad{{"Explicit Loading Or Scoped Empty Data?"}}
+    StripLoad -->|"Yes"| Skeleton["Render Quote Card Skeletons"]
+    StripLoad -->|"No"| StripData{{"Quotes Empty?"}}
+    StripData -->|"Yes"| StripNone["Render Nothing"]
+    StripData -->|"No"| Cards["Render CardsStrip With Quote Tiles"]

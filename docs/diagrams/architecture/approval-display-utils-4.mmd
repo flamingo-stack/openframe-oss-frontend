@@ -1,0 +1,7 @@
+flowchart LR
+    FrontendApp["OpenFrame web application"] --> FrontendCore["openframe-frontend-core package"]
+    FrontendCore --> ApprovalUtils["Approval Display Utils"]
+    ApprovalUtils --> ChatConsumer["Chat approval consumer"]
+    ApprovalUtils --> ComplianceConsumer["Compliance mark consumer"]
+    ApprovalUtils --> Standards["Compliance standard resolver"]
+    ApprovalUtils --> IconSet["Generated compliance icon set"]

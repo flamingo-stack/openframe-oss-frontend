@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Parent as Consumer
+    participant Row as InfoRow
+    participant DOM as Rendered layout
+    Parent->>Row: Provide label, value, and optional icon
+    Row->>DOM: Create full-width flex row
+    Row->>DOM: Render label region
+    Row->>DOM: Render flexible separator
+    Row->>DOM: Render value region and icon
+    DOM-->>Parent: Display one information row

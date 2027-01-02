@@ -1,0 +1,12 @@
+flowchart TD
+    Click["User selects vote"] --> Guard{"Task already voting?"}
+    Guard -->|"Yes"| Ignore["Ignore duplicate request"]
+    Guard -->|"No"| Mark["Add task to in-flight set"]
+    Mark --> Toggle["Call roadmap voting hook"]
+    Toggle --> Success{"Vote succeeded?"}
+    Success -->|"No"| Clear["Remove task from in-flight set"]
+    Success -->|"Yes"| Refresh["Fetch one refreshed roadmap item"]
+    Refresh --> Response{"Response is successful?"}
+    Response -->|"Yes"| Patch["Call onItemUpdate with item"]
+    Response -->|"No"| Clear
+    Patch --> Clear

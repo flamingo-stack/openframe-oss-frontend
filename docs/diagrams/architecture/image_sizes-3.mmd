@@ -1,0 +1,12 @@
+flowchart LR
+    Layout["Component layout"] --> Slot["Select semantic IMAGE_SLOT or fixed box"]
+    Slot --> Sizes["Produce sizes expression"]
+    Widths["IMAGE_WIDTHS"] --> Sources["Build responsive source set"]
+    Sizes --> Browser["Browser estimates display width"]
+    Sources --> Browser
+    Browser --> Variant["Select shared width variant"]
+    Variant --> Cache["Image host cache"]
+    Fixed["Measured fixed image"] --> Resolver["imageWidthFor"]
+    Resolver --> Cache
+    Frame["Server image request"] --> Frames["IMAGE_FRAME"]
+    Frames --> Generated["Generate one canonical file"]

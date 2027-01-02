@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["React consumer"] --> Hook["useIsTruncated"]
+    Hook --> Ref["Callback ref"]
+    Ref --> Element["Measured HTMLElement"]
+    Element --> Observer["ResizeObserver"]
+    Observer --> Measurement["Overflow measurement"]
+    Value["Rendered value"] --> Hook
+    Mode["multiline option"] --> Hook
+    Measurement --> State["isTruncated state"]
+    State --> Affordance["Conditional tooltip or full-value UI"]

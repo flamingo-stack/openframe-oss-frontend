@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Source as External source
+    participant Boundary as Application boundary
+    participant Utils as Tool Utils
+    participant Domain as Domain logic
+    participant View as User interface
+    Source->>Boundary: Raw tool name
+    Boundary->>Utils: normalizeToolType(raw name)
+    Utils-->>Boundary: Canonical ToolType or undefined
+    Boundary->>Domain: Validated canonical value
+    Domain->>Utils: getToolLabel(canonical value)
+    Utils-->>View: Human-readable label

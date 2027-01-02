@@ -1,0 +1,4 @@
+flowchart LR
+    App["Frontend application"] -->|"legal name and optional year"| Utility["copyrightLine utility"]
+    Utility -->|"formatted footer string"| Footer["Footer presentation"]
+    Library["OpenFrame OSS Library"] -->|"provides implementation"| Utility

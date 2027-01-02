@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Caller as "State Consumer"
+    participant Parser as "GraphQL Parser"
+    participant Introspector as "GraphQL Introspector"
+    participant Flatten as "Schema Flattening"
+    participant Validator as "Schema Validator"
+    participant Url as "URL State Consumer"
+    Caller->>Parser: Extract variable definitions
+    Caller->>Introspector: Load or reuse GraphQL schema
+    Parser-->>Caller: VariableDefinition map
+    Caller->>Flatten: flattenQueryVariables(map, introspector)
+    Flatten->>Introspector: Inspect input-object fields when needed
+    Introspector-->>Flatten: Field definitions
+    Flatten-->>Caller: Flattened parameter schema
+    Caller->>Flatten: mergeDefaults(schema, defaults)
+    Caller->>Validator: validateSchema(schema)
+    Validator-->>Caller: Success or conflict error
+    Caller->>Url: Read or write URL parameters using schema

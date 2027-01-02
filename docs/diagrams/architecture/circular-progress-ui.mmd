@@ -1,0 +1,8 @@
+flowchart LR
+    Feature["Application Feature"] -->|"percentage and display options"| Component["CircularProgress"]
+    Component --> Normalize["Value Normalization"]
+    Component --> Colors["Variant or Explicit Colors"]
+    Normalize --> Geometry["SVG Ring Geometry"]
+    Colors --> Geometry
+    Geometry --> Render["SVG Track, Ring, and Label"]
+    Render --> Browser["Browser UI"]

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as Context Menu Row
+    participant Content as Context Row Content
+    participant Skeleton as Text Line Skeleton
+    Parent->>Content: Provide icon, label, description, trailing, loading
+    Content->>Content: Render optional icon slot
+    alt Loading state
+        Content->>Skeleton: Render inherited span skeleton
+        Content-->>Parent: Return icon and skeleton content
+    else Ready state
+        Content->>Content: Render label and optional description
+        Content->>Content: Render optional trailing content
+        Content-->>Parent: Return complete row content
+    end

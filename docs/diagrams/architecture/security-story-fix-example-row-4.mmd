@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant List as Security Story Fix Examples List
+    participant Row as Security Story Fix Example Row
+    participant Children as Shared Child Components
+    List->>Row: Pass undefined while data loads
+    Row->>Children: Render face and skeleton placeholders
+    List->>Row: Pass SecurityStoryFixExample
+    Row->>Children: Pass identity, copy, request, and result data
+    Children-->>Row: Render composed row
+    Row-->>List: Display loaded example

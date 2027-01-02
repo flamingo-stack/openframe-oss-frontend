@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Review as PolicyReviewData
+    participant Decision as isPolicyEscalated
+    participant Rows as PolicyReviewRows
+    participant Alert as PolicyEscalationAlert
+    Review->>Decision: Evaluate decision and matched rules
+    Decision-->>Rows: Escalated or not escalated
+    Decision-->>Alert: Escalated or not escalated
+    Rows->>Rows: Resolve policy level and operations
+    alt Rows exist
+        Rows-->>Alert: Render command detail rows
+    else No rows
+        Rows-->>Alert: Render no policy detail block
+    end
+    alt Escalated
+        Alert->>Alert: Select reason or matched-rule labels
+        Alert-->>Review: Render Mingo Escalated note
+    else Not escalated
+        Alert-->>Review: Render no escalation note
+    end

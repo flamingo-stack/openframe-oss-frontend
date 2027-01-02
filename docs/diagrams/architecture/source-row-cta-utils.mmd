@@ -1,0 +1,10 @@
+flowchart LR
+    source_surface["Source Surface"] --> source_resolver["Source Row CTA Resolver"]
+    source_resolver --> icon_registry["Icon Registry"]
+    source_resolver --> url_composer["Host URL Composer"]
+    source_resolver --> ask_flow["Ask Drill-in Flow"]
+    source_resolver --> safe_href["Safe Href Filter"]
+    source_resolver --> source_contract["SourceRowCTA Contract"]
+    source_contract --> source_surface
+    openframe_app["OpenFrame OSS Frontend"] --> frontend_core["Frontend Core Artifact"]
+    frontend_core --> source_resolver

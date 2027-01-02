@@ -1,0 +1,8 @@
+flowchart LR
+    Parent["Parent Design Doc"] --> PhaseOne["Phase 1"]
+    Parent --> PhaseTwo["Phase 2"]
+    Parent --> PhaseThree["Phase 3"]
+    PhaseOne --> Order["Ordered Phase Summaries"]
+    PhaseTwo --> Order
+    PhaseThree --> Order
+    Order --> Current["First Phase Not Shipped"]

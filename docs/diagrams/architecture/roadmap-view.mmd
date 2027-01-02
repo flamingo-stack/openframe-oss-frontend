@@ -1,0 +1,8 @@
+flowchart LR
+    HostApp["OpenFrame OSS Frontend"] --> CorePackage["OpenFrame Frontend Core"]
+    CorePackage --> RoadmapView["Roadmap View"]
+    RoadmapView --> SelfFetch["Shared Self Fetch"]
+    RoadmapView --> RoadmapGrid["Roadmap Grid"]
+    RoadmapView --> ScrollHook["Scroll To Hash Hook"]
+    RoadmapView --> SyncLine["Data Sync Line"]
+    RoadmapView --> LoadError["Load Error"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Table Cell or Dense Layout"] --> Props["DeviceCardCompactProps"]
+    Props --> Normalize["Validate Display Values"]
+    Normalize --> Decision{{"Any Usable Value?"}}
+    Decision -->|"No"| Empty["Render Empty Fragment"]
+    Decision -->|"Yes"| Container["Render Stacked Container"]
+    Container --> Name["Primary Device Name"]
+    Container --> Org["Secondary Organization"]
+    Container --> Classes["Compose Classes with cn"]

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Transport as "Chat Transport"
+    participant Buffer as "Buffer Manager"
+    participant Processor as "Stream Processor"
+    participant State as "Chat State"
+    participant View as "Chat View"
+
+    Transport->>Buffer: Receive ChunkData
+    Buffer->>Buffer: Accumulate until full or interval expires
+    Buffer->>Processor: Flush chunks
+    Processor->>Processor: Apply chat filter and message options
+    Processor->>State: Update messages and live status
+    Processor->>State: Overlay approval and escalation states
+    State->>View: Render processed conversation

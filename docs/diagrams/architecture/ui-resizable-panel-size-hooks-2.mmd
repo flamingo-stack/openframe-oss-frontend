@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render Hook"] --> EnabledCheck{{"Enabled And Storage Key?"}}
+    EnabledCheck -->|"No"| NoStorage["Use No Storage Adapter"]
+    EnabledCheck -->|"Yes"| CreateStorage["Create Adapter At Storage Key Chosen"]
+    CreateStorage --> Load["Load And Validate Stored Choice"]
+    NoStorage --> Calculate["Calculate Rendered Size"]
+    Load --> Calculate
+    Calculate --> UserAction{{"User Resizes Or Resets?"}}
+    UserAction -->|"Resize"| Save["Round, Clamp, And Save Choice"]
+    UserAction -->|"Reset"| Clear["Forget Choice And Clear Entry"]
+    UserAction -->|"No"| Stable["Keep Current Selection"]
+    Save --> Calculate
+    Clear --> Calculate

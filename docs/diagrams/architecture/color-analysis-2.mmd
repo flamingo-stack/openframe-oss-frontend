@@ -1,0 +1,8 @@
+flowchart TD
+    Background["Background Hex"] --> Parse["Convert To RGB"]
+    Parse --> DarkContrast["Contrast With Dark Candidate"]
+    Parse --> LightContrast["Contrast With Light Candidate"]
+    DarkContrast --> Compare{{"Dark Contrast At Least As Strong?"}}
+    LightContrast --> Compare
+    Compare -->|"Yes"| DarkTheme["Return dark"]
+    Compare -->|"No"| LightTheme["Return light"]

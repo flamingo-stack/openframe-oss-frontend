@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Frontend caller"] --> Registry["Icon Registry Utils"]
+    Registry --> Refs["Icon references and key normalization"]
+    Registry --> Loading["Icon loading and component factories"]
+    Registry --> Fallback["Globe or file-text fallback"]
+    Registry --> ColorUI["Color preset and custom picker UI"]
+    ColorUI --> Palette["Preset palette"]
+    ColorUI --> Conversion["HEX, RGB, and HSL conversion"]

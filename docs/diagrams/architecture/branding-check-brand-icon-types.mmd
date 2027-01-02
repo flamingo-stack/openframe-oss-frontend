@@ -1,0 +1,11 @@
+flowchart TD
+    FileInput["Selected File"] --> Metadata["PNG Signature And Header Checks"]
+    Metadata --> Complete["Complete PNG Check"]
+    Complete --> Decode["Browser Pixel Decoder"]
+    Decode --> IconPixels["IconPixels"]
+    IconPixels --> Transparency["Transparency Analysis"]
+    IconPixels --> Solidity["Mostly Solid Analysis"]
+    IconPixels --> Details["Detail Loss Analysis"]
+    Transparency --> Result["Accepted Result Or Refusal"]
+    Solidity --> Result
+    Details --> Result

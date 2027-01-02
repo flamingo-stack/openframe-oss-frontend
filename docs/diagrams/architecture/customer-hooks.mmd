@@ -1,0 +1,14 @@
+flowchart TD
+    CustomerPage["Customer create or edit page"] --> FormHook["useCustomerForm"]
+    CustomerPage --> LogoHook["useCustomerLogo"]
+    CustomerPage --> LockHook["useCustomerLockScreenMessage"]
+    CustomerPage --> ListModel["Customer and OrganizationNode models"]
+    FormHook --> DetailsHook["useCustomerDetails"]
+    FormHook --> MutationHooks["Create and update customer mutations"]
+    FormHook --> FormMapping["Form schema and record mappers"]
+    FormHook --> QueryInvalidation["Customer query invalidation"]
+    LogoHook --> AuthUpload["Authenticated image upload API"]
+    LogoHook --> QueryInvalidation
+    LockHook --> WindowsGate["Windows MDM feature gate"]
+    LockHook --> Relay["Relay query and mutation"]
+    ListModel --> OrganizationReads["Organization and assignment reads"]

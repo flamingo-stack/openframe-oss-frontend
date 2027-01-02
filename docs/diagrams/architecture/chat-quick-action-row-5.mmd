@@ -1,0 +1,12 @@
+flowchart TD
+    Begin["Inspect All Actions"] --> Icon{{"Does Chip Have an Icon?"}}
+    Icon -->|"No"| Next["Inspect Next Chip"]
+    Icon -->|"Yes"| Declarative{{"Is Icon Declarative?"}}
+    Declarative -->|"No"| Unknown["Return No Shared Accent"]
+    Declarative -->|"Yes"| Tint["Resolve Icon or Theme Accent"]
+    Tint --> Present{{"Accent Present and Matches Previous?"}}
+    Present -->|"No"| Unknown
+    Present -->|"Yes"| Next
+    Next --> More{{"More Chips?"}}
+    More -->|"Yes"| Icon
+    More -->|"No"| Shared["Return Shared Accent"]

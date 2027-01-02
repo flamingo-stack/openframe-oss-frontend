@@ -1,0 +1,6 @@
+flowchart TD
+    DirectionInput["currentDirection"] --> StateCheck{{"Which direction?"}}
+    StateCheck -->|"asc"| UpIcon["Arrow01UpIcon and accent color"]
+    StateCheck -->|"desc"| DownIcon["Arrow01DownIcon and accent color"]
+    StateCheck -->|"missing"| NeutralIcon["SwitchVrIcon and secondary color"]
+    DirectionInput --> LabelStyle["Primary color when active, secondary color otherwise"]

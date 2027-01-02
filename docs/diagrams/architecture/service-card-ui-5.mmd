@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Loaded
+    Loaded --> Loading: loading prop or loading scope active
+    Loading --> Loaded: values available
+    Loaded --> SecretMasked: secret row not revealed
+    SecretMasked --> SecretRevealed: reveal activated
+    SecretRevealed --> SecretMasked: hide activated
+    Loading --> Loading: actions disabled and values skeletonized

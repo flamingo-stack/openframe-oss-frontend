@@ -1,0 +1,12 @@
+flowchart TD
+    SharedCore["OpenFrame Shared Core"] --> StatusTypes["Status Contracts and Mappers"]
+    SharedCore --> DeleteDialog["Delete Status Dialog"]
+    ServerDefinition["Ticket Status Definition"] --> StatusTypes
+    StatusTypes --> CustomModel["Custom Status Model"]
+    StatusTypes --> SystemModel["System Status Model"]
+    CustomModel --> StatusForm["Status Form or Editor"]
+    SystemModel --> StatusDisplay["System Status Display"]
+    StatusForm --> ReplacementOptions["Replacement Options"]
+    ReplacementOptions --> DeleteDialog
+    DeleteDialog --> ConfirmCallback["onConfirm Replacement ID"]
+    ConfirmCallback --> StatusMutation["Parent Mutation Layer"]

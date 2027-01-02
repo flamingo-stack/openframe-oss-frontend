@@ -1,0 +1,5 @@
+flowchart TD
+    React["React Context and Types"] --> AuthStub["Auth Stub"]
+    HostAuth["Host Authentication Implementation"] -->|"registered function"| AuthStub
+    AuthStub --> CoreComponents["OpenFrame Frontend Core Components"]
+    CoreComponents --> FrontendApp["OpenFrame OSS Frontend Application"]

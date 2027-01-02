@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Surface as "Schedule Surface"
+    participant Format as "Format Utils"
+    participant Instant as "ProgramInstant"
+    participant Intl as "Intl Formatter"
+    Surface->>Format: "formatWebinarTimeMeta(at, endpoints)"
+    Format->>Format: "formatDurationFromRange(endpoints)"
+    Format->>Format: "formatProgramTimeRange(at)"
+    Format->>Instant: "Read resolved instant and timezone"
+    Format->>Intl: "Render start and optional end clocks"
+    Intl-->>Format: "Clock text"
+    Format-->>Surface: "Time plus duration metadata"

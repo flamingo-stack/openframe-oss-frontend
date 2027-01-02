@@ -1,0 +1,9 @@
+flowchart TD
+    BrandingSettings["Branding Settings UI"] --> BrandingDraft["useBrandingDraft Hook"]
+    BrandingDraft --> FormState["Branding Form State"]
+    BrandingDraft --> IconState["Brand Icon State"]
+    BrandingDraft --> BrandPart["BrandPart Contract"]
+    BrandPart --> SaveParts["Sequential Save Pipeline"]
+    SaveParts --> ProductName["Product Name Persistence"]
+    SaveParts --> BrandColor["Brand Color Persistence"]
+    SaveParts --> BrandIcons["Brand Icon Persistence"]

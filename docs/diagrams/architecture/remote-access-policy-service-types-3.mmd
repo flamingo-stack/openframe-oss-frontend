@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as Policy View
+    participant Service as Policy Service
+    participant API as Policy API
+    participant Resolver as Server Resolver
+
+    View->>Service: Read policy for scope
+    Service->>API: Request policy
+    API->>Resolver: Resolve override hierarchy
+    Resolver-->>API: Policy and effective mode
+    API-->>Service: Typed policy response
+    Service-->>View: Policy result
+    View->>Service: Set mode or clear override
+    Service->>API: Submit scope update
+    API->>Resolver: Persist and resolve policy
+    Resolver-->>API: Updated policy
+    API-->>Service: Updated typed response
+    Service-->>View: Updated policy result

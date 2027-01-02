@@ -1,0 +1,15 @@
+flowchart TD
+    Input["Command and attached context"] --> HasCommand{{"Command present?"}}
+    HasCommand -->|"No"| ReturnAttached["Return attached context"]
+    HasCommand -->|"Yes"| FindRecords["Find bare command record or embedded record links"]
+    FindRecords --> Normalize["Normalize record type to context kind"]
+    Normalize --> Deduplicate["Keep one item per kind and id"]
+    Deduplicate --> Reuse{{"Matching attached item exists?"}}
+    Reuse -->|"Yes"| KeepAttached["Reuse attached item"]
+    Reuse -->|"No"| CreateItem["Create item labeled with record id"]
+    KeepAttached --> Prepend["Put command records first"]
+    CreateItem --> Prepend
+    Prepend --> Append["Append unrelated attached items"]
+    Append --> Empty{{"Any resulting items?"}}
+    Empty -->|"Yes"| ReturnItems["Return ordered items"]
+    Empty -->|"No"| ReturnOriginal["Return original attached value"]

@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> SignIn
+    SignIn --> Checking: callback pending or account stored
+    Checking --> Granted: Send As granted
+    Checking --> Denied: Send As refused
+    Checking --> SignIn: expired or failed
+    Denied --> SignIn: sign in again
+    Granted --> [*]

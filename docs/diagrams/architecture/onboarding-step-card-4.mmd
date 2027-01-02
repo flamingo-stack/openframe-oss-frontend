@@ -1,0 +1,47 @@
+classDiagram
+    class OnboardingStepCard {
+        +step: OnboardingStep
+        +isCompleted: boolean
+        +isSkipped: boolean
+        +isCheckingCompletion: boolean
+        +onAction(): void or Promise
+        +onSkip(): void
+        +className?: string
+        -isProcessing: boolean
+        -handleAction(event): Promise
+        -handleSkip(event): void
+    }
+
+    class OnboardingStepCardProps {
+        +step
+        +isCompleted
+        +isSkipped
+        +isCheckingCompletion
+        +onAction
+        +onSkip
+        +className
+    }
+
+    class InteractiveCard {
+        +clickable: false
+    }
+
+    class Button {
+        +variant: outline or accent
+        +disabled: boolean
+    }
+
+    class StatusBadge {
+        +text: COMPLETED or SKIPPED
+        +colorScheme: success or default
+    }
+
+    class UnifiedSkeleton {
+        +loading placeholder
+    }
+
+    OnboardingStepCard --> OnboardingStepCardProps
+    OnboardingStepCard --> InteractiveCard
+    OnboardingStepCard --> Button
+    OnboardingStepCard --> StatusBadge
+    OnboardingStepCard --> UnifiedSkeleton

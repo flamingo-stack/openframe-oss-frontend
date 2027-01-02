@@ -1,0 +1,12 @@
+flowchart LR
+    TabItems["Tab Items"] --> ResolveActive["Resolve Active Tab"]
+    Controlled["Controlled Props"] --> ResolveActive
+    Query["Query Parameter"] --> ResolveActive
+    ResolveActive --> RenderBar["Render Tab Bar"]
+    ResolveActive --> RenderBody["Render Deferred Body"]
+    RenderBar --> Measure["Measure Active Button"]
+    Measure --> Indicator["Move Underline"]
+    RenderBar --> Scroll["Observe Scroll And Resize"]
+    Scroll --> Fades["Update Edge Fades"]
+    RenderBody --> Stale["Expose Is Stale"]
+    Stale --> HostPanel["Host Panel"]

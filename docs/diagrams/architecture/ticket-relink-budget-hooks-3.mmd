@@ -1,0 +1,7 @@
+flowchart LR
+    PreviousMap["Previous File Map"] --> Reconcile["Reconcile With Latest Unlinked Set"]
+    LatestSet["Latest Unlinked Set"] --> Reconcile
+    Reconcile --> LinkedStatus["Files Absent From Set Become Linked"]
+    Reconcile --> UnlinkedStatus["Files In Set Become Unlinked"]
+    LinkedStatus --> NewMap["New File Status Map"]
+    UnlinkedStatus --> NewMap

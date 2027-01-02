@@ -1,0 +1,15 @@
+flowchart LR
+    Content["DocContent"] --> TypeMap["Document Type Map"]
+    TypeMap --> Pdf["PdfViewer"]
+    TypeMap --> Sheets["GoogleSheetsViewer"]
+    TypeMap --> Figma["FigmaEmbed"]
+    TypeMap --> File["FileDownloadCard"]
+    Pdf --> Frame["EmbedViewerFrame"]
+    Sheets --> Frame
+    Figma --> Frame
+    Frame --> Iframe["EmbedIframe"]
+    Markdown["Rich Markdown"] --> Social["Twitter, Reddit, LinkedIn"]
+    Markdown --> OG["OGLinkPreview"]
+    Markdown --> Image["MarkdownImage"]
+    Social --> Containers["Embed Containers"]
+    OG --> Containers

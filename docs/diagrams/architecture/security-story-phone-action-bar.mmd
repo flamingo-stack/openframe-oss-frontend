@@ -1,0 +1,6 @@
+flowchart TD
+    HostPage["Security Story Detail Page"] -->|"story and visible"| PhoneBar["Security Story Phone Action Bar"]
+    PhoneBar -->|"visible and className"| StickyBar["Sticky Action Bar"]
+    PhoneBar -->|"story"| EmailButton["Security Story Email Steps Button"]
+    StickyBar -->|"fixed mobile container"| PhoneViewport["Phone Viewport"]
+    EmailButton -->|"stepsMailto story"| MailClient["User Mail Client"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Host Endpoint"] --> Topic{{"Topic Available?"}}
+    Topic -->|"Yes"| AddTopic["Append topic"]
+    Topic -->|"No"| Record{{"Record Available?"}}
+    AddTopic --> Record
+    Record -->|"Yes"| AddRecord["Append record"]
+    Record -->|"No"| ReturnUrl["Return URL"]
+    AddRecord --> ReturnUrl

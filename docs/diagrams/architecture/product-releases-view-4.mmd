@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Loaded: Response succeeds
+    Loading --> Error: Request fails
+    Loaded --> Loading: URL changes or reloads
+    Loaded --> Empty: No releases returned
+    Empty --> Loading: Filters or page change
+    Error --> Loading: Retry selected
+    Error --> [*]
+    Empty --> [*]

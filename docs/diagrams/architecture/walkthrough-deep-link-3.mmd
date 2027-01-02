@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Input URL"] --> HasQuestion{{"URL contains question mark?"}}
+    HasQuestion -->|"No"| AddQuestion["Append ?walkthrough=1"]
+    HasQuestion -->|"Yes"| AddAmpersand["Append &walkthrough=1"]
+    AddQuestion --> Result["Return resulting URL"]
+    AddAmpersand --> Result

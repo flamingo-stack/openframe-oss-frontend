@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Admin
+    participant Operator
+    participant View
+    participant Presentation
+    participant Provider
+    Operator->>View: Start consent or reconnect
+    View->>Presentation: Read providerPresentation
+    Presentation-->>View: Return provider instructions and open label
+    View-->>Admin: Show consent link guidance
+    Admin->>Provider: Approve or decline permissions
+    Provider-->>View: Return consent outcome and issue data
+    View->>Presentation: Call consentAlert and consentIssueTag
+    Presentation-->>View: Return alert and diagnostic tags
+    View-->>Operator: Show next action or completed state

@@ -1,0 +1,14 @@
+flowchart LR
+    Data["DemoConversationData"] --> Build["demoConversationFrames"]
+    Person["DemoConversationPerson"] --> Build
+    Answer["Current approval answer"] --> Build
+    Clock["Mount timestamp"] --> Build
+    Round["Replay round"] --> Build
+    Build --> Stream["useScriptedStream"]
+    Stream --> Frame["Current frame"]
+    Frame --> Render["ChatMessageList"]
+    Choice["Approve or reject"] --> Answer
+    Frame --> Complete["Final-frame detection"]
+    Complete --> Timeout["Finished timeout"]
+    Timeout --> Callback["onFinished"]
+    Timeout --> Round

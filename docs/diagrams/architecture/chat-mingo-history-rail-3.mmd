@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Mingo host
+    participant Rail as History rail
+    participant List as Mingo chat history
+    participant Engine as Chat engine
+
+    Host->>Rail: Provide dialogs, selection, and view state
+    Rail->>List: Forward dialog rows and list controls
+    Host->>Rail: Provide onSelectDialog callback
+    List-->>Rail: User selects a dialog
+    Rail-->>Host: Invoke onSelectDialog with dialog id
+    Host->>Engine: Hydrate or activate selected dialog
+    Host->>Rail: Update activeDialogId and dialogs
+    Rail->>List: Re-render selected row

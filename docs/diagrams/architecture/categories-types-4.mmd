@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Data as Data source
+    participant Mapper as Mapping boundary
+    participant View as Category view
+    participant Card as Category card
+    Data->>Mapper: Provide category record
+    Mapper->>Mapper: Validate or normalize representation
+    Mapper->>View: Supply Category or CategoryWithStats
+    View->>Card: Supply typed card props
+    Card-->>View: Render category information

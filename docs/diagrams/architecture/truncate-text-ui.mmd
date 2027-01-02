@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Truncate["Truncate Text Ui"]
+    Truncate --> Typography["ODS Typography Classes"]
+    Truncate --> Overflow["useIsTruncated"]
+    Truncate --> Tooltip["FloatingTooltip"]
+    Truncate --> Loading["Loading Scope and TextLineSkeleton"]

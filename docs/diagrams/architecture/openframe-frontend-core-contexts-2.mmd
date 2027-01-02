@@ -1,0 +1,14 @@
+flowchart TD
+    Root["Host Root"] --> ChatProvider["Chat Runtime Provider"]
+    Root --> EndpointProvider["Endpoints Runtime Provider"]
+    Root --> TopicProvider["Page Topics Provider"]
+    Root --> TitleProvider["Help Center Title Provider"]
+    Root --> NavProvider["Site Navigation Provider"]
+    Page["Page Surface"] --> PageRecord["Page Record Store"]
+    Page --> TopicProvider
+    ChatProvider --> ChatConsumers["Chat Consumers"]
+    EndpointProvider --> ContentConsumers["Content and Form Consumers"]
+    TopicProvider --> TopicConsumers["FAQ and Quick Action Consumers"]
+    TitleProvider --> Layouts["Help Center Layouts"]
+    NavProvider --> LinkSurfaces["External Link Surfaces"]
+    PageRecord --> ChatConsumers

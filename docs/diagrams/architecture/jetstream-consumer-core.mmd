@@ -1,0 +1,8 @@
+flowchart LR
+    App["OpenFrame Desktop Application"] --> Context["JetStream Context"]
+    Context --> Core["Jetstream Consumer Core"]
+    Core --> Pull["Pull Consumer APIs"]
+    Core --> Push["Push Consumer APIs"]
+    Core --> Server["NATS JetStream Server"]
+    Pull --> Message["JetStream Messages"]
+    Push --> Message

@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Parent as Parent Component
+    participant Chip as SlackChannelChip
+    participant Scope as Loading Scope
+    participant Adapter as Link Adapter
+    participant View as Browser View
+    Parent->>Chip: Provide name, href, and className
+    Chip->>Scope: Read loading state
+    alt Loading is active
+        Scope-->>Chip: true
+        Chip->>View: Render Slack icon and skeleton bar
+    else Loading is inactive
+        Scope-->>Chip: false
+        Chip->>Chip: Format channel label or fallback
+        alt href is provided
+            Chip->>Adapter: Wrap chip with target and rel attributes
+            Adapter->>View: Render linked chip
+        else href is absent
+            Chip->>View: Render unlinked chip
+        end
+    end

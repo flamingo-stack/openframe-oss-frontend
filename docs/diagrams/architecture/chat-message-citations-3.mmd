@@ -1,0 +1,7 @@
+flowchart TD
+    RecordInput["Record Type and ID"] --> CanonicalHref["recordHref"]
+    SourcesInput["Message Sources"] --> Normalize["normalizeSourceId for Each Source"]
+    CanonicalHref --> Match["Compare Canonical URI"]
+    Normalize --> Match
+    Match -->|"Match"| SourcePart["Return ChatSourcePart"]
+    Match -->|"No Match"| NullResult["Return null"]

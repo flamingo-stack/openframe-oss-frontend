@@ -1,0 +1,8 @@
+flowchart TD
+    RefreshCall["Consumer Calls refetch"] --> SetRefreshing["Set isRefetching true"]
+    SetRefreshing --> RefetchQuery["Run Query Refetch"]
+    RefetchQuery --> RefreshOutcome{"Refetch Succeeds?"}
+    RefreshOutcome -->|"Yes"| KeepNewData["Use New Query Data"]
+    RefreshOutcome -->|"No"| KeepPreviousData["Keep Previous Data Or Null"]
+    KeepNewData --> ClearRefreshing["Set isRefetching false"]
+    KeepPreviousData --> ClearRefreshing

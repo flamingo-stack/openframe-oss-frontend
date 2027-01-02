@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as "Icon component consumer"
+    participant Component as "SVG icon component"
+    participant Contract as "IconProps"
+    participant Browser as "Browser SVG renderer"
+    Consumer->>Component: Pass icon props
+    Component->>Contract: Type-check props during compilation
+    Component->>Component: Interpret component-specific size and color behavior
+    Component->>Browser: Render SVG attributes and paths

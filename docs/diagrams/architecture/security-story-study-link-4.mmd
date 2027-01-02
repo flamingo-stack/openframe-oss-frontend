@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Parent as Security Story View
+    participant StudyLink as Security Story Study Link
+    participant Guard as safeHref
+    participant UI as Link or Span Primitive
+    Parent->>StudyLink: Pass figure
+    alt no study metadata
+        StudyLink->>UI: Render secondary From the story text
+    else study metadata exists
+        StudyLink->>Guard: Validate study.url
+        alt URL accepted
+            Guard-->>StudyLink: Return safe href
+            StudyLink->>UI: Render study name as quiet link
+            UI-->>Parent: Open target in a new tab
+        else URL rejected
+            Guard-->>StudyLink: Return null
+            StudyLink->>UI: Render study name as secondary text
+        end
+    end

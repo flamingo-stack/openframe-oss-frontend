@@ -1,0 +1,6 @@
+flowchart TD
+    TicketView["Ticket Detail View"] -->|"label and children"| TicketDetailSection["Ticket Detail Section Ui"]
+    TicketDetailSection -->|"class names"| ClassNameUtility["Shared cn Utility"]
+    ClassNameUtility --> SectionWrapper["Section Wrapper"]
+    TicketDetailSection --> SectionLabel["Secondary Section Label"]
+    TicketDetailSection --> SectionContent["Caller Content"]

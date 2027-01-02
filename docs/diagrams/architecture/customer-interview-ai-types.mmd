@@ -1,0 +1,14 @@
+flowchart LR
+    Interview["Customer Interview Workflow"] --> Options["Video Processing Options"]
+    Options --> Orchestrator["Processing Orchestrator"]
+    Orchestrator --> Assembly["AssemblyAI Transcription"]
+    Orchestrator --> Twelve["Twelve Labs Clip Search"]
+    Assembly --> Results["Video Processing Result"]
+    Twelve --> Results
+    Assembly --> WebhookA["AssemblyAI Webhook"]
+    Twelve --> WebhookT["Twelve Labs Webhook"]
+    WebhookA --> Status["AI Status Response"]
+    WebhookT --> Status
+    Results --> Transcript["Transcript Viewer"]
+    Results --> Clips["Video Clip Card"]
+    Status --> StatusView["Processing Status Display"]

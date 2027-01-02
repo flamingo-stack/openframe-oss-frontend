@@ -1,0 +1,9 @@
+flowchart LR
+    ChatHost["Chat Host"] --> Hook["useJetStreamDialogSubscription"]
+    Hook --> SharedClient["Shared NATS WebSocket Client"]
+    SharedClient --> Lifecycle["Connection Lifecycle"]
+    Hook --> Consumer["Ephemeral Ordered Consumer"]
+    Consumer --> Stream["CHAT_CHUNKS JetStream"]
+    Consumer --> Events["Decoded Dialog Events"]
+    Events --> ChatHost
+    Hook --> History["Caller-Owned History Refetch"]

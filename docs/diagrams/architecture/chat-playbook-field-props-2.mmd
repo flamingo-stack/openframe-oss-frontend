@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Form as Playbook Inputs Card
+    participant Field as Playbook Field
+    participant Control as Field Control
+    participant Helper as Question Label Helper
+
+    Form->>Field: Pass command, field, value, disabled, onChange
+    Field->>Control: Forward shared props
+    Control->>Helper: Format field question
+    Helper-->>Control: Required or optional label
+    Control-->>Form: Emit next option array
+    Form->>Form: Store answer by field name

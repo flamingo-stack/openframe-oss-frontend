@@ -1,0 +1,10 @@
+flowchart TD
+    Start["User Send"] --> Mode{{"Transport Mode?"}}
+    Mode -->|"Live tail"| Publish["Publish to Dialog"]
+    Publish --> Subscribe["Tail Subscription"]
+    Subscribe --> Catchup["Catch Up and Process Chunks"]
+    Mode -->|"Stream"| OpenTurn["Open Stream Turn"]
+    OpenTurn --> UiChunks["Read UiChunk Values"]
+    UiChunks --> Reducer["Apply Thread Reducer"]
+    Catchup --> Reducer
+    Reducer --> Unified["Unified Chat State"]

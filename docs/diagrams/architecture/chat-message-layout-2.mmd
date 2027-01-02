@@ -1,0 +1,9 @@
+flowchart TD
+    Viewport["Chat message scroller"] --> Column["Full or narrow message column"]
+    Column --> Row["Message row with vertical rhythm"]
+    Row --> Stack["Single-column message stack"]
+    Stack --> Header["Face, name, and time header"]
+    Stack --> Segments["Message segments grid"]
+    Segments --> Body["Text, tool, attachment, citation, or card parts"]
+    Row --> UserRow["User row when speaker is current user"]
+    UserRow --> UserBubble["User bubble"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Check["checkBrandIcon"] --> HeaderBytes["PNG Header Bytes"]
+    Check --> WholePng["isWholePng"]
+    Check --> Decoder["decodePixels"]
+    Decoder --> Pixels["IconPixels"]
+    Pixels --> HasAlpha["hasTransparency"]
+    Pixels --> Solid["isMostlySolid"]
+    Pixels --> Lost["losesDetails"]
+    Check --> SizeFormat["formatFileSize"]

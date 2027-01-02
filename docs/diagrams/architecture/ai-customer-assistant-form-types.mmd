@@ -1,0 +1,11 @@
+flowchart TD
+    Inputs["Persisted AgentAiConfig and ClientView"] --> Defaults["getCustomerAiAssistantDefaults"]
+    Defaults --> Form["React Hook Form"]
+    Form --> Schema["customerAiAssistantSchema"]
+    Schema --> Mapping["toCustomerAiAssistantSubmit"]
+    Mapping --> Submit["onSubmit with AI and view payloads"]
+    ViewState["ClientView avatar"] --> AvatarState["Local avatar state and preview"]
+    AvatarState --> Commit["Deferred commitAvatar"]
+    Submit --> Save["Caller saves settings"]
+    Save --> Commit
+    Commit --> ImageApi["Authenticated image endpoint"]

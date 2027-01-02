@@ -1,0 +1,17 @@
+flowchart TD
+    Render["React Render"] --> Commit["Committed Options"]
+    Commit --> OptionsRef["Latest Options Ref"]
+    OptionsRef --> Frame["Animation Frame"]
+    Frame --> Pause["Evaluate isPaused(now)"]
+    Pause --> EnvelopeStep["Ease Speed Envelope"]
+    EnvelopeStep --> MotionChoice{{"Glide Pending?"}}
+    MotionChoice -->|"Yes"| GlideStep["Consume Signed Glide Distance"]
+    MotionChoice -->|"No"| CruiseChoice{{"Cruise Speed Above Zero?"}}
+    CruiseChoice -->|"Yes"| CruiseStep["Advance By Eased Speed"]
+    CruiseChoice -->|"No"| External["Follow External Position When Available"]
+    GlideStep --> WrapStep["Wrap Position"]
+    CruiseStep --> WrapStep
+    WrapStep --> ApplyStep["Apply Position"]
+    External --> AfterFrame["onAfterFrame"]
+    ApplyStep --> AfterFrame
+    AfterFrame --> Frame

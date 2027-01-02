@@ -1,0 +1,8 @@
+flowchart LR
+    HostState["Host context memory state"] --> Props["ChatContextMemoryBar props"]
+    Props --> Bar["ChatContextMemoryBar"]
+    Bar --> Summary["Summary row"]
+    Bar --> Menu["Remembered context menu"]
+    Bar --> Icons["Host icon resolver"]
+    Menu --> Remove["Host removal callback"]
+    Remove --> HostState

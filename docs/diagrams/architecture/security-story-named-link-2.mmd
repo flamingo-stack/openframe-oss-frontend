@@ -1,0 +1,7 @@
+flowchart TD
+    Input["name and url props"] --> Normalize["Call safeHref(url)"]
+    Normalize --> HasHref{{"href is truthy?"}}
+    HasHref -->|"Yes"| Linked["Render Link with name"]
+    HasHref -->|"No"| Unlinked["Render name as text"]
+    Linked --> ClassName["Apply INLINE_LINK_CLASS"]
+    Linked --> Destination["Use normalized href"]

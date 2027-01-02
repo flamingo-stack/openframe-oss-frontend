@@ -1,0 +1,5 @@
+flowchart LR
+    FrontendApp["OpenFrame Frontend Application"] --> CorePackage["openframe-frontend-core Package"]
+    CorePackage --> PortalModule["Portal Container Ui"]
+    PortalModule --> React["React Context API"]
+    PortalModule --> RadixConsumers["Radix Overlay Consumers"]

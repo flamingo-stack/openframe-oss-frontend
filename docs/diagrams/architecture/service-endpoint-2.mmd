@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Nats as NATS Client
+    participant Sub as Subscriber
+    participant EndpointNode as Service Endpoint
+    participant App as Request Handler
+    participant State as Shared Endpoint State
+
+    Nats->>Sub: Deliver Message
+    App->>EndpointNode: Poll next request
+    EndpointNode->>EndpointNode: Initialize shutdown future if needed
+    EndpointNode->>Sub: Poll subscriber
+    Sub-->>EndpointNode: Message
+    EndpointNode->>EndpointNode: Create Request with issued time
+    EndpointNode-->>App: Request
+    App->>State: Update request or error statistics
+    App-->>Nats: Publish response when reply subject exists

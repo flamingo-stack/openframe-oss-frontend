@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as "Onboarding Page"
+    participant Hook as "Accordion Hook"
+    participant Row as "Accordion Row"
+    participant Scroll as "Scroll Helper"
+
+    Page->>Hook: "Pass urlStep"
+    Hook->>Hook: "Initialize openStep"
+    Hook->>Scroll: "Anchor initial step"
+    Row->>Hook: "Request expansion change"
+    Hook->>Hook: "Set openStep"
+    Hook-->>Page: "Call onOpenStepChange"
+    Hook->>Scroll: "Anchor toggled row"
+    Page->>Hook: "Receive later URL change"
+    Hook->>Hook: "Adopt external step"
+    Hook->>Scroll: "Anchor newly opened row"

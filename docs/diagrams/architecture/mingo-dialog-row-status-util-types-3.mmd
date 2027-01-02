@@ -1,0 +1,8 @@
+flowchart TD
+    Node["MingoDialogNode Projection"] --> StreamCheck{{"streamState is STREAMING?"}}
+    StreamCheck -->|"yes"| StreamingTrue["streaming = true"]
+    StreamCheck -->|"no"| StreamingFalse["streaming = false"]
+    Node --> ApprovalCheck{{"pendingApproval exists?"}}
+    ApprovalCheck -->|"yes"| ApprovalTrue["awaitingApproval = true"]
+    ApprovalCheck -->|"yes"| RequestId["copy pendingApproval.id"]
+    ApprovalCheck -->|"no"| ApprovalFalse["awaitingApproval = false"]

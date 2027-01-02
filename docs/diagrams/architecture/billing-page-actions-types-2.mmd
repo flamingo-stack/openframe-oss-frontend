@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Evaluate Billing Page"] --> ReadOnly{{"Read Only?"}}
+    ReadOnly -->|"Yes"| ReadOnlyResult["Return Read Only Actions"]
+    ReadOnly -->|"No"| HasData{{"Subscription Data?"}}
+    HasData -->|"No"| EmptyResult["Return Empty Actions"]
+    HasData -->|"Yes"| Resolve["Resolve Subscription Status"]
+    Resolve --> Menu["Build Menu Actions"]
+    Menu --> Status["Select Status Action"]
+    Status --> Balance["Add AI Balance Action When Available"]
+    Balance --> Result["Return Header and Menu Actions"]

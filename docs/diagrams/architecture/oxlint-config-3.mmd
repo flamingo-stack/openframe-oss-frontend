@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant App as Application Config
+    participant Define as defineLint
+    participant Oxlint as Oxlint
+    participant Plugin as Flamingo Plugin
+    participant TypeScript as TypeScript Program
+
+    App->>Define: Supply ordered blocks and settings
+    Define->>Define: Validate namespaces and normalize globs
+    Define-->>Oxlint: Return plugins, overrides, options, and ignores
+    Oxlint->>Oxlint: Select blocks matching the source file
+    Oxlint->>Plugin: Run custom Flamingo rules
+    Oxlint->>TypeScript: Run type-aware rules when enabled
+    Plugin-->>Oxlint: Return project contract findings
+    TypeScript-->>Oxlint: Return type-aware findings
+    Oxlint-->>App: Report errors and unused disable directives

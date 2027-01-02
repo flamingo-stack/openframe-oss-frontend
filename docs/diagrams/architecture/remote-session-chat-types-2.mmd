@@ -1,0 +1,11 @@
+flowchart TD
+    Canonical["RemoteSessionChatMessage"] --> Desktop["Desktop Chat Contract"]
+    Canonical --> Recording["Recording Chat Contract"]
+    Canonical --> SharedId["id remains unchanged"]
+    Canonical --> SharedBody["body remains message text"]
+    Canonical --> DesktopName["authorName becomes name"]
+    Canonical --> DesktopText["body becomes text"]
+    Canonical --> DesktopTime["sentAt becomes Date at"]
+    Canonical --> RecordingAuthor["authorName becomes author"]
+    Canonical --> RecordingFlag["author becomes fromTechnician"]
+    Canonical --> RecordingTime["sentAt remains sentAt"]

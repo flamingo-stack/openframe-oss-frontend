@@ -1,0 +1,8 @@
+flowchart TD
+    PublishCall["Publish API Call"] --> SubjectCheck["Validate Publish Subject"]
+    SubjectCheck --> HeaderSize["Measure Headers and Payload"]
+    HeaderSize --> PayloadDecision{{"Within Max Payload?"}}
+    PayloadDecision -->|"No"| PublishError["Return Max Payload Error"]
+    PayloadDecision -->|"Yes"| PublishCommand["Create Publish Command"]
+    PublishCommand --> Handler["Connection Handler"]
+    Handler --> Server["NATS Server"]

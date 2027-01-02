@@ -1,0 +1,9 @@
+flowchart TD
+    QueryLayer["Query or report controller"] --> Props["Rows, columns, loading, dimensions"]
+    Props --> GridPath["Grid rendering path"]
+    Props --> PartsPath["Header, row, or skeleton path"]
+    GridPath --> Normalize["Normalize values and widths"]
+    PartsPath --> Normalize
+    Normalize --> VisualOutput["Headers, cells, tooltips, or skeletons"]
+    VisualOutput --> PointerState["Local truncation state"]
+    PointerState --> TooltipOutput["Conditional full-value tooltip"]

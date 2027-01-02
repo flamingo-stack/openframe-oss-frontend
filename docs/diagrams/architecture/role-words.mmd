@@ -1,0 +1,11 @@
+flowchart TD
+    RoleCounts["Role Holder Counts"] --> HolderWords["holdersInWords"]
+    HolderWords --> CountFormat["formatCount"]
+    HolderWords --> NounFormat["pluralNoun and pluralize"]
+    HolderWords --> ListFormat["listText"]
+    RoleCounts --> RoleStatus["whoHasTheRole"]
+    RoleCounts --> DeleteReason["heldReason"]
+    RoleStatus --> HolderWords
+    DeleteReason --> HolderWords
+    RoleStatus --> RoleCopy["Role Status Copy"]
+    DeleteReason --> DeleteCopy["Deletion Guidance Copy"]

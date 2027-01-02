@@ -1,0 +1,9 @@
+flowchart TD
+    Acquire["hold(key, true)"] --> Add["Add key to holds"]
+    Add --> Clear["Clear hide timer"]
+    Clear --> Show["Keep toolbar visible"]
+    Release["hold(key, false)"] --> Remove["Remove key from holds"]
+    Remove --> Any{"Any holds remain?"}
+    Any -->|"Yes"| Keep["Remain visible"]
+    Any -->|"No"| Delay["Start 1500 ms hide delay"]
+    Delay --> Hide["Hide after delay"]

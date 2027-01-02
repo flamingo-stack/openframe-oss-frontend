@@ -1,0 +1,14 @@
+flowchart TD
+    Platform["OS platform"] --> PlatformNormalization["normalizeDevicePlatform"]
+    PlatformNormalization --> DownloadUrl["buildAssetsDownloadUrl"]
+    DownloadBase["assetsDownloadBase"] --> DownloadUrl
+    MachineId["newDownloadMachineId"] --> DownloadStep["buildDownloadStep"]
+    DownloadUrl --> DownloadStep
+    DownloadStep --> Install["buildInstallCommand"]
+    DownloadStep --> Uninstall["buildUninstallCommand"]
+    DownloadStep --> Doctor["buildDoctorCommand"]
+    InstallArgs["Keys, tenant, user, and extras"] --> Install
+    RegisterArgs["Keys, tenant, user, and extras"] --> Register["buildRegisterCommand"]
+    InstallMethodData["Install method metadata"] --> MethodChoices["installMethodsForPlatform"]
+    Mode["Remote access mode"] --> ModeArgs["buildRemoteAccessModeArgs"]
+    ModeArgs --> InstallArgs

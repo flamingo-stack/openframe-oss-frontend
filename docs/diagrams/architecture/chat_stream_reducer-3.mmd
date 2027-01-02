@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> AssistantMode
+    AssistantMode --> DirectMode: Direct mode enabled or direct message observed
+    AssistantMode --> AssistantMode: Assistant chunk accepted
+    DirectMode --> DirectMode: Participant, ticket event, or dialog close
+    DirectMode --> [*]: Other assistant chunk dropped and activity closed

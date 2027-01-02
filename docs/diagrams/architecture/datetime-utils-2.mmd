@@ -1,0 +1,11 @@
+flowchart TD
+    Feature["Cargo feature selection"] --> Decision{{"chrono enabled?"}}
+    Decision -->|"No"| TimeType["DateTime = time::OffsetDateTime"]
+    Decision -->|"Yes"| ChronoType["DateTime = chrono::DateTime<chrono::Utc>"]
+    TimeType --> SharedApi["Shared Datetime Utils API"]
+    ChronoType --> SharedApi
+    SharedApi --> Parse["parse_rfc3339"]
+    SharedApi --> Nanos["from_nanos"]
+    SharedApi --> Current["now"]
+    SharedApi --> Add["add_std_duration"]
+    SharedApi --> Serde["RFC 3339 Serde adapter"]

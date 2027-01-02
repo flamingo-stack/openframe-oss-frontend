@@ -1,0 +1,5 @@
+flowchart TD
+    Figma["Figma image fill"] --> Export["SVG export with embedded raster"]
+    Export --> Encode["URL-encoded SVG data URI"]
+    Encode --> Constant["SAD_FLAMINGO_SVG_DATA_URI"]
+    Constant --> Render["Browser renders 192 by 192 illustration"]

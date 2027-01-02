@@ -1,0 +1,12 @@
+flowchart LR
+    Input["DeviceCardProps"] --> LoadingState["Loading scope plus loading prop"]
+    Input --> IdentityData["Name, OS, organization"]
+    Input --> StatusData["Status tag or status line"]
+    Input --> ConnectivityData["Connectivity and last seen"]
+    Input --> ActionData["Action configuration"]
+    LoadingState --> Frame["Stable card frame"]
+    IdentityData --> Frame
+    StatusData --> Frame
+    ConnectivityData --> Frame
+    ActionData --> Frame
+    Frame --> User["Rendered device card"]

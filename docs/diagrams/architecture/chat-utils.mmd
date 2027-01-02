@@ -1,0 +1,8 @@
+flowchart LR
+    Protocol["Chat Protocol and Historical Data"] --> Utilities["Chat Utils"]
+    Runtime["Chat Runtime and Transport"] --> Utilities
+    User["User Interactions"] --> Utilities
+    Utilities --> State["Chat State and Reducers"]
+    Utilities --> Presentation["Chat Presentation Components"]
+    Utilities --> Navigation["Navigation and External Links"]
+    Utilities --> Attachments["Attachment Upload and Display"]

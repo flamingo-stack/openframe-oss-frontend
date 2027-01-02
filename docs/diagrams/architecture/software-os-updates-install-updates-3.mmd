@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Modal as Install modal
+    participant Copy as INSTALL_COPY
+    participant Formatter as installStartSentence
+    participant Utility as pluralize utility
+
+    Modal->>Copy: Read copy for selected mode
+    Modal->>Formatter: Pass DeviceSplit and mode
+    Formatter->>Utility: Format device nouns
+    Utility-->>Formatter: Singular or plural noun
+    Formatter-->>Modal: Return timing and restart sentence
+    Modal-->>Modal: Render confirmation view

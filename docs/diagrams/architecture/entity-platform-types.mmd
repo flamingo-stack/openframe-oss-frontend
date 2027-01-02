@@ -1,0 +1,7 @@
+flowchart LR
+    EntityRecord["Content Entity Record"] --> JunctionRow["entity_platforms Junction Row"]
+    PlatformRecord["Platform Record"] --> Hydrator["Platform Association Hydration"]
+    JunctionRow --> Hydrator
+    Hydrator --> Assoc["EntityPlatformAssoc"]
+    Assoc --> EntityArray["Entity-specific platforms Array"]
+    EntityArray --> Presentation["Presentation and URL Logic"]

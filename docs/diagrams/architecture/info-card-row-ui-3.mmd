@@ -1,0 +1,8 @@
+flowchart TD
+    Viewport["Viewport width"] --> Narrow{{"Below content breakpoint?"}}
+    Narrow -->|"Yes"| Stacked["Lead above statistics"]
+    Narrow -->|"No"| Horizontal["Lead beside statistics"]
+    Stacked --> LeadBottom["Lead uses bottom border"]
+    Stacked --> StatInline["Stat icons sit in caption row"]
+    Horizontal --> LeadRight["Lead uses right border"]
+    Horizontal --> StatSide["Stat icons sit beside text"]

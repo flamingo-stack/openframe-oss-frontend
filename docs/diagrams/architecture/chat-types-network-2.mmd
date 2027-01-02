@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Operation fails"] --> Initial["Use initial retry delay"]
+    Initial --> Retry["Retry operation"]
+    Retry --> Success{{"Operation succeeds?"}}
+    Success -->|"Yes"| Done["Return result"]
+    Success -->|"No"| Backoff["Multiply delay by backoff multiplier"]
+    Backoff --> Limit{{"Delay exceeds maximum?"}}
+    Limit -->|"Yes"| Cap["Use maximum retry delay"]
+    Limit -->|"No"| Wait["Wait for calculated delay"]
+    Cap --> Wait
+    Wait --> Retry

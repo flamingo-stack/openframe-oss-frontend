@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Source as Upstream source
+    participant Consumer as Frontend consumer
+    participant Catalog as Os Types catalog
+    participant View as UI view
+    Source->>Consumer: Supplies OS string
+    Consumer->>Catalog: Reads aliases and canonical values
+    Catalog-->>Consumer: Provides OSType identity
+    Consumer->>Catalog: Reads definition or label
+    Catalog-->>Consumer: Provides metadata and icon
+    Consumer->>View: Passes label, platform ID, and icon

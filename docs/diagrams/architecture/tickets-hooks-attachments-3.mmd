@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Download requested"] --> Hook["useDownloadTicketAttachment"]
+    Hook --> Wrapper["useFileDownload wrapper"]
+    Wrapper --> Request["Build GraphQL request"]
+    Request --> Client["apiClient.post"]
+    Client --> Query["GET_TICKET_ATTACHMENT_DOWNLOAD_URL"]
+    Query --> Variables["attachmentId variable"]
+    Client --> Extract["extractGraphQlData"]
+    Extract --> DownloadUrl["ticketAttachmentDownloadUrl"]
+    DownloadUrl --> Transfer["Shared file transfer"]
+    Transfer --> Complete["Attachment saved with fileName"]

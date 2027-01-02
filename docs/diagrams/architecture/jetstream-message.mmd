@@ -1,0 +1,10 @@
+flowchart TD
+    Client["Core NATS Client"] --> Context["JetStream Context"]
+    Context --> Streams["Streams and Consumers"]
+    Streams --> Message["Jetstream Message"]
+    Message --> Publish["PublishMessage and OutboundMessage"]
+    Message --> Delivery["Message and StreamMessage"]
+    Delivery --> Ack["Acker and Acknowledgements"]
+    Ack --> Client
+    Message --> Headers["NATS Headers and Subjects"]
+    Headers --> Client

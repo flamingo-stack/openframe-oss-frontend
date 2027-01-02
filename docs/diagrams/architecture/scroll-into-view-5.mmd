@@ -1,0 +1,16 @@
+flowchart TD
+    Request["Caller supplies target and options"] --> Guard["SSR or null-target guard"]
+    Guard -->|"Unavailable"| Noop["No operation"]
+    Guard -->|"Available"| Select["Resolve window or ancestor scroller"]
+    Select --> CancelPrevious["Cancel previous animation"]
+    CancelPrevious --> Reduced{{"Reduced motion or non-smooth behavior?"}}
+    Reduced -->|"Yes"| WriteOnce["Compute and write final target"]
+    Reduced -->|"No"| Listen["Listen for wheel and touch"]
+    Listen --> Frame["Run animation frame"]
+    Frame --> Recompute["Recompute target and max range"]
+    Recompute --> WriteFrame["Write eased position"]
+    WriteFrame --> Finished{{"Duration complete?"}}
+    Finished -->|"No"| Frame
+    Finished -->|"Yes"| FinalWrite["Write exact final target"]
+    FinalWrite --> Cleanup["Remove listeners and clear state"]
+    Listen -->|"User gesture"| Cleanup

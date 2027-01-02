@@ -1,0 +1,12 @@
+flowchart TD
+    Message["Rendered Chat Message"] --> Parts["ChatPart Array"]
+    Parts --> CitationState["useMessageCitations"]
+    CitationState --> Provider["MessageCitationsProvider"]
+    Provider --> Markdown["Message Markdown"]
+    Provider --> Chips["Citation Chips"]
+    Provider --> Cards["Record Cards"]
+    Markdown --> RecordHook["useMessageSourceOf"]
+    Chips --> NumberHook["useMessageSourceOfNumber"]
+    Cards --> RecordHook
+    RecordHook --> SourceMetadata["Source Metadata"]
+    NumberHook --> SourceMetadata

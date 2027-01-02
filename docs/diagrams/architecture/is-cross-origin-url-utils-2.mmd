@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive URL"] --> Present{{"Value present?"}}
+    Present -->|"No"| SameOriginResult["Return false"]
+    Present -->|"Yes"| FragmentOrQuery{{"Starts with fragment or query marker?"}}
+    FragmentOrQuery -->|"Yes"| SameOriginResult
+    FragmentOrQuery -->|"No"| RootRelative{{"Starts with one slash only?"}}
+    RootRelative -->|"Yes"| SameOriginResult
+    RootRelative -->|"No"| CrossOriginResult["Return true"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Component"] --> ScopeCheck{{"Loading Scope Active?"}}
+    ScopeCheck -->|"Yes"| Loading["Render Two Skeleton Groups"]
+    ScopeCheck -->|"No"| PropCheck{{"Loading Prop or Missing Story?"}}
+    PropCheck -->|"Yes"| Loading
+    PropCheck -->|"No"| SubtitleCheck{{"Subtitle Present?"}}
+    SubtitleCheck -->|"Yes"| SubtitlePath["Render Subtitle, Then Labeled Fix"]
+    SubtitleCheck -->|"No"| FallbackPath["Render Fix as Recap, Then Empty Fix Row"]

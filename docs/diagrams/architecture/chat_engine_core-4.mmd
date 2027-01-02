@@ -1,0 +1,17 @@
+flowchart TD
+    Open["Open Dialog"] --> First["Read First History Page"]
+    First --> Result{{"Page Result?"}}
+    Result -->|"messages"| Process["processHistoricalMessages"]
+    Result -->|"missing"| Missing["Set Dialog Error or Leave Empty Dialog"]
+    Result -->|"failed"| Failed["Set History Failure"]
+    Process --> Merge{{"Live Thread Already Has Rows?"}}
+    Merge -->|"yes"| Prepend["Prepend History Around Optimistic or Live Rows"]
+    Merge -->|"no"| Hydrate["Hydrate Thread"]
+    Prepend --> Sequence["Record Highest Stream Sequence"]
+    Hydrate --> Sequence
+    Sequence --> Tail["Start or Resume Tail"]
+    Tail --> More{{"Older Cursor?"}}
+    More -->|"yes"| Older["Load Older Page on Demand"]
+    More -->|"no"| Ready["History Ready"]
+    Older --> ProcessOlder["Process and Prepend Older Messages"]
+    ProcessOlder --> Ready

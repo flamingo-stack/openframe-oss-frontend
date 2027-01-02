@@ -1,0 +1,11 @@
+flowchart TD
+    TaskPayload["ClickUp Task Custom Fields"] --> Resolver["clickUpDropDownOption"]
+    Resolver --> FieldLookup["Find Field By Identifier"]
+    FieldLookup --> ValueRead["Read Selected Value"]
+    ValueRead --> OptionList["Read Field Options"]
+    OptionList --> IdentifierMatch["Match Option Identifier"]
+    OptionList --> PositionMatch["Match Option Position"]
+    IdentifierMatch --> Result["Return Identifier And Current Name"]
+    PositionMatch --> Result
+    ValueRead --> EmptyResult["Return Null For Missing Value"]
+    FieldLookup --> EmptyResult

@@ -1,0 +1,11 @@
+flowchart LR
+    Options["Workspace feature options"] --> Factory["tourSteps factory"]
+    Factory --> Steps["Typed tour steps"]
+    Steps --> TourUI["Mingo tour UI"]
+    Steps --> Navigation["Product route navigation"]
+    Steps --> PromptHelper["needsDevice and tourPrompt"]
+    Device["First device context"] --> PromptHelper
+    PromptHelper --> Chat["Mingo tour conversation"]
+    Steps --> Onboarding["Onboarding step records"]
+    Icons["Icon components"] --> Steps
+    Routes["Application routes"] --> Steps

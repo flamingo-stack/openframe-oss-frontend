@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Application"] -->|"HTMLElement"| Helper["holdMoveDragEffect"]
+    Helper -->|"register dragstart listener"| Element["Draggable Element"]
+    Element -->|"native DragEvent"| Handler["onDragStart Handler"]
+    Handler -->|"set effectAllowed to move"| Transfer["DataTransfer"]
+    Transfer -->|"initial drag effect"| Browser["Browser Drag Cursor"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive fetch input and init"] --> HasAdapter{{"Is an EmbedAuthAdapter registered?"}}
+    HasAdapter -->|"No"| Plain["Call fetch with original input and init"]
+    HasAdapter -->|"Yes"| Normalize["Convert string, URL, or Request to URL string"]
+    Normalize --> Delegate["Call embedAuthedFetch with URL and init"]
+    Plain --> Response["Return Promise<Response>"]
+    Delegate --> Response

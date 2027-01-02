@@ -1,0 +1,15 @@
+stateDiagram-v2
+    state "Inactive draft" as Inactive
+    state "Waiting to fetch" as Waiting
+    state "Fetching commands" as Fetching
+    state "Displaying rows" as Displaying
+    state "Command taken" as Taken
+
+    Inactive --> Waiting: valid slash prefix
+    Waiting --> Fetching: 150 millisecond delay expires
+    Waiting --> Inactive: draft changes or effect cleanup
+    Fetching --> Displaying: successful response
+    Fetching --> Inactive: abort or non-command draft
+    Displaying --> Waiting: prefix changes
+    Displaying --> Taken: consumer calls clear
+    Taken --> Inactive: rows become empty

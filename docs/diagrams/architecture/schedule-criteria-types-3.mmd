@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Editor as Schedule editor
+    participant Criteria as Criteria helpers
+    participant Preview as Device preview API
+    participant Schedule as Schedule mutation API
+
+    Editor->>Criteria: Read stored deviceCriteria
+    Criteria-->>Editor: ScheduleCriteria with arrays
+    Editor->>Criteria: Convert criteria to DeviceFilterInput
+    Criteria->>Preview: Request matching devices
+    Preview-->>Editor: Server-resolved device list
+    Editor->>Criteria: Convert criteria to mutation input
+    Criteria->>Schedule: Save all three dimensions
+    Schedule-->>Editor: Persisted schedule result

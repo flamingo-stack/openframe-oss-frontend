@@ -1,0 +1,11 @@
+flowchart TD
+    Inputs["WorkingLine Props"] --> ActiveCheck{{"isTyping?"}}
+    ActiveCheck -->|"true"| Expanded["Expanded Grid Row"]
+    ActiveCheck -->|"false"| Collapsed["Collapsed Grid Row"]
+    Expanded --> ShownCheck{{"shown?"}}
+    Collapsed --> ShownCheck
+    ShownCheck -->|"true"| Status["Render Polite Status"]
+    ShownCheck -->|"false"| Empty["Render Empty Status Slot"]
+    Status --> TextCheck{{"Custom text?"}}
+    TextCheck -->|"yes"| Custom["Render Truncated Text"]
+    TextCheck -->|"no"| Fallback["Use Accessible Fallback"]

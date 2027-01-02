@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as User
+    participant Rail as MingoChatRailPanel
+    participant Row as MingoChatRailRow
+    participant Host as Host application
+    User->>Row: Select dialog
+    Row->>Host: onSelectDialog(dialog.id)
+    Host->>Rail: Update activeDialogId and dialog state
+    Rail->>Row: Render active row and resolved status
+    User->>Row: Open row actions
+    Row->>Host: Invoke requested dialog action

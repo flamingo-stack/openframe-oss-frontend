@@ -1,0 +1,10 @@
+flowchart LR
+    Host["Host application"] --> Carousel["SnapCarousel<T>"]
+    Carousel --> Track["Native horizontal track"]
+    Carousel --> Slides["SnapCarouselSlide items"]
+    Carousel --> Controls["SnapCarouselControls"]
+    Controls --> Arrows["StepArrowButton controls"]
+    Carousel --> View["useInView"]
+    Carousel --> Auto["useAutoplay"]
+    Carousel --> Timer["useResumableTimeout"]
+    Controls --> Loading["useLoadingScope and skeleton"]

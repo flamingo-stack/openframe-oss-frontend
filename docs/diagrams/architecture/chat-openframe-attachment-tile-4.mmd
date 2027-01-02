@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Tile as Attachment Tile
+    participant User as User
+    Host->>Tile: Pass item and profile
+    Tile->>Tile: Derive leading visual and caption
+    Tile-->>User: Render name, state, and action affordances
+    alt User removes the attachment
+        User->>Tile: Activate Remove button
+        Tile->>Host: onRemove(item.id)
+        Host->>Host: Update upload or attachment state
+        Host->>Tile: Render updated item or remove tile
+    else User opens a sent attachment
+        User->>Tile: Activate tile button
+        Tile->>Host: onOpen()
+        Host->>Host: Resolve preview or download behavior
+    end

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Table as Query Report Table
+    participant Utility as exportToCSV
+    participant Browser as Browser APIs
+    participant User as User
+    Table->>Utility: Pass rows, columns, filename
+    Utility->>Utility: Build escaped header and rows
+    Utility->>Browser: Create CSV Blob
+    Utility->>Browser: Create object URL
+    Utility->>Browser: Create hidden download link
+    Browser-->>User: Download filename.csv
+    Utility->>Browser: Remove link and revoke object URL

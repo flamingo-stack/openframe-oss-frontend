@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant View as Navigation View
+    participant Hook as useActiveSection
+    participant Memo as React useMemo
+    participant Resolver as resolveActiveSection
+    View->>Hook: Provide menus and pathname
+    Hook->>Memo: Memoize by menus and pathname
+    Memo->>Resolver: Resolve active section
+    Resolver->>Resolver: Normalize pathname and candidates
+    Resolver->>Resolver: Compare boundary-aware prefixes
+    Resolver-->>Memo: Menu id or null
+    Memo-->>Hook: Memoized result
+    Hook-->>View: Active section id

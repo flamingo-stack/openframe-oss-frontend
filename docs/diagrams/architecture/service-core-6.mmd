@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Starting
+    Starting --> Running: subscriptions created
+    Running --> Running: endpoint added or request handled
+    Running --> Resetting: reset called
+    Resetting --> Running: counters cleared
+    Running --> Stopping: stop called
+    Stopping --> [*]: discovery task aborted

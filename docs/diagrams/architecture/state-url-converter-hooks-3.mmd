@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Router as Router
+    participant Converter as Converter
+    participant Schema as Flattened schema
+    participant Query as GraphQL client
+    Router->>Converter: URLSearchParams and schema
+    Converter->>Schema: Read type, path, default, and array metadata
+    Converter->>Converter: Read, coerce, and nest each parameter
+    Converter-->>Router: GraphQL variables
+    Router->>Query: Execute operation with variables
+    Query-->>Router: New UI state
+    Router->>Converter: Variables and schema
+    Converter->>Converter: Read nested values and apply inclusion policy
+    Converter-->>Router: URLSearchParams

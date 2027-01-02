@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Surface as "Icon Surface"
+    participant Resolver as "Icon Refs Utils"
+    participant Set as "Generated Icon Set"
+    participant Renderer as "Icon Renderer"
+
+    Surface->>Resolver: Request name and variant
+    Resolver->>Resolver: Normalize and inspect aliases or registry
+    Resolver->>Set: Check generated export names
+    Set-->>Resolver: Export name exists or is absent
+    Resolver-->>Surface: Return IconRef or null
+    Surface->>Renderer: Pass IconRef
+    Renderer->>Set: Load selected component when drawn
+    Set-->>Renderer: Render SVG component

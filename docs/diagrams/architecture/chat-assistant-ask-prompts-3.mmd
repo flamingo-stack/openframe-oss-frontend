@@ -1,0 +1,12 @@
+flowchart LR
+    Mount["Mount Surface"] --> RuntimeCheck["Check Assistant Availability"]
+    RuntimeCheck -->|"Unavailable"| Empty["Render Nothing"]
+    RuntimeCheck -->|"Available"| Resolve["Resolve Topic and Slot Count"]
+    Resolve --> Select["Select or Wait for Prompts"]
+    Select --> Loading["Show Stable Loading Slots"]
+    Select --> Ready["Show Prompt Chips"]
+    Ready --> Click["Prompt Click"]
+    Click --> AskReport["Call Runtime onAsk"]
+    Click --> OpenAssistant["Open Assistant with Request"]
+    Resolve --> Variant["Choose Row or Card"]
+    Variant --> Ready

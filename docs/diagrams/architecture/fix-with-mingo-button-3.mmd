@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Reader
+    participant Button as Fix With Mingo Button
+    participant Host as Host Mingo
+    participant Dialog as Fix With Mingo Dialog
+
+    Reader->>Button: Click Fix action
+    alt Host provides runInMingo
+        Button->>Host: runInMingo(script.command)
+        Host-->>Reader: Existing Mingo handles command
+    else Host does not provide runInMingo
+        Button->>Button: Set open to true
+        Button->>Dialog: Render open dialog with story and host facts
+        Dialog-->>Reader: Show steps, pricing, and launch choices
+        Reader->>Dialog: Close dialog
+        Dialog->>Button: onClose()
+        Button->>Button: Set open to false
+    end

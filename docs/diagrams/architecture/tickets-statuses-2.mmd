@@ -1,0 +1,10 @@
+flowchart LR
+    Definition["Ticket Status Definition"] --> KindCheck{{"Custom kind?"}}
+    KindCheck -->|"Yes"| CustomMap["Custom Model Mapping"]
+    KindCheck -->|"No"| SystemKind["System Kind Normalization"]
+    SystemKind --> Canonical["Canonical Status Helper"]
+    SystemKind --> Metadata["System Kind Metadata"]
+    Canonical --> SystemMap["System Model Mapping"]
+    Metadata --> SystemMap
+    CustomMap --> CustomOutput["Custom Ticket Status"]
+    SystemMap --> SystemOutput["System Ticket Status"]

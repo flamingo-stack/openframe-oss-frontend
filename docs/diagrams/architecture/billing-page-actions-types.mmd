@@ -1,0 +1,11 @@
+flowchart TD
+    Page["Billing Page"] --> Hook["useBillingPageActions"]
+    Subscription["Subscription Fragment"] --> Hook
+    Flags["Feature Flags"] --> Hook
+    Permission["BILLING_MANAGE Requirement"] --> Hook
+    BillingHooks["Billing Mutation Hooks"] --> Hook
+    Hook --> Header["Billing Header"]
+    Hook --> Buttons["Page Action Buttons"]
+    Hook --> Menu["Actions Menu Groups"]
+    Buttons --> User["User Billing Action"]
+    Menu --> User

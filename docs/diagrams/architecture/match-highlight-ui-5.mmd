@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame OSS Frontend application"] -->|"uses"| Artifact["openframe-frontend-core artifact"]
+    Artifact --> Component["MatchHighlight component"]
+    Component --> React["ReactNode type"]
+    Component --> Styles["ODS text utility classes"]

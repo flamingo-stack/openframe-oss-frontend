@@ -1,0 +1,13 @@
+flowchart TD
+    Incoming["Approval Batch Data"] --> Message["Approval Batch Message"]
+    Message --> Calls["Pending Tool Calls"]
+    Message --> Editors["Host Approval Input Editors"]
+    Calls --> ScopeHelper["batchRuleScopes"]
+    Editors --> ActionState["Edited Calls and Input Readiness"]
+    ScopeHelper --> ActionState
+    ActionState --> Actions["ApprovalBatchActions"]
+    Actions -->|"Valid approval"| ApproveHandler["onApprove"]
+    Actions -->|"User rejection"| RejectHandler["onReject"]
+    ApproveHandler --> Resolution["Chat Approval Resolution"]
+    RejectHandler --> Resolution
+    Resolution --> UpdatedMessage["Updated Message and Execution Status"]

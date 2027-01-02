@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> NotEnrolled
+    NotEnrolled --> Enrolled: device record appears
+    Enrolled --> Connected: connectedAt is present
+    Connected --> InventoryReceived: inventoryConnectedAt is present
+    InventoryReceived --> AiReady: ready is true
+    Connected --> Connected: transient read failure
+    InventoryReceived --> InventoryReceived: transient read failure
+    AiReady --> AiReady: later reads

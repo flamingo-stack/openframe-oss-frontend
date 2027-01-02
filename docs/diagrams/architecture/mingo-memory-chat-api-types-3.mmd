@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as User
+    participant Chat as Mingo Chat UI
+    participant Api as Memory Chat API
+    participant Server as Chat GraphQL Endpoint
+
+    User->>Chat: Choose a memory action
+    Chat->>Api: Submit dialog and entry identifiers
+    Api->>Server: Send exclusion or keep mutation
+    Server-->>Api: Return value and userErrors
+    Api->>Api: Check first user error
+    Api-->>Chat: Return updated context or kept entry
+    Chat-->>User: Refresh memory state

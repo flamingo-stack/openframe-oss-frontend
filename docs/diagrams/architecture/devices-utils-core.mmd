@@ -1,0 +1,10 @@
+flowchart LR
+    DeviceData["Device and Tool Data"] --> Policy["Action Availability"]
+    DeviceData --> Metadata["Metadata and List Presentation"]
+    Policy --> Menus["Device Action Menus"]
+    Platform["Platform and Runtime Config"] --> Commands["Command Construction"]
+    Credentials["Install Keys and Tenant Context"] --> Commands
+    Commands --> Enrollment["Install, Register, Uninstall, Doctor"]
+    SearchText["Log Search Text"] --> LogSearch["Bounded Search Parser"]
+    InstallerInput["Installer Link Input"] --> Delivery["GraphQL Delivery"]
+    Delivery --> Outcome["SENT, NOT_SENT, or UNCONFIRMED"]

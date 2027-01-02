@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> CandidateReceived
+    CandidateReceived --> DestinationChecked
+    DestinationChecked --> LinkedName: safeHref returns href
+    DestinationChecked --> PlainName: safeHref returns falsy
+    LinkedName --> [*]
+    PlainName --> [*]

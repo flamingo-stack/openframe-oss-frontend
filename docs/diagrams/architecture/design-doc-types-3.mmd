@@ -1,0 +1,7 @@
+flowchart TD
+    Value["Incoming Design Doc Value"] --> Edge["DAL Membership Check"]
+    Edge --> Database["Composite Foreign Key"]
+    Database --> Row["Vocabulary Row"]
+    Row --> Label["Label and Badge Display"]
+    Row --> Roles["Gate Capabilities"]
+    Row --> Renderer["Link Renderer Metadata"]

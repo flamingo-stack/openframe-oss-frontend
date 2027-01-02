@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["Remote Session Consumer"] -->|"history(dialogId)"| Contract["IRemoteSessionChatService"]
+    ApiService["Remote Session Chat API Service"] -.->|"implements"| Contract
+    ApiService -->|"returns"| History["RemoteSessionChatHistory"]
+    History -->|"contains"| Message["RemoteSessionChatMessage"]
+    Message --> MessageTypes["Remote Session Chat Types"]
+    ApiService -->|"reads and transforms"| TicketService["Ticket Chat Service"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Host["Chat Host"] -->|"MingoChatHeaderProps"| Header["MingoChatHeader"]
+    Header -->|"title and ownership"| TitleCell["Title Cell"]
+    Header -->|"menuItems and extraMenuItems"| Actions["Actions Menu Dropdown"]
+    Header -->|"renaming"| Rename["Chat Header Rename Field"]
+    Header -->|"avatar data"| Avatar["Square Avatar"]
+    Header -->|"callbacks"| Host
+    Header -->|"layout classes"| Shell["Work Area Squeeze Rules"]
+    Header -->|"button cells and icons"| Controls["Button and Icon Primitives"]

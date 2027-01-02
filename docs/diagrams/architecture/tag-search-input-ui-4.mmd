@@ -1,0 +1,11 @@
+flowchart TD
+    Resize["Field resizes or tags change"] --> Observer["ResizeObserver recalculates"]
+    Observer --> FitCheck{{"All tags fit?"}}
+    FitCheck -->|"Yes"| AllVisible["visibleCount equals tag count"]
+    FitCheck -->|"No"| Reserve["Reserve space for +N badge and input"]
+    Reserve --> Count["Select leading tags that fit"]
+    Count --> Badge["Show +N badge"]
+    Badge --> Open["Open popup under badge"]
+    Open --> Remove["Remove hidden tag"]
+    Remove --> ParentUpdate["Parent updates tags"]
+    ParentUpdate --> Resize

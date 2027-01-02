@@ -1,0 +1,12 @@
+flowchart LR
+    Consumer["Domain Consumer"] --> Factory["createSseSubscription"]
+    Factory --> Fetch["embedAuthedFetch or Custom Fetch"]
+    Fetch --> Server["SSE Endpoint"]
+    Server --> Reader["Response Body Reader"]
+    Reader --> Parser["Frame Parser"]
+    Parser --> Consumer
+    Parser --> Policy["Lifecycle Policy"]
+    Policy --> Timers["Backoff and Liveness Timers"]
+    Policy --> Fetch
+    Browser["Visibility, Focus, and Online Signals"] --> Policy
+    Credentials["Embed Credential Changes"] --> Policy

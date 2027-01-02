@@ -1,0 +1,10 @@
+flowchart TD
+    Host["Host item query and selection state"] --> Props["ContextItemsListProps"]
+    Presenter["Optional presenter context"] --> List["ContextItemsList"]
+    Props --> List
+    List -->|"No presenter"| Rows["ContextItemRows"]
+    List -->|"Presenter registered"| Custom["Host-supplied item presentation"]
+    Rows --> Row["ContextMenuRow"]
+    Row --> Content["ContextRowContent"]
+    Rows --> Skeleton["ContextItemsSkeleton"]
+    Rows --> Boundary["ContextErrorBoundary"]

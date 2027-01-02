@@ -1,0 +1,12 @@
+flowchart TD
+    App["OpenFrame Application"] --> Package["openframe-frontend-core Package"]
+    Package --> Dropdown["ActionsMenuDropdown"]
+    Package --> Standalone["ActionsMenu"]
+    Dropdown --> Frame["ActionsMenuFrame"]
+    Standalone --> Frame
+    Frame --> Rows["MenuItem Rows"]
+    Rows --> Radix["Radix Dropdown Menu Primitives"]
+    Rows --> Shared["Shared UI Hooks and Primitives"]
+    Shared --> Positioning["Floating UI Positioning"]
+    Shared --> Accessibility["Keyboard and ARIA Behavior"]
+    Shared --> Styling["OpenFrame Design System Styles"]

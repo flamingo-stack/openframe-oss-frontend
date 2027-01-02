@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User
+    participant Composer as Ticket Reply Composer
+    participant Input as Shared Chat Input
+    participant Parent as Parent Ticket Actions
+    participant Service as Support System
+    User->>Composer: Type reply and stage files
+    User->>Input: Activate Send
+    Input->>Composer: Call handleSend(text)
+    Composer->>Parent: onSendMessage(ticketRef, trimmedText, readyAttachments)
+    Parent->>Service: Send reply
+    Service-->>Parent: Success or failure
+    Parent-->>Composer: Boolean result
+    alt success
+        Composer->>Composer: Clear staged attachments
+        Composer-->>Input: Return true
+        Input-->>User: Clear successful draft
+    else failure
+        Composer-->>Input: Return false
+        Input-->>User: Preserve draft for retry
+    end

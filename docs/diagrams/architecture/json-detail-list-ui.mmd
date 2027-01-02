@@ -1,0 +1,14 @@
+flowchart TD
+    Caller["Application Detail View"] --> JsonDetailList["JsonDetailList"]
+    JsonDetailList --> Parse["Parse JSON String When Needed"]
+    Parse --> ShapeDecision{{"Object Value?"}}
+    ShapeDecision -->|"Yes"| DefinitionList["Definition List"]
+    ShapeDecision -->|"No"| Value["Value Renderer"]
+    DefinitionList --> HumanizeKey["Humanize Property Key"]
+    DefinitionList --> Value
+    Value --> Scalar["Scalar Rendering"]
+    Value --> Array["Array Rendering"]
+    Value --> NestedObject["Nested JsonDetailList"]
+    Value --> RawFallback["Raw JSON Fallback"]
+    Scalar --> DateUtils["formatRelativeTime"]
+    JsonDetailList --> ClassNames["cn Class Composition"]

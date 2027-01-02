@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Component as "Consumer component"
+    participant Hook as "Reduced-motion hook"
+    participant Media as "useMediaQuery"
+    participant Browser as "window.matchMedia"
+
+    Component->>Hook: Render hook
+    Hook->>Media: Evaluate reduced-motion query
+    Media-->>Hook: undefined during initial render
+    Hook-->>Component: Boolean or undefined
+    Media->>Browser: Read query in layout effect
+    Browser-->>Media: MediaQueryList and current match
+    Media->>Media: Set current match
+    Media-->>Hook: Updated preference
+    Hook-->>Component: Re-render with resolved state

@@ -1,0 +1,5 @@
+flowchart LR
+    App["OpenFrame Frontend Application"] --> Utils["OpenFrame Frontend Core Utilities"]
+    Utils --> Domain["Generic Domain Utils"]
+    Domain --> Registry["GENERIC_EMAIL_DOMAINS"]
+    Domain --> Result["Boolean or Normalized Domain Result"]

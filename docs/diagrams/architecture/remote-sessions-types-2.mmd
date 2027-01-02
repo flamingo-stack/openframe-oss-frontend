@@ -1,0 +1,5 @@
+flowchart TD
+    Ref["Generated RecordingTicketRef"] --> Read["readInlineData"]
+    Read --> Fields["Selected Ticket Fields"]
+    Fields --> Normalize["Normalize Nulls, Title, Avatar, Timestamp"]
+    Normalize --> Model["RecordingTicket"]

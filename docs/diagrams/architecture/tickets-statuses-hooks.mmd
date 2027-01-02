@@ -1,0 +1,12 @@
+flowchart TD
+    View["Ticket Status Configuration View"] --> Form["useTicketStatusesForm"]
+    Form --> Query["useTicketStatusesQuery"]
+    Form --> Rules["Ticket Status Transition Rules"]
+    Form --> Save["useSaveTicketStatusesMutation"]
+    Form --> Delete["useDeleteTicketStatusMutation"]
+    Query --> GraphQL["GraphQL API"]
+    Save --> GraphQL
+    Delete --> GraphQL
+    Save --> Cache["React Query Cache"]
+    Delete --> Cache
+    Cache --> TicketViews["Ticket Lists and Boards"]

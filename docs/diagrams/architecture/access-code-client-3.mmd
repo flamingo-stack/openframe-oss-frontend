@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Caller as Registration caller
+    participant Client as Access Code Client
+    participant API as Validation API
+    Caller->>Client: validateAccessCode(email, code, endpoints)
+    Client->>API: POST JSON to validateUrl
+    API-->>Client: Validation response or HTTP error
+    Client-->>Caller: AccessCodeValidationResponse

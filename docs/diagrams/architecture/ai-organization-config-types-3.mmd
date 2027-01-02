@@ -1,0 +1,12 @@
+flowchart LR
+    Edit["Edit organization AI settings"] --> Update["Update organization config"]
+    Update --> SaveApi["GraphQL update mutation"]
+    SaveApi --> Invalidate["Invalidate organization detail key"]
+    Invalidate --> Reload["Refetch effective configuration"]
+    Reload --> Effective["Tenant defaults or organization override"]
+
+    ResetAll["Reset organization override"] --> ResetApi["GraphQL reset mutation"]
+    ResetApi --> Invalidate
+
+    ResetActions["Use tenant quick actions"] --> ResetActionsApi["GraphQL quick-action reset mutation"]
+    ResetActionsApi --> Invalidate

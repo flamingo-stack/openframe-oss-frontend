@@ -1,0 +1,12 @@
+flowchart LR
+    ThemeOwner["Theme owner"] --> RootHtml["document.documentElement"]
+    RootHtml --> ThemeAttribute["Theme attribute"]
+    ThemeAttribute --> ReadTheme["readDocumentTheme"]
+    ThemeAttribute --> MutationObserver["MutationObserver"]
+    MutationObserver --> Subscribe["subscribe"]
+    Subscribe --> SyncStore["useSyncExternalStore"]
+    ReadTheme --> SyncStore
+    SyncStore --> ReactView["Theme-aware React view"]
+    NamedTheme["namedIconTheme"] --> ReadTheme
+    NamedTheme --> ServerSnapshot["Server snapshot"]
+    ServerSnapshot --> SyncStore

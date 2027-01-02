@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as "Host Surface"
+    participant Turn as "ChatTurn"
+    participant Scope as "Loading Scope"
+    participant View as "Rendered Layout"
+    Host->>Turn: Provide props and children
+    Turn->>Scope: Read ambient loading state
+    Scope-->>Turn: Return loading state
+    alt Loading is active
+        Turn->>View: Render matched skeleton
+        View-->>Host: Show placeholders
+    else Loading is inactive
+        Turn->>View: Render avatar, identity, and body
+        View-->>Host: Show chat turn
+    end

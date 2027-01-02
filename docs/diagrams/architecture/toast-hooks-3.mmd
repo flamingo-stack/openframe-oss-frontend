@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller as Application Caller
+    participant Hook as useToast or toast
+    participant Normalize as Variant Normalizer
+    participant Shared as Shared Toaster API
+    participant Sonner as Sonner Runtime
+    Caller->>Hook: Supply string or ToastOptions
+    alt String input
+        Hook->>Shared: Send title from string
+    else Structured input
+        Hook->>Normalize: Normalize variant
+        Normalize-->>Hook: Return default, error, or supplied variant
+        Hook->>Shared: Send normalized options
+    end
+    Shared->>Sonner: Create custom toast
+    Sonner-->>Caller: Return toast result

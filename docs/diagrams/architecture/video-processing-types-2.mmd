@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Upload as "Upload Workflow"
+    participant Processor as "Video Processing"
+    participant Types as "Shared Type Contracts"
+    participant Store as "Entity Persistence"
+    participant Editor as "Editor or Preview"
+    Upload->>Processor: "Submit source video"
+    Processor->>Types: "Produce transcript, speakers, clips, and confidence"
+    Types-->>Processor: "Validate shared shapes"
+    Processor->>Store: "Write VideoProcessingFields and optional teasers"
+    Store-->>Editor: "Return entity and video metadata"
+    Editor->>Store: "Edit quote or teaser provenance"
+    Store-->>Editor: "Publish or feature selected teaser"

@@ -1,0 +1,14 @@
+flowchart TD
+    InputDevice["Device"] --> Connectivity["Normalize Connectivity"]
+    InputDevice --> Lifecycle["Read Lifecycle Status"]
+    InputDevice --> MeshConnection["Find MeshCentral Connection"]
+    MeshConnection --> ConnectionState["Classify Tool Connection"]
+    Connectivity --> Reachability["Managed and Online"]
+    Lifecycle --> Reachability
+    ConnectionState --> MeshReady["MeshCentral Ready"]
+    Reachability --> MeshReady
+    MeshReady --> RemoteFlags["Remote Action Flags"]
+    Reachability --> ScriptFlag["Run Script Flag"]
+    Lifecycle --> RecordFlags["Edit and Delete Flags"]
+    MeshConnection --> AgentId["MeshCentral Agent ID"]
+    Connectivity --> OnlineFlag["isOnline"]

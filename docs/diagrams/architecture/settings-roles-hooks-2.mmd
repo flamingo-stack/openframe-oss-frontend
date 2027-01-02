@@ -1,0 +1,20 @@
+flowchart TD
+    Read["Read roles and catalogue"] --> Select["Select role"]
+    Select --> Draft["Create draft from current role"]
+    Draft --> Edit["Edit fields or access levels"]
+    Edit --> Compare["Compute role changes"]
+    Compare --> Meaningful{{"Meaningful changes?"}}
+    Meaningful -->|"No"| Draft
+    Meaningful -->|"Yes"| Protect["Install unsaved-change protection"]
+    Protect --> Leave{{"Leave editor?"}}
+    Leave -->|"No"| Edit
+    Leave -->|"Yes, saving"| SaveInFlight["Continue without discard"]
+    Leave -->|"Yes, not saving"| Confirm["Ask whether to discard"]
+    Confirm -->|"Cancel"| Edit
+    Confirm -->|"Confirm"| Discard["Discard draft and continue"]
+    Protect --> Save["Save role"]
+    Save --> Result{{"Mutation result"}}
+    Result -->|"Success"| Refresh["Clear active draft"]
+    Result -->|"Conflict or other error"| Keep["Keep edits and refetch roles"]
+    Keep --> Compare
+    Refresh --> Read

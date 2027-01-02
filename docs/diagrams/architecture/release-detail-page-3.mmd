@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> RequestDecision
+    RequestDecision --> Seeded: "initialData is present"
+    RequestDecision --> Fetching: "slug is present and no seed"
+    RequestDecision --> NotFound: "no slug and no seed"
+    Fetching --> Loaded: "release response succeeds"
+    Fetching --> NotFound: "error or empty response"
+    Seeded --> Loaded
+    Loaded --> LinkedTaskReads: "optional linked task arrays exist"
+    LinkedTaskReads --> Rendered
+    Loaded --> Rendered: "no linked task reads"
+    Rendered --> [*]
+    NotFound --> [*]

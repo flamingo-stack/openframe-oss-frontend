@@ -1,0 +1,8 @@
+flowchart LR
+    App["Ticket-facing application"] -->|"isOpen and configuration"| Modal["ReopenTicketRequestModal"]
+    Modal -->|"onConfirm selection"| App
+    Modal --> ModalShell["ModalV2"]
+    Modal --> ReasonInput["Textarea"]
+    Modal --> HandoffInput["CheckboxBlock"]
+    Modal --> ActionButtons["Button components"]
+    App -->|"reopen side effect"| Backend["Ticket reopen backend integration"]

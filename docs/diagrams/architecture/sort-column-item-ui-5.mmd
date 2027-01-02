@@ -1,0 +1,8 @@
+flowchart TD
+    ColumnDefinition["SortableColumn"] --> ItemProps["SortColumnItemProps"]
+    SortState["SortConfig state"] --> ItemProps
+    ItemProps --> SortRow["SortColumnItem"]
+    SortRow -->|"onSort direction"| SortReducer["Parent sort reducer"]
+    SortRow -->|"onClear"| SortReducer
+    SortReducer -->|"column key and direction"| QueryState["Table or query state"]
+    QueryState -->|"new controlled props"| SortRow

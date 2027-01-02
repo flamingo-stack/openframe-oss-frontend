@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Query as Device query
+    participant Relay as Relay store
+    participant Reader as Primary-user reader
+    participant List as Device-list controller
+    participant Narrowing as Agent-version narrowing
+    participant Tools as Tools-tab controller
+    participant Cards as Package-manager mapper
+    Query->>Relay: Store machine and package-manager data
+    Relay->>Reader: Read inline machine fragment
+    Reader-->>Query: Return normalized primary-user model
+    List->>Narrowing: Pass URL statuses and agent-version picks
+    Narrowing-->>List: Return statuses, optional clientOutdated, and facetStatuses
+    List->>Query: Request device list with normalized inputs
+    Tools->>Cards: Pass package-manager records
+    Cards-->>Tools: Return eligible ordered cards

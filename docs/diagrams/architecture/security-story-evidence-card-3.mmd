@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Evidence Item"] --> Attribution["Attribution Header"]
+    Attribution --> Who["Author, Publisher, or Host"]
+    Attribution --> AvatarChoice{{"Post item?"}}
+    AvatarChoice -->|"Yes"| PostAvatar["Author Avatar Treatment"]
+    AvatarChoice -->|"No"| PublisherAvatar["Publisher Icon Treatment"]
+    Attribution --> Metadata["Role and Short Date"]
+    Attribution --> Platform["X Mark for Post Items"]
+    Start --> HasText{{"Text present?"}}
+    HasText -->|"Yes"| Summary["Optional Summary Prefix"]
+    Summary --> Links["Clickable Short Links"]
+    HasText -->|"No"| Footer["Evidence Footer"]
+    Links --> Footer
+    Footer --> StoryPresent{{"Story supplied?"}}
+    StoryPresent -->|"Yes"| StoryLink["Linked Story Title"]
+    StoryPresent -->|"No"| SourcePosition["Source Position"]

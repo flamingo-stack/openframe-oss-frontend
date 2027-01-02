@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as User
+    participant Lists as Delivery Lists
+    participant Api as Delivery APIs
+    User->>Lists: Change URL filter
+    Lists->>Api: Request pair for filter A
+    User->>Lists: Change URL filter again
+    Lists->>Api: Request pair for filter B
+    Lists->>Lists: Cancel effect for filter A
+    Api-->>Lists: Filter A response
+    Lists-->>Lists: Ignore cancelled response
+    Api-->>Lists: Filter B response
+    Lists->>Lists: Paint filter B results

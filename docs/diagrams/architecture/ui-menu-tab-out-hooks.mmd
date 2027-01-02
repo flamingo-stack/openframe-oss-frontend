@@ -1,0 +1,8 @@
+flowchart TD
+    MenuContent["Menu Content"] -->|"onKeyDown"| LeaveOnTab["leaveOnTab"]
+    LeaveOnTab -->|"unmodified Tab"| TabOutTarget["tabOutTarget"]
+    TabOutTarget -->|"next or previous tabbable element"| PendingTarget["Pending focus target"]
+    LeaveOnTab -->|"flushSync setOpen false"| MenuState["Controlled menu state"]
+    MenuState -->|"close lifecycle"| SettleCloseFocus["settleCloseFocus"]
+    SettleCloseFocus -->|"prevent default autofocus"| FocusMove["Focus movement"]
+    FocusMove -->|"focus or select"| Destination["Adjacent control or trigger"]

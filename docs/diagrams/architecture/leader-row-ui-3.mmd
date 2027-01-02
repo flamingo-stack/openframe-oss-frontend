@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Receive props"] --> Explicit{{"Explicit loading true?"}}
+    Explicit -->|"Yes"| Loading["Use loading presentation"]
+    Explicit -->|"No"| Scope["Read ambient loading scope"]
+    Scope --> Missing{{"Scope active and value absent?"}}
+    Missing -->|"Yes"| Loading
+    Missing -->|"No"| Ready["Use loaded presentation"]
+    Loading --> LabelCheck{{"Label absent?"}}
+    LabelCheck -->|"Yes"| LabelBar["Render label skeleton"]
+    LabelCheck -->|"No"| RealLabel["Render supplied label"]
+    LabelBar --> ValueBar["Render value skeleton"]
+    RealLabel --> ValueBar
+    ValueBar --> StatusCheck{{"Status supplied?"}}
+    StatusCheck -->|"Yes"| StatusBar["Render status skeleton"]
+    StatusCheck -->|"No"| Complete["Finish row"]
+    StatusBar --> Complete
+    Ready --> Complete

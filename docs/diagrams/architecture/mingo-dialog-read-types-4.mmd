@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Hidden
+    Hidden --> VisibleOwed: Dialog on screen
+    VisibleOwed --> WaitingForPresence: User inactive
+    WaitingForPresence --> VisibleOwed: Attention edge
+    VisibleOwed --> Marking: Session active
+    Marking --> Visible: Read mutation succeeds
+    Marking --> Refreshing: Read mutation fails
+    Refreshing --> Visible: Dialog record reloaded
+    Visible --> VisibleOwed: Reply ends on screen
+    Visible --> Hidden: Dialog leaves screen
+    Hidden --> Refreshing: Reply ends off screen
+    Refreshing --> Hidden: Row synchronized

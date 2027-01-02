@@ -1,0 +1,6 @@
+flowchart LR
+    Messages["Messages ordered oldest to newest"] --> Reverse["Scan newest message and part first"]
+    Reverse --> ApprovalSelector["Select pending approval id"]
+    Reverse --> OfferSelector["Select pending offer id"]
+    ApprovalSelector --> LatestApproval["Latest pending approval"]
+    OfferSelector --> LatestOffer["Latest pending offer"]

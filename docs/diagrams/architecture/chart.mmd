@@ -1,0 +1,13 @@
+flowchart TD
+    Consumer["Feature component"] --> Config["ChartConfig"]
+    Consumer --> Container["ChartContainer"]
+    Container --> Context["Chart context"]
+    Container --> Style["ChartStyle"]
+    Container --> Responsive["Recharts ResponsiveContainer"]
+    Responsive --> Primitives["Recharts chart primitives"]
+    Context --> TooltipContent["ChartTooltipContent"]
+    Context --> LegendContent["ChartLegendContent"]
+    TooltipContent --> TooltipBase["Recharts Tooltip"]
+    LegendContent --> LegendBase["Recharts Legend"]
+    Style --> Variables["Chart-scoped CSS variables"]
+    Variables --> Primitives

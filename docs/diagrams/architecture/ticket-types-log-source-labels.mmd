@@ -1,0 +1,13 @@
+flowchart TD
+    Host["OpenFrame host page"] --> Page["LogsPageView"]
+    Page --> Toolbar["Search and refresh toolbar"]
+    Page --> Table["LogsTableView"]
+    Table --> Types["Log row and filter contracts"]
+    Table --> Columns["LOG_COLUMN_WIDTHS"]
+    Table --> Source["logSourceLabels"]
+    Table --> DataTable["Shared DataTable"]
+    DataTable --> Cards["Card layout"]
+    DataTable --> Grid["Grid layout"]
+    Source --> Cells["Source cells"]
+    Host --> Data["Rows, facets, filters, and callbacks"]
+    Data --> Table

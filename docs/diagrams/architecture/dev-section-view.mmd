@@ -1,0 +1,12 @@
+flowchart TD
+    HostPage["Host Page"] --> DevView["Dev Section View"]
+    Registry["OPENFRAME DEV SECTIONS Registry"] --> DevView
+    DevView --> Heading["Section Heading"]
+    DevView --> Search["List Search Bar"]
+    DevView --> Filter["Status Filter Component"]
+    DevView --> SyncProvider["Page Data Sync Provider"]
+    SyncProvider --> SyncRow["Page Data Sync Row"]
+    DevView --> ListBody["Page Specific List Body"]
+    ListBody --> UrlParams["URL Search Parameters"]
+    Search --> UrlParams
+    Filter --> UrlParams

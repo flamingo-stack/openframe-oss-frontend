@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Backend as Webhook Backend
+    participant Relay as Relay Store
+    participant Row as Webhook Row Utility
+    participant Types as Event Type Utility
+    participant Page as Settings Webhooks Page
+    participant Dialog as Dialog State
+    participant Status as Status Utility
+
+    Backend-->>Relay: Endpoint fields and event types
+    Relay-->>Row: Inline fragment reference
+    Row->>Row: Normalize endpoint and timestamps
+    Row-->>Page: WebhookRow
+    Page->>Types: groupEventTypes(catalogue, chosen)
+    Types-->>Page: Ordered event groups
+    Page->>Types: eventTypesSummary(eventTypes)
+    Types-->>Page: Count and group summary
+    Page->>Dialog: Select one WebhookDialog variant
+    Page->>Status: webhookNotice(webhook, limit)
+    Status-->>Page: Tag mapping and optional notice
+    Page-->>Dialog: Render selected dialog with normalized data

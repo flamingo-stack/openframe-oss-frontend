@@ -1,0 +1,7 @@
+flowchart LR
+    Vendor["Vendor record"] --> Existing["Existing media array"]
+    Existing --> Add["Append new entry"]
+    Existing --> Remove["Filter matching raw URL"]
+    Add --> NewArray["New VendorMedia array"]
+    Remove --> NewArray
+    NewArray --> Caller["Caller state or persistence layer"]

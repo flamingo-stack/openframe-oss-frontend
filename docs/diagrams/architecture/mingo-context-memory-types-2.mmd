@@ -1,0 +1,9 @@
+flowchart TD
+    Open["Current open view"] --> Combine["Combine views"]
+    Recent["Recent views"] --> Combine
+    Combine --> GateCheck{{"Gate loading with gated view?"}}
+    GateCheck -->|"Yes"| Empty["Use empty items"]
+    GateCheck -->|"No"| Filter["Filter available context kinds"]
+    Filter --> Items["ChatContextItem items"]
+    Empty --> Pending["pending = true"]
+    Items --> PendingState["pending reflects open view or gate work"]

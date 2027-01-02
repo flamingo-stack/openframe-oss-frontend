@@ -1,0 +1,10 @@
+flowchart TD
+    Request["Insert TextChip"] --> Enabled{{"Editor Enabled?"}}
+    Enabled -->|"No"| Ignore["Do Nothing"]
+    Enabled -->|"Yes"| RangeCheck{{"Stored Range Still Inside Box?"}}
+    RangeCheck -->|"Yes"| Replace["Delete Selection And Insert Chip"]
+    RangeCheck -->|"No"| Append["Append With Optional Separator"]
+    Replace --> MoveCaret["Place Caret After Chip"]
+    Append --> Serialize["Serialize Editable DOM"]
+    MoveCaret --> Serialize
+    Serialize --> Notify["Call onChange"]

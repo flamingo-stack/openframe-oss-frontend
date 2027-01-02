@@ -1,0 +1,7 @@
+flowchart LR
+    Core["OpenFrame Frontend Core"] --> Types["Tmcg Types"]
+    Types --> Web["Web Application"]
+    Types --> ApiLayer["API And Hooks"]
+    Types --> Components["Member Components"]
+    Types --> Tests["Contract And Component Tests"]
+    ApiLayer --> Components

@@ -1,0 +1,6 @@
+flowchart LR
+    UrlState["URL Parameters"] --> Parse["Parse Search, Status, and Page"]
+    Parse --> Offset["Calculate Offset"]
+    Offset --> Query["Build limit and offset Query"]
+    Query --> Request["Fetch Release List"]
+    Request --> Result["data, count, and sync"]

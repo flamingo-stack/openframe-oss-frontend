@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Media Item Input"] --> Discriminator["Read type"]
+    Input --> Source["Read src"]
+    Input --> Poster["Read optional poster"]
+    Discriminator --> Branch["Select media renderer"]
+    Source --> Element["Set media source"]
+    Poster --> Element
+    Branch --> Element

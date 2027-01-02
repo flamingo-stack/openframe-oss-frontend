@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Read Next Part"] --> Reasoning{{"Reasoning?"}}
+    Reasoning -->|"Yes"| Hold["Hold Reasoning Index"]
+    Reasoning -->|"No"| PlanPart{{"Playbook Steps Part?"}}
+    PlanPart -->|"Yes"| Register["Register Run And Plan Index"]
+    PlanPart -->|"No"| Metadata["Read Tool Step Metadata"]
+    Register --> Clear["Clear Thought Buffer"]
+    Metadata --> Known{{"Known Run And Step?"}}
+    Known -->|"Yes"| Assign["Assign Thoughts And Call To Step"]
+    Known -->|"No"| Clear
+    Assign --> Mark["Mark Assigned Indexes As Placed"]
+    Mark --> Clear
+    Hold --> Next["Continue"]
+    Clear --> Next

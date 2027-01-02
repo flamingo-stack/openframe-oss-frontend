@@ -1,0 +1,14 @@
+flowchart TD
+    Input["Native text input"] --> Value["Local value state"]
+    Value --> Shared["Shared useDebounce hook"]
+    Shared --> Guard["Compare with last emitted term"]
+    Guard --> Callback["onSearchChange callback"]
+    Callback --> Query["Host-owned query"]
+    Query --> Refetch["Server-side dialog-list refetch"]
+    Escape["Escape or empty blur"] --> Immediate["Immediate empty-term callback"]
+    Immediate --> Query
+    Escape --> Exiting["Exiting state"]
+    Exiting --> Animation["Root leave animation"]
+    Animation --> Finish["onCollapse once"]
+    Exiting --> Timeout["240 millisecond fallback"]
+    Timeout --> Finish

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant List as HelpCenterListAuthed
+    participant URL as URL Parameters
+    participant Card as HelpCenterCard
+    participant Data as useTicketsList
+
+    User->>Card: Select ticket row
+    Card->>List: Call onToggle with internal id
+    List->>Data: Find matching row and external_id
+    List->>URL: Write ticket=external_id
+    URL-->>List: Updated search parameters
+    List->>Card: Derive expanded state from URL
+    Card-->>User: Show ticket drawer
+    User->>Card: Close drawer
+    Card->>List: Clear open-ticket parameter
+    List->>URL: Remove ticket
+    URL-->>Card: Drawer becomes collapsed

@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant UI as Scheduler UI
+    participant Hook as Meeting Hook
+    participant Mutation as Booking Mutation
+    participant Proxy as Host Proxy
+    participant API as Booking API
+
+    UI->>Hook: Submit booking payload
+    Hook->>Hook: Acquire submit token
+    alt Another submission is active
+        Hook-->>UI: Return validation sentinel
+    else Lock acquired
+        Hook->>Mutation: Start mutateAsync
+        Mutation->>Proxy: POST booking payload
+        Proxy->>API: Forward request without retry
+        API-->>Proxy: Success or typed error
+        Proxy-->>Mutation: JSON response
+        Mutation-->>Hook: Normalize BookingResult
+        Hook->>Hook: Release owned token
+        Hook-->>UI: Return booking result
+    end

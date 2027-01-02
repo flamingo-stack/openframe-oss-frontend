@@ -1,0 +1,8 @@
+flowchart LR
+    HostApp["OpenFrame Host Application"] -->|"config and callbacks"| Adapter["useNatsChatAdapter"]
+    Adapter -->|"builds"| EngineConfig["natsWsEngineConfig"]
+    EngineConfig -->|"delegates"| ChatEngine["useChatEngine"]
+    EngineConfig -->|"creates live tail"| NatsTail["natsWsLiveTail"]
+    NatsTail -->|"WebSocket subscription"| Nats["NATS Server"]
+    ChatEngine -->|"UnifiedChatState"| HostApp
+    HostApp -->|"publish and control callbacks"| EngineConfig

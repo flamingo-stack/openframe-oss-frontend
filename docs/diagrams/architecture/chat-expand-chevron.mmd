@@ -1,0 +1,6 @@
+flowchart TD
+    Parent["Chat Disclosure Parent"] -->|"expanded and className"| Chevron["ExpandChevron"]
+    Chevron -->|"compose classes"| ClassUtil["cn Utility"]
+    Chevron -->|"render icon"| Icon["Chevron02DownIcon"]
+    ClassUtil --> Styled["Resolved Icon Classes"]
+    Icon --> Styled

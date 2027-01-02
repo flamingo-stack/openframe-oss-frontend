@@ -1,0 +1,13 @@
+flowchart TD
+    Request["Card or related-content request"] --> Response["Endpoint response"]
+    Response --> CardItems["extractCardItems"]
+    CardItems --> SingleCheck{{"Single-record type?"}}
+    SingleCheck -->|"Yes"| ObjectCheck{{"Non-array object?"}}
+    ObjectCheck -->|"Yes"| FixedId["Copy object and assign fixed card id"]
+    ObjectCheck -->|"No"| Empty["Return empty array"]
+    SingleCheck -->|"No"| Items["extractItems"]
+    Items --> Envelope["Select supported response array"]
+    Envelope --> ItemArray["Normalized item array"]
+    FixedId --> ItemArray
+    ItemArray --> Match["extractItemId for record matching"]
+    Match --> CardLoader["Card or related-content loader"]

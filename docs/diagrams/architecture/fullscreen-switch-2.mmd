@@ -1,0 +1,6 @@
+flowchart TD
+    Surface["Embed Viewer"] --> Target["target() Resolves Element"]
+    Target --> Request["requestFullscreen()"]
+    Request --> Browser["Browser Fullscreen Element"]
+    Browser --> Match["Controller Compares Target"]
+    Match --> State["onFullscreenChange"]

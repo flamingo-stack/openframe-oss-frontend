@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Fetching
+    Fetching --> Hydrated: initialItems provided
+    Fetching --> LoadingGrid: no response data
+    Fetching --> ErrorState: request fails
+    Hydrated --> Loaded
+    LoadingGrid --> Loaded: response arrives
+    ErrorState --> Fetching: retry
+    Loaded --> Fetching: URL parameters change
+    Loaded --> Loaded: item vote update

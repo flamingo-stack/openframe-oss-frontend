@@ -1,0 +1,7 @@
+flowchart LR
+    Input["URL String"] --> Parse["Parse with URL and Dummy Base"]
+    Parse --> Segments["Filter Empty Path Segments"]
+    Segments --> Count{{"More Than One Segment?"}}
+    Count -->|"Yes"| Last["Return Final Segment"]
+    Count -->|"No"| None["Return Null"]
+    Parse -->|"Parse Failure"| None

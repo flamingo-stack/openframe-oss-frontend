@@ -1,0 +1,12 @@
+flowchart LR
+    Host["Web application host"] --> Provider["ChatEngineProvider"]
+    Provider --> Surfaces["Chat panels and chat surfaces"]
+    Host --> Engine["Chat Engine"]
+    Engine --> ThreadStore["Chat Thread Store"]
+    ThreadStore --> Reducer["Chat Stream Reducer"]
+    Engine --> Transport["Live Tail or Stream Transport"]
+    Engine --> History["Chat History Backend"]
+    Transport --> Backend["Chat backend"]
+    History --> Backend
+    Reducer --> Snapshots["Thread snapshots"]
+    Snapshots --> Surfaces

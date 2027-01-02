@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Source author payload"] --> Choose{{"Content row or public author page?"}}
+    Choose -->|"Content row"| Hydrate["Hydrate or join author fields"]
+    Hydrate --> Entity["EntityAuthor contract"]
+    Entity --> ContentSurface["Byline, metadata cell, or author link"]
+    Choose -->|"Public author page"| Normalize["Build page view model"]
+    Normalize --> Profile["AuthorProfile contract"]
+    Profile --> SocialLinks["Render ordered AuthorSocialLink values"]
+    Profile --> DetailView["Render author detail view"]

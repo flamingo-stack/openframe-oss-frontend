@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Request as Request
+    participant Origin as Origin Resolver
+    participant Redirect as Redirect Resolver
+    participant Destination as Destination
+    Request->>Origin: Read host and forwarded protocol
+    Origin-->>Redirect: Trusted request origin
+    Redirect->>Redirect: Resolve relative or absolute target
+    alt Same-origin path
+        Redirect-->>Destination: Return URL
+    else Cross-origin relative target
+        Redirect-->>Request: Throw safety error
+    end

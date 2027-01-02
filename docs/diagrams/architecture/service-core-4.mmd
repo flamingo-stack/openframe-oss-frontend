@@ -1,0 +1,7 @@
+flowchart TD
+    Service["Service: products"] --> Group["Group: v1"]
+    Group --> EndpointA["Endpoint: v1.products"]
+    Group --> EndpointB["Nested Group or Endpoint"]
+    EndpointA --> Queue["Queue Group"]
+    Queue --> WorkerA["Worker Instance A"]
+    Queue --> WorkerB["Worker Instance B"]

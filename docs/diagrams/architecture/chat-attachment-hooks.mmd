@@ -1,0 +1,18 @@
+flowchart LR
+    User["User selects or drops files"] --> Stage["useChatAttachments"]
+    Stage --> Validate["Magic-byte and size validation"]
+    Validate --> Mint["Authenticated upload URL request"]
+    Mint --> Put["Signed storage PUT with progress"]
+    Put --> Ready["Ready ChatAttachment"]
+    Ready --> Send["Chat message sender"]
+
+    Mingo["Mingo chat"] --> Adapter["createMingoAttachmentUploader"]
+    Adapter --> Resource["Chat attachments REST resource"]
+    Resource --> Signed["Presigned upload target"]
+    Signed --> MingoUpload["Shared uploader PUT"]
+    Resource --> Poll["Complete and status polling"]
+    Poll --> MingoReady["Ready or failed attachment"]
+    MingoReady --> Send
+
+    Message["Rendered chat message"] --> Gallery["useChatAttachmentImageGallery"]
+    Gallery --> Preview["ImageGalleryModal"]

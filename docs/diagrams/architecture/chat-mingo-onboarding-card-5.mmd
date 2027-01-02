@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as Chat Consumer
+    participant Card as MingoOnboardingCard
+    participant Button as Shared Button
+    participant Handler as Consumer Handler
+    Consumer->>Card: Provide title, command, description, and callbacks
+    Card->>Button: Render row or action button
+    Button-->>Card: Receive user click
+    alt Whole-card mode
+        Card->>Handler: Invoke onClick()
+    else Action-list mode
+        Card->>Card: Stop event propagation
+        Card->>Handler: Invoke action.onClick(event)
+    end
+    Handler-->>Consumer: Navigate, submit command, or update state

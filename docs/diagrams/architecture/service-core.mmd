@@ -1,0 +1,12 @@
+flowchart LR
+    App["Desktop Application"] --> Client["async_nats Client"]
+    Client --> ServiceCore["Service Core"]
+    ServiceCore --> Service["Service"]
+    Service --> Group["Group"]
+    Service --> EndpointBuilder["Endpoint Builder"]
+    EndpointBuilder --> Endpoint["Service Endpoint"]
+    Endpoint --> Request["Request Stream"]
+    Request --> Response["NATS Reply"]
+    ServiceCore --> Discovery["PING, INFO, STATS"]
+    Discovery --> NATS["NATS Server"]
+    Endpoint --> NATS

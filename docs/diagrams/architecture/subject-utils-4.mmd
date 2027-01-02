@@ -1,0 +1,10 @@
+flowchart LR
+    Application["OpenFrame Desktop Application"] --> Client["async_nats Client"]
+    Client --> SubjectUtils["Subject Utils"]
+    SubjectUtils --> SubjectValue["UTF-8 Subject Value"]
+    SubjectValue --> Publish["Publish Subject"]
+    SubjectValue --> Subscribe["Subscribe Subject"]
+    SubjectValue --> Request["Request Subject"]
+    Publish --> Server["NATS Server"]
+    Subscribe --> Server
+    Request --> Server

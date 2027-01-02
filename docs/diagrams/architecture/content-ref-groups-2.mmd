@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Present Content Reference Types"] --> Unique["Remove Duplicates"]
+    Unique --> Registered["Select Registered Types"]
+    Registered --> Sort["Sort by Configured Order"]
+    Unique --> Unknown["Select Unregistered Types"]
+    Unknown --> Preserve["Preserve Insertion Order"]
+    Sort --> Combine["Combine Registered and Unregistered Types"]
+    Preserve --> Combine
+    Combine --> Result["Ordered Type List"]

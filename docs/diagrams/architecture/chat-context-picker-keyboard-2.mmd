@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Trigger as Plus Button
+    participant TriggerHook as Trigger Hook
+    participant PickerHook as Picker Hook
+    participant Rows as Picker Rows
+
+    User->>Trigger: Press Arrow Down or Enter
+    Trigger->>TriggerHook: Record first-row request
+    TriggerHook->>PickerHook: Toggle picker open
+    PickerHook->>TriggerHook: Consume pending focus request
+    PickerHook->>Rows: Focus first enabled row
+    User->>Rows: Press Escape
+    PickerHook->>PickerHook: Try goBack()
+    PickerHook->>Trigger: Restore focus when closing

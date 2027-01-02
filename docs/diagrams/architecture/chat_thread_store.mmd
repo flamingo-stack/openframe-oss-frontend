@@ -1,0 +1,12 @@
+flowchart LR
+    Host["Chat Host or React Binding"] --> Thread["Chat Thread Store"]
+    Thread --> Decoder["Per-Key Mingo Decoder"]
+    Thread --> Batcher["Delta Batcher"]
+    Thread --> Dialog["Chat Dialog Store"]
+    Dialog --> Reducer["Chat Stream Reducer"]
+    Thread --> Snapshot["Cached Thread Snapshot"]
+    Transport["NATS, SSE, or Other Stream Transport"] --> Decoder
+    History["History Backend"] --> Thread
+    Snapshot --> Host
+    Dialog --> Eviction["Eviction Callback"]
+    Eviction --> Thread

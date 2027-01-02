@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Parent as Parent Form
+    participant Field as Playbook Field
+    participant Control as Selected Control
+    participant Protocol as Playbook State
+    Parent->>Field: Provide field and current value
+    Field->>Control: Forward shared props
+    Control->>Control: Render question and answer UI
+    Control->>Field: Invoke onChange with next options
+    Field->>Parent: Propagate next options
+    Parent->>Protocol: Store updated answer
+    Protocol-->>Parent: Provide updated value

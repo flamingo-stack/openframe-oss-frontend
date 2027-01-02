@@ -1,0 +1,9 @@
+flowchart TD
+    Contract["RecordItemsOf"] --> SearchTypes["PlaybookRecordSearch"]
+    Contract --> PlaybookOption["ChatPlaybookOption"]
+    Hub["HubRecordItems"] --> Contract
+    Hub --> Hook["usePlaybookRecords"]
+    Hub --> RenderArgs["ContextItemsRenderArgs"]
+    Hub --> PresenterContext["ContextItemsPresenterContext"]
+    Hub --> LoadingScope["LoadingWhen"]
+    Hub --> ItemsList["ContextItemsList"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Props["Receive Props"] --> Select["Select Control by Kind"]
+    Select --> Render["Render Active Control"]
+    Render --> Compare["Compare Current Answer with Supplied Value"]
+    Compare --> Note{{"Still the Supplied Answer?"}}
+    Note -->|"Yes"| Annotate["Render Origin Note"]
+    Note -->|"No"| Complete["Finish Render"]
+    Annotate --> Complete
+    Complete --> Interaction["User Changes Answer"]
+    Interaction --> Callback["Call onChange"]

@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Render Resolver"] --> Enabled{{"Resolution Enabled?"}}
+    Enabled -->|"No"| Anonymous["Return Anonymous Defaults"]
+    Enabled -->|"Yes"| Key["Build URL and Credential Request Key"]
+    Key --> Match{{"Resolved Key Matches?"}}
+    Match -->|"Yes"| Existing["Return Resolved Identity"]
+    Match -->|"No"| Loading["Return Anonymous Data and isLoading"]
+    Loading --> Request["Start Abortable Fetch"]
+    Request --> Result{{"Request Result"}}
+    Result -->|"OK"| Store["Store Response with Request Key"]
+    Result -->|"HTTP Failure or Error"| Fallback["Store Anonymous Defaults with Request Key"]
+    Result -->|"Unmount or Key Change"| Abort["Cancel Previous Request"]
+    Store --> Existing
+    Fallback --> Existing

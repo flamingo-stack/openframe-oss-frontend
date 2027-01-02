@@ -1,0 +1,8 @@
+flowchart LR
+    Record["ClickUp task record"] --> ItemId["custom_item_id"]
+    ItemId --> Resolver["getTaskTypeLabel"]
+    Constants["CUSTOM_ITEM_ID constants"] --> Resolver
+    Resolver -->|"known identifier"| Label["Human-readable label"]
+    Resolver -->|"unknown, null, or undefined"| Fallback["null for caller fallback"]
+    Label --> Surface["Chat-inline cards and activity feeds"]
+    Fallback --> Surface

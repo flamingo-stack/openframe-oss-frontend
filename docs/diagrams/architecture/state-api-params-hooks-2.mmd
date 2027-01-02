@@ -1,0 +1,8 @@
+flowchart TD
+    Url["Current search string"] --> PrefixSchema["Build URL schema"]
+    SchemaInput["ParamSchema"] --> PrefixSchema
+    PrefixSchema --> Parse["parseSchemaParams"]
+    Url --> Parse
+    Parse --> Rename["Map prefixed names to schema names"]
+    Rename --> Reuse["Reuse unchanged array references"]
+    Reuse --> Params["params"]

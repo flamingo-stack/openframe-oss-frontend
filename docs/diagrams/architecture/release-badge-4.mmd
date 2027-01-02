@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Api as "Release API"
+    participant Caller as "Card caller"
+    participant Mapper as "Release Badge mapper"
+    participant Card as "Product Release Card"
+    Api-->>Caller: "Release row with release_type"
+    Caller->>Mapper: "releaseTypeToBadgeColor(release_type)"
+    Mapper-->>Caller: "Color or undefined"
+    Caller->>Card: "Render with releaseType and releaseTypeBadgeColor"
+    Card-->>Caller: "Colored badge or fallback placeholder"

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Composer
+    participant Engine
+    participant Transport
+    participant Backend
+    participant Tail
+    participant Thread
+
+    Composer->>Engine: Send text and options
+    Engine->>Transport: publish(text, dialogId, options)
+    Transport->>Backend: Publish request
+    Backend-->>Tail: Dialog chunks
+    Tail-->>Engine: onEvent(payload, messageType)
+    Engine->>Thread: Decode and apply chunks
+    Engine-->>Composer: Updated turn state

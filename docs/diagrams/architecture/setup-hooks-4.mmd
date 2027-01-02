@@ -1,0 +1,13 @@
+flowchart TD
+    Start["User starts installation"] --> Reset["Clear previous lines and error"]
+    Reset --> Running["Set status to running"]
+    Running --> Native["startLocalAgentInstall request"]
+    Native --> Output["Native output batches"]
+    Output --> Append["Append stamped lines"]
+    Append --> Output
+    Native --> Done["Native completion event"]
+    Done --> Success{{"Installation succeeded?"}}
+    Success -->|"yes"| Succeeded["Set succeeded and settledAt"]
+    Success -->|"no"| Failed["Set failed, error, and settledAt"]
+    Native --> Rejected["Start promise rejects"]
+    Rejected --> Failed

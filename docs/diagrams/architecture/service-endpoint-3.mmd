@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Created
+    Created --> Waiting: First poll
+    Waiting --> Waiting: Message pending
+    Waiting --> RequestReady: Message received
+    RequestReady --> Waiting: Request emitted
+    Waiting --> Unsubscribing: Stop broadcast received
+    Waiting --> Unsubscribing: stop called
+    Unsubscribing --> Closed: Subscriber unsubscribed
+    Closed --> [*]

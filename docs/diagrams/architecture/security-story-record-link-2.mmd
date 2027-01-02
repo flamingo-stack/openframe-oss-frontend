@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Story as StoryRecordLink
+    participant Hook as useContentCardLink
+    participant Runtime as Chat Runtime
+    participant Resolver as resolveContentHref
+    participant LinkShim as Link Shim
+    participant Navigation as executeNavigation
+    Story->>Hook: Pass type, slug, and url
+    Hook->>Runtime: Read current runtime
+    Hook->>Resolver: Resolve record destination
+    Resolver-->>Hook: Return href and target platform
+    Hook-->>Story: Return link props and click handler
+    Story->>LinkShim: Render name with link props and inline class
+    LinkShim->>Navigation: Handle click when not prevented
+    Navigation-->>LinkShim: Apply host-aware navigation

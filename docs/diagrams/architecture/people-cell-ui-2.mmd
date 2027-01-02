@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive PeopleCell Props"] --> Loading{{"Loading Scope Active?"}}
+    Loading -->|"Yes"| CollectionSkeleton["Render PersonCellSkeleton"]
+    Loading -->|"No"| Count{{"How Many People?"}}
+    Count -->|"Zero"| EmptyPerson["Delegate to PersonCell"]
+    Count -->|"One"| SinglePerson["Delegate to PersonCell"]
+    Count -->|"More Than One"| BuildNames["Build Full Names and First Names"]
+    BuildNames --> BuildStack["Render Two-Slot AvatarStack"]
+    BuildNames --> VisibleNames["Render First Names Beside Stack"]
+    BuildNames --> TooltipNames["Expose Full Names in Tooltip"]

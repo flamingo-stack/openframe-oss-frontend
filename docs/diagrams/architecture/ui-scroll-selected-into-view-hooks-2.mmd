@@ -1,0 +1,11 @@
+flowchart TD
+    Selection["Consumer Selection State"] -->|"selectedKey changes"| Effect["React Effect Runs"]
+    Effect --> Ref["Read lineRef.current"]
+    Ref --> Guard["Line and selected child exist?"]
+    Guard -->|"No"| NoOp["No Operation"]
+    Guard -->|"Yes"| Query["Find aria-pressed=true child"]
+    Query --> Measure["Measure offsets and widths"]
+    Measure --> Range["Compare selected range with visible range"]
+    Range -->|"Before viewport"| StartScroll["Set line.scrollLeft to selected start"]
+    Range -->|"After viewport"| EndScroll["Set line.scrollLeft to selected end minus client width"]
+    Range -->|"Already visible"| Stable["Keep current scrollLeft"]

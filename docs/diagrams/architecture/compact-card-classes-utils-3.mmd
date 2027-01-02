@@ -1,0 +1,6 @@
+flowchart LR
+    Options["All filter options"] --> Tokenize["Tokenize labels and query"]
+    Query["Search query"] --> Tokenize
+    Tokenize --> Match["Every query word prefixes a label word"]
+    Match --> Preserve["Always preserve selected IDs"]
+    Preserve --> Results["Visible filter options"]

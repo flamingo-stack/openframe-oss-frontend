@@ -1,0 +1,9 @@
+flowchart LR
+    FrontendApp["OpenFrame OSS Frontend application"] --> ReleasePage["Release Detail Page"]
+    ReleasePage --> FrontendCore["OpenFrame frontend-core artifact"]
+    FrontendCore --> ContentApi["Release content API"]
+    FrontendCore --> RoadmapApi["Roadmap API"]
+    FrontendCore --> DeliveryApi["Delivery API"]
+    FrontendCore --> RuntimeAuth["Embed authentication runtime"]
+    ReleasePage --> SharedUi["Shared layout and UI primitives"]
+    ReleasePage --> HostSlots["Optional host renderers and content slots"]

@@ -1,0 +1,13 @@
+flowchart TD
+    ChatRail["Current Chats rail"] --> ChatEmpty["ChatListEmptyState"]
+    ArchivePage["Chat Archive page"] --> ChatEmpty
+    ChatEmpty --> Icon["Caller-supplied muted icon"]
+    ChatEmpty --> Copy["Title and optional description"]
+    ChatEmpty --> Density["Default or compact density"]
+
+    FilteredList["Searchable or filterable list"] --> ListEmpty["ListEmptyState"]
+    ListEmpty --> Decision{{"Filtered result?"}}
+    Decision -->|"Yes"| SearchState["EmptyState search variant"]
+    Decision -->|"No"| GenericState["EmptyState generic variant"]
+    SearchState --> Clear["Clear filters callback"]
+    GenericState --> OptionalAction["Optional create or navigation action"]

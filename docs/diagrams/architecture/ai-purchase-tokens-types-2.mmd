@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User as User
+    participant UI as Billing UI
+    participant Hook as Purchase Hook
+    participant API as Billing GraphQL API
+    participant Tab as Invoice Tab
+    participant Pay as Payment Provider
+    participant Balance as Token Balance
+
+    User->>UI: Select amount and confirm
+    UI->>Hook: mutate(amountUsd, options)
+    Hook->>Tab: Open deferred tab
+    Hook->>API: purchaseTokens(amountUsd)
+    API-->>Hook: paymentUrl
+    Hook->>Tab: Navigate to invoice
+    Hook-->>UI: Invoke onSuccess
+    User->>Pay: Pay invoice
+    Pay-->>Balance: Credit tokens after payment
+    UI->>Balance: Read balance on a later fetch

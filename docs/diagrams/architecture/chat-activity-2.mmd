@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: onToggle
+    Open --> Closed: onToggle
+    Closed: aria-expanded false
+    Closed: detail inert
+    Open: aria-expanded true
+    Open: detail interactive

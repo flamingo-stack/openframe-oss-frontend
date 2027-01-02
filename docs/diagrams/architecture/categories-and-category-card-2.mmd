@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Host as "Web Application Host"
+    participant Scope as "Loading Scope"
+    participant Component as "Category Component"
+    participant UI as "Rendered Card"
+
+    Host->>Scope: Provide loading state
+    Host->>Component: Provide category data and presentation props
+    Component->>Scope: Read loading scope
+    alt Loading is active
+        Scope-->>Component: Loading state
+        Component->>UI: Render dimensionally matched skeleton
+    else Data is available
+        Scope-->>Component: Ready state
+        Component->>UI: Render category content
+        alt Navigable category tile
+            UI->>UI: Link to vendors filtered by category slug
+        else Summary card
+            UI->>UI: Render non-navigational view action
+        end
+    end

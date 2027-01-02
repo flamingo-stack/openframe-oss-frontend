@@ -1,0 +1,6 @@
+flowchart TD
+    StartSelf["Reader Chooses Self Check"] --> ReadSelf["Read Story Title and URL"]
+    ReadSelf --> LabelAgent["Build OpenFrame Agent Label"]
+    LabelAgent --> ComposeSelf["Compose Work Computer Instruction"]
+    ComposeSelf --> EncodeSelf["Create Encoded Mailto URL"]
+    EncodeSelf --> OpenSelf["Open Mail Client"]

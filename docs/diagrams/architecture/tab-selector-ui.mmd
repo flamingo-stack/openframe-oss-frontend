@@ -1,0 +1,8 @@
+flowchart LR
+    ParentState["Parent Selection State"] -->|"value"| TabSelector["Tab Selector Ui"]
+    ParentState -->|"items and options"| TabSelector
+    TabSelector -->|"onValueChange"| ParentState
+    TabSelector --> Button["Button Primitive"]
+    TabSelector --> Label["Label Primitive"]
+    TabSelector --> ClassNames["Class Name Utility"]
+    TabSelector --> HeaderContext["Actions Menu Header Context"]

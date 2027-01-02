@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Visitor
+    participant Element as Moving Element
+    participant Hook as useAutoplay
+    participant Window as Browser Window
+    participant Timer as Animation Consumer
+    Visitor->>Element: pointerdown or keyboard focus
+    Element->>Hook: holdProps handler
+    Hook->>Hook: set pressed or keyboard hold
+    Hook-->>Timer: playing becomes false
+    Visitor->>Window: release, cancel, dragend, blur, or pointer move
+    Window->>Hook: release signal
+    Hook->>Hook: clear hold and listeners
+    Hook-->>Timer: playing may become true
+    Visitor->>Element: choose tab, step, or arrow
+    Element->>Hook: release()
+    Hook->>Hook: clear every hold
+    Hook-->>Timer: resume from selected position

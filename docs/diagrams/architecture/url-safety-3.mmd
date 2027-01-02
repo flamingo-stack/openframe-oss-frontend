@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Decoder as Wire decoder
+    participant Data as Link data
+    participant Guard as Render-time guard
+    participant Parser as URL parser
+    participant View as Link renderer
+    Decoder->>Data: Carry candidate without resolving it
+    Data->>Guard: Provide candidate when rendering
+    Guard->>Parser: Resolve candidate against probe origin
+    Parser-->>Guard: Parsed origin or parse error
+    alt Same origin
+        Guard-->>View: Permit safeHref rendering
+    else External or invalid
+        Guard-->>View: Reject or omit href
+    end

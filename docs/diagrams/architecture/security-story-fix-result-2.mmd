@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive optional example"] --> HasExample{{"Example available?"}}
+    HasExample -->|"No"| Loading["Render empty loading Status Badge"]
+    HasExample -->|"Yes"| ReadResult["Read example.result"]
+    ReadResult --> Lookup["Look up FIX_EXAMPLE_RESULTS"]
+    Lookup --> Extract["Extract label and color scheme"]
+    Extract --> Render["Render labeled Status Badge"]

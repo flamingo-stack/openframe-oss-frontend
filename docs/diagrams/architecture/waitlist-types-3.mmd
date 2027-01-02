@@ -1,0 +1,14 @@
+flowchart TD
+    Form["Waitlist signup form"] --> Input["CreateWaitlistEntry"]
+    Input --> Service["Signup service or API client"]
+    Service --> Store["Persist waitlist row"]
+    Store --> Enrich["Server enrichment"]
+    Enrich --> Platform["Platform relationship"]
+    Enrich --> HubSpot["HubSpot metadata and fields"]
+    Enrich --> Cohort["Cohort membership data"]
+    Platform --> Entry["WaitlistEntry"]
+    HubSpot --> Entry
+    Cohort --> Entry
+    Entry --> Envelope["WaitlistResponse"]
+    Service -->|"failure"| Error["error string"]
+    Error --> Envelope

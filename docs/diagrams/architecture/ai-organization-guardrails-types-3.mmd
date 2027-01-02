@@ -1,0 +1,10 @@
+flowchart TD
+    Edit["User edits organization guardrails"] --> Build["Build OrganizationGuardrailsInput"]
+    Build --> Mutation["useUpdateOrganizationGuardrails"]
+    Mutation --> Post["POST UpdateOrganizationGuardrails"]
+    Post --> Server["Materialize template plus overrides"]
+    Server --> Result{{"Mutation succeeded?"}}
+    Result -->|"Yes"| Invalidate["Invalidate organization detail key"]
+    Result -->|"No"| Error["Reject mutation promise"]
+    Invalidate --> Reload["React Query refetches on next read"]
+    Error --> Caller["Caller owns feedback"]

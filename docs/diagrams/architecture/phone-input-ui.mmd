@@ -1,0 +1,9 @@
+flowchart LR
+    Parent["Parent Form"] -->|"value and countryCode"| PhoneInput["PhoneInput"]
+    PhoneInput -->|"onPhoneChange"| Parent
+    PhoneInput -->|"onCountryChange"| Parent
+    PhoneInput -->|"onValidationChange"| Parent
+    PhoneInput --> CountryData["country-phone-utils"]
+    PhoneInput --> Select["Select"]
+    PhoneInput --> Input["Input"]
+    CountryData --> PhoneParser["libphonenumber-js"]

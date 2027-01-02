@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Unmeasured
+    Unmeasured --> Measured: "matching image loads with positive dimensions"
+    Measured --> Unmeasured: "src changes"
+    Measured --> Measured: "same src loads again"
+    Unmeasured --> Unmeasured: "load has zero width or height"
+    Measured --> Unmeasured: "src becomes null or undefined"

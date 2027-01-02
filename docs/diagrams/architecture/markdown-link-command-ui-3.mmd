@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Link command executes"] --> Inspect["Inspect text at selection"]
+    Inspect --> Existing{{"Existing Markdown or HTML link?"}}
+    Existing -->|"Yes"| EditState["Use link range and existing fields"]
+    Existing -->|"No"| Selection["Inspect selected text"]
+    Selection --> UrlLike{{"Looks like URL?"}}
+    UrlLike -->|"Yes"| UrlState["Seed URL and leave text blank"]
+    UrlLike -->|"No"| TextState["Seed text and leave URL blank"]
+    EditState --> Open["Open dialog in edit mode"]
+    UrlState --> OpenNew["Open dialog in add mode"]
+    TextState --> OpenNew

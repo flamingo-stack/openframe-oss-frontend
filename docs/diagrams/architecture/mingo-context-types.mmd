@@ -1,0 +1,8 @@
+flowchart LR
+    Protocol["Shared Chat Protocol"] -->|"OpenFrameRecordKind"| Types["Mingo Context Types"]
+    Types -->|"ContextRef"| Payload["Message Payload"]
+    Types -->|"ContextRefWithLabel"| Picker["Context Picker"]
+    Types -->|"ContextRefWithLabel"| Recent["Recent Views Store"]
+    Types -->|"ContextRefWithLabel"| Chips["Context Chips"]
+    Types -->|"ViewPage"| Tracker["Open View Tracker"]
+    Types -->|"Relay Typenames"| Fetch["GraphQL Chip Fetches"]

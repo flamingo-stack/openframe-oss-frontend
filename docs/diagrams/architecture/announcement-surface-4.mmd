@@ -1,0 +1,7 @@
+flowchart TD
+    Source["Announcement Source"] --> Model["Announcement Model"]
+    Model --> ActiveCheck["Application Active-State Handling"]
+    ActiveCheck --> PathCheck["Application Path Handling"]
+    PathCheck --> SurfaceCheck["Announcement Surface Predicate"]
+    SurfaceCheck --> Presentation["Selected Presentation Surface"]
+    Presentation --> Dismissal["Application Dismissal Handling"]

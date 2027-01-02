@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User as User
+    participant Popup as Hidden-tags popup
+    participant Hook as useHiddenTagsList
+    participant Trigger as +N trigger
+    User->>Popup: Press Escape
+    Popup->>Hook: Call onEscape
+    Hook->>Trigger: focus()
+    Hook->>Hook: setIsOpen(false)
+    Hook-->>Popup: Caller re-renders closed state

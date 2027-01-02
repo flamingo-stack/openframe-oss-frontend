@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Upload as Upload flow
+    participant Caller as Chat attachment caller
+    participant Hook as useOpenFrameLimitRefill
+    participant Utils as Tray limit utilities
+    participant Tray as Tray state
+
+    Upload->>Caller: A slot may have freed
+    Caller->>Hook: Increment freed
+    Hook->>Hook: Compare freed with handled ref
+    Hook->>Caller: runInLine(refill)
+    Hook->>Hook: Verify mounted
+    Hook->>Hook: Collect limit-refused entries
+    Hook->>Utils: Count staged and sent files
+    Hook->>Utils: Select files that fit
+    Utils-->>Hook: fit and remaining results
+    Hook->>Hook: Clear refusal and build previews
+    Hook->>Utils: Apply tray refill
+    Utils-->>Hook: Updated tray items
+    Hook->>Tray: commit updated items
+    Hook->>Upload: enqueue each admitted ID

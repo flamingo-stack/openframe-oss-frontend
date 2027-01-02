@@ -1,0 +1,10 @@
+flowchart TD
+    ActionTable["Software Action Table"] --> Provider["Result Phases Context Provider"]
+    Provider --> Hook["useResultPhases Hook"]
+    Hook --> PhaseMap["Map of Row IDs to Collapse Phases"]
+    ResultCell["Result Cell"] --> ContextHook["useResultPhasesContext"]
+    ContextHook --> Provider
+    ResultCell --> Toggle["toggle(row ID)"]
+    Toggle --> Hook
+    CollapseEnd["Collapse Transition End"] --> Collapsed["collapsed(row ID)"]
+    Collapsed --> Hook

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Row as "Ticket Row"
+    participant Drawer as "Ticket Detail Drawer"
+    participant Engagements as "Ticket Engagement Hook"
+    participant Live as "Ticket Live Provider"
+
+    User->>Row: Select ticket summary
+    Row->>Drawer: Expand selected ticket
+    Drawer->>Engagements: Read engagement timeline
+    Drawer->>Live: Register open ticket
+    Live-->>Drawer: Mask unread count and mark read
+    Engagements-->>Drawer: Return messages and attachments
+    Drawer-->>User: Show conversation and status action
+    Live-->>Engagements: Invalidate on ticket message event
+    Engagements-->>Drawer: Refresh open conversation

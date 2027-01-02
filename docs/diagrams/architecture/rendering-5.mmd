@@ -1,0 +1,10 @@
+flowchart LR
+    ReportRenderers["Rendering components"] --> TablePrimitives["DataTable and useDataTable"]
+    ReportRenderers --> LoadingPrimitives["Loading primitives"]
+    ReportRenderers --> TooltipPrimitives["Tooltip primitives"]
+    ReportRenderers --> LayoutClasses["Data-table layout classes"]
+    ReportRenderers --> ReportContracts["Query report types"]
+    TablePrimitives --> UserInterface["Rendered report"]
+    LoadingPrimitives --> UserInterface
+    TooltipPrimitives --> UserInterface
+    LayoutClasses --> UserInterface

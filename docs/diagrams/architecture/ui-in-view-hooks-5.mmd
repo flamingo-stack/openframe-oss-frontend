@@ -1,0 +1,6 @@
+flowchart TD
+    App["OpenFrame Application"] --> Package["OpenFrame Frontend Core Package"]
+    Package --> Hook["Ui In View Hooks"]
+    Hook --> Dom["Browser DOM"]
+    Dom --> Intersection["IntersectionObserver Measurements"]
+    Intersection --> Hook

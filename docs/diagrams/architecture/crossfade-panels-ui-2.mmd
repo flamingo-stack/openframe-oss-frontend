@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Panel Inputs"] --> EmptyCheck{{"Panels Empty?"}}
+    EmptyCheck -->|"Yes"| NullResult["Render Nothing"]
+    EmptyCheck -->|"No"| Grid["Create Full Width Grid"]
+    Grid --> MapPanels["Map Every Panel"]
+    MapPanels --> Compare["Compare Panel Id With Active Id"]
+    Compare -->|"Match"| ActiveWrapper["Visible Active Wrapper"]
+    Compare -->|"No Match"| HiddenWrapper["Hidden Inactive Wrapper"]
+    ActiveWrapper --> SameCell["Place In Grid Cell"]
+    HiddenWrapper --> SameCell
+    SameCell --> HeightLock["Reserve Tallest Panel Height"]

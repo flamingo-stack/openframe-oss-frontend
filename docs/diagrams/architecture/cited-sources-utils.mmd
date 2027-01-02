@@ -1,0 +1,16 @@
+flowchart LR
+    ChatParts["Chat Parts"] --> SourceFilter["Source Row Filter"]
+    ChatParts --> CitationReader["Citation Number Reader"]
+    ChatParts --> LinkReader["Record Link Reader"]
+    ChatParts --> CardReader["Data Record Card Reader"]
+    SourceFilter --> Identity["Canonical Source Identity"]
+    CitationReader --> Splitter["Cited Source Splitter"]
+    LinkReader --> Splitter
+    CardReader --> Splitter
+    Identity --> Splitter
+    Splitter --> Grouping["Group Sources by Table"]
+    Grouping --> SourceGroups["Cited and Uncited Groups"]
+    ChatSource["Chat Source Part"] --> Title["Source Title Resolver"]
+    ChatSource --> RowInput["Source Row Input Adapter"]
+    Title --> RowInput
+    RowInput --> CTA["Source Row CTA Layer"]

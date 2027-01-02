@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Typing: "input changes"
+    Typing --> Searching: "debounced query meets threshold"
+    Searching --> ResultsVisible: "dropdown opens"
+    Searching --> EmptyState: "no results"
+    ResultsVisible --> Highlighted: "ArrowDown or ArrowUp"
+    Highlighted --> ResultsVisible: "highlight changes"
+    ResultsVisible --> Selected: "Enter or result click"
+    Highlighted --> Selected: "Enter"
+    Selected --> Empty: "selection closes dropdown"
+    Typing --> Empty: "clear or delete all text"
+    ResultsVisible --> Empty: "Escape"
+    EmptyState --> Empty: "Escape"

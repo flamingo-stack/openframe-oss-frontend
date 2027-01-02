@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant User as User
+    participant Lightbox as Lightbox
+    participant Hook as Preview Hook
+    participant Store as Shared Store
+    participant Host as Host Resolver
+
+    User->>Lightbox: Open or advance to attachment
+    Lightbox->>Hook: viewOpenFrameAttachmentPreview(id)
+    Hook->>Store: Check freshness
+    alt Address is fresh
+        Store-->>Hook: No action
+        Hook-->>Lightbox: Existing ready address may be used
+    else Address is stale
+        Store->>Store: Mark renewal as asking
+        Store->>Host: Request replacement URL
+        Store-->>Lightbox: Keep box visible, do not use stale URL
+        alt Replacement succeeds
+            Host-->>Store: Fresh URL
+            Store->>Store: Set ready and notify
+            Store-->>Lightbox: Fresh address becomes available
+        else Replacement fails
+            Host-->>Store: Rejection or empty result
+            Store->>Store: Mark renewal as failed
+            Store-->>Lightbox: Keep stale address unavailable
+        end
+    end

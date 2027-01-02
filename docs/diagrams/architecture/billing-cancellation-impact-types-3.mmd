@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Cancellation impact requested"] --> Access["Evaluate admin role gate"]
+    Access --> Key["Build query key with Fleet access"]
+    Key --> Ticket["Fetch ticketStatistics.totalCount"]
+    Key --> FleetDecision{{"Fleet access allowed?"}}
+    FleetDecision -->|"Yes"| Policies["Fetch policy count"]
+    FleetDecision -->|"Yes"| Queries["Fetch saved-query count"]
+    FleetDecision -->|"No"| Skip["Skip Fleet requests"]
+    Ticket --> Settle["Settle all sources independently"]
+    Policies --> Settle
+    Queries --> Settle
+    Skip --> Settle
+    Settle --> Normalize["Map unavailable values to zero"]
+    Normalize --> Result["Return ExternalCancellationImpact"]

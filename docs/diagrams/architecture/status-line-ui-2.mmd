@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Feed or Chat Component"] --> Props["Status Line Props"]
+    Props --> Renderer["StatusLine Renderer"]
+    Renderer --> ToneClass["Tone Text Class"]
+    Renderer --> Indicator["Tone Indicator"]
+    Renderer --> Label["Plain Text Label"]
+    ToneClass --> Output["Inline Status Line"]
+    Indicator --> Output
+    Label --> Output

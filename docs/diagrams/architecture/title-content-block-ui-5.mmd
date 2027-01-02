@@ -1,0 +1,7 @@
+flowchart LR
+    ParentData["Parent Data"] --> ParentView["Parent View"]
+    ParentView -->|"TitleContentBlockProps"| Component["TitleContentBlock"]
+    ReactRuntime["React Runtime"] --> Component
+    DesignTokens["OpenFrame Design Tokens"] --> UtilityStyles["Utility CSS"]
+    UtilityStyles --> Component
+    Component --> RenderedBlock["Rendered Title and Content Block"]

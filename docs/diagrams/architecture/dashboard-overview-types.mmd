@@ -1,0 +1,15 @@
+flowchart TD
+    DashboardSection["Dashboard customer section"] --> CustomersHook["useCustomersOverview"]
+    CustomersHook --> ReactQuery["TanStack Query"]
+    CustomersHook --> AuthStore["Authentication store"]
+    CustomersHook --> PermissionGate["Device view permission gate"]
+    ReactQuery --> FetchOverview["fetchCustomersOverview"]
+    FetchOverview --> Organizations["GraphQL organizations query"]
+    FetchOverview --> OnlineCounts["Managed devices, online"]
+    FetchOverview --> OfflineCounts["Managed devices, offline"]
+    Organizations --> RowMapper["OrganizationOverviewRow mapper"]
+    OnlineCounts --> RowMapper
+    OfflineCounts --> RowMapper
+    RowMapper --> SortedRows["Sort by total devices and apply limit"]
+    SortedRows --> QueryState["queryState adapter"]
+    QueryState --> DashboardSection

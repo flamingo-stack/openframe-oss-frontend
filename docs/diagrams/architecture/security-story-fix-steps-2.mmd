@@ -1,0 +1,10 @@
+flowchart LR
+    Inputs["agentName and subject"] --> Generator["howAgentFixesSteps"]
+    Generator --> Steps["title and text records"]
+    Steps --> Map["map each record with index"]
+    Map --> Number["ordered step number"]
+    Map --> Title["title paragraph"]
+    Map --> Text["description paragraph"]
+    Loading["loading scope or missing agent"] --> Skeleton["loading presentation"]
+    Skeleton --> Title
+    Skeleton --> Text

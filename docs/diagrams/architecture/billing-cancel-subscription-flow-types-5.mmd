@@ -1,0 +1,10 @@
+flowchart LR
+    UserInput["User Reason and Comment"] --> FlowState["Flow Local State"]
+    FlowState --> Offer["Offer Modal"]
+    FlowState --> Mutation["Cancellation Mutation"]
+    Mutation --> Success["Mutation Success"]
+    Success --> LocalStep["Local Cancelled Step"]
+    Success --> ParentCallback["onCancelled Callback"]
+    ParentCallback --> Refetch["Parent Refetch"]
+    Refetch --> FragmentData["cancellationEffectiveAt"]
+    FragmentData --> FinalModal["Final Dialog"]

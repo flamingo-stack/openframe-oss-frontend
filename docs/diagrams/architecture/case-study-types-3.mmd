@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Editor as Editor
+    participant Form as Admin Form
+    participant Service as Content Service
+    participant Store as Case Study Store
+    participant View as Public View
+
+    Editor->>Form: Enter story, SEO, platform, tag, and video data
+    Form->>Service: CreateCaseStudyData or UpdateCaseStudyData
+    Service->>Store: Persist case study fields and associations
+    Store-->>Service: Hydrated CaseStudy
+    Service-->>View: CaseStudyCardData or CaseStudy
+    View->>View: Render story, metrics, identity, and media

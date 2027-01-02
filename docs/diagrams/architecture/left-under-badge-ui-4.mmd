@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive Three Elements"] --> MeasureEdges["Measure Badge And Field Left Edges"]
+    MeasureEdges --> Relative["Calculate Badge Position Relative To Field"]
+    Relative --> MeasureWidths["Read Field And Popup Widths"]
+    MeasureWidths --> Maximum["Calculate Field Width Minus Popup Width"]
+    Maximum --> ClampLeft["Clamp At Zero And Maximum"]
+    ClampLeft --> Format["Format As Pixel String"]
+    Format --> Finish["Return Offset"]

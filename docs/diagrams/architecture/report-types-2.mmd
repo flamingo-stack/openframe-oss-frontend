@@ -1,0 +1,16 @@
+flowchart TD
+    Select["User Selects Current Stack"] --> Current["Build Current Stack Slug Map"]
+    Select --> Manual["Build Manual Alternative Map"]
+    AI["AI Alternative Selection"] --> AiMap["Build AI Alternative Map"]
+    Stack["Load User Stack"] --> Payload["Assemble Create Margin Report Payload"]
+    Current --> Payload
+    Manual --> Payload
+    AiMap --> Payload
+    Payload --> Generate["Report Generation Service"]
+    Generate --> Costs["Calculate Aggregate Costs"]
+    Generate --> Replacements["Resolve Vendor Replacement Entries"]
+    Generate --> Recommendations["Create Recommendation Cards"]
+    Costs --> Report["Assemble Margin Report"]
+    Replacements --> Report
+    Recommendations --> Report
+    Report --> Render["Render Report Sections"]

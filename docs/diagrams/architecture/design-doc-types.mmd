@@ -1,0 +1,11 @@
+flowchart LR
+    App["OpenFrame Frontend"] --> Core["OpenFrame Frontend Core"]
+    Core --> Types["Design Doc Types"]
+    Types --> Employee["Employee Directory Types"]
+    Types --> Department["Department Types"]
+    Types --> Author["Entity Author Types"]
+    Types --> Delivery["Delivery Item Types"]
+    Types --> Roadmap["Roadmap Item Types"]
+    Hub["Product Hub DAL and API"] --> Types
+    Gate["Design Doc Gate Logic"] --> Hub
+    Gate --> Types

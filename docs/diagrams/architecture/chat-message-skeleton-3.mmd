@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render Chat Message List Skeleton"] --> FillCheck{{"Fill Mode?"}}
+    FillCheck -->|"No"| BottomSpacer["Insert Flexible Top Spacer"]
+    BottomSpacer --> MinHeight["Keep Content At Least Full Height"]
+    MinHeight --> Scroll["Enable Scrollbar And Overscroll Containment"]
+    FillCheck -->|"Yes"| TopRows["Start Rows At Content Top"]
+    TopRows --> Clip["Clip Overflow"]
+    Scroll --> Rows["Render Loading Rows"]
+    Clip --> Rows
+    Rows --> EndState["Display Loading Placeholder Thread"]

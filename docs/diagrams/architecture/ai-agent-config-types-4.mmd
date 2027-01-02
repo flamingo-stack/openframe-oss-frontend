@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Screen as Settings Screen
+    participant Hook as Update Hook
+    participant Client as API Client
+    participant GraphQL as Chat GraphQL
+    participant Cache as Query Cache
+
+    Screen->>Hook: Call update with AgentAiConfigInput
+    Hook->>Client: POST mutation and variables
+    Client->>GraphQL: Execute agent configuration mutation
+    GraphQL-->>Client: Mutation payload or errors
+    Client-->>Hook: GraphQL response
+    Hook->>Hook: Validate errors and normalize aiConfig
+    Hook->>Cache: Cancel affected queries when required
+    Hook->>Cache: Set returned config and invalidate affected queries
+    Hook-->>Screen: Resolve or reject mutateAsync

@@ -1,0 +1,18 @@
+stateDiagram-v2
+    [*] --> ReadOnly
+    ReadOnly --> StockDraft: "enter edit mode with stock default"
+    ReadOnly --> ExistingCustomDraft: "enter edit mode with custom default"
+    StockDraft --> StockDraft: "select stock template"
+    StockDraft --> ExistingCustomDraft: "select saved custom policy"
+    StockDraft --> NewCustomDraft: "create custom from base template"
+    ExistingCustomDraft --> ExistingCustomDraft: "edit rule or category"
+    ExistingCustomDraft --> StockDraft: "select stock template"
+    ExistingCustomDraft --> NewCustomDraft: "create custom from base template"
+    NewCustomDraft --> NewCustomDraft: "edit rule or category"
+    NewCustomDraft --> StockDraft: "select stock template"
+    StockDraft --> ReadOnly: "cancel"
+    ExistingCustomDraft --> ReadOnly: "cancel"
+    NewCustomDraft --> ReadOnly: "cancel"
+    StockDraft --> ReadOnly: "save activation"
+    ExistingCustomDraft --> ReadOnly: "save custom policy or activation"
+    NewCustomDraft --> ReadOnly: "save custom policy"

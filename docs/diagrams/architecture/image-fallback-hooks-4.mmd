@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> CandidateSelected
+    CandidateSelected --> CandidateSelected: "Render with eligible src"
+    CandidateSelected --> CandidateFailed: "Image emits onError"
+    CandidateFailed --> CandidateSelected: "Next candidate exists"
+    CandidateFailed --> NoCandidate: "No candidate remains"
+    NoCandidate --> CandidateSelected: "A new candidate is supplied"

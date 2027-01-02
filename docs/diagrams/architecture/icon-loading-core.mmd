@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Application"] --> Core["Icon Loading Core"]
+    Core --> Names["Generated Names and Lucide Names"]
+    Core --> Generated["Generated Icon Loader Table"]
+    Core --> Lucide["Lucide Dynamic Loader Table"]
+    Core --> Svg["React SVG Icon Component"]

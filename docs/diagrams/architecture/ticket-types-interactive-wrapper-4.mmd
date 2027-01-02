@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Slot: "Availability is usable"
+    Loading --> Unavailable: "Fetch fails or native form is unsafe"
+    Slot --> Details: "Slot selected in slot-first flow"
+    Details --> Slot: "Back or slot conflict"
+    Details --> Confirmed: "Booking accepted"
+    Slot --> Confirmed: "Slot submits in details-first flow"
+    Confirmed --> Slot: "Book another"
+    Unavailable --> [*]

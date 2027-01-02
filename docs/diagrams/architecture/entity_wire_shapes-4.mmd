@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Source as Source Data
+    participant Mapper as Mapper
+    participant Types as Wire Shapes
+    participant Card as Chat Card
+    Source->>Mapper: Provide source row
+    Mapper->>Mapper: Select fields and apply visibility
+    Mapper->>Types: Produce typed entity item
+    Types->>Card: Deliver stable display contract
+    Card->>Card: Render labels, dates, badges, and links

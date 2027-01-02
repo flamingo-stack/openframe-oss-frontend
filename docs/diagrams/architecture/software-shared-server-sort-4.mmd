@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Header as "Software table header"
+    participant Hook as "useServerSort"
+    participant URL as "URL parameter state"
+    participant Query as "Deferred query"
+    participant Server as "GraphQL server"
+
+    Header->>Hook: "onSortChange(columnId)"
+    Hook->>URL: "onChange(sortBy, sortDir)"
+    URL-->>Hook: "Updated sortBy and sortDir"
+    Hook-->>Header: "Updated sortState immediately"
+    Hook-->>Query: "New sort object when field or direction changes"
+    Query->>Server: "Request with field and SortDirection"
+    Server-->>Query: "Sorted page of Software records"
+    Query-->>Header: "Rendered sorted rows"

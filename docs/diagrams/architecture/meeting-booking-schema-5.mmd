@@ -1,0 +1,9 @@
+flowchart TD
+    PageContext["Host Page Context"] --> ContextCheck{"Has Non-Empty Label And Item?"}
+    ContextCheck -->|"No"| NoContext["Send No Context Field"]
+    ContextCheck -->|"Yes"| AddContext["bookingContextFields"]
+    AddContext --> BookingBody["Booking Request Body"]
+    BookingBody --> HostRead["Host Reads Context Separately"]
+    HostRead --> ContextValidate["readBookingContext"]
+    ContextValidate -->|"Valid"| RecordNote["Record For Call Operator"]
+    ContextValidate -->|"Invalid"| IgnoreContext["Return Null And Ignore"]

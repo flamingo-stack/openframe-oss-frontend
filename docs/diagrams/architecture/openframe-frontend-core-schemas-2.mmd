@@ -1,0 +1,15 @@
+flowchart TD
+    ContactBase["ContactBaseSchema"] --> ContactSchema["ContactSchema"]
+    LinkedIn["LinkedInUrlSchema"] --> ContactBase
+    ContactOptions["Contact Option Tuples"] --> ContactSchema
+    ContactSchema --> ContactData["ContactFormData"]
+    ContactSchema --> ContactResponse["ContactApiResponse Boundary"]
+
+    Availability["MeetingAvailability"] --> FormFields["MeetingFormField List"]
+    FormFields --> Resolver["resolveFormFieldControl"]
+    Resolver --> Normalized["normalizeFormFields"]
+    Normalized --> StrictBooking["makeBookingSchema"]
+    Normalized --> DeferredBooking["makeDeferredBookingSchema"]
+    Consent["MeetingLegalConsent"] --> StrictBooking
+    Consent --> DeferredBooking
+    BookingContext["BookingContext"] --> ContextHelpers["Booking Context Helpers"]

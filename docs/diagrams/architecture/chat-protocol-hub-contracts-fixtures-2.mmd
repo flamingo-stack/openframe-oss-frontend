@@ -1,0 +1,9 @@
+flowchart TD
+    Owner["Hub Contract Owner"] --> Manifest["hub-contracts Manifest"]
+    Owner --> Files["chat-wire.json, playbook-wire.json, record-link-vectors.json"]
+    Manifest --> Digest["Expected SHA-256 Digest"]
+    Files --> Download["Authenticated Download"]
+    Download --> Verify["Digest Verification"]
+    Digest --> Verify
+    Verify --> Parsed["Typed Test Fixture"]
+    Verify --> Failure["Failing Contract Test Setup"]

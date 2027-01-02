@@ -1,0 +1,5 @@
+flowchart LR
+    ActionsMenu["Actions Menu"] -->|"provides header context"| HeaderControl["Header Control"]
+    HeaderControl -->|"calls useIsInActionsMenuHeader"| HeaderContext["Actions Menu Header Context Ui"]
+    HeaderContext -->|"returns boolean"| HeaderControl
+    ActionsMenu -->|"renders through"| MenuSurface["Menu Surface"]
