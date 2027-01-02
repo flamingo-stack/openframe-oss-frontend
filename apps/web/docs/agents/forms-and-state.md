@@ -106,3 +106,5 @@ const { params, setParam, setParams } = useApiParams({
 ```
 
 **Used in:** nearly every table and tabbed page.
+
+Next's router asks the server for the page of every address it writes, and the tenant gateway refuses a long one (414), which replaced the app with the browser's error page. So an address over 4,000 characters (Select All in a filter with hundreds of values) is written by the browser's history instead. `useApiParams` gets this from the router the app registers for the library (`src/lib/address-router.ts`); code that copies the page's whole query itself, such as a tab switch beside a filtered list, uses `useAddressRouter()` instead of Next's `useRouter()`.

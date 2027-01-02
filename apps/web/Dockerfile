@@ -53,4 +53,6 @@ COPY --from=builder --chown=nextjs:nodejs /app/scripts/server-entry.js ./server-
 
 USER nextjs
 EXPOSE 3000
-ENTRYPOINT ["node", "server-entry.js"]
+# Node counts the address and all headers together, 16KB by default. The tenant gateway takes 16KB of each, so an address
+# with a long filter plus a large Cookie header got a 431 here.
+ENTRYPOINT ["node", "--max-http-header-size=32768", "server-entry.js"]

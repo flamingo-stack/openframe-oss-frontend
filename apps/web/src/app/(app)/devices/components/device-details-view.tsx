@@ -24,7 +24,7 @@ import { TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/ic
 import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { formatRelativeTime } from '@flamingo-stack/openframe-frontend-core/utils';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ViewGate } from '@/app/components/access/view-gate';
 import { AttentionAlert } from '@/app/components/shared/attention-alert';
@@ -32,6 +32,7 @@ import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { usePermissionGate } from '@/app/hooks/use-permission-gate';
 import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { useAddressRouter } from '@/lib/address-router';
 import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { useDeviceActionsMenu } from '../hooks/use-device-actions-menu';
@@ -104,7 +105,7 @@ const DEFAULT_DEVICE_TAB = 'overview';
 const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 
 export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
-  const router = useRouter();
+  const router = useAddressRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
