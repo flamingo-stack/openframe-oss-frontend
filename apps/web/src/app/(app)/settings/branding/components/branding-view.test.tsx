@@ -39,7 +39,6 @@ vi.mock('@/app/hooks/use-permission-gate', () => ({
     reason: `Needs ${permission}`,
   }),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
 vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => 'https://tenant.test' } }));
 vi.mock('@tanstack/react-query', async importOriginal => ({
   ...(await importOriginal<object>()),

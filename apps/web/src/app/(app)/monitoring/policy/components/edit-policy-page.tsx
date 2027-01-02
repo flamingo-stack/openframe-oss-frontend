@@ -4,6 +4,7 @@
 'use no memo';
 
 import { Input, Label, LoadError, NotFoundError, PageLayout, Textarea } from '@flamingo-stack/openframe-frontend-core';
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,7 +14,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { safeBackOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import type { Device } from '../../../devices/types/device.types';
 import { getFleetHostId } from '../../../devices/utils/device-action-utils';
@@ -138,7 +138,6 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
   }
 
   const policyRoute = isExistingPolicy && numericId ? routes.monitoring.policy(numericId) : null;
-  const handleBack = useSafeBack(policyRoute ?? POLICIES_LIST);
   useEditRecordColumnParents(policyRoute, policyDetails, isLoadingPolicy);
 
   const onSubmit = useCallback(
@@ -160,7 +159,7 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
             } catch {
               // Policy saved but hosts failed — error toast shown by mutation hook
             }
-            safeBackOrReplace(router, routes.monitoring.policy(numericId));
+            leavePage(router, routes.monitoring.policy(numericId));
           },
         });
       } else {
@@ -208,7 +207,7 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
   // A policy that could not be read: the error under the page's title, so the header keeps its section and crumb.
   if (policyError && isExistingPolicy) {
     return (
-      <PageLoadFailure title="Edit Policy" listHref={POLICIES_LIST} className={PAGE_CLASS}>
+      <PageLoadFailure title="Edit Policy" className={PAGE_CLASS}>
         <LoadError message={`Error loading policy: ${policyError}`} />
       </PageLoadFailure>
     );
@@ -216,7 +215,7 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
 
   if (isExistingPolicy && !policyDetails && !isLoadingPolicy) {
     return (
-      <PageLoadFailure title="Edit Policy" listHref={POLICIES_LIST} className={PAGE_CLASS}>
+      <PageLoadFailure title="Edit Policy" className={PAGE_CLASS}>
         <NotFoundError message="Policy not found" />
       </PageLoadFailure>
     );
@@ -228,10 +227,7 @@ export function EditPolicyPage({ policyId }: EditPolicyPageProps) {
     <LoadingWhen loading={loadingRecord}>
       <PageLayout
         title={isExistingPolicy ? (policyDetails?.name ?? '') : 'New Policy'}
-        backButton={{
-          label: 'Back',
-          onClick: handleBack,
-        }}
+        breadcrumbs={[]}
         actions={actions}
         actionsVariant="primary-buttons"
         className={PAGE_CLASS}

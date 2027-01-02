@@ -2,7 +2,7 @@
 
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useSearchParams } from 'next/navigation';
-import { NEW_MAILBOX_TITLE } from '../components/new/new-mailbox-frame';
+import { NEW_MAILBOX_TITLE } from '../components/new/new-mailbox-title';
 import { NewMailboxForm } from '../components/new/new-mailbox-view';
 import { PendingMailboxSetup } from '../components/new/pending-mailbox-setup';
 import { EmailToTicketPageShell } from '../components/shared/email-to-ticket-page-shell';

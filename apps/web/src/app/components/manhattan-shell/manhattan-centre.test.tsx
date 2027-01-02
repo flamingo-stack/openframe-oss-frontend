@@ -4,7 +4,10 @@
  * chat column without remounting (plan C1: the draft survives).
  */
 
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useColumnParents,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { act, type ReactNode, useEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -376,11 +379,12 @@ describe('ManhattanCentre', () => {
   });
 
   describe("the page's breadcrumbs in the page header (CU-17tkuw670yr, CU-17tkuw6dnq7)", () => {
-    const BACK = { label: 'Back', onClick: vi.fn() };
+    /** A page under its section, with no level between them. */
+    const UNDER_SECTION: readonly PageBreadcrumbParent[] = [];
 
     /** The header and, under it, a page drawn through the lib's `PageLayout`, as `AppLayout` lays them out. */
     function renderPage(
-      back?: { label?: string; onClick: () => void },
+      levels?: readonly PageBreadcrumbParent[],
       slots: { compact?: boolean; page?: ReactNode; title?: string } = {},
     ) {
       render(
@@ -389,7 +393,7 @@ describe('ManhattanCentre', () => {
             <>
               {centre?.pageHeader}
               {slots.page ?? (
-                <PageLayout title={slots.title ?? 'Remote Session Recording'} backButton={back}>
+                <PageLayout title={slots.title ?? 'Remote Session Recording'} breadcrumbs={levels}>
                   <p>page</p>
                 </PageLayout>
               )}
@@ -403,17 +407,17 @@ describe('ManhattanCentre', () => {
     function RemoteShell({ onLeave }: { onLeave?: () => void }) {
       useColumnParents([{ label: 'Printer', href: routes.devices.details('1') }], { onLeave });
       return (
-        <PageLayout title="Remote Shell" backButton={BACK}>
+        <PageLayout title="Remote Shell" breadcrumbs={[]}>
           <p>page</p>
         </PageLayout>
       );
     }
 
     const header = () => container.querySelector('[data-column-header]');
-    /** The page's own Back (the lib's `BackButton`, its label as text), outside the header. */
-    const pageOwnBacks = () =>
-      [...container.querySelectorAll('button')].filter(
-        b => b.textContent?.includes('Back') && !b.closest('[data-column-header]'),
+    /** The trail a page draws itself, outside the header. */
+    const pageOwnTrails = () =>
+      [...container.querySelectorAll('nav[aria-label="breadcrumb"]')].filter(
+        trailRow => !trailRow.closest('[data-column-header]'),
       );
     const crumbLink = (name: string) =>
       [...(header()?.querySelectorAll('a') ?? [])].find(a => (a.getAttribute('aria-label') ?? a.textContent) === name);
@@ -442,26 +446,24 @@ describe('ManhattanCentre', () => {
       return { prevented };
     }
 
-    it('a nested page: its section and its title as breadcrumbs, no Back in the header or in the page', () => {
+    it('a nested page: its section and its title as breadcrumbs, in the header alone', () => {
       nav.pathname = '/devices/details/remote-session/';
       chatState.activeDialogId = 'd-1';
-      renderPage(BACK);
+      renderPage(UNDER_SECTION);
       expect(trail()).toBe('Devices / Remote Session Recording');
       expect(crumbLink('Devices')?.getAttribute('href')).toBe(routes.devices.list);
-      expect(button('Back')).toBeNull();
-      expect(pageOwnBacks()).toHaveLength(0);
+      expect(pageOwnTrails()).toHaveLength(0);
       // The chat stays beside the page.
       expect(useManhattanCentreStore.getState().chatView).toBe('split');
     });
 
-    it("starts a section's main page (no Back) where its child pages' trail starts", () => {
+    it("starts a section's main page where its child pages' trail starts", () => {
       nav.pathname = '/devices/';
       renderPage(undefined, { title: 'Devices' });
       expect(trail()).toBe('Devices');
-      expect(button('Back')).toBeNull();
       const sectionCell = titleCell();
       nav.pathname = '/devices/details/remote-session/';
-      renderPage(BACK);
+      renderPage(UNDER_SECTION);
       expect(titleCell()).toBe(sectionCell);
     });
 
@@ -474,7 +476,7 @@ describe('ManhattanCentre', () => {
       expect(trail()).toBe('Queries');
       nav.pathname = '/monitoring/policy/';
       nav.search = 'id=1';
-      renderPage(BACK, { title: 'Windows Firewall is on' });
+      renderPage(UNDER_SECTION, { title: 'Windows Firewall is on' });
       expect(trail()).toBe('Policies / Windows Firewall is on');
       expect(crumbLink('Policies')?.getAttribute('href')).toBe(routes.monitoring.root({ tab: 'policies' }));
     });
@@ -483,7 +485,7 @@ describe('ManhattanCentre', () => {
       nav.pathname = '/devices/details/remote-session/';
       historyOf('/devices/?search=hp', '/devices/details/remote-session/?id=1');
       const go = vi.spyOn(window.history, 'go').mockImplementation(() => undefined);
-      renderPage(BACK);
+      renderPage(UNDER_SECTION);
       expect(clickCrumb('Devices').prevented).toBe(true);
       expect(nav.push).toHaveBeenCalledWith('/devices/?search=hp');
       expect(go).not.toHaveBeenCalled();
@@ -494,7 +496,7 @@ describe('ManhattanCentre', () => {
       nav.pathname = '/devices/details/';
       historyOf('/tickets/dialog/?id=7', '/devices/details/?id=1');
       const go = vi.spyOn(window.history, 'go').mockImplementation(() => undefined);
-      renderPage(BACK, { title: 'Printer' });
+      renderPage(UNDER_SECTION, { title: 'Printer' });
       expect(clickCrumb('Devices').prevented).toBe(false);
       expect(go).not.toHaveBeenCalled();
       go.mockRestore();
@@ -515,47 +517,46 @@ describe('ManhattanCentre', () => {
       nav.pathname = '/devices/details/remote-session/';
       chatState.activeDialogId = 'd-1';
       act(() => useManhattanCentreStore.setState({ chatView: 'hidden' }));
-      renderPage(BACK);
+      renderPage(UNDER_SECTION);
       expect(trail()).toBe('Devices / Remote Session Recording');
-      expect(pageOwnBacks()).toHaveLength(0);
+      expect(pageOwnTrails()).toHaveLength(0);
     });
 
-    it('one column (compact): the breadcrumbs, no layout or close buttons; the page draws no Back', () => {
+    it('one column (compact): the breadcrumbs, no layout or close buttons; the page draws none', () => {
       nav.pathname = '/devices/details/remote-session/';
-      renderPage(BACK, { compact: true });
+      renderPage(UNDER_SECTION, { compact: true });
       expect(trail()).toBe('Devices / Remote Session Recording');
       // A page with a parent keeps its header under the top bar.
       expect(header()?.className).not.toContain('max-[911px]:hidden');
       expect(button('Close page')).toBeNull();
-      expect(pageOwnBacks()).toHaveLength(0);
+      expect(pageOwnTrails()).toHaveLength(0);
     });
 
-    it('a phone: the breadcrumbs, no layout or close buttons; the page draws no Back', () => {
+    it('a phone: the breadcrumbs, no layout or close buttons; the page draws none', () => {
       nav.pathname = '/devices/details/remote-session/';
       viewport.mdUp = false;
-      renderPage(BACK);
+      renderPage(UNDER_SECTION);
       expect(trail()).toBe('Devices / Remote Session Recording');
       expect(button('Close page')).toBeNull();
-      expect(pageOwnBacks()).toHaveLength(0);
+      expect(pageOwnTrails()).toHaveLength(0);
     });
 
-    it('a page with a Back and no title: its section as a crumb link, no Back anywhere (CU-17tkuw6e71m)', () => {
+    it('a page under its section with no title: its section as a crumb link (CU-17tkuw6e71m)', () => {
       nav.pathname = '/devices/details/remote-desktop/';
-      renderPage({ label: 'Back', onClick: vi.fn() }, { title: '' });
+      renderPage(UNDER_SECTION, { title: '' });
       expect(crumbLink('Devices')?.getAttribute('href')).toBe('/devices');
       expect(header()?.querySelector('[aria-current="page"]')).toBeNull();
-      expect(button('Back')).toBeNull();
-      expect(pageOwnBacks()).toHaveLength(0);
+      expect(pageOwnTrails()).toHaveLength(0);
     });
 
-    it('off (an OSS tenant) with a crumb row: the page hands its Back over and draws none (CU-17tkuw6e71m)', () => {
+    it('off (an OSS tenant) with a crumb row: the page hands its trail over and draws none (CU-17tkuw6e71m)', () => {
       nav.pathname = '/devices/details/remote-desktop/';
       render(
         <ManhattanCentre enabled={false} crumbRow>
           {centre => (
             <>
               {centre?.pageHeader}
-              <PageLayout title="Remote Desktop" backButton={BACK}>
+              <PageLayout title="Remote Desktop" breadcrumbs={[]}>
                 <p>page</p>
               </PageLayout>
             </>
@@ -563,14 +564,14 @@ describe('ManhattanCentre', () => {
         </ManhattanCentre>,
       );
       expect(header()).toBeNull();
-      expect(pageOwnBacks()).toHaveLength(0);
+      expect(pageOwnTrails()).toHaveLength(0);
     });
 
-    it("Start Work and a chat's page draw no Back in the header: a title there keeps its own", () => {
+    it("Start Work and a chat's page draw no breadcrumbs in the header: a page there draws its own", () => {
       nav.pathname = '/mingo/';
-      renderPage(BACK);
+      renderPage([{ label: 'Chats', href: '/mingo/' }]);
       expect(header()?.querySelector('[aria-current="page"]')).toBeNull();
-      expect(pageOwnBacks()).toHaveLength(1);
+      expect(pageOwnTrails()).toHaveLength(1);
     });
   });
 

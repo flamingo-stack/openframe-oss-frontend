@@ -11,8 +11,6 @@ import {
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { NO_ITEMS } from '@/app/components/shared';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
 import { type IntegratedTool, useIntegratedTools } from '../../hooks/use-integrated-tools';
 
 interface ArchitectureTabProps {
@@ -26,7 +24,6 @@ interface ArchitectureTabProps {
 const ARCHITECTURE_SKELETON_LAYERS = 3;
 
 export function ArchitectureTab({ title = 'Architecture Overview' }: ArchitectureTabProps) {
-  const handleBack = useSafeBack(routes.settings.root());
   const { tools, isLoading, fetchIntegratedTools } = useIntegratedTools();
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -70,7 +67,7 @@ export function ArchitectureTab({ title = 'Architecture Overview' }: Architectur
     <PageLayout
       title={title}
       className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
     >
       <div>
         <Input

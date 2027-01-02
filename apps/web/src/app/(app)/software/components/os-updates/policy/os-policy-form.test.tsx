@@ -35,8 +35,6 @@ vi.mock('./os-policy-device-picker', () => ({
     <button onClick={() => selection.add([{ id: 'n', machineId: 'picked', ...pick } as PolicyDevice])}>Pick</button>
   ),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
-
 let container: HTMLDivElement;
 let root: Root;
 

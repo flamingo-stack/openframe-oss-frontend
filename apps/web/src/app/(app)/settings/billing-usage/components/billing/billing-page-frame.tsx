@@ -9,9 +9,7 @@ import {
 import type { ReactNode } from 'react';
 import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { openBillingInBrowser } from '@/lib/billing-visibility';
-import { routes } from '@/lib/routes';
 
 /**
  * The read-only (desktop) build's one header action: billing is changed in the browser. Stated before the
@@ -47,18 +45,17 @@ interface BillingPageFrameProps {
 }
 
 /**
- * The billing page's frame: its title, its back link and its header actions. Static, so the page
+ * The billing page's frame: its title, its breadcrumbs and its header actions. Static, so the page
  * (`BillingUsageScreen`) and the wait for its code (`billing-usage-view.tsx`'s dynamic fallback) draw one frame, never two copies.
  */
 export function BillingPageFrame({ actions, menuActions, loadingActions = false, children }: BillingPageFrameProps) {
-  const handleBack = useSafeBack(routes.settings.root());
   // Known before the subscription is, as a rule: without Billing Manage the stand-in is drawn disabled too.
   const requires = usePermissionRequirement('BILLING_MANAGE');
   return (
     <PageLayout
       title={BILLING_PAGE_TITLE}
       className={BILLING_PAGE_CLASS}
-      backButton={{ label: 'Back to Settings', onClick: handleBack }}
+      breadcrumbs={[]}
       actionsVariant="menu-primary"
       actions={loadingActions ? [{ ...PENDING_BILLING_ACTION, requires }] : actions}
       menuActions={loadingActions ? PENDING_PAGE_MENU : menuActions}

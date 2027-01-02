@@ -3,7 +3,6 @@
 import { CURSOR_PAGER_KEYS, useApiParams, useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { isSaasTenantMode } from '@/lib/app-mode';
 import { PAGED_LISTS } from '@/lib/paged-lists';
@@ -15,7 +14,6 @@ import { parseTicketListSort, ticketListSortToParams } from '../utils/ticket-lis
 
 export default function TicketsArchive() {
   const router = useRouter();
-  const handleBack = useSafeBack(routes.tickets.list);
   // A change to the search, the tags or the sort drops the page in the SAME URL write (one history entry on page 2+).
   const { params, setParam, setParams } = useApiParams(
     {
@@ -50,7 +48,6 @@ export default function TicketsArchive() {
 
   return (
     <ArchivedTickets
-      backButton={{ label: 'Back', onClick: handleBack }}
       search={search}
       onSearchChange={setSearch}
       querySearch={params.search}

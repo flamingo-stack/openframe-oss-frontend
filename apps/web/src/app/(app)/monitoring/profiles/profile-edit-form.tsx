@@ -1,13 +1,14 @@
 'use client';
 'use no memo';
 
+import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useRouter } from 'next/navigation';
 import type { UseFormReturn } from 'react-hook-form';
 import { MDM_PROFILE_CONTEXT_KIND } from '@/app/(app)/mingo/context/context-types';
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { recordLevels } from '@/app/components/shared/record-levels';
 import { routes } from '@/lib/routes';
 import type { ProfileForm, ProfileIncidentRule } from './profile-contract';
 import { ProfileFormFields } from './profile-form';
@@ -28,7 +29,7 @@ export type EditableProfile = { profile: Profile; rule: ProfileIncidentRule };
  */
 export function EditProfileForm({ id, record }: { id: string; record: EditableProfile | null }) {
   const router = useRouter();
-  const back = useSafeBack(routes.monitoring.profile(id));
+  const back = useLeavePage(routes.monitoring.profile(id));
   const { toast } = useToast();
   const update = useUpdateProfile();
   const loading = record === null;
@@ -69,7 +70,7 @@ export function EditProfileForm({ id, record }: { id: string; record: EditablePr
         { label: 'Cancel', variant: 'outline', onClick: back },
         { label: 'Save Changes', variant: 'accent', onClick: () => save(), disabled: blocked },
       ]}
-      backButton={{ label: record?.profile.name ?? 'Configuration Profile', onClick: back }}
+      breadcrumbs={recordLevels(routes.monitoring.profile(id), record?.profile, loading)}
     >
       <LoadingWhen loading={loading}>
         <form

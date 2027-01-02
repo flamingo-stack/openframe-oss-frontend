@@ -78,7 +78,6 @@ vi.mock('../components/installer-file-panel', () => ({
     </div>
   ),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
 vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast: state.toast, dismiss: vi.fn() }),

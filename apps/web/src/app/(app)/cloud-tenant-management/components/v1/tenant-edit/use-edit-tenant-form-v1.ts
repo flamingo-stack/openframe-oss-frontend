@@ -2,6 +2,7 @@
 'use no memo';
 // Main's apps/web/src/app/(app)/cloud-tenant-management/components/tenant-edit/use-edit-tenant-form.ts, rendered while tenant-management-v2 is off. Deleted with the flag.
 
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -9,7 +10,6 @@ import { useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { graphql, useMutation } from 'react-relay';
 import type { useEditTenantFormV1UpdateMutation as UpdateMutationType } from '@/__generated__/useEditTenantFormV1UpdateMutation.graphql';
-import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { routes } from '@/lib/routes';
@@ -62,7 +62,7 @@ export function useEditTenantFormV1(id: string, stored: TenantFormDataV1 | null)
     if (!stored) return;
     const saved = () => {
       toast({ title: 'Integration saved', description: `${values.name} was updated.`, variant: 'success' });
-      safeBackOrReplace(router, routes.cloudTenantManagement.details(id));
+      leavePage(router, routes.cloudTenantManagement.details(id));
     };
     const input = changedFieldsV1(values, stored, ['name', 'organizationId']);
     if (Object.keys(input).length === 0) {

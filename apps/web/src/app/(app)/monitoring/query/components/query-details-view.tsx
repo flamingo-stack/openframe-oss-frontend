@@ -24,7 +24,6 @@ import { oneLineEmptyState } from '@/app/components/shared/empty-state';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { type QueryDetailTab, routes, TAB_IDS } from '@/lib/routes';
 import { useTrackOpenView } from '../../../mingo/context/use-track-open-view';
@@ -62,7 +61,7 @@ const QUERIES_LIST = routes.monitoring.root({ tab: 'queries' });
  */
 function QueryLoadFailure({ error }: { error: string | null }) {
   return (
-    <PageLoadFailure title="Query" listHref={QUERIES_LIST} className={PAGE_CLASS}>
+    <PageLoadFailure title="Query" className={PAGE_CLASS}>
       {error ? <LoadError message={`Error loading query: ${error}`} /> : <NotFoundError message="Query not found" />}
     </PageLoadFailure>
   );
@@ -121,8 +120,6 @@ export function QueryDetailsView({ queryId }: QueryDetailsViewProps) {
     loading: isLoading,
   });
 
-  const handleBack = useSafeBack(QUERIES_LIST);
-
   const handleEditQuery = () => {
     router.push(routes.monitoring.queryEdit(queryId));
   };
@@ -168,10 +165,7 @@ export function QueryDetailsView({ queryId }: QueryDetailsViewProps) {
     <LoadingWhen loading={!details}>
       <PageLayout
         title={details?.name ?? ''}
-        backButton={{
-          label: 'Back',
-          onClick: handleBack,
-        }}
+        breadcrumbs={[]}
         actions={actions}
         menuActions={menuActions}
         actionsVariant="menu-primary"

@@ -4,7 +4,10 @@
  * search the user typed.
  */
 
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useHandPageTrail,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,9 +21,6 @@ const relay = vi.hoisted(() => ({
   /** The `fetchKey` of every read, in order: a retry must re-issue the request with a new one. */
   fetchKeys: [] as unknown[],
 }));
-
-/** Where each Back goes when nothing is behind it, in render order. */
-const safeBack = vi.hoisted(() => ({ fallbacks: [] as string[] }));
 
 /** The specific half's lists: throw while `failing`, as a failed Relay read does; record the search they were drawn with. */
 const lists = vi.hoisted(() => ({
@@ -44,17 +44,31 @@ function SchedulePickerListsMock({
   return null;
 }
 
-type Back = { label?: string; onClick: () => void } | undefined;
-
-// Hand their Back and title to the column's header, as the real ones' `TitleBlock` does. Declarations, not imported in
+// Hand their title and levels to the column's header, as the real ones' `TitleBlock` does. Declarations, not imported in
 // the factories: the lib's navigation module imports its own `components/ui`.
-function PageLayoutMock({ children, title, backButton }: { children?: ReactNode; title?: string; backButton?: Back }) {
-  useHandColumnBack(backButton, { title });
+function PageLayoutMock({
+  children,
+  title,
+  breadcrumbs,
+}: {
+  children?: ReactNode;
+  title?: string;
+  breadcrumbs?: readonly PageBreadcrumbParent[];
+}) {
+  useHandPageTrail(breadcrumbs, { title });
   return <div>{children}</div>;
 }
 
-function TitleBlockMock({ title, loading, backButton }: { title?: string; loading?: boolean; backButton?: Back }) {
-  useHandColumnBack(backButton, { title, loading });
+function TitleBlockMock({
+  title,
+  loading,
+  breadcrumbs,
+}: {
+  title?: string;
+  loading?: boolean;
+  breadcrumbs?: readonly PageBreadcrumbParent[];
+}) {
+  useHandPageTrail(breadcrumbs, { title, loading });
   return null;
 }
 
@@ -107,13 +121,6 @@ vi.mock('@/app/components/shared/device-selector/device-picker', () => ({
 vi.mock('@/app/components/shared/device-selector/picker-narrowing', () => ({ DEVICE_PICKER_PAGE_SIZE: 50 }));
 vi.mock('@/app/hooks/use-deferred-query', () => ({
   useDeferredQuery: (deferredFilters: unknown, deferredSearch: string) => ({ deferredFilters, deferredSearch }),
-}));
-vi.mock('@/app/hooks/use-safe-back', () => ({
-  safeBackOrReplace: () => {},
-  useSafeBack: (fallback: string) => {
-    safeBack.fallbacks.push(fallback);
-    return () => {};
-  },
 }));
 vi.mock('../../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('../../shared/components/executions-table', () => ({
@@ -174,7 +181,6 @@ beforeEach(() => {
   };
   relay.error = null;
   relay.fetchKeys = [];
-  safeBack.fallbacks = [];
   lists.failing = false;
   lists.drawn = [];
   lists.retryKeys = [];
@@ -211,7 +217,11 @@ describe('Edit Devices when the devices could not be read (CU-17tkuw6fp1x)', () 
 
     expect(container.textContent).toContain("Couldn't load devices.");
     expect(container.textContent).not.toContain("Couldn't load this schedule.");
-    expect(readCrumbs(container)).toEqual({ title: 'Schedule Devices', titleLoading: false, parents: [] });
+    expect(readCrumbs(container)).toMatchObject({
+      title: 'Schedule Devices',
+      titleLoading: false,
+      parents: [{ label: 'Nightly cleanup', href: '/scripts/schedules/details?id=sch-1' }],
+    });
   });
 
   it('Try Again: the lists come back with the typed search, read again under a new key', () => {

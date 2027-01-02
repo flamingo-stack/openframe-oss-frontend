@@ -1,11 +1,13 @@
 'use client';
 
+import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { recordLevels } from '@/app/components/shared/record-levels';
 import { routes, TICKET_PREFILL_KEYS, type TicketPrefill } from '@/lib/routes';
 import { useCreateTicketForm } from '../../hooks/use-create-ticket-form';
+import { UNTITLED_TICKET } from '../../utils/untitled-ticket';
 import { TicketFormFields } from './ticket-form-fields';
 
 export function CreateEditTicketPage() {
@@ -38,23 +40,19 @@ export function CreateEditTicketPage() {
     prefill,
   });
 
-  const backToTicket = useSafeBack(routes.tickets.dialog(ticketId ?? ''));
-  const backToTickets = useSafeBack(routes.tickets.list);
-  const backButton = useMemo(
-    () =>
-      isEditMode && ticketId ? { label: 'Back', onClick: backToTicket } : { label: 'Back', onClick: backToTickets },
-    [isEditMode, ticketId, backToTicket, backToTickets],
-  );
+  const backToTicket = useLeavePage(routes.tickets.dialog(ticketId ?? ''));
+  const backToTickets = useLeavePage(routes.tickets.list);
+  const cancel = isEditMode && ticketId ? backToTicket : backToTickets;
 
   const actions = useMemo(
     () => [
       {
         label: 'Cancel',
-        onClick: backButton.onClick,
+        onClick: cancel,
         variant: 'outline' as const,
         disabled: isSubmitting,
-        // Desktop keeps the header "Back" link for cancelling; the explicit
-        // Cancel button is only needed in the mobile/tablet bottom action bar.
+        // Desktop leaves by the header's breadcrumbs; the explicit Cancel button
+        // is only needed in the mobile/tablet bottom action bar.
         showOnlyMobile: true,
       },
       {
@@ -67,14 +65,18 @@ export function CreateEditTicketPage() {
         loading: isSubmitting,
       },
     ],
-    [backButton, handleSave, isSubmitting, ticketLoaded, isEditMode, isLoadingIncidentDevices, isLoadingAccess],
+    [cancel, handleSave, isSubmitting, ticketLoaded, isEditMode, isLoadingIncidentDevices, isLoadingAccess],
   );
 
   return (
     <PageLayout
       title={isEditMode ? 'Edit Ticket' : 'New Ticket'}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={backButton}
+      breadcrumbs={recordLevels(
+        ticketId ? routes.tickets.dialog(ticketId) : null,
+        ticket && { name: ticket.title || UNTITLED_TICKET },
+        isLoadingTicket,
+      )}
       actions={actions}
       actionsVariant="primary-buttons"
     >

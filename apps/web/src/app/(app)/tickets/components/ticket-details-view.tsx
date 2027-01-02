@@ -47,7 +47,6 @@ import { useOrganizationClientAiConfig } from '@/app/(app)/settings/ai-settings/
 import { getProviderModelLabel, useSupportedModels } from '@/app/(app)/settings/ai-settings/hooks/use-supported-models';
 import { useTitleSkeletonLines } from '@/app/components/shared';
 import { usePermissionGate, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useUserStatusMap } from '@/app/hooks/use-user-status-map';
 import { AssignedItemsView, useAssignedItems } from '@/components/assignments';
 import { startTimerMutation } from '@/graphql/time-tracker/start-timer-mutation';
@@ -91,6 +90,7 @@ import { isStatusLockedByPendingApproval, STATUS_LOCKED_BY_APPROVAL_REASON } fro
 import { getTicketDeviceName } from '../utils/ticket-device-name';
 import { formatTicketRef } from '../utils/ticket-ref';
 import { TICKET_STATUS_KIND } from '../utils/ticket-statistics';
+import { UNTITLED_TICKET } from '../utils/untitled-ticket';
 import { ReopenTicketModal, type ReopenTicketTarget } from './reopen-ticket-modal';
 import { StartDirectChatOffer } from './start-direct-chat-offer';
 import { TakeOverTicketModal, type TakeOverTicketTarget } from './take-over-ticket-modal';
@@ -156,7 +156,6 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const titleSkeletonLines = useTitleSkeletonLines(TICKET_TITLE_SKELETON_LINES);
-  const handleBackToTickets = useSafeBack(routes.tickets.list);
   const { toast } = useToast();
   // Which of the two always-mounted layout columns is showing. Same 1280px the core preset
   // gives the `lg:` classes below; `undefined` until the client viewport is known.
@@ -881,9 +880,9 @@ export function TicketDetailsView({ ticketId }: TicketDetailsViewProps) {
       <LoadingWhen loading={loading}>
         <PageLayout
           loading={loading}
-          title={dialog ? dialog.title || 'Untitled Dialog' : ''}
+          title={dialog ? dialog.title || UNTITLED_TICKET : ''}
           titleSkeletonLines={titleSkeletonLines}
-          backButton={{ label: 'Back', onClick: handleBackToTickets }}
+          breadcrumbs={[]}
           className={TICKET_PAGE_CLASS}
           actions={sidebarActions}
           actionsVariant="icon-buttons"

@@ -5,11 +5,11 @@
  * reads mocked. And the header's Track Time, which follows the time tracker.
  */
 
+import { stepsBackToCrumb } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { stepsBackToCrumb } from '@/app/components/manhattan-shell/crumb-click';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import { historyOf, noHistory } from '@/lib/history-entries.fixtures';
 import { routes } from '@/lib/routes';
@@ -44,7 +44,6 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async imp
   ...(await importOriginal<object>()),
   useOptionalTimeTracker: () => timeTracker.current,
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 // Tests run without the Relay compiler's transform: a `graphql` tag the page's modules hold is an object here, and the
 // page's one Relay hook (start a timer) is idle.
 vi.mock('react-relay', () => ({ graphql: () => ({}), useMutation: () => [() => {}, false] }));

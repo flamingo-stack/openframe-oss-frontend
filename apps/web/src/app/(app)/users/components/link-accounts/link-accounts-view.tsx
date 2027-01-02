@@ -2,7 +2,7 @@
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { InfoCircleIcon, Link01Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { useColumnParents, leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   LOADING_NOOP,
   PageLayout,
@@ -19,7 +19,6 @@ import type {
 } from '@/__generated__/linkAccountsViewQuery.graphql';
 import { EmptyState, useRetryKey } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
-import { backToPageOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { formatDateTime } from '@/lib/format-date';
 import { parseInstant } from '@/lib/graphql-scalars';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
@@ -76,15 +75,9 @@ export function LinkAccountsView({ id }: { id: string }) {
 }
 
 function PersonReader({ id }: { id: string }) {
-  const handleBack = useSafeBack(routes.users.details(id));
   if (useLoadingScope()) {
     return (
-      <PageLayout
-        title={LINK_ACCOUNTS_TITLE}
-        subtitleRow="while-loading"
-        backButton={{ label: 'Back', onClick: handleBack }}
-        loading
-      >
+      <PageLayout title={LINK_ACCOUNTS_TITLE} subtitleRow="while-loading" breadcrumbs={[]} loading>
         <LinkAccountsBody id={id} person={null} onJoin={LOADING_NOOP} onRetry={LOADING_NOOP} />
       </PageLayout>
     );
@@ -102,17 +95,16 @@ function PersonQuery({ id }: { id: string }) {
     { fetchPolicy: 'store-and-network', fetchKey: `${retryKey}:${changed}` },
   );
   return !profile || profile.notAPerson ? (
-    <NoOneToJoin id={id} marked={!!profile} />
+    <NoOneToJoin marked={!!profile} />
   ) : (
     <LinkAccountsPage id={id} person={profile} />
   );
 }
 
 /** The person is gone, or in Left out: neither is joined with anyone. */
-function NoOneToJoin({ id, marked }: { id: string; marked: boolean }) {
-  const handleBack = useSafeBack(routes.users.details(id));
+function NoOneToJoin({ marked }: { marked: boolean }) {
   return (
-    <PageLayout title={LINK_ACCOUNTS_TITLE} backButton={{ label: 'Back', onClick: handleBack }}>
+    <PageLayout title={LINK_ACCOUNTS_TITLE} breadcrumbs={[]}>
       <EmptyState
         icon={<Link01Icon />}
         title={marked ? 'This profile is in Left out' : 'This person no longer exists'}
@@ -210,7 +202,6 @@ function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
   const { id: personId, displayName: name } = person;
   const suggestions = useSuggestions(personId);
   const personHref = routes.users.details(personId);
-  const handleBack = useSafeBack(personHref);
   useColumnParents([{ label: name, href: personHref }], { current: LINK_ACCOUNTS_TITLE });
   const customer = customersText(person.customers);
   const at = customer ? ` at ${customer}` : '';
@@ -223,7 +214,7 @@ function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
           ? `If ${name} has a second profile${at}, pick it, and the two become one user.`
           : `${name} may have a second profile${at}. Pick it, and the two become one user.`
       }
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
     >
       <LinkAccountsBody id={personId} person={person} onJoin={setJoiningId} onRetry={suggestions.retry} />
       {joiningId && (
@@ -232,7 +223,7 @@ function LinkAccountsPage({ id, person }: { id: string; person: Person }) {
           secondId={joiningId}
           onClose={() => setJoiningId(null)}
           // The page the technician came from, whichever of the two stayed: a folded id reads as the kept profile.
-          onJoined={() => backToPageOrReplace(router, routes.users.details(id))}
+          onJoined={() => leavePage(router, routes.users.details(id), { exactly: true })}
         />
       )}
     </PageLayout>

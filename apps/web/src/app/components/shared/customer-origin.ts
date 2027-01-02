@@ -1,7 +1,13 @@
 'use client';
 
+import {
+  entriesFromHere,
+  entryUrl,
+  type HistoryEntryLike,
+  historyEntries,
+  pathOf,
+} from '@flamingo-stack/openframe-frontend-core/utils';
 import { useState } from 'react';
-import { entryUrl, type HistoryEntryLike, historyEntries, pathOf } from '@/lib/history-entries';
 import { GROUP_CUSTOMER_PARAM, routes, TRASH_CUSTOMER_PARAM } from '@/lib/routes';
 
 /** The customer whose page the record was opened over; `customerId: null` when it was opened over any other page. */
@@ -47,13 +53,10 @@ export function customerBehind(
   if (!record) return null;
   const path = pathOf(record);
   const id = record.searchParams.get('id');
-  for (let index = currentIndex; index >= 0; index--) {
-    const entry = entryUrl(entries[index]?.url, base);
-    // An entry the API cannot read (another origin): not a customer's page.
-    if (!entry || entry.origin !== record.origin) return null;
-    const own = pathOf(entry) === path || pathOf(entry).startsWith(`${path}/`);
-    if (own && entry.searchParams.get('id') === id) continue;
-    return customerOf(entry);
+  for (const { url } of entriesFromHere({ entries, index: currentIndex }, base)) {
+    const own = pathOf(url) === path || pathOf(url).startsWith(`${path}/`);
+    if (own && url.searchParams.get('id') === id) continue;
+    return customerOf(url);
   }
   return null;
 }

@@ -18,6 +18,7 @@ import {
   SelectValue,
   Textarea,
 } from '@flamingo-stack/openframe-frontend-core';
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -27,7 +28,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { DEVICE_PICKER_TABLE_KEY, DevicePicker } from '@/app/components/shared/device-selector/device-picker';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { safeBackOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import type { Device } from '../../../devices/types/device.types';
 import { getFleetHostId } from '../../../devices/utils/device-action-utils';
@@ -186,7 +186,6 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
   }
 
   const queryRoute = isExistingQuery && numericId ? routes.monitoring.query(numericId) : null;
-  const handleBack = useSafeBack(queryRoute ?? QUERIES_LIST);
   useEditRecordColumnParents(queryRoute, queryDetails, isLoadingQuery);
 
   const onSubmit = useCallback(
@@ -208,7 +207,7 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
             } catch {
               // Query saved but hosts failed — error toast shown by mutation hook
             }
-            safeBackOrReplace(router, routes.monitoring.query(numericId));
+            leavePage(router, routes.monitoring.query(numericId));
           },
         });
       } else {
@@ -257,7 +256,7 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
   // A query that could not be read: the error under the page's title, so the header keeps its section and crumb.
   if (queryError && isExistingQuery) {
     return (
-      <PageLoadFailure title="Edit Query" listHref={QUERIES_LIST} className={PAGE_CLASS}>
+      <PageLoadFailure title="Edit Query" className={PAGE_CLASS}>
         <LoadError message={`Error loading query: ${queryError}`} />
       </PageLoadFailure>
     );
@@ -265,7 +264,7 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
 
   if (isExistingQuery && !queryDetails && !isLoadingQuery) {
     return (
-      <PageLoadFailure title="Edit Query" listHref={QUERIES_LIST} className={PAGE_CLASS}>
+      <PageLoadFailure title="Edit Query" className={PAGE_CLASS}>
         <NotFoundError message="Query not found" />
       </PageLoadFailure>
     );
@@ -277,10 +276,7 @@ export function EditQueryPage({ queryId }: EditQueryPageProps) {
     <LoadingWhen loading={loadingRecord}>
       <PageLayout
         title={isExistingQuery ? (queryDetails?.name ?? '') : 'New Query'}
-        backButton={{
-          label: 'Back',
-          onClick: handleBack,
-        }}
+        breadcrumbs={[]}
         actions={actions}
         actionsVariant="primary-buttons"
         className={PAGE_CLASS}

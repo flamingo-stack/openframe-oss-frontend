@@ -4,8 +4,6 @@ import { AlertTriangleClassicIcon } from '@flamingo-stack/openframe-frontend-cor
 import { Alert, AlertDescription, AlertTitle, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
 import { toggleCheck } from '../hooks/check-actions';
 import { useCheckEditAccess } from '../hooks/use-check-edit-access';
 import { useCheckMutations } from '../hooks/use-check-mutations';
@@ -30,7 +28,6 @@ interface CheckPageContentProps {
 
 /** A built-in check's page: its details, its default threshold and its exceptions, with the dialogs they open. */
 export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
-  const handleBack = useSafeBack(routes.monitoring.checks);
   const access = useCheckEditAccess();
   const { shown, pending, requires } = access;
   const mutations = useCheckMutations();
@@ -44,7 +41,7 @@ export function CheckPageContent({ check, overrides }: CheckPageContentProps) {
       subtitle={check?.description}
       subtitleRow="while-loading"
       loading={!check}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       selector={
         <CheckEnabledSwitch
           enabled={check?.enabled}

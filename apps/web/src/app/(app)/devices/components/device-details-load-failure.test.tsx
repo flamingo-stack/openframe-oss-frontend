@@ -8,7 +8,6 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
-import { routes } from '@/lib/routes';
 
 const record = vi.hoisted(() => ({
   current: {
@@ -20,9 +19,6 @@ const record = vi.hoisted(() => ({
   },
 }));
 
-/** Every fallback a `useSafeBack` on the page was given: where its Back goes when nothing is behind. */
-const safeBack = vi.hoisted(() => ({ fallbacks: [] as string[] }));
-
 function Nothing() {
   return null;
 }
@@ -31,12 +27,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
   usePathname: () => '/devices/details',
   useSearchParams: () => new URLSearchParams('id=missing'),
-}));
-vi.mock('@/app/hooks/use-safe-back', () => ({
-  useSafeBack: (fallback: string) => {
-    safeBack.fallbacks.push(fallback);
-    return () => {};
-  },
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
 vi.mock('@/app/hooks/use-permission-gate', async () =>
@@ -72,7 +62,6 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  safeBack.fallbacks = [];
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -88,7 +77,7 @@ function render(view: ReactNode) {
 }
 
 describe("a device's page that failed to load (CU-17tkuw6egnj)", () => {
-  it('the error under "Device": the header keeps the section and its crumb, Back to the devices', () => {
+  it('the error under "Device": the header keeps the section and its crumb', () => {
     record.current = {
       deviceDetails: null,
       isLoading: false,
@@ -99,7 +88,6 @@ describe("a device's page that failed to load (CU-17tkuw6egnj)", () => {
     render(<DeviceDetailsView deviceId="missing" />);
     expect(readCrumbs(container)).toEqual({ title: 'Device', titleLoading: false, parents: [] });
     expect(container.textContent).toContain('Error loading device: Request failed with status 500');
-    expect(new Set(safeBack.fallbacks)).toEqual(new Set([routes.devices.list]));
   });
 
   it('a device out of a limited person\'s reach: "Device not found", not the refusal (CU-17tkuw6b742)', () => {
@@ -120,6 +108,5 @@ describe("a device's page that failed to load (CU-17tkuw6egnj)", () => {
     render(<DeviceDetailsView deviceId="missing" />);
     expect(readCrumbs(container)).toEqual({ title: 'Device', titleLoading: false, parents: [] });
     expect(container.textContent).toContain('Device not found');
-    expect(new Set(safeBack.fallbacks)).toEqual(new Set([routes.devices.list]));
   });
 });

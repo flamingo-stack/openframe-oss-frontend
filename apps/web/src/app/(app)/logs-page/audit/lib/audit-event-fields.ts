@@ -1,3 +1,4 @@
+import { pathOf } from '@flamingo-stack/openframe-frontend-core/utils';
 import { AuditActorType, AuditOutcome } from '@/generated/schema-enums';
 import { presentationFor } from '@/lib/exhaustive-map';
 import { mingoDialogLink, routes } from '@/lib/routes';
@@ -149,14 +150,7 @@ export function auditChatLink(event: {
   return { href: mingoDialogLink(dialogId), mingoDialogId: dialogId };
 }
 
-/** A history entry as the Navigation API lists it. */
-export interface AuditHistoryEntry {
-  url: string | null;
-}
-
-const trimSlash = (path: string) => path.replace(/\/+$/, '') || '/';
 const local = (href: string) => new URL(href, 'http://local');
-const auditEventPath = trimSlash(local(routes.logs.auditEvent('id')).pathname);
 
 /**
  * The pages an audit list is on, each by its path and the `?tab=` it needs (none: any). A page that renders
@@ -172,34 +166,12 @@ const AUDIT_LIST_PAGES: readonly { path: string; tab: string | null }[] = [
   local(routes.devices.remoteSessionRecording('id')),
   // An incident's Timeline.
   local(routes.incidents.details('id', { tab: 'timeline' })),
-].map(url => ({ path: trimSlash(url.pathname), tab: url.searchParams.get('tab') }));
+].map(url => ({ path: pathOf(url), tab: url.searchParams.get('tab') }));
 
-const isAuditListPage = (url: URL) => {
-  const path = trimSlash(url.pathname);
+/** The page shows an audit list: an event's "Audit log" crumb returns to it when the event was opened there. */
+export function isAuditListPage(url: URL): boolean {
+  const path = pathOf(url);
   return AUDIT_LIST_PAGES.some(
     page => page.path === path && (page.tab === null || url.searchParams.get('tab') === page.tab),
   );
-};
-
-/**
- * How many history entries back the audit list is, so the event page's Back and its header's "Audit log" crumb return
- * to it with its filters and page (they live in its URL): the entries behind are walked while they are event pages
- * (one event opened from another's chain); the first other entry counts only when it is a page with an audit list
- * (Logs › Audit log, a device's Activity, a recording, an incident's Timeline). Null otherwise: they then open Logs ›
- * Audit log fresh.
- */
-export function stepsBackToAuditList(entries: readonly AuditHistoryEntry[], currentIndex: number): number | null {
-  for (let index = currentIndex - 1; index >= 0; index--) {
-    const raw = entries[index]?.url;
-    if (!raw) return null;
-    let url: URL;
-    try {
-      url = new URL(raw);
-    } catch {
-      return null;
-    }
-    if (trimSlash(url.pathname) === auditEventPath) continue;
-    return isAuditListPage(url) ? currentIndex - index : null;
-  }
-  return null;
 }

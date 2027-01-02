@@ -8,7 +8,7 @@
 import { NotFoundError, PageLayout, ScriptArguments } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { useColumnParents, useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   CheckboxBlock,
   Input,
@@ -29,7 +29,6 @@ import type { scriptDetailRelayQuery as ScriptDetailQueryType } from '@/__genera
 import { useRetryKey } from '@/app/components/shared';
 import { DEVICE_PICKER_TABLE_KEY, DeviceListPicker } from '@/app/components/shared/device-selector';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { batchRunScriptMutation } from '@/graphql/scripts/batch-run-script-mutation';
 import { scriptDetailRelayQuery } from '@/graphql/scripts/script-detail-relay';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
@@ -81,7 +80,7 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   const detailsRoute = routes.scripts.details(scriptId);
-  const handleBack = useSafeBack(detailsRoute);
+  const handleBack = useLeavePage(detailsRoute);
   // The script is being read (the form's loading scope): Mingo's context strip draws its loading row meanwhile. A
   // script that is never found never reaches this form (the page draws "Script not found" in its place).
   const readingScript = useLoadingScope();
@@ -229,7 +228,7 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
     () => [
       // Run is the only other action, so on a phone the bar would be one
       // full-width button with the way out off-screen at the top of the page —
-      // hence the mobile-only Cancel, which IS the Back navigation.
+      // hence the mobile-only Cancel.
       { label: 'Cancel', onClick: handleBack, variant: 'outline' as const, showOnlyMobile: true },
       {
         label: 'Run Script',
@@ -246,7 +245,7 @@ function RunScriptForm({ scriptId, script }: RunScriptFormProps) {
     <>
       <PageLayout
         title={RUN_SCRIPT_TITLE}
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
         actions={actions}
         actionsVariant="primary-buttons"
         className={RUN_SCRIPT_PAGE_CLASS}
@@ -365,10 +364,10 @@ function RunScriptContent({ scriptId }: RunScriptViewProps) {
   );
 
   // A script that is not there: the error under the page's title, so the header keeps its section and crumb
-  // (CU-17tkuw6egnj). Back's way out is the scripts list, not the missing script's page.
+  // (CU-17tkuw6egnj).
   if (!data.script) {
     return (
-      <PageLoadFailure title={RUN_SCRIPT_TITLE} listHref={routes.scripts.list} className={RUN_SCRIPT_PAGE_CLASS}>
+      <PageLoadFailure title={RUN_SCRIPT_TITLE} className={RUN_SCRIPT_PAGE_CLASS}>
         <NotFoundError message="Script not found" />
       </PageLoadFailure>
     );

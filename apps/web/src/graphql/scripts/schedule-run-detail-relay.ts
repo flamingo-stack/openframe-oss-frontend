@@ -9,7 +9,7 @@ import { graphql } from 'react-relay';
  * to `ScheduleRun`, the same way `script-execution-detail-relay.ts` does.
  *
  * `scheduleId` and `executionId` are what make the page work at all: the first is
- * where Back goes and how the executions below are scoped to a schedule, the
+ * the level above the page and how the executions below are scoped to a schedule, the
  * second is the id every execution of this fire carries, the exact match the
  * executions below are filtered on (`filter.executionIds`) to show THIS run.
  */

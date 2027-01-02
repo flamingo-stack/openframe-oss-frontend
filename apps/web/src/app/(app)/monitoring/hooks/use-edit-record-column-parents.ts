@@ -1,22 +1,7 @@
 'use client';
 
-import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
-
-/**
- * The level an edit page (Edit Policy, Edit Query) sits under in its column header's breadcrumbs (CU-17tkuw6dnq7): the
- * record's own page, named as that page titles itself. A bar while it is read; none for a new record (`href` null, no
- * page yet) or one that could not be read.
- */
-export function editRecordColumnParents(
-  href: string | null,
-  record: { name: string } | null | undefined,
-  loading: boolean,
-): ColumnParent[] {
-  if (!href) return [];
-  if (loading) return [{ label: '', href, loading: true }];
-  if (!record) return [];
-  return [{ label: record.name, href }];
-}
+import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { recordLevels } from '@/app/components/shared/record-levels';
 
 /**
  * The header's breadcrumbs of an edit page: <section> / <record> / Edit. The page's title is the record's name, so its
@@ -27,5 +12,5 @@ export function useEditRecordColumnParents(
   record: { name: string } | null | undefined,
   loading: boolean,
 ): void {
-  useColumnParents(editRecordColumnParents(href, record, loading), { current: href ? 'Edit' : undefined });
+  useColumnParents(recordLevels(href, record, loading), { current: href ? 'Edit' : undefined });
 }

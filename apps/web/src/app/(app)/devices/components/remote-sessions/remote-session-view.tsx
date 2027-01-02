@@ -25,6 +25,7 @@ import {
   TrashIcon,
   UnlockIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadError, LoadingWhen } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useDebounce, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn, FullscreenSwitchController } from '@flamingo-stack/openframe-frontend-core/utils';
@@ -32,7 +33,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTicketSearchOptions } from '@/app/(app)/tickets/hooks/use-ticket-options';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { leavePageOrReplace, useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { formatDate, formatDateTime } from '@/lib/format-date';
 import { loadErrorProps, queryState } from '@/lib/query-state';
@@ -93,7 +93,6 @@ interface RemoteSessionViewProps {
  * their buttons would open dialogs under the player.
  */
 export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
-  const handleBack = useSafeBack(routes.devices.list);
   // The new grid table (the assigned tickets), behind the app's one table flag; card rows while it is off.
   const tableGate = useTableGridGate();
   const { toast } = useToast();
@@ -266,7 +265,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
   return (
     <PageLayout
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       title="Remote Session Recording"
       subtitle={recording ? formatDateTime(recording.startedAt) : undefined}
       loading={isLoading}
@@ -473,7 +472,7 @@ export function RemoteSessionView({ recordingId }: RemoteSessionViewProps) {
               // the device's tab when there is none. A refusal is toasted and
               // the page stays.
               onSuccess: () =>
-                leavePageOrReplace(router, routes.devices.details(recording.deviceId, { tab: 'remote-sessions' })),
+                leavePage(router, routes.devices.details(recording.deviceId, { tab: 'remote-sessions' })),
               onSettled: () => setIsDeleteOpen(false),
             },
           );

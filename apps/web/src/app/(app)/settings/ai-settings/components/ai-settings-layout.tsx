@@ -1,13 +1,9 @@
 'use client';
 
-import { Chevron02LeftIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
-import { Button, type PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { Button, type PageActionButton, PageTrail } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
 import type { ReactNode } from 'react';
 import { isUnmet, RequirementTooltip } from '@/app/components/access/requirement-tooltip';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
 
 /** The page's title, as its heading reads from md up; the header's current crumb. */
 const AI_SETTINGS_TITLE = 'Guardrails & AI Settings';
@@ -27,10 +23,10 @@ interface AiSettingsLayoutProps {
   /** The line under the heading. */
   subtitle?: string;
   /**
-   * The page goes back to Settings, the page it is opened from (the Settings card's). A Mingo page is its section's own
-   * page, opened from the navigation: it has no Back, as no section's page has.
+   * The page sits under Settings (the Settings card's): it has breadcrumbs. A Mingo page is its section's own page,
+   * opened from the navigation: it has none, as no section's page has.
    */
-  back?: boolean;
+  subPage?: boolean;
 }
 
 export function AiSettingsLayout({
@@ -40,15 +36,8 @@ export function AiSettingsLayout({
   mobileBottomActions = false,
   title,
   subtitle,
-  back = true,
+  subPage = true,
 }: AiSettingsLayoutProps) {
-  const handleBack = useSafeBack(routes.settings.root());
-  // Beside the chat the page column's header draws this Back (CU-17tkuw67ep4), as it does a
-  // `PageLayout` title's; the page draws its own only where no header takes it (one column).
-  // The title goes with it: the header's breadcrumbs end on it (CU-17tkuw6dnq7).
-  const backInHeader = useHandColumnBack(back ? { label: 'Back', onClick: handleBack } : undefined, {
-    title: title ?? AI_SETTINGS_TITLE,
-  });
   const hasActions = !!actions && actions.length > 0;
   const useMobileBottomBar = mobileBottomActions && hasActions;
 
@@ -71,16 +60,7 @@ export function AiSettingsLayout({
     >
       <header className="mb-[var(--spacing-system-l)] flex items-end justify-between gap-[var(--spacing-system-m)] pt-[var(--spacing-system-l)]">
         <div className="flex min-w-0 flex-1 flex-col gap-[var(--spacing-system-xs)]">
-          {back && !backInHeader && (
-            <button
-              type="button"
-              onClick={handleBack}
-              className="group hidden items-center justify-center gap-[var(--spacing-system-xsf)] self-start rounded-md py-[var(--spacing-system-sf)] text-ods-text-secondary transition-colors duration-200 hover:text-ods-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ods-focus md:inline-flex"
-            >
-              <Chevron02LeftIcon className="size-6 shrink-0" />
-              <span className="text-h4">Back</span>
-            </button>
-          )}
+          {subPage && <PageTrail parents={[]} current={title ?? AI_SETTINGS_TITLE} />}
           <h1 className="truncate text-ods-text-primary text-h2">
             {title ?? (
               <>

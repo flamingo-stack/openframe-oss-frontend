@@ -44,7 +44,6 @@ vi.mock('next/navigation', async () => {
     useSearchParams: () => new URLSearchParams(useSyncExternalStore(subscribe, () => url.search)),
   };
 });
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 vi.mock('@/app/(app)/devices/hooks/use-remote-access-approval-gate', () => ({
   useRemoteAccessApprovalGate: () => 'on',
 }));
@@ -214,11 +213,10 @@ describe('Mingo › Customization', () => {
 });
 
 describe("the Settings card's page", () => {
-  it('keeps its heading, its Back and every tab', () => {
+  it('keeps its heading and every tab', () => {
     render('settingsCard', 'tab=device-guardrails');
     expect(heading()).toBe('Guardrails & AI Settings');
     expect(subtitle()).toBeUndefined();
-    expect(button('Back')).toBeDefined();
     expect(shown()).toBe('device-guardrails');
   });
 

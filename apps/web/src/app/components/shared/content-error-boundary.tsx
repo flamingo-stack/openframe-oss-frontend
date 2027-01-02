@@ -1,5 +1,6 @@
 'use client';
 
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { Component, createContext, type ReactNode, useContext, useEffect } from 'react';
 import type { PageRecord } from '@/app/hooks/use-is-record-missing';
@@ -106,12 +107,13 @@ interface ContentErrorBoundaryProps {
    */
   title?: string;
   /**
-   * With `title`, on a page below a list (a record's details, its edit page): the list its failed state's Back leads
-   * to when nothing is behind. The title then comes with a Back, so the column's header keeps the section as a link
-   * back to it (CU-17tkuw6egnj); without one the header draws the section as the page itself. Leave it out on a
-   * section's main page.
+   * With `title`, on a page below its section's (a record's details, its edit page): its failed state keeps the
+   * breadcrumbs, the section a link in them (CU-17tkuw6egnj); without it the header draws the section as the page
+   * itself. Leave it out on a section's main page.
    */
-  listHref?: string;
+  subPage?: boolean;
+  /** With `subPage`: the levels the page's own title names, which are lost with it. */
+  levels?: readonly PageBreadcrumbParent[];
   /**
    * The one record the page is about. With it, a record out of a limited person's reach reads "… not found" instead of
    * `message` with a Retry (`RecordLoadError`; a `fallback` draws that card itself).
@@ -121,7 +123,7 @@ interface ContentErrorBoundaryProps {
    * Renders the failed state instead of the default inline `LoadError`.
    *
    * For surfaces whose page chrome lives INSIDE the subtree that throws and so
-   * disappears with it — `DevicesPanel` is the case: its header, back button and
+   * disappears with it — `DevicesPanel` is the case: its header, breadcrumbs and
    * view switch are rendered by the content component, so the fallback has to
    * redraw that `PageLayout` or the user loses the page's identity along with
    * its rows. Presentation is the only thing this changes; catching, reset and
@@ -345,9 +347,9 @@ export class ContentErrorBoundary extends Component<ContentErrorBoundaryProps, C
           onRetry={this.retry}
         />
       );
-      if (this.props.title && this.props.listHref) {
+      if (this.props.title && this.props.subPage) {
         return (
-          <PageLoadFailure title={this.props.title} listHref={this.props.listHref}>
+          <PageLoadFailure title={this.props.title} levels={this.props.levels}>
             {body}
           </PageLoadFailure>
         );

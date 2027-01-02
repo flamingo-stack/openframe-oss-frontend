@@ -8,7 +8,6 @@ import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
 import { useEveryCustomerRequirement } from '@/app/hooks/use-every-customer-requirement';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { MailboxReceivingState, SortDirection } from '@/generated/schema-enums';
 import { knownValues } from '@/lib/exhaustive-map';
@@ -44,7 +43,6 @@ function toSort(direction: 'asc' | 'desc' | null): MailboxesSort {
  * its Manage, and every customer: a mailbox starts with no Default Customer.
  */
 export function MailboxesView({ loading = false }: { loading?: boolean }) {
-  const handleBack = useSafeBack(routes.settings.root());
   const manageMailboxes = useEveryCustomerRequirement('TICKETS_MANAGE');
   const { params, setParam } = useApiParams(
     {
@@ -84,7 +82,7 @@ export function MailboxesView({ loading = false }: { loading?: boolean }) {
     <PageLayout
       title={EMAIL_TO_TICKET_TITLE}
       subtitle="Emails to these addresses become tickets. Replies go back from the same address."
-      backButton={{ label: 'Back to Settings', onClick: handleBack }}
+      breadcrumbs={[]}
       actions={[
         {
           label: 'Connect mailbox',

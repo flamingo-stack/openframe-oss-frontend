@@ -12,7 +12,7 @@ import { GROUP_CUSTOMER_PARAM } from '@/lib/routes';
 export default function CustomerGroupPage() {
   const gate = useTenantManagementV2Gate();
   const customerId = useSearchParams().get(GROUP_CUSTOMER_PARAM) ?? undefined;
-  // `?id=` missing → where its Back goes. Null while redirecting.
+  // `?id=` missing → the list the page belongs to. Null while redirecting.
   const id = useRequiredIdParam(groupPageBackRoute(customerId));
   if (gate === 'off') {
     notFound();
@@ -23,12 +23,7 @@ export default function CustomerGroupPage() {
   return (
     // Keyed by id: the router reuses this segment when only `?id=` changes (a subgroup opening). The shell holds the
     // boundary, so going back to a group is a new visit, read under a new retry key (`useRetryKey`).
-    <TenantPageShell
-      key={id}
-      title={GROUP_DETAIL_TITLE}
-      errorMessage="Couldn't load this group."
-      listHref={groupPageBackRoute(customerId)}
-    >
+    <TenantPageShell key={id} title={GROUP_DETAIL_TITLE} errorMessage="Couldn't load this group." subPage>
       {/* The members are one section of the group's page: in the grid layout the page scrolls, not the table. */}
       <TableLayoutScope>
         <GroupDetailView id={id} customerId={customerId} loading={gate === 'loading'} />

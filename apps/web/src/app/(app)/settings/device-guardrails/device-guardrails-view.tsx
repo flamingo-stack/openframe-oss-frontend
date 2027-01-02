@@ -18,7 +18,7 @@ interface DeviceGuardrailsViewProps {
 /**
  * Settings › Device Guardrails (CU-17tkuw6h6ep): whether the person at a device must approve remote access, by default
  * for every customer. The Settings card's Device Guardrails tab with no tab rail: the policy reads, fails and saves on
- * its own, as under the rail. Edit Settings opens its form; `?edit=true` opens it at once. Back goes to Settings.
+ * its own, as under the rail. Edit Settings opens its form; `?edit=true` opens it at once.
  */
 export function DeviceGuardrailsView({ loading = false }: DeviceGuardrailsViewProps) {
   const searchParams = useSearchParams();

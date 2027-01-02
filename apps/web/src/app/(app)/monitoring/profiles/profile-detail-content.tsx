@@ -8,7 +8,6 @@ import { MDM_PROFILE_CONTEXT_KIND } from '@/app/(app)/mingo/context/context-type
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
 import { ConfirmDialog } from '@/app/components/shared/confirm-dialog';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
 import { pluralize } from '@/lib/pluralize';
 import { routes } from '@/lib/routes';
@@ -28,7 +27,6 @@ function deleteDescription(devices: number): string {
 /** The profile's page; while the profile is read (`profile` null) the same page is drawn in the loading scope. */
 export function ProfileDetailContent({ id, profile }: { id: string; profile: Profile | null }) {
   const router = useRouter();
-  const back = useSafeBack(routes.monitoring.profiles);
   const { toast } = useToast();
   const remove = useDeleteProfile();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -59,7 +57,7 @@ export function ProfileDetailContent({ id, profile }: { id: string; profile: Pro
         title={profile?.name ?? ''}
         loading={loading}
         loadingActions={loading}
-        backButton={{ label: 'Configuration Profiles', onClick: back }}
+        breadcrumbs={[]}
         actions={[
           { label: 'Edit Profile', variant: 'outline', requires, href: routes.monitoring.profileEdit(id) },
           { label: 'Delete Profile', variant: 'outline', requires, onClick: () => setConfirmDelete(true) },

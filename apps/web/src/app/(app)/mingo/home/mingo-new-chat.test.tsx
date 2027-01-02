@@ -1,7 +1,7 @@
 /**
  * Mingo's home, a new chat: the greeting, and "What to ask?" (the hub's `/what-can-you-do`) under it, which asks the
  * dock to send it in a new chat, both in Mingo's colours.
- * On a phone reached from a page, "Back" leads back to it, the chat list open over it as it was left.
+ * On a phone reached from a page, "Chats" leads back to it, the chat list open over it as it was left.
  */
 
 import { LoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
@@ -161,14 +161,16 @@ describe('MingoNewChat', () => {
   });
 
   it('leads a phone back to the page it came from, with the chat list it was opened from over it', () => {
+    window.history.replaceState(null, '', '/mingo');
     viewport.mdUp = false;
     useMingoSheetStore.setState({ newChatPage: '/devices' });
     act(() => root.render(<MingoNewChat />));
-    const back = [...container.querySelectorAll('button')].find(b => b.textContent === 'Back');
-    expect(back).toBeDefined();
-    // No history entry to go back to in jsdom: the page it came from.
-    act(() => back?.click());
-    expect(router.push).toHaveBeenCalledWith('/devices');
+    const trail = container.querySelector('nav');
+    expect(trail?.textContent).toBe('Chats/New chat');
+    const chats = trail?.querySelector('a');
+    // No history entry to go back to in jsdom: the page it came from takes this one's place.
+    act(() => chats?.click());
+    expect(window.location.pathname).toBe('/devices');
     // The list opens once that page is on screen: "Start New Chat" and the chats, as it was left.
     expect(useMingoSheetStore.getState().listAfterNavigation).toBe(true);
     useMingoSheetStore.getState().navigated();
@@ -202,15 +204,15 @@ describe('MingoNewChat', () => {
     expect(drop.defaultPrevented).toBe(false);
   });
 
-  it('has no "Back" on a desktop, nor on a phone that did not start the chat over a page', () => {
+  it('has no breadcrumbs on a desktop, nor on a phone that did not start the chat over a page', () => {
     useMingoSheetStore.setState({ newChatPage: '/devices' });
     act(() => root.render(<MingoNewChat />));
-    expect(container.textContent).not.toContain('Back');
+    expect(container.querySelector('nav')).toBeNull();
 
     viewport.mdUp = false;
     useMingoSheetStore.setState({ outsidePage: '/devices', newChatPage: null });
     act(() => root.render(<MingoNewChat />));
-    expect(container.textContent).not.toContain('Back');
+    expect(container.querySelector('nav')).toBeNull();
   });
 });
 

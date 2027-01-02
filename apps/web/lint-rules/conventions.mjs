@@ -53,7 +53,8 @@ const SYNTAX = {
   routes: [
     `CallExpression[callee.property.name=${NAVIGATES}] > Literal.arguments:first-child[value=${PAGE_PATH}]`,
     `CallExpression[callee.property.name=${NAVIGATES}] > TemplateLiteral.arguments:first-child > TemplateElement:first-child[value.raw=${PAGE_PATH}]`,
-    `CallExpression[callee.name=/^(redirect|permanentRedirect|useSafeBack)$/] > Literal[value=${PAGE_PATH}]`,
+    `CallExpression[callee.name=/^(redirect|permanentRedirect|leavePage|useLeavePage)$/] > Literal[value=${PAGE_PATH}]`,
+    `CallExpression[callee.name=/^(leavePage|useLeavePage)$/] > TemplateLiteral > TemplateElement:first-child[value.raw=${PAGE_PATH}]`,
     `JSXAttribute[name.name='href'] > Literal[value=${PAGE_PATH}]`,
     `JSXAttribute[name.name='href'] > JSXExpressionContainer > TemplateLiteral > TemplateElement:first-child[value.raw=${PAGE_PATH}]`,
   ].map(selector => ({

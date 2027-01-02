@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, unmountAll } from '@/app/components/shared/live-table.fixtures';
 import { stubLayoutApis } from '@/app/hooks/use-table-layout.fixtures';
 
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => undefined }));
-
 /** What the signed-in person's role lacks. */
 const denied = vi.hoisted(() => new Set<string>());
 vi.mock('@/app/hooks/use-permission-gate', async () =>
@@ -23,9 +21,7 @@ describe('the billing header', () => {
     const { container } = mount(<BillingPageFrame loadingActions>body</BillingPageFrame>);
 
     expect(container.textContent).toContain('Manage AI Balance');
-    const actions = [...container.querySelectorAll('button')].filter(
-      button => button.textContent !== 'Back to Settings',
-    );
+    const actions = [...container.querySelectorAll('button')];
     expect(actions.length).toBeGreaterThan(0);
     for (const action of actions) {
       expect(action.disabled || action.closest('[inert]') !== null, action.outerHTML).toBe(true);

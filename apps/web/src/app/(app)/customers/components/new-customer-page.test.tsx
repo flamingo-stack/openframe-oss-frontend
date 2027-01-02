@@ -22,7 +22,7 @@ type ApiResponse = { ok: boolean; data?: unknown; error?: string; status?: numbe
 const spies = vi.hoisted(() => ({
   replace: vi.fn<(href: string) => void>(),
   toast: vi.fn<(options: Record<string, unknown>) => void>(),
-  safeBack: vi.fn<(router: unknown, href: string) => void>(),
+  leavePage: vi.fn<(router: unknown, href: string) => void>(),
   post: vi.fn<(url: string, body?: { query?: string }) => Promise<ApiResponse>>(),
   put: vi.fn<(url: string, body: unknown) => Promise<ApiResponse>>(),
 }));
@@ -43,7 +43,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   useToast: () => ({ toast: spies.toast, dismiss: vi.fn() }),
 }));
 
-vi.mock('@/app/hooks/use-safe-back', () => ({ safeBackOrReplace: spies.safeBack, useSafeBack: () => vi.fn() }));
+vi.mock('@flamingo-stack/openframe-frontend-core/components/navigation', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  leavePage: spies.leavePage,
+}));
 
 vi.mock('@/lib/upload-with-auth', () => ({ uploadWithAuth: vi.fn(), deleteWithAuth: vi.fn() }));
 
@@ -215,14 +218,14 @@ describe('NewCustomerPage (edit)', () => {
     await recordLoaded();
     type(input('Customer Name'), 'Edited');
 
-    await clickSave(() => spies.safeBack.mock.calls.length > 0, 'the save to navigate back');
+    await clickSave(() => spies.leavePage.mock.calls.length > 0, 'the save to navigate back');
 
     expect(spies.put).toHaveBeenCalledTimes(1);
     expect(spies.put.mock.calls[0][1]).toMatchObject({
       name: 'Edited',
       contactInformation: { contacts: RECORD.contactInformation.contacts },
     });
-    expect(spies.safeBack).toHaveBeenCalledWith(expect.anything(), routes.customers.details('org-1'));
+    expect(spies.leavePage).toHaveBeenCalledWith(expect.anything(), routes.customers.details('org-1'));
   });
 });
 

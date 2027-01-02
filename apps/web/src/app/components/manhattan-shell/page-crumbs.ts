@@ -1,9 +1,9 @@
-import type {
-  AppColumnHeaderCrumbs,
-  ColumnCrumbs,
-  ColumnParent,
+import {
+  type AppColumnHeaderCrumbs,
+  type ColumnCrumbs,
+  type PageBreadcrumbParent,
+  crumbClick,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
-import type { MouseEvent } from 'react';
 import { SOFTWARE_SECTIONS } from '@/app/(app)/software/components/shared/software-sections';
 import { withoutTrailingSlash } from '@/app/components/mingo-shell/mingo-dock-route';
 import {
@@ -14,7 +14,19 @@ import {
   navModuleSectionedLabel,
 } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
-import { crumbClick, type PushHref } from './crumb-click';
+
+/** Opens a page as a new history entry (`router.push`). */
+export type PushHref = (href: string) => void;
+
+/**
+ * The pages that connect to the device as they open. A crumb there goes back in history instead of adding an entry:
+ * the browser's Back would otherwise open the page again and start a new session.
+ */
+const SESSION_PATHS: ReadonlySet<string> = new Set(
+  [routes.devices.remoteShell(''), routes.devices.remoteDesktop(''), routes.devices.fileManager('')].map(
+    href => href.split('?')[0],
+  ),
+);
 
 /** A page's first crumb: its module (or its page outside the navigation), and where that leads. */
 export interface PageSection {
@@ -46,14 +58,21 @@ const PAGES_IN_A_GROUP: ReadonlyArray<{ prefix: string; group: PageSection['grou
   { prefix: routes.mingo.settings(), group: MINGO_GROUP },
 ];
 
-/** A crumb's plain click: the level's own (after `onLeave`), else its page as the user left it (`crumbClick`). */
-function clickOf(level: ColumnParent | PageSection, push: PushHref, onLeave: (() => void) | undefined) {
-  const own = 'onClick' in level ? level.onClick : undefined;
-  if (!own) return crumbClick(level.href, push, onLeave);
-  return (event: MouseEvent<HTMLAnchorElement>) => {
-    onLeave?.();
-    own(event);
-  };
+/** A crumb's plain click (`crumbClick`): the level's own, else its page as the user left it, after `onLeave`. */
+function clickOf(
+  level: PageBreadcrumbParent | PageSection,
+  push: PushHref,
+  { onLeave, recordParam }: Pick<ColumnCrumbs, 'onLeave' | 'recordParam'> = {},
+) {
+  const { onClick, shownAt }: Partial<PageBreadcrumbParent> = level;
+  return crumbClick(level.href, {
+    push,
+    onLeave,
+    onClick,
+    recordParam,
+    shownAt,
+    leavesByHistory: path => SESSION_PATHS.has(path),
+  });
 }
 
 /**
@@ -87,7 +106,7 @@ function namedSectionOf(pathname: string, search: string, navigation: 'sectioned
 }
 
 /**
- * A module's other lists, beside its main page: an address of their own and no Back, as it has none. The navigation
+ * A module's other lists, beside its main page: an address of their own and no levels above them, as it has none. The navigation
  * has one entry per module, so it does not know them: Software's are its section switcher's (a new section is one here
  * too), the Devices module's one other list its Remote Sessions.
  */
@@ -97,8 +116,8 @@ const MODULE_LISTS: readonly string[] = [
 ];
 
 /**
- * A page under its section's lists, by its address alone: it will hand the header a Back, a title and its levels.
- * The page does that from an effect (`ColumnBackSlot`), after the server's HTML and the first paint of it: the header
+ * A page under its section's lists, by its address alone: it will hand the header its title and levels.
+ * The page does that from an effect (`PageTrailSlot`), after the server's HTML and the first paint of it: the header
  * draws the trail's start until then (`sectionTrailOf`), so nothing under it moves once the rest arrives.
  */
 export function isBelowSection(pathname: string | null, section: PageSection | null): section is PageSection {
@@ -109,24 +128,23 @@ export function isBelowSection(pathname: string | null, section: PageSection | n
 
 /** The start of such a page's trail: its section, the link it stays in the whole one. */
 export function sectionTrailOf(section: PageSection, push: PushHref): AppColumnHeaderCrumbs {
-  return { parents: [{ ...section, onClick: clickOf(section, push, undefined) }] };
+  return { parents: [{ ...section, onClick: clickOf(section, push) }] };
 }
 
 /** The levels above a page, its first crumb first, each with its click (`clickOf`). */
 function levelsOf(section: PageSection | null, page: ColumnCrumbs, push: PushHref) {
   const first = page.section ?? section;
-  const levels: ReadonlyArray<ColumnParent | PageSection> = first ? [first, ...page.parents] : page.parents;
-  return levels.map(level => ({ ...level, onClick: clickOf(level, push, page.onLeave) }));
+  const levels: ReadonlyArray<PageBreadcrumbParent | PageSection> = first ? [first, ...page.parents] : page.parents;
+  return levels.map(level => ({ ...level, onClick: clickOf(level, push, page) }));
 }
 
 /**
- * The page header's breadcrumbs (CU-17tkuw6dnq7): a section's main page (no Back) its section's name alone, after its
- * group's on the pages of Mingo's section ("Mingo / Settings"); a page with a Back, the section (or the one the page names
+ * The page header's breadcrumbs (CU-17tkuw6dnq7): a section's main page its section's name alone, after its
+ * group's on the pages of Mingo's section ("Mingo / Settings"); a page under it, the section (or the one the page names
  * instead, CU-17tkuw6e71m), the levels the page passes
  * (`useColumnParents`), then its own title. Each crumb opens its page through `push` (the router's), as the user left
  * it when this page was opened over it (`crumbClick`); a level with its own click keeps it, after the page's `onLeave`.
- * A page with a Back and no title has no Back in its place either (CU-17tkuw6e71m): its levels alone, the last one
- * still a link; `null` only when it has none.
+ * Such a page with no title has its levels alone (CU-17tkuw6e71m), the last one still a link; `null` only when it has none.
  */
 export function pageCrumbsOf(
   section: PageSection | null,
@@ -136,19 +154,19 @@ export function pageCrumbsOf(
   if (!page) {
     const group = section?.group;
     return {
-      parents: group ? [{ ...group, onClick: clickOf(group, push, undefined) }] : [],
+      parents: group ? [{ ...group, onClick: clickOf(group, push) }] : [],
       current: section?.label ?? '',
     };
   }
   const parents = levelsOf(section, page, push);
   if (!page.title && !page.titleLoading) return parents.length > 0 ? { parents } : null;
-  return { parents, current: page.title ?? '', currentLoading: page.titleLoading };
+  return { parents, current: page.title ?? '', loading: page.titleLoading };
 }
 
 /**
- * The OSS shell's crumb row, above the page's own title, in place of its Back (CU-17tkuw6e71m): the section, the
+ * The OSS shell's crumb row, above the page's own title (CU-17tkuw6e71m): the section, the
  * levels, then the page itself, as Manhattan v2's header draws them on a phone (`pageCrumbsOf`); a page without a
- * title, its levels alone. `null` for a page without a Back (a section's main page), which has nothing above it.
+ * title, its levels alone. `null` for a section's main page, which has nothing above it.
  */
 export function pageTrailOf(
   section: PageSection | null,

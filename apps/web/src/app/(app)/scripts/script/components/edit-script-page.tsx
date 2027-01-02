@@ -14,7 +14,6 @@ import type { scriptDetailRelayQuery as ScriptDetailQueryType } from '@/__genera
 import { ContentErrorBoundary, NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { EntityTagPicker } from '@/app/components/shared/tags';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { TagEntityType } from '@/generated/schema-enums';
 import { scriptDetailRelayQuery } from '@/graphql/scripts/script-detail-relay';
@@ -25,6 +24,7 @@ import { relayScriptToForm, shellToEnum } from '../../shared/utils/script-mapper
 import { useEditScriptForm } from '../hooks/use-edit-script-form';
 import type { ScriptDetailData } from '../types/script-detail.types';
 import { ScriptFormFields } from './script-form-fields';
+import { ScriptLevel } from './script-level';
 import { type TestScriptExecution, TestScriptExecutionModal } from './test-script-execution-modal';
 import { type SelectedTestDevice, TestScriptModal } from './test-script-modal';
 
@@ -114,7 +114,7 @@ interface ScriptRecordFieldsProps {
  * loader suspends on the record; until it lands the reader draws the form in the
  * loading scope (each field its own skeleton), and once the record is seeded the
  * same fields unlock. A script that could not be read is an error in the
- * fields' place: the title, Back and what the form holds stay.
+ * fields' place: the title and what the form holds stay.
  */
 function ScriptRecordFields(props: ScriptRecordFieldsProps) {
   return (
@@ -134,9 +134,19 @@ function ScriptRecordFieldsBody(props: ScriptRecordFieldsProps) {
 
 function ScriptRecordFieldsReader({ scriptId, record, onResolved, form, showErrors }: ScriptRecordFieldsProps) {
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read.
-  if (useLoadingScope()) return <ScriptFields form={form} showErrors={false} disabled />;
+  const waiting = useLoadingScope();
+  const level = scriptId ? <ScriptLevel scriptId={scriptId} record={waiting ? RECORD_LOADING : record} /> : null;
+  if (waiting) {
+    return (
+      <>
+        {level}
+        <ScriptFields form={form} showErrors={false} disabled />
+      </>
+    );
+  }
   return (
     <>
+      {level}
       {scriptId && <ScriptRecordLoader scriptId={scriptId} onResolved={onResolved} />}
       {record.status === 'missing' ? (
         <NotFoundError message="Script not found" />
@@ -196,14 +206,13 @@ function openExecutionLogs() {
 }
 
 /**
- * The page around the fields: the title, the Back button, the action bar and the
+ * The page around the fields: the title, the action bar and the
  * form instance itself. None of it reads the script, so all of it paints on the
  * first render and none of it is ever replaced by a placeholder.
  */
 function EditScriptForm({ scriptId }: { scriptId: string | null }) {
   const isEditMode = Boolean(scriptId);
   const { toast } = useToast();
-  const handleBack = useSafeBack(scriptId ? routes.scripts.details(scriptId) : routes.scripts.list);
 
   const { form, isSubmitting, handleSave } = useEditScriptForm({ scriptId, isEditMode });
   // RBAC: the page needs Manage on Script library (its layout); Test Script runs the body on a device, which needs
@@ -358,7 +367,7 @@ function EditScriptForm({ scriptId }: { scriptId: string | null }) {
     <>
       <PageLayout
         title={isEditMode ? 'Edit Script' : 'New Script'}
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
         actions={actions}
         // Form page: on mobile the actions belong in the fixed bottom bar, in
         // reach of the thumb — not folded into the header's "..." menu. Test +

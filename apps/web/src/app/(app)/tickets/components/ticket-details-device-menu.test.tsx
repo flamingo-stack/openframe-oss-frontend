@@ -41,7 +41,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/tickets/dialog',
   useSearchParams: () => new URLSearchParams('id=ticket-1'),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 vi.mock('@/app/(auth)/auth/hooks/use-auth-session', async () =>
   (await import('@/app/hooks/permission-gate.fixtures')).sessionOf(person),
 );

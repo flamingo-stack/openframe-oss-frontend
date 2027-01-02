@@ -31,8 +31,6 @@ import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { PENDING_PAGE_MENU } from '@/app/components/shared/row-menu-pending';
 import { usePermissionGate } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
 import { useTrackOpenView } from '../../mingo/context/use-track-open-view';
 import { useDeviceActionsMenu } from '../hooks/use-device-actions-menu';
 import { UNKNOWN_DEVICE_TITLE, useDeviceCustomerParents } from '../hooks/use-device-column-parents';
@@ -191,7 +189,6 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
     { loading: isLoading },
   );
 
-  const handleBack = useSafeBack(routes.devices.list);
   // The header's breadcrumbs: Devices / <device>, with its customer between them when opened from the customer's page.
   useColumnParents(useDeviceCustomerParents(deviceId, normalizedDevice, isLoading));
 
@@ -239,7 +236,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
   // A device that could not be read: the error under the page's title, so the header keeps its section and crumb.
   if (!isLoading && error && !missing) {
     return (
-      <PageLoadFailure title="Device" listHref={routes.devices.list} className={PAGE_CLASS}>
+      <PageLoadFailure title="Device" className={PAGE_CLASS}>
         <LoadError message={`Error loading device: ${error}`} />
       </PageLoadFailure>
     );
@@ -247,7 +244,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
 
   if (!isLoading && !normalizedDevice) {
     return (
-      <PageLoadFailure title="Device" listHref={routes.devices.list} className={PAGE_CLASS}>
+      <PageLoadFailure title="Device" className={PAGE_CLASS}>
         <NotFoundError message="Device not found" />
       </PageLoadFailure>
     );
@@ -287,7 +284,7 @@ export function DeviceDetailsView({ deviceId }: DeviceDetailsViewProps) {
         subtitle={subtitle}
         // The real header always renders a subtitle ("Updated X ago"); reserved while loading.
         subtitleRow={isLoading ? 'always' : undefined}
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
         actions={actions}
         menuActions={normalizedDevice ? menuActions : PENDING_PAGE_MENU}
         loadingActions={isLoading}

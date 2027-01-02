@@ -37,7 +37,6 @@ vi.mock('react-relay', async importOriginal => {
   };
 });
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 vi.mock('@/app/(app)/customers/hooks/use-customer-details', () => ({
   // As the real one: no id, no read (idle, nothing to name).
   useCustomerDetails: (id?: string | null) => {

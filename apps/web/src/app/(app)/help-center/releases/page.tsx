@@ -1,7 +1,8 @@
 'use client';
 
 import { ProductReleasesListPage } from '@flamingo-stack/openframe-frontend-core/components/help-center-pages';
-import { EP, HELP_CENTER_BASE } from '../endpoints';
+import { EP } from '../endpoints';
+import { HELP_CENTER_LEVELS } from '../levels';
 
 /**
  * Releases LIST — one-line mount of the lib's ready-made `<ProductReleasesListPage>`.
@@ -13,7 +14,7 @@ export default function ReleasesRoute() {
     <ProductReleasesListPage
       shell={false}
       releasesEndpoint={EP.productReleases}
-      backButton={{ label: 'Back to Help Center', href: HELP_CENTER_BASE }}
+      breadcrumbs={HELP_CENTER_LEVELS.releases}
     />
   );
 }

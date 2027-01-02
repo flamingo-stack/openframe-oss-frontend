@@ -21,7 +21,6 @@ import { useLazyLoadQuery } from 'react-relay';
 import type { scriptDetailRelayQuery as ScriptDetailQueryType } from '@/__generated__/scriptDetailRelayQuery.graphql';
 import { NO_ITEMS, useRetryKey, ValueText } from '@/app/components/shared';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { ScriptStatus } from '@/generated/schema-enums';
 import { scriptDetailRelayQuery } from '@/graphql/scripts/script-detail-relay';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
@@ -45,7 +44,7 @@ interface ScriptDetailsViewProps {
  * script offers Unarchive where an active one offers Run + Edit — so this is
  * what waits for it.
  *
- * A missing script keeps the Back button and drops the actions: the way out has
+ * A missing script keeps the page's title and drops the actions: the way out has
  * to survive a bad id, and the summary below reports the miss once.
  *
  * It carries its own boundary; in its scope the reader draws the header with no
@@ -79,7 +78,7 @@ type ScriptRecord = ScriptDetailQueryType['response']['script'];
 
 /**
  * The header over the record (`null`: not found). Before it (`script` undefined, or in a loading scope) the same
- * header draws itself: the static title real, Back working, an active script's actions inert.
+ * header draws itself: the static title real, an active script's actions inert.
  */
 function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { script?: ScriptRecord }) {
   const loading = useLoadingScope() || script === undefined;
@@ -87,9 +86,6 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
 
   const { setArchived, isUnarchiving } = useScriptArchive();
   const isArchived = !loading && script?.status === ScriptStatus.ARCHIVED;
-
-  // Back follows the list the script actually belongs to.
-  const handleBack = useSafeBack(isArchived ? routes.scripts.archived : routes.scripts.list);
 
   // Mingo context carries the RAW db id (the route's `scriptId` is the Relay
   // global id), matching the picker + the `record://script/<id>` link the backend
@@ -187,7 +183,7 @@ function ScriptHeaderView({ scriptId, script }: ScriptDetailsViewProps & { scrip
     <TitleBlock
       title={SCRIPT_DETAILS_TITLE}
       titleAdornment={isArchived ? <Tag label="Archived" variant="grey" /> : undefined}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={isArchived ? [{ label: 'Archived Scripts', href: routes.scripts.archived }] : []}
       actions={actions}
       loadingActions={loading}
       menuActions={menuActions}

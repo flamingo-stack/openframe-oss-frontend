@@ -7,18 +7,20 @@ import {
   ScheduleFormFields,
   type ScheduleScriptSearchSlotProps,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { type ComponentProps, useLayoutEffect, useMemo, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { useLazyLoadQuery } from 'react-relay';
 import type { scriptScheduleDetailRelayQuery as ScheduleDetailQueryType } from '@/__generated__/scriptScheduleDetailRelayQuery.graphql';
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared/content-error-boundary';
+import { HeaderLevels } from '@/app/components/shared/header-levels';
 import { SCHEDULE_RECORD } from '@/app/components/shared/page-records';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { scriptScheduleDetailRelayQuery } from '@/graphql/scripts/script-schedule-detail-relay';
 import { drawsNewForm } from '@/lib/feature-flags';
+import { routes } from '@/lib/routes';
 import { AVAILABLE_PLATFORMS, DISABLED_PLATFORMS } from '../../shared/utils/script-utils';
 import { useEditScheduleForm } from '../hooks/use-edit-schedule-form';
 import { type EditScheduleFormData, scheduleToFormValues } from '../types/edit-schedule.types';
@@ -87,7 +89,7 @@ interface ScheduleRecordFieldsProps {
  * loader suspends on the record; until it lands the reader draws the form in the
  * loading scope (each field its own skeleton), and once the record is seeded the
  * same fields unlock. A schedule that could not be read is an error in the
- * fields' place: the title, Back and what the form holds stay.
+ * fields' place: the title and what the form holds stay.
  */
 function ScheduleRecordFields(props: ScheduleRecordFieldsProps) {
   return (
@@ -105,6 +107,19 @@ function ScheduleRecordFieldsBody(props: ScheduleRecordFieldsProps) {
   );
 }
 
+/** The schedule being edited, as its level in the header's breadcrumbs; none when it is not there. */
+function ScheduleLevel({ scheduleId, record }: { scheduleId: string; record: ScheduleRecordState }) {
+  if (record.status === 'missing') return null;
+  const name = record.status === 'ready' ? record.values?.name : undefined;
+  return (
+    <HeaderLevels
+      parents={[
+        { label: name ?? '', href: routes.scripts.schedules.details(scheduleId), loading: record.status === 'loading' },
+      ]}
+    />
+  );
+}
+
 function ScheduleRecordFieldsReader({
   scheduleId,
   record,
@@ -113,20 +128,28 @@ function ScheduleRecordFieldsReader({
   timeReferenceGate,
 }: ScheduleRecordFieldsProps) {
   // In a loading scope (its boundary's fallback, or an outer loading state) it draws itself with no data and runs no read.
-  if (useLoadingScope()) {
+  const waiting = useLoadingScope();
+  const level = scheduleId ? (
+    <ScheduleLevel scheduleId={scheduleId} record={waiting ? RECORD_LOADING : record} />
+  ) : null;
+  if (waiting) {
     return (
-      <ScheduleFormFields
-        showErrors={false}
-        disabled
-        renderScriptSearch={renderScriptSearch}
-        timeReferenceGate={timeReferenceGate}
-        platforms={AVAILABLE_PLATFORMS}
-        comingSoonPlatforms={DISABLED_PLATFORMS}
-      />
+      <>
+        {level}
+        <ScheduleFormFields
+          showErrors={false}
+          disabled
+          renderScriptSearch={renderScriptSearch}
+          timeReferenceGate={timeReferenceGate}
+          platforms={AVAILABLE_PLATFORMS}
+          comingSoonPlatforms={DISABLED_PLATFORMS}
+        />
+      </>
     );
   }
   return (
     <>
+      {level}
       {scheduleId && <ScheduleRecordLoader scheduleId={scheduleId} onResolved={onResolved} />}
       {record.status === 'missing' ? (
         <NotFoundError message="Schedule not found" />
@@ -145,13 +168,13 @@ function ScheduleRecordFieldsReader({
 }
 
 /**
- * The page around the fields: the title, the Back button, the action bar and the
+ * The page around the fields: the title, the action bar and the
  * form instance itself. None of it reads the schedule, so all of it paints on the
  * first render and none of it is ever replaced by a placeholder.
  */
 function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
   const { methods, showErrors, handleSave, isSaving, isEditMode, backFallback } = useEditScheduleForm({ scheduleId });
-  const handleBack = useSafeBack(backFallback);
+  const handleBack = useLeavePage(backFallback);
   // The Timezone picker's flag. On SaaS it is on in every environment, so the
   // picker has its place from the first frame (`drawsNewForm`) and Save waits for
   // the answer. Elsewhere the fields get the GATE: they lock the timing row while
@@ -172,7 +195,7 @@ function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
 
   // Save is the only other action, so on a phone the bar would be one full-width
   // button with the way out off-screen at the top of the page — hence the
-  // mobile-only Cancel, which IS the Back navigation.
+  // mobile-only Cancel.
   const actions = useMemo<PageActionButton[]>(
     () => [
       { label: 'Cancel', onClick: handleBack, variant: 'outline' as const, showOnlyMobile: true },
@@ -191,7 +214,7 @@ function ScheduleFormPage({ scheduleId }: { scheduleId: string | null }) {
     <FormProvider {...methods}>
       <PageLayout
         title={isEditMode ? 'Edit Script Schedule' : 'New Script Schedule'}
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
         actions={actions}
         actionsVariant="primary-buttons"
         className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"

@@ -1,7 +1,7 @@
 /**
  * A page whose read throws (CU-17tkuw6egnj): the boundary's redrawn title hands the column's header the page only when
- * it comes with a Back (`listHref`, a page below a list), so the header keeps the section as a link. A section's main
- * page passes no list and hands nothing, as before: the header draws the section as the page.
+ * it comes with breadcrumbs (`subPage`, a page below its section), so the header keeps the section as a link. A section's main
+ * page hands nothing, as before: the header draws the section as the page.
  */
 
 import { act, type ReactNode } from 'react';
@@ -9,8 +9,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from './column-crumbs.fixtures';
 import { ContentErrorBoundary } from './content-error-boundary';
-
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 
 function Throws(): ReactNode {
   throw new Error('read failed');
@@ -38,9 +36,9 @@ function render(view: ReactNode) {
 }
 
 describe('ContentErrorBoundary title and the header crumbs (CU-17tkuw6egnj)', () => {
-  it('a page below a list: its title with a Back, so the header keeps the section and draws the title', () => {
+  it('a page below its section: its title with breadcrumbs, so the header keeps the section and draws the title', () => {
     render(
-      <ContentErrorBoundary title="Incident" message="Couldn't load this incident." listHref="/incidents">
+      <ContentErrorBoundary title="Incident" message="Couldn't load this incident." subPage>
         <Throws />
       </ContentErrorBoundary>,
     );

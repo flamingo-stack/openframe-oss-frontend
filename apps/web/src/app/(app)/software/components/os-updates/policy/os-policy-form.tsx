@@ -51,7 +51,7 @@ export function OsPolicyForm({
   const busy = loading || isLoadingAccess || saving.saving || saving.leaving || deleting.deleting || deleting.leaving;
   const fields = { control: form.control, disabled: busy };
 
-  // No <form>: the header's buttons sit inside and have no `type`, so Delete Policy and Back would submit (save) it.
+  // No <form>: the header's buttons sit inside and have no `type`, so Delete Policy would submit (save) it.
   return (
     <div className="flex w-full flex-col gap-[var(--spacing-system-l)]">
       <OsPolicyHeader

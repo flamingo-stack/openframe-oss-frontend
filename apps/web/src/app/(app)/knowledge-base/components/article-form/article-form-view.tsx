@@ -3,7 +3,7 @@
 import { LoadingWhen, type PageActionButton, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMemo, useState } from 'react';
 import { NO_ITEMS } from '@/app/components/shared';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
+import { recordLevels } from '@/app/components/shared/record-levels';
 import { useAssignedItems } from '@/components/assignments';
 import { KnowledgeBaseArticleStatus } from '@/generated/schema-enums';
 import { routes } from '@/lib/routes';
@@ -20,15 +20,14 @@ interface ArticleFormViewProps {
 }
 
 /**
- * `/knowledge-base/new` and `/knowledge-base/edit`: the article form. The title,
- * Back, the two Save buttons and the fields are on screen from the first paint;
+ * `/knowledge-base/new` and `/knowledge-base/edit`: the article form.
+ * The title, the two Save buttons and the fields are on screen from the first paint;
  * on the edit page they are locked until the article — and what it is assigned
  * to — has seeded them. Compiled: it only passes `form` down and never reads
  * form state in render.
  */
 export function ArticleFormView({ articleId, initialFolderId = null }: ArticleFormViewProps) {
   const isEdit = articleId !== null;
-  const handleBack = useSafeBack(isEdit ? routes.knowledgeBase.details(articleId) : routes.knowledgeBase.list);
 
   // The article arrives in two halves: the record over Relay (the loader below
   // reports it in), its assignments over their own request.
@@ -73,7 +72,11 @@ export function ArticleFormView({ articleId, initialFolderId = null }: ArticleFo
   return (
     <PageLayout
       title={isEdit ? 'Edit Article' : 'New Article'}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={recordLevels(
+        isEdit ? routes.knowledgeBase.details(articleId) : null,
+        record && { name: record.values.title },
+        record === null,
+      )}
       actions={actions}
     >
       {/* The record's island renders nothing; its own boundary announces "Loading article" while it loads. */}

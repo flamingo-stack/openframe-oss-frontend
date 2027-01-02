@@ -1,10 +1,10 @@
 'use client';
 
 import { TextLineSkeleton, ToolBadge } from '@flamingo-stack/openframe-frontend-core/components';
-import { CheckIcon, Chevron02LeftIcon, Copy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
+import { CheckIcon, Copy02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
 import {
-  Button,
   LoadingWhen,
+  NotFoundError,
   PageLayout,
   Tag,
   useLoadingScope,
@@ -13,10 +13,9 @@ import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hook
 import { normalizeToolTypeWithFallback } from '@flamingo-stack/openframe-frontend-core/utils';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { DeviceInfoSection } from '@/app/components/shared';
+import { DeviceInfoSection, PageLoadFailure } from '@/app/components/shared';
 import { LoadingParagraph } from '@/app/components/shared/loading-paragraph';
 import { ValueText } from '@/app/components/shared/value-text';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { formatDateTime } from '@/lib/format-date';
 import { routes } from '@/lib/routes';
 import { formatLogDetailsForCopy } from '../../logs-page/utils/format-log-details';
@@ -60,6 +59,9 @@ function EventTypeText({ eventType }: { eventType: string | undefined }) {
   return <span>{eventType}</span>;
 }
 
+const LOG_DETAILS_TITLE = 'Log Details';
+const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
+
 export function LogDetailsView({ logId, ingestDay, toolType, eventType, timestamp }: LogDetailsViewProps) {
   const router = useRouter();
   const { logDetails, isLoading, hasAnswered, error, fetchLogDetailsById } = useLogDetails();
@@ -76,8 +78,6 @@ export function LogDetailsView({ logId, ingestDay, toolType, eventType, timestam
     }
   }, [logId, ingestDay, toolType, eventType, timestamp, fetchLogDetailsById, router]);
 
-  const handleBackToLogs = useSafeBack(routes.logs.page);
-
   const handleCopyLogDetails = () => {
     if (logDetails) {
       copy(formatLogDetailsForCopy(logDetails));
@@ -91,19 +91,9 @@ export function LogDetailsView({ logId, ingestDay, toolType, eventType, timestam
   // Error state
   if (!loading && (error || !logDetails)) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center">
-        <div className="text-center">
-          <h2 className="mb-2 text-ods-text-primary text-h2">Log Not Found</h2>
-          <p className="mb-4 text-ods-text-secondary">{error || `Could not find log with ID: ${logId}`}</p>
-          <Button
-            onClick={handleBackToLogs}
-            className="rounded-[6px] border border-ods-border bg-ods-card px-4 py-3 font-bold text-ods-text-primary text-h6 hover:bg-ods-bg-hover"
-            leftIcon={<Chevron02LeftIcon className="h-4 w-4" />}
-          >
-            Back
-          </Button>
-        </div>
-      </div>
+      <PageLoadFailure title={LOG_DETAILS_TITLE} className={PAGE_CLASS}>
+        <NotFoundError message={error || `Could not find log with ID: ${logId}`} />
+      </PageLoadFailure>
     );
   }
 
@@ -112,11 +102,8 @@ export function LogDetailsView({ logId, ingestDay, toolType, eventType, timestam
   return (
     <LoadingWhen loading={!log}>
       <PageLayout
-        title="Log Details"
-        backButton={{
-          label: 'Back',
-          onClick: handleBackToLogs,
-        }}
+        title={LOG_DETAILS_TITLE}
+        breadcrumbs={[]}
         actions={[
           {
             label: 'Copy Log Details',
@@ -126,7 +113,7 @@ export function LogDetailsView({ logId, ingestDay, toolType, eventType, timestam
             icon: copied ? <CheckIcon className="h-6 w-6 text-ods-success" /> : <Copy02Icon className="h-6 w-6" />,
           },
         ]}
-        className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
+        className={PAGE_CLASS}
       >
         <div className="flex w-full flex-col gap-6">
           {/* Status and Timestamp */}

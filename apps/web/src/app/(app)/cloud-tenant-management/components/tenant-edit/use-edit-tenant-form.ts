@@ -1,11 +1,11 @@
 'use client';
 'use no memo';
 
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
-import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { useSeedForm } from '@/app/hooks/use-seed-form';
 import { routes } from '@/lib/routes';
 import { attributionChanged } from '../tenant-form/attribution-helpers';
@@ -52,7 +52,7 @@ export function useEditTenantForm(id: string, stored: TenantFormRecord | null) {
         placeUserErrors: attribution.placeUserErrors,
         onSaved: () => {
           toast({ title: 'Integration saved', description: `${values.name} was updated.`, variant: 'success' });
-          safeBackOrReplace(router, routes.cloudTenantManagement.details(id));
+          leavePage(router, routes.cloudTenantManagement.details(id));
         },
       });
     });

@@ -15,9 +15,9 @@ vi.mock('react-relay', async importOriginal => ({
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock('@/app/components/shared/page-load-failure', () => ({
-  PageLoadFailure: ({ title, listHref, children }: { title: string; listHref: string; children: ReactNode }) => (
+  PageLoadFailure: ({ title, children }: { title: string; children: ReactNode }) => (
     <main>
-      <a href={listHref}>{title}</a>
+      <h1>{title}</h1>
       {children}
     </main>
   ),
@@ -27,13 +27,13 @@ vi.mock('../user-detail/user-detail-view', () => ({ UserDetailView: () => null }
 
 import { ProfileDetailView } from './profile-detail-view';
 
-it('keeps the way back to Users over what failed, and Try Again reads the person; offline there is nothing to try', () => {
+it("keeps the page's title over what failed, and Try Again reads the person; offline there is nothing to try", () => {
   const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
   const container = document.createElement('div');
   const root = createRoot(container);
   read.answer = new Error('502');
   act(() => root.render(<ProfileDetailView id="p-1" />));
-  expect(container.querySelector('a')?.getAttribute('href')).toBe('/users');
+  expect(container.querySelector('h1')?.textContent).toBe('User');
   expect(container.textContent).toContain("Couldn't load this user.Try again in a moment.");
 
   read.answer = { profile: { id: 'p-1' } };

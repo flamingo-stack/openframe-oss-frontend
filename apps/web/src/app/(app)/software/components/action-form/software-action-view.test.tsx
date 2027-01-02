@@ -35,7 +35,6 @@ vi.mock('@flamingo-stack/openframe-frontend-core/components/features', async () 
   };
 });
 vi.mock('@/app/hooks/use-feature-flag', () => ({ useFeatureFlagGate: (name: string) => env.gates[name] ?? 'off' }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 vi.mock('@/lib/app-mode', async importOriginal => ({
   ...(await importOriginal<object>()),
   isSaasTenantMode: () => env.saas,

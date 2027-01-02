@@ -1,15 +1,16 @@
 /**
  * The header breadcrumbs of a schedule's pages when the record failed to load (CU-17tkuw6egnj): the page keeps a title
- * after the section (its own, or "Schedule" for the page its record names), so the section stays a link back, and
- * Back's way out is the schedules list, never the missing schedule's page.
+ * after the section (its own, or "Schedule" for the page its record names), so the section stays a link back.
  */
 
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useHandPageTrail,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
-import { routes } from '@/lib/routes';
 
 vi.mock('@/app/hooks/use-customer-limit', async () =>
   (await import('@/app/hooks/permission-gate.fixtures')).customersOf(),
@@ -27,20 +28,31 @@ const relay = vi.hoisted(() => ({
   fetchKeys: [] as unknown[],
 }));
 
-/** Where each Back goes when nothing is behind it, in render order. */
-const safeBack = vi.hoisted(() => ({ fallbacks: [] as string[] }));
-
-type Back = { label?: string; onClick: () => void } | undefined;
-
-// Hand their Back and title to the column's header, as the real ones' `TitleBlock` does. Declarations, not imported in
+// Hand their title and levels to the column's header, as the real ones' `TitleBlock` does. Declarations, not imported in
 // the factories: the lib's navigation module imports its own `components/ui`.
-function PageLayoutMock({ children, title, backButton }: { children?: ReactNode; title?: string; backButton?: Back }) {
-  useHandColumnBack(backButton, { title });
+function PageLayoutMock({
+  children,
+  title,
+  breadcrumbs,
+}: {
+  children?: ReactNode;
+  title?: string;
+  breadcrumbs?: readonly PageBreadcrumbParent[];
+}) {
+  useHandPageTrail(breadcrumbs, { title });
   return <div>{children}</div>;
 }
 
-function TitleBlockMock({ title, loading, backButton }: { title?: string; loading?: boolean; backButton?: Back }) {
-  useHandColumnBack(backButton, { title, loading });
+function TitleBlockMock({
+  title,
+  loading,
+  breadcrumbs,
+}: {
+  title?: string;
+  loading?: boolean;
+  breadcrumbs?: readonly PageBreadcrumbParent[];
+}) {
+  useHandPageTrail(breadcrumbs, { title, loading });
   return null;
 }
 
@@ -97,13 +109,6 @@ vi.mock('@/app/components/shared/device-selector/picker-narrowing', () => ({ DEV
 vi.mock('@/app/hooks/use-deferred-query', () => ({
   useDeferredQuery: (deferredFilters: unknown, deferredSearch: string) => ({ deferredFilters, deferredSearch }),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({
-  safeBackOrReplace: () => {},
-  useSafeBack: (fallback: string) => {
-    safeBack.fallbacks.push(fallback);
-    return () => {};
-  },
-}));
 vi.mock('../../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
 vi.mock('../../shared/components/executions-table', () => ({
   EXECUTIONS_PAGE_SIZE: 20,
@@ -117,8 +122,14 @@ vi.mock('../../shared/components/initiator-identity', () => ({
   InitiatorIdentity: () => null,
   toInitiator: () => null,
 }));
+const archive = vi.hoisted(() => ({ isArchived: false }));
 vi.mock('../hooks/use-schedule-archive', () => ({
-  useScheduleArchive: () => ({ isArchived: false, isArchiving: false, isPending: false, toggleArchive: () => {} }),
+  useScheduleArchive: () => ({
+    isArchived: archive.isArchived,
+    isArchiving: false,
+    isPending: false,
+    toggleArchive: () => {},
+  }),
 }));
 vi.mock('../hooks/use-schedule-device-assignment', () => ({
   useScheduleDeviceAssignment: () => ({
@@ -166,7 +177,7 @@ beforeEach(() => {
   relay.data = {};
   relay.error = null;
   relay.fetchKeys = [];
-  safeBack.fallbacks = [];
+  archive.isArchived = false;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -190,6 +201,15 @@ function tryAgain(page: HTMLElement): HTMLButtonElement {
 }
 
 describe('Schedule details header breadcrumbs (CU-17tkuw6egnj)', () => {
+  it('an archived schedule sits under the archived list', () => {
+    archive.isArchived = true;
+    relay.data = { scriptSchedule: { id: 'sch-1', name: 'Nightly cleanup', description: null } };
+    render(<ScheduleDetailsView scheduleId="sch-1" />);
+    expect(readCrumbs(container)?.parents).toEqual([
+      expect.objectContaining({ label: 'Archived Schedules', href: '/scripts/schedules/archived' }),
+    ]);
+  });
+
   it('the schedule, by its name', () => {
     relay.data = { scriptSchedule: { id: 'sch-1', name: 'Nightly cleanup', description: null } };
     render(<ScheduleDetailsView scheduleId="sch-1" />);
@@ -200,24 +220,29 @@ describe('Schedule details header breadcrumbs (CU-17tkuw6egnj)', () => {
     relay.data = { scriptSchedule: null };
     render(<ScheduleDetailsView scheduleId="sch-1" />);
     expect(readCrumbs(container)).toEqual({ title: 'Schedule', titleLoading: false, parents: [] });
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
   });
 
-  it('a schedule that could not be read: the same, with the list as the way out', () => {
+  it('a schedule that could not be read: the same, with no level of its own', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     relay.error = new Error('Relay fetch failed: 500');
     render(<ScheduleDetailsPage />);
     expect(readCrumbs(container)).toEqual({ title: 'Schedule', titleLoading: false, parents: [] });
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
   });
 });
 
 describe('Schedule Devices header breadcrumbs (CU-17tkuw6egnj)', () => {
-  it('a schedule that is not there: "Schedule Devices" after the section, the list as the way out', () => {
+  it('sits under its schedule, by name, with a link to it (CU-17tkuw6hyv9)', () => {
+    relay.data = { scriptSchedule: { id: 'sch-1', name: 'Nightly cleanup', supportedPlatforms: [] } };
+    render(<ScheduleDevicesView scheduleId="sch-1" />);
+    expect(readCrumbs(container)?.parents).toEqual([
+      expect.objectContaining({ label: 'Nightly cleanup', href: '/scripts/schedules/details?id=sch-1' }),
+    ]);
+  });
+
+  it('a schedule that is not there: "Schedule Devices" after the section, with no level of its own', () => {
     relay.data = { scriptSchedule: null };
     render(<ScheduleDevicesView scheduleId="sch-1" />);
     expect(readCrumbs(container)).toEqual({ title: 'Schedule Devices', titleLoading: false, parents: [] });
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
   });
 
   it('a schedule that could not be read (an id that names none throws): the same, not the app-wide error page (CU-17tkuw6f5mc)', () => {
@@ -226,7 +251,6 @@ describe('Schedule Devices header breadcrumbs (CU-17tkuw6egnj)', () => {
     render(<ScheduleDevicesPage />);
     expect(readCrumbs(container)).toEqual({ title: 'Schedule Devices', titleLoading: false, parents: [] });
     expect(container.textContent).toContain("Couldn't load this schedule.");
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
   });
 
   it('Try Again reads the schedule again with a new fetch key (CU-17tkuw6f5mc)', () => {
@@ -243,7 +267,7 @@ describe('Schedule Devices header breadcrumbs (CU-17tkuw6egnj)', () => {
 });
 
 describe('Schedule run details header breadcrumbs (CU-17tkuw6egnj)', () => {
-  it("a run that is not there keeps the page's title after the section, the list as the way out", () => {
+  it("a run that is not there keeps the page's title after the section, with no level of its own", () => {
     relay.data = { node: null };
     render(<ScheduleRunDetailsView runId="run-1" />);
     expect(readCrumbs(container)).toEqual({
@@ -251,7 +275,6 @@ describe('Schedule run details header breadcrumbs (CU-17tkuw6egnj)', () => {
       titleLoading: false,
       parents: [],
     });
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
   });
 
   it('a run that could not be read: the same, not the app-wide error page (CU-17tkuw6f5mc)', () => {
@@ -264,7 +287,6 @@ describe('Schedule run details header breadcrumbs (CU-17tkuw6egnj)', () => {
       parents: [],
     });
     expect(container.textContent).toContain("Couldn't load this schedule run.");
-    expect(safeBack.fallbacks.at(-1)).toBe(routes.scripts.schedules.list);
   });
 
   it('Try Again reads the run again with a new fetch key (CU-17tkuw6f5mc)', () => {

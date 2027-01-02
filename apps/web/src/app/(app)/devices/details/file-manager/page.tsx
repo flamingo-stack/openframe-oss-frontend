@@ -3,7 +3,7 @@
 import { Button, PageLayout } from '@flamingo-stack/openframe-frontend-core';
 import { OPENFRAME_RECORD_KIND } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import { getDeviceName } from '@flamingo-stack/openframe-frontend-core/components/features';
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { useColumnParents, useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingWhen, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useSearchParams } from 'next/navigation';
 import { DeviceMissingPage } from '@/app/(app)/devices/components/device-missing-page';
@@ -13,7 +13,6 @@ import { useDeviceDetails } from '@/app/(app)/devices/hooks/use-device-details';
 import { getToolConnection } from '@/app/(app)/devices/utils/device-action-utils';
 import { getMeshCentralBlockedCopy, getToolConnectionState } from '@/app/(app)/devices/utils/tool-connection-status';
 import { useTrackOpenView } from '@/app/(app)/mingo/context/use-track-open-view';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 
 // Horizontal padding only — `PageLayout`'s `TitleBlock` already supplies the
@@ -22,7 +21,7 @@ const PAGE_PADDING = 'px-4 content-md:px-6';
 
 export default function FileManagerPage() {
   const deviceId = useSearchParams().get('id') ?? '';
-  const handleBack = useSafeBack(routes.devices.details(deviceId));
+  const backToDeviceDetails = useLeavePage(routes.devices.details(deviceId), { exactly: true });
 
   // In a loading scope it is not known yet whether this person may open the page (`RemoteToolsGate`): the device counts
   // as still read, so nothing connects, however soon it answers.
@@ -58,11 +57,11 @@ export default function FileManagerPage() {
         title="File Manager"
         className={`${PAGE_PADDING} h-full`}
         contentClassName="flex min-h-0 flex-col overflow-hidden"
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <div className="text-ods-error text-h4">Error: {error}</div>
-          <Button variant="outline" onClick={handleBack}>
+          <Button variant="outline" onClick={backToDeviceDetails}>
             Return to Device Details
           </Button>
         </div>
@@ -76,7 +75,7 @@ export default function FileManagerPage() {
         title="File Manager"
         className={`${PAGE_PADDING} h-full`}
         contentClassName="flex min-h-0 flex-col overflow-hidden"
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <div className="text-ods-error text-h4">
@@ -85,7 +84,7 @@ export default function FileManagerPage() {
           <p className="text-ods-text-secondary">
             {getMeshCentralBlockedCopy(meshcentralState, 'File manager').description}
           </p>
-          <Button variant="outline" onClick={handleBack}>
+          <Button variant="outline" onClick={backToDeviceDetails}>
             Return to Device Details
           </Button>
         </div>

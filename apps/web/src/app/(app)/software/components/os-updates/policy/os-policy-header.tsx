@@ -1,9 +1,6 @@
 'use client';
 
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
-import { OS_SETTINGS_TITLE } from '../shared/os-column-parents';
 
 interface OsPolicyHeaderProps {
   title: string;
@@ -22,13 +19,12 @@ interface OsPolicyHeaderProps {
  * `primary-buttons` draws no "…" menu, so Delete is a button of its own; on a phone both sit in the bottom bar.
  */
 export function OsPolicyHeader({ title, loading, saving, busy, onSave, onDelete }: OsPolicyHeaderProps) {
-  const handleBack = useSafeBack(routes.software.osSettings);
   return (
     <TitleBlock
       title={title}
       loading={loading}
       subtitle="Windows updates for the devices you pick."
-      backButton={{ label: OS_SETTINGS_TITLE, onClick: handleBack }}
+      breadcrumbs={[]}
       actions={[
         ...(onDelete && !loading
           ? [{ label: 'Delete Policy', variant: 'outline' as const, onClick: onDelete, disabled: busy }]

@@ -28,7 +28,6 @@ import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
 import { usePermissionLookup, usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { drawsNewForm, type FeatureFlagGate } from '@/lib/feature-flags';
 import { getFullImageUrl } from '@/lib/image-url';
 import { markListChanged } from '@/lib/list-refresh';
@@ -162,9 +161,6 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
 
   const isArchived = isArchivedCustomer(organization);
 
-  const customersList = isArchived ? routes.customers.list({ tab: 'archived' }) : routes.customers.list();
-  const handleBack = useSafeBack(customersList);
-
   const handleArchiveClick = useCallback(async () => {
     if (!organization) return;
     setIsChecking(true);
@@ -265,7 +261,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
   // A customer that could not be read: the error under the page's title, so the header keeps its section and crumb.
   if (!loading && error && !missing) {
     return (
-      <PageLoadFailure title="Customer" listHref={customersList} className={FAILED_PAGE_CLASS}>
+      <PageLoadFailure title="Customer" className={FAILED_PAGE_CLASS}>
         <LoadError message={`Error loading customer: ${error}`} />
       </PageLoadFailure>
     );
@@ -273,7 +269,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
 
   if (!loading && !organization) {
     return (
-      <PageLoadFailure title="Customer" listHref={customersList} className={FAILED_PAGE_CLASS}>
+      <PageLoadFailure title="Customer" className={FAILED_PAGE_CLASS}>
         <NotFoundError message="Customer not found" />
       </PageLoadFailure>
     );
@@ -295,10 +291,7 @@ export function CustomerDetailsView({ id }: CustomerDetailsViewProps) {
           subtitle={subtitle}
           image={{ src: logoSrc || '', alt: organization?.name || 'Customer' }}
           className="content-md:px-[var(--spacing-system-l)] content-md:pb-[var(--spacing-system-l)]"
-          backButton={{
-            label: 'Back',
-            onClick: handleBack,
-          }}
+          breadcrumbs={[]}
           actions={actions}
           contentClassName="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)] content-md:px-0 content-md:pb-0"
           headerVariant="card"

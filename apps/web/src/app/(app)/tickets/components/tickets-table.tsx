@@ -60,7 +60,6 @@ interface TicketsTableProps {
     /** Only from the Filter Tickets modal, whose Sort section is applied with the filters. */
     sort?: TicketListSort;
   }) => void;
-  backButton?: { label?: string; onClick: () => void };
   selector?: ReactNode;
   /** The search box's value: it runs ahead of the URL by the debounce. */
   search: string;
@@ -93,7 +92,6 @@ export function TicketsTable({
   assigneeIds,
   unreadOnly,
   onFiltersChange,
-  backButton,
   selector,
   search,
   onSearchChange,
@@ -276,7 +274,7 @@ export function TicketsTable({
     <>
       <PageLayout
         title={title}
-        backButton={backButton}
+        breadcrumbs={isArchived ? [] : undefined}
         actions={actions.length > 0 ? actions : undefined}
         menuActions={menuActions.length > 0 ? menuActions : undefined}
         actionsVariant="menu-primary"

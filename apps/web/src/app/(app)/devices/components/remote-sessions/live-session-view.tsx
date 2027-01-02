@@ -23,7 +23,6 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { useNow } from '@/app/hooks/use-now';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { formatDateTime } from '@/lib/format-date';
 import { loadErrorProps, queryState } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
@@ -189,7 +188,6 @@ function SessionEndedScreen({ processing }: { processing: boolean }) {
  * page turns into the recording's processing screen, and once a file is listed it hands over to the recording page.
  */
 export function LiveSessionView({ sessionId }: LiveSessionViewProps) {
-  const handleBack = useSafeBack(routes.devices.list);
   const router = useRouter();
   const sessionQuery = useLiveSession(sessionId);
   const session = sessionQuery.data;
@@ -231,7 +229,7 @@ export function LiveSessionView({ sessionId }: LiveSessionViewProps) {
   return (
     <PageLayout
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       title={ended ? 'Remote Session Recording' : 'Live session'}
       titleAdornment={tag && <RemoteSessionStatusTag status={tag} />}
       subtitle={session ? formatDateTime(session.startedAt) : undefined}

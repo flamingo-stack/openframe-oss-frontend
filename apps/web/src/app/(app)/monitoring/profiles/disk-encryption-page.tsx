@@ -13,11 +13,9 @@ import { AttentionAlert } from '@/app/components/shared/attention-alert';
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { useNonSuspendingQuery } from '@/app/hooks/use-non-suspending-query';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { MdmPlatform } from '@/generated/schema-enums';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
 import { pluralize } from '@/lib/pluralize';
-import { routes } from '@/lib/routes';
 import { DetailPanel } from './detail-panel';
 import { DetailRow } from './detail-row';
 import { DetailText } from './detail-text';
@@ -44,8 +42,6 @@ const diskEncryptionPagePlatformsQuery = graphql`
     }
   }
 `;
-
-const BACK = { label: 'Configuration Profiles', href: routes.monitoring.profiles };
 
 /** Whether this environment runs Windows MDM, and how many of the workspace's PCs it manages. */
 interface WindowsMdmStatus {
@@ -75,7 +71,6 @@ export function DiskEncryptionPage() {
   return (
     <ProfilePageBoundary
       title={DISK_ENCRYPTION_NAME}
-      back={BACK}
       message="Couldn't load disk encryption."
       resetKey="disk-encryption"
     >
@@ -134,7 +129,6 @@ function DiskEncryptionContent({
   customerIds: readonly string[] | null;
   windowsMdm: WindowsMdmStatus | null;
 }) {
-  const back = useSafeBack(BACK.href);
   const [editing, setEditing] = useState(false);
   const requires = usePermissionRequirement('DEVICES_MANAGE');
   // The one action of a narrow page is its icon alone; wider, the button is its label.
@@ -142,7 +136,7 @@ function DiskEncryptionContent({
   return (
     <PageLayout
       title={DISK_ENCRYPTION_NAME}
-      backButton={{ label: BACK.label, onClick: back }}
+      breadcrumbs={[]}
       loadingActions={!customerIds}
       actions={[
         { label: 'Edit Customers', variant: 'outline', icon: editIcon, requires, onClick: () => setEditing(true) },

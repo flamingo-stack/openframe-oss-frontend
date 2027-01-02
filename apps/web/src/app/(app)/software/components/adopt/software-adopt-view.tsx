@@ -3,7 +3,7 @@
 import { NotFoundError } from '@flamingo-stack/openframe-frontend-core';
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
 import { PlusCircleIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { useColumnParents, useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import {
   Button,
   LoadError,
@@ -18,7 +18,6 @@ import type { softwareAdoptViewQuery as SoftwareAdoptViewQueryType } from '@/__g
 import type { Device } from '@/app/(app)/devices/types/device.types';
 import { ContentErrorBoundary, EmptyState, noop, useRetryKey } from '@/app/components/shared';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { loadErrorProps } from '@/lib/query-state';
 import { routes } from '@/lib/routes';
 import { softwareTitleParent } from '../software-column-parents';
@@ -51,7 +50,7 @@ const PAGE_CLASS = 'px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]';
 /**
  * Adopt <software> (designs 1227:569, 1634:9683, 1227:45274): reinstall a title that was installed by hand with a
  * package manager, so OpenFrame can update it later. The title is read first; meanwhile the page draws with its
- * controls locked. A title that could not be read is an error under the page's title, with Back.
+ * controls locked. A title that could not be read is an error under the page's title.
  */
 export function SoftwareAdoptView({ softwareId, loading = false }: { softwareId: string; loading?: boolean }) {
   return (
@@ -59,7 +58,7 @@ export function SoftwareAdoptView({ softwareId, loading = false }: { softwareId:
       label="SoftwareAdopt"
       resetKey={softwareId}
       fallback={(retry, { isOffline }) => (
-        <PageLoadFailure title={UNREAD_TITLE} listHref={routes.software.list} className={PAGE_CLASS}>
+        <PageLoadFailure title={UNREAD_TITLE} className={PAGE_CLASS}>
           <LoadError {...loadErrorProps(isOffline, "Couldn't load this software.", retry)} />
         </PageLoadFailure>
       )}
@@ -94,11 +93,10 @@ function SoftwareAdoptQuery({ softwareId }: { softwareId: string }) {
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   // A title that is not there: the error under the page's title, "Adopt Software", so the header keeps its section and
-  // crumb (CU-17tkuw6egnj). The form is not drawn, so no level for the title it could not read; Back falls back to the
-  // list, since the title's page is missing too.
+  // crumb (CU-17tkuw6egnj). The form is not drawn, so no level for the title it could not read.
   if (!software) {
     return (
-      <PageLoadFailure title={UNREAD_TITLE} listHref={routes.software.list} className={PAGE_CLASS}>
+      <PageLoadFailure title={UNREAD_TITLE} className={PAGE_CLASS}>
         <NotFoundError message="Software not found" />
       </PageLoadFailure>
     );
@@ -121,7 +119,7 @@ interface AdoptTitle {
 
 function SoftwareAdoptForm({ software, loading = false }: { software: AdoptTitle; loading?: boolean }) {
   const detailsRoute = routes.software.details(software.id, { tab: 'devices' });
-  const handleBack = useSafeBack(detailsRoute);
+  const handleBack = useLeavePage(detailsRoute);
   // The header's breadcrumbs: Software / <title> / Adopt <title>; a bar while the title is read.
   useColumnParents([softwareTitleParent(detailsRoute, loading ? undefined : software.name)]);
   const [selected, setSelected] = useState<Device[]>([]);
@@ -143,7 +141,7 @@ function SoftwareAdoptForm({ software, loading = false }: { software: AdoptTitle
   return (
     <PageLayout
       title={`Adopt ${software.name}`}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
       actions={actions}
       actionsVariant="primary-buttons"
       className={PAGE_CLASS}

@@ -1,6 +1,7 @@
 'use client';
 'use no memo';
 
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -10,7 +11,6 @@ import { useMutation } from 'react-relay';
 import { z } from 'zod';
 import type { createScriptMutation as CreateScriptMutationType } from '@/__generated__/createScriptMutation.graphql';
 import type { updateScriptMutation as UpdateScriptMutationType } from '@/__generated__/updateScriptMutation.graphql';
-import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { createScriptMutation } from '@/graphql/scripts/create-script-mutation';
 import { updateScriptMutation } from '@/graphql/scripts/update-script-mutation';
 import { getRelayErrorMessage } from '@/lib/handle-api-error';
@@ -75,7 +75,7 @@ export function useEditScriptForm({ scriptId, isEditMode }: UseEditScriptFormOpt
           variables: { input: { id: scriptId, ...input } },
           onCompleted: () => {
             toast({ title: 'Success', description: 'Script updated successfully', variant: 'success' });
-            safeBackOrReplace(router, routes.scripts.details(scriptId));
+            leavePage(router, routes.scripts.details(scriptId));
           },
           onError: err => {
             toast({

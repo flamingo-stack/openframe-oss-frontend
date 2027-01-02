@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { folderChainCrumbsQuery as FolderChainCrumbsQueryType } from '@/__generated__/folderChainCrumbsQuery.graphql';
@@ -24,7 +24,7 @@ const folderChainCrumbsQuery = graphql`
 `;
 
 /** One bar while the tree loads: how many levels there are is not known yet. */
-const LOADING_CHAIN: readonly ColumnParent[] = [{ label: '', href: routes.knowledgeBase.list, loading: true }];
+const LOADING_CHAIN: readonly PageBreadcrumbParent[] = [{ label: '', href: routes.knowledgeBase.list, loading: true }];
 
 interface KnowledgeBaseFolderCrumbsProps {
   /** The folder whose chain the header shows; null (the root) shows none. */

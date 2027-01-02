@@ -18,7 +18,7 @@ import { resolveSubscriptionStatus, SubscriptionStatus } from '@/app/components/
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { OpenframeProduct } from '@/generated/schema-enums';
 import { loadErrorProps } from '@/lib/query-state';
-import { MANAGE_AI_BALANCE_ACTION, routes } from '@/lib/routes';
+import { MANAGE_AI_BALANCE_ACTION } from '@/lib/routes';
 import { useIsBillingReadOnly } from '@/lib/use-billing-visibility';
 import { AutoTopUpIsland } from '../ai-balance/auto-top-up-island';
 import { AutoTopUpNotice } from '../ai-balance/auto-top-up-notice';
@@ -69,14 +69,14 @@ const billingUsageContentQuery = graphql`
 /**
  * The billing page. While anything it waits on has not answered (the page's flag and role gates: `loading`; the
  * query: the Suspense boundary), it is the same page drawn in a loading scope, where every part draws its own
- * skeleton. A failed read keeps the page's title and Back above the error.
+ * skeleton. A failed read keeps the page's title and breadcrumbs above the error.
  */
 export function BillingUsageContent({ loading = false }: { loading?: boolean }) {
   return (
     <ContentErrorBoundary
       label="BillingUsage"
       fallback={(retry, { isOffline }) => (
-        <PageLoadFailure title={BILLING_PAGE_TITLE} listHref={routes.settings.root()} className={BILLING_PAGE_CLASS}>
+        <PageLoadFailure title={BILLING_PAGE_TITLE} className={BILLING_PAGE_CLASS}>
           <LoadError {...loadErrorProps(isOffline, "Couldn't load billing and usage.", retry)} />
         </PageLoadFailure>
       )}

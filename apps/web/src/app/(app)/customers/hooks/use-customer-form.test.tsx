@@ -21,7 +21,7 @@ const spies = vi.hoisted(() => ({
   replace: vi.fn<(href: string) => void>(),
   toast: vi.fn<(options: Record<string, unknown>) => void>(),
   scroll: vi.fn<() => void>(),
-  safeBack: vi.fn<(router: unknown, href: string) => void>(),
+  leavePage: vi.fn<(router: unknown, href: string) => void>(),
   flush: vi.fn<(createdOrganizationId: string) => Promise<void>>(() => Promise.resolve()),
   onInvalid: vi.fn<() => void>(),
   post: vi.fn<(url: string, body?: { query?: string }) => Promise<ApiResponse>>(),
@@ -40,7 +40,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
 // The helper no-ops in jsdom (nothing has an offsetParent); mocked to assert the invalid path ran.
 vi.mock('@/lib/scroll-to-first-invalid-field', () => ({ scrollToFirstInvalidField: spies.scroll }));
 
-vi.mock('@/app/hooks/use-safe-back', () => ({ safeBackOrReplace: spies.safeBack, useSafeBack: () => vi.fn() }));
+vi.mock('@flamingo-stack/openframe-frontend-core/components/navigation', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  leavePage: spies.leavePage,
+}));
 
 vi.mock('@/lib/api-client', () => ({
   apiClient: { post: spies.post, put: spies.put, get: vi.fn() },
@@ -213,7 +216,7 @@ describe('useCustomerForm in edit mode', () => {
     expect(spies.toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Customer updated', description: 'Edited has been updated' }),
     );
-    expect(spies.safeBack).toHaveBeenCalledWith(expect.anything(), routes.customers.details('org-1'));
+    expect(spies.leavePage).toHaveBeenCalledWith(expect.anything(), routes.customers.details('org-1'));
     expect(current().isSubmitting).toBe(false);
   });
 
@@ -244,7 +247,7 @@ describe('useCustomerForm in edit mode', () => {
     expect(spies.toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Save failed', description: 'Name already in use.', variant: 'destructive' }),
     );
-    expect(spies.safeBack).not.toHaveBeenCalled();
+    expect(spies.leavePage).not.toHaveBeenCalled();
     expect(current().form.getValues('name')).toBe('Edited');
     expect(current().isSubmitting).toBe(false);
   });
@@ -266,7 +269,7 @@ describe('the device guardrails block in the Save chain', () => {
 
     expect(spies.put).not.toHaveBeenCalled();
     expect(block.commit).not.toHaveBeenCalled();
-    expect(spies.safeBack).not.toHaveBeenCalled();
+    expect(spies.leavePage).not.toHaveBeenCalled();
     expect(lastToast()).toMatchObject({ title: 'Check device guardrails', variant: 'destructive' });
   });
 
@@ -290,7 +293,7 @@ describe('the device guardrails block in the Save chain', () => {
       description: 'Lock Screen Message: changed while you were saving',
       variant: 'warning',
     });
-    expect(spies.safeBack).not.toHaveBeenCalled();
+    expect(spies.leavePage).not.toHaveBeenCalled();
     // The customer itself is saved, so what shows it is read again.
     expect(customerReads()).toBeGreaterThan(readsBefore);
     expect(current().isSubmitting).toBe(false);
@@ -300,7 +303,7 @@ describe('the device guardrails block in the Save chain', () => {
 
     expect(block.commit).toHaveBeenCalledTimes(2);
     expect(lastToast()).toMatchObject({ title: 'Customer updated' });
-    expect(spies.safeBack).toHaveBeenCalledExactlyOnceWith(expect.anything(), routes.customers.details('org-1'));
+    expect(spies.leavePage).toHaveBeenCalledExactlyOnceWith(expect.anything(), routes.customers.details('org-1'));
   });
 });
 

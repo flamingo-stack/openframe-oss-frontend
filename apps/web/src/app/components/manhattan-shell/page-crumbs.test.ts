@@ -26,7 +26,7 @@ function known<T>(value: T | null): T {
 const DEVICES = known(sectionOf(routes.devices.list));
 
 function page(overrides: Partial<ColumnCrumbs> = {}): ColumnCrumbs {
-  return { back: { onClick: vi.fn() }, title: 'Printer', titleLoading: false, parents: [], ...overrides };
+  return { title: 'Printer', titleLoading: false, parents: [], ...overrides };
 }
 
 /** The page header's first crumb and its trail (CU-17tkuw6dnq7). */
@@ -213,13 +213,13 @@ describe('pageCrumbsOf', () => {
       { label: 'HP', href: routes.devices.details('1') },
     ]);
     expect(crumbs?.parents.every(parent => typeof parent.onClick === 'function')).toBe(true);
-    expect(crumbs).toMatchObject({ current: 'Printer', currentLoading: false });
+    expect(crumbs).toMatchObject({ current: 'Printer', loading: false });
   });
 
   it('keeps the trail while the title is read', () => {
     expect(pageCrumbsOf(DEVICES, page({ title: undefined, titleLoading: true }))).toMatchObject({
       current: '',
-      currentLoading: true,
+      loading: true,
     });
   });
 
@@ -262,7 +262,7 @@ describe('pageCrumbsOf', () => {
   });
 });
 
-/** The OSS shell's crumb row, in place of the page's Back (CU-17tkuw6e71m). */
+/** The OSS shell's crumb row (CU-17tkuw6e71m). */
 describe('pageTrailOf', () => {
   it("draws nothing for a page without a Back (a section's main page)", () => {
     expect(pageTrailOf(DEVICES, null)).toBeNull();
@@ -275,13 +275,13 @@ describe('pageTrailOf', () => {
       { label: 'HP', href: routes.devices.details('1') },
     ]);
     expect(trail?.parents.every(parent => typeof parent.onClick === 'function')).toBe(true);
-    expect(trail).toMatchObject({ current: 'Printer', currentLoading: false });
+    expect(trail).toMatchObject({ current: 'Printer', loading: false });
   });
 
   it("keeps the page's place while its title loads", () => {
     expect(pageTrailOf(DEVICES, page({ title: undefined, titleLoading: true }))).toMatchObject({
       current: '',
-      currentLoading: true,
+      loading: true,
     });
   });
 

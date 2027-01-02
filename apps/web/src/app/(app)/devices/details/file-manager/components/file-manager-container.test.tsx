@@ -29,7 +29,6 @@ vi.mock('@flamingo-stack/openframe-frontend-core/utils', () => ({
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(' '),
 }));
 vi.mock('@/app/components/shared', () => ({ NO_ITEMS: [] }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 vi.mock('../../../hooks/use-mesh-file-manager', () => ({
   useMeshFileManager: () => ({
     files: [],

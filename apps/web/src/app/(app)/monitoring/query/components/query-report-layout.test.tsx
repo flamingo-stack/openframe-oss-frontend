@@ -50,7 +50,6 @@ vi.mock('../../policy/hooks/use-policy-devices', () => ({
   usePolicyDevices: () => ({ devices: [], isLoading: false }),
 }));
 vi.mock('../../../mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => undefined }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => undefined }));
 // Nothing of these is under test here: the SQL editor is Monaco, the rest read the network.
 vi.mock('../../../scripts/shared/components/script-editor', () => ({ ScriptEditor: () => null }));
 vi.mock('../../components/test-query-section', () => ({ TestQuerySection: () => null }));

@@ -203,8 +203,8 @@ describe('the audit event page', () => {
     await render();
     expect(isLoading()).toBe(true);
     expect(requests).toEqual([]);
-    // The page's own words are real while it loads: the way back and the blocks' names.
-    expect(button('Back')).toBeTruthy();
+    // The page's own words are real while it loads: its breadcrumbs and the blocks' names.
+    expect(text()).toContain('Audit log');
     expect(text()).toContain('Actor');
     expect(text()).toContain('Target, origin and IDs');
     expect(text()).not.toContain('Not Found');
@@ -221,7 +221,7 @@ describe('the audit event page', () => {
     await render();
     expect(text()).toContain('This event is older than 92 days and is in the archive.');
     expect(text()).toContain('Audit event');
-    expect(button('Back')).toBeTruthy();
+    expect(text()).toContain('Audit log');
     expect(text()).not.toContain('Not Found');
     expect(text()).not.toContain("Couldn't load");
     expect(button('Try Again')).toBeUndefined();
@@ -634,16 +634,8 @@ describe("a remote session's events", () => {
   });
 });
 
-describe("the audit event page's way back (CU-17tkuw6e71m)", () => {
+describe("the audit event page's breadcrumbs (CU-17tkuw6e71m)", () => {
   const AUDIT_LOG = { label: 'Audit log', href: routes.logs.root({ tab: 'audit' }) };
-
-  it('draws no breadcrumb in the page: its way back is Back', async () => {
-    await render();
-    expect(text()).toContain('Script run');
-    expect(text()).not.toContain('Audit log');
-    expect(container.querySelector(`a[href="${AUDIT_LOG.href}"]`)).toBeNull();
-    expect(button('Back')).toBeTruthy();
-  });
 
   it('hands the header "Audit log" between Logs and the action', async () => {
     await render({ inColumn: true });

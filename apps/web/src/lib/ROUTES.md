@@ -2,7 +2,7 @@
 
 > **Single source of truth for every internal URL the app navigates to.**
 > No page, component, hook, or table may hand-write an internal path string —
-> all `router.push`/`router.replace`/`<Link href>`/`useSafeBack`/`redirect`
+> all `router.push`/`router.replace`/`<Link href>`/`useLeavePage`/`redirect`
 > targets are built through the `routes` object.
 
 ## Why it exists
@@ -79,7 +79,7 @@ Usage at call sites:
 
 ```tsx
 router.push(routes.monitoring.policy(policy.id));
-const handleBack = useSafeBack(routes.customers.list({ tab: 'archived' }));
+const cancel = useLeavePage(routes.customers.list({ tab: 'archived' }));
 <Link href={routes.settings.employees} />
 <Button href={routes.devices.details(deviceId)} />
 ```

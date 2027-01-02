@@ -1,9 +1,9 @@
 'use client';
 
-import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { PageTrail } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { LockedScreen } from '@/app/components/shared/locked-screen';
-import { routes } from '@/lib/routes';
 import { useIsBillingHidden } from '@/lib/use-billing-visibility';
+import { BILLING_PAGE_TITLE } from './billing-page-frame';
 
 /**
  * Shown in place of the Billing & Usage pages to anyone whose role cannot open them —
@@ -26,18 +26,16 @@ export function BillingRestrictedScreen() {
   const hidden = useIsBillingHidden();
 
   return (
-    <LockedScreen
-      title={hidden ? 'Usage is restricted' : 'Billing is restricted'}
-      description={
-        hidden
-          ? 'Your workspace owner and admins manage this workspace. Contact one of them if something here needs to change.'
-          : 'Your workspace owner and admins manage the subscription and payment details for this workspace. Contact one of them if something needs to change.'
-      }
-      actions={
-        <Button variant="outline" href={routes.settings.root()}>
-          Back to Settings
-        </Button>
-      }
-    />
+    <>
+      <PageTrail parents={[]} current={BILLING_PAGE_TITLE} />
+      <LockedScreen
+        title={hidden ? 'Usage is restricted' : 'Billing is restricted'}
+        description={
+          hidden
+            ? 'Your workspace owner and admins manage this workspace. Contact one of them if something here needs to change.'
+            : 'Your workspace owner and admins manage the subscription and payment details for this workspace. Contact one of them if something needs to change.'
+        }
+      />
+    </>
   );
 }

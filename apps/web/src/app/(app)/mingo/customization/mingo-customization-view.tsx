@@ -10,7 +10,7 @@ import {
 
 /**
  * Mingo › Customization: how Mingo answers the technicians (its tab) and how Fae looks and answers the customers'
- * people (Fae's, `?tab=fae`): the Settings card's first two tabs, unchanged inside. A section's own page: no Back.
+ * people (Fae's, `?tab=fae`): the Settings card's first two tabs, unchanged inside. A section's own page: no breadcrumbs.
  */
 export function MingoCustomizationView() {
   const searchParams = useSearchParams();
@@ -19,7 +19,7 @@ export function MingoCustomizationView() {
     <AiSettings
       title="Customization"
       subtitle="How Mingo answers your technicians and how Fae looks and answers your customers’ people."
-      back={false}
+      subPage={false}
       tabs={MINGO_CUSTOMIZATION_TABS}
       urlTab={mingoCustomizationViewOf(searchParams.get('tab'))}
       tabHref={mingoCustomizationHrefOf}

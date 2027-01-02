@@ -12,8 +12,6 @@ import { useState } from 'react';
 import { ContentErrorBoundary } from '@/app/components/shared';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
 import { useFeatureFlagGate } from '@/app/hooks/use-feature-flag';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
 import { ApiAccessTabs } from '../../../components/api-access-tabs';
 import { API_DOCUMENTATION_ACTION } from '../../../components/api-documentation-action';
 import { useWebhooksAccess } from '../../hooks/use-webhooks-access';
@@ -28,7 +26,6 @@ export function WebhooksView() {
   const gate = useFeatureFlagGate('webhooks-settings');
   if (gate === 'off') notFound();
 
-  const handleBack = useSafeBack(routes.settings.root());
   const access = useWebhooksAccess();
   const [opened, setOpened] = useState<{ dialog: WebhookDialog; opener: HTMLElement | null } | null>(null);
   const open: OpenWebhookDialog = (dialog, opener = focusedElement()) => setOpened({ dialog, opener });
@@ -46,7 +43,7 @@ export function WebhooksView() {
         title="Webhooks"
         actions={ready ? pageActions(access.manage ? access.requires : null, () => open({ kind: 'add' })) : undefined}
         className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
       >
         {access.view === 'denied' ? (
           <WebhooksNoAccess />

@@ -18,10 +18,8 @@ import { EmptyState, oneLineEmptyState } from '@/app/components/shared/empty-sta
 import { loadingPlaceholderRows } from '@/app/components/shared/live-table';
 import { useAutoRefresh } from '@/app/hooks/use-auto-refresh';
 import { useRolesGate } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { getErrorMessage } from '@/lib/handle-api-error';
-import { routes } from '@/lib/routes';
 import { ApiAccessTabs } from '../../components/api-access-tabs';
 import { API_DOCUMENTATION_ACTION } from '../../components/api-documentation-action';
 import { apiKeyColumns, type KeyRow } from '../../components/api-key-columns';
@@ -49,7 +47,6 @@ const API_KEYS_SKELETON_ROWS = 10;
 const API_KEYS_TABLE_SETTINGS: DataTableSettings = { storageKey: 'settings-api-keys' };
 
 export function ApiKeysTab() {
-  const handleBack = useSafeBack(routes.settings.root());
   // The grid table, behind the app's one table flag; card rows while it is off.
   const tableGate = useTableGridGate();
   const { toast } = useToast();
@@ -192,7 +189,7 @@ export function ApiKeysTab() {
         title="API Keys"
         actions={actions}
         className="bg-ods-bg px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
       >
         {showEmptyState ? (
           <EmptyState

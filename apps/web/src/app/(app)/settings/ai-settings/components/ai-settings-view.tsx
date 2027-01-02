@@ -50,8 +50,8 @@ interface AiSettingsProps {
   /** The page's heading and the line under it; absent: the Settings card's page's ("Guardrails & AI Settings"). */
   title?: string;
   subtitle?: string;
-  /** Whether the page goes back to Settings: the Settings card's page does; a section's own page does not. */
-  back?: boolean;
+  /** Whether the page sits under Settings: the Settings card's page does; a section's own page does not. */
+  subPage?: boolean;
   /** A fixed set of tabs; absent: the Settings card's, which a flag shapes. */
   tabs?: TabItem[];
   /** The tab the address names now; absent: the one `?tab=` names, else the first. */
@@ -69,7 +69,7 @@ interface AiSettingsProps {
 export function AiSettings({
   title,
   subtitle,
-  back = true,
+  subPage = true,
   tabs: fixedTabs,
   urlTab: pageUrlTab,
   tabHref = tab => routes.settings.aiSettings({ tab }),
@@ -274,7 +274,7 @@ export function AiSettings({
       mobileBottomActions={isEditMode}
       title={title}
       subtitle={subtitle}
-      back={back}
+      subPage={subPage}
     >
       <LoadingWhen loading={tabsLoading}>
         <AiSettingsTabs tabs={tabs} activeTab={effectiveTab} onTabChange={handleTabChange}>

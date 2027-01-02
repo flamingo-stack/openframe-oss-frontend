@@ -92,7 +92,6 @@ import { useLoadingPagedTable, usePagedTable } from '@/app/hooks/use-paged-table
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
 import { useQueuedParamsWrite } from '@/app/hooks/use-queued-params-write';
 import { useRefetchPage } from '@/app/hooks/use-refetch-page';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
 import { type TableLayout, tableLayoutFor, useTableGridGate } from '@/app/hooks/use-table-layout';
 import { ScriptStatus } from '@/generated/schema-enums';
@@ -786,13 +785,12 @@ function SchedulesTableReader(props: SchedulesTableContentProps) {
 // ----------------------------------------------------------------
 
 interface ScriptSchedulesTableProps {
-  /** When true, lists archived schedules (status = ARCHIVED) with a back button instead of the header actions. */
+  /** When true, lists archived schedules (status = ARCHIVED) without the header actions. */
   archived?: boolean;
 }
 
 export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableProps = {}) {
   const router = useRouter();
-  const handleBack = useSafeBack(routes.scripts.schedules.list);
 
   // A top-level page, so no prefix. A change to the search, the funnel, the sort or the calendar drops the pager's
   // cursor in the SAME URL write (one history entry on page 2+, so Back returns to the old view).
@@ -971,7 +969,7 @@ export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableP
     router.push(routes.scripts.schedules.new);
   }, [router]);
 
-  // Archived list has no header actions (back button only); the active list
+  // Archived list has no header actions; the active list
   // shows Archive (→ archived page) + Add Schedule.
   const addRequires = usePermissionRequirement('SCRIPT_RUNS_MANAGE');
   const generateWithAi = useGenerateWithAiAction(DIALOG_INTENT.CREATE_SCRIPT_SCHEDULE, addRequires);
@@ -1014,7 +1012,7 @@ export function ScriptSchedulesTable({ archived = false }: ScriptSchedulesTableP
   return (
     <PageLayout
       title={archived ? 'Archived Schedules' : 'Scripts Schedules'}
-      backButton={archived ? { label: 'Back', onClick: handleBack } : undefined}
+      breadcrumbs={archived ? [] : undefined}
       actions={actions.length > 0 ? actions : undefined}
       className="px-[var(--spacing-system-l)] pb-[var(--spacing-system-l)]"
     >

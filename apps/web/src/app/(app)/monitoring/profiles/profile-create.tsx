@@ -5,7 +5,6 @@ import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/compone
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { profileCreateQuery as ProfileCreateQueryType } from '@/__generated__/profileCreateQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
-import { routes } from '@/lib/routes';
 import { type ProfileForm, profileRuleSchema } from './profile-contract';
 import { CreateProfileForm, NEW_PROFILE_TITLE } from './profile-create-form';
 import { ProfilePageBoundary } from './profile-page-boundary';
@@ -23,12 +22,7 @@ type Draft = { draft?: Partial<ProfileForm> };
 
 export function CreateProfile({ draft }: Draft) {
   return (
-    <ProfilePageBoundary
-      title={NEW_PROFILE_TITLE}
-      back={{ label: 'Configuration Profiles', href: routes.monitoring.profiles }}
-      message="Couldn't load incident defaults."
-      resetKey="defaults"
-    >
+    <ProfilePageBoundary title={NEW_PROFILE_TITLE} message="Couldn't load incident defaults." resetKey="defaults">
       <CreateProfileIsland draft={draft} />
     </ProfilePageBoundary>
   );

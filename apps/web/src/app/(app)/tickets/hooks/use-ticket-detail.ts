@@ -19,8 +19,7 @@ export function useTicketDetail(ticketId: string | null | undefined) {
   return {
     ticket: query.data ?? null,
     // `state.isLoading` excludes paused, which the view's old `isPending` gate did
-    // not — a PAUSED query left the whole ticket route as a permanent skeleton
-    // with only a Back button. `isOffline` is what the view renders instead.
+    // not — a PAUSED query left the whole ticket route as a permanent skeleton. `isOffline` is what the view renders instead.
     ...state,
     refetch: query.refetch,
   };

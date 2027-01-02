@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { connectTenantContentV1Query as ConnectTenantContentQueryType } from '@/__generated__/connectTenantContentV1Query.graphql';
 import { useRetryKey } from '@/app/components/shared';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { readTenantFormRecordV1 } from '../tenant-form/tenant-form-helpers-v1';
 import { ConnectTenantFormV1 } from './connect-tenant-form-v1';
@@ -46,7 +45,6 @@ function ConnectTenantContentReader({ id }: { id: string }) {
 
 function ConnectTenantContentQuery({ id }: { id: string }) {
   const router = useRouter();
-  const handleBack = useSafeBack(routes.cloudTenantManagement.list);
   const retryKey = useRetryKey();
   const { directoryConnection: connection } = useLazyLoadQuery<ConnectTenantContentQueryType>(
     connectTenantContentV1Query,
@@ -56,7 +54,7 @@ function ConnectTenantContentQuery({ id }: { id: string }) {
 
   if (!connection) {
     return (
-      <PageLayout title="New Tenant Integration" backButton={{ label: 'Back', onClick: handleBack }}>
+      <PageLayout title="New Tenant Integration" breadcrumbs={[]}>
         <NotFoundError message="Tenant not found" onHome={() => router.replace(routes.cloudTenantManagement.list)} />
       </PageLayout>
     );

@@ -6,7 +6,6 @@ import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { profileEditQuery as ProfileEditQueryType } from '@/__generated__/profileEditQuery.graphql';
 import { useRetryKey } from '@/app/components/shared';
 import { useListRefreshEpoch } from '@/lib/list-refresh';
-import { routes } from '@/lib/routes';
 import { profileRuleSchema } from './profile-contract';
 import { EDIT_PROFILE_TITLE, EditProfileForm } from './profile-edit-form';
 import { foundProfile, ProfilePageBoundary, ProfileUnavailableError } from './profile-page-boundary';
@@ -22,12 +21,7 @@ const profileEditQuery = graphql`
 
 export function EditProfile({ id }: { id: string }) {
   return (
-    <ProfilePageBoundary
-      title={EDIT_PROFILE_TITLE}
-      back={{ label: 'Configuration Profile', href: routes.monitoring.profile(id) }}
-      message="Couldn't load the configuration profile."
-      resetKey={id}
-    >
+    <ProfilePageBoundary title={EDIT_PROFILE_TITLE} message="Couldn't load the configuration profile." resetKey={id}>
       <EditProfileIsland id={id} />
     </ProfilePageBoundary>
   );

@@ -2,11 +2,11 @@
 
 import { AgentMark } from '@flamingo-stack/openframe-frontend-core/components';
 import { OpenFrameDropOverlay } from '@flamingo-stack/openframe-frontend-core/components/chat';
-import { BackButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
+import { PageBreadcrumbs, useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
+import type { MouseEvent } from 'react';
 import { useDockFileDropZone } from '@/app/components/mingo-shell/dock-file-drop';
 import { useMingoSheetStore } from '@/app/components/mingo-shell/mingo-sheet-store';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { GreetingText, useGreeting } from './mingo-home-greeting';
 import { PinnedCommandButtons } from './pinned-command-buttons';
@@ -22,10 +22,9 @@ import { PinnedCommandButtons } from './pinned-command-buttons';
  * Mingo icon does: one icon, set on the server, the same everywhere. Until the identities
  * land both keep their mark's box, so nothing moves when it is drawn.
  *
- * On a phone, reached from the chat list over a page (`newChatPage`), "Back" leads back
- * there with the list open over it again, the screen "Start New Chat" was pressed on, as a
- * desktop page's back button returns to the page before; out of the flow, so the greeting
- * stays put.
+ * On a phone, reached from the chat list over a page (`newChatPage`), the breadcrumbs read
+ * "Chats / New chat": "Chats" leads back there with the list open over it again, the screen
+ * "Start New Chat" was pressed on; out of the flow, so the greeting stays put.
  *
  * Files dropped anywhere on it join the composer's tray, as on an open chat's thread
  * (`useDockFileDropZone`).
@@ -35,9 +34,10 @@ export function MingoNewChat({ live = true }: { live?: boolean } = {}) {
   const phone = useMdUp() === false;
   const newChatPage = useMingoSheetStore(s => s.newChatPage);
   const showListAfterNavigation = useMingoSheetStore(s => s.showListAfterNavigation);
-  const toPage = useSafeBack(newChatPage ?? routes.dashboard);
+  const toPage = useLeavePage(newChatPage ?? routes.dashboard);
   const dropZone = useDockFileDropZone();
-  const back = () => {
+  const toChats = (event: MouseEvent) => {
+    event.preventDefault();
     showListAfterNavigation();
     toPage();
   };
@@ -49,7 +49,12 @@ export function MingoNewChat({ live = true }: { live?: boolean } = {}) {
     >
       <OpenFrameDropOverlay visible={dropZone.dragging} />
       {phone && newChatPage && (
-        <BackButton onClick={back} className="absolute left-[var(--spacing-system-l)] top-[var(--spacing-system-xs)]" />
+        <PageBreadcrumbs
+          size="page"
+          parents={[{ label: 'Chats', href: newChatPage, onClick: toChats }]}
+          current="New chat"
+          className="absolute inset-x-[var(--spacing-system-l)] top-[var(--spacing-system-xs)]"
+        />
       )}
       <div className="flex items-center justify-center gap-[var(--spacing-system-m)]">
         <AgentMark agent="mingo" className="size-8 shrink-0 content-md:size-10" />

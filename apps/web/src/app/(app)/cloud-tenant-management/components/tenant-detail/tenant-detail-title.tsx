@@ -3,8 +3,6 @@
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import type { ActionsMenuGroup, PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useTitleSkeletonLines } from '@/app/components/shared';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
-import { routes } from '@/lib/routes';
 
 export const TENANT_DETAIL_TITLE = 'Tenant';
 
@@ -27,10 +25,9 @@ interface TenantDetailTitleProps {
   loadingActions?: boolean;
 }
 
-/** The details page's title and Back, for a page whose title is the record itself (canon `DetailTitle`). */
+/** The details page's title and breadcrumbs, for a page whose title is the record itself (canon `DetailTitle`). */
 export function TenantDetailTitle({ title, loading, actions, menuActions, loadingActions }: TenantDetailTitleProps) {
   const titleSkeletonLines = useTitleSkeletonLines(TENANT_TITLE_SKELETON_LINES);
-  const handleBack = useSafeBack(routes.cloudTenantManagement.list);
   return (
     <TitleBlock
       title={title}
@@ -40,7 +37,7 @@ export function TenantDetailTitle({ title, loading, actions, menuActions, loadin
       menuActions={menuActions}
       actionsVariant="menu-primary"
       loadingActions={loadingActions}
-      backButton={{ label: 'Back', onClick: handleBack }}
+      breadcrumbs={[]}
     />
   );
 }

@@ -5,7 +5,6 @@ import { EP } from '@/app/(app)/help-center/endpoints';
 import { PAGE_SHELL_OVERRIDE } from '@/app/components/shared/page-shell-override';
 import { useIsDesktopShell } from '@/app/hooks/use-is-desktop-shell';
 import { useSameWindowLinks } from '@/app/hooks/use-same-window-links';
-import { routes } from '@/lib/routes';
 
 /**
  * Settings → Get OpenFrame Apps: a mount of the lib's ready-made `<DownloadAppsPage>`,
@@ -35,7 +34,7 @@ export function DownloadAppsView() {
         endpoint={EP.downloads}
         title="Get OpenFrame Apps"
         subtitle="One account, every screen. Install OpenFrame where you work."
-        backButton={{ label: 'Back', href: routes.settings.root() }}
+        breadcrumbs={[]}
         showDesktop={!desktopShell}
         openStoresInNewTab={!sameWindow}
       />

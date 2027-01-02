@@ -23,7 +23,6 @@ vi.mock('@flamingo-stack/openframe-frontend-core', async importOriginal => ({
     return null;
   },
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
 vi.mock('./use-incident-group', () => ({
   useIncidentGroup: () => ({ id: 'group-1', insightGroupId: 'raw-group-1', title: 'Disk full', status: 'NEW' }),
 }));

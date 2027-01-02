@@ -27,8 +27,10 @@ interface RemoteAccessGateProps {
   reason?: string;
   /** The page's title, drawn over the flow's own page as over the session (the header's current crumb). */
   title: string;
-  /** Leave the flow entirely (the pages' safe-back). */
-  onBack: () => void;
+  /** "Back to Device Details": that page, whatever is behind this one in history. */
+  onBackToDevice: () => void;
+  /** The request was cancelled: back to the page the flow was opened from. */
+  onCancel: () => void;
   /** The actual session surface - mounted ONLY once the request is approved. */
   children: ReactNode;
 }
@@ -59,7 +61,15 @@ function formatRemaining(expiresAt: string, nowMs: number): string {
  * the app's existing overlay/empty-state patterns; the designer pass can
  * restyle without touching the flow.
  */
-export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, children }: RemoteAccessGateProps) {
+export function RemoteAccessGate({
+  deviceId,
+  deviceName,
+  reason,
+  title,
+  onBackToDevice,
+  onCancel,
+  children,
+}: RemoteAccessGateProps) {
   // In a loading scope it is not known yet whether this person may open the page (`RemoteToolsGate`): no request goes to
   // the device's user and no session mounts before that.
   const waiting = useLoadingScope();
@@ -140,7 +150,7 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, 
         title="Remote access disabled"
         description="The remote access policy for this device does not allow remote connections."
         button={
-          <Button type="button" variant="outline" onClick={onBack}>
+          <Button type="button" variant="outline" onClick={onBackToDevice}>
             Back to Device Details
           </Button>
         }
@@ -175,7 +185,7 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, 
             // There is no screen behind the cancel - leave the flow instead
             // of auto-requesting again.
             suppressAutoRef.current = true;
-            onBack();
+            onCancel();
           }}
         >
           Cancel Request
@@ -199,7 +209,7 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, 
             : 'The user declined your remote access request.'
         }
         button={
-          <Button type="button" variant="outline" onClick={onBack}>
+          <Button type="button" variant="outline" onClick={onBackToDevice}>
             Back to Device Details
           </Button>
         }
@@ -239,7 +249,7 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, 
         description={copy.description}
         button={
           <div className="flex items-stretch gap-[var(--spacing-system-mf)]">
-            <Button type="button" variant="outline" onClick={onBack}>
+            <Button type="button" variant="outline" onClick={onBackToDevice}>
               Back to Device Details
             </Button>
             <Button type="button" variant="accent" onClick={handleRetry}>
@@ -252,7 +262,7 @@ export function RemoteAccessGate({ deviceId, deviceName, reason, title, onBack, 
   }
 
   return (
-    <RemoteAccessGatePage deviceId={deviceId} title={title} onBack={onBack}>
+    <RemoteAccessGatePage deviceId={deviceId} title={title}>
       <LoadingWhen loading={gate === 'loading'}>{body}</LoadingWhen>
     </RemoteAccessGatePage>
   );

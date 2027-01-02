@@ -9,7 +9,7 @@
 import {
   AppColumnHeader,
   type AppLayoutWorkAreaMode,
-  ColumnBackSlot,
+  PageTrailSlot,
 } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { edgeFadeMask } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useMdUp } from '@flamingo-stack/openframe-frontend-core/hooks';
@@ -92,8 +92,8 @@ export function ManhattanCentre({
 }: {
   enabled: boolean;
   /**
-   * Off (an OSS tenant): every page still hands its Back to the slot, and the host draws its crumbs in a row above
-   * the page (`OssPageCrumbs`) in place of the Back (CU-17tkuw6e71m).
+   * Off (an OSS tenant): every page still hands its breadcrumbs to the slot, and the host draws them in a row above
+   * the page (`OssPageCrumbs`, CU-17tkuw6e71m).
    */
   crumbRow?: boolean;
   /** No room for two columns (`ManhattanSqueeze.compact`): one column, the sidebars as drawers. */
@@ -335,14 +335,13 @@ export function ManhattanCentre({
       }
     : null;
 
-  // A page's Back goes into the page column's header (CU-17tkuw670yr), as its breadcrumbs (CU-17tkuw6dnq7), at
-  // every width, once. Only where that header draws them (a page, not Start Work or a chat's page); elsewhere the
+  // A page's breadcrumbs go into the page column's header (CU-17tkuw6dnq7), at every width, once. Only where that header draws them (a page, not Start Work or a chat's page); elsewhere the
   // page keeps its own. Off, the host's crumb row takes it (`crumbRow`). Always rendered: unwrapping it would
   // remount the page.
-  const pageBackInHeader = enabled ? route === 'page' || route === 'full-width' : crumbRow;
+  const trailInHeader = enabled ? route === 'page' || route === 'full-width' : crumbRow;
   return (
     <ManhattanDockContext.Provider value={enabled}>
-      <ColumnBackSlot enabled={pageBackInHeader}>{children(slots)}</ColumnBackSlot>
+      <PageTrailSlot enabled={trailInHeader}>{children(slots)}</PageTrailSlot>
     </ManhattanDockContext.Provider>
   );
 }

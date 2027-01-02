@@ -24,7 +24,7 @@ const server = vi.hoisted(() => ({
 }));
 const spies = vi.hoisted(() => ({
   toast: vi.fn<(options: { title: string; description?: string }) => void>(),
-  safeBack: vi.fn<() => void>(),
+  leavePage: vi.fn<() => void>(),
 }));
 
 vi.mock('react-relay', async importOriginal => {
@@ -36,7 +36,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   ...(await importOriginal<Record<string, unknown>>()),
   useToast: () => ({ toast: spies.toast, dismiss: vi.fn() }),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ safeBackOrReplace: spies.safeBack }));
+vi.mock('@flamingo-stack/openframe-frontend-core/components/navigation', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  leavePage: spies.leavePage,
+}));
 vi.mock('@/app/hooks/use-permission-gate', async () =>
   (await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
 );
@@ -186,14 +189,14 @@ describe('Save Customer after half of the device guardrails failed', () => {
 
     expect(titles()).toEqual(['Customer saved, device guardrails not updated']);
     expect(spies.toast.mock.calls[0][0].description).toBe('Lock Screen Message: Lock service is down');
-    expect(spies.safeBack).not.toHaveBeenCalled();
+    expect(spies.leavePage).not.toHaveBeenCalled();
     expect(field()?.value).toBe('Call Northwind IT');
     expect(permission()).toContain('Deny Access');
 
     server.refuses = null;
     expect(await save()).toEqual([['message', 'Call Northwind IT']]);
     expect(titles().at(-1)).toBe('Customer updated');
-    expect(spies.safeBack).toHaveBeenCalledTimes(1);
+    expect(spies.leavePage).toHaveBeenCalledTimes(1);
     expect(server).toMatchObject({ message: 'Call Northwind IT', mode: 'DENY_ACCESS' });
   });
 
@@ -204,14 +207,14 @@ describe('Save Customer after half of the device guardrails failed', () => {
     await save();
 
     expect(titles()).toEqual(['Customer saved, device guardrails not updated']);
-    expect(spies.safeBack).not.toHaveBeenCalled();
+    expect(spies.leavePage).not.toHaveBeenCalled();
     expect(field()?.value).toBe('Call Northwind IT');
     expect(permission()).toContain('Deny Access');
 
     server.refuses = null;
     expect(await save()).toEqual([['permission', 'DENY_ACCESS']]);
     expect(titles().at(-1)).toBe('Customer updated');
-    expect(spies.safeBack).toHaveBeenCalledTimes(1);
+    expect(spies.leavePage).toHaveBeenCalledTimes(1);
     expect(server).toMatchObject({ message: 'Call Northwind IT', mode: 'DENY_ACCESS' });
   });
 

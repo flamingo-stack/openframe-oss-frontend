@@ -1,10 +1,9 @@
 'use client';
 
 import { ContentErrorBoundary } from '@/app/components/shared';
-import { routes } from '@/lib/routes';
 import { EmployeeWorkTime } from '../employee-work-time';
 import { EmployeeDetailsContent } from './employee-details-content';
-import { EMPLOYEE_DETAILS_TITLE } from './employee-details-title';
+import { EMPLOYEE_DETAILS_TITLE, EMPLOYEES_LEVEL } from './employee-details-title';
 
 /**
  * Employee details page.
@@ -23,7 +22,8 @@ export function EmployeeDetailsView({ userId }: { userId: string }) {
         title={EMPLOYEE_DETAILS_TITLE}
         message="Couldn't load the employee."
         resetKey={userId}
-        listHref={routes.settings.employees}
+        subPage
+        levels={EMPLOYEES_LEVEL}
       >
         <EmployeeDetailsContent userId={userId} />
       </ContentErrorBoundary>

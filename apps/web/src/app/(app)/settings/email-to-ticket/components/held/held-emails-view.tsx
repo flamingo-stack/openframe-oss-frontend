@@ -1,13 +1,10 @@
 'use client';
 
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { DataTable, LoadingWhen, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { CURSOR_PAGER_KEYS, useApiParams } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { SearchToolbar } from '@/app/components/shared/search-toolbar';
 import { TableLayoutScope } from '@/app/components/shared/table-layout-scope';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { useSearchParam } from '@/app/hooks/use-search-param';
-import { routes } from '@/lib/routes';
 import { TICKETS_ON_HOLD_TITLE } from '../../utils/held-email-presentation';
 import { EMAIL_TO_TICKET_PARENTS } from '../shared/email-to-ticket-parents';
 import { HeldEmailsTable } from './held-emails-table';
@@ -20,9 +17,6 @@ import { HeldEmailsTable } from './held-emails-table';
  * write.
  */
 export function HeldEmailsView({ loading = false }: { loading?: boolean }) {
-  const handleBack = useSafeBack(routes.settings.emailToTicket.list);
-  // The header's breadcrumbs: Settings / Email to ticket / Tickets on Hold.
-  useColumnParents(EMAIL_TO_TICKET_PARENTS);
   const { params, setParam } = useApiParams(
     {
       search: { type: 'string', default: '' },
@@ -33,7 +27,7 @@ export function HeldEmailsView({ loading = false }: { loading?: boolean }) {
   const { search, setSearch } = useSearchParam(params.search, value => setParam('search', value), 300);
 
   return (
-    <PageLayout title={TICKETS_ON_HOLD_TITLE} backButton={{ label: 'Back to Email to ticket', onClick: handleBack }}>
+    <PageLayout title={TICKETS_ON_HOLD_TITLE} breadcrumbs={EMAIL_TO_TICKET_PARENTS}>
       <TableLayoutScope>
         <DataTable.Frame className="flex flex-col">
           <SearchToolbar placeholder="Search for Email" value={search} onChange={setSearch} disabled={loading} />

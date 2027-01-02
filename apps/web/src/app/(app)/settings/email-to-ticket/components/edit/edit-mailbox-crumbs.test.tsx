@@ -5,7 +5,10 @@
  * edit-mailbox-view.test.tsx.)
  */
 
-import { useHandColumnBack } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import {
+  type PageBreadcrumbParent,
+  useHandPageTrail,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { ReactNode } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -15,22 +18,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import { routes } from '@/lib/routes';
 
-type Back = { label?: string; onClick: () => void } | undefined;
-
-// Hands its Back and title to the column's header, as the real one's `TitleBlock` does. A declaration, not imported in
+// Hands its title and levels to the column's header, as the real one's `TitleBlock` does. A declaration, not imported in
 // the factories: the lib's navigation module imports its own `components/ui`.
 function PageLayoutMock({
   children,
   title,
   loading,
-  backButton,
+  breadcrumbs,
 }: {
   children?: ReactNode;
   title?: string;
   loading?: boolean;
-  backButton?: Back;
+  breadcrumbs?: readonly PageBreadcrumbParent[];
 }) {
-  useHandColumnBack(backButton, { title, loading });
+  useHandPageTrail(breadcrumbs, { title, loading });
   return <div>{children}</div>;
 }
 
@@ -62,7 +63,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 // The form's sections and its save read and write more than this page's breadcrumbs need.
 vi.mock('./use-save-mailbox', () => ({ useSaveMailbox: () => ({ save: () => {}, busy: false }) }));
 vi.mock('../form/mailbox-defaults-fields', () => ({ MailboxDefaultsFields: () => null }));

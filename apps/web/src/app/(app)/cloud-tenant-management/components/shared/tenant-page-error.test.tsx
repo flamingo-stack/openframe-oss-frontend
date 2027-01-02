@@ -1,15 +1,13 @@
 /**
- * A Cloud Tenant Management (or Users) page whose read throws (CU-17tkuw6egnj): a page below a list keeps its Back
- * (`listHref`), so the column's header keeps the section as a link; a main page or a tab hands the header nothing.
+ * A Cloud Tenant Management (or Users) page whose read throws (CU-17tkuw6egnj): a page below its section keeps
+ * its breadcrumbs (`subPage`), so the column's header keeps the section as a link; a main page or a tab hands the header nothing.
  */
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { InColumn, readCrumbs } from '@/app/components/shared/column-crumbs.fixtures';
 import { tenantPageErrorFallback } from './tenant-page-error';
-
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -30,15 +28,13 @@ function renderFallback(fallback: ReturnType<typeof tenantPageErrorFallback>) {
 }
 
 describe('tenantPageErrorFallback (CU-17tkuw6egnj)', () => {
-  it('a page below a list: its title with a Back, so the header keeps the section and draws the title', () => {
-    renderFallback(
-      tenantPageErrorFallback('Tenant Details', "Couldn't load this tenant.", undefined, '/cloud-tenant-management'),
-    );
+  it('a page below its section: its title with breadcrumbs, so the header keeps the section and draws the title', () => {
+    renderFallback(tenantPageErrorFallback('Tenant Details', "Couldn't load this tenant.", undefined, true));
     expect(readCrumbs(container)).toEqual({ title: 'Tenant Details', titleLoading: false, parents: [] });
     expect(container.textContent).toContain("Couldn't load this tenant.");
   });
 
-  it('a main page (no list): its title alone, handing the header nothing', () => {
+  it('a main page: its title alone, handing the header nothing', () => {
     renderFallback(tenantPageErrorFallback('Cloud Tenant Management', "Couldn't load the tenants."));
     expect(readCrumbs(container)).toBeNull();
   });

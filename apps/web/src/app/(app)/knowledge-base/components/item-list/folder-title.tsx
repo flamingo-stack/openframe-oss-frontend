@@ -1,11 +1,12 @@
 'use client';
 
+import { useLeavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import type { PageActionButton } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useState } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { folderTitle_folder$key } from '@/__generated__/folderTitle_folder.graphql';
+import { NO_LEVELS } from '@/app/components/shared/header-levels';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { routes } from '@/lib/routes';
 import { DeleteFolderModal } from '../dialogs/delete-folder-modal';
 import { MoveToFolderModal } from '../dialogs/move-to-folder-modal';
@@ -29,13 +30,13 @@ interface FolderTitleProps {
 }
 
 /**
- * The title row of a folder's page: its name, Back to the level above, and the
- * folder's own menu. Deleting the folder leaves the page the same way Back does.
+ * The title row of a folder's page: its name and the folder's own menu. Deleting
+ * the folder returns to the page before it, or to the level above.
  */
 export function FolderTitle({ folder, actions }: FolderTitleProps) {
   const data = useFragment(folderTitleFragment, folder);
   const parentUrl = data.parentId ? routes.knowledgeBase.folder(data.parentId) : routes.knowledgeBase.list;
-  const leave = useSafeBack(parentUrl);
+  const leave = useLeavePage(parentUrl);
   const [dialog, setDialog] = useState<FolderDialogKind | null>(null);
   const closeDialog = () => setDialog(null);
   const manageKnowledgeBase = usePermissionRequirement('KNOWLEDGE_BASE_MANAGE');
@@ -44,7 +45,7 @@ export function FolderTitle({ folder, actions }: FolderTitleProps) {
     <>
       <KnowledgeBaseListTitle
         title={data.name}
-        backTo={parentUrl}
+        breadcrumbs={NO_LEVELS}
         actions={actions}
         menuActions={folderMenuGroups(setDialog, manageKnowledgeBase)}
       />

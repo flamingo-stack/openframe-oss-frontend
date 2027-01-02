@@ -25,12 +25,7 @@ export default function TenantDetailsPage() {
   return (
     // Keyed by id: the router reuses this segment when only `?id=` changes. The shell holds the boundary, so going back
     // to a tenant is a new visit, read under a new retry key (`useRetryKey`).
-    <TenantPageShell
-      key={id}
-      title={TENANT_DETAIL_TITLE}
-      errorMessage="Couldn't load this tenant."
-      listHref={routes.cloudTenantManagement.list}
-    >
+    <TenantPageShell key={id} title={TENANT_DETAIL_TITLE} errorMessage="Couldn't load this tenant." subPage>
       {drawsNewForm(v2) ? (
         <TenantDetailView id={id} loading={loading} />
       ) : (

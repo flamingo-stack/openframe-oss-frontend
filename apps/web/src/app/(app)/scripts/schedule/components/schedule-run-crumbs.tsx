@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingSuspense } from '@flamingo-stack/openframe-frontend-core/components';
-import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { graphql, useLazyLoadQuery } from 'react-relay';
 import type { scheduleRunCrumbsQuery as ScheduleRunCrumbsQueryType } from '@/__generated__/scheduleRunCrumbsQuery.graphql';
@@ -22,7 +22,7 @@ const scheduleRunCrumbsQuery = graphql`
 `;
 
 /** A bar where the schedule's level goes, while the run or the schedule is read. */
-function loadingLevel(scheduleId: string | undefined): ColumnParent {
+function loadingLevel(scheduleId: string | undefined): PageBreadcrumbParent {
   return {
     label: '',
     href: scheduleId ? routes.scripts.schedules.details(scheduleId) : routes.scripts.schedules.list,
@@ -75,6 +75,8 @@ function ScheduleLevelLive({ scheduleId }: { scheduleId: string }) {
   );
   // Typed non-null, but an answer without the record must cost the level, never the page.
   const name = (scriptSchedule as typeof scriptSchedule | null)?.name;
-  const parents: ColumnParent[] = name ? [{ label: name, href: routes.scripts.schedules.details(scheduleId) }] : [];
+  const parents: PageBreadcrumbParent[] = name
+    ? [{ label: name, href: routes.scripts.schedules.details(scheduleId) }]
+    : [];
   return <HeaderLevels parents={parents} />;
 }

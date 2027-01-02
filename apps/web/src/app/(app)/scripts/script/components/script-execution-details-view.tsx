@@ -9,7 +9,7 @@ import {
   ScriptExecutionResult,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { Copy01Icon, MonitorIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { type ColumnParent, useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { type PageActionButton, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCopyToClipboard } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { cn } from '@flamingo-stack/openframe-frontend-core/utils';
@@ -21,7 +21,6 @@ import { DETAIL_CELL_CLASS, DETAIL_CELL_GAP_CLASS } from '@/app/components/share
 import { InfoCell } from '@/app/components/shared/info-cell';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { usePermissionRequirement } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { ExecutionSource, ScriptExecutionStatus } from '@/generated/schema-enums';
 import { scriptExecutionDetailRelayQuery } from '@/graphql/scripts/script-execution-detail-relay';
 import { displayValue, EMPTY_VALUE, isEmptyValue } from '@/lib/empty-value';
@@ -70,7 +69,7 @@ function scriptExecutionsRoute(scriptId: string): string {
  * run has none). A bar while the execution is read (`null`: its script is not known yet); none for a run whose script
  * is gone. An execution that is not there never gets here: its page registers no level (CU-17tkuw6egnj).
  */
-function executionColumnParents(execution: ExecutionNode | null): ColumnParent[] {
+function executionColumnParents(execution: ExecutionNode | null): PageBreadcrumbParent[] {
   if (!execution) return [scriptColumnParent(routes.scripts.list, undefined)];
   if (!execution.scriptId) return [];
   return [scriptColumnParent(scriptExecutionsRoute(execution.scriptId), { name: execution.scriptName })];
@@ -223,20 +222,17 @@ function ExecutionDetailsCard({ execution, isInFlight }: { execution: ExecutionN
 function ExecutionDetailsPage({
   execution,
   isInFlight,
-  onBack,
   actions,
 }: {
   execution: ExecutionNode | null;
   isInFlight: boolean;
-  onBack: () => void;
   actions: PageActionButton[];
 }) {
-  useColumnParents(executionColumnParents(execution));
   return (
     <PageLayout
       title={EXECUTION_DETAILS_TITLE}
       subtitle={execution?.executionId ?? ''}
-      backButton={{ label: 'Back', onClick: onBack }}
+      breadcrumbs={executionColumnParents(execution)}
       actions={actions}
       className={PAGE_CLASS}
     >
@@ -274,13 +270,11 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
     return () => clearInterval(interval);
   }, [isInFlight, environment, executionId]);
 
-  const handleBack = useSafeBack(execution?.scriptId ? scriptExecutionsRoute(execution.scriptId) : routes.scripts.list);
-
   // An execution that is not there: the error under the page's title, so the header keeps its section and crumb
-  // (CU-17tkuw6egnj). Its script is not known, so Back's way out is the scripts list, as the page's own Back's.
+  // (CU-17tkuw6egnj).
   if (!execution) {
     return (
-      <PageLoadFailure title={EXECUTION_DETAILS_TITLE} listHref={routes.scripts.list} className={PAGE_CLASS}>
+      <PageLoadFailure title={EXECUTION_DETAILS_TITLE} className={PAGE_CLASS}>
         <NotFoundError message="Execution not found" />
       </PageLoadFailure>
     );
@@ -335,7 +329,7 @@ function ScriptExecutionDetailsContent({ executionId }: ScriptExecutionDetailsVi
     });
   }
 
-  return <ExecutionDetailsPage execution={execution} isInFlight={isInFlight} onBack={handleBack} actions={actions} />;
+  return <ExecutionDetailsPage execution={execution} isInFlight={isInFlight} actions={actions} />;
 }
 
 /** Disabled Copy placeholder shown in the chrome while the execution loads. */
@@ -365,8 +359,5 @@ function ScriptExecutionDetailsReader({ executionId }: ScriptExecutionDetailsVie
 
 /** The page before its execution: the same page, drawing itself in the loading scope. */
 function ScriptExecutionDetailsLoading() {
-  const handleBack = useSafeBack(routes.scripts.list);
-  return (
-    <ExecutionDetailsPage execution={null} isInFlight={false} onBack={handleBack} actions={LOADING_EXECUTION_ACTIONS} />
-  );
+  return <ExecutionDetailsPage execution={null} isInFlight={false} actions={LOADING_EXECUTION_ACTIONS} />;
 }

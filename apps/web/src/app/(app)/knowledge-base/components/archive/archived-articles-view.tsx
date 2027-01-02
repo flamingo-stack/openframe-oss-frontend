@@ -3,9 +3,7 @@
 import { DataTable, PageLayout } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useCursorPager } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useDeferredQuery } from '@/app/hooks/use-deferred-query';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { PAGED_LISTS } from '@/lib/paged-lists';
-import { routes } from '@/lib/routes';
 import { KNOWLEDGE_BASE_PAGE_SIZE } from '../shared/knowledge-base-item-columns';
 import { KnowledgeBaseSearchToolbar } from '../shared/knowledge-base-search-toolbar';
 import { useTagSearchState } from '../shared/use-tag-search-state';
@@ -18,7 +16,6 @@ import { ArchivedArticlesTable } from './archived-articles-table';
  * cursor in the same URL write (`useTagSearchState`).
  */
 export function ArchivedArticlesView() {
-  const handleBack = useSafeBack(routes.knowledgeBase.list);
   const filters = useTagSearchState();
   const pager = useCursorPager({
     pageSize: KNOWLEDGE_BASE_PAGE_SIZE,
@@ -46,7 +43,7 @@ export function ArchivedArticlesView() {
   );
 
   return (
-    <PageLayout title="Archived Articles" backButton={{ label: 'Back', onClick: handleBack }}>
+    <PageLayout title="Archived Articles" breadcrumbs={[]}>
       <DataTable.Frame className="flex flex-col">
         <KnowledgeBaseSearchToolbar placeholder="Search archived articles" parentId={null} archived filters={filters} />
 

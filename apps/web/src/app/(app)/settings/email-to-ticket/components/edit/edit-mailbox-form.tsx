@@ -1,7 +1,7 @@
 'use client';
 'use no memo';
 
-import type { ColumnParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import type { PageBreadcrumbParent } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { LoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
@@ -61,7 +61,7 @@ interface EditMailboxFormProps {
   mailbox: editMailboxForm_mailbox$key | null;
   blockList: editMailboxForm_query$key | null;
   /** The mailbox's level in the header's breadcrumbs, between the list and this page (`mailboxColumnParent`). */
-  mailboxLevel: ColumnParent;
+  mailboxLevel: PageBreadcrumbParent;
 }
 
 const NO_ENTRIES: readonly StoredBlockListEntry[] = [];
@@ -109,7 +109,7 @@ export function EditMailboxForm({ mailbox, blockList, mailboxLevel }: EditMailbo
 interface EditMailboxFieldsProps {
   mailbox: editMailboxForm_mailbox$data | null;
   storedEntries: readonly StoredBlockListEntry[];
-  mailboxLevel: ColumnParent;
+  mailboxLevel: PageBreadcrumbParent;
 }
 
 /** The form over the whole stored Block list. It takes its values once, when it mounts. */

@@ -57,7 +57,7 @@ const shell = vi.hoisted(() => {
      * The lib's column-slot hook the `PageLayout` mock calls, from the module registry of the page's render: a mock
      * factory runs once, and `renderPage` resets the registry, so a copy taken there would be another slot's.
      */
-    useHandColumnBack: null as null | ((back: unknown, page: { title?: string }) => boolean),
+    useHandPageTrail: null as null | ((back: unknown, page: { title?: string }) => boolean),
   };
 });
 
@@ -142,9 +142,9 @@ vi.mock('@/lib/meshcentral/meshcentral-tunnel', () => ({
 
 vi.mock('@flamingo-stack/openframe-frontend-core', () => ({
   Button: ({ children }: { children?: ReactNode }) => <button>{children}</button>,
-  // Hands its Back and title to the column's header, as the real one's `TitleBlock` does.
-  PageLayout: ({ children, title, backButton }: { children?: ReactNode; title?: string; backButton?: unknown }) => {
-    shell.useHandColumnBack?.(backButton, { title });
+  // Hands its title and levels to the column's header, as the real one's `TitleBlock` does.
+  PageLayout: ({ children, title, breadcrumbs }: { children?: ReactNode; title?: string; breadcrumbs?: unknown }) => {
+    shell.useHandPageTrail?.(breadcrumbs, { title });
     return <div>{children}</div>;
   },
 }));
@@ -195,8 +195,6 @@ vi.mock('@/app/(app)/devices/components/remote-shell/remote-shell-device-bar', (
   ),
 }));
 vi.mock('@/app/(app)/mingo/context/use-track-open-view', () => ({ useTrackOpenView: () => {} }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
-
 let root: Root;
 let mounted = false;
 
@@ -211,8 +209,8 @@ async function renderPage({ inColumn = false }: { inColumn?: boolean } = {}) {
   const { default: RemoteShellPage } = (await import('./page')) as { default: ComponentType };
   // After the reset, like the page: one copy of the lib's column slot for all three.
   const { InColumn } = await import('@/app/components/shared/column-crumbs.fixtures');
-  shell.useHandColumnBack = (await import('@flamingo-stack/openframe-frontend-core/components/navigation'))
-    .useHandColumnBack as typeof shell.useHandColumnBack;
+  shell.useHandPageTrail = (await import('@flamingo-stack/openframe-frontend-core/components/navigation'))
+    .useHandPageTrail as typeof shell.useHandPageTrail;
   const container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);

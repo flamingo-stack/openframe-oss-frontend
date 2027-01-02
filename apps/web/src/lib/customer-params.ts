@@ -33,7 +33,7 @@ function customerParamPrefix(key: string): string | null {
  */
 export const NO_CUSTOMER = 'none';
 
-/** Pages where the param only pre-fills a form or names where Back goes: without it they are the page as it opens anyway. */
+/** Pages where the param only pre-fills a form or names a level above the page: without it they are the page as it opens anyway. */
 const PREFILLED_PAGES: ReadonlySet<string> = new Set(
   [routes.devices.new(), routes.tickets.new(), routes.customers.group('')].map(route => route.split('?')[0]),
 );

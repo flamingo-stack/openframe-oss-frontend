@@ -917,7 +917,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
               chatEnabled={chatEnabled}
               noMingo={noMingo && !isLocked}
               startWorkLive={!dashboardHeld}
-              // An OSS tenant: the page's Back becomes a crumb row above it (`OssPageCrumbs`, CU-17tkuw6e71m).
+              // An OSS tenant: the page's breadcrumbs are a row above it (`OssPageCrumbs`, CU-17tkuw6e71m).
               crumbRow={!manhattan && !bareChrome}
             >
               {centre =>
@@ -1030,7 +1030,7 @@ function AppShell({ children, mainClassName }: { children: React.ReactNode; main
               unmounts, so moving between them is a swap inside `<main>` and not
               a re-mount of the sidebar + header — which also means the lock
               arriving late costs a content swap, not a second chrome mount. */}
-                    {/* An OSS tenant's crumb row, above the page, in place of its Back (CU-17tkuw6e71m). */}
+                    {/* An OSS tenant's crumb row, above the page (CU-17tkuw6e71m). */}
                     {!mingoShell && <OssPageCrumbs />}
                     {pageContent}
                   </CoreAppLayout>

@@ -25,8 +25,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/devices',
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => () => {} }));
-
 interface PanelProps {
   tableLayout?: string;
   tableSettings?: { storageKey?: string };

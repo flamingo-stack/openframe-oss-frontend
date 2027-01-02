@@ -56,7 +56,10 @@ vi.mock('./delete-session-dialog', () => ({
     return null;
   },
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn(), leavePageOrReplace: leavePage }));
+vi.mock('@flamingo-stack/openframe-frontend-core/components/navigation', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  leavePage,
+}));
 vi.mock('@/app/hooks/use-table-layout', () => ({
   useTableGridGate: () => tableFlag.gate,
   tableLayoutFor: (gate: string) => (gate === 'on' ? 'grid' : 'cards'),

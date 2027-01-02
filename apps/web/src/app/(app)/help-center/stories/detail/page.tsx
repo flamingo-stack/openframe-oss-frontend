@@ -11,6 +11,7 @@ import { useMingoHidden } from '@/app/hooks/use-mingo-access';
 import { needsPermissionReason } from '@/lib/access';
 import { routes } from '@/lib/routes';
 import { EP } from '../../endpoints';
+import { HELP_CENTER_LEVELS } from '../../levels';
 
 /**
  * OpenFrame's own facts for a story. Mingo is here, so the Fix button writes the story's command in a new chat's
@@ -40,7 +41,7 @@ export default function SecurityStoryRoute() {
       slug={slug}
       endpoint={EP.securityStories}
       host={host}
-      backButton={{ label: 'All stories', href: routes.helpCenter.securityStories }}
+      breadcrumbs={HELP_CENTER_LEVELS.securityStory}
     />
   );
 }

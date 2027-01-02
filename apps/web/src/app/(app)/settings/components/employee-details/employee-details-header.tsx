@@ -2,7 +2,6 @@
 
 import { TitleBlock } from '@flamingo-stack/openframe-frontend-core';
 import { CrownIcon, PenEditIcon, TrashIcon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { useColumnParents } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { type ActionsMenuGroup, useLoadingScope } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -10,18 +9,16 @@ import { graphql, useFragment } from 'react-relay';
 import type { employeeDetailsHeader_user$key } from '@/__generated__/employeeDetailsHeader_user.graphql';
 import { useAuthStore } from '@/app/(auth)/auth/stores/auth-store';
 import { usePermissionRequirement, useRolesGate } from '@/app/hooks/use-permission-gate';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { UserRole } from '@/generated/schema-enums';
 import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { routes } from '@/lib/routes';
 import { DeleteAccountModal } from '../delete-account-modal';
 import { EditProfileModal } from '../edit-profile-modal';
 import { ChangeAccessModal } from '../employees/change-access-modal';
-import { EMPLOYEES_TITLE } from '../employees/employees-title';
 import { useAccessActionLabel, userActionRequirements } from '../employees/user-action-requirements';
 import { TransferOwnershipModal, useCanTransferOwnership } from '../transfer-ownership-modal';
 import { ConfirmDeleteUserModal } from './confirm-delete-user-modal';
-import { EMPLOYEE_DETAILS_TITLE } from './employee-details-title';
+import { EMPLOYEE_DETAILS_TITLE, EMPLOYEES_LEVEL } from './employee-details-title';
 
 const employeeDetailsHeaderFragment = graphql`
   fragment employeeDetailsHeader_user on User {
@@ -40,27 +37,23 @@ type HeaderDialog = 'edit' | 'access' | 'transfer' | 'delete' | 'delete-account'
  * Owner, with roles drawn) and deletes your account (the same flow as the /settings kebab). Another user's page changes
  * their access (roles drawn) and deletes them, unless the backend would refuse: with roles off that is the owner and a
  * person already deleted. Null for an unknown id, and while the record is read (a loading scope, where the title is its
- * bar): the Back button is drawn either way.
+ * bar): the breadcrumbs are drawn either way.
  */
 export function EmployeeDetailsHeader({ user }: { user: employeeDetailsHeader_user$key | null }) {
   const loading = useLoadingScope();
   const data = useFragment(employeeDetailsHeaderFragment, user);
   const currentUser = useAuthStore(state => state.user);
   const router = useRouter();
-  const handleBack = useSafeBack(routes.settings.employees);
-  // The header's breadcrumbs: Settings / <the Employees page's title> / <the user>.
-  useColumnParents([{ label: EMPLOYEES_TITLE, href: routes.settings.employees }]);
   const [dialog, setDialog] = useState<HeaderDialog | null>(null);
   const rolesOn = useRolesGate() === 'on';
   const accessLabel = useAccessActionLabel();
   const canTransfer = useCanTransferOwnership();
   // Deleting another user needs Users and roles Manage (RBAC); your own profile and account are yours to change.
   const manage = usePermissionRequirement('USERS_AND_ROLES_MANAGE');
-  const backButton = { label: 'Back', onClick: handleBack };
 
   if (!data) {
     // In a loading scope a read title arrives as '' and the title block draws its bar.
-    return <TitleBlock title={loading ? '' : EMPLOYEE_DETAILS_TITLE} backButton={backButton} />;
+    return <TitleBlock title={loading ? '' : EMPLOYEE_DETAILS_TITLE} breadcrumbs={EMPLOYEES_LEVEL} />;
   }
 
   const { rawId, name, deleted } = toUserSummary(data);
@@ -139,7 +132,7 @@ export function EmployeeDetailsHeader({ user }: { user: employeeDetailsHeader_us
 
   return (
     <>
-      <TitleBlock title={name} backButton={backButton} menuActions={isSelf ? ownActions : othersActions} />
+      <TitleBlock title={name} breadcrumbs={EMPLOYEES_LEVEL} menuActions={isSelf ? ownActions : othersActions} />
       {isSelf ? (
         <>
           <EditProfileModal isOpen={dialog === 'edit'} onClose={closeDialog} user={currentUser} />

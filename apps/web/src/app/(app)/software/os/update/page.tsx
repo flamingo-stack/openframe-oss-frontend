@@ -15,7 +15,7 @@ export default function SoftwareOsUpdatePage() {
   const osUpdateId = useRequiredIdParam(routes.software.os);
   if (!osUpdateId) return null;
   return (
-    <SoftwarePageShell title="OS Update" errorMessage="Couldn't load this update." listHref={routes.software.os}>
+    <SoftwarePageShell title="OS Update" errorMessage="Couldn't load this update." subPage>
       <TableLayoutScope>
         <OsUpdateDetailView osUpdateId={osUpdateId} loading={gate === 'loading'} />
       </TableLayoutScope>

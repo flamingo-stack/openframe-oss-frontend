@@ -7,7 +7,7 @@ import {
   auditEventMissing,
   auditFullRecord,
   auditOutcomeAlert,
-  stepsBackToAuditList,
+  isAuditListPage,
 } from './audit-event-fields';
 
 describe('auditOutcomeAlert', () => {
@@ -91,33 +91,8 @@ describe('auditChatLink', () => {
   });
 });
 
-describe('stepsBackToAuditList', () => {
-  const at = (path: string) => ({ url: `https://tenant.example${path}` });
-  const list = at('/logs-page/?tab=audit&auditSearch=kai&auditCursor=c-2');
-  const event = (id: string) => at(`/logs-page/audit-event/?id=${id}`);
-
-  it('is one step when the list is right behind', () => {
-    expect(stepsBackToAuditList([at('/dashboard/'), list, event('a')], 2)).toBe(1);
-  });
-
-  it('walks back over events opened from a chain to the list', () => {
-    expect(stepsBackToAuditList([list, event('a'), event('b'), event('c')], 3)).toBe(3);
-  });
-
-  it("goes back to a device's Activity and to a recording, with their ticks and page", () => {
-    const activity = at('/devices/details/?id=m-1&tab=activity&auditActor=MINGO&auditCursor=c-2');
-    const recording = at('/devices/details/remote-session/?id=rec-1&auditOutcome=FAILURE');
-    expect(stepsBackToAuditList([at('/devices/'), activity, event('a')], 2)).toBe(1);
-    expect(stepsBackToAuditList([recording, event('a'), event('b')], 2)).toBe(2);
-  });
-
-  it("goes back to an incident's Timeline, not to its other tabs", () => {
-    const timeline = at('/incidents/details/?id=g-1&tab=timeline');
-    expect(stepsBackToAuditList([at('/incidents/'), timeline, event('a')], 2)).toBe(1);
-    expect(stepsBackToAuditList([timeline, event('a'), event('b')], 2)).toBe(2);
-    expect(stepsBackToAuditList([at('/incidents/details/?id=g-1'), event('a')], 1)).toBeNull();
-    expect(stepsBackToAuditList([at('/incidents/details/?id=g-1&tab=affected'), event('a')], 1)).toBeNull();
-  });
+describe('isAuditListPage', () => {
+  const shows = (path: string) => isAuditListPage(new URL(path, 'https://tenant.example'));
 
   // The page each `*AuditPlace` builder's list is shown on. A new builder fails the first check until its page is
   // here and in `AUDIT_LIST_PAGES`: without it, an event opened from that list leads back to Logs.
@@ -130,18 +105,21 @@ describe('stepsBackToAuditList', () => {
   it('knows the page of every place an audit list is shown on', async () => {
     const builders = Object.keys(await import('./audit-place')).filter(name => name.endsWith('AuditPlace'));
     expect(builders.sort()).toEqual(Object.keys(PLACE_PAGES).sort());
-    for (const [builder, page] of Object.entries(PLACE_PAGES)) {
-      expect(stepsBackToAuditList([at(page), event('a')], 1), builder).toBe(1);
-    }
+    for (const [builder, page] of Object.entries(PLACE_PAGES)) expect(shows(page), builder).toBe(true);
   });
 
-  it('is nothing when the page behind has no audit list', () => {
-    expect(stepsBackToAuditList([at('/logs-page/'), event('a')], 1)).toBeNull();
-    expect(stepsBackToAuditList([list, at('/devices/details/?id=m-1'), event('a')], 2)).toBeNull();
-    expect(stepsBackToAuditList([list, at('/devices/details/?id=m-1&tab=remote-sessions'), event('a')], 2)).toBeNull();
-    expect(stepsBackToAuditList([event('a')], 0)).toBeNull();
-    expect(stepsBackToAuditList([{ url: null }, event('a')], 1)).toBeNull();
+  it('knows it with its ticks and page, a trailing slash or none', () => {
+    expect(shows('/logs-page/?tab=audit&auditSearch=kai&auditCursor=c-2')).toBe(true);
+    expect(shows('/devices/details?id=m-1&tab=activity&auditActor=MINGO')).toBe(true);
   });
+
+  it.each([
+    '/logs-page/',
+    '/logs-page/audit-event/?id=a',
+    '/devices/details/?id=m-1',
+    '/devices/details/?id=m-1&tab=remote-sessions',
+    '/incidents/details/?id=g-1&tab=affected',
+  ])('is no audit list: %s', path => expect(shows(path)).toBe(false));
 });
 
 describe('auditEventMissing', () => {

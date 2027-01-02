@@ -31,8 +31,6 @@ vi.mock('./os-policy-device-picker', () => ({ OsPolicyDevicePicker: () => null }
 vi.mock('@/app/(app)/tickets/hooks/use-ticket-options', () => ({
   useOrganizationOptions: () => ({ options: [{ value: 'org-1', label: 'Acme' }], isLoading: false }),
 }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
-
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}

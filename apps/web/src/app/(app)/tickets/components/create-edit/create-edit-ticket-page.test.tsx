@@ -18,7 +18,6 @@ const page = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => page.search }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
 vi.mock('./ticket-form-fields', () => ({ TicketFormFields: () => null }));
 vi.mock('../../hooks/use-create-ticket-form', () => ({
   useCreateTicketForm: (options: unknown) => {

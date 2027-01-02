@@ -8,10 +8,8 @@ import { useLazyLoadQuery } from 'react-relay';
 import type { scheduleRunDetailRelayQuery as ScheduleRunDetailQueryType } from '@/__generated__/scheduleRunDetailRelayQuery.graphql';
 import { NO_ITEMS, useRetryKey } from '@/app/components/shared';
 import { InfoCell } from '@/app/components/shared/info-cell';
-import { useSafeBack } from '@/app/hooks/use-safe-back';
 import { scheduleRunDetailRelayQuery } from '@/graphql/scripts/schedule-run-detail-relay';
 import { formatDateTime } from '@/lib/format-date';
-import { routes } from '@/lib/routes';
 import {
   type ExecutionsPaging,
   ExecutionsTabShell,
@@ -141,7 +139,7 @@ function useScheduleRun(runId: string, fetchPolicy: 'store-and-network' | 'store
 
 /**
  * The header island. The title is a constant, but the subtitle (the run's
- * executionId) and the Back target (the schedule it belongs to) are the record's
+ * executionId) and the level above it (the schedule it belongs to) are the record's
  * own answer, so this is what waits for it. It carries its own boundary; in its
  * scope the reader draws the header with no run.
  */
@@ -171,12 +169,6 @@ function RunHeaderLive({ runId }: ScheduleRunDetailsViewProps) {
  * read, `''` for an id that is no run.
  */
 function RunHeaderView({ executionId, scheduleId }: { executionId?: string | null; scheduleId?: string }) {
-  // Back to the fires of the schedule this run belongs to; a bad id has no
-  // schedule to return to, so it falls back to the list.
-  const handleBack = useSafeBack(
-    scheduleId ? routes.scripts.schedules.details(scheduleId, { tab: 'runs' }) : routes.scripts.schedules.list,
-  );
-
   return (
     <>
       <TitleBlock
@@ -185,7 +177,7 @@ function RunHeaderView({ executionId, scheduleId }: { executionId?: string | nul
         // A run always has an executionId, so the row never collapses once loaded —
         // and the fallback below holds the same line with a bar in it.
         subtitleRow="always"
-        backButton={{ label: 'Back', onClick: handleBack }}
+        breadcrumbs={[]}
         actions={NO_ITEMS}
       />
       {/* The schedule between the module and this page in the header's breadcrumbs, read in its own island. */}

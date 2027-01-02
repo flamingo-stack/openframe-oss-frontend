@@ -7,6 +7,7 @@ import {
   isRetryOnReconnect,
   DEFAULT_SCHEDULE_FORM_VALUES,
 } from '@flamingo-stack/openframe-frontend-core/components/features';
+import { leavePage } from '@flamingo-stack/openframe-frontend-core/components/navigation';
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -15,7 +16,6 @@ import { useForm } from 'react-hook-form';
 import { useMutation } from 'react-relay';
 import type { createScriptScheduleMutation as CreateScheduleMutationType } from '@/__generated__/createScriptScheduleMutation.graphql';
 import type { updateScriptScheduleMutation as UpdateScheduleMutationType } from '@/__generated__/updateScriptScheduleMutation.graphql';
-import { safeBackOrReplace } from '@/app/hooks/use-safe-back';
 import { ScheduleOfflineBehavior } from '@/generated/schema-enums';
 import { createScriptScheduleMutation } from '@/graphql/scripts/create-script-schedule-mutation';
 import { updateScriptScheduleMutation } from '@/graphql/scripts/update-script-schedule-mutation';
@@ -155,7 +155,7 @@ export function useEditScheduleForm({ scheduleId }: UseEditScheduleFormOptions) 
               description: `Schedule "${data.name}" updated successfully.`,
               variant: 'success',
             });
-            safeBackOrReplace(router, routes.scripts.schedules.details(scheduleId));
+            leavePage(router, routes.scripts.schedules.details(scheduleId));
           },
           onError: error => {
             toast({

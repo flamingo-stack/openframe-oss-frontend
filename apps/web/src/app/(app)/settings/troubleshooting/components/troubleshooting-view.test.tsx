@@ -72,7 +72,6 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   useToast: () => ({ toast: vi.fn(), dismiss: vi.fn() }),
 }));
 
-vi.mock('@/app/hooks/use-safe-back', () => ({ useSafeBack: () => vi.fn() }));
 vi.mock('@/lib/api-client', () => ({
   // The customer picker lists organizations through the api client; an empty page keeps it quiet.
   apiClient: {
@@ -628,7 +627,7 @@ describe('TroubleshootingView', () => {
     await act(async () => {
       vi.advanceTimersByTime(1_000);
     });
-    expect(container.querySelector('[aria-current]')).toBeNull();
+    expect(container.querySelector('[data-loading-item][aria-current]')).toBeNull();
   });
 
   it('resets the customers, the devices and the log params in one URL write', async () => {

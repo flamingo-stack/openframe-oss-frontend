@@ -1,4 +1,10 @@
-import { act, Component, type ReactNode } from 'react';
+import {
+  crumbClick,
+  type ColumnCrumbs,
+  PageTrailSlot,
+  useColumnCrumbs,
+} from '@flamingo-stack/openframe-frontend-core/components/navigation';
+import { act, Component, type MouseEvent, type ReactNode, useEffect } from 'react';
 import { RelayEnvironmentProvider } from 'react-relay';
 import { Environment, type GraphQLResponse, Network, RecordSource, Store, type Variables } from 'relay-runtime';
 import { useAuthStore } from '@/app/(auth)/auth/stores';
@@ -223,6 +229,35 @@ class Caught extends Component<{ children: ReactNode }, { message: string | null
   }
 }
 
+/** What a breadcrumb asks the page before it leaves, as the header reads it. */
+const header: { crumbs: ColumnCrumbs | null } = { crumbs: null };
+function LeaveProbe() {
+  const crumbs = useColumnCrumbs();
+  useEffect(() => {
+    header.crumbs = crumbs;
+  });
+  return null;
+}
+/** Clicks a breadcrumb: whether the page lets the user go (a promise while it asks). */
+export async function leaveByBreadcrumb(): Promise<{ answer: unknown }> {
+  let answer: unknown;
+  await act(async () => {
+    answer = header.crumbs?.onLeave?.('/settings');
+  });
+  return { answer };
+}
+
+/** The page's own part of the breadcrumbs: its levels, then its name. */
+export const trail = () => [...(header.crumbs?.parents ?? []).map(({ label }) => label), header.crumbs?.title];
+/** Clicks the level above an open role on a narrow page, by the breadcrumbs' own rule. */
+export async function openRoleList(): Promise<void> {
+  const [list] = header.crumbs?.parents ?? [];
+  const event = { preventDefault: () => undefined } as MouseEvent<HTMLAnchorElement>;
+  await act(async () =>
+    crumbClick(list.href, { push: () => undefined, onLeave: header.crumbs?.onLeave, onClick: list.onClick })(event),
+  );
+}
+
 /** Opens the page, at a role when `id` names one. */
 export async function openPage(id?: string) {
   if (id) goTo(`?role=${id}`);
@@ -230,7 +265,10 @@ export async function openPage(id?: string) {
   const { container } = mount(
     <RelayEnvironmentProvider environment={environment}>
       <Caught>
-        <RolesView />
+        <PageTrailSlot>
+          <LeaveProbe />
+          <RolesView />
+        </PageTrailSlot>
       </Caught>
     </RelayEnvironmentProvider>,
   );

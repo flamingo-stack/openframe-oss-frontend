@@ -30,7 +30,7 @@ export interface GroupRow {
   feed?: string;
 }
 
-/** `customerId`: the customer the list belongs to, kept for the group page's Back and its member scope. */
+/** `customerId`: the customer the list belongs to, kept for the group page's breadcrumbs and its member scope. */
 export function toGroupRow(ref: groupRowFields_group$key, customerId?: string): GroupRow {
   const node = readInlineData(groupRowFieldsFragment, ref);
   return {

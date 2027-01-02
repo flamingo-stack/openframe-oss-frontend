@@ -16,17 +16,17 @@ import { loadErrorProps } from '@/lib/query-state';
  * fallback's card sits 24px further in than the title above it. Taking that
  * padding off the card's outer box puts its left edge on the title's and leaves
  * the same gap under the header the table has. A `-m-6` did that before, and stuck
- * out 8px past a phone's 16px page padding. With `listHref` (a detail page) the title
- * comes with a Back to that list (`PageLoadFailure`, the same frame).
+ * out 8px past a phone's 16px page padding. With `subPage` (a detail page) the title
+ * keeps its breadcrumbs (`PageLoadFailure`, the same frame).
  */
-export function softwarePageErrorFallback(title: string, message: string, listHref?: string) {
+export function softwarePageErrorFallback(title: string, message: string, subPage?: boolean) {
   // Named rather than an arrow: it returns JSX, so `react/display-name` reads an
   // anonymous one as a component definition with no name.
   return function SoftwarePageError(retry: () => void, state: { isOffline: boolean }): ReactNode {
-    // A detail page keeps its Back, so the column's header keeps the section as a link (CU-17tkuw6egnj).
-    if (listHref) {
+    // A page below its section's keeps the section as a link in the header (CU-17tkuw6egnj).
+    if (subPage) {
       return (
-        <PageLoadFailure title={title} listHref={listHref}>
+        <PageLoadFailure title={title}>
           <LoadError {...loadErrorProps(state.isOffline, message, retry)} />
         </PageLoadFailure>
       );

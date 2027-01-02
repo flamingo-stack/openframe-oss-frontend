@@ -41,7 +41,7 @@ const reconnectTenantViewQuery = graphql`
 function ReconnectTenantContent({ id }: { id: string }) {
   if (useLoadingScope()) {
     return (
-      <TenantFormFrame title="Reconnect Tenant Integration">
+      <TenantFormFrame title="Reconnect Tenant Integration" tenant={{ id, loading: true }}>
         <TenantIdentityCard connection={null} />
         <ConsentBlock mode="reconnect" provider={null} />
         <PendingAttributionFields />
@@ -86,7 +86,7 @@ function ReconnectTenantContentQuery({ id }: { id: string }) {
   ];
 
   return (
-    <TenantFormFrame title="Reconnect Tenant Integration" actions={actions}>
+    <TenantFormFrame title="Reconnect Tenant Integration" tenant={{ id, name: record?.values.name }} actions={actions}>
       {connection && record ? (
         <>
           <TenantIdentityCard connection={connection} />

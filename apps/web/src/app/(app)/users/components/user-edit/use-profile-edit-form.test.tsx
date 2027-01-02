@@ -7,11 +7,11 @@ import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { commit, toast, markListChanged, safeBackOrReplace } = vi.hoisted(() => ({
+const { commit, toast, markListChanged, leavePage } = vi.hoisted(() => ({
   commit: vi.fn(),
   toast: vi.fn(),
   markListChanged: vi.fn(),
-  safeBackOrReplace: vi.fn(),
+  leavePage: vi.fn(),
 }));
 
 // `readInlineData` hands the node back: the fixture's profiles carry the nested fragments' fields flat.
@@ -27,7 +27,10 @@ vi.mock('@flamingo-stack/openframe-frontend-core/hooks', async importOriginal =>
   useToast: () => ({ toast }),
 }));
 vi.mock('@/lib/list-refresh', () => ({ markListChanged }));
-vi.mock('@/app/hooks/use-safe-back', () => ({ safeBackOrReplace }));
+vi.mock('@flamingo-stack/openframe-frontend-core/components/navigation', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  leavePage,
+}));
 
 import { contactRecord, syncedRecord } from './__tests__/profile-edit-fixtures';
 import type { ProfileEditRecord } from './profile-edit-form';
@@ -51,7 +54,7 @@ describe('useProfileEditForm, Save', () => {
     commit.mockReset();
     toast.mockReset();
     markListChanged.mockReset();
-    safeBackOrReplace.mockReset();
+    leavePage.mockReset();
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -88,7 +91,7 @@ describe('useProfileEditForm, Save', () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
     expect(commit).not.toHaveBeenCalled();
-    expect(safeBackOrReplace).toHaveBeenCalledTimes(1);
+    expect(leavePage).toHaveBeenCalledTimes(1);
   });
 
   it('marks the Users list changed and leaves once the save lands', async () => {
@@ -96,7 +99,7 @@ describe('useProfileEditForm, Save', () => {
     act(() => commit.mock.calls[0]?.[0].onCompleted({ updateProfile: { profile: {}, userErrors: [] } }));
     expect(markListChanged).toHaveBeenCalledWith('directoryUsers');
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Profile updated', variant: 'success' }));
-    expect(safeBackOrReplace).toHaveBeenCalledWith(expect.anything(), '/users/details?id=profile-1');
+    expect(leavePage).toHaveBeenCalledWith(expect.anything(), '/users/details?id=profile-1');
   });
 
   it('puts a refusal at the field it names, stays on the form and leaves the list alone', async () => {
@@ -114,7 +117,7 @@ describe('useProfileEditForm, Save', () => {
       expect.objectContaining({ title: 'Could not save the profile', variant: 'destructive' }),
     );
     expect(markListChanged).not.toHaveBeenCalled();
-    expect(safeBackOrReplace).not.toHaveBeenCalled();
+    expect(leavePage).not.toHaveBeenCalled();
   });
 
   it("names the person's directory when the backend refuses a field it owns", async () => {

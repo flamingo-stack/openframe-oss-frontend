@@ -8,7 +8,6 @@ import type { softwareAutoUpdateViewQuery as SoftwareAutoUpdateViewQueryType } f
 import { ContentErrorBoundary, useRetryKey } from '@/app/components/shared';
 import { PageLoadFailure } from '@/app/components/shared/page-load-failure';
 import { loadErrorProps } from '@/lib/query-state';
-import { routes } from '@/lib/routes';
 import {
   AUTO_UPDATE_PAGE_CLASS,
   AUTO_UPDATE_TITLE,
@@ -32,7 +31,7 @@ const softwareAutoUpdateViewQuery = graphql`
 /**
  * One title's Auto-update settings (design 1569:1890): whether new versions are installed as they come out, what an
  * update does where the app is open, and on which devices. Read first, the form is drawn meanwhile with its controls
- * locked. Settings that could not be read are an error under the page's title, with Back.
+ * locked. Settings that could not be read are an error under the page's title.
  */
 export function SoftwareAutoUpdateView({ softwareId, loading = false }: { softwareId: string; loading?: boolean }) {
   return (
@@ -40,7 +39,7 @@ export function SoftwareAutoUpdateView({ softwareId, loading = false }: { softwa
       label="SoftwareAutoUpdate"
       resetKey={softwareId}
       fallback={(retry, { isOffline }) => (
-        <PageLoadFailure title={AUTO_UPDATE_TITLE} listHref={routes.software.list} className={AUTO_UPDATE_PAGE_CLASS}>
+        <PageLoadFailure title={AUTO_UPDATE_TITLE} className={AUTO_UPDATE_PAGE_CLASS}>
           <LoadError {...loadErrorProps(isOffline, "Couldn't load the auto-update settings.", retry)} />
         </PageLoadFailure>
       )}
@@ -74,10 +73,10 @@ function SoftwareAutoUpdateQuery({ softwareId }: { softwareId: string }) {
     { fetchPolicy: 'store-and-network', fetchKey: retryKey },
   );
   // A title that is not there: the error under the page's own title, so the header keeps its section and crumb
-  // (CU-17tkuw6egnj). Back falls back to the list, since the title's page is missing too.
+  // (CU-17tkuw6egnj).
   if (!software) {
     return (
-      <PageLoadFailure title={AUTO_UPDATE_TITLE} listHref={routes.software.list} className={AUTO_UPDATE_PAGE_CLASS}>
+      <PageLoadFailure title={AUTO_UPDATE_TITLE} className={AUTO_UPDATE_PAGE_CLASS}>
         <NotFoundError message="Software not found" />
       </PageLoadFailure>
     );
