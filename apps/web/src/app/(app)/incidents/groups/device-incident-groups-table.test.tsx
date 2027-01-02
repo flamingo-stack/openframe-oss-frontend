@@ -256,7 +256,15 @@ describe('Source with incident-source on', () => {
     await render();
     await click(button('Filter by Source')[0]);
 
-    expect(funnelOptions()).toEqual(['Check1', 'Anomaly0', 'Policy0', 'MDM1', 'App update0', 'OS update0']);
+    expect(funnelOptions()).toEqual([
+      'Check1',
+      'Anomaly0',
+      'Policy0',
+      'MDM1',
+      'App update0',
+      'OS update0',
+      'Correlation0',
+    ]);
   });
 
   it('narrows by the chosen source from its first page, in one URL write, and keeps the Status choice', async () => {

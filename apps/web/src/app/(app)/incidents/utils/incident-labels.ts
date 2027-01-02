@@ -19,6 +19,7 @@ export const INCIDENT_SOURCE_LABELS: Record<InsightSource, string> = {
   PROFILE_FAILED: 'MDM',
   APP_UPDATE_FAILED: 'App update',
   OS_UPDATE_FAILED: 'OS update',
+  CORRELATION: 'Correlation',
 };
 
 /** What an incident or a finding is about: the Affected funnel's types. */

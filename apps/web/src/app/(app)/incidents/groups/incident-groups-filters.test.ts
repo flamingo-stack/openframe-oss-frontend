@@ -79,7 +79,7 @@ describe('the grouped list funnels', () => {
     expect(AFFECTED_TYPE_OPTIONS.map(option => option.label)).toEqual(['Device', 'User', 'Cloud tenant']);
   });
 
-  it('offers the six sources by their labels', () => {
+  it('offers the seven sources by their labels', () => {
     expect(SOURCE_OPTIONS.map(option => [option.value, option.label])).toEqual([
       ['CHECK_FAILED', 'Check'],
       ['ANOMALY', 'Anomaly'],
@@ -87,6 +87,7 @@ describe('the grouped list funnels', () => {
       ['PROFILE_FAILED', 'MDM'],
       ['APP_UPDATE_FAILED', 'App update'],
       ['OS_UPDATE_FAILED', 'OS update'],
+      ['CORRELATION', 'Correlation'],
     ]);
   });
 
