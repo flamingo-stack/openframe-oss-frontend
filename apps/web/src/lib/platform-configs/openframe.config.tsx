@@ -1,12 +1,9 @@
 import {
   HamburgerIcon,
   OpenframeLogoIcon,
-  UserClassicIcon,
   XSmallIcon,
 } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';
-import { Button } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import { BRAND_LEGAL_NAME } from '@flamingo-stack/openframe-frontend-core/utils/platform-identity';
-import type React from 'react';
 import type { AppConfig } from '../app-config';
 import { getAppUrl } from '../utils';
 
@@ -77,46 +74,6 @@ export const openframeConfig: AppConfig = {
     showSearchBar: true,
     headerStyle: 'default',
     headerAutoHide: true,
-    getHeaderActions: ({ user, router, onSignUp }) => {
-      const left: React.ReactElement[] = [];
-      const right: React.ReactElement[] = [];
-
-      // User menu buttons
-      if (user) {
-        right.push(
-          <Button
-            key="profile-button"
-            variant="transparent"
-            size="small-legacy"
-            // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: use routes.* when you work on this
-            onClick={() => router.push('/profile')}
-            leftIcon={<UserClassicIcon className="h-5 w-5" />}
-          >
-            Profile
-          </Button>,
-        );
-      } else if (onSignUp) {
-        right.push(
-          <Button key="signup-button" variant="accent" size="small-legacy" onClick={onSignUp}>
-            Sign Up
-          </Button>,
-        );
-      }
-
-      // OpenFrame CTA - Get Started button
-      right.push(
-        <Button
-          key="get-started-button"
-          variant="outline"
-          size="small-legacy"
-          onClick={() => window.open('https://github.com/openframe-dev', '_blank')}
-        >
-          Get Started
-        </Button>,
-      );
-
-      return { left, right };
-    },
     mobileNav: {
       menuIcon: <HamburgerIcon className="h-6 w-6 text-ods-text-primary" />,
       closeIcon: <XSmallIcon className="h-4 w-4 text-ods-text-primary" />,

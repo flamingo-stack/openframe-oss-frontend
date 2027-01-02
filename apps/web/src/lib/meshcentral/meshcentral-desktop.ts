@@ -1,7 +1,5 @@
 /* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
  * work on it, and never let it grow. */
-/* oxlint-disable no-unused-private-class-members -- Older than the rule. A private field that is written and never
- * read. */
 /* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
  * it by responsibility when you work on it, and never let it grow. */
 import {
@@ -68,7 +66,6 @@ export class MeshDesktop implements DesktopInputHandlers {
   private useRemoteKeyboardMap = false;
   private invertScrollDirection = false;
   private listeners: Array<() => void> = [];
-  private drawing = false;
   private accum: Uint8Array | null = null;
   private accumOffset = 0;
   private readonly maxAccumBytes = 16 * 1024 * 1024;

@@ -1,7 +1,5 @@
 /* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
  * work on it, and never let it grow. */
-/* oxlint-disable no-unused-private-class-members -- Older than the rule. A private field that is written and never
- * read. */
 /**
  * MeshCentral File Manager
  */
@@ -64,7 +62,6 @@ export class MeshCentralFileManager {
   private isRemote: boolean;
   private nodeId?: string;
   private authCookie?: string;
-  private relayCookie?: string;
   private controlClient?: MeshControlClient;
 
   constructor(options: FileManagerOptions = {}) {
@@ -124,7 +121,6 @@ export class MeshCentralFileManager {
     await this.controlClient.openSession();
     const cookies = await this.controlClient.getAuthCookies();
     this.authCookie = cookies.authCookie;
-    this.relayCookie = cookies.relayCookie;
   }
 
   private normalizeRequestedPath(path: string): string {
