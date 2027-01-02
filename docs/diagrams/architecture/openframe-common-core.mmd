@@ -1,0 +1,11 @@
+flowchart LR
+    App["OpenFrame Desktop Application"] --> Common["Openframe Common Core"]
+    Common --> Auth["Authentication Utilities"]
+    Common --> Connect["Connection Utilities"]
+    Common --> Chat["Chat Configuration"]
+    Common --> Notify["Notification Abstraction"]
+    Common --> Protocol["Installed Agent Protocol"]
+    Connect --> Gateway["WebSocket NATS Gateway"]
+    Chat --> Local["Local Chat Channel"]
+    Notify --> Mac["macOS User Notifications"]
+    Notify --> Windows["Windows Toast Notifications"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant History as "Chat history"
+    participant Extractor as "Tail state utility"
+    participant Reducer as "Chat stream reducer"
+    participant UI as "Chat UI"
+
+    History->>Extractor: Provide stored or reconnected messages
+    Extractor->>Extractor: Scan trailing assistant run
+    Extractor->>Extractor: Classify tools, approvals, and compaction
+    Extractor-->>Reducer: Return undefined, empty state, or agentBusy state
+    Reducer->>UI: Initialize activity and resume state
+    UI->>UI: Show spinner only when agentBusy is true
+    UI->>UI: Keep approval or escalation actions available when idle

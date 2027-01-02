@@ -1,0 +1,5 @@
+flowchart LR
+    InputFacet["Nullable facet"] --> DefaultFacet["Use empty array when absent"]
+    DefaultFacet --> MapEntries["Copy value, label, and count"]
+    MapEntries --> SortLabels["Sort by label"]
+    SortLabels --> SortedOptions["FacetOption[]"]

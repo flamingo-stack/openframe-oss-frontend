@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Cover Image Inputs"] --> Guard["enabled and title guards"]
+    RuntimeInput["Chat Runtime endpoints"] --> BuilderInput["Builder inputs"]
+    Guard --> BuilderInput
+    Input --> Metadata["siteName, domain, and aspect"]
+    Metadata --> BuilderInput
+    BuilderInput --> Builder["buildCoverImageUrl"]
+    Builder --> Output["string URL or null"]

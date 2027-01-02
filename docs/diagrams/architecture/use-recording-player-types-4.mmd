@@ -1,0 +1,12 @@
+flowchart TD
+    ParsedRecording["First parsed recording"] --> ProtocolCheck{{"Protocol is 2?"}}
+    ProtocolCheck -->|"Yes"| CanvasRenderer["Create desktop renderer"]
+    CanvasRenderer --> CanvasTarget["Draw into canvasRef"]
+    CanvasRenderer --> Resolution["Publish frame resolution"]
+    ProtocolCheck -->|"No"| TerminalCheck{{"Terminal already exists?"}}
+    TerminalCheck -->|"No"| LoadXterm["Load xterm and fit addon"]
+    LoadXterm --> OpenTerminal["Open read-only terminal host"]
+    TerminalCheck -->|"Yes"| ReuseTerminal["Reuse terminal"]
+    OpenTerminal --> TerminalRenderer["Create terminal renderer"]
+    ReuseTerminal --> TerminalRenderer
+    TerminalRenderer --> TerminalTarget["Render into terminalHostRef"]

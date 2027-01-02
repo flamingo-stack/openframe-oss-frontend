@@ -1,0 +1,5 @@
+flowchart LR
+    Caller["Caller"] -->|"children"| Region["Notification region"]
+    Region -->|"Vertical layout"| Stack["Notification stack"]
+    Stack -->|"Overflow clipped"| Visible["Visible notifications"]
+    Region --> Shortcuts["Lower shortcuts remain protected"]

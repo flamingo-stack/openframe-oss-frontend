@@ -1,0 +1,10 @@
+flowchart TD
+    Mount["Mount loader"] --> Decision{{"Open requested?"}}
+    Decision -->|"No"| Closed["Return null"]
+    Decision -->|"Yes"| Request["Request chat bundle"]
+    Closed --> Intent["Pointer, touch, focus, or open event"]
+    Intent --> Request
+    Request --> Styles["Invoke loadStyles when provided"]
+    Request --> Import["Dynamically import full chat"]
+    Import --> Suspense["Render Suspense boundary"]
+    Suspense --> Chat["Render full EmbeddableChat"]

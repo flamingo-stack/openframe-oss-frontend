@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Live
+    Live --> Processing: session ends
+    Live --> Unrecorded: storage full at start
+    Processing --> Playable: file stored
+    Processing --> Unavailable: file missing or expired
+    Playable --> Kept: keep succeeds
+    Playable --> Deleted: delete succeeds
+    Kept --> Playable: release succeeds
+    Kept --> Deleted: not allowed while kept
+    Live --> Deleted: delete refused
+    Processing --> Deleted: delete refused while processing

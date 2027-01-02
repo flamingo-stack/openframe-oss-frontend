@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Surface as Chat Surface
+    participant List as Chat Message List Skeleton
+    participant Region as Loading Region
+    participant Items as Loading Items
+    participant Row as Chat Message Skeleton
+    participant Primitives as Shared Skeleton Primitives
+
+    Surface->>List: Provide loading configuration
+    List->>Region: Create message loading region
+    Region->>Items: Render configured row count
+    loop For each placeholder index
+        Items->>List: Provide row index
+        List->>Row: Set alignment and metadata pattern
+        Row->>Primitives: Render avatar and text placeholders
+    end
+    List-->>Surface: Return complete loading layout

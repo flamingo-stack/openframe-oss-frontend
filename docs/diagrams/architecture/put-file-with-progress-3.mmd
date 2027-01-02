@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant App as Application
+    participant Utility as Put File With Progress
+    participant Browser as Browser XHR
+    participant Store as Signed Storage
+
+    App->>Utility: Provide URL, Blob, headers, progress callback
+    Utility->>Browser: Create and configure PUT XHR
+    Browser->>Store: Send file bytes
+    Store-->>Browser: Upload progress available
+    Browser-->>Utility: ProgressEvent loaded and total
+    Utility-->>App: Callback fraction
+    Store-->>Browser: HTTP response
+    Browser-->>Utility: load, error, abort, or timeout
+    Utility-->>App: Resolve or reject Promise

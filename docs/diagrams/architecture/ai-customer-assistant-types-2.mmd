@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Form Values"] --> Appearance["Validate Name And Accent Color"]
+    Appearance --> Logic["Validate Shared AI Logic"]
+    Logic --> StyleCheck{{"Answer Style Is CUSTOM?"}}
+    StyleCheck -->|"No"| Valid["Schema Result Is Valid"]
+    StyleCheck -->|"Yes"| PromptCheck{{"Custom Prompt Has Content?"}}
+    PromptCheck -->|"Yes"| Valid
+    PromptCheck -->|"No"| Error["Error On customPrompt"]
+    Appearance -->|"Invalid"| Error
+    Logic -->|"Invalid"| Error

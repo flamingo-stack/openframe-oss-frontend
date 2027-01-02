@@ -1,0 +1,17 @@
+flowchart TD
+    Filter["URL Filters and Page State"] --> ListQuery["Relay Device List Query"]
+    ListQuery --> Machine["Machine Records"]
+    Machine --> ListRows["Device List Rows"]
+    Filter --> PickerQuery["Bounded Picker Query"]
+    PickerQuery --> Machine
+    DetailKey["Device Id and Permission Gates"] --> DetailQuery["TanStack Detail Query"]
+    DetailQuery --> Node["GraphQL Device Node"]
+    DetailQuery --> FleetData["Fleet Host Data"]
+    DetailQuery --> MeshData["MeshCentral Device Info"]
+    Node --> Mapper["createDevice"]
+    FleetData --> Mapper
+    MeshData --> Mapper
+    Mapper --> DetailView["Unified Device Detail"]
+    Mutation["Device Mutation"] --> Invalidate["Invalidate Device Queries"]
+    Invalidate --> DeviceCache["Lists, Details, Pickers, Counters"]
+    Mutation --> Machine

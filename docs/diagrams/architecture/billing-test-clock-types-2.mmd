@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant Panel as Billing Test Clock Panel
+    participant Hook as useAdvanceTestClock
+    participant Relay as Relay Mutation
+    participant API as Billing API
+    participant Stripe as Stripe Test Clock
+    participant Store as Relay Store
+
+    Panel->>Hook: mutate with days and or hours
+    Hook->>Relay: Send values, missing fields as null
+    Relay->>API: advanceTestClock
+    API->>Stripe: Advance clock and run billing jobs
+    Stripe-->>API: New frozen timestamp
+    API-->>Relay: Payload or GraphQL errors
+    alt GraphQL errors returned
+        Relay-->>Hook: Completed response with errors
+        Hook-->>Panel: Show destructive Advance Failed toast
+    else Mutation succeeds
+        Relay-->>Hook: frozenTime
+        Hook->>Store: Invalidate store
+        Hook-->>Panel: Invoke success callback
+        Store-->>Panel: Refetch affected billing data
+    end

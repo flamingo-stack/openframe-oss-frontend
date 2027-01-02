@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Chat opens"] --> Read["Read namespaced conversation record"]
+    Read --> HasId{{"Valid ID exists?"}}
+    HasId -->|"Yes"| History["Fetch server-side history"]
+    HasId -->|"No"| NewConversation["Start without persisted ID"]
+    NewConversation --> Metadata["Receive server-minted ID in stream metadata"]
+    History --> Metadata
+    Metadata --> Save["Persist conversation ID only"]
+    Save --> Cleanup["Prune stale keys for source"]
+    Cleanup --> Active["Continue chat"]

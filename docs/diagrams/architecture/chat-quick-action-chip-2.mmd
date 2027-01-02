@@ -1,8 +1,28 @@
-flowchart LR
-    Input["Icon Prop"] --> SpecCheck{"Quick Action Icon Spec?"}
-    SpecCheck -->|"No"| Node["Use React Node As Is"]
-    SpecCheck -->|"Yes"| EmptyCheck{"Name Or URL Present?"}
-    EmptyCheck -->|"No"| None["Render No Icon"]
-    EmptyCheck -->|"Yes"| Tint["Resolve Accent Tint"]
-    Tint --> Props["Merge Tint And Explicit Icon Props"]
-    Props --> Entity["Render Through EntityIcon"]
+sequenceDiagram
+    participant Surface as "Quick-action surface"
+    participant Mapper as "QuickActionChipFromData"
+    participant Chip as "QuickActionChipButton"
+    participant Scope as "Loading scope"
+    participant Icon as "EntityIcon"
+    participant Tag as "Tag"
+    participant User as "User"
+    Surface->>Mapper: Provide chip data and layout defaults
+    Mapper->>Chip: Map label, icon, theme, callbacks, and markers
+    Chip->>Scope: Read page loading state
+    alt Loading is active
+        Scope-->>Chip: Loading true
+        Chip->>Tag: Render geometry-matched skeleton
+    else Loading is inactive
+        Scope-->>Chip: Loading false
+        Chip->>Chip: Resolve theme, lozenge, icon, and variant
+        Chip->>Icon: Resolve declarative icon when supplied
+        Icon-->>Chip: Renderable icon node
+        Chip->>Tag: Render label, lozenge, icon, and skin
+        alt Interactive chip
+            Chip-->>User: Expose button focus and pointer events
+            User->>Chip: Click or keyboard activation
+            Chip->>Surface: Invoke onSelect
+        else Decorative chip
+            Chip-->>User: Expose non-focusable Tag content
+        end
+    end

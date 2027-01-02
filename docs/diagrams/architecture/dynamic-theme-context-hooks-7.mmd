@@ -1,0 +1,6 @@
+flowchart LR
+    FrontendApp["OpenFrame Frontend Application"] --> CorePackage["@flamingo-stack/openframe-frontend-core"]
+    CorePackage --> DynamicModule["Dynamic Theme Context Hooks"]
+    DynamicModule --> TypeContract["DynamicThemeContext"]
+    DynamicModule --> HookExport["useDynamicThemeContext"]
+    DynamicModule --> NoRuntimeDeps["No Runtime Theme Dependencies in Stub"]

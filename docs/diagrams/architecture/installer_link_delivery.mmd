@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Device Workflow or AI Agent"] --> Send["sendInstallerLink"]
+    Send --> Client["Shared API Client"]
+    Send --> Endpoint["GraphQL API Endpoint"]
+    Endpoint --> Mutation["sendInstallerLink Mutation"]
+    Mutation --> Mailbox["Mailbox Delivery Service"]
+    Mailbox --> Email["Recipient Email"]
+    Send --> Outcome["Installer Link Email Outcome"]

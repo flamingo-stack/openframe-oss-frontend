@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Table as "Software Actions Table"
+    participant Relay
+    participant API as "GraphQL API"
+    participant Cells as "Row Cells"
+
+    User->>Table: Open Software Actions
+    Table->>Relay: Read page variables, filters, and search
+    Relay->>API: Query softwareActions connection
+    API-->>Relay: Rows, count, edges, and pageInfo
+    Relay-->>Table: Resolve query data
+    Table->>Cells: Build columns and render rows
+    Cells-->>User: Show action data and status presentation
+    User->>Table: Change search, funnel, page, or refresh
+    Table->>Relay: Refetch with updated variables
+    Relay->>API: Request next result set
+    API-->>Relay: Updated connection page
+    Relay-->>Table: Replace or refresh visible rows

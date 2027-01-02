@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Host component
+    participant Carousel as SnapCarousel
+    participant Track as Scroll track
+    participant Auto as Autoplay hooks
+    participant Controls as Controls
+    Host->>Carousel: Provide items and renderItem
+    Carousel->>Track: Render slides and snap classes
+    Carousel->>Auto: Register visibility and hold state
+    Auto-->>Carousel: Report playing and reduced-motion state
+    Carousel->>Controls: Pass index, count, wait, and callbacks
+    Host->>Controls: Click arrow or change focusIndex
+    Controls->>Carousel: Invoke navigation callback
+    Carousel->>Track: Smooth-scroll to target
+    Track-->>Carousel: Emit scroll event
+    Carousel->>Controls: Update active index and counter
+    Auto-->>Carousel: Report elapsed interval
+    Carousel->>Track: Scroll to next item or wrap to first

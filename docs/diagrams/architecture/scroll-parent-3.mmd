@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive HTMLElement"] --> Parent["Set node to parentElement"]
+    Parent --> Boundary{"Node exists and is not body?"}
+    Boundary -->|"No"| EmptyOrResults["Return accumulated ancestors"]
+    Boundary -->|"Yes"| Computed["Call getComputedStyle"]
+    Computed --> Axes["Inspect overflowY and overflowX"]
+    Axes --> Scrollable{"Either axis matches auto, scroll, or overlay?"}
+    Scrollable -->|"Yes"| Add["Push node"]
+    Scrollable -->|"No"| Next["Move to parentElement"]
+    Add --> Next
+    Next --> Boundary

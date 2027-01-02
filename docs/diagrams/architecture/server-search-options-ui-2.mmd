@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Current
+    Current --> LoadingWithOptions: "request starts, options remain"
+    Current --> LoadingEmpty: "request starts, options are cleared"
+    LoadingWithOptions --> Current: "render current options"
+    LoadingEmpty --> ShowingSettled: "render last settled options"
+    ShowingSettled --> Current: "response settles with options"
+    ShowingSettled --> Empty: "response settles empty"
+    Current --> Disabled: "enabled becomes false"
+    Disabled --> Current: "enabled becomes true"

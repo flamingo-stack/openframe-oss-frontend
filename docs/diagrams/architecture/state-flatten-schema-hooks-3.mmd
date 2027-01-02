@@ -1,0 +1,5 @@
+flowchart LR
+    SchemaInput["Flattened schema"] --> Copy["Copy each parameter"]
+    DefaultsInput["Defaults by schema key"] --> Choose["Choose default"]
+    Copy --> Choose
+    Choose --> ResultSchema["New schema with defaultValue"]

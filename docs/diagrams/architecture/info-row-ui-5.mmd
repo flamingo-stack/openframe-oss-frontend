@@ -1,0 +1,5 @@
+flowchart LR
+    Label["Label width"] -->|"gap-2"| Rule["flex-1 separator"]
+    Rule -->|"gap-2"| Value["Value and icon width"]
+    Constraint["Parent width constraint"] -.-> Label
+    Constraint -.-> Value

@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant View as Mingo Chat View
+    participant Hook as Auto Read Hook
+    participant Store as Dialog Rows Store
+    participant Service as Ticket Service
+    participant Server as Backend
+    View->>Hook: Dialog becomes eligible
+    Hook->>Store: Set unread count to zero
+    Hook->>Service: markDialogMessagesRead(nodeId)
+    Service->>Server: Persist owner's read state
+    alt Mutation succeeds
+        Server-->>Service: Current unread count
+        Service-->>Hook: Read result
+        Hook->>Store: Apply stamped result
+    else Mutation fails
+        Server-->>Service: Error
+        Service-->>Hook: Rejection
+        Hook->>View: Reload dialog record silently
+    end

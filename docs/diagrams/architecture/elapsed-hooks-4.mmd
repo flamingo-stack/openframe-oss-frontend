@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Row as Chat row
+    participant Hook as useElapsed
+    participant Doc as Document
+    participant Clock as Browser clock
+    participant Format as formatElapsed
+    Row->>Hook: Provide start, end, and running state
+    Hook->>Clock: Read current time
+    Hook->>Format: Format computed interval
+    Format-->>Hook: Formatted duration
+    Hook-->>Row: Return duration or null
+    Hook->>Doc: Subscribe to visibilitychange
+    Doc-->>Hook: Visibility changes
+    Hook->>Clock: Refresh immediately when visible
+    Hook->>Format: Format refreshed interval
+    Format-->>Hook: Updated duration

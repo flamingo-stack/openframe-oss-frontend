@@ -1,0 +1,7 @@
+flowchart LR
+    SupabaseSchema["Supabase public schema"] --> GeneratedContract["Database contract"]
+    GeneratedContract --> TableExtractors["Tables, TablesInsert, TablesUpdate"]
+    TableExtractors --> FrontendLibrary["OpenFrame frontend core"]
+    FrontendLibrary --> WebApplication["OpenFrame web application"]
+    FrontendLibrary --> FeatureTypes["Feature and API types"]
+    FeatureTypes --> UIAndServices["UI components and data services"]

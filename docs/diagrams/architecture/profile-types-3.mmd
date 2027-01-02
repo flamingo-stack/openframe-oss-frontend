@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Page as Profile Page
+    participant Data as Profile Data Layer
+    participant Api as Profile APIs
+    participant View as Profile Sections
+    Page->>Data: Request profile sections
+    Data->>Api: Fetch profile, favorites, comments, and activities
+    Api-->>Data: Typed response envelopes
+    Data-->>Page: Profile data and loading state
+    Page->>View: Pass section props
+    View-->>Page: Request more comments when available

@@ -1,0 +1,10 @@
+flowchart TD
+    ListRequest["Dialog list request"] --> Filters["agent types, statuses, scope, search"]
+    Filters --> Query["Mingo dialogs query"]
+    Query --> Sort["lastActivityAt descending"]
+    Sort --> PageInfo["edges and pageInfo"]
+    PageInfo --> Map["dialogItemOfNode for each node"]
+    Map --> Result["dialog rows and next cursor"]
+    Result --> More{{"has next page?"}}
+    More -->|"yes"| ListRequest
+    More -->|"no"| Done["complete list"]

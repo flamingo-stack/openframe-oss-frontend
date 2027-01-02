@@ -1,0 +1,6 @@
+flowchart TD
+    Frontend["OpenFrame OSS Frontend"] --> CorePackage["openframe-frontend-core"]
+    CorePackage --> ChatState["ChatListEmptyState"]
+    CorePackage --> ListState["ListEmptyState"]
+    ChatState --> ClassNames["cn utility"]
+    ListState --> Empty["EmptyState"]

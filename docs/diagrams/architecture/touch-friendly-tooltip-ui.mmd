@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Application Consumer"] --> Wrapper["TouchFriendlyTooltip"]
+    Wrapper --> Props["TouchFriendlyTooltipProps"]
+    Wrapper --> Provider["TooltipProvider"]
+    Provider --> Tooltip["Tooltip Controller"]
+    Tooltip --> Trigger["TooltipTrigger"]
+    Tooltip --> Content["TooltipContent"]
+    Wrapper --> Registry["Module-Level Dismissal Registry"]
+    Registry --> Tooltip
+    Content --> Primitive["Shared Tooltip Primitives"]

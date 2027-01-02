@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Ticket Detail Drawer"] --> Owner["Assigned Agent Row"]
+    Owner --> ClickUp{{"Linked delivery exists?"}}
+    ClickUp -->|"Yes"| Delivery["Ticket Linked Delivery Card"]
+    ClickUp -->|"No"| Conversation["Conversation Section"]
+    Delivery --> Conversation
+    Conversation --> Timeline["Ticket Timeline Panel"]
+    Timeline --> Failure{{"Reply error exists?"}}
+    Failure -->|"Yes"| Banner["Reply Failure Banner"]
+    Failure -->|"No"| Status{{"Ticket is closed?"}}
+    Banner --> Status
+    Status -->|"No"| Reply["Ticket Reply Composer"]
+    Status -->|"Yes"| Reopen["Reopen Action"]

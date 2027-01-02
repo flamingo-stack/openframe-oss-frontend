@@ -1,0 +1,15 @@
+flowchart LR
+    UrlState["URL filters and sort"] --> Params["TenantSessionsParams"]
+    Params --> Variables["tenantSessionsVariables"]
+    DateState["DateRange"] --> Variables
+    Variables --> Query["Tenant sessions query"]
+    RelayRef["Relay row reference"] --> RowMapper["toTenantSessionRow"]
+    Fragment["Inline Relay fragment"] --> RowMapper
+    SessionService["Session recording helpers"] --> RowMapper
+    RowMapper --> Row["TenantSessionRow"]
+    Shared["Shared remote-session columns"] --> ColumnBuilder["tenantSessionColumns"]
+    Options["Filter and layout options"] --> ColumnBuilder
+    Row --> ColumnBuilder
+    Variables --> Query
+    Query --> ColumnBuilder
+    ColumnBuilder --> Table["Cards or grid table"]

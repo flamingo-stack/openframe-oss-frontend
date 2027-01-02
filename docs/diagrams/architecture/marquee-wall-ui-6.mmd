@@ -1,0 +1,9 @@
+flowchart TD
+    Press["Pointer down"] --> Threshold{{"Movement exceeds threshold?"}}
+    Threshold -->|"No"| Tap["Preserve child click"]
+    Threshold -->|"Yes"| Capture["Capture pointer"]
+    Capture --> Move["Update wrapped logical position"]
+    Move --> Publish["Publish local or synchronized position"]
+    Publish --> Suppress["Suppress trailing click"]
+    Suppress --> Resume["Resume auto-marquee after delay"]
+    Tap --> Natural["Run child action normally"]

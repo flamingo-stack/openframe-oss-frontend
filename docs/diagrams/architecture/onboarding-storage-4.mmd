@@ -1,0 +1,13 @@
+flowchart TD
+    Initial["Initial State"] --> Complete["Mark Step Complete"]
+    Initial --> Skip["Mark Step Skipped"]
+    Initial --> Dismiss["Dismiss Walkthrough"]
+    Complete --> Completed["Step in completedSteps"]
+    Skip --> Skipped["Step in skippedSteps"]
+    Dismiss --> Dismissed["dismissed is true"]
+    Completed --> CompleteAnother["Complete More Steps"]
+    Skipped --> CompleteSkipped["Complete Previously Skipped Step"]
+    Dismissed --> Reset["Reset Onboarding State"]
+    CompleteAnother --> Completed
+    CompleteSkipped --> Completed
+    Reset --> Initial

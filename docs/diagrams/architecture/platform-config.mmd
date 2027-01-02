@@ -1,0 +1,13 @@
+flowchart LR
+    Config["PlatformConfig records"] --> Transform["transformPlatformConfigsToOptions"]
+    Config --> Options["platformOptionsOf"]
+    Name["Platform name"] --> Icon["getPlatformIcon"]
+    Name --> Small["getSmallPlatformIcon"]
+    Name --> Component["getPlatformIconComponent"]
+    Transform --> Selectable["SelectableOption records"]
+    Options --> Filter["Platform filter options"]
+    Icon --> Mark["PlatformMark"]
+    Small --> Mark
+    Component --> Mark
+    Mark --> Identity["Platform brand classes"]
+    Identity --> Styled["Accented platform mark"]

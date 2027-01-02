@@ -1,0 +1,11 @@
+flowchart LR
+    Consumer["Table view"] --> Hook["useStickyToolbar"]
+    Hook --> Ref["Callback ref"]
+    Ref --> Toolbar["Sticky toolbar element"]
+    Toolbar --> Observer["ResizeObserver"]
+    Observer --> Height["Measured height"]
+    Height --> Style["containerStyle"]
+    Style --> Variable["--sticky-toolbar-h"]
+    Hook --> Offset["stickyHeaderOffset"]
+    Variable --> Header["Sticky table header"]
+    Offset --> Header

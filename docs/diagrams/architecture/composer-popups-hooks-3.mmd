@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Picker
+    participant Hook
+    participant Host
+    participant Editor
+    User->>Picker: Select record
+    Picker->>Hook: pickRecord(record)
+    Hook->>Hook: Dismiss record picker
+    Hook->>Host: onPickRecord(command, record)
+    alt Host handles selection
+        Host-->>Hook: Selection handled
+    else Default serialization
+        Hook->>Hook: writeCommandArgument(form, command id, record value)
+        Hook->>Hook: Append space for playbook group
+        Hook->>Host: applyValue(next draft)
+    end
+    Hook->>Editor: Focus on next animation frame

@@ -1,10 +1,8 @@
 flowchart LR
-    EventData["Ticket Event Data"] --> TicketEventMessage["Ticket Event Message"]
-    TicketEventMessage --> KindResolution["Kind Resolution"]
-    TicketEventMessage --> ActorResolution["Actor Resolution"]
-    TicketEventMessage --> CopyComposition["Copy Composition"]
-    KindResolution --> Receipt["Lifecycle Receipt"]
-    ActorResolution --> CopyComposition
-    CopyComposition --> Receipt
-    Receipt --> AiAssistantInfo["AI Assistant Info"]
-    AiAssistantInfo --> ChatRow["Chat Message Row"]
+    WireEvent["Ticket lifecycle event"] --> EventData["TicketEventData"]
+    EventData --> TicketMessage["TicketEventMessage"]
+    TicketMessage --> CopyRules["Title and body rules"]
+    TicketMessage --> StatusIcon["Status icon selection"]
+    CopyRules --> AssistantInfo["AiAssistantInfo"]
+    StatusIcon --> AssistantInfo
+    AssistantInfo --> ChatRow["Rendered chat row"]

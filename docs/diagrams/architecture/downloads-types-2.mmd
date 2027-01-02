@@ -1,0 +1,28 @@
+classDiagram
+    class DownloadsPublic {
+        +AppDownload[] desktop
+        +MobileAppLinks mobile
+    }
+    class AppDownload {
+        +string id
+        +AppDownloadKind kind
+        +DesktopOs os
+        +string architecture
+        +string url
+        +string command
+        +string minOsLabel
+        +string label
+    }
+    class MobileAppLinks {
+        +string appStoreUrl
+        +string googlePlayUrl
+        +MobileAppInstallLink install
+    }
+    class MobileAppInstallLink {
+        +string url
+        +number qrViewBoxSize
+        +string qrPath
+    }
+    DownloadsPublic --> AppDownload
+    DownloadsPublic --> MobileAppLinks
+    MobileAppLinks --> MobileAppInstallLink

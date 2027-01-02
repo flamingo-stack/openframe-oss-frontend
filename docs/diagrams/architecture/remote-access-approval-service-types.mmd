@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["Remote Access Workflow"] -->|"create, get, revoke"| Contract["IRemoteAccessApprovalService"]
+    Contract --> Implementation["Remote Access Approval API Service"]
+    Implementation -->|"GraphQL mutations and query"| Backend["Remote Access Approval Backend"]
+    Backend -->|"request status"| Implementation
+    Backend -->|"technician notification"| Notification["NATS Notification Subject"]
+    Notification --> Consumer
+    Consumer -->|"polling fallback"| Contract

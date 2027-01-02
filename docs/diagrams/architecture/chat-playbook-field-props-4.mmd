@@ -1,0 +1,5 @@
+flowchart TD
+    Fields["Playbook fields"] --> Answers["Answer arrays by field name"]
+    Answers --> RequiredCheck["Check required fields"]
+    RequiredCheck -->|"Missing answers"| Block["Keep Start disabled"]
+    RequiredCheck -->|"Complete"| Start["Build playbook start request"]

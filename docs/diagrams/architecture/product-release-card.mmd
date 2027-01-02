@@ -1,0 +1,11 @@
+flowchart TD
+    Consumer["Release Catalog Or Chat Consumer"] --> Card["Product Release Card"]
+    Card --> LoadingScope["Loading Scope"]
+    LoadingScope --> Skeleton["Product Release Card Skeleton"]
+    Card --> LargeBranch["Large Card Branch"]
+    Card --> CompactBranch["Compact Card Branch"]
+    LargeBranch --> LayoutClasses["Release Card Class Constants"]
+    CompactBranch --> LayoutClasses
+    LargeBranch --> Media["Image And Video Overlay"]
+    LargeBranch --> Metadata["Status Badge And Author Cell"]
+    CompactBranch --> Navigation["Anchor Or Keyboard Click Fallback"]

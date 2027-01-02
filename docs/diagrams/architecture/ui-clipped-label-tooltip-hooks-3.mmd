@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Consumer as Tooltip Consumer
+    participant Hook as useClippedLabelTooltip
+    participant Truncation as useIsTruncated
+    participant Browser as Browser Layout
+    participant Media as matchMedia
+    Consumer->>Hook: Pass label value
+    Hook->>Truncation: Request ref and truncation state
+    Hook->>Media: Query hover and fine pointer support
+    Consumer->>Truncation: Attach returned ref to label
+    Browser-->>Truncation: Report scroll and client dimensions
+    Truncation-->>Hook: Return isTruncated
+    Media-->>Hook: Return match state
+    Hook-->>Consumer: Return ref and enabled

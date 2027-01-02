@@ -1,0 +1,7 @@
+flowchart TD
+    Send["Engine creates ChatStreamTurn"] --> Open["openTurn(turn, signal)"]
+    Open --> Response["AsyncIterable of UiChunk"]
+    Response --> Decode["Engine decodes each chunk"]
+    Decode --> Dialog["dialogIdOf identifies dialog"]
+    Decode --> Apply["Thread reducer applies updates"]
+    Apply --> Render["Chat UI renders the turn"]

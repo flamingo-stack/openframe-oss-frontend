@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Entering
+    Entering --> Active: "Mounted and enter animation runs"
+    Active --> Active: "Input changes"
+    Active --> Exiting: "Escape or empty blur"
+    Exiting --> Collapsed: "Root animationend"
+    Exiting --> Collapsed: "240 millisecond fallback"
+    Collapsed --> [*]: "onCollapse allows unmount"

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as "Security Story Parent"
+    participant Paragraph as "StoryParagraph"
+    participant Scope as "Loading Scope"
+    participant P as "P Typography"
+    Parent->>Paragraph: "Provide text and presentation props"
+    Paragraph->>Scope: "Read current loading state"
+    Scope-->>Paragraph: "Return loading"
+    alt "Not loading and text is empty"
+        Paragraph-->>Parent: "Render nothing"
+    else "Loading or text exists"
+        Paragraph->>P: "Pass loading, size, lines, before, text"
+        P-->>Parent: "Render paragraph or loading lines"
+    end

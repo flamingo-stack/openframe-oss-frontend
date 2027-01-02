@@ -1,0 +1,14 @@
+flowchart LR
+    HostApp["Host Chat Composer"] --> PlusMenu["ChatComposerPlusMenu"]
+    HostApp --> Picker["ChatContextPicker"]
+    HostApp --> Chips["ChatContextChipStrip"]
+    Picker --> Keyboard["Picker Keyboard Hooks"]
+    Picker --> Search["Context Items Search"]
+    Picker --> Rows["Context Menu Rows"]
+    Picker --> Popover["Context Picker Popover"]
+    HostConfig["ChatContextPickerConfig"] --> Picker
+    HostConfig --> Search
+    Selected["Selected Context Items"] --> Picker
+    Selected --> Chips
+    Chips --> HostApp
+    Picker --> HostApp

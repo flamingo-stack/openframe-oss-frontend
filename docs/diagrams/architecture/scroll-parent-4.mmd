@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Utility as "Scroll Parent"
+    participant DOM as "Browser DOM"
+    participant CSS as "Computed style"
+    Caller->>Utility: "Provide HTMLElement"
+    Utility->>DOM: "Read parentElement"
+    loop "For each ancestor before body"
+        Utility->>CSS: "Read overflowX and overflowY"
+        CSS-->>Utility: "Computed overflow values"
+        Utility->>Utility: "Keep matching ancestor"
+    end
+    Utility-->>Caller: "Ordered ancestors or nearest match"

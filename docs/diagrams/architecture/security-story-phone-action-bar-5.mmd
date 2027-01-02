@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Host renders story view"] --> Inputs["Pass story and visible"]
+    Inputs --> Compose["Compose sticky container and email action"]
+    Compose --> Responsive{"Below content medium breakpoint?"}
+    Responsive -->|"No"| DesktopHidden["Hide phone action bar"]
+    Responsive -->|"Yes"| ActiveCheck{"Bar visible?"}
+    ActiveCheck -->|"No"| CaptureSafe["Apply invisible, inert, and pointer-disabled state"]
+    ActiveCheck -->|"Yes"| ShowBar["Show fixed bottom action bar"]
+    ShowBar --> LoadingCheck{"Loading scope active?"}
+    LoadingCheck -->|"Yes"| Skeleton["Show button skeleton"]
+    LoadingCheck -->|"No"| Ready["Render outline email-step button"]
+    Ready --> Click["Reader selects email steps"]
+    Click --> Mailto["Resolve stepsMailto story destination"]

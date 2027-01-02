@@ -1,0 +1,8 @@
+flowchart LR
+    MarkdownRenderer["Chat Markdown Renderer"] -->|"href and children"| ChatMarkdownLink["Chat Markdown Link"]
+    HostAnchor["Host NavLinkAnchor"] -->|"anchor property"| ChatMarkdownLink
+    ChatRuntime["Chat Runtime Context"] -->|"useChatRuntime"| ChatMarkdownLink
+    ChatMarkdownLink -->|"navLinkTarget"| NavigationPolicy["Navigation Decision"]
+    ChatMarkdownLink -->|"current-window destination"| InlineChip["Inline Chip"]
+    ChatMarkdownLink -->|"new-tab or no runtime"| HostAnchor
+    NavigationPolicy -->|"isNewTab"| ChatMarkdownLink

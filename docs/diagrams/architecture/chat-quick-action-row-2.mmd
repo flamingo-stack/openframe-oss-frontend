@@ -1,10 +1,12 @@
 flowchart TD
-    Entry["QuickActionRow"] -->|"loading or empty check"| Body["QuickActionRowBody"]
-    Body -->|"leading values"| Leading["Leading chips"]
-    Body -->|"ordinary values"| Scroller["Horizontal chip scroller"]
-    Body -->|"ordinary values and accent"| Actions["AllQuickActions"]
-    Scroller -->|"per-chip data"| Chip["QuickActionChipFromData"]
-    Actions -->|"medium breakpoint and up"| Menu["Actions menu dropdown"]
-    Actions -->|"below medium breakpoint"| Sheet["Bottom drawer sheet"]
-    Body -->|"horizontal fade state"| Fade["Scroll fade"]
-    Body -->|"vertical wheel input"| Wheel["Sideways wheel handler"]
+    Start["Render Chat Quick Action Row"] --> Loading{{"Loading active?"}}
+    Loading -->|"Yes"| Body["Render Row Body"]
+    Loading -->|"No"| Empty{{"Visible chips empty?"}}
+    Empty -->|"Yes"| Hidden["Render Nothing"]
+    Empty -->|"No"| Body
+    Body --> Skeleton{{"Loading active?"}}
+    Skeleton -->|"Yes"| Skeletons["Render Four Skeleton Chips"]
+    Skeleton -->|"No"| Chips["Render Visible Chips"]
+    Chips --> All["Render All Control"]
+    Skeletons --> Finish["Finish Row Render"]
+    All --> Finish

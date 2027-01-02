@@ -1,0 +1,7 @@
+sequenceDiagram
+    participant UI as Open Dialog UI
+    participant Store as Rows Store
+    UI->>Store: noteMingoDialogRead(dialogId, unread)
+    Store->>Store: Allocate logical readAt tick
+    Store->>Store: Update existing row
+    Store-->>UI: Publish updated unread state

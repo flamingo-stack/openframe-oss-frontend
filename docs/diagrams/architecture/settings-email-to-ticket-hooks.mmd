@@ -1,0 +1,16 @@
+flowchart TD
+    MailboxPage["Mailbox Settings Page"] --> SignInAction["useSignInAction"]
+    MailboxPage --> ForwardingTest["useForwardingTest"]
+    SignInAction --> SendAsStart["useSendAsSignIn"]
+    SignInAction --> SignInCheck["useSendAsSignInCheck"]
+    ForwardingTest --> RunMutation["runForwardingTest Mutation"]
+    RunMutation --> MailboxStore["Relay Mailbox Store"]
+    SignInCheck --> MailboxStore
+    ForwardingTest --> PollQuery["Caller Mailbox Poll Query"]
+    SignInCheck --> PollQuery
+    PollQuery --> MailboxStore
+    MailboxStore --> MailboxPage
+    ForwardingTest --> Toasts["Toast Feedback"]
+    SignInCheck --> Toasts
+    SendAsStart --> Provider["Email Provider"]
+    Provider --> SignInCheck

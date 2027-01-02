@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Embed Host
+    participant Writer as Registry Writer
+    participant Global as Shared globalThis State
+    participant Consumer as Auth Consumer
+    participant Listener as Change Listener
+
+    Consumer->>Listener: subscribeRegisteredAdapter(callback)
+    Listener->>Global: Add callback to shared Set
+    Host->>Writer: writeRegisteredAdapter(adapter)
+    Writer->>Global: Store adapter in shared slot
+    Writer->>Global: Snapshot listener Set
+    Global-->>Listener: Invoke callback
+    Listener->>Global: readRegisteredAdapter<T>()
+    Global-->>Listener: Return adapter or null
+    Consumer->>Global: readRegisteredAdapter<T>()
+    Global-->>Consumer: Return current adapter

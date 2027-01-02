@@ -1,0 +1,8 @@
+flowchart TD
+    QueryDocument["GraphQL query document"] --> GraphQLParser["State Graphql Parser Hooks"]
+    GraphQLParser --> VariableMetadata["Variable metadata"]
+    VariableMetadata --> Flattening["Schema-aware input flattening"]
+    VariableMetadata --> UrlConversion["URL parameter conversion"]
+    Flattening --> QueryVariables["Reconstructed query variables"]
+    UrlConversion --> QueryVariables
+    QueryVariables --> GraphQLRequest["GraphQL request layer"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Incoming["Incoming Delta"] --> Tail["Read Pending Tail"]
+    Tail --> Match["Same Type and Same Wire ID?"]
+    Match -->|"No"| Append["Append New Pending Entry"]
+    Match -->|"Yes"| Seq["Does Sequence Advance Safely?"]
+    Seq -->|"No"| Append
+    Seq -->|"Yes"| Merge["Concatenate Delta Text"]
+    Merge --> Stamp["Stamp Latest Sequence When Present"]
+    Stamp --> Schedule["Schedule Flush"]
+    Append --> Schedule

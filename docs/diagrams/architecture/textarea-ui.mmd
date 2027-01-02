@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["OpenFrame Consumer"] --> Textarea["Textarea"]
+    Textarea --> FieldWrapper["FieldWrapper"]
+    Textarea --> NativeTextarea["Native Textarea"]
+    Textarea --> LoadingScope["Loading Scope"]
+    Textarea --> Adornments["Optional Adornments"]
+    LoadingScope --> Skeleton["Unified Skeleton"]
+    Adornments --> Button["Optional End Button"]
+    Textarea --> DesignTokens["Component Sizes and Design Tokens"]

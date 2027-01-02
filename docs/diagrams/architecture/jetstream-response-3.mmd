@@ -1,16 +1,16 @@
 sequenceDiagram
-    participant App as Application
-    participant JS as JetStream Request Layer
-    participant NATS as NATS Server
-    participant Serde as Serde Decoder
-    App->>JS: Issue JetStream request
-    JS->>NATS: Send request
-    NATS-->>JS: Return serialized success or error
-    JS->>Serde: Deserialize as Response<T>
-    alt successful payload
-        Serde-->>JS: Response::Ok(T)
-        JS-->>App: Deliver typed payload
-    else structured JetStream error
-        Serde-->>JS: Response::Err { error }
-        JS-->>App: Deliver typed error response
+    participant Caller as "JetStream Caller"
+    participant Client as "NATS Client"
+    participant Server as "JetStream Server"
+    participant Serde as "Serde Decoder"
+    Caller->>Client: Send request
+    Client->>Server: Publish request
+    Server-->>Client: Return serialized response
+    Client->>Serde: Deserialize as Response<T>
+    alt Error-shaped response
+        Serde-->>Client: Response::Err
+        Client-->>Caller: Propagate JetStream error
+    else Successful response
+        Serde-->>Client: Response::Ok(payload)
+        Client-->>Caller: Return typed payload
     end

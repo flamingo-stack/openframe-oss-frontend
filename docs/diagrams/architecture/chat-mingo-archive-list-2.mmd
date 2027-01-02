@@ -1,11 +1,8 @@
-flowchart TD
-    Start["Render archive"] --> Scope["Loading scope active?"]
-    Scope -->|"Yes"| Skeleton["Render page-sized skeleton"]
-    Scope -->|"No"| First["isLoading and no dialogs?"]
-    First -->|"Yes"| Skeleton
-    First -->|"No"| HasDialogs["dialogs length greater than zero?"]
-    HasDialogs -->|"Yes"| DialogRows["Render archived dialog rows"]
-    HasDialogs -->|"No"| EmptyState["Render No Archived Chats"]
-    DialogRows --> More["hasMore?"]
-    More -->|"Yes"| Sentinel["Render pagination sentinel"]
-    More -->|"No"| Complete["Archive list complete"]
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> DialogRows: "loading is false and dialogs exist"
+    Loading --> EmptyArchive: "loading is false and dialogs are empty"
+    DialogRows --> DialogRows: "additional page is requested"
+    DialogRows --> EmptyArchive: "archive becomes empty"
+    EmptyArchive --> Loading: "first page request starts"
+    EmptyArchive --> DialogRows: "dialogs arrive"

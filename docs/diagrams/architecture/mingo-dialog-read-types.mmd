@@ -1,0 +1,10 @@
+flowchart LR
+    ChatView["Mingo Chat View"] --> AutoRead["useMingoDialogAutoRead"]
+    AutoRead --> Presence["Session Activity"]
+    AutoRead --> Rows["Mingo Dialog Rows Store"]
+    AutoRead --> Mark["useMarkMingoDialogRead"]
+    Mark --> Ticket["Ticket Service"]
+    Ticket --> Backend["Read-Messages Mutation"]
+    Mark --> Rows
+    AutoRead --> Refresh["Read Dialog Again"]
+    Refresh --> Rows

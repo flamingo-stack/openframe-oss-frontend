@@ -1,0 +1,7 @@
+flowchart LR
+    ToolEvent["Tool Event"] --> ToolHandles["toolCall.handles"]
+    ToolHandles -->|"No"| RawPresentation["Shared Raw Presentation"]
+    ToolHandles -->|"Yes"| Summary["toolCall.summary"]
+    Summary --> Row["Readable Tool Row"]
+    Row --> Details["toolCall.details"]
+    Details --> Expandable["Optional Expandable Body"]

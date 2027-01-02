@@ -1,0 +1,14 @@
+flowchart TD
+    Mutation["Mutation request"] --> Response["Backend response"]
+    Response --> Success{{"Successful response?"}}
+    Success -->|"No"| ErrorPath["Normalize error and reject"]
+    Success -->|"Yes"| ReturnedRecord["Read returned record"]
+    ReturnedRecord --> Operation{{"Operation type?"}}
+    Operation -->|"Create"| AppendOrReplace["Append or replace by new ID"]
+    Operation -->|"Update or toggle"| Replace["Replace matching ID"]
+    Operation -->|"Regenerate"| ReplaceOld["Replace old ID with new record"]
+    Operation -->|"Delete"| Remove["Remove matching ID"]
+    AppendOrReplace --> State["Update items"]
+    Replace --> State
+    ReplaceOld --> State
+    Remove --> State

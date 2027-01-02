@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive Pagination Inputs"] --> HasItems{{"currentCount is truthy?"}}
+    HasItems -->|"No"| Empty["Return null"]
+    HasItems -->|"Yes"| HasRange{{"rangeStart is positive?"}}
+    HasRange -->|"Yes"| BuildRange["Build rangeStart through rangeStart plus currentCount minus one"]
+    BuildRange --> HasTotalRange{{"totalCount is truthy?"}}
+    HasTotalRange -->|"Yes"| RangeWithTotal["Return range of total itemName"]
+    HasTotalRange -->|"No"| RangeWithoutTotal["Return range itemName"]
+    HasRange -->|"No"| HasTotal{{"totalCount is truthy?"}}
+    HasTotal -->|"Yes"| CountWithTotal["Return Showing currentCount of total itemName"]
+    HasTotal -->|"No"| HasMore{{"hasNextPage is true?"}}
+    HasMore -->|"Yes"| CountWithMore["Return Showing currentCount plus itemName"]
+    HasMore -->|"No"| CountOnly["Return Showing currentCount itemName"]

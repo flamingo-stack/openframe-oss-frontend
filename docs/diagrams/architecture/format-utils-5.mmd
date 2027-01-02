@@ -1,0 +1,6 @@
+flowchart TD
+    Trend["Direction And Polarity"] --> Neutral{"Direction Or Polarity Neutral?"}
+    Neutral -->|"Yes"| Gray["Secondary Text And Border Classes"]
+    Neutral -->|"No"| Outcome{"Is Direction A Positive Outcome?"}
+    Outcome -->|"Yes"| Success["Success Text And Badge Classes"]
+    Outcome -->|"No"| Error["Error Text And Badge Classes"]

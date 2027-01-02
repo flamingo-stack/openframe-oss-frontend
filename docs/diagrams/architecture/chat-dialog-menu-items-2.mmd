@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Receive Menu Configuration"] --> Rename{{"Rename Handler Set?"}}
+    Rename -->|"Yes"| AddRename["Add Rename Chat"]
+    Rename -->|"No"| Copy{{"Copy Link Handler Set?"}}
+    AddRename --> Copy
+    Copy -->|"Yes"| AddCopy["Add Copy Chat Link"]
+    Copy -->|"No"| Compact{{"Compact Handler Set?"}}
+    AddCopy --> Compact
+    Compact -->|"Yes"| AddCompact["Add Compact Chat Memory"]
+    Compact -->|"No"| Hosts["Insert Host Items"]
+    AddCompact --> Hosts
+    Hosts --> Archive{{"Archive Handler Set?"}}
+    Archive -->|"Yes"| AddArchive["Add Archive Chat"]
+    Archive -->|"No"| Filter["Filter Missing Items"]
+    AddArchive --> Filter
+    Filter --> Result["Return Ordered ActionsMenuItem Array"]

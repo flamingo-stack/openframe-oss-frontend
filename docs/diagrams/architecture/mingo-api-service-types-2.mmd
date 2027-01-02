@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Caller Starts Dialog"] --> Input["Receive Optional CreateMingoDialogOptions"]
+    Input --> Agent["Set agentType to ADMIN"]
+    Agent --> Insight{{"insightId provided?"}}
+    Insight -->|"Yes"| AddInsight["Include insightId"]
+    Insight -->|"No"| Intent{{"intent provided?"}}
+    AddInsight --> Intent
+    Intent -->|"Yes"| AddIntent["Include intent"]
+    Intent -->|"No"| Create["Call ticketService.createDialog"]
+    AddIntent --> Create
+    Create --> Result["Resolve with Raw Dialog ID"]

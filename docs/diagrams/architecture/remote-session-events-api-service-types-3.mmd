@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Page as Recording Page
+    participant Service as Session Events Service
+    participant Relay as Relay Environment
+    participant API as GraphQL API
+    participant Mapper as Timeline Mapper
+
+    Page->>Service: fetchSessionEventsPage(recordingId, after)
+    Service->>Relay: fetchQuery(network-only)
+    Relay->>API: events query with recording, types, first, after
+    API-->>Relay: session, event edges, pageInfo
+    Relay-->>Service: typed query result
+    Service->>Mapper: map nodes with technicianId
+    Mapper-->>Service: events and viewersAtEnd
+    Service-->>Page: SessionEventsPage with nextCursor

@@ -1,0 +1,8 @@
+flowchart LR
+    Device["Device record"] --> Raw["Read OS field"]
+    Raw --> Definition["getOSTypeDefinition"]
+    Definition --> Known{{"Definition found?"}}
+    Known -->|"Yes"| View["Render label and icon"]
+    Known -->|"No"| Fallback["Render safe unknown state"]
+    Definition --> Platform["Read platformId"]
+    Platform --> Behavior["Apply platform-specific behavior"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Row props and loading scope"] --> LoadingCheck{{"Loading?"}}
+    LoadingCheck -->|"Yes"| Inert["Render inert skeleton row"]
+    LoadingCheck -->|"No"| ActiveCheck{{"Active?"}}
+    ActiveCheck -->|"Yes"| Selected["Render accent-selected button row"]
+    ActiveCheck -->|"No"| Normal["Render normal button row"]
+    Inert --> Preserve["Preserve row geometry"]
+    Selected --> Click["Host handles selection"]
+    Normal --> Click

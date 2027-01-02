@@ -1,0 +1,11 @@
+flowchart TD
+    Selected["Selected plan and message parts"] --> Calls["callsOfRun"]
+    Calls --> Approval["awaitsApprovalIn"]
+    Selected --> Begun["withBegunStep"]
+    Begun --> Waiting{{"Any step state is waiting?"}}
+    Approval --> Waits["Approval or step waiting"]
+    Waiting --> Waits
+    AtWork["A running plan exists"] --> Pin{{"Running or waiting?"}}
+    Waits --> Pin
+    Pin -->|"Yes"| ReturnPlan["Return normalized pinned plan"]
+    Pin -->|"No"| ReturnNull["Return pinned null"]

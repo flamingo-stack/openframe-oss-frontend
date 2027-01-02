@@ -1,0 +1,12 @@
+flowchart TD
+    File["File-like Input"] --> Mime["Normalize MIME Type"]
+    Mime --> ImageMime{{"Starts with image/?"}}
+    ImageMime -->|"Yes"| ImageResult["Return image"]
+    ImageMime -->|"No"| VideoMime{{"Starts with video/?"}}
+    VideoMime -->|"Yes"| VideoResult["Return video"]
+    VideoMime -->|"No"| Extension["Inspect Lowercase Extension"]
+    Extension --> ImageExtension{{"Known Image Extension?"}}
+    ImageExtension -->|"Yes"| ImageResult
+    ImageExtension -->|"No"| VideoExtension{{"Known Video Extension?"}}
+    VideoExtension -->|"Yes"| VideoResult
+    VideoExtension -->|"No"| Unknown["Return null"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Source["Scenario source"] --> Validate["Validate required fields and invariants"]
+    Validate --> Normalize["Preserve optional and nullable semantics"]
+    Normalize --> Playback["Play greeting, request, reply, run, approval, and outcome"]
+    Playback --> FollowUps["Play optional follow-up exchanges"]
+    Playback --> Display["Render through product chat"]
+    Playback --> Analytics["Optional application analytics"]

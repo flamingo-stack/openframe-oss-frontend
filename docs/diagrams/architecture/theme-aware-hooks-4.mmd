@@ -1,0 +1,7 @@
+flowchart TD
+    Consumer["Theme-Aware Consumer"] --> Invoke["Invoke Hook"]
+    Invoke --> Snapshot["Default Snapshot"]
+    Snapshot --> ColorsRead["Read themeColors"]
+    Snapshot --> PlatformRead["Read platform and platformContext"]
+    Snapshot --> ModeRead["Read isDark and isDarkMode"]
+    Snapshot --> AccentRead["Read accentColor"]

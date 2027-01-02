@@ -1,0 +1,5 @@
+flowchart TD
+    Pending["Device missing or pending"] --> BuildDoctor["Build doctor command"]
+    BuildDoctor --> Download["Download latest client bundle"]
+    Download --> HealthCheck["Run client doctor"]
+    HealthCheck --> Diagnose["Expose health-check result"]

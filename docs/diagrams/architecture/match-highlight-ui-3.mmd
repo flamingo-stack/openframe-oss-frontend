@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Component as "MatchHighlight"
+    participant Helper as "matchStart"
+    participant Renderer as "React renderer"
+    Caller->>Component: "Pass text and query"
+    Component->>Component: "Trim and lowercase query"
+    Component->>Helper: "Find start index"
+    Helper-->>Component: "Index or -1"
+    alt "No match or empty query"
+        Component-->>Renderer: "Original text"
+    else "Match found"
+        Component-->>Renderer: "Prefix, styled match, and suffix"
+    end

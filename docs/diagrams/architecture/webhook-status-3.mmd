@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Row as Webhook Row
+    participant Status as Webhook Status
+    participant Format as Formatting Helpers
+    participant Form as Edit Form
+    Row->>Status: Provide state and delivery metadata
+    Status->>Format: Format disabledAt or failingSince
+    Status->>Format: Format auto-disable seconds when defined
+    Format-->>Status: Human-readable date and duration
+    Status-->>Form: Status presentation and optional notice
+    Form-->>Status: Render tag and diagnostic message

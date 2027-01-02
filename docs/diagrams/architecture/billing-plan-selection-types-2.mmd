@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Read Product And Active Package"] --> Payg{{"PAYG Selected?"}}
+    Payg -->|"Yes"| ActiveCommit{{"Active Commitment Exists?"}}
+    ActiveCommit -->|"Yes"| Cancel["Return CANCEL For Active Commitment"]
+    ActiveCommit -->|"No"| Empty["Return No Updates"]
+    Payg -->|"No"| Resolve["Resolve Option And Quantity"]
+    Resolve --> Same{{"Active Option And Quantity Match?"}}
+    Same -->|"Yes"| Empty
+    Same -->|"No"| Valid{{"Option And Quantity Valid?"}}
+    Valid -->|"Yes"| Add["Return ADD For Desired Commitment"]
+    Valid -->|"No"| Empty

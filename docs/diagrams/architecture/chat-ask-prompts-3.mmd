@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User
+    participant Chip as Question Chip
+    participant Prompt as Ask Prompts
+    participant Resolver as sentByChip
+    participant Host as Custom Opener
+    participant Event as askAiOpen Event
+    participant Chat as Assistant Chat
+    User->>Chip: Select question
+    Chip->>Prompt: Invoke onSelect
+    Prompt->>Resolver: Resolve label, prompt, and playbook
+    Resolver-->>Prompt: text and optional playbook
+    alt Custom opener supplied
+        Prompt->>Host: onOpen request
+        Host->>Chat: Open and send request
+    else No custom opener
+        Prompt->>Event: openAskAi source and request
+        Event->>Chat: Open and send request
+    end
+    Prompt->>Prompt: Invoke onAsk with original AskPrompt

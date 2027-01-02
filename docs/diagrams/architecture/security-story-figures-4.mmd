@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Surface as Story Surface
+    participant Figures as Security Story Figures
+    participant Summary as Story Summary
+    participant Utils as Date And Count Utilities
+    Surface->>Figures: Request facts, date, or figure metadata
+    Figures->>Summary: Read selected fields
+    Figures->>Utils: Format dates or source count
+    Utils-->>Figures: Formatted values
+    Figures-->>Surface: Text, parts, share metadata, or class name
+    Surface->>Surface: Render the returned presentation values

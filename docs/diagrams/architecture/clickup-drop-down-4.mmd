@@ -1,0 +1,7 @@
+flowchart LR
+    ClickUp["ClickUp Task Payload"] --> AppBoundary["Application Data Boundary"]
+    AppBoundary --> Utility["Clickup Drop Down Resolver"]
+    Utility -->|"Resolved Selection"| DomainLogic["Application Logic"]
+    Utility -->|"Null"| MissingState["Missing Or Unknown Selection"]
+    DomainLogic --> Presentation["Display Or Persist Selection"]
+    MissingState --> Presentation

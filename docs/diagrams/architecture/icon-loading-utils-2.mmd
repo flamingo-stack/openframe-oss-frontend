@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as OpenFrame Consumer
+    participant Resolver as Icon Resolver
+    participant Catalog as Icon Name Catalog
+    participant Loader as Icon Loader
+    participant UI as Icon Surface
+
+    Consumer->>Resolver: Provide icon source and name
+    Resolver->>Catalog: Validate and resolve the name
+    Catalog-->>Resolver: Return matching icon reference
+    Resolver->>Loader: Load the implementation on demand
+    Loader-->>Resolver: Return icon component
+    Resolver->>UI: Render the resolved icon

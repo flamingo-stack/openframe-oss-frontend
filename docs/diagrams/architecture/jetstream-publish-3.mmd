@@ -1,11 +1,8 @@
 flowchart TD
-    Response["Server Response"] --> Decode["Deserialize Response"]
-    Decode --> Required["Read Stream and Sequence"]
-    Required --> Optional["Read Optional Metadata"]
-    Optional --> Duplicate["Duplicate Result"]
-    Optional --> Counter["Counter Value"]
-    Optional --> Batch["Atomic Batch Metadata"]
-    Required --> Result["PublishAck Result"]
-    Duplicate --> Result
-    Counter --> Result
-    Batch --> Result
+    Response["JetStream Response"] --> Required["stream and seq"]
+    Response --> Optional["domain, duplicate, and val"]
+    Response --> Batch["batch and count when supported"]
+    Required --> Decode["Serde Decode"]
+    Optional --> Decode
+    Batch --> Decode
+    Decode --> Result["PublishAck"]

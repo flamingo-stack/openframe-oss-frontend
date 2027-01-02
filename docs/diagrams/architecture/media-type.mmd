@@ -1,0 +1,10 @@
+flowchart LR
+    MediaRows["Media Records"] --> Predicates["Media Predicates"]
+    SelectedFiles["Selected Files"] --> Classification["File Classification"]
+    Classification --> Keys["Filename and Content Keys"]
+    Predicates --> Partition["Ordered Partition"]
+    Classification --> Uploaders["Uploaders and Media Workflows"]
+    Partition --> Presenters["Media Presenters"]
+    Keys --> Uploaders
+    Constants["Canonical Constants"] --> Predicates
+    Constants --> Classification

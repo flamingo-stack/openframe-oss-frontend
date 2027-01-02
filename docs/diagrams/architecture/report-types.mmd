@@ -1,0 +1,13 @@
+flowchart LR
+    StackDomain["Stack Types"] --> Payload["Create Margin Report Payload"]
+    UserDomain["User Types"] --> Payload
+    VendorDomain["Vendor Types"] --> VendorRow["Margin Report Vendor"]
+    Payload --> Generator["Margin Report Generation"]
+    VendorRow --> Replacement["Replacement Entry"]
+    Generator --> Report["Margin Report"]
+    Replacement --> Report
+    Cost["Cost Structure"] --> Replacement
+    Recommendation["Recommendation"] --> Report
+    Report --> Wizard["Margin Analysis Wizard"]
+    Report --> DataAccess["Report Data Access"]
+    Report --> Presentation["Report Presentation"]

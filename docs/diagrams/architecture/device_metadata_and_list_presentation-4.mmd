@@ -1,0 +1,9 @@
+flowchart TD
+    Managers["Package-manager records"] --> HasData["Collection available?"]
+    HasData -->|"No"| NoCards["Return empty list"]
+    HasData -->|"Yes"| Eligibility["Managed and installing or present?"]
+    Eligibility -->|"No"| Omit["Omit manager"]
+    Eligibility -->|"Yes"| Order["Order Chocolatey, WinGet, Homebrew"]
+    Order --> Pending["Installing?"]
+    Pending -->|"Yes"| PendingCard["Pending card with no version"]
+    Pending -->|"No"| InstalledCard["Installed card with version and timestamp"]

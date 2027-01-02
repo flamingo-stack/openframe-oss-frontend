@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive message history"] --> HasMessages{"Messages present?"}
+    HasMessages -->|"No"| NoState["Return undefined"]
+    HasMessages -->|"Yes"| WalkBack["Walk backward over assistant messages"]
+    WalkBack --> NonAssistant{"A non-assistant row ends the run?"}
+    NonAssistant -->|"Yes"| Flatten["Flatten the trailing assistant parts"]
+    NonAssistant -->|"No"| Flatten
+    Flatten --> Analyze["Evaluate each part"]
+    Analyze --> FoundIncomplete{"Incomplete part found?"}
+    FoundIncomplete -->|"No"| NoState
+    FoundIncomplete -->|"Yes, agent working"| Busy["Return agentBusy true"]
+    FoundIncomplete -->|"Yes, waiting"| Idle["Return empty resumable state"]

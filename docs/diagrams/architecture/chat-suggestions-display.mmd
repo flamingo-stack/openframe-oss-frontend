@@ -1,9 +1,9 @@
 flowchart LR
-    Wire["data-suggestions payload"] --> Decode["Chat message decoder"]
-    Decode --> Display["SuggestionsDisplay"]
-    Display --> Groups["Suggestion groups"]
-    Groups --> Chips["QuickActionChipButton"]
-    Chips --> Handler["onPick callback"]
-    Chips --> Panel["Chat panel sendPrompt"]
-    Handler --> Composer["Parent message flow"]
-    Panel --> Composer
+    ChatPart["Chat Suggestions Part"] --> SuggestionsDisplay["Suggestions Display"]
+    SuggestionsDisplay --> GroupCaption["Group Caption"]
+    SuggestionsDisplay --> PromptChips["Question Prompt Chips"]
+    SuggestionsDisplay --> Note["Optional Note"]
+    PromptChips --> QuickAction["Quick Action Chip Button"]
+    QuickAction --> Selection["Prompt Selection"]
+    Selection --> ExplicitPick["Explicit onPick Callback"]
+    Selection --> PanelSend["Chat Panel sendPrompt"]

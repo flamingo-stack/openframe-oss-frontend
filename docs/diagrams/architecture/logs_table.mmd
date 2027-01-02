@@ -1,0 +1,13 @@
+flowchart TD
+    HostApp["Host Application"] --> PageView["Logs Page View"]
+    HostApp --> TableView["Logs Table View"]
+    HostApp --> Types["Typed Log Contracts"]
+    PageView --> SearchToolbar["Search Toolbar"]
+    PageView --> TableView
+    TableView --> Columns["Column Definitions"]
+    TableView --> DataTable["Shared Data Table"]
+    TableView --> FilterModal["Mobile Filter Modal"]
+    Columns --> SourceLabels["Source Label Normalization"]
+    Columns --> ToolBadge["Tool Badge"]
+    Columns --> RowActions["Copy, Quick View, and Open Actions"]
+    TableView --> EmptyStates["Loading and Empty States"]

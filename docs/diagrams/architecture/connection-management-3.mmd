@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Client as Client Layer
+    participant Conn as Connection Management
+    participant Stream as Async Stream
+    Client->>Conn: enqueue ClientOp values
+    Conn->>Conn: serialize commands into buffers
+    Conn->>Stream: poll write or vectored write
+    Stream-->>Conn: bytes accepted
+    Conn->>Conn: update outbound statistics
+    Conn->>Stream: poll flush
+    Stream-->>Conn: flush completed
+    Conn-->>Client: operation batch complete

@@ -1,0 +1,8 @@
+flowchart LR
+    Category["RealCategory"] --> StackCategory["StackCategory"]
+    Category --> SelectorProps["Selector Props"]
+    Vendor["Vendor"] --> StackVendor["StackVendor"]
+    VendorPricing["VendorPricing"] --> StackVendor
+    StackVendor --> Breakdown["Subcategory Cost Breakdown"]
+    StackCategory --> Stack["UserStack Workflows"]
+    Breakdown --> Analysis["Cost and Margin Analysis"]

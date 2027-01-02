@@ -1,0 +1,8 @@
+flowchart LR
+    ChatSurface["Chat Surface"] --> Destination["Destination Resolution"]
+    Destination --> RowResolver["Source Row CTA Resolver"]
+    RowResolver --> CTA["Source Row CTA"]
+    Destination --> Navigation["Host Navigation Policy"]
+    Navigation --> Target["Record Link Target"]
+    Target --> Anchor["Record Anchor"]
+    ChatSurface -->|"ChatRef and fetched row"| Destination

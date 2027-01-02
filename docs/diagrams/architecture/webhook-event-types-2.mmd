@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Event Name"] --> Split["Split At First Dot"]
+    Split --> Prefix["Take Prefix"]
+    Prefix --> Normalize["Replace Underscores And Hyphens"]
+    Normalize --> Capitalize["Capitalize First Character"]
+    Capitalize --> Output["Group Label"]

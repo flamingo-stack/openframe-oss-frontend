@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Row as ActivityDisclosure
+    participant Parent as State Owner
+    participant Hook as useCollapsible
+    participant DetailContent as Detail Content
+    User->>Row: Activate row button
+    Row->>Parent: Invoke onToggle()
+    Parent-->>Row: Re-render with expanded state
+    Row->>Hook: Recalculate container presentation
+    alt expanded
+        Row-->>User: Show rotated chevron
+        Row-->>DetailContent: Remove inert state
+        DetailContent-->>User: Expose activity details
+    else collapsed
+        Row-->>User: Show closed chevron
+        Row-->>DetailContent: Apply inert state
+        DetailContent-->>User: Hide details from interaction
+    end

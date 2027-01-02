@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant LeaderRow as Leader Row Ui
+    participant Scope as Loading Scope
+    participant Skeleton as Loading Primitives
+    participant DOM as Row Element
+    Consumer->>LeaderRow: Provide label, value, and options
+    LeaderRow->>Scope: Read ambient loading state
+    Scope-->>LeaderRow: Scope state
+    LeaderRow->>LeaderRow: Compute effective loading state
+    alt Loaded presentation
+        LeaderRow->>DOM: Render label, leader line, value, and status
+    else Loading presentation
+        LeaderRow->>Skeleton: Request label, value, and status placeholders
+        Skeleton-->>LeaderRow: Skeleton elements
+        LeaderRow->>DOM: Render placeholders in the same row boxes
+    end
+    DOM-->>Consumer: Display compact information row

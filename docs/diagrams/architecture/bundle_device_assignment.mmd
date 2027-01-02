@@ -1,0 +1,8 @@
+flowchart TD
+    Form["Software Action Form"] --> Hook["Bundle Device Assignment Hook"]
+    Hook --> Relay["Relay Mutations And Queries"]
+    Hook --> Updaters["Assignment Store Updaters"]
+    Hook --> Toast["Toast Notifications"]
+    Relay --> GraphQL["Software Bundle GraphQL API"]
+    Updaters --> Connections["Assigned And Available Device Connections"]
+    Connections --> Picker["Bundle Device Picker"]

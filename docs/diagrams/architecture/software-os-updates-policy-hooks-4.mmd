@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Editor as "Policy editor"
+    participant Form as "useOsPolicyForm"
+    participant Schema as "Zod schema"
+    participant Selection as "Device selection"
+    participant Parent as "Save handler"
+
+    User->>Editor: Submit policy
+    Editor->>Form: submit()
+    Form->>Schema: Validate policy fields
+    Form->>Selection: Read machine ids
+    alt Invalid policy or no devices
+        Form-->>User: Show validation toast
+    else Valid policy and devices
+        Form->>Form: Compute moved devices
+        Form-->>Parent: onValid(OsPolicySave)
+    end

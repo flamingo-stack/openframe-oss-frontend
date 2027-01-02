@@ -1,0 +1,8 @@
+flowchart LR
+    MingoFeatures["Mingo Features"] --> MemoryApi["Mingo Memory Api Types"]
+    MemoryApi --> ApiClient["Shared API Client"]
+    MemoryApi --> GraphQlExtractor["GraphQL Response Extractor"]
+    MemoryApi --> RelayIds["Relay ID Utilities"]
+    MemoryApi --> CursorPaging["Cursor Pagination Helper"]
+    ApiClient --> ChatGraphql["AI Agent /chat/graphql"]
+    ChatGraphql --> MemoryContract["Mingo Memory GraphQL Contract"]

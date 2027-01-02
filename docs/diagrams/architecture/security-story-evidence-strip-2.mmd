@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Parent supplies items and props"] --> Resolve["Resolve loading scope and loading prop"]
+    Resolve --> LoadingCheck{{"Loading?"}}
+    LoadingCheck -->|"Yes"| StoryShape["Create optional blank story shape"]
+    StoryShape --> Skeletons["Render four loading evidence cards"]
+    Skeletons --> StaticStrip["Cards Strip with auto-scroll disabled"]
+    LoadingCheck -->|"No"| EmptyCheck{{"Items empty?"}}
+    EmptyCheck -->|"Yes"| Nothing["Render nothing"]
+    EmptyCheck -->|"No"| MapItems["Map evidence items to cards"]
+    MapItems --> MovingStrip["Cards Strip with auto-scroll enabled"]

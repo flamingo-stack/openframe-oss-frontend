@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["Frontend Consumer"] --> CountryUtils["Country Phone Utils"]
+    CountryUtils --> Metadata["libphonenumber-js Country Metadata"]
+    CountryUtils --> Intl["Intl.DisplayNames"]
+    CountryUtils --> Cache["Lazy In-Memory Cache"]
+    CountryUtils --> Phone["Phone Parsing And Validation"]
+    Phone --> Metadata

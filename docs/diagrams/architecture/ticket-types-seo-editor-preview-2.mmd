@@ -1,0 +1,21 @@
+flowchart LR
+    SeoTitle["SEO title"] --> TitleDecision{{"Value present?"}}
+    TitleDecision -->|"Yes"| EffectiveTitle["Effective title"]
+    TitleDecision -->|"No"| SourceTitle["Source title"]
+    SourceTitle --> TitleFallback{{"Source title present?"}}
+    TitleFallback -->|"Yes"| EffectiveTitle
+    TitleFallback -->|"No"| Untitled["Untitled"]
+    Untitled --> EffectiveTitle
+
+    SeoDescription["SEO description"] --> DescriptionDecision{{"Value present?"}}
+    DescriptionDecision -->|"Yes"| EffectiveDescription["Effective description"]
+    DescriptionDecision -->|"No"| Summary["Summary"]
+    Summary --> SummaryFallback{{"Summary present?"}}
+    SummaryFallback -->|"Yes"| EffectiveDescription
+    SummaryFallback -->|"No"| NoDescription["No description"]
+    NoDescription --> EffectiveDescription
+
+    OgImage["OG image URL"] --> ImageDecision{{"Value present?"}}
+    ImageDecision -->|"Yes"| EffectiveImage["Effective share image"]
+    ImageDecision -->|"No"| FeaturedImage["Featured image"]
+    FeaturedImage --> EffectiveImage

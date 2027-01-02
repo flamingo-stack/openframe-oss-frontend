@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Application Caller"] --> Indicator["StatusIndicator"]
+    Indicator --> Scope["useLoadingScope"]
+    Indicator --> Styles["Shared Size Styles"]
+    Indicator --> LinkShim["Next Link Shim"]
+    Indicator --> Skeleton["StatusIndicatorSkeleton"]
+    Skeleton --> Unified["UnifiedSkeleton"]
+    Skeleton --> TextLine["TextLineSkeleton"]
+    Indicator --> Output["Status Row"]
+    LinkShim --> Output

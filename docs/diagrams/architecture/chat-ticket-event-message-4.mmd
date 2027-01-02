@@ -1,8 +1,10 @@
-flowchart TD
-    MessageTypes["Chat Message Types"] --> EventData["Ticket Event Data"]
-    MessageTypes --> EventKinds["Ticket Event Kind Constants"]
-    Icons["Generated Chat Icons"] --> TicketEventMessage["Ticket Event Message"]
-    EventData --> TicketEventMessage
-    EventKinds --> TicketEventMessage
-    AssistantInfo["AI Assistant Info"] --> TicketEventMessage
-    TicketEventMessage --> Receipt["Rendered Ticket Receipt"]
+sequenceDiagram
+    participant MessagePart as Chat message-part renderer
+    participant TicketMessage as TicketEventMessage
+    participant SharedInfo as AiAssistantInfo
+    participant User as Chat user
+    MessagePart->>TicketMessage: Provide data and optional timestamp
+    TicketMessage->>TicketMessage: Classify kind and compose copy
+    TicketMessage->>TicketMessage: Select success or information icon
+    TicketMessage->>SharedInfo: Provide icon, title, body, timestamp, and attributes
+    SharedInfo-->>User: Render lifecycle receipt

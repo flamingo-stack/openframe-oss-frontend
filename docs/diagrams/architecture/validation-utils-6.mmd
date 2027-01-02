@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Form as "SSO settings form"
+    participant Utils as "Validation Utils"
+    participant Store as "Allowlist state"
+    Form->>Utils: validateEmailDomainList(domains)
+    Utils->>Utils: Normalize and validate each item
+    Utils-->>Form: Result with error or cleanedDomains
+    alt invalid input
+        Form-->>Form: Show first actionable error
+    else valid input
+        Form->>Store: Save cleanedDomains
+    end

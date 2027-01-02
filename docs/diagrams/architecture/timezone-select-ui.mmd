@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["Form Or Meeting Scheduler"] -->|"value and callbacks"| TimezoneSelect["TimezoneSelect"]
+    TimezoneSelect -->|"reads page loading state"| LoadingScope["useLoadingScope"]
+    TimezoneSelect -->|"builds options"| Options["timezoneOptions"]
+    Options -->|"formats each option"| Label["timezoneLabel"]
+    Label -->|"reads current offset"| IntlApi["JavaScript Intl.DateTimeFormat"]
+    TimezoneSelect -->|"renders options and events"| Autocomplete["Autocomplete"]

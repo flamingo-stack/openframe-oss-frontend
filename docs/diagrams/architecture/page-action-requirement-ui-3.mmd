@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as Page action renderer
+    participant Apply as applyActionRequirement
+    participant Trigger as pageActionTooltipTrigger
+    participant User as Keyboard or pointer user
+    Page->>Apply: Provide action with optional requirement
+    Apply-->>Page: Return action props
+    Page->>Trigger: Provide action and rendered button
+    alt requirement is met or absent
+        Trigger-->>Page: Return button unchanged
+        User->>Page: Interact with enabled action
+    else requirement is unmet
+        Trigger-->>Page: Return focusable group containing disabled button
+        User->>Page: Focus the group
+        Page-->>User: Expose action name and requirement reason
+    end

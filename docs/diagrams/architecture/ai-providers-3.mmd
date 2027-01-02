@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host Or Billing
+    participant Resolver as aiProvider
+    participant Registry as AI_PROVIDERS
+    participant Surface as Provider Surface
+    participant Icons as Icon Set
+    Host->>Resolver: Provide key and optional label or icon
+    Resolver->>Registry: Look up key defaults
+    Registry-->>Resolver: Return known metadata or no entry
+    Resolver-->>Surface: Return resolved AiProvider
+    Surface->>Icons: Resolve icon by returned name
+    Icons-->>Surface: Return provider mark

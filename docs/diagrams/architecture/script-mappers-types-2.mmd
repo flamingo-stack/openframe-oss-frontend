@@ -1,0 +1,8 @@
+flowchart TD
+    ShellId["UI Shell Id"] --> Normalize["Lowercase Input"]
+    Normalize --> Lookup["Current ScriptShell Values"]
+    Lookup -->|"Known Id"| ShellEnum["ScriptShell Enum"]
+    Lookup -->|"Unknown or Missing"| ShellFallback["ScriptShell.SHELL"]
+    ShellEnum --> Lowercase["Lowercase Enum Value"]
+    ShellFallback --> Lowercase
+    Lowercase --> EditorId["Editor or Badge Id"]

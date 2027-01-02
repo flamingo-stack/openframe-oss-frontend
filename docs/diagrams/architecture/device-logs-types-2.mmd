@@ -1,0 +1,7 @@
+flowchart TD
+    Start["deviceLogColumns(options)"] --> Scope{{"Single-device view?"}}
+    Scope -->|"Yes"| Single["Hide Device column"]
+    Scope -->|"No"| Multi["Add Device column"]
+    Single --> Common["Time, Level, Count, Message, Open"]
+    Multi --> Common
+    Common --> Result["ColumnDef<DeviceLogRow>[]"]

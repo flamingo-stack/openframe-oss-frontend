@@ -1,0 +1,9 @@
+flowchart TD
+    Host["Page or feature host"] --> SyncLine["DataSyncLine"]
+    Host --> Attribution["DataAttribution"]
+    SyncLine --> SyncIcon["DataSyncIcon"]
+    SyncLine --> Attribution
+    Attribution --> Skeleton["DataAttributionSkeleton"]
+    SyncLine --> LoadingScope["Loading scope"]
+    Attribution --> LoadingScope
+    SyncIcon --> BrandMarks["Supported brand marks"]

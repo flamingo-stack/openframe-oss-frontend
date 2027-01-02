@@ -1,0 +1,8 @@
+flowchart TD
+    Status["Endpoint Status"] --> Disabled{{"Status Is Disabled?"}}
+    Disabled -->|"No"| Failing{{"Has Failing Since?"}}
+    Failing -->|"Yes"| FailingState["failing"]
+    Failing -->|"No"| ActiveState["active"]
+    Disabled -->|"Yes"| Reason{{"Reason Is Failing or Gone?"}}
+    Reason -->|"Yes"| TurnedOffState["turnedOff"]
+    Reason -->|"No"| InactiveState["inactive"]

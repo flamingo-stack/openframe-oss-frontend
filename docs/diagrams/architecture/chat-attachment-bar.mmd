@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Chat Composer Or Host"] --> Picker["useChatAttachmentPicker"]
+    Picker --> Input["ChatAttachmentFileInput"]
+    Picker --> AddButton["ChatAttachmentAddButton"]
+    Input -->|"selected File objects"| AddCallback["onAddFiles callback"]
+    AddCallback --> AttachmentState["Attachment State And Upload Manager"]
+    AttachmentState -->|"StagedAttachment[]"| ChipStrip["ChatAttachmentChipStrip"]
+    ChipStrip -->|"remove id"| RemoveCallback["onRemove callback"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Checkout["Library checkout"] --> Context["Resolve change-set context"]
+    Context --> Store["Select matching Yalc store"]
+    Checkout --> Publish["Yalc publish without scripts"]
+    Store --> Snapshot["Package snapshot"]
+    Publish --> Snapshot
+    Snapshot --> Apps["Find linked applications"]
+    Apps --> Filter["Keep applications belonging to checkout"]
+    Filter --> Sync["Atomic in-place synchronization"]
+    Sync --> AppCopy[".yalc package and node_modules"]

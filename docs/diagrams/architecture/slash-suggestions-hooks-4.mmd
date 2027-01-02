@@ -1,0 +1,13 @@
+flowchart TD
+    Draft["Live draft"] --> Match["Match slash input trigger"]
+    Match -->|"No match"| Empty["prefix is null, rows are empty"]
+    Match -->|"Match"| Prefix["Derive command prefix"]
+    Prefix --> Delay["Schedule 150 millisecond fetch"]
+    Delay --> Provider["Call fetchCommands"]
+    Provider -->|"Success"| Store["Replace found and merge listed"]
+    Provider -->|"Abort"| Ignore["Ignore stale result"]
+    Provider -->|"Other failure"| Warn["Warn and retain prior state"]
+    Store --> Arrange["Arrange commands by prefix"]
+    Arrange --> Render["Return rows and selection state"]
+    Render --> Take["Consumer selects or clears"]
+    Take --> Empty

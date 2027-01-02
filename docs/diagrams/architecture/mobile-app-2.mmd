@@ -1,0 +1,8 @@
+flowchart TD
+    Input["User-Agent and Optional Touch Hint"] --> Detect["detectVisitorOs"]
+    Detect --> Ios{{"iOS?"}}
+    Ios -->|"yes"| AppStore["Return appStoreUrl"]
+    Ios -->|"no"| Android{{"Android?"}}
+    Android -->|"yes"| GooglePlay["Return googlePlayUrl"]
+    Android -->|"no"| Other["Other, unknown, or desktop platform"]
+    Other --> NullResult["Return null"]

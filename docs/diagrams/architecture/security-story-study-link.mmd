@@ -1,0 +1,8 @@
+flowchart LR
+    FigureData["Security Story Figure"] --> StudyLink["Security Story Study Link"]
+    StudyLink --> UrlGuard["safeHref URL Validation"]
+    StudyLink --> LinkShim["Next Link Embed Shim"]
+    StudyLink --> SpanPrimitive["Span Typography Primitive"]
+    UrlGuard --> RenderedAttribution["Rendered Study Attribution"]
+    LinkShim --> RenderedAttribution
+    SpanPrimitive --> RenderedAttribution

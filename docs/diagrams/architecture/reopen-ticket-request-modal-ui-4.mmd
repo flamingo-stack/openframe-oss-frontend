@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User
+    participant Consumer as "Ticket application"
+    participant Modal as "Reopen Ticket Request Modal Ui"
+    participant Service as "Ticket reopen integration"
+
+    User->>Consumer: "Initiates ticket reopen"
+    Consumer->>Modal: "Opens modal with context"
+    Modal-->>User: "Shows destination explanation and inputs"
+    User->>Modal: "Optionally enters reason"
+    User->>Modal: "Optionally selects technician handoff"
+    User->>Modal: "Selects Reopen Ticket"
+    Modal->>Modal: "Trims and caps reason"
+    Modal-->>Consumer: "Calls onConfirm(selection)"
+    Consumer->>Service: "Performs reopen side effect"
+    Consumer->>Modal: "Sets isPending while request runs"
+    Modal-->>User: "Locks controls and shows loading"

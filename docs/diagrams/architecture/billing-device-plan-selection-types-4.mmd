@@ -1,0 +1,8 @@
+flowchart LR
+    Mode["Resolved Device Plan Mode"] --> PaygCheck{{"PAYG?"}}
+    PaygCheck -->|"Yes"| PaygSelection["Monthly, PAYG Enabled, PAYG Option ID"]
+    PaygCheck -->|"No"| AnnualSelection["Yearly, PAYG Disabled, Custom Option ID, Quantity"]
+    PaygSelection --> Shared["Product Selection State"]
+    AnnualSelection --> Shared
+    Shared --> Diff["diffPackageUpdates"]
+    Shared --> Checkout["buildCheckoutProduct"]

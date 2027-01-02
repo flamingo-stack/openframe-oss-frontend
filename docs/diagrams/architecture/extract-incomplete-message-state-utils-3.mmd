@@ -1,0 +1,14 @@
+flowchart TD
+    ToolPart["Dynamic tool part"] --> Terminal{"Terminal output state?"}
+    Terminal -->|"Available, error, or denied"| Closed["Turn contribution closed"]
+    Terminal -->|"Approval requested"| Open["Incomplete, agent idle"]
+    Terminal -->|"Input available"| Batch{"Approval batch present?"}
+    Batch -->|"No"| Working["Incomplete, agent busy"]
+    Batch -->|"Yes"| BatchDenied{"Batch denied?"}
+    BatchDenied -->|"Yes"| Closed
+    BatchDenied -->|"No"| BatchPending{"Batch pending?"}
+    BatchPending -->|"Yes"| Open
+    BatchPending -->|"No"| Working
+    Terminal -->|"Approval responded"| Approved{"Approved?"}
+    Approved -->|"No"| Closed
+    Approved -->|"Yes"| Continue["Working only when the turn can continue"]

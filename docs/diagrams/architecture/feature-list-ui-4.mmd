@@ -1,0 +1,7 @@
+flowchart TD
+    Empty["items is empty"] --> InScope{"Inside loading scope?"}
+    InScope -->|"Yes"| Count["Create skeletonCount rows"]
+    InScope -->|"No"| EmptyFrame["Render normal empty list frame"]
+    Count --> SkeletonVariant{"Selected variant"}
+    SkeletonVariant -->|"boxed"| BoxSkeleton["Icon frame and text bars"]
+    SkeletonVariant -->|"numbered"| StepSkeleton["Loading NumberedStep rows"]

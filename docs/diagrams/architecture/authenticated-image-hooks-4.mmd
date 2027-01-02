@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Unreferenced
+    Unreferenced --> Referenced: Hook starts using cache key
+    Referenced --> Referenced: Cache hit or shared consumer
+    Referenced --> Unreferenced: Hook changes key or unmounts
+    Unreferenced --> Expired: Cleanup interval and age over limit
+    Expired --> Revoked: Revoke object URL
+    Revoked --> [*]

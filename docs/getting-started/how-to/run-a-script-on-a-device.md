@@ -1,39 +1,40 @@
 # How to Run a Script on a Device
 
-Run a saved script against one managed device directly from the device's details page, so a technician can execute routine maintenance or diagnostic actions without opening a remote session.
+This task lets a technician dispatch a saved script to a single managed device from that device's details page, then confirm it was sent and check the result in the device logs.
 
 ## Prerequisites
 
-Before you start, confirm the following:
-
-- You are signed in to the OpenFrame web console and can open the **Devices** section.
-- The device you want to run a script on is visible in the devices list and already enrolled (it appears as a managed device with its own details page).
-- At least one script exists in the **Scripts** section with status **Active**. Only active scripts are offered in the script picker.
-- You know, or can look up, any arguments or environment variables the script needs. These are optional — a script may run with no extra arguments or variables.
-- The "Run Script on device" action is available in the device's actions menu. It is offered according to the device's platform and action availability rules, so the option will not appear for a device where running a script is not supported.
+- You are signed in to OpenFrame and can open the **Devices** list.
+- The device you want to target is already enrolled and visible in **Devices**, and its status shows it is online (a script can only be dispatched to a reachable device).
+- A script you want to run already exists and is in an **ACTIVE** state — the script picker in this flow only lists active scripts.
+- Your account's permissions allow device actions on this device; if the **Run Script** action is blocked, ask an administrator to confirm your role includes it.
+- If you only want to confirm the feature is available to you at all, note that the OpenFrame web app gates this and other script scheduling behavior behind a feature flag that your environment's administrator controls; if the action appears disabled, the reason may be environmental rather than a mistake on your part.
 
 ## Steps
 
-1. Open the device's details page by selecting the device from the **Devices** list.
-2. Open the device's actions menu (the menu offered on the device details page) and choose **Run Script on device**. This opens the "Select Script" modal.
-3. In the **Select Script** step, use the search field to find a script by name, and optionally narrow the list further with the tag filter.
-4. Select a script from the list to advance to the **Run Script** step.
-5. Review the script summary shown at the top of the **Run Script** step (name, description, supported platforms).
-6. Adjust the **Timeout** field if the default value (in seconds) does not fit the task. The value must be between 1 second and 86,400 seconds (24 hours).
-7. Check or clear **Run as User** to control whether the script runs with user-level privileges instead of the script's default (administrator) privilege.
-8. Add, edit, or remove rows under **Script Arguments** to pass arguments to the script. Leave a row's key empty if you do not need to override the script's saved default arguments.
-9. Add, edit, or remove rows under **Environment Vars** to set environment variables for the run, using **Add Variable** for a plain value or **Add Secret** for a sensitive value.
-10. Select **Run Script** to dispatch the script to the device. The button shows "Running..." while the request is in flight.
-11. When the confirmation screen titled **Scripts Running** appears, select **Device Logs** to go to the device's logs, or select **Close** to dismiss the modal and stay on the device details page.
+1. Go to the **Devices** section and open the device you want to run a script on, landing on its device details page.
+2. Open the device's actions menu (the dropdown of device actions shown on the details page) and choose **Run Script**.
+3. In the **Select Script** screen, use the search field and the tag filter to narrow the list of active scripts, then scroll the list if needed — it loads more scripts automatically as you scroll near the bottom.
+4. Click the script you want to run from the list to select it; the view advances to the **Run Script** screen.
+5. Review the script summary shown at the top (its name, description, supported operating systems, and author).
+6. In the **Timeout** field, confirm or change the number of seconds the script is allowed to run before OpenFrame stops waiting for it (the field is pre-filled from the script's saved default).
+7. Check or uncheck **Run as User** to control whether the script runs with standard user privileges instead of administrator privileges (pre-filled from the script's saved default).
+8. Review or edit the **Script Arguments** list (key and value pairs); add more rows with the add-argument control if the script needs additional arguments, leaving a row blank if you do not need it.
+9. Review or edit the **Environment Vars** list the same way, using the add-variable or add-secret controls if the script needs more environment variables.
+10. Click **Run Script** to dispatch it to the device, or click **Back** first if you need to return to the script list and pick a different script.
+11. On the confirmation screen, click **Device Logs** to go straight to the device's logs and check the run, or click **Close** to dismiss the confirmation and return to the device details page.
 
 ## Expected Result
 
-After you select **Run Script**, the modal shows the **Scripts Running** confirmation with the message "You can check the results in the device logs section." Selecting **Device Logs** takes you to the device's logs (Overview tab) so you can confirm the script executed. Selecting **Close** returns you to the device details page without navigating away.
+- After you click **Run Script**, the button shows **Running...** while the request is sent.
+- Once it completes, a confirmation screen titled **Scripts Running** appears with the message: "You can check the results in the device logs section."
+- Clicking **Device Logs** from that confirmation takes you to the device's Overview tab / logs area so you can see the script's execution entry.
+- Clicking **Close** dismisses the confirmation without navigating away.
 
 ## Troubleshooting
 
-- **"Script not found."** — Shown in the **Run Script** step if the selected script can no longer be loaded. Go back to the **Select Script** step and choose the script again.
-- **"No scripts found"** — Shown in the **Select Script** step when your search text or tag filter does not match any active script. Clear or adjust the search field and the tag filter.
-- **Validation error toast** — If a field such as **Timeout** is out of range, a toast titled "Validation error" appears with the specific message; correct the flagged field and select **Run Script** again.
-- **"Run failed" toast** — If dispatching the script to the device fails, a toast titled "Run failed" appears with the server's error description. Confirm the device is still reachable and try again.
-- **"Run Script on device" option missing from the actions menu** — The material shows this action is offered based on the device's platform and current action availability, so it will not appear for every device; the exact conditions are not documented here.
+- **"Script not found."** — shown on the Run Script screen if the selected script could not be loaded; go back to **Select Script** and choose it again.
+- **"No scripts found"** — shown in the script picker list when your search text or tag filters match no active scripts; clear or adjust the search field and tag filter.
+- **A "Run failed" notification with a description** — appears if dispatching the script to the device fails; the description names the underlying problem reported by the server. Try again, and if it repeats, check that the device is still online and that your account still has permission for this action.
+- **A "Validation error" notification** — appears if the Timeout or another field fails validation (for example, a timeout outside the allowed 1 second to 24 hour range); fix the named field and click **Run Script** again.
+- If the **Run Script** option does not appear in the device's actions menu at all, the material does not show a separate in-app setting to enable it from your account — check with your administrator, since this can depend on both your permissions and the environment's script-scheduling feature flag.

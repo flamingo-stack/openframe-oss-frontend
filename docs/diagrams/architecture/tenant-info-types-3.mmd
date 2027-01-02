@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant View as Settings View
+    participant Form as Profile Form
+    participant Types as Tenant Info Contracts
+    participant API as GraphQL API
+    View->>API: Request tenant profile
+    API-->>View: Return TenantInfo-shaped data
+    View->>Form: Initialize editable fields
+    Form->>Types: Construct UpdateTenantInfoInput
+    Form->>API: Submit updateTenantInfo variables
+    API-->>Form: Return mutation result
+    Form-->>View: Refresh displayed tenant profile

@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Request ticket statuses"] --> Fetch["POST GraphQL query"]
+    Fetch --> Extract["Extract ticketStatuses"]
+    Extract --> Sort["Sort by fractional-index position"]
+    Sort --> Partition["Partition by isSystem"]
+    Partition --> Result["Return systemStatuses, customStatuses, and snapshot"]

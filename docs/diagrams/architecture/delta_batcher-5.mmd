@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host
+    participant Batcher as Delta Batcher
+    participant ReducerA as Reducer A
+    participant ReducerB as Reducer B
+    Host->>Batcher: push(delta one, key A)
+    Host->>Batcher: push(delta two, key A)
+    Host->>Batcher: push(delta three, key B)
+    Batcher->>ReducerA: applyOne(coalesced delta, key A)
+    Batcher->>ReducerB: queue delta three for key B
+    Host->>Batcher: flush()
+    Batcher->>ReducerB: applyOne(delta three, key B)

@@ -1,0 +1,8 @@
+flowchart TD
+    EntityPlatform["Entity Platform Association"] --> BlogPlatform["Blog Post Platform Alias"]
+    BlogPlatform --> BlogPost["Blog Post"]
+    BlogPost --> Normalized["Normalized Relationships"]
+    BlogPost --> Raw["Raw API Relationships"]
+    WriteModels["Create and Update Data"] --> BlogApi["Blog Write Operations"]
+    QueryModels["Query and Search Options"] --> BlogApi
+    BlogApi --> BlogPost

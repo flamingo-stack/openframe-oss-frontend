@@ -1,0 +1,14 @@
+flowchart TD
+    Raw["Raw Program Fields"] --> Canonical["Canonical Display Resolution"]
+    Raw --> Schedule["Scheduling Pair"]
+    Canonical --> DateText["Date Formatter"]
+    Schedule --> WebinarText["Webinar Formatter"]
+    Raw --> TypeFields["Podcast, Event, or Webinar Fields"]
+    TypeFields --> TypeText["Type Metadata"]
+    Raw --> Count["Guest Count"]
+    Count --> AudienceText["Audience Phrase"]
+    DateText --> Assembly["Metadata Assembly"]
+    WebinarText --> Assembly
+    TypeText --> Assembly
+    AudienceText --> Assembly
+    Assembly --> Line["Compact Program Meta Line"]

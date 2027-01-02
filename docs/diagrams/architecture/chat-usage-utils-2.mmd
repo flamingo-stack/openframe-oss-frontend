@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Context inputs"] --> ValidNumbers{{"Used and limit are numbers?"}}
+    ValidNumbers -->|"No"| Unknown["Return null"]
+    ValidNumbers -->|"Yes"| ValidLimit{{"Limit is greater than zero and used is non-negative?"}}
+    ValidLimit -->|"No"| Unknown
+    ValidLimit -->|"Yes"| Divide["Return used divided by limit"]

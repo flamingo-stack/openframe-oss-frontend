@@ -1,0 +1,6 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> CorePackage["OpenFrame Frontend Core"]
+    CorePackage --> FormatFile["utils/format.ts"]
+    FormatFile --> ProgramType["utils/program-instant"]
+    FormatFile --> ClassificationCopy["utils/vendor-classification"]
+    FormatFile --> RuntimeIntl["Browser Or Server Intl APIs"]

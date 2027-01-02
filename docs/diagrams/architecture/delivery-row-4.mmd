@@ -1,0 +1,18 @@
+flowchart TD
+    Data["Delivery item"] --> Timestamp["dateUpdated"]
+    Timestamp --> Missing{{"Timestamp present?"}}
+    Missing -->|"No"| Recently["recently"]
+    Missing -->|"Yes"| Age["Calculate elapsed days"]
+    Age --> Month{{"At least one month?"}}
+    Month -->|"Yes"| MonthText["last month or months ago"]
+    Month -->|"No"| Week{{"At least one week?"}}
+    Week -->|"Yes"| WeekText["last week or weeks ago"]
+    Week -->|"No"| Day{{"At least one day?"}}
+    Day -->|"Yes"| DayText["yesterday or days ago"]
+    Day -->|"No"| Today["today"]
+    Recently --> Subtitle["Subtitle"]
+    MonthText --> Subtitle
+    WeekText --> Subtitle
+    DayText --> Subtitle
+    Today --> Subtitle
+    Subtitle --> RowText["Rendered row metadata"]

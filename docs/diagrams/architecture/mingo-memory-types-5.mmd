@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant MemoryApi as Memory API
+    participant History as History View
+    Consumer->>MemoryApi: Request current memory entry
+    MemoryApi-->>Consumer: MemoryEntry with current revision ID
+    Consumer->>MemoryApi: Request revision page
+    MemoryApi-->>History: MemoryHistoryPage
+    History->>History: Render revision change and validity interval

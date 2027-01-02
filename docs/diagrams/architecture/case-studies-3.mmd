@@ -1,12 +1,18 @@
-flowchart LR
-    Entity["Entity Quotes Panel"] --> QuoteType["EntityQuote Type"]
-    Entity --> Stack["Stacked Rows Panel"]
-    Strip["Quote Cards Strip"] --> StripEngine["Cards Strip"]
-    Strip --> Person["Person Cell"]
-    Strip --> Hit["Card Hit Layer"]
-    Strip --> Loading["Loading Region"]
-    Share["Share Experience Section"] --> Contact["Contact Form"]
-    Share --> Rescue["Case Study Form Rescue"]
-    Share --> Benefits["Benefit Card Grid"]
-    Share --> Heading["Heading Utilities"]
-    Contact --> Endpoint["Ambient Contact Endpoint"]
+sequenceDiagram
+    participant Visitor
+    participant Host as Case Study Host
+    participant Strip as Quote Cards Strip
+    participant Destination as Case Study Page
+    participant Section as Share Experience Section
+    participant Form as Contact Form
+    participant Runtime as Endpoints Runtime
+
+    Visitor->>Host: Opens case-study experience
+    Host->>Strip: Supplies quote cards
+    Visitor->>Strip: Selects a quote card
+    Strip->>Destination: Navigates through the card hit layer
+    Host->>Section: Renders CTA with optional overrides
+    Visitor->>Form: Enters contact details
+    Form->>Runtime: Resolves ambient contact URL
+    Runtime-->>Form: Returns submission endpoint
+    Form-->>Visitor: Shows validation or success result

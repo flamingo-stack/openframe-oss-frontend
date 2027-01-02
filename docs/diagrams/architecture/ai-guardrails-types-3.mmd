@@ -1,0 +1,9 @@
+flowchart TD
+    Summary["PolicyTemplateSummary"] --> Detail["PolicyTemplateDetail"]
+    Detail --> Rules["PolicyRule[]"]
+    Detail --> ExistingOverrides["customOverrides"]
+    Rules --> NaturalKey["naturalKey"]
+    NaturalKey --> RequestOverrides["CustomPolicyRequest.overrides"]
+    Detail --> Source["sourceTemplate"]
+    Source --> Request["CustomPolicyRequest"]
+    RequestOverrides --> Request

@@ -1,0 +1,12 @@
+flowchart LR
+    Key["Tab or Shift+Tab"] --> Consumer["Menu Interaction Logic"]
+    Consumer --> Input["Trigger and Direction"]
+    Input --> Resolve["Resolve Scope and Popup Layer"]
+    Resolve --> Candidates["Query Candidate Elements"]
+    Candidates --> Checks["Apply Tabbability Checks"]
+    Checks --> Neighbor["Find Previous or Next Element"]
+    Neighbor --> ModalEdge{{"Modal edge?"}}
+    ModalEdge -->|"Yes"| Wrap["Wrap Within Modal"]
+    ModalEdge -->|"No"| Continue["Return Neighbor or null"]
+    Wrap --> Focus["Caller Moves Focus"]
+    Continue --> Focus

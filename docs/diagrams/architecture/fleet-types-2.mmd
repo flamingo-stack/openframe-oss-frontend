@@ -1,0 +1,13 @@
+flowchart TD
+    Response["FleetHostResponse"] --> Host["FleetHost"]
+    Host --> Software["FleetSoftware[]"]
+    Software --> Vulnerabilities["FleetVulnerability[] or null"]
+    Software --> Signatures["FleetSignatureInfo[]"]
+    Host --> Policies["FleetHostPolicy[]"]
+    Host --> Labels["FleetLabel[]"]
+    Host --> Users["FleetUser[]"]
+    Host --> Batteries["FleetBattery[]"]
+    Host --> Mdm["FleetMdmInfo"]
+    Host --> Issues["FleetIssues"]
+    Host --> Geolocation["FleetGeolocation optional"]
+    Host --> EndUsers["FleetEndUser[] optional"]

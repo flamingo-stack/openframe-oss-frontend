@@ -1,0 +1,8 @@
+flowchart TD
+    Source["Record source"] --> HasKind{{"OpenFrame record kind?"}}
+    HasKind -->|"Yes"| HasHost{{"Host picker available?"}}
+    HasHost -->|"Yes"| HostList["Host renderItems lists records"]
+    HasHost -->|"No"| HostUnavailable["Source cannot be listed"]
+    HasKind -->|"No"| HasRuntime{{"Chat runtime available?"}}
+    HasRuntime -->|"Yes"| HubList["HubRecordItems lists records"]
+    HasRuntime -->|"No"| RuntimeUnavailable["Source cannot be listed"]

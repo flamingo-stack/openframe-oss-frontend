@@ -1,0 +1,14 @@
+flowchart LR
+    Parent["Parent application"] -->|"options and selectedIds"| Dropdown["TagSelectDropdown"]
+    Dropdown --> Trigger["Button trigger"]
+    Dropdown --> Popover["Radix popover"]
+    Popover --> Search["Search input"]
+    Popover --> List["Ordered option list"]
+    List --> Toggle["Selection toggle"]
+    List --> Delete["Optional delete action"]
+    Search --> Create["Optional create row"]
+    Toggle -->|"onChange(next IDs)"| Parent
+    Create -->|"onCreate(name)"| Parent
+    Delete -->|"onDelete(id)"| Parent
+    Dropdown --> Portal["Portal container"]
+    Dropdown --> Collision["Viewport collision padding"]

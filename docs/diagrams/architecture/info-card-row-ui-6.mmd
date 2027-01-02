@@ -1,0 +1,7 @@
+flowchart LR
+    DomainData["Feature data"] --> Mapper["Parent mapping"]
+    Mapper --> Props["Info Card Row props"]
+    Props --> Row["Info Card Row"]
+    LoadingState["Parent loading scope"] --> Row
+    Row --> VisualState["Loaded row or skeleton"]
+    VisualState --> User["User-visible summary"]

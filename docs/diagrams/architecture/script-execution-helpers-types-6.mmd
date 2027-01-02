@@ -1,0 +1,5 @@
+flowchart TD
+    Output["Receive stdout, stderr, and error"] --> Collect["Keep Non-Empty Fields"]
+    Collect --> Order["Preserve stdout, stderr, error Order"]
+    Order --> Join["Join with Blank Lines"]
+    Join --> Result["Return Combined Diagnostic Text"]

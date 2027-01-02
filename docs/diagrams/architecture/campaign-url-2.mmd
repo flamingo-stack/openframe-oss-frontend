@@ -1,0 +1,18 @@
+classDiagram
+    class CampaignTags {
+        +string source
+        +string medium
+        +string campaign
+        +string content optional
+        +string term optional
+    }
+    class withCampaignTags {
+        <<function>>
+        +string withCampaignTags(string url, CampaignTags tags)
+    }
+    class queryString {
+        <<dependency>>
+        +string queryString(Record params)
+    }
+    withCampaignTags ..> CampaignTags : accepts
+    withCampaignTags ..> queryString : encodes parameters

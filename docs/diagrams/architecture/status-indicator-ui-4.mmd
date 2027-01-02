@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller as Application Caller
+    participant Indicator as StatusIndicator
+    participant Scope as Loading Scope
+    participant Browser as Browser
+    Caller->>Indicator: Provide status, label, and optional href
+    Indicator->>Scope: Read current loading state
+    alt Loading is active
+        Scope-->>Indicator: Loading enabled
+        Indicator-->>Caller: Return skeleton
+    else Loading is inactive
+        Scope-->>Indicator: Loading disabled
+        Indicator-->>Caller: Return status row or linked status row
+        Caller->>Browser: Activate linked row when clicked
+        Browser->>Browser: Open target in a new tab
+    end

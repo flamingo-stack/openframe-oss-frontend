@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Stub["Ods Color Tokens Stub"]
+    Stub --> Tokens["colorTokens"]
+    Stub --> Lookup["getColorValue"]
+    Lookup --> Result["Color String"]

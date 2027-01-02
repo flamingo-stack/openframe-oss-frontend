@@ -1,0 +1,8 @@
+flowchart TD
+    Source["Document source"] --> RootIndexCheck{{"Root index exists?"}}
+    RootIndexCheck -->|"Yes"| RootIndex["Use root index"]
+    RootIndexCheck -->|"No"| FirstDocument["Find first non-diagram document"]
+    FirstDocument --> FolderNamedCheck{{"Self-named folder document exists?"}}
+    FolderNamedCheck -->|"Yes"| FolderNamed["Use self-named document"]
+    FolderNamedCheck -->|"No"| FirstNested["Use first document in folder order"]
+    FirstNested --> EmptyResult["Null if no document exists"]

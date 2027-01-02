@@ -1,0 +1,7 @@
+flowchart LR
+    FrontendApp["OpenFrame OSS Frontend"] --> CorePackage["openframe-frontend-core"]
+    CorePackage --> HorizontalHook["useHorizontalScrollbar"]
+    HorizontalHook --> ReactRuntime["React Runtime"]
+    HorizontalHook --> BrowserDom["Browser DOM APIs"]
+    BrowserDom --> Observers["ResizeObserver and MutationObserver"]
+    BrowserDom --> InputApis["Pointer, wheel, scroll, and animation APIs"]

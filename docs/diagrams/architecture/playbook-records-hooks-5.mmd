@@ -1,0 +1,10 @@
+flowchart TD
+    Hook["Playbook Records Hooks"] --> React["React state and effects"]
+    Hook --> Protocol["Chat playbook protocol"]
+    Hook --> Wire["Wire envelope narrowing"]
+    Hook --> Runtime["Chat runtime context"]
+    Hook --> AuthFetch["Authenticated embed fetch"]
+    Protocol --> Option["ChatPlaybookOption"]
+    Wire --> Envelope["unwrapEnvelope and isRecord"]
+    Runtime --> Commands["commandsUrl"]
+    AuthFetch --> Request["Authenticated HTTP request"]

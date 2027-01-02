@@ -1,8 +1,10 @@
 flowchart TD
-    Request["Approval request"] --> Batch["ApprovalBatchData"]
-    Batch --> Calls["Pending tool calls"]
-    Calls --> Decision["User approves or rejects"]
-    Decision --> Action["ChatMessageActions.approve or reject"]
-    Action --> Result["Approval result"]
-    Result --> Execution["Execution states keyed by request id"]
-    Execution --> Done["Done, refused, or outcome unknown"]
+    Request["Approval Request"] --> Calls["Pending Tool Calls"]
+    Calls --> Decision{{"User Decision"}}
+    Decision -->|"Approve"| Options["Chat Approval Options"]
+    Decision -->|"Reject"| Rejection["Reject With Optional Reason"]
+    Options --> Batch["Approval Batch Executions"]
+    Batch --> Executing["Executing State"]
+    Batch --> Done["Done, Refused Or Unknown Outcome"]
+    Rejection --> Result["Approval Result Message"]
+    Done --> Result

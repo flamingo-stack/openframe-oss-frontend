@@ -1,0 +1,5 @@
+flowchart TD
+    UsageData["Usage panel data contract"] -->|"CompanyUsage"| StoreTypes["Mingo Usage State"]
+    UsageData -->|"Unread sentinel"| InitialValue["Initial company value"]
+    StoreTypes --> Zustand["Zustand store"]
+    Zustand --> Consumers["Mingo consumers"]

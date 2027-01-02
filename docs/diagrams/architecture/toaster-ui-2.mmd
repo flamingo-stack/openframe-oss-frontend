@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Caller supplies message options"] --> Normalize["Normalize string or object options"]
+    Normalize --> Select["Select standard or approval helper"]
+    Select --> Register["Register custom toast with Sonner"]
+    Register --> Generate["Sonner generates toast id"]
+    Generate --> Render["Render card with generated id"]
+    Render --> Visible["Toast is visible in Toaster host"]
+    Visible --> Close["Close, timeout, approve, or reject"]
+    Close --> Dismiss["Dismiss toast by id"]
+    Close --> Callback{{"Approval callback?"}}
+    Callback -->|"Yes"| Invoke["Invoke caller callback"]
+    Callback -->|"No"| Finished["Notification lifecycle complete"]
+    Invoke --> Finished
+    Dismiss --> Finished

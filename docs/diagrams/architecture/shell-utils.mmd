@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Frontend caller"] --> Utils["Shell Utils"]
+    Utils --> Normalize["Normalize identifier to uppercase"]
+    Normalize --> Labels["shellLabels"]
+    Normalize --> Definitions["SHELL_TYPES"]
+    Labels --> Label["Display label"]
+    Definitions --> Icon["React icon component"]
+    Label --> Caller
+    Icon --> Caller

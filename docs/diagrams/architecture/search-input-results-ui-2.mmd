@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render SearchInputResults"] --> Loading{{"isLoading?"}}
+    Loading -->|"Yes"| LoadingView["LoadingRegion with Skeleton Rows"]
+    Loading -->|"No"| Empty{{"results is empty?"}}
+    Empty -->|"Yes"| EmptyView["Empty Text"]
+    Empty -->|"No"| Grouped{{"groups provided?"}}
+    Grouped -->|"Yes"| GroupedView["Grouped Result Sections"]
+    Grouped -->|"No"| FlatView["Flat Result Rows"]

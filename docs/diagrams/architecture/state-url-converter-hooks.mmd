@@ -1,0 +1,6 @@
+flowchart LR
+    BrowserUrl["Browser URL search params"] -->|"urlParamsToVariables"| TypedVariables["Nested GraphQL variables"]
+    TypedVariables -->|"variablesToUrlParams"| BrowserUrl
+    Schema["Flattened parameter schema"] --> TypedVariables
+    Schema --> BrowserUrl
+    TypedVariables -->|"validateVariables"| Validation["Validation errors"]

@@ -1,0 +1,9 @@
+flowchart TD
+    ChatSurface["Chat Surface"] --> ChatMessageListSkeleton["Chat Message List Skeleton"]
+    ChatMessageListSkeleton --> LoadingRegion["Loading Region"]
+    ChatMessageListSkeleton --> LoadingItems["Loading Items"]
+    ChatMessageListSkeleton --> ChatMessageSkeleton["Chat Message Skeleton"]
+    ChatMessageSkeleton --> LayoutConstants["Chat Message Layout Constants"]
+    ChatMessageSkeleton --> SquareAvatar["Square Avatar"]
+    ChatMessageSkeleton --> TextLineSkeleton["Text Line Skeleton"]
+    ChatMessageListSkeleton --> Scroller["Scrollable Or Fill Container"]

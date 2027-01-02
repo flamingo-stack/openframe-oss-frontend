@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant List as "Chat list"
+    participant Sentinel as "End sentinel"
+    participant Observer as "IntersectionObserver"
+    participant Host as "Pagination host"
+
+    List->>Sentinel: "Render after final row"
+    List->>Observer: "Observe sentinel with 600px look-ahead"
+    Observer-->>Host: "Sentinel intersects"
+    Host->>Host: "Check isLoadingMore"
+    Host-->>List: "Append next page"
+    List->>Observer: "Re-arm after itemCount changes"

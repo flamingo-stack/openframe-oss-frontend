@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Dialog Row and Current User"] --> IDs{"Both IDs Known?"}
+    IDs -->|"No"| Reject["Do Not Mark Read"]
+    IDs -->|"Yes"| Compare{"IDs Match?"}
+    Compare -->|"No"| Reject
+    Compare -->|"Yes"| Allow["Dialog May Be Marked Read"]

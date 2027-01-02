@@ -1,0 +1,9 @@
+flowchart LR
+    MediaStyle["Shared Layout Styles"] --> DragConstant["DRAG_AND_DROP_MEDIA"]
+    DragConstant --> QueryConstant["DRAG_AND_DROP_MEDIA_QUERY"]
+    QueryConstant --> MediaHook["useMediaQuery"]
+    MediaHook --> Enabled["useDragAndDropEnabled"]
+    MediaHook --> Reorder["useReorderControls"]
+    HydratedHook["useIsHydrated"] --> Reorder
+    Enabled --> Consumer["Drag Registration"]
+    Reorder --> ConsumerRow["Reorderable Row Controls"]

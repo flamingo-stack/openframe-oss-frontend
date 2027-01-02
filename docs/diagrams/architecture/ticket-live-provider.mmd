@@ -1,0 +1,14 @@
+flowchart TD
+    AppShell["Application Shell"] --> Provider["Ticket Live Provider"]
+    Runtime["Chat Runtime"] --> Provider
+    Identity["Chat Identity"] --> Provider
+    Provider --> SseClient["Common SSE Client"]
+    Provider --> AuthFetch["Authenticated Fetch"]
+    Provider --> QueryClient["React Query Client"]
+    SseClient --> StreamEndpoint["Ticket Stream Endpoint"]
+    AuthFetch --> ReadEndpoint["Ticket Read Endpoint"]
+    QueryClient --> TicketList["Ticket List Queries"]
+    QueryClient --> TicketDrawer["Ticket Engagement Queries"]
+    Provider --> Header["Header Unread Indicator"]
+    Provider --> Rows["Ticket Rows"]
+    Provider --> Drawer["Ticket Detail Drawer"]

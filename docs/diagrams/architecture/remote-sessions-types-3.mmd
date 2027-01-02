@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Relay as Relay Record
+    participant Adapter as toRecordingTicket
+    participant Image as Image URL Helper
+    participant Consumer as Recording Page
+    Relay->>Adapter: Provide RecordingTicketRef
+    Adapter->>Relay: Read inline fragment fields
+    Adapter->>Image: Resolve assignedAvatarUrl
+    Image-->>Adapter: Full URL or missing value
+    Adapter-->>Consumer: Return normalized RecordingTicket

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Panel Receives Props"] --> Loading{{"Loading?"}}
+    Loading -->|"No"| RenderData["Render Categories And Policies"]
+    Loading -->|"Yes"| HasCategories{{"Categories Available?"}}
+    HasCategories -->|"Yes"| RenderPartial["Render Collapsed Categories With Available Data"]
+    HasCategories -->|"No"| Skeleton["Render skeletonCount Collapsed Rows"]
+    RenderData --> Edit{{"editMode?"}}
+    RenderPartial --> ReadOnly["Keep Editing Presentation Suppressed Or Limited"]
+    Skeleton --> ReadOnly
+    Edit -->|"Yes"| Editable["Expose Policy And Category Changes"]
+    Edit -->|"No"| ReadOnly

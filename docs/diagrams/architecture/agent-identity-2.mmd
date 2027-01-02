@@ -1,12 +1,20 @@
 sequenceDiagram
     participant App as Host Application
-    participant Provider as Identity Provider
-    participant Query as React Query
-    participant API as Identity Endpoint
-    App->>Provider: Mount with endpoint and enabled state
-    Provider->>Query: Subscribe to endpoint key
-    Query->>API: Fetch identities when enabled
-    API-->>Query: Identity map or failure
-    Query-->>Provider: Cached identity data
-    Provider-->>App: Publish slug indexed map
-    App->>Provider: Request icon or accent by slug
+    participant Provider as AgentIdentityProvider
+    participant Query as useAgentIdentities
+    participant Server as Identity Endpoint
+    participant Consumer as Agent UI Consumer
+
+    App->>Provider: Mount with icons or endpoint
+    alt Host supplied icons
+        Provider->>Provider: Convert icons to a slug map
+    else Server backed identities
+        Provider->>Query: Request endpoint when enabled
+        Query->>Server: GET identity records
+        Server-->>Query: Identity map or failure
+        Query-->>Provider: Data when available
+        Provider->>Provider: Convert data to a slug map
+    end
+    Provider-->>Consumer: Context map
+    Consumer->>Consumer: Resolve slug
+    Consumer-->>Consumer: Render name, mark, accent, or tint

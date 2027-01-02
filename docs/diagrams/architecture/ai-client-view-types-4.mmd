@@ -1,0 +1,10 @@
+flowchart TD
+    Types["ClientView and ClientViewInput"] --> Mapper["Response Mapper"]
+    GraphqlTypes["GraphQL Response Envelope"] --> Read["Read and Mutation Functions"]
+    QueryDocs["AI Settings Query Documents"] --> Read
+    ApiClient["Shared API Client"] --> Read
+    Read --> Mapper
+    Mapper --> Hooks["Client View Hooks"]
+    ReactQuery["TanStack React Query"] --> Hooks
+    QueryState["Query State Utility"] --> Hooks
+    Hooks --> Settings["AI Settings Consumers"]

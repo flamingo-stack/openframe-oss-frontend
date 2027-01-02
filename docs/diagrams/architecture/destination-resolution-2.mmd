@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Record Reference Arrives"] --> Row["Build Source Row"]
+    Row --> RefUrl{{"Reference URL present?"}}
+    RefUrl -->|"Yes"| UseRef["Use chatRef.url"]
+    RefUrl -->|"No"| ItemUrl["Read item.url"]
+    UseRef --> Path["Read document path"]
+    ItemUrl --> Path
+    Path --> CTA["Resolve Source Row CTA"]
+    CTA --> HasHref{{"CTA href present?"}}
+    HasHref -->|"No"| NoLink["Return null destination"]
+    HasHref -->|"Yes"| Relative["Classify relative host route"]
+    Relative --> CardMode{{"Card-only result?"}}
+    CardMode -->|"Yes"| CardResult["Return CardDestination"]
+    CardMode -->|"No"| Policy["Apply host navigation policy"]
+    Policy --> Final["Return RecordDestination"]

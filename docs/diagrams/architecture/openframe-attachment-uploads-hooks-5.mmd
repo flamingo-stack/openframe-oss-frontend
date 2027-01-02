@@ -1,0 +1,8 @@
+flowchart TD
+    Full["File held by message or chat limit"] --> Capacity["A slot may become available"]
+    Capacity --> Bump["Increment freed counter"]
+    Bump --> Recheck["Recompute current counts"]
+    Recheck --> Fits{{"Fits message and chat limits?"}}
+    Fits -->|"No"| Hold["Keep refused entry in tray"]
+    Fits -->|"Yes"| Admit["Clear limit refusal"]
+    Admit --> Upload["Create preview and enqueue upload"]

@@ -1,0 +1,10 @@
+flowchart LR
+    PageAction["Page Action"] --> Launcher["Mingo Launcher Store"]
+    ChipAction["External Chip Action"] --> StartChip["startChip"]
+    StartChip --> Launcher
+    Launcher --> Pending["One Pending Dock Request"]
+    Dock["Composer Dock"] --> Mounted["Dock Mounted State"]
+    Mounted --> Launcher
+    Launcher --> Consume["consumeDockRequest"]
+    Consume --> ChatFlow["Mingo Chat Flow"]
+    ChatFlow --> Composer["Composer or Dialog"]

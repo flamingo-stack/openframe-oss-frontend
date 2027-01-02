@@ -1,7 +1,10 @@
-flowchart LR
-    DesktopApp["OpenFrame Desktop Application"] --> AsyncNats["async_nats Client"]
-    AsyncNats --> JetstreamContext["JetStream Context"]
-    JetstreamContext --> Consumer["JetStream Consumer"]
-    Consumer --> MessageModule["Jetstream Message"]
-    MessageModule --> NatsServer["NATS JetStream Server"]
-    MessageModule --> ApplicationLogic["Application Message Processing"]
+flowchart TD
+    Client["Core NATS Client"] --> Context["JetStream Context"]
+    Context --> Streams["Streams and Consumers"]
+    Streams --> Message["Jetstream Message"]
+    Message --> Publish["PublishMessage and OutboundMessage"]
+    Message --> Delivery["Message and StreamMessage"]
+    Delivery --> Ack["Acker and Acknowledgements"]
+    Ack --> Client
+    Message --> Headers["NATS Headers and Subjects"]
+    Headers --> Client

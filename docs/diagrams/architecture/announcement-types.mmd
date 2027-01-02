@@ -1,0 +1,10 @@
+flowchart LR
+    PlatformData["Platform And Entity Data"] --> AnnouncementRecord["Announcement Record"]
+    AnnouncementRecord --> ListApi["List And Active Announcement APIs"]
+    CreatePayload["Create Or Update Payload"] --> ListApi
+    ListApi --> AdminList["Administrative List"]
+    ListApi --> AnnouncementBar["Announcement Bar"]
+    FormState["Announcement Form State"] --> CreatePayload
+    IconData["Icon Registry Or Upload"] --> FormState
+    Validation["Validation Metadata"] --> FormState
+    AnnouncementBar --> Surface["Web, Desktop, Or Mobile Surface"]

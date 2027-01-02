@@ -1,0 +1,11 @@
+flowchart LR
+    TicketData["Ticket Data"] --> Adapter["Parent View Adapter"]
+    Adapter --> Props["Ticket Info Section Props"]
+    Props --> View["Ticket Info Section Ui"]
+    View -->|"assignment event"| AssignHandler["Assignment Handler"]
+    View -->|"status event"| StatusHandler["Status Handler"]
+    View -->|"note event"| NoteHandler["Note Handler"]
+    AssignHandler --> Store["Application State or API"]
+    StatusHandler --> Store
+    NoteHandler --> Store
+    Store --> TicketData

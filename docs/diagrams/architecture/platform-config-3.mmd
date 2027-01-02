@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Configured platform records"] --> Choice{{"Which UI contract?"}}
+    Choice -->|"Rich selector"| Rich["Map id, name, display name, description, icon, and color"]
+    Choice -->|"Filter or dropdown"| Filter["Prepend All Platforms and map value, label, and small icon"]
+    Rich --> RichResult["SelectableOption list"]
+    Filter --> FilterResult["PlatformOption list"]

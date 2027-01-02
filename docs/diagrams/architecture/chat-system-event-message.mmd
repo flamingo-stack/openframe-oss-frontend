@@ -1,12 +1,8 @@
 flowchart LR
-    Backend["Chat backend"] --> Message["System message text"]
-    Message --> Event["SystemEventMessage"]
-    Event --> Joined["Joined presentation"]
-    Event --> Left["Left presentation"]
-    Event --> Fallback["Informational fallback"]
-    Joined --> Info["AiAssistantInfo"]
-    Left --> Info
-    Fallback --> Info
-    Joined --> Avatar["SquareAvatar"]
-    Left --> Icon["InfoCircleIcon"]
-    Fallback --> Icon
+    BackendLine["Backend system line"] --> SystemEventMessage["SystemEventMessage"]
+    SystemEventMessage --> JoinMatch["Joined pattern"]
+    SystemEventMessage --> LeaveMatch["Left pattern"]
+    SystemEventMessage --> OtherLine["Other system line"]
+    JoinMatch --> JoinedView["AiAssistantInfo with SquareAvatar"]
+    LeaveMatch --> LeftView["AiAssistantInfo with InfoCircleIcon"]
+    OtherLine --> OtherView["AiAssistantInfo with InfoCircleIcon"]

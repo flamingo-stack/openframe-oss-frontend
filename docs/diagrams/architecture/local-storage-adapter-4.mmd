@@ -1,0 +1,16 @@
+flowchart TD
+    Load["load()"] --> Storage["Get selected storage"]
+    Storage --> Missing{{"Storage available?"}}
+    Missing -->|"No"| NullOne["Return null"]
+    Missing -->|"Yes"| Read["Read resolved key"]
+    Read --> Empty{{"Value present?"}}
+    Empty -->|"No"| NullTwo["Return null"]
+    Empty -->|"Yes"| Parse["Parse JSON"]
+    Parse --> Parsed{{"Parse succeeds?"}}
+    Parsed -->|"No"| Warn["Warn and return null"]
+    Parsed -->|"Yes"| Check{{"Validator configured?"}}
+    Check -->|"No"| Value["Return parsed value"]
+    Check -->|"Yes"| Validate["Run runtime validator"]
+    Validate --> Valid{{"Shape valid?"}}
+    Valid -->|"No"| NullThree["Return null"]
+    Valid -->|"Yes"| Value

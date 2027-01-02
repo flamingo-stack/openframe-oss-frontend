@@ -1,0 +1,11 @@
+flowchart TD
+    Start["UserSummary Receives Props"] --> ResolveImages["Resolve Avatar and MSP Image URLs"]
+    ResolveImages --> CompactCheck{{"Compact Mode?"}}
+    CompactCheck -->|"Yes"| CompactAvatar["Render Compact Avatar and Name Row"]
+    CompactCheck -->|"No"| FullAvatar["Render Full Profile Avatar and Identity Stack"]
+    CompactAvatar --> MspBadge["Overlay MSP Logo When Available"]
+    FullAvatar --> MspDetails["Render MSP Details When Available"]
+    FullAvatar --> ResponsiveMeta["Render Authorization and Edit Placeholder Responsively"]
+    MspBadge --> Finish["Return Client-Side UI"]
+    MspDetails --> ResponsiveMeta
+    ResponsiveMeta --> Finish

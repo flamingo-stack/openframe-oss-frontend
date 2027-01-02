@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant User
+    participant Validator
+    participant TrayUtils
+    participant Uploads
+    participant Server
+    participant Composer
+
+    User->>Validator: Pick files
+    Validator->>TrayUtils: Validation checks
+    TrayUtils-->>Uploads: Staged entries and queued ids
+    Uploads->>Server: Upload bytes
+    Server-->>Uploads: Progress and attachment id
+    Uploads->>TrayUtils: Apply server status
+    TrayUtils-->>Uploads: Updated tray items
+    Server-->>Uploads: Ready, scanning, blocked, or failed
+    Uploads->>TrayUtils: Select ready attachments
+    TrayUtils-->>Composer: Message attachment records
+    Composer->>Server: Send chat message
+    Composer->>TrayUtils: Record sent ids in tally
+    Server-->>Composer: Refreshed chat attachment count
+    Composer->>TrayUtils: Reconcile tally

@@ -1,0 +1,7 @@
+flowchart LR
+    Server["Server Render"] --> ServerSnapshot["Server Snapshot: 0"]
+    ServerSnapshot --> Markup["Hydratable Markup"]
+    Markup --> Hydrate["Client Hydration"]
+    Hydrate --> Subscribe["Attach Resize Observer and Window Listener"]
+    Subscribe --> ClientSnapshot["Read Live Header Top"]
+    ClientSnapshot --> Update["Update Overlay Position"]

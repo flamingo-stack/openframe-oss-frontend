@@ -1,0 +1,16 @@
+flowchart LR
+    User["User"] --> OpenSurface["Ticket Open Form"]
+    User --> ReplySurface["Ticket Reply Composer"]
+    OpenSurface --> OpenFields["Subject and Message"]
+    OpenSurface --> OpenFiles["Staged Attachments"]
+    ReplySurface --> ReplyInput["Shared Chat Input"]
+    ReplySurface --> ReplyFiles["Staged Attachments"]
+    ReplySurface --> CloseDialog["Close Confirmation"]
+    OpenFields --> OpenCallback["onSubmit"]
+    OpenFiles --> OpenCallback
+    ReplyInput --> ReplyCallback["onSendMessage"]
+    ReplyFiles --> ReplyCallback
+    CloseDialog --> CloseCallback["onClose"]
+    OpenCallback --> Parent["Consuming Application"]
+    ReplyCallback --> Parent
+    CloseCallback --> Parent

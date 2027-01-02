@@ -1,0 +1,20 @@
+flowchart TD
+    DevicePage["Device page"] --> PrimaryUser["Primary-user menu"]
+    DevicePage --> MdmMenu["Windows MDM menu"]
+    DevicePage --> Encryption["Disk Encryption card"]
+    DevicePage --> Banner["MDM tab banner"]
+    DeviceRows["Device table rows"] --> RowState["Row MDM context"]
+    RowState --> MdmMenu
+    PrimaryUser --> Relay["Relay device reads"]
+    MdmMenu --> Relay
+    Encryption --> Relay
+    Banner --> Relay
+    Relay --> LastKnown["Last-known state"]
+    LastKnown --> Polling["Visible-tab polling"]
+    Polling --> Subscription["Subscription and session gates"]
+    PrimaryUser --> Permissions["Devices RBAC"]
+    MdmMenu --> Permissions
+    Encryption --> Permissions
+    Banner --> Permissions
+    MdmMenu --> Dialogs["MDM dialogs and recovery-key dialog"]
+    Banner --> Dialogs

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant First as First Embed
+    participant Cache as Social Embed Cache
+    participant Proxy as Proxy Endpoint
+    participant Second as Second Embed
+    First->>Cache: fetchWithHierarchy(url)
+    Cache->>Proxy: GET encoded URL
+    Second->>Cache: fetchWithHierarchy(same URL)
+    Cache-->>Second: Join existing promise
+    Proxy-->>Cache: JSON payload
+    Cache-->>First: Validated payload
+    Cache-->>Second: Revalidated shared payload
+    Cache->>Cache: Store payload in memory

@@ -1,0 +1,15 @@
+flowchart TD
+    Host["OpenFrame Host or Embedder"] --> Runtime["Chat Runtime and Query Client"]
+    Runtime --> Center["Ticket Center"]
+    Runtime --> Live["Ticket Live Provider"]
+    Center --> Identity["Chat Identity Gate"]
+    Identity --> Form["Ticket Open Form"]
+    Identity --> List["Ticket List"]
+    List --> Row["Ticket Row"]
+    Row --> Drawer["Ticket Detail Drawer"]
+    Drawer --> Timeline["Conversation Timeline"]
+    Drawer --> Reply["Reply Composer"]
+    Drawer --> Delivery["Linked Delivery Card"]
+    Live --> List
+    Live --> Timeline
+    Live --> Unread["Unread Summary and Read Receipts"]

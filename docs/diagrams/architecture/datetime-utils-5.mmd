@@ -1,0 +1,11 @@
+flowchart TD
+    NanosInput["i128 nanosecond timestamp"] --> BackendCheck{{"Backend selected"}}
+    BackendCheck -->|"time"| TimeConvert["Construct from i128 nanoseconds"]
+    BackendCheck -->|"chrono"| I64Check["Checked conversion to i64"]
+    I64Check --> RangeCheck{{"Within chrono range?"}}
+    RangeCheck -->|"No"| RangeError["Return range error"]
+    RangeCheck -->|"Yes"| Split["Euclidean seconds and nanoseconds"]
+    Split --> ChronoConvert["Construct UTC DateTime"]
+    TimeConvert --> Output["Return DateTime or error"]
+    ChronoConvert --> Output
+    RangeError --> Output

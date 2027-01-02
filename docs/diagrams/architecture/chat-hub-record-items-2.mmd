@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Host inputs"] --> Search["usePlaybookRecords"]
+    Search --> State["options, loading, hasMore, loadingMore, loadMore"]
+    Input --> Choice["Empty query and offered choices?"]
+    State --> Choice
+    Choice -->|"Yes"| Offered["Use offered options"]
+    Choice -->|"No"| Fetched["Use fetched options"]
+    Offered --> Map["Map value and label with type"]
+    Fetched --> Map
+    Map --> Items["Context item list"]
+    Items --> Selection["Selection and pagination callbacks"]

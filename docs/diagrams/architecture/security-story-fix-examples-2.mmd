@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> FirstExample
+    FirstExample --> AutoPlaying: Multiple examples and no selection
+    AutoPlaying --> AutoPlaying: Conversation finishes
+    AutoPlaying --> Selected: Visitor selects a tab
+    FirstExample --> Selected: Visitor selects a tab
+    Selected --> Selected: Conversation finishes
+    FirstExample --> SingleExample: One example only
+    SingleExample --> SingleExample: Conversation finishes

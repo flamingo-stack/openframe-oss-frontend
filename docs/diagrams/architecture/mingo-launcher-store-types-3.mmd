@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Page as Page Action
+    participant Store as Mingo Launcher Store
+    participant Dock as Composer Dock
+    participant Chat as Mingo Chat Flow
+
+    Page->>Store: sendToMingo, draftToMingo, startNewChat, startIntentChat, or openDialog
+    Store-->>Store: replace dockRequest
+    Dock->>Store: setDockMounted(true)
+    Dock->>Store: consumeDockRequest()
+    Store-->>Dock: request or null
+    Dock->>Chat: dispatch request by kind
+    Chat-->>Dock: open composer or dialog

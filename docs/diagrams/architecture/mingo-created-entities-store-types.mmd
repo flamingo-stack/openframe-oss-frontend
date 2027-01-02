@@ -1,0 +1,11 @@
+flowchart LR
+    ChatStream["Mingo Chat Stream"] --> ToolChunk["Executed Tool Chunk"]
+    ToolChunk --> Classifier["createdEntityOf"]
+    Classifier --> Refresh["refreshList"]
+    Refresh --> RelayEpoch["Zustand Relay Epoch"]
+    Refresh --> ReactQuery["React Query Invalidation"]
+    Refresh --> ListRefresh["List Refresh Marker"]
+    RelayEpoch --> RelayList["Relay List Fetch Key"]
+    ReactQuery --> MonitoringLists["Monitoring Lists"]
+    ReactQuery --> TicketLists["Ticket Lists and Board"]
+    ListRefresh --> MdmLists["MDM Profile Lists"]

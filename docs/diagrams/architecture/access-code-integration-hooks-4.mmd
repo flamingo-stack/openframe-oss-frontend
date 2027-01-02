@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Frontend App"] --> Package["openframe-frontend-core"]
+    Package --> Hook["useAccessCodeIntegration"]
+    Hook --> Context["useRequiredEndpointsRuntime"]
+    Hook --> Helpers["Access Code Client Helpers"]
+    Helpers --> Contract["Access Code Endpoint Contract"]
+    Hook --> React["React State"]

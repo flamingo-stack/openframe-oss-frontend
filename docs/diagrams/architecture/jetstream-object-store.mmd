@@ -1,9 +1,10 @@
 flowchart LR
-    Caller["Desktop Application Caller"] --> Context["JetStream Context"]
+    App["OpenFrame Rust Application"] --> Context["JetStream Context"]
     Context --> Store["ObjectStore"]
-    Store --> Metadata["Metadata Subjects"]
-    Store --> Chunks["Chunk Subjects"]
+    Store --> Metadata["Object Metadata Subject"]
+    Store --> Chunks["Object Chunk Subjects"]
+    Store --> Consumers["Ordered Push Consumers"]
     Metadata --> Stream["JetStream Stream"]
     Chunks --> Stream
-    Stream --> Consumer["Ordered Consumers"]
-    Consumer --> Reader["AsyncRead Object"]
+    Consumers --> Stream
+    Stream --> Backend["File or Memory Storage"]

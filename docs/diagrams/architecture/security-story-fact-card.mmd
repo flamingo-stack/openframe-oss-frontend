@@ -1,0 +1,11 @@
+flowchart TD
+    StoryData["Security Story Data"] --> StoryAffects["Story Affects"]
+    StoryData --> StoryImpact["Story Impact"]
+    StoryAffects --> FactCard["Security Story Fact Card"]
+    StoryImpact --> FactCard
+    FactCard --> Card["Shared Card"]
+    FactCard --> Typography["Shared Typography"]
+    FactCard --> LoadingScope["Shared Loading Scope"]
+    Card --> Browser["Rendered Fact Surface"]
+    Typography --> Browser
+    LoadingScope --> Browser

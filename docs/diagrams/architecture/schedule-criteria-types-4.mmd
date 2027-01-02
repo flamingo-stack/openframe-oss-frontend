@@ -1,0 +1,9 @@
+flowchart TD
+    Device["Candidate device"] --> Organization{{"Organization dimension empty or matched?"}}
+    Organization -->|"No"| Reject["Device excluded"]
+    Organization -->|"Yes"| DeviceType{{"Device type dimension empty or matched?"}}
+    DeviceType -->|"No"| Reject
+    DeviceType -->|"Yes"| OsType{{"OS dimension empty or matched?"}}
+    OsType -->|"No"| Reject
+    OsType -->|"Yes"| Supported["Apply schedule supported-platform rules"]
+    Supported --> Result["Server returns device when supported"]

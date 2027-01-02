@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Story Summary"] --> HasSoftware{{"Has A Software Name?"}}
+    HasSoftware -->|"Yes"| Software["Use First Software Name"]
+    HasSoftware -->|"No"| HasShort{{"Has A Short Title?"}}
+    HasShort -->|"Yes"| Short["Use Short Title"]
+    HasShort -->|"No"| Title["Use Full Title"]
+    Software --> Result["Breadcrumb Or Subject"]
+    Short --> Result
+    Title --> Result

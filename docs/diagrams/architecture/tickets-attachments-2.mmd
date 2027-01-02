@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant TicketView as Ticket view
+    participant Flag as Feature flag
+    participant Client as GraphQL client
+    participant Agent as AI agent chat GraphQL
+    participant Helper as Source label helper
+
+    TicketView->>Flag: Check mingo-chat-attachments
+    alt flag enabled
+        TicketView->>Client: Request ticket attachment sources with ID
+        Client->>Agent: Execute GetTicketAttachmentSources
+        Agent-->>Client: Ticket ID and nullable attachment sources
+        Client-->>TicketView: TicketAttachmentSources
+        TicketView->>Helper: Map each attachment source
+        Helper-->>TicketView: Added from chat or no label
+    else flag disabled
+        Flag-->>TicketView: Skip attachment-source query
+    end

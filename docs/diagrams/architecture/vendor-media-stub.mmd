@@ -1,0 +1,10 @@
+flowchart LR
+    VendorRecord["VendorWithMedia record"] --> LogoResolver["Logo resolution"]
+    VendorRecord --> TypeResolvers["Image and video resolution"]
+    VendorRecord --> CollectionHelpers["Collection helpers"]
+    LogoResolver --> UrlFix["fixSupabaseStorageUrl"]
+    TypeResolvers --> MediaPredicates["isImageMedia and isVideoMedia"]
+    TypeResolvers --> UrlFix
+    CollectionHelpers --> MediaArray["VendorMedia array"]
+    UrlFix --> Presentation["Normalized media URLs"]
+    MediaArray --> Presentation

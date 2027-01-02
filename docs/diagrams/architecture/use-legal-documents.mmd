@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["React Consumer"] --> Hook["useLegalDocuments Hook"]
+    Hook --> Scope["useLoadingScope"]
+    Hook --> Fetch["contentFetch"]
+    Fetch --> Endpoint["Legal Content Endpoint"]
+    Endpoint --> Decode["toLegalDocumentSummaries"]
+    Decode --> State["documents, isLoading, error"]
+    State --> Consumer

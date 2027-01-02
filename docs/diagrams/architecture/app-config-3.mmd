@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Frontend Consumer
+    participant Module as App Config Module
+    participant Build as Build Environment
+
+    Consumer->>Module: getAppConfig()
+    Module-->>Consumer: Shared APP_CONFIG object
+    Consumer->>Module: getAppType()
+    Module->>Build: Read NEXT_PUBLIC_APP_TYPE
+    Build-->>Module: Value, empty result, or unavailable process
+    Module-->>Consumer: Configured type or openmsp fallback

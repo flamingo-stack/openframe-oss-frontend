@@ -1,0 +1,11 @@
+flowchart TD
+    Input["StatusBadge Props"] --> Scope["Read Loading Scope"]
+    Scope --> Decision{{"Badge Is Loading?"}}
+    Decision -->|"Yes"| LoadingBadge["StatusBadgeSkeleton"]
+    Decision -->|"No"| Mode["Check Generation Mode"]
+    Mode -->|"gen Provided"| Generation["Accent Text And Progressive Background"]
+    Mode -->|"gen Absent"| Standard["Variant And Color Scheme Classes"]
+    Generation --> Outer["Outer Span"]
+    Standard --> Outer
+    Outer --> Icon["Optional Decorative Icon"]
+    Outer --> Text["Truncating Text Span"]

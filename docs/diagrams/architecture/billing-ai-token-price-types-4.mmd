@@ -1,0 +1,9 @@
+flowchart TD
+    Amount["USD Amount"] --> AmountValid{"Finite and Positive?"}
+    Price["Per-Token Price"] --> PriceValid{"Non-null and Positive?"}
+    AmountValid -->|"No"| EstimateUnknown["Return null"]
+    PriceValid -->|"No"| EstimateUnknown
+    AmountValid -->|"Yes"| Divide["Divide USD Amount by Token Price"]
+    PriceValid -->|"Yes"| Divide
+    Divide --> Floor["Floor to Whole Tokens"]
+    Floor --> Estimate["Return Token Estimate"]

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant Page as Webhooks Page
+    participant State as Dialog State
+    participant Dialog as Dialog View
+
+    User->>Page: Selects an action
+    Page->>State: Stores one WebhookDialog value
+    State->>Dialog: Provides narrowed dialog data
+    Dialog-->>User: Displays the selected dialog
+    User->>Dialog: Confirms or cancels
+    Dialog->>Page: Reports the outcome
+    Page->>State: Replaces or clears the dialog value

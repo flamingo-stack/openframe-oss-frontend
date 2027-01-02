@@ -1,0 +1,6 @@
+flowchart TD
+    ScheduleData["Schedule Facets"] --> Select["Select Requested Half"]
+    FleetData["Fleet-Wide Device Facets"] --> TagKeys["Read Tag Keys Only"]
+    Select --> Normalize["toDeviceFilters"]
+    TagKeys --> Normalize
+    Normalize --> Result["Normalized DeviceFilters"]

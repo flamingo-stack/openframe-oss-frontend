@@ -1,10 +1,11 @@
 flowchart TD
-    Action["Button Or Card Action"] --> HasTarget{{"Href Present?"}}
-    HasTarget -->|"No"| Stop["Return"]
-    HasTarget -->|"Yes"| Modifier{{"Modifier Event?"}}
-    Modifier -->|"No"| Imperative["executeNavigationImperative"]
-    Modifier -->|"Yes"| ModifierRule["isModifierClick"]
-    ModifierRule -->|"Not A Modifier Click"| Imperative
-    ModifierRule -->|"Modifier Or Middle Click"| ButtonKind{{"Button 0 Or 1?"}}
-    ButtonKind -->|"No"| NoAction["Do Not Navigate"]
-    ButtonKind -->|"Yes"| NewTab["executeNewTabNavigation"]
+    Module["Chat Nav Link Anchor Via Runtime"] --> RuntimeContext["Required Chat Runtime Context"]
+    Module --> PanelContext["Chat Panel Context"]
+    Module --> Resolution["Chat Navigation Resolution"]
+    Module --> Execution["Execute Navigation"]
+    Module --> AnchorPolicy["Navigation Anchor Properties"]
+    Module --> Referrer["New-Tab Referrer Policy"]
+    Resolution --> TargetDecision["navLinkTarget"]
+    AnchorPolicy --> TargetDecision
+    AnchorPolicy --> AnchorAttrs["newTabAnchorAttrs"]
+    Execution --> ImperativeExecution["executeNavigationImperative"]

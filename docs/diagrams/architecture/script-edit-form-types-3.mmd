@@ -1,0 +1,10 @@
+flowchart TD
+    Save["User activates Save"] --> Validate["React Hook Form validation"]
+    Validate --> Valid{{"Valid form?"}}
+    Valid -->|"No"| Messages["Collect validation messages"]
+    Messages --> ToastInvalid["Show Cannot save yet toast"]
+    ToastInvalid --> Scroll["Scroll to first invalid field"]
+    Valid -->|"Yes"| Convert["Run formToWriteInput"]
+    Convert --> Branch{{"Edit mode with script ID?"}}
+    Branch -->|"Yes"| Update["Commit update mutation"]
+    Branch -->|"No"| Create["Commit create mutation"]

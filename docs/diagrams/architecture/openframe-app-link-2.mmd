@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Surface as Web Surface
+    participant Playbook as aiPlaybookLink
+    participant Generic as openFrameAppLink
+    participant Query as Query Utilities
+    participant Console as OpenFrame Desktop App
+    Surface->>Playbook: command and optional source
+    Playbook->>Generic: ai/playbook and name/source parameters
+    Generic->>Generic: remove leading route slashes
+    Generic->>Query: serialize defined parameters
+    Query-->>Generic: encoded query string
+    Generic-->>Playbook: openframe-console deep link
+    Playbook-->>Surface: link string
+    Surface->>Console: user activates link
+    Console->>Console: open Mingo with prepared command
+    Note over Console: The user sends the command to start a run

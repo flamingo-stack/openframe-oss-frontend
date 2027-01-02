@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as "Navigation caller"
+    participant Policy as "New Tab Rel Utils"
+    participant Domains as "Platform domain helpers"
+    participant Browser as "Browser API"
+
+    Caller->>Policy: Provide href and optional targetPlatform
+    Policy->>Domains: Check local URL or known hostname
+    Domains-->>Policy: Ownership result
+    Policy-->>Caller: Return relationship policy
+    alt Anchor navigation
+        Caller->>Browser: Set rel to policy value
+    else Imperative navigation
+        Caller->>Browser: Pass comma-separated features
+    end

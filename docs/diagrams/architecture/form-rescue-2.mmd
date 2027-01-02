@@ -1,0 +1,11 @@
+flowchart TD
+    Receive["Receive Draft Body"] --> FormCheck{"Known Form ID?"}
+    FormCheck -->|"No"| Reject["Return null"]
+    FormCheck -->|"Yes"| AttemptCheck{"Valid Attempt UUID?"}
+    AttemptCheck -->|"No"| Reject
+    AttemptCheck -->|"Yes"| Values["Sanitize Allowlisted Values"]
+    Values --> Fields["Sanitize Filled Field Names"]
+    Fields --> Progress["Normalize Completion and Last Field"]
+    Progress --> Path["Keep Same-Site Source Path"]
+    Path --> Attribution["Cap UTM and Resume Token"]
+    Attribution --> Accepted["Return Request and Dropped Keys"]

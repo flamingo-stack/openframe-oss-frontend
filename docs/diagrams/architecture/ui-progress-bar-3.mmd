@@ -1,6 +1,0 @@
-flowchart LR
-    Input["Progress and Colour Policy"] --> Filled{"Segment Before Filled Count?"}
-    Filled -->|"Yes"| FillColour["Resolved Fill Colour"]
-    Filled -->|"No"| Dimmed{"At or Beyond Dim Track Index?"}
-    Dimmed -->|"Yes"| DimColour["Dim Track Colour"]
-    Dimmed -->|"No"| TrackColour["Track Colour"]

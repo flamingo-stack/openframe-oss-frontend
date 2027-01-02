@@ -1,0 +1,7 @@
+flowchart LR
+    Recipe["Schedule Recipe"] --> First["Script A, First Occurrence"]
+    Recipe --> Second["Script A, Second Occurrence"]
+    First --> Key["Shared Key: scriptId"]
+    Second --> Key
+    Key --> Rule["Rows Must Agree Or Form Rejects Conflict"]
+    Rule --> Stored["One Stored Override"]

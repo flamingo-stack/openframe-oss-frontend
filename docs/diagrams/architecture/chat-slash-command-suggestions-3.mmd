@@ -1,16 +1,18 @@
 sequenceDiagram
-    participant User as User
-    participant Menu as Suggestions Menu
-    participant Host as Chat Host
-    participant Card as Onboarding Card
+    participant Editor as Chat Composer
+    participant Host as Command Host
+    participant Menu as Slash Command Suggestions
+    participant UI as Shared Menu Primitives
 
-    User->>Menu: Move pointer over row
-    Menu->>Host: onHover(index)
-    Host-->>Menu: Render updated highlightedIdx
-    User->>Card: Click row body
-    Card->>Menu: Row click bubbles
+    Editor->>Host: Read slash query
+    Host->>Host: Filter and arrange command summaries
+    Host->>Menu: Pass rows, query, highlighted index, callbacks
+    Menu->>UI: Render headings, rows, icons, highlights, footer
+    Editor->>Host: Arrow key or pointer movement
+    Host->>Menu: Update highlighted index
+    Menu->>Menu: Scroll active row when keyboard selected
+    Editor->>Menu: Enter or click
     Menu->>Host: onSelect(command)
-    Host-->>Host: Pre-fill or execute host behavior
-    User->>Card: Click explicit action button
-    Card->>Card: Stop propagation
-    Card->>Host: onAction(command, actionId)
+    Host->>Editor: Insert command text
+    Editor->>Menu: Click row action
+    Menu->>Host: onAction(command, action id)

@@ -1,0 +1,8 @@
+flowchart LR
+    CustomerForm["Customer AI settings form"] --> FormContract["QuickActionsFormValues"]
+    MingoForm["Mingo AI settings form"] --> FormContract
+    FormContract --> Editor["AiSettingsQuickActionsEditor"]
+    Editor --> ActionValue["QuickActionFormValue"]
+    ActionValue --> Schema["quickActionSchema"]
+    Schema --> Zod["Zod runtime validation"]
+    Editor --> Config["AI configuration submission"]

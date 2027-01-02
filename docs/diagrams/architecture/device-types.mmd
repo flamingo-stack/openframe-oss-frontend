@@ -1,0 +1,9 @@
+flowchart TD
+    Sources["Device and integration sources"] --> Boundary["GraphQL boundary"]
+    Boundary --> Node["DeviceGraphQlNode"]
+    Node --> Normalized["Unified Device"]
+    Normalized --> Inventory["Software, batteries, users, and policies"]
+    Normalized --> Connections["Tool connections and installed agents"]
+    Normalized --> DeviceViews["Device lists and detail views"]
+    Normalized --> FleetViews["Fleet-backed inventory and policy views"]
+    Boundary --> Errors["GraphQlResponse errors"]

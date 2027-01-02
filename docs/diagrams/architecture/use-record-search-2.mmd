@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Waiting: "query reaches two characters"
+    Waiting --> Waiting: "query changes before 300 ms"
+    Waiting --> Searching: "debounce completes"
+    Searching --> Results: "valid successful response"
+    Searching --> Empty: "error or invalid envelope"
+    Results --> Waiting: "query changes"
+    Results --> Empty: "query falls below two characters"
+    Empty --> Empty: "query remains below two characters"

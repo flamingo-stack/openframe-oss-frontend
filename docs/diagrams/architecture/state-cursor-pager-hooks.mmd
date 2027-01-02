@@ -1,0 +1,11 @@
+flowchart LR
+    Filters["Table filters and sort"] --> ApiParams["useApiParams URL state"]
+    ApiParams --> Pager["useCursorPager"]
+    Pager --> Variables["CursorPagerVariables"]
+    Variables --> Query["Cursor-paged query"]
+    Query --> PageInfo["Relay pageInfo and rows"]
+    PageInfo --> Stale["isStale"]
+    PageInfo --> Footer["footerProps"]
+    Footer --> Table["Table pagination UI"]
+    Pager --> History["Browser history and Navigation API"]
+    History --> Pager

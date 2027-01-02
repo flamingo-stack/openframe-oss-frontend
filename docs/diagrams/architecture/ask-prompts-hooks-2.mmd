@@ -1,10 +1,11 @@
 flowchart TD
-    Start["Surface renders"] --> RuntimeCheck{"Assistant runtime available?"}
-    RuntimeCheck -->|"No"| Empty["No prompts and unsupported"]
-    RuntimeCheck -->|"Yes"| EndpointCheck{"askPromptsUrl exists?"}
-    EndpointCheck -->|"No"| Empty
-    EndpointCheck -->|"Yes"| EnabledCheck{"Surface enabled?"}
-    EnabledCheck -->|"No"| Waiting["Wait without picking"]
-    EnabledCheck -->|"Yes"| QueueTurn["Enter endpoint queue"]
-    QueueTurn --> FetchPrompts["Fetch host-selected prompts"]
-    FetchPrompts --> Result["Expose prompts and launcher"]
+    Surface["Ask Surface Mounts"] --> Eligibility{{"Eligible To Pick?"}}
+    Eligibility -->|"No"| Waiting["No Queue Turn"]
+    Eligibility -->|"Yes"| Enter["Enter Endpoint Queue"]
+    Enter --> Turn["Wait For Earlier Surfaces"]
+    Turn --> Exclusions["Read Questions Already Settled"]
+    Exclusions --> Fetch["Fetch Host Questions"]
+    Fetch --> Settle["Settle Prompt IDs"]
+    Settle --> Render["Render Stable Prompt List"]
+    Render --> Open["Open Chat And Report Ask"]
+    Surface --> Leave["Leave Queue On Unmount"]

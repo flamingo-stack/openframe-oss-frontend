@@ -1,0 +1,10 @@
+flowchart TD
+    Config["ChatContextPickerConfig"] --> Types["Entity Type Menu"]
+    Config --> Shell["Picker Navigation and Search Shell"]
+    Config --> Render["renderItems Callback"]
+    Render --> Fetch["Host Fetches Records"]
+    Fetch --> Normalize["Host Maps Records to ChatContextItem"]
+    Normalize --> Rows["Host Renders Item Rows"]
+    Rows --> Toggle["onToggle"]
+    Toggle --> State["Library Selection State"]
+    State --> Message["Outgoing Message contextItems"]

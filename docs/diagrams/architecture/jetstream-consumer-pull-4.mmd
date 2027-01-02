@@ -1,13 +1,8 @@
-stateDiagram-v2
-    [*] --> Active
-    Active --> Active: Message sequence is contiguous
-    Active --> Suspect: First heartbeat missed
-    Suspect --> Active: Heartbeat received
-    Suspect --> Recreate: Second heartbeat missed
-    Active --> Recreate: Sequence mismatch
-    Active --> Recreate: Consumer deleted or no responders
-    Active --> Recreate: Request limit rejected once
-    Recreate --> Active: New consumer created
-    Recreate --> Failed: Recreation error
-    Active --> Failed: Repeated request limit rejection
-    Failed --> [*]
+flowchart TD
+    Receive["Receive Message"] --> Validate["Validate Consumer Sequence"]
+    Validate -->|"Expected Sequence"| Yield["Yield Message"]
+    Validate -->|"Gap Detected"| Recreate["Recreate Consumer"]
+    Heartbeat["Heartbeat Monitor"] -->|"Two Missed Heartbeats"| Recreate
+    ServerError["Consumer Deleted or Limit Error"] --> Recreate
+    Recreate --> Resume["Resume at Next Stream Sequence"]
+    Resume --> Receive

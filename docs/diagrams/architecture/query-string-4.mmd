@@ -1,0 +1,6 @@
+flowchart LR
+    Params["Application parameters"] --> Serializer["queryString"]
+    Serializer --> Fragment["Encoded query fragment"]
+    Fragment --> UrlBuilder["Caller URL composition"]
+    UrlBuilder --> Request["Navigation or HTTP request"]
+    Decoder["Server or client decoder"] --> Fragment

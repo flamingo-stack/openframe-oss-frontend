@@ -1,7 +1,8 @@
 flowchart LR
-    HostApp["Host Application"] -->|"setRealAuthHook"| Registry["Module-Level Auth Hook"]
-    Registry --> AuthHook["useAuth"]
-    AuthHook -->|"Usable real result"| RealState["Host Auth State"]
-    AuthHook -->|"Missing, empty, or failing result"| MockState["Mock User State"]
-    AuthProvider["AuthProvider"] -->|"React context value"| ComponentTree["Shared Component Tree"]
-    AuthHook --> ComponentTree
+    HostApp["OpenFrame Host Application"] -->|"setRealAuthHook"| Registry["Module-Level Auth Hook"]
+    Consumer["Reusable Library Component"] -->|"useAuth()"| Hook["Auth Stub Hook"]
+    Hook -->|"invoke when registered"| Registry
+    Hook -->|"fallback when absent or unusable"| Mock["Mock User State"]
+    Provider["AuthProvider"] -->|"React context value"| Descendants["Provider Descendants"]
+    Library["OpenFrame Frontend Core"] --> Consumer
+    Library --> Hook

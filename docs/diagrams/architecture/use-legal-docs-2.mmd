@@ -1,0 +1,25 @@
+flowchart TD
+    Start["Hook Mounts Or Inputs Change"] --> Reset["Reset State For Document Type And Endpoint"]
+    Reset --> Held{{"Loading Scope Active?"}}
+    Held -->|"Yes"| Hold["Do Not Fetch"]
+    Held -->|"No"| Prefetched{{"Initial Data And No Retry?"}}
+    Prefetched -->|"Yes"| Ready["Use Prefetched Data"]
+    Prefetched -->|"No"| Request["Start Numbered Request"]
+    Request --> Response["Call contentFetch"]
+    Response --> NotFound{{"HTTP 404?"}}
+    NotFound -->|"Yes"| Unavailable["Set Data To Null Without Error"]
+    NotFound -->|"No"| Status{{"HTTP Success?"}}
+    Status -->|"No"| Failed["Set Error"]
+    Status -->|"Yes"| Decode["Decode And Validate JSON"]
+    Decode --> Valid{{"Content Present?"}}
+    Valid -->|"No"| Failed
+    Valid -->|"Yes"| Current{{"Newest Request?"}}
+    Current -->|"Yes"| Store["Store Document"]
+    Current -->|"No"| Ignore["Ignore Stale Result"]
+    Store --> Complete["Finish Loading"]
+    Failed --> Complete
+    Unavailable --> Complete
+    Ignore --> Complete
+    Ready --> EndState["Return Hook State"]
+    Hold --> EndState
+    Complete --> EndState

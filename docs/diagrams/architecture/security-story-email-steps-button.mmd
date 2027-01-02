@@ -1,0 +1,7 @@
+flowchart LR
+    StoryContext["Security Story Context"] --> EmailButton["Security Story Email Steps Button"]
+    EmailButton --> LinkBuilder["stepsMailto Utility"]
+    LinkBuilder --> MailClient["User Mail Client"]
+    EmailButton --> SharedButton["Shared Outline Button"]
+    LoadingScope["Loading Scope"] --> EmailButton
+    EmailButton --> Skeleton["Interactive Button Skeleton"]

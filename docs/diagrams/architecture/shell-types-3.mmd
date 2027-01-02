@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as Shell-Aware Consumer
+    participant Registry as SHELL_TYPES
+    participant Entry as Shell Type Definition
+    participant Icon as Icon Component
+    Consumer->>Registry: Iterate supported shell definitions
+    Registry-->>Consumer: Return id, label, value, and icon
+    Consumer->>Icon: Render with IconProps
+    Icon-->>Consumer: Display shell icon

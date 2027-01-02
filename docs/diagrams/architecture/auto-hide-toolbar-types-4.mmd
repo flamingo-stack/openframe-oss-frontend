@@ -1,0 +1,9 @@
+flowchart TD
+    Move["Pointer moves on stream"] --> Measure["Measure distance from stream top"]
+    Measure --> InZone{"Within 12 px?"}
+    InZone -->|"No"| Cancel["Clear dwell timer"]
+    InZone -->|"Yes"| Dwell["Start 250 ms dwell timer"]
+    Dwell --> Leave{"Pointer leaves?"}
+    Leave -->|"Yes"| Cancel
+    Leave -->|"No"| Reveal["reveal()"]
+    Reveal --> Show["Show toolbar and schedule hide"]

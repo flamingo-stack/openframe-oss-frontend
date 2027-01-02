@@ -1,0 +1,19 @@
+stateDiagram-v2
+    [*] --> Initial
+    Initial --> Ready: enabled and autoplay allowed
+    Initial --> CompleteView: reduced motion
+    Ready --> Step: current step is not final
+    Step --> Step: step duration elapses
+    Step --> Final: final step reached
+    Final --> NextScenario: hold duration elapses
+    NextScenario --> Step: next scenario starts at step zero
+    Ready --> Held: visitor holds stage
+    Step --> Held: visitor holds stage
+    Held --> Step: visitor releases stage
+    Step --> Paused: player leaves view or document is hidden
+    Paused --> Step: player becomes playable
+    Step --> SelectedStep: setStep
+    Step --> SelectedScenario: go
+    SelectedStep --> Step
+    SelectedScenario --> Step
+    CompleteView --> CompleteView: reduced motion remains enabled

@@ -1,0 +1,14 @@
+flowchart TD
+    PresetSelect["ColorPresetSelect"] --> Actions["ActionsMenuDropdown"]
+    PresetSelect --> InputTrigger["InputTrigger"]
+    PresetSelect --> Swatch["ColorSwatch"]
+    PresetSelect --> Chevron["Chevron02DownIcon"]
+    PickerInput["ColorPickerInput"] --> Popover["Popover"]
+    PickerInput --> PickerLib["react-colorful"]
+    PickerInput --> Loading["LoadingWhen and useLoadingScope"]
+    PickerInput --> ColorUtils["ODS Color Utilities"]
+    PickerInput --> Input["Input"]
+    PickerInput --> Actions
+    PickerInput --> InputTrigger
+    PickerInput --> Swatch
+    PickerInput --> Chevron

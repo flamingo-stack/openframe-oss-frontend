@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> VisibleTicking: running and start timestamp available
+    VisibleTicking --> HiddenPaused: document becomes hidden
+    HiddenPaused --> VisibleTicking: document becomes visible
+    VisibleTicking --> Idle: ticking conditions stop
+    HiddenPaused --> Idle: ticking conditions stop
+    Idle --> [*]

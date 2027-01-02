@@ -1,0 +1,6 @@
+flowchart TD
+    Mode["isEditMode"] --> Decision{{"Edit mode?"}}
+    Decision -->|"Yes"| EditDefaults["EDIT_SCRIPT_DEFAULT_VALUES"]
+    Decision -->|"No"| CreateDefaults["Shared defaults plus empty argument and env-var rows"]
+    EditDefaults --> FormState["React Hook Form state"]
+    CreateDefaults --> FormState

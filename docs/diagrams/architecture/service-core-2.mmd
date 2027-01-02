@@ -1,14 +1,9 @@
 flowchart TD
-    Client["NATS Client"] --> Ext["ServiceExt"]
-    Ext --> Builder["ServiceBuilder"]
-    Builder --> Service["Service"]
-    Service --> Group["Group"]
-    Service --> EndpointBuilder["EndpointBuilder"]
-    Group --> EndpointBuilder
-    EndpointBuilder --> Endpoint["Endpoint"]
-    Endpoint --> Request["Request"]
-    Request --> Response["NATS Response"]
-    Service --> Control["Control Verb Handler"]
-    Control --> Ping["PingResponse"]
-    Control --> Info["Info"]
-    Control --> Stats["Stats"]
+    Start["Start Service"] --> ValidateVersion["Validate SemVer Version"]
+    ValidateVersion --> ValidateName["Validate Service Name"]
+    ValidateName --> Initialize["Initialize Identity, State, and Shutdown Channel"]
+    Initialize --> Subscribe["Subscribe to PING, INFO, and STATS"]
+    Subscribe --> Spawn["Spawn Discovery Handler"]
+    Spawn --> Ready["Return Running Service"]
+    ValidateVersion -->|"Invalid"| Fail["Return Error"]
+    ValidateName -->|"Invalid"| Fail

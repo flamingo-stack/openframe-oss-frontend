@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive Webhook Row"] --> Limit["Format Auto Disable Limit"]
+    Limit --> State{{"Webhook State?"}}
+    State -->|"active"| NoNotice["Return null"]
+    State -->|"failing"| FailureNotice["Build Warning Notice"]
+    State -->|"turnedOff"| OffReason{{"Address Returned 410?"}}
+    State -->|"inactive"| InactiveNotice["Build Neutral Notice"]
+    OffReason -->|"yes"| GoneNotice["Build Gone Notice"]
+    OffReason -->|"no"| RetryNotice["Build Repeated Failure Notice"]
+    FailureNotice --> Result["Return Webhook Notice"]
+    GoneNotice --> Result
+    RetryNotice --> Result
+    InactiveNotice --> Result

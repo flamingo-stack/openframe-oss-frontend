@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as Media Consumer
+    participant Origins as App Origins
+    participant Adapter as Embed Auth Adapter
+    participant Browser as Browser or Server
+    Consumer->>Origins: readAppOrigins()
+    Origins->>Browser: Read page root when in browser
+    Origins->>Adapter: Read allowed origins
+    Adapter-->>Origins: allowedOrigins
+    Origins-->>Consumer: AppOrigins snapshot
+    Consumer->>Origins: isAppMediaUrl(url, snapshot)
+    Origins->>Origins: Resolve URL and inspect fetcher path
+    Origins-->>Consumer: true or false
+    Consumer->>Origins: blockedMediaUrl(url, snapshot)
+    Origins-->>Consumer: Absolute diagnostic URL or null

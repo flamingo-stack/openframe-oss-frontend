@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["UI Component or Utility"] -->|"cn inputs"| Cn["cn()"]
+    Cn -->|"conditional values"| Clsx["clsx"]
+    Clsx -->|"class string"| TwMerge["Configured twMerge"]
+    TwMerge -->|"merged classes"| Result["Stable class attribute value"]
+    TwMerge -.->|"custom group rules"| Typography["ods-typography group"]

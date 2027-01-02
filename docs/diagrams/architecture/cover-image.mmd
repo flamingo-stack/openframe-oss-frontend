@@ -1,0 +1,7 @@
+flowchart LR
+    HostConfig["Host endpoint configuration"] --> Resolver["imagesFolder resolution"]
+    Resolver --> Builder["buildCoverImageUrl"]
+    RecordData["Title, site, domain, aspect"] --> Builder
+    Builder --> CoverUrl["Generated cover-image URL"]
+    CoverUrl --> Consumer["Card or page image consumer"]
+    Consumer --> Fallback["Consumer-owned load fallback"]

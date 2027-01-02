@@ -1,0 +1,13 @@
+flowchart TD
+    Consumer["OpenFrame Frontend Consumer"] --> Artifact["openframe-frontend-core Artifact"]
+    Artifact --> Wrapper["InteractiveWrapper"]
+    Wrapper --> StateHook["useInteractiveState"]
+    Wrapper --> Styling["cn and State Classes"]
+    Wrapper --> Ripple["Ripple Effect"]
+    Wrapper --> Loading["Loading Overlay"]
+    Wrapper --> Presets["InteractivePresets"]
+    Presets --> Card["Card"]
+    Presets --> NavItem["NavItem"]
+    Presets --> Input["Input"]
+    Presets --> Toggle["Toggle"]
+    Wrapper --> DOM["Selected HTML Element"]

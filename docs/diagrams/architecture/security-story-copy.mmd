@@ -1,0 +1,11 @@
+flowchart LR
+    StoryTypes["Security Story Types"] --> CopyModule["Security Story Copy"]
+    CopyModule --> StoryPages["Story Pages"]
+    CopyModule --> StoryCards["Story Cards"]
+    CopyModule --> StoryPdf["Story PDF"]
+    CopyModule --> StoryEmail["Story Email"]
+    CopyModule --> FixDialog["Fix Dialog"]
+    StoryPages --> AgentIdentity["Agent Identity"]
+    FixDialog --> AgentIdentity
+    CopyModule --> FormatUtils["Compact Metric Formatting"]
+    CopyModule --> PlatformIdentity["Platform Identity"]

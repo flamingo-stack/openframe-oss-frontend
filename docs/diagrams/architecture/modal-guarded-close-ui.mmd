@@ -1,0 +1,10 @@
+flowchart LR
+    HostModal["Host Modal Form"] --> GuardHook["useGuardedClose"]
+    GuardHook --> ConfirmHook["useConfirm"]
+    ConfirmHook --> ModalV2["ModalV2 Confirmation Dialog"]
+    ConfirmHook --> PromiseResult["Promise Boolean Result"]
+    PromiseResult --> GuardHook
+    GuardHook --> CloseAction["Host onClose"]
+    HostModal --> DirtyChip["UnsavedChangesChip"]
+    DirtyChip --> Footer["Modal Footer Status"]
+    ConfirmHook --> ButtonPrimitives["Button Primitives"]

@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Surface as "Interactive surface"
+    participant Execute as "Execute Navigation Utils"
+    participant Policy as "Anchor policy helpers"
+    participant Runtime as "Chat runtime"
+    participant Browser as "Browser"
+
+    Surface->>Execute: Navigation request
+    Execute->>Policy: Resolve address and tab policy
+    Policy-->>Execute: Destination decision
+    alt New-tab destination
+        Execute->>Runtime: Resolve external navigation
+        Runtime-->>Browser: Host opener or browser tab
+    else Same-page hash
+        Execute->>Browser: Update hash and scroll
+    else Same-tab destination
+        Execute->>Runtime: navigate href, path, platform
+        Runtime-->>Execute: Accepted or declined
+        Execute->>Browser: Assign target when declined
+    end

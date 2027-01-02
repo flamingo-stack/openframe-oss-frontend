@@ -1,0 +1,8 @@
+flowchart LR
+    SettingsForm["Settings Form"] --> GrantableHook["useGrantableAccess"]
+    GrantableHook --> QueryAdapter["useNonSuspendingQuery"]
+    QueryAdapter --> RelayQuery["Relay GraphQL Query"]
+    RelayQuery --> GraphQLServer["GraphQL Server"]
+    GrantableHook --> AccessModel["GrantableAccess"]
+    AccessModel --> RolePicker["Role Picker"]
+    AccessModel --> CustomerPicker["Customer Picker"]

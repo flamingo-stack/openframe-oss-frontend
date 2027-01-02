@@ -1,0 +1,13 @@
+flowchart LR
+    Consumer["Tenant or customer settings UI"] --> Fields["incident-settings-fields.ts"]
+    Consumer --> Actions["use-incident-settings-actions.ts"]
+    Fields --> Fragment["Relay inline fragment"]
+    Fragment --> Incident["IncidentSettings GraphQL object"]
+    Actions --> Response["Response times mutation"]
+    Actions --> Tickets["Ticket settings mutation"]
+    Actions --> Reset["Section reset mutation"]
+    Response --> Link["Relay root-field relinking"]
+    Tickets --> Link
+    Reset --> Link
+    Link --> Store["Relay store"]
+    Store --> Consumer

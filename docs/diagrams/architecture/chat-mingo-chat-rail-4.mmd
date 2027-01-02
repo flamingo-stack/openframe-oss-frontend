@@ -1,8 +1,10 @@
-flowchart LR
-    DialogRows["Dialog rows"] --> Sentinel["End sentinel"]
-    Sentinel --> Observer["Intersection observer"]
-    Observer -->|"Visible and not loading"| Load["onLoadMore"]
-    Load --> HostFetch["Host fetches next page"]
-    HostFetch --> DialogRows
-    HostFetch --> MoreFlag["Update hasMore and isLoadingMore"]
-    MoreFlag --> Observer
+flowchart TD
+    Start["Render list"] --> Error{"loadError?"}
+    Error -->|"yes"| Retry["ChatListLoadError"]
+    Error -->|"no"| Loading{"Loading?"}
+    Loading -->|"yes"| Skeleton["ChatListItemLoadingPage"]
+    Loading -->|"no"| Empty{"No dialogs and no draft?"}
+    Empty -->|"no"| Rows["Draft and dialog rows"]
+    Empty -->|"yes"| Query{"Search query present?"}
+    Query -->|"yes"| NoResults["No chats found"]
+    Query -->|"no"| EmptyState["No Current Chats"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Payload["Ticket Statuses Payload"] --> CollectionSchema["Collection Schema"]
+    CollectionSchema --> CountCheck{{"At least one custom status?"}}
+    CountCheck -->|"No"| CollectionError["Reject Empty Collection"]
+    CountCheck -->|"Yes"| ItemSchema["Custom Status Schema"]
+    ItemSchema --> FieldChecks["Validate ID, Name, Kind, and Color"]
+    FieldChecks --> ItemResult{{"Every item valid?"}}
+    ItemResult -->|"No"| ItemError["Reject Invalid Payload"]
+    ItemResult -->|"Yes"| ValidPayload["Accept Payload"]

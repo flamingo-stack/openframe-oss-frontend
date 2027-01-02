@@ -1,0 +1,7 @@
+flowchart TD
+    FormFlow["Software Action Form Flow"] --> ActionSubmission["Action Submission"]
+    ActionSubmission --> ActionList["Software Action List"]
+    ActionList --> Detail["Software Action Detail"]
+    Detail --> Collapse["Shared Collapse Phase Utility"]
+    Detail --> ResultPanels["Row Result Panels"]
+    ActionList --> Status["Action Status Presentation"]

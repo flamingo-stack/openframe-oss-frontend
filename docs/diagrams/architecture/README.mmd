@@ -1,29 +1,20 @@
 flowchart TD
-    User["Technician or Administrator"] --> Auth["Authentication and Session Boundary"]
-    Auth --> Shell["OpenFrame Application Shell"]
-    Shell --> Features["Web Feature Modules"]
+    App[\"OpenFrame Applications\"] --> Web[\"apps/web\"] 
+    App --> Mobile[\"apps/mobile\"]
+    App --> Desktop[\"Rust Desktop Runtime\"]
 
-    Features --> Customers["Customers and Cloud Tenants"]
-    Features --> Devices["Devices and Remote Sessions"]
-    Features --> Tickets["Tickets and Client Chat"]
-    Features --> Operations["Monitoring, Scripts, Software, Logs, and Incidents"]
-    Features --> Knowledge["Knowledge Base and Onboarding"]
-    Features --> Mingo["Mingo AI Workspace"]
-    Features --> Settings["Settings, Billing, and Tenant Administration"]
+    Web --> FrontendCore[\"OpenFrame Frontend Core\"]
+    Mobile --> FrontendCore
+    Desktop --> Common[\"openframe_common\"]
 
-    Features --> GraphQL["GraphQL and Relay Integration"]
-    Features --> Api["Authenticated and Fleet API Clients"]
-    Features --> Nats["NATS and JetStream Runtime"]
-    Features --> Core["OpenFrame Frontend Core"]
+    FrontendCore --> Components[\"Components and UI\"]
+    FrontendCore --> Hooks[\"Hooks and State Integration\"]
+    FrontendCore --> Types[\"Shared TypeScript Types\"]
+    FrontendCore --> Utils[\"Utilities and Schemas\"]
+    FrontendCore --> Chat[\"Chat Protocol and Chat Engine\"]
+    FrontendCore --> Nats[\"Frontend NATS Layer\"]
 
-    Shell --> Stores["Zustand Application Stores"]
-    Shell --> Lib["Shared Lib Infrastructure"]
-    Shell --> Native["Native Shell Integrations"]
-
-    Native --> Mobile["Android Mobile Core"]
-    Native --> Desktop["Desktop Runtime"]
-    Mobile --> Ota["Mobile OTA Validation and Update State"]
-
-    GraphQL --> Backend["OpenFrame Backend Services"]
-    Api --> Backend
-    Nats --> Backend
+    Desktop --> AsyncNats[\"async_nats 0.53.1\"]
+    Common --> Auth[\"Authentication and Connection Helpers\"]
+    Nats --> Services[\"NATS and JetStream Services\"]
+    Hooks --> APIs[\"GraphQL, API, and Platform Services\"]

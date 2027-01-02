@@ -1,0 +1,15 @@
+flowchart LR
+    TicketForm["New Ticket Form"] --> RequesterField["Requester Field"]
+    RequesterField --> RequesterRules["Requester Form Rules"]
+    RequesterField --> Suggestions["Primary User Suggestions"]
+    RequesterField --> IdentityGate["Client Identity Gate"]
+    RequesterRules --> PersonOptions["Person Options"]
+    Suggestions --> DeviceAndPerson["Device and Person Context"]
+    RequesterQuery["Requester GraphQL Contracts"] --> TicketDetails["Ticket Details"]
+    RequesterQuery --> TicketList["Ticket List"]
+    RequesterQuery --> OpenTickets["Requester Open Tickets"]
+    RequesterQuery --> Unlink["Unlink Requester"]
+    TicketDetails --> RequesterPresentation["Requester Presentation"]
+    TicketList --> RequesterPresentation
+    TicketForm --> TicketMutation["Ticket Creation"]
+    RequesterRules --> TicketMutation

@@ -1,0 +1,6 @@
+flowchart TD
+    WriteSuccess["Successful Mingo Write"] --> Bump["Increment Entity Epoch"]
+    Bump --> FetchKey["Relay List Reads New Fetch Key"]
+    FetchKey --> Suspense["Fresh Query May Suspend"]
+    Suspense --> Deferred["Deferred Epoch Keeps Existing Rows Visible"]
+    Deferred --> FreshRows["Relay List Renders Fresh Rows"]

@@ -1,0 +1,5 @@
+flowchart TD
+    Input["string, null, or undefined external ID"] --> Guard{{"Value is truthy?"}}
+    Guard -->|"No"| NullResult["Return null"]
+    Guard -->|"Yes"| Interpolate["Append ID to ClickUp task path"]
+    Interpolate --> Result["Return complete ClickUp URL"]

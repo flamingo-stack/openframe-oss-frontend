@@ -1,0 +1,15 @@
+flowchart TD
+    Start["User activates plus button"] --> InputType{{"Keyboard, mouse, or touch?"}}
+    InputType -->|"Arrow Down"| FirstRequest["Request first row"]
+    InputType -->|"Arrow Up"| LastRequest["Request last row"]
+    InputType -->|"Enter or Space"| ClickRequest["Request first row"]
+    InputType -->|"Mouse click"| MouseRequest["Request first row"]
+    InputType -->|"Touch tap"| NoRequest["Keep message-box focus"]
+    FirstRequest --> Open["Toggle picker open"]
+    LastRequest --> Open
+    ClickRequest --> Open
+    MouseRequest --> Open
+    NoRequest --> Open
+    Open --> Commit["Picker open state commits"]
+    Commit --> Consume["Picker consumes one-shot request"]
+    Consume --> Focus["Focus first or last row when requested"]

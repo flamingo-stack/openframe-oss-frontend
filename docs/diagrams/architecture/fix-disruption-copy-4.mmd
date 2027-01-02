@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Product receives fix facts"] --> Validate["Use FixDisruption contract"]
+    Validate --> ChooseSurface{{"Which surface?"}}
+    ChooseSurface -->|"Table or card"| Facts["Call fixDisruptionFacts"]
+    ChooseSurface -->|"Compact run context"| Summary["Call beforeYouRunSummary"]
+    ChooseSurface -->|"Full text without a table"| Sentence["Call beforeYouRunSentence"]
+    Facts --> Render["Render canonical labels and caller text"]
+    Summary --> Render
+    Sentence --> Render
+    Render --> End["Reader decides when to run the fix"]

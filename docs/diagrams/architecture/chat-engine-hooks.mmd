@@ -1,12 +1,14 @@
-flowchart TD
-    Host["Chat host"] --> Engine["useChatEngine"]
-    Engine --> Transport["ChatTransport"]
-    Engine --> History["ChatHistoryBackend"]
-    Engine --> Store["ChatThreadStore"]
-    Transport --> LiveTail["Live tail or stream"]
-    LiveTail --> Processor["Chunk processor"]
-    Processor --> Store
-    History --> HistoryProcessor["Historical message processor"]
-    HistoryProcessor --> Store
-    Store --> State["UnifiedChatState"]
-    State --> UI["Chat UI"]
+flowchart LR
+    Host["Chat Host"] --> Engine["useChatEngine"]
+    Engine --> Selection["Dialog Selection"]
+    Engine --> History["History Backend"]
+    Engine --> Transport["Chat Transport"]
+    Engine --> Thread["Chat Thread Store"]
+    History --> Hydration["History Hydration"]
+    Transport --> LiveTail["Live Tail or Stream"]
+    LiveTail --> Processor["Chunk Processing"]
+    Hydration --> Thread
+    Processor --> Thread
+    Thread --> State["Unified Chat State"]
+    State --> Composer["Composer and Dialog UI"]
+    State --> Messages["Message and Approval UI"]

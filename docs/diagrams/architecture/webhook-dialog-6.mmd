@@ -1,0 +1,6 @@
+flowchart LR
+    RegenerateAction["Regenerate Action"] --> RegenerateState["regenerate with WebhookRow"]
+    RegenerateState --> IssueSecret["Secret-Issuing Operation"]
+    IssueSecret --> IssuedResult["IssuedSecret in Page State"]
+    IssuedResult --> ShowSecret["Issued Secret Dialog"]
+    ShowSecret --> RemoveSecret["Clear Page-Local Secret State"]

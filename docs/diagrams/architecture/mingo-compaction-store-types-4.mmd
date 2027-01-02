@@ -1,0 +1,12 @@
+flowchart TD
+    Request["Manual compaction request"] --> Claim["startCompaction(dialogId)"]
+    Claim --> Decision{{"ID already active?"}}
+    Decision -->|"Yes"| Reject["Return false"]
+    Decision -->|"No"| Register["Append dialog ID"]
+    Register --> Watch["Watcher owns compaction lifecycle"]
+    Watch --> Complete["finishCompaction(dialogId)"]
+    Complete --> Remove["Filter dialog ID"]
+    Remove --> Ready["Dialog may be compacted again"]
+    Reject --> Ready
+    Recovery["No watcher remains"] --> Reset["resetCompactions()"]
+    Reset --> Ready

@@ -1,0 +1,7 @@
+flowchart TD
+    Render["Control Render"] --> ContextCheck{{"Inside Actions Menu Header?"}}
+    ContextCheck -->|"No"| PageFrame["Use normal page or title-bar framing"]
+    ContextCheck -->|"Yes"| HeaderFrame["Use flush header framing"]
+    HeaderFrame --> MenuFrame["Rely on menu row border and rounding"]
+    PageFrame --> ControlOutput["Render reusable control"]
+    MenuFrame --> ControlOutput

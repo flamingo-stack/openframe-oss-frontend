@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render Checkbox"] --> Scope["Read useLoadingScope"]
+    Scope --> Combine["Combine Scope And loading Prop"]
+    Combine --> Decision{{"Loading Active?"}}
+    Decision -->|"Yes"| Skeleton["Render Unified Skeleton"]
+    Decision -->|"No"| Root["Render Radix Checkbox Root"]
+    Root --> Change["Adapt onCheckedChange"]
+    Change --> State["Radix Reports Checkbox State"]
+    State --> Boolean["Call Boolean Handler"]
+    Root --> Checked["Checked State"]
+    Checked --> Mark["Render Checkmark Indicator"]

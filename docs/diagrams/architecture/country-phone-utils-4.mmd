@@ -1,0 +1,13 @@
+flowchart TD
+    Input["Phone Number And Country Code"] --> Validate["validatePhoneNumber"]
+    Validate --> Empty{{"Input Is Blank?"}}
+    Empty -->|"Yes"| ValidOptional["Return True For Optional Field"]
+    Empty -->|"No"| LibraryValidation["Delegate To libphonenumber-js"]
+    LibraryValidation --> ValidationResult["Return Boolean"]
+    Input --> Format["formatPhoneE164"]
+    Format --> Parse["Parse And Validate Number"]
+    Parse --> Parsed{{"Valid Parsed Number?"}}
+    Parsed -->|"Yes"| Canonical["Return Canonical E.164 Value"]
+    Parsed -->|"No"| Digits["Strip Non-Digit Characters"]
+    Digits --> Fallback["Prefix Country Calling Code"]
+    Fallback --> BestEffort["Return Best-Effort E.164-Like Value"]

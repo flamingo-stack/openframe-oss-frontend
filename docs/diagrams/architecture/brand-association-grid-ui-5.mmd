@@ -1,0 +1,6 @@
+flowchart TD
+    Item["Brand Association Item"] --> Target{{"targetPlatform present?"}}
+    Target -->|"Yes"| PlatformAction["Platform-aware browse button"]
+    Target -->|"No"| LinkAction["Outline button with external-link icon"]
+    PlatformAction --> Destination["Association destination"]
+    LinkAction --> Destination

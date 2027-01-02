@@ -1,0 +1,6 @@
+flowchart LR
+    Library["OpenFrame OSS Library"] -->|"publishes marketing.ts types"| Artifact["Frontend Core Artifact"]
+    Artifact -->|"shared TypeScript contracts"| Frontend["OpenFrame OSS Frontend"]
+    Frontend --> Campaigns["Campaign workflows"]
+    Frontend --> Content["AI content workflows"]
+    Frontend --> Media["AI media workflows"]

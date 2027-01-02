@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive Department Badge Props"] --> HasDepartment{{"Department name is truthy?"}}
+    HasDepartment -->|"Yes"| UseDepartment["Use department name and stored color"]
+    HasDepartment -->|"No"| UseFallback["Use empty label and no color"]
+    UseDepartment --> Palette["Pass values to PaletteBadge"]
+    UseFallback --> Palette
+    Palette --> IsPalette{{"Color is a recognized palette key?"}}
+    IsPalette -->|"Yes"| Colored["Render with the department palette color"]
+    IsPalette -->|"No"| Unfilled["Render with default unfilled styling"]

@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["Feature or Page Consumer"] --> Card["BenefitCard"]
+    Consumer --> Grid["BenefitCardGrid"]
+    Grid --> Border["benefitCardBorderClass"]
+    Grid --> Clone["Clone Child With Divider Class"]
+    Card --> Utility["cn Class Name Utility"]
+    Grid --> Utility
+    Card --> Output["Benefit Card Markup"]
+    Clone --> OutputGrid["Responsive Benefit Card Surface"]

@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User
+    participant Trigger as Trigger button
+    participant Dropdown as TagSelectDropdown
+    participant Parent as Parent application
+    participant Creator as Create handler
+    participant Deleter as Delete handler
+
+    User->>Trigger: Click Add Tags
+    Trigger->>Dropdown: Open popover
+    Dropdown->>Dropdown: Focus search and show ordered options
+    User->>Dropdown: Type a query
+    Dropdown->>Dropdown: Trim and filter labels
+    User->>Dropdown: Activate an option
+    Dropdown->>Parent: onChange with next full ID list
+    Parent-->>Dropdown: Re-render with selectedIds
+    User->>Dropdown: Choose Create row
+    Dropdown->>Creator: onCreate with query
+    Creator-->>Parent: Persist or reconcile new tag
+    User->>Dropdown: Click delete on an unselected row
+    Dropdown->>Deleter: onDelete with option ID

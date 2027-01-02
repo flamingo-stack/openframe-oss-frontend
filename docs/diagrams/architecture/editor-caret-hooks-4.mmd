@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Composer as Chat Composer
+    participant Hook as Editor Caret Hook
+    participant DOM as Browser DOM
+    participant Selection as Selection API
+
+    Composer->>Hook: Call rememberCaret after content rebuild
+    Hook->>DOM: Read editor ref and active selection
+    DOM-->>Hook: Selection range
+    Hook->>Hook: Verify range anchor is inside editor
+    Hook->>Hook: Clone and store range
+    Composer->>Hook: Receive non-pointer focus
+    Hook->>Hook: Queue restoration microtask
+    Hook->>DOM: Verify editor remains active
+    Hook->>Selection: Restore saved range or end fallback

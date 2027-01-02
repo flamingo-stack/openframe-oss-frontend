@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant User as "User"
+    participant Sidebar as "Blog Filter Sidebar"
+    participant Query as "Blog Query"
+    participant Results as "Blog Results"
+    User->>Sidebar: "Select category, tag, or search text"
+    Sidebar->>Query: "Build BlogSearchParams or GetBlogPostsOptions"
+    Query->>Results: "Request filtered posts"
+    Results-->>Sidebar: "Return posts and filter state"
+    Sidebar-->>User: "Render matching content"

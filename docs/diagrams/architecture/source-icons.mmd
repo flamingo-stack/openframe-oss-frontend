@@ -1,0 +1,9 @@
+flowchart LR
+    Retrieval["Retrieval And Chat Records"] --> Identity["Document Type Or Table ID"]
+    Identity --> Registry["Source Icons Registry"]
+    Registry --> IconName["Icon Name String"]
+    Registry --> Label["Display Label"]
+    Registry --> CanonicalType["Canonical Document Type"]
+    IconName --> ClientResolver["Client Icon Resolver"]
+    Label --> SourceChip["Source Chip Or Menu Label"]
+    CanonicalType --> RecordRef["Record Reference Routing"]

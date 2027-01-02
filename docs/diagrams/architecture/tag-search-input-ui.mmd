@@ -1,0 +1,9 @@
+flowchart LR
+    Parent["Parent component"] -->|"props and callbacks"| TagSearch["Tag Search Input Ui"]
+    TagSearch -->|"measure available width"| AutoLimit["useAutoLimitTags"]
+    TagSearch -->|"manage popup state and Escape"| HiddenList["useHiddenTagsList"]
+    TagSearch -->|"render visible tags"| TagChip["Tag chips"]
+    TagSearch -->|"render overflow list"| Popup["HiddenTagsPopup"]
+    TagSearch -->|"focus and clear interactions"| SearchField["Controlled search input"]
+    Popup -->|"remove hidden tag"| Parent
+    SearchField -->|"search text and Enter"| Parent

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Desktop as "Desktop Runtime"
+    participant Common as "Openframe Common Core"
+    participant Gateway as "NATS WebSocket Gateway"
+    participant OS as "Operating System"
+
+    Desktop->>Common: Load or receive ChatSettings
+    Common->>Common: Build secure WebSocket URL and headers
+    Common->>Gateway: Connect with bearer authorization
+    Gateway-->>Common: Chat or agent events
+    Common->>Common: Calculate reconnect delay after failure
+    Common->>OS: Post notification for user-visible event
+    OS-->>Desktop: User action or notification result

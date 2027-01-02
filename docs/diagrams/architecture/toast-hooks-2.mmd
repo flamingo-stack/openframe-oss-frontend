@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Incoming ToastOptions"] --> VariantCheck{{"Variant is destructive?"}}
+    VariantCheck -->|"Yes"| ErrorVariant["Use error"]
+    VariantCheck -->|"No"| MissingCheck{{"Variant is missing?"}}
+    MissingCheck -->|"Yes"| DefaultVariant["Use default"]
+    MissingCheck -->|"No"| PreserveVariant["Preserve supplied variant"]
+    ErrorVariant --> Shared["Call shared showToast"]
+    DefaultVariant --> Shared
+    PreserveVariant --> Shared

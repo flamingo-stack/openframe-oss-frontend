@@ -1,0 +1,12 @@
+flowchart LR
+    PlatformRows["channel_platforms rows"] --> HostClassifier["URL host classifier"]
+    PlatformRows --> ShareData["Share network data"]
+    ExternalNames["External platform spellings"] --> Normalizer["Platform normalizer"]
+    AlternateHosts["Known alternate hosts"] --> HostClassifier
+    PageData["Page URL and title"] --> ShareBuilder["Share URL builder"]
+    ShareData --> ShareBuilder
+    ProfileLinks["Profile and icon links"] --> LinkPicker["Alias-aware link picker"]
+    Normalizer --> LinkPicker
+    HostClassifier --> ClassifiedPlatform["Canonical platform name"]
+    ShareBuilder --> ShareHref["Encoded share-form URL"]
+    LinkPicker --> SelectedLink["Selected social link"]

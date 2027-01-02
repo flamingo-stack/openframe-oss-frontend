@@ -1,13 +1,9 @@
 flowchart TD
-    Start["User starts forwarding test"] --> Run["runForwardingTest mutation"]
-    Run --> Refused{{"Mutation refused?"}}
-    Refused -->|"yes"| ShowError["Show send error"]
-    Refused -->|"no"| Waiting["Mailbox test is waiting"]
-    Waiting --> Poll["Poll mailbox query every 3 seconds"]
-    Poll --> Allowed{{"Session polling allowed?"}}
-    Allowed -->|"no"| Delay["Wait and retry later"]
-    Delay --> Poll
-    Allowed -->|"yes"| Read["Read current test state"]
-    Read --> Finished{{"Finished or deadline passed?"}}
-    Finished -->|"no"| Poll
-    Finished -->|"yes"| Present["Present passed or failed result"]
+    stored["Stored Block List Entries"] --> compare["Normalize Sender Values"]
+    rows["Current Form Rows"] --> compare
+    compare --> remove["Entries Missing From Rows"]
+    compare --> add["Values Not Already Stored"]
+    rows --> validate["Drop Blanks and Detect Duplicates"]
+    validate --> submit["Mailbox Save Operations"]
+    remove --> submit
+    add --> submit

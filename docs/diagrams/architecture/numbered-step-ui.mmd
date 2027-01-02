@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Host Application"] --> Props["NumberedStepProps"]
+    Props --> NumberedStep["NumberedStep"]
+    NumberedStep --> LoadingDecision{{"Loading?"}}
+    LoadingDecision -->|"No"| StepNumber["StepNumber"]
+    LoadingDecision -->|"No"| StepText["Title And Description"]
+    LoadingDecision -->|"Yes"| Skeleton["NumberedStepSkeleton"]
+    Skeleton --> StepNumber
+    Skeleton --> TextSkeleton["TextLineSkeleton"]
+    NumberedStep --> Cn["cn Class Utility"]
+    StepNumber --> Cn

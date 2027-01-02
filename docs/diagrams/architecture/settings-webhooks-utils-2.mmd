@@ -1,0 +1,12 @@
+flowchart TD
+    RowModule["Webhook Row"] --> RowContract["WebhookRow Contract"]
+    RowContract --> DialogModule["Webhook Dialog"]
+    RowContract --> StatusModule["Webhook Status"]
+    RowContract --> EventModule["Webhook Event Types"]
+    EventModule --> EventContracts["EventTypeGroup and EventTypeOption"]
+    DialogModule --> DialogContracts["DeliveryFacts and IssuedSecret"]
+    StatusModule --> StatusContracts["WebhookStatusPresentation and WebhookNotice"]
+    RowContract --> SettingsPage["Settings Webhooks Page"]
+    DialogContracts --> SettingsPage
+    EventContracts --> SettingsPage
+    StatusContracts --> SettingsPage

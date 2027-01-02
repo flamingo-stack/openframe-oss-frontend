@@ -1,0 +1,6 @@
+flowchart LR
+    FrontendApp["OpenFrame OSS Frontend"] -->|"consumes"| CorePackage["OpenFrame Frontend Core"]
+    CorePackage --> HeaderModule["Actions Menu Header Context Ui"]
+    HeaderModule --> ConsumerControl["Header-aware control"]
+    CorePackage --> ActionsMenuModule["Actions Menu implementation"]
+    ActionsMenuModule -->|"provides context boundary"| HeaderModule

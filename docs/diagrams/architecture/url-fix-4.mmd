@@ -1,0 +1,5 @@
+flowchart TD
+    Inputs["Path segments"] --> Boundaries["Trim joining boundaries"]
+    Boundaries --> EmptySegments["Discard empty segments"]
+    EmptySegments --> Join["Join with one slash"]
+    Join --> Path["Combined path"]

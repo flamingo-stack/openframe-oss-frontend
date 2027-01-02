@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Entity Icon Value"] --> Upload{{"Uploaded URL present?"}}
+    Upload -->|"Yes"| Extension["Inspect URL extension"]
+    Extension --> Mime["Add known image MIME type"]
+    Mime --> OneImage["Return one uploaded image"]
+    Upload -->|"No"| Name{{"Library name present?"}}
+    Name -->|"No"| Empty["Return empty list"]
+    Name -->|"Yes"| BuildLight["Build light-theme endpoint URL"]
+    Name -->|"Yes"| BuildDark["Build dark-theme endpoint URL"]
+    BuildLight --> TwoImages["Return themed PNG records"]
+    BuildDark --> TwoImages

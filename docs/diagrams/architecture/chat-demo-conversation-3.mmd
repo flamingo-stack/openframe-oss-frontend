@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant Visitor
+    participant Demo as DemoConversation
+    participant Player as DemoConversationPlayer
+    participant Script as ScriptedStream
+    participant List as ChatMessageList
+
+    Demo->>Player: Mount after visibility and lazy loading
+    Player->>Script: Build frames for round
+    Script-->>Player: Current messages and typing state
+    Player->>List: Render current frame
+    List-->>Visitor: Show request, typing, and streamed response
+    Visitor->>List: Choose approval or rejection
+    List-->>Player: Invoke action callback
+    Player->>Script: Continue with selected answer
+    Script-->>Player: Advance frames
+    Player->>List: Render steps and outcome
+    Player->>Player: Hold on final frame
+    alt Completion callback supplied
+        Player-->>Demo: Invoke onFinished
+    else Replay mode
+        Player->>Player: Increment round and restart
+    end

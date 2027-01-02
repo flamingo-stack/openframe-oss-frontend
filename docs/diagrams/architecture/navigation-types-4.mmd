@@ -1,0 +1,11 @@
+flowchart TD
+    Path["NavigationSidebarConfig.currentPath"] --> Location["NavigationSidebarLocation"]
+    Location --> Explicit["NavigationSidebarItem.isActive"]
+    Location --> OwnPath["NavigationSidebarItem.path"]
+    Location --> MatchRule["NavigationSidebarMatchRule"]
+    Location --> MatchFn["NavigationSidebarMatch function"]
+    Explicit --> Active["Resolved active entry"]
+    OwnPath --> Specificity["Specificity resolution"]
+    MatchRule --> Specificity
+    MatchFn --> Active
+    Specificity --> Active

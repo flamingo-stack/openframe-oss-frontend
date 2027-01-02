@@ -1,14 +1,10 @@
-sequenceDiagram
-    participant User as "Chat Composer"
-    participant Hook as "Attachment Hook"
-    participant Detect as "Magic-Byte Detector"
-    participant API as "Upload URL Endpoint"
-    participant Store as "Signed Object Storage"
-    User->>Hook: Select files
-    Hook->>Detect: Inspect File blob
-    Detect-->>Hook: Detected MIME type
-    Hook->>API: POST file name, MIME, bucket, folder
-    API-->>Hook: Signed URL, token, path, view token
-    Hook->>Store: PUT bytes with bearer token
-    Store-->>Hook: Upload result and progress
-    Hook-->>User: Ready attachment or error
+flowchart TD
+    Create["POST chat attachments"] --> Target{{"Valid upload target?"}}
+    Target -->|"No"| Failed["UPLOAD_FAILED"]
+    Target -->|"Yes"| Upload["Shared uploader PUTs presigned URL"]
+    Upload --> Complete["POST attachment complete"]
+    Complete --> Status["Read server status"]
+    Status --> Scanning{{"Still scanning?"}}
+    Scanning -->|"Yes"| Poll["Poll status"]
+    Poll --> Status
+    Scanning -->|"No"| Result["READY or FAILED"]

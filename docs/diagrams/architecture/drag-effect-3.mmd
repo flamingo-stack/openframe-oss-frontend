@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Drag begins"] --> Event["Browser dispatches dragstart"]
+    Event --> Read["Read event.dataTransfer"]
+    Read --> Present{{"DataTransfer available?"}}
+    Present -->|"Yes"| Set["Set effectAllowed to move"]
+    Present -->|"No"| Skip["Skip without throwing"]
+    Set --> Cursor["Browser starts move-compatible feedback"]
+    Skip --> Continue["Browser continues native handling"]
+    Cursor --> Continue

@@ -1,0 +1,7 @@
+flowchart TD
+    Config["AgentAiConfig"] --> Source{{"quickActionsIsDefault?"}}
+    Source -->|"true"| ProductHub["OpenFrame defaults resolved by Product Hub or backend"]
+    Source -->|"false"| TenantActions["Tenant custom actions"]
+    ProductHub --> Effective["Effective AiQuickAction list"]
+    TenantActions --> Effective
+    Effective --> ChatChip["Chat chip and settings list"]

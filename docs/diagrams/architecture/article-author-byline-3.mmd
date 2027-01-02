@@ -1,0 +1,16 @@
+flowchart TD
+    Frame["Byline card frame"] --> AvatarArea["Avatar area"]
+    Frame --> Body["Text body"]
+    AvatarArea --> AvatarImage{{"Avatar URL present?"}}
+    AvatarImage -->|"Yes"| Image["Image with proxy fallback"]
+    AvatarImage -->|"No"| Placeholder["User icon placeholder"]
+    Body --> NameRow["Author name and date"]
+    NameRow --> AuthorLink{{"Author href present?"}}
+    AuthorLink -->|"Yes"| LinkedName["Linked author name"]
+    AuthorLink -->|"No"| PlainName["Plain author name"]
+    Body --> Job["Optional job title"]
+    Body --> BioChoice{{"Formatted bio present?"}}
+    BioChoice -->|"Yes"| Bio["Primary biography"]
+    BioChoice -->|"No"| FallbackChoice{{"Fallback bio present?"}}
+    FallbackChoice -->|"Yes"| Fallback["Italic fallback biography"]
+    FallbackChoice -->|"No"| NoBio["No biography"]

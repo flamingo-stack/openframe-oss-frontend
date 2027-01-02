@@ -1,0 +1,12 @@
+flowchart LR
+    SourceRecords["Flat Document Records"] --> Mapping["Consumer mapFn"]
+    Mapping --> NodeMap["Path-Keyed Node Map"]
+    SourceRecords --> ParentResolver["getParentPath"]
+    SourceRecords --> PathResolver["getPath"]
+    NodeMap --> Hierarchy["Parent-Child Assembly"]
+    ParentResolver --> Hierarchy
+    PathResolver --> Hierarchy
+    Hierarchy --> Ordering["sortTreeChildren"]
+    Ordering --> DocumentTree["Hierarchical Document Tree"]
+    DocumentTree --> Navigation["Documentation Navigation"]
+    DocumentTree --> DataRoom["Data-Room Document Views"]

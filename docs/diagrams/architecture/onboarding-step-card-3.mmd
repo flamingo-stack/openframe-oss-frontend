@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Card as Onboarding Step Card
+    participant Parent as Onboarding Parent
+    participant Task as Onboarding Task
+
+    User->>Card: Click action button
+    Card->>Card: Stop event propagation
+    Card->>Card: Set processing true
+    Card->>Parent: Invoke onAction
+    Parent->>Task: Start or revisit task
+    Task-->>Parent: Resolve or reject
+    Parent-->>Card: Return from callback
+    Card->>Card: Set processing false

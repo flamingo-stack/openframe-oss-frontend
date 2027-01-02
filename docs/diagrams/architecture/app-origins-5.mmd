@@ -1,0 +1,9 @@
+flowchart TD
+    NoticeInput["Blocked URL"] --> Hop["Resolve current URL"]
+    Hop --> Fetcher{{"Application Fetcher?"}}
+    Fetcher -->|"No"| Name["absoluteHttpUrl(current)"]
+    Fetcher -->|"Yes"| Nested["Read url, src, or domain"]
+    Nested --> Limit{{"At most three hops?"}}
+    Limit -->|"Yes"| Hop
+    Limit -->|"No"| Name
+    Name --> Result["URL for the notice or null"]

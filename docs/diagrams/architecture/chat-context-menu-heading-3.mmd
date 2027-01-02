@@ -1,0 +1,8 @@
+flowchart LR
+    GroupData["Context Group Data"] --> Parent["Menu Composition"]
+    Parent --> Props["Heading Props"]
+    Props --> Conditional["Evaluate first and count"]
+    Conditional --> Classes["Build Conditional Classes"]
+    Conditional --> Content["Render Label and Count"]
+    Classes --> Output["Presentational Group Heading"]
+    Content --> Output

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant App as "Desktop Application"
+    participant Crypto as "AES-GCM Helpers"
+    participant File as "Encrypted Token Storage"
+
+    App->>Crypto: encrypt key and token
+    Crypto->>Crypto: Generate random 12-byte nonce
+    Crypto-->>App: Base64 nonce plus ciphertext
+    App->>File: Persist encrypted value
+    File-->>App: Read encrypted value
+    App->>Crypto: decrypt key and encoded value
+    Crypto->>Crypto: Authenticate and decrypt
+    Crypto-->>App: UTF-8 token or error

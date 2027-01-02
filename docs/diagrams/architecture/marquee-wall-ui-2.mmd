@@ -1,0 +1,7 @@
+flowchart LR
+    Container["Clipped wall container"] --> Track["Transform track"]
+    Track --> Primary["Primary content copy"]
+    Track --> Gap["Measured seam gap"]
+    Gap --> Clone["Clone content copy"]
+    Primary --> Items["Consumer-provided items"]
+    Clone --> CloneItems["Clone-safe item rendering"]

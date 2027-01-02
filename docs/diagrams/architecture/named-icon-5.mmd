@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller
+    participant NamedIcon
+    participant IconRefs
+    participant Loader
+    participant Renderer
+
+    Caller->>NamedIcon: loadNamedIcon(name, size, color)
+    NamedIcon->>IconRefs: iconRefFor(name)
+    IconRefs-->>NamedIcon: generated or Lucide reference
+    NamedIcon->>Loader: dynamically import selected icon
+    Loader-->>NamedIcon: icon component
+    NamedIcon->>Renderer: resolve component tree when needed
+    Renderer-->>Caller: loaded icon and drawing props

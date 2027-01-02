@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant UI as Ticket UI
+    participant Hook as Ticket Actions Hook
+    participant Fetch as Authenticated Fetch
+    participant API as Ticket Action Endpoint
+    participant Tool as Chat Tool Handler
+    participant CRM as HubSpot
+    UI->>Hook: Invoke ticket action
+    Hook->>Hook: Acquire form or row guard
+    Hook->>Fetch: POST tool name and arguments
+    Fetch->>API: Bearer and act-as headers
+    API->>Tool: Execute tool with ACL re-bind
+    Tool->>CRM: Create or update ticket
+    CRM-->>Tool: Result
+    Tool-->>API: JSON action response
+    API-->>Fetch: HTTP response
+    Fetch-->>Hook: Parsed response
+    Hook->>Hook: Update cache and feedback
+    Hook-->>UI: Boolean or close result

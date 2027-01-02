@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive Mailto Options"] --> Defaults["Apply Empty Recipient Default"]
+    Defaults --> Path["Build mailto Recipient Path"]
+    Path --> Params["Collect Subject and Body"]
+    Params --> Filter["Drop Undefined Values"]
+    Filter --> Encode["Encode Keys and Values"]
+    Encode --> Join["Append Query When Non-Empty"]
+    Join --> Return["Return URI String"]

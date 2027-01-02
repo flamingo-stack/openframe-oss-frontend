@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Chat Context Picker Host
+    participant Hub as HubRecordItems
+    participant Search as usePlaybookRecords
+    participant List as ContextItemsList
+
+    Host->>Hub: Render with query and record search inputs
+    Hub->>Search: Request command, source, input, query, and page size
+    Search-->>Hub: Return options and loading state
+    Hub->>Hub: Choose offered choices or fetched options
+    Hub->>Hub: Normalize option value and label into context items
+    Hub->>List: Render items and selection callbacks
+    List-->>Host: Toggle selection or request another page
+    Hub->>Search: Load more when the list requests pagination
+    Search-->>Hub: Return additional options and loading state

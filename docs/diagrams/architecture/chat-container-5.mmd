@@ -1,0 +1,8 @@
+flowchart TD
+    Status["Connection Status"] --> Connected{{"Connected?"}}
+    Connected -->|"Yes"| Success["Success Dot and Connected Title"]
+    Connected -->|"No"| Connecting{{"Connecting?"}}
+    Connecting -->|"Yes"| Warning["Pulsing Warning Dot and Connecting Title"]
+    Connecting -->|"No"| Disconnected{{"Disconnected?"}}
+    Disconnected -->|"Yes"| Error["Error Dot and Disconnected Title"]
+    Disconnected -->|"No"| Tertiary["Tertiary Dot and Status Label"]

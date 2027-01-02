@@ -1,0 +1,10 @@
+flowchart LR
+    Parent["Picker Parent"] --> Props["Popover Props"]
+    Props --> Surface["Dialog Surface"]
+    Surface --> Children["Picker Children"]
+    Surface --> Outside["Document Mouse Listener"]
+    Surface --> Measure["Layout Measurement"]
+    Surface --> Escape["Escape Layer"]
+    Outside --> Close["onClose Callback"]
+    Measure --> Height["maxHeight Style"]
+    Escape --> Close

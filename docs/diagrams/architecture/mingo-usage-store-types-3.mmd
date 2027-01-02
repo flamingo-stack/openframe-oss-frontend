@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Billing as Billing Read
+    participant Hydrator as Mingo Usage Hydrator
+    participant Store as Mingo Usage Store
+    participant Panel as Usage Panel
+    Billing->>Hydrator: Return company usage
+    Hydrator->>Store: setCompany(company)
+    Store-->>Panel: Notify subscribers
+    Panel->>Store: Read current company usage

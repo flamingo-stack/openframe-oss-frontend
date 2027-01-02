@@ -1,0 +1,8 @@
+flowchart TD
+    Mount["Component Mounts"] --> Initialize["Initialize Four Flags"]
+    Initialize --> ReturnApi["Return State and Handlers"]
+    ReturnApi --> AwaitEvent["Await Browser Event or Active Input"]
+    AwaitEvent --> UpdateState["Update One Flag"]
+    UpdateState --> Rerender["React Re-renders Consumer"]
+    Rerender --> AwaitEvent
+    Unmount["Component Unmounts"] --> Dispose["Hook Instance Is Discarded"]

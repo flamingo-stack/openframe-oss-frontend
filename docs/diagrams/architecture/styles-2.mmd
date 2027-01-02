@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Server as "Server render"
+    participant Route as "RouteStyle"
+    participant Browser as "Browser"
+    participant Sheet as "Complete stylesheet"
+
+    Server->>Route: Resolve rules for pathname
+    Route-->>Browser: Render route CSS and loader metadata
+    Browser->>Route: Hydrate with stable style address
+    Route->>Sheet: Load complete sheet at low priority
+    Sheet-->>Browser: Provide remaining route utilities

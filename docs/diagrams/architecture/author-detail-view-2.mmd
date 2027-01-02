@@ -1,0 +1,12 @@
+flowchart TD
+    Profile["Author Avatar URL"] --> LoadingCheck{{"Loading?"}}
+    LoadingCheck -->|"Yes"| Empty["No Picture URL"]
+    LoadingCheck -->|"No"| HostMapper{{"Host Mapper Provided?"}}
+    HostMapper -->|"Yes"| HostProxy["Use proxyImageUrl"]
+    HostMapper -->|"No"| RuntimeMapper{{"Ambient Runtime Mapper?"}}
+    RuntimeMapper -->|"Yes"| RuntimeProxy["Use Runtime Proxy"]
+    RuntimeMapper -->|"No"| Original["Use Original URL"]
+    Empty --> Avatar["Square Avatar"]
+    HostProxy --> Avatar
+    RuntimeProxy --> Avatar
+    Original --> Avatar

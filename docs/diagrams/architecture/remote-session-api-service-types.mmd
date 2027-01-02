@@ -1,0 +1,12 @@
+flowchart LR
+    App["Remote Session Features"] --> Service["Remote Session Api Service"]
+    Service --> Relay["Relay GraphQL Environment"]
+    Service --> Events["Notification Subject Payloads"]
+    Relay --> GraphQL["Remote Session API"]
+    Events --> Parser["Lifecycle Event Parser"]
+    GraphQL --> Mapper["Wire Session Mapper"]
+    Parser --> Fold["Lifecycle Event Folder"]
+    Mapper --> Model["RemoteSession Read Model"]
+    Fold --> Model
+    Watch["Remote Session Watch Service"] --> Viewers["Current Viewer Normalization"]
+    Viewers --> Model

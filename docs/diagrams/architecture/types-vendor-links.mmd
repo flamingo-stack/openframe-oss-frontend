@@ -1,9 +1,0 @@
-flowchart TD
-    TypeEnum["VendorLinkType"] --> Record["VendorLink"]
-    TypeEnum --> Input["VendorLinkInput"]
-    TypeEnum --> Grouped["VendorLinksGrouped"]
-    TypeEnum --> Fallback["VendorLinkFallback"]
-    Record --> Vendor["VendorWithLinks"]
-    Display["LinkDisplayConfig"] --> Presentation["Link controls and lists"]
-    Legacy["Legacy vendor link columns"] --> Vendor
-    Vendor --> Fallback

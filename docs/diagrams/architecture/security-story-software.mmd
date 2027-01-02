@@ -1,0 +1,8 @@
+flowchart TD
+    StoryData["Security Story Data"] --> StoryPage["Security Story Page"]
+    StoryPage --> StorySoftware["StorySoftware"]
+    StorySoftware --> SoftwareName["SoftwareName"]
+    SoftwareName --> DetailSlug["detailSlugOf"]
+    SoftwareName --> RecordLink["StoryRecordLink"]
+    StorySoftware --> RowClass["SECURITY_STORY_ROW_CLASS"]
+    RecordLink --> Directory["Software Directory Page"]

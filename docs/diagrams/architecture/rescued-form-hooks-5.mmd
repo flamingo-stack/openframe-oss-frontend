@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Tracking: Visitor fills a visible field
+    Tracking --> Tracking: More edits
+    Tracking --> Submitted: Host includes submitFields()
+    Submitted --> Completed: Business submit succeeds
+    Submitted --> Tracking: Business submit fails
+    Tracking --> Abandoned: Page becomes hidden
+    Abandoned --> Tracking: Visitor returns and edits
+    Completed --> Idle: complete() resets attempt

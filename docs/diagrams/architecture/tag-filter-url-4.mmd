@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive Query Parameter"] --> Missing{{"Value Missing?"}}
+    Missing -->|"Yes"| Empty["Use Empty String"]
+    Missing -->|"No"| Present["Use Provided String"]
+    Empty --> Split["Split on Commas"]
+    Present --> Split
+    Split --> Trim["Trim Each Slug"]
+    Trim --> RemoveEmpty["Remove Empty Slugs"]
+    RemoveEmpty --> Unique["Keep First Occurrence of Each Slug"]
+    Unique --> Result["Return String Array"]

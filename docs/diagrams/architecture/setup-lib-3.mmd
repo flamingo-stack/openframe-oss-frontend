@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User
+    participant Wizard as "Setup Wizard"
+    participant Storage as "Browser Local Storage"
+    participant Dashboard
+    participant Mingo as "Mingo Panel"
+    participant Server as "Onboarding Progress"
+
+    User->>Wizard: Start with Mingo
+    Wizard->>Storage: Store user-scoped startedAt marker
+    Wizard->>Dashboard: Navigate away from setup
+    Dashboard->>Storage: Observe marker through useSyncExternalStore
+    Dashboard->>Mingo: Allow tour handoff
+    Mingo->>Server: Create tour conversation
+    Server-->>Mingo: Persist tourDialogId
+    Mingo->>Storage: Clear temporary marker when onboarding is reset

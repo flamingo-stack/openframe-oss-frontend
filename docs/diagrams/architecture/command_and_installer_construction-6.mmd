@@ -1,0 +1,10 @@
+flowchart LR
+    Tenant["Tenant runtime configuration"] --> Origin["Download base URL"]
+    Device["Device and organization data"] --> Options["Command options"]
+    Policy["Remote-access policy"] --> PolicyArgs["CLI policy argument"]
+    Origin --> Download["Download step"]
+    Options --> Download
+    PolicyArgs --> Install["Install command"]
+    Download --> Install
+    Download --> Uninstall["Uninstall command"]
+    Download --> Doctor["Doctor command"]

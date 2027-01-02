@@ -1,0 +1,6 @@
+flowchart LR
+    Actions["MingoQuickAction list"] --> Check["Loading? "]
+    Check -->|"Yes"| GridSkeleton["Limited skeleton rows"]
+    Check -->|"No"| GridRows["One row per action"]
+    GridSkeleton --> Grid["Responsive suggestion grid"]
+    GridRows --> Grid

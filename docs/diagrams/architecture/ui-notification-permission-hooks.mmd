@@ -1,0 +1,11 @@
+flowchart LR
+    Consumer["Notification Settings Or UI"] --> Hook["useNotificationPermission"]
+    Hook --> State["React State"]
+    Hook --> NotificationApi["Notification API"]
+    Hook --> PermissionsApi["Permissions API"]
+    Hook --> Visibility["Document Visibility"]
+    Hook --> Focus["Window Focus"]
+    NotificationApi --> State
+    PermissionsApi --> State
+    Visibility --> State
+    Focus --> State

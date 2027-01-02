@@ -1,17 +1,12 @@
 sequenceDiagram
-    participant Reducer as Chat reducer
-    participant Hook as useStableSources
-    participant Filter as isSourcePart filter
-    participant Shallow as useStableShallow
-    participant Consumer as Chat consumer
-    Reducer->>Hook: Provide current ChatPart array
-    Hook->>Filter: Select source parts
-    Filter-->>Hook: Newly allocated source array
-    Hook->>Shallow: Compare source array with cached array
-    alt Source elements unchanged
-        Shallow-->>Hook: Return previous array reference
-        Hook-->>Consumer: Stable source collection
-    else Source membership or element identity changed
-        Shallow-->>Hook: Store and return current array
-        Hook-->>Consumer: Updated source collection
-    end
+    participant Message as Chat message parts
+    participant Sources as useStableSources
+    participant Predicate as isSourcePart
+    participant Stable as useStableShallow
+    participant Consumer as Source consumer
+    Message->>Sources: Receive readonly ChatPart array
+    Sources->>Predicate: Filter each part
+    Predicate-->>Sources: Keep ChatSourcePart values
+    Sources->>Stable: Pass derived source array
+    Stable-->>Sources: Reuse or accept array reference
+    Sources-->>Consumer: Return stable ChatSourcePart array

@@ -1,0 +1,7 @@
+flowchart TD
+    Page["Onboarding Page"] -->|"urlStep and callback"| Hook["useOnboardingAccordion"]
+    Hook -->|"expandedOf, onExpandedChangeOf, refOf"| Item["Accordion Item"]
+    Item -->|"toggle event"| Hook
+    Hook -->|"onOpenStepChange"| Page
+    Hook -->|"scroll request"| Scroll["scrollElementIntoView"]
+    Scroll -->|"anchored row"| Container["Application Scroll Container"]

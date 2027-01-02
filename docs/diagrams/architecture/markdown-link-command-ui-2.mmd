@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Editor as Markdown Editor
+    participant Hook as useMarkdownLinkCommand
+    participant Finder as Link Finder
+    participant Dialog as MarkdownLinkDialog
+    participant Formatter as Link Formatter
+
+    User->>Editor: Click link button or press Ctrl/Cmd+L
+    Editor->>Hook: Execute command with state and editor API
+    Hook->>Finder: Inspect text and selection range
+    Finder-->>Hook: Existing link or no match
+    Hook->>Dialog: Open with initial fields and edit mode
+    User->>Dialog: Enter text, URL, and search-engine choice
+    Dialog->>Hook: Submit link fields
+    Hook->>Formatter: Format fields as Markdown
+    Formatter-->>Hook: Replacement text
+    Hook->>Editor: Set range and replace selection once
+    Editor-->>User: Updated link and native undo history

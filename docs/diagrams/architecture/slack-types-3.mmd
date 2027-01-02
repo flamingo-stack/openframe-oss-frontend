@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as Community UI
+    participant Hook as Slack Community Hook
+    participant Adapter as Slack Adapter
+    participant Service as Slack Service
+    View->>Hook: Request community state
+    Hook->>Adapter: Load or refetch data
+    Adapter->>Service: Fetch community snapshot
+    Service-->>Adapter: SlackApiResponse
+    Adapter-->>Hook: SlackCommunityData or error state
+    Hook-->>View: Render data and loading flags
+    View->>Hook: switchChannel(channelId)
+    Hook-->>View: Expose activeChannelId
+    View->>Hook: sendMessage(text, channelId)
+    Hook->>Adapter: Build send request
+    Adapter->>Service: Submit message
+    Service-->>Adapter: Send result
+    Adapter-->>Hook: Resolve or reject operation

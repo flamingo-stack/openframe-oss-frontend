@@ -1,9 +1,10 @@
 flowchart TD
-    Consumer["Chat or Marketing Consumer"] --> Wall["QuickActionWall"]
-    Wall --> ChipData["QuickActionChipFromData"]
-    ChipData --> ChipButton["QuickActionChipButton"]
+    Host["Chat or decorative host"] --> Props["QuickActionWallProps"]
+    Props --> Wall["QuickActionWall"]
+    Wall --> Loading["Loading scope and loading prop"]
+    Wall --> Chip["QuickActionChipFromData"]
+    Chip --> ChipButton["QuickActionChipButton"]
     Wall --> Marquee["MarqueeWall"]
-    Marquee --> Fades["MarqueeWallFades"]
-    Wall --> Loading["LoadingItems and Loading Scope"]
-    ChipData --> Theme["Per-Chip Theme or Wall Default"]
-    Consumer --> Runtime["Selection Callbacks and Surface Options"]
+    Marquee --> Track["Animated or plain chip track"]
+    Wall --> Interleave["interleave helper"]
+    Interleave --> Props

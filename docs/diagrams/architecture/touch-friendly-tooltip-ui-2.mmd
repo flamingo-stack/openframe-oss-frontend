@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User as User
+    participant Trigger as Tooltip Trigger
+    participant Wrapper as Touch Friendly Tooltip
+    participant Registry as Dismissal Registry
+    participant Content as Tooltip Content
+
+    User->>Trigger: Press or hover
+    alt Touch pointer
+        Trigger->>Wrapper: Pointer down with touch type
+        Wrapper->>Wrapper: Prevent default and toggle open state
+        Wrapper->>Registry: Close previously registered tooltip
+        Registry-->>Wrapper: Previous instance closes
+        Wrapper->>Registry: Register current close callback
+        Wrapper->>Content: Show or hide content
+    else Non-touch pointer
+        Trigger->>Wrapper: Pointer and focus events
+        Wrapper->>Content: Use shared hover and focus behavior
+    end

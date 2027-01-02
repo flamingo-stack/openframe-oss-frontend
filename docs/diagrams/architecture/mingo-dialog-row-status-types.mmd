@@ -1,0 +1,9 @@
+flowchart LR
+    Engine["Chat engine phase and messages"] --> Live["liveRowState"]
+    Store["Mingo dialog rows store"] --> Rows["Row state and unread counts"]
+    View["Active dialog and on-screen flags"] --> Hook["useMingoDialogRowStatus"]
+    Live --> Hook
+    Rows --> Hook
+    Hook --> Status["Status resolver for each dialog row"]
+    Hook --> Persist["noteMingoLiveRow"]
+    Persist --> Store

@@ -1,0 +1,13 @@
+flowchart LR
+    Host["Chat host"] --> Engine["Chat engine"]
+    Engine --> Turns["Stream Turns"]
+    Turns --> Transport["Chat stream transport"]
+    Transport --> Server["Chat server"]
+    Server --> Transport
+    Transport --> Chunks["UiChunk stream"]
+    Chunks --> Turns
+    Turns --> Store["Chat thread store"]
+    Store --> Reducer["Thread reducer"]
+    Reducer --> Thread["Rendered thread state"]
+    Turns --> Callbacks["Dialog and settlement callbacks"]
+    Callbacks --> Engine

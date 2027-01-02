@@ -1,0 +1,8 @@
+flowchart TD
+    SettingsUi["AI Settings UI"] --> ConfigHooks["Ai Organization Config Types Hooks"]
+    ConfigHooks --> ReactQuery["TanStack React Query"]
+    ConfigHooks --> ApiClient["apiClient"]
+    ApiClient --> GraphqlEndpoint["POST /chat/graphql"]
+    GraphqlEndpoint --> AiAgent["ai-agent GraphQL API"]
+    ConfigHooks --> SharedContracts["AI Settings Types and GraphQL Error Helpers"]
+    ClientView["Client View Configuration"] -.->|"Owns appearance settings"| SettingsUi

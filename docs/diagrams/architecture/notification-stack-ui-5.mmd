@@ -1,0 +1,6 @@
+flowchart LR
+    Collection["Application notification collection"] --> Adapter["Map to stack items"]
+    Adapter --> Stack["NotificationStack"]
+    Stack --> Tile["Notification tile or custom node"]
+    Tile --> Action["Caller-owned actions"]
+    Tile --> A11y["Caller-owned content semantics"]

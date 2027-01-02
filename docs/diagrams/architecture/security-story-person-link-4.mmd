@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive person prop"] --> ReadName["Read person name"]
+    ReadName --> ReadMetadata["Read person href and slug"]
+    ReadMetadata --> HasMetadata{{"Both values present?"}}
+    HasMetadata -->|"Yes"| CreateRecord["Create author record-link input"]
+    CreateRecord --> RenderLink["Render StoryRecordLink"]
+    HasMetadata -->|"No"| RenderText["Render person name"]
+    RenderLink --> Finish["Return rendered content"]
+    RenderText --> Finish

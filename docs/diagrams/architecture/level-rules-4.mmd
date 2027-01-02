@@ -1,0 +1,8 @@
+flowchart LR
+    ChangedPrerequisite["Lowered required area"] --> FindDependents["Find dependencies requiring it"]
+    FindDependents --> Applies["Dependent trigger still applies"]
+    Applies -->|"No"| Keep["Keep dependent level"]
+    Applies -->|"Yes"| CandidateLevels["Read levelsOf dependent area"]
+    CandidateLevels --> Choose["Choose highest offered level below trigger"]
+    Choose --> MoveDependent["Record MovedLevel"]
+    MoveDependent --> Continue["Lower that area's dependents"]

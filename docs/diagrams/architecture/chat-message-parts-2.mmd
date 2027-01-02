@@ -1,0 +1,16 @@
+flowchart LR
+    Protocol["Chat protocol parts"] --> Prepare["Prepare message view"]
+    Prepare --> Filter["Filter source parts"]
+    Prepare --> Group["Group related parts"]
+    Prepare --> Layout["Compute activity layout"]
+    Prepare --> Enrich["Resolve citations and record cards"]
+    Filter --> Ordered["Ordered body parts"]
+    Group --> Ordered
+    Layout --> Ordered
+    Enrich --> Ordered
+    Ordered --> Dispatch["Dispatch by part type"]
+    Dispatch --> Text["Text and Markdown"]
+    Dispatch --> Tools["Tools and approvals"]
+    Dispatch --> Plans["Playbooks and activity"]
+    Dispatch --> Cards["Records and special cards"]
+    Dispatch --> Files["Attachments"]

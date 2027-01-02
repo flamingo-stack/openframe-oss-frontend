@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant Parent as Security Story Page
+    participant Strip as Security Story Evidence Strip
+    participant Scope as Loading Scope
+    participant Cards as Cards Strip
+    participant Card as Security Story Evidence Card
+
+    Parent->>Strip: Provide items and display props
+    Strip->>Scope: Read active loading state
+    Scope-->>Strip: Return scoped loading status
+    Strip->>Strip: Combine scope status with loading prop
+    alt Loading is active
+        Strip->>Cards: Configure fixed widths and disabled auto-scroll
+        Strip->>Card: Create four loading cards with three text lines
+        Card-->>Cards: Return loading card content
+    else Evidence is available
+        Strip->>Cards: Configure fixed widths and enabled auto-scroll
+        loop For each evidence item
+            Strip->>Card: Pass evidence and optional story
+            Card-->>Cards: Return rendered evidence card
+        end
+    end
+    Cards-->>Parent: Render the evidence strip

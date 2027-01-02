@@ -1,22 +1,9 @@
 flowchart LR
-    SourceSystems["Source Systems"] --> ServerProjections["Server Projections"]
-    ServerProjections --> EntityTypes["Chat Types Entities"]
-    EntityTypes --> ChatCards["Chat Entity Cards"]
-    EntityTypes --> ContentApis["Content APIs"]
-    EntityTypes --> Navigation["Links and Navigation"]
-
-    subgraph sources["Source Systems"]
-        GitHub["GitHub"]
-        HubSpot["HubSpot"]
-        Slack["Slack"]
-        ClickUp["ClickUp"]
-        DataRoom["Data Room"]
-        Programs["Events, Podcasts, Webinars"]
-    end
-
-    GitHub --> SourceSystems
-    HubSpot --> SourceSystems
-    Slack --> SourceSystems
-    ClickUp --> SourceSystems
-    DataRoom --> SourceSystems
-    Programs --> SourceSystems
+    Sources["Source Systems And Content"] --> Mappers["Host And Server Mappers"]
+    Mappers --> Visibility["Authorization And Redaction"]
+    Visibility --> Contracts["Chat Types Entities"]
+    Contracts --> Transport["Chat And Read API Transport"]
+    Transport --> Cards["Chat Entity Cards"]
+    Cards --> Actions["Navigation And Entity Actions"]
+    Contracts --> Runtime["Meshcentral Runtime Contracts"]
+    Runtime --> Sessions["Remote Session UI"]

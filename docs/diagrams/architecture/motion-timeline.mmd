@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Scene Host"] -->|"start, hold, stop"| Timeline["Motion Timeline"]
+    Host -->|"at and animate"| Timeline
+    Timeline --> Clock["Playing Clock"]
+    Timeline --> Queue["Beat Queue"]
+    Timeline --> Timer["Next-Beat Timer"]
+    Timeline --> Registry["Live Animations"]
+    Timer -->|"wake"| Queue
+    Registry -->|"pause, play, settle, cancel"| Elements["DOM Elements"]

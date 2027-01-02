@@ -1,0 +1,13 @@
+flowchart TD
+    Caller["Feature storage utility"] --> Factory["createLocalStorageAdapter"]
+    Factory --> Contract["LocalStorageAdapter contract"]
+    Factory --> Resolver["Lazy key resolver"]
+    Factory --> Guard["Storage access and error guard"]
+    Resolver --> Key["Namespace plus base key"]
+    Guard --> Backend{{"Selected backend?"}}
+    Backend --> Local["window.localStorage"]
+    Backend --> Session["window.sessionStorage"]
+    Local --> Json["JSON serialization"]
+    Session --> Json
+    Json --> Validation["Optional runtime validation"]
+    Validation --> Result["Value or null"]

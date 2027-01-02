@@ -1,0 +1,29 @@
+classDiagram
+    class BillingPanel {
+        +invoke mutate(metricType, value)
+        +render isPending state
+        +refresh usage presentation
+    }
+    class UseSeedTestUsage {
+        +mutate(metricType, value, onSuccess)
+        +isPending boolean
+        +handle GraphQL errors
+        +handle transport errors
+        +invalidate Relay store
+    }
+    class SeedTestUsageResult {
+        +billingDate string
+        +dayValue number
+    }
+    class RelayEnvironment {
+        +commit mutation
+        +invalidate store
+    }
+    class ToastService {
+        +show failure feedback
+    }
+
+    BillingPanel --> UseSeedTestUsage : consumes
+    UseSeedTestUsage --> RelayEnvironment : uses
+    UseSeedTestUsage --> ToastService : reports errors
+    UseSeedTestUsage --> SeedTestUsageResult : emits on success

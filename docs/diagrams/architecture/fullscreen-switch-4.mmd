@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Switching: toggle or Escape
+    Switching --> Switching: resize and geometry pulse
+    Switching --> Confirmed: fullscreenchange
+    Confirmed --> Switching: resize
+    Switching --> Idle: quiet timeout
+    Switching --> Idle: hard cap
+    Idle --> [*]: detach

@@ -1,0 +1,8 @@
+flowchart LR
+    SettingsUI["Branding Settings UI"] -->|"uses constraints and labels"| BrandingTypes["Branding Types"]
+    BrandingTypes -->|"describes saved record"| BrandingRecord["Branding Record"]
+    BrandingRecord -->|"persisted through chat GraphQL"| Agent["AI Agent Branding Record"]
+    BrandingTypes -->|"describes icon uploads"| IconRoutes["Brand Icon REST Routes"]
+    Agent -->|"revision and assets"| Fae["Fae Desktop App"]
+    BrandingTypes -->|"preview defaults and edits"| Preview["Brand Preview"]
+    Preview --> SettingsUI

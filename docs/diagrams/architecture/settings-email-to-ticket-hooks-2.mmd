@@ -1,0 +1,13 @@
+flowchart LR
+    Start["User Starts Operation"] --> Request["Mutation or Provider Sign-In"]
+    Request --> Pending{{"Pending State?"}}
+    Pending -->|"No"| Result["Render Terminal Result"]
+    Pending -->|"Yes"| Session{{"Session Polls Allowed?"}}
+    Session -->|"No"| Wait["Wait 3 Seconds"]
+    Session -->|"Yes"| Refresh["Network-Only Mailbox Refresh"]
+    Refresh --> Terminal{{"Terminal Result?"}}
+    Terminal -->|"Yes"| Result
+    Terminal -->|"No"| Limit{{"Polling Limit Reached?"}}
+    Limit -->|"No"| Wait
+    Limit -->|"Yes"| Timeout["Stop and Notify User"]
+    Wait --> Session

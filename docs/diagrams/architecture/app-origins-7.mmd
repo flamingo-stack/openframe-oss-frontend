@@ -1,0 +1,7 @@
+flowchart LR
+    Candidate["Candidate URL"] --> Snapshot["Origin Snapshot"]
+    Snapshot --> Resolve["Resolve Accepted Origin"]
+    Resolve --> Route["Inspect Route"]
+    Route --> Decision{{"Safe Media Destination?"}}
+    Decision -->|"Yes"| Render["Render or Load Media"]
+    Decision -->|"No"| Explain["Name Blocked Destination"]

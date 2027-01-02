@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant App as OpenFrame Application
+    participant Options as ConnectOptions
+    participant Library as NATS Connection Layer
+    participant Server as NATS Server
+    App->>Options: Create defaults
+    App->>Options: Apply authentication and transport settings
+    App->>Options: Apply timeout and reconnect settings
+    App->>Options: Call connect with server addresses
+    Options->>Library: Delegate to connect_with_options
+    Library->>Server: Establish transport and request server INFO
+    Server-->>Library: Return INFO and handshake data
+    Library->>Server: Send CONNECT and PING
+    Server-->>Library: Return initial PONG
+    Library-->>App: Return configured Client or ConnectError

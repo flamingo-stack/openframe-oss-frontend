@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Committed
+    Committed --> ControlsChanged: filter or sort interaction
+    ControlsChanged --> Pending: live state differs from deferred state
+    Pending --> Committed: deferred state catches up
+    Committed --> Committed: URL restored or unchanged

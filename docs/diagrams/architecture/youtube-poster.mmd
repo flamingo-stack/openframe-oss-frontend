@@ -1,0 +1,6 @@
+flowchart LR
+    Player["YouTube Video Player"] --> Poster["youtubePosterUrl"]
+    Structured["Structured Data"] --> Poster
+    Stored["Stored Poster Metadata"] --> Poster
+    Poster --> URL["i.ytimg.com Thumbnail URL"]
+    URL --> YouTube["YouTube Image Delivery"]

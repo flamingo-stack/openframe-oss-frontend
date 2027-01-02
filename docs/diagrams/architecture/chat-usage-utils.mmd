@@ -1,0 +1,14 @@
+flowchart LR
+    Host["Chat host"] --> UsageData["Chat usage data"]
+    UsageData --> Ratio["contextRatio"]
+    UsageData --> Threshold["reportedCompactionThreshold"]
+    Threshold --> Effective["compactionThresholdOf"]
+    Ratio --> Tone["chatContextTone"]
+    Effective --> Tone
+    UsageData --> TokenFormat["Token formatters"]
+    UsageData --> CurrencyFormat["Currency formatter"]
+    Ratio --> Panel["Chat Usage panel"]
+    Tone --> Panel
+    TokenFormat --> Panel
+    CurrencyFormat --> Panel
+    Tone --> Counter["Token counter ring"]

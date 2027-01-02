@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Creating
+    Creating --> Replaying: Consumer created
+    Replaying --> CaughtUp: Pending messages drained
+    CaughtUp --> Recovering: Consumer recreated
+    Recovering --> Replaying: Consumer resumes from last sequence
+    Replaying --> CaughtUp: Backlog drained
+    CaughtUp --> Closed: Abort or unsubscribe
+    Replaying --> Closed: Abort or unsubscribe

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as "User"
+    participant Element as "Interactive Element"
+    participant Hook as "useInteractiveState"
+    participant Wrapper as "InteractiveWrapper"
+    participant Consumer as "Consumer Callback"
+
+    User->>Element: Pointer or keyboard interaction
+    Element->>Hook: Handler records hover, focus, or press
+    Hook-->>Wrapper: State, classes, styles, ripple position
+    Wrapper-->>Element: Re-rendered visual and ARIA state
+    User->>Element: Click
+    Element->>Hook: Record click press
+    Element->>Wrapper: Composed onClick runs
+    Wrapper->>Consumer: Invoke onClick when not prevented

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive Body And Minimum Fill Time"] --> Read["Extract Signals"]
+    Read --> Filled{{"Honeypot Filled?"}}
+    Filled -->|"No"| Fast{{"Elapsed Time Below Floor?"}}
+    Filled -->|"Yes"| Source["Find Matching Body Field"]
+    Source --> Copied{{"Copy Source Found?"}}
+    Copied -->|"No"| BlockHoney["Block: Honeypot"]
+    Copied -->|"Yes"| Fast
+    Fast -->|"Yes"| BlockFast["Block: Too Fast"]
+    Fast -->|"No"| Allow["Allow With Diagnostics"]

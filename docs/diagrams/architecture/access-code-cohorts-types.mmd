@@ -1,0 +1,7 @@
+flowchart LR
+    FrontendApp["OpenFrame Frontend"] --> SharedTypes["Frontend Core Types"]
+    SharedTypes --> CohortTypes["Access Code Cohorts Types"]
+    CohortTypes --> CohortApi["Cohort And Access Code API"]
+    CohortTypes --> CohortUi["Cohort Administration UI"]
+    CohortTypes --> EnrollmentUi["Enrollment And Validation UI"]
+    CohortApi --> Storage["Cohort, Code, And Membership Data"]

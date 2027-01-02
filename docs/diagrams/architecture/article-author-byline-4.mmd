@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Page as Article detail page
+    participant Byline as Article Author Byline
+    participant Proxy as Image URL resolver
+    participant Format as Shared formatters
+    participant UI as Rendered card
+    Page->>Byline: Provide author metadata and options
+    Byline->>Proxy: Resolve optional avatar URL
+    Proxy-->>Byline: Proxied URL or no resolved URL
+    Byline->>Format: Normalize bio and format date
+    Format-->>Byline: Display-ready values
+    Byline->>UI: Render avatar, name, metadata, and biography

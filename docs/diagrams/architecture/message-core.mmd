@@ -1,0 +1,11 @@
+flowchart TD
+    App["OpenFrame Application"] --> Client["NATS Client"]
+    Client --> Inbound["Message"]
+    Client --> Outbound["OutboundMessage"]
+    Inbound --> Subject["Subject"]
+    Inbound --> Headers["HeaderMap"]
+    Inbound --> Status["StatusCode"]
+    Outbound --> Subject
+    Outbound --> Headers
+    Client --> Transport["NATS Transport"]
+    Transport --> Client

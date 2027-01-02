@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Select Current Step"] --> Active{{"An Active Step Exists?"}}
+    Active -->|"Yes"| ActiveResult["Return Active Index Plus One"]
+    Active -->|"No"| Stopped{{"A Stopped Step Exists?"}}
+    Stopped -->|"Yes"| StoppedResult["Return Stopped Index Plus One"]
+    Stopped -->|"No"| Next["Find First Step That Is Not Behind"]
+    Next --> NextFound{{"A Next Step Exists?"}}
+    NextFound -->|"Yes"| NextResult["Return Next Index Plus One"]
+    NextFound -->|"No"| LastResult["Return Number Of Steps"]

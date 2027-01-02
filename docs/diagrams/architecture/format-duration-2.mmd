@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Duration in milliseconds"] --> Minutes["Calculate whole minutes"]
+    Minutes --> Remainder["Calculate milliseconds remaining after minutes"]
+    Remainder --> Seconds["Calculate whole remaining seconds"]
+    Seconds --> Pad["Pad seconds to two digits"]
+    Pad --> Join["Join minutes, colon, and seconds"]
+    Join --> Result["Return formatted duration"]

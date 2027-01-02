@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Parent as Story Page
+    participant Meter as SecurityStoryMeter
+    participant Scope as Loading Scope
+    participant UI as Shared UI Primitives
+
+    Parent->>Meter: Provide meter, title, and loading
+    Meter->>Scope: Read scoped loading state
+    Scope-->>Meter: Return true or false
+    alt Loading is active
+        Meter->>UI: Render title and skeleton primitives
+        UI-->>Parent: Loading layout
+    else Loading is inactive
+        Meter->>Meter: Resolve supplied or empty meter value
+        Meter->>UI: Render border, cells, and caption
+        UI-->>Parent: Loaded or invisible layout
+    end

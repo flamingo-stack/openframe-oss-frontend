@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Ticket and email data"] --> Closed{{"Ticket closed?"}}
+    Closed -->|"Yes"| ClosedReasons["Chat and email explain that the ticket must be reopened"]
+    Closed -->|"No"| ChatCheck{{"Chat available?"}}
+    ChatCheck -->|"No"| ChatReason["Explain missing match or linked device"]
+    ChatCheck -->|"Yes"| ChatReady["Chat channel available"]
+    Closed --> EmailCheck{{"Email reply available?"}}
+    EmailCheck -->|"No"| EmailReason["Present server unavailable reason"]
+    EmailCheck -->|"Yes"| RouteCheck{{"Suggested route complete?"}}
+    RouteCheck -->|"No"| RouteReason["Wait for a recipient or mailbox selection"]
+    RouteCheck -->|"Yes"| EmailReady["Email channel available"]

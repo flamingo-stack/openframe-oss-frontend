@@ -1,0 +1,9 @@
+flowchart TD
+    GraphQL["IncidentSettings response"] --> Read["readInlineData"]
+    Read --> Scope["Normalize organizationId"]
+    Read --> Source["Map source to own"]
+    Read --> Severity["Validate known severity"]
+    Severity --> Filter["Drop unknown severity entries"]
+    Scope --> Values["IncidentSettingsValues"]
+    Source --> Values
+    Filter --> Values

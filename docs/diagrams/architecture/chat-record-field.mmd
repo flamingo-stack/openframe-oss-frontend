@@ -1,0 +1,9 @@
+flowchart LR
+    PlaybookForm["Playbook Form"] --> RecordField["RecordField"]
+    RecordField --> RecordPicker["Record Picker Hook"]
+    RecordField --> ContextItems["Context Items Search"]
+    ContextItems --> RecordSource["Customer or Device Record Source"]
+    ContextItems --> Presenter["Field Item Presenter"]
+    Presenter --> RecordField
+    RecordField --> Autocomplete["Autocomplete"]
+    Autocomplete --> Selection["Playbook Option Selection"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Player
+    participant Service as SessionRecordingsApiService
+    participant Gateway as Tenant Gateway
+    participant Storage as Signed Storage
+    Player->>Service: downloadSegment(segment)
+    alt Absolute signed URL
+        Service->>Storage: GET without credentials
+        Storage-->>Service: Recording bytes
+    else Gateway path
+        Service->>Gateway: GET with bearer or same-origin credentials
+        Gateway-->>Storage: Redirect to signed object
+        Storage-->>Service: Recording bytes
+    end
+    Service-->>Player: ArrayBuffer or RecordingUnavailableError

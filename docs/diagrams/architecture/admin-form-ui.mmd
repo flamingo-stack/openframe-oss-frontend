@@ -1,0 +1,13 @@
+flowchart LR
+    Caller["Admin Feature"] --> Modal["AdminFormModal"]
+    Caller --> Drawer["AdminFormDrawer"]
+    Modal --> Form["Real Form"]
+    Drawer --> Form
+    Form --> Fields["Caller-Provided Fields"]
+    Form --> Save["onSave Callback"]
+    Modal --> Loading["LoadingRegion and UnifiedSkeleton"]
+    Drawer --> Loading
+    Modal --> Guard["Guarded Close"]
+    Drawer --> Guard
+    Modal --> Footer["Cancel, Save, and Extra Actions"]
+    Drawer --> Footer

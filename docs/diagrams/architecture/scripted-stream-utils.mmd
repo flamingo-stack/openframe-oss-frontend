@@ -1,0 +1,7 @@
+flowchart LR
+    Script["Stored ChatMessage Conversation"] --> Builder["buildStreamFrames"]
+    Builder --> Frames["Ordered StreamFrame Array"]
+    Frames --> Clock["Scripted Playback Clock"]
+    Clock --> Surface["Chat Preview or Embedded Surface"]
+    Protocol["Chat Protocol Types"] --> Builder
+    Surface --> Indicator["Typing and Streaming Indicators"]

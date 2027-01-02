@@ -1,10 +1,11 @@
-stateDiagram-v2
-    [*] --> Absent
-    Absent --> Active: create_consumer
-    Active --> Active: update_consumer
-    Active --> Paused: pause_consumer
-    Paused --> Active: resume_consumer
-    Active --> Active: reset_consumer
-    Active --> Deleted: delete_consumer
-    Paused --> Deleted: delete_consumer
-    Deleted --> [*]
+flowchart TD
+    Method["Typed Stream Method"] --> Validate["Validate Name Or Subject"]
+    Validate --> Build["Build API Subject And JSON Payload"]
+    Build --> Request["Context Request With Timeout"]
+    Request --> Response{{"Server Response?"}}
+    Response -->|"Ok"| Decode["Deserialize Typed Result"]
+    Response -->|"JetStream Error"| JSError["Map To Operation Error"]
+    Response -->|"Timeout Or Transport Failure"| RequestError["Map To Request Error"]
+    Decode --> Return["Return Value Or Async Stream"]
+    JSError --> ReturnError["Return Typed Error"]
+    RequestError --> ReturnError

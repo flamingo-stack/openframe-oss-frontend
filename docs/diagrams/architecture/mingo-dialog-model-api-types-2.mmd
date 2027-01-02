@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Consumer as Mingo consumer
+    participant Module as Model API module
+    participant Client as API client
+    participant Server as GraphQL server
+
+    Consumer->>Module: fetchDialogModel(dialogId)
+    Module->>Client: POST GetDialogModel with id
+    Client->>Server: GraphQL request
+    Server-->>Client: dialog state
+    Client-->>Module: GraphQL response
+    Module->>Module: extractGraphQlData
+    Module-->>Consumer: DialogModelState
+
+    Consumer->>Module: updateDialogModel(dialogId, choice)
+    Module->>Client: POST UpdateDialogModel with input
+    Client->>Server: GraphQL mutation
+    Server-->>Client: dialog, userErrors
+    Client-->>Module: GraphQL response
+    Module->>Module: extractGraphQlData
+    Module->>Module: throwOnUserErrors
+    Module-->>Consumer: updated DialogModelState

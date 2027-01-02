@@ -1,0 +1,11 @@
+flowchart TD
+    TicketsPage["TicketsPage"] --> DialogRows["Dialog[]"]
+    TicketsPage --> CursorInfo["CursorPageInfo"]
+    FetchTickets["FetchTicketsParams"] --> TicketsPage
+    FetchTicketsPage["FetchTicketsPageParams"] --> TicketsPage
+    BoardQuery["FetchBoardColumnByStatusIdParams"] --> TicketsPage
+    PendingQuery["FetchPendingApprovalTicketsParams"] --> TicketsPage
+    EscalatedQuery["FetchEscalatedTicketsParams"] --> EscalatedResult["Tickets and count"]
+    MessagesQuery["FetchMessagesParams"] --> MessagePage["DialogMessagesPage"]
+    CreateDialog["CreateDialogParams"] --> DialogId["Raw dialog id"]
+    MessageContext["SendMessageContext"] --> SendMessage["sendMessage"]

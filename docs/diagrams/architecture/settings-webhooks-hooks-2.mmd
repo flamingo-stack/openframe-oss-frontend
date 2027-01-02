@@ -1,0 +1,13 @@
+flowchart TD
+    Session["Session State"] --> ViewGate["SETTINGS_VIEW Gate"]
+    Session --> ManageGate["SETTINGS_MANAGE Gate"]
+    Session --> SuperUser["Super User Check"]
+    ViewGate --> ViewResult{{"View Allowed?"}}
+    ViewResult -->|"No"| Denied["view = denied"]
+    ViewResult -->|"Loading"| Loading["view = loading"]
+    ViewResult -->|"Yes"| Visible["Webhook Page Visible"]
+    ManageGate --> ManageResult{{"Manage Allowed?"}}
+    SuperUser --> ManageResult
+    ManageResult -->|"Yes and not visiting elsewhere"| Manage["manage = true"]
+    ManageResult -->|"No"| ReadOnly["manage = false"]
+    CustomerRequirement["Every Customer Requirement"] --> ReadOnly

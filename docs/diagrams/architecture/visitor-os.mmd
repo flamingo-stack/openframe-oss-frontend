@@ -1,0 +1,7 @@
+flowchart LR
+    Signals["Request or browser platform signals"] --> Detect["detectVisitorOs"]
+    Detect --> Visitor["VisitorOs classification"]
+    Visitor --> Desktop["desktopOsOf or detectDesktopOs"]
+    Visitor --> Shortcut["shortcutLabel"]
+    Browser["Browser before-paint script"] --> Attribute["Desktop document attribute"]
+    Attribute --> Css["Platform-specific CSS variant"]

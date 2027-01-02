@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: Trigger activated
+    Open --> Closed: Popover dismissed
+    Open --> Open: Picker changes color
+    Open --> Editing: Format field focused
+    Editing --> Open: Commit on blur or Enter
+    Open --> Loading: Loading scope becomes active
+    Loading --> Closed: Loading completes
+    Closed --> Disabled: Disabled prop is active
+    Disabled --> Closed: Disabled prop is removed

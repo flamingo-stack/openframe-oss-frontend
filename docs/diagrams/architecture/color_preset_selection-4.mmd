@@ -1,0 +1,14 @@
+flowchart TD
+    Open["Open ColorPickerInput"] --> Surface["Saturation and Hue Surface"]
+    Surface -->|"hex color"| Notify["onChange"]
+    Open --> Format["Select Input Format"]
+    Format --> Hex["Edit HEX"]
+    Format --> Rgb["Edit RGB Channels"]
+    Format --> Hsl["Edit HSL Channels"]
+    Hex --> Validate["Validate and Normalize"]
+    Rgb --> ConvertRgb["RGB to HEX"]
+    Hsl --> ConvertHsl["HSL to RGB to HEX"]
+    Validate --> Notify
+    ConvertRgb --> Notify
+    ConvertHsl --> Notify
+    Notify --> Host["Host State"]

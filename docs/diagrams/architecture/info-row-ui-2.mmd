@@ -1,0 +1,4 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] -->|"npm dependency"| Library["OpenFrame OSS Library"]
+    Library --> Artifact["openframe-frontend-core artifact"]
+    Artifact --> InfoRow["InfoRow implementation"]

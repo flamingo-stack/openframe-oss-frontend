@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Open Event"] --> Decide["Find Next Ancestor"]
+    Decide --> Member{{"Ancestor Is Chain Member?"}}
+    Member -->|"Yes"| ReadMember["Read Root-Scoped Ancestor"]
+    ReadMember --> Found{{"Ancestor Found?"}}
+    Found -->|"Yes"| Continue["Add Ancestor and Continue"]
+    Found -->|"No"| Partial["Render Partial Path"]
+    Member -->|"No"| Root{{"Next Ancestor Is Root?"}}
+    Root -->|"Yes"| ReadRoot["Read Root Event"]
+    ReadRoot --> RootState{{"Root Read Result"}}
+    RootState -->|"Present"| ContinueRoot["Add Root and Continue"]
+    RootState -->|"Missing or Historical"| Archive["Render Archive Boundary"]
+    RootState -->|"Other Error"| Retry["Show Chain Retry State"]
+    Root -->|"No"| Stop["Render Current Path"]
+    Continue --> Decide
+    ContinueRoot --> Decide

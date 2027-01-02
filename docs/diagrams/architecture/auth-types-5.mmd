@@ -1,0 +1,28 @@
+classDiagram
+    class AuthContextType {
+        +AuthUser user
+        +AuthStatus status
+        +boolean isLoading
+        +signInWithSSO(provider) Promise~void~
+        +signOut() Promise~void~
+    }
+    class AuthUser {
+        +string id
+        +string email
+        +string name
+        +string avatar_url
+        +string provider
+    }
+    class JWTClaims {
+        +string sub
+        +string email
+        +string aud
+        +number exp
+        +number iat
+        +string iss
+        +unknown customClaims
+    }
+    AuthContextType "1" --> "0..1" AuthUser : exposes
+    JWTClaims ..> AuthUser : can normalize into
+    AuthContextType ..> AuthStatus : uses
+    AuthContextType ..> SSOProvider : accepts

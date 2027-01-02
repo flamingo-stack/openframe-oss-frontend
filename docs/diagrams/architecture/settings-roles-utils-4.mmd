@@ -1,0 +1,14 @@
+flowchart TD
+    Graphql["GraphQL and Relay"] --> RecordMapper["Role Record Normalization"]
+    RecordMapper --> LocalRecord["RoleRecord"]
+    LocalRecord --> DraftUtils["Role Draft Utilities"]
+    LocalRecord --> AccessUtils["Role Access Utilities"]
+    AccessCatalogue["Backend Level Catalogue"] --> LevelUtils["Level Rules Utilities"]
+    DraftUtils --> LevelUtils
+    HolderData["Backend Holder Counts"] --> WordsUtils["Role Words Utilities"]
+    LocalRecord --> WordsUtils
+    DraftUtils --> SettingsUi["Settings Roles UI"]
+    AccessUtils --> SettingsUi
+    LevelUtils --> SettingsUi
+    WordsUtils --> SettingsUi
+    SettingsUi --> Backend["Backend Authorization and Persistence"]

@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Engine as Chat Engine
+    participant History as History Backend
+    participant Store as Thread Store
+    participant Transport
+
+    User->>Engine: Select or create dialog
+    Engine->>Store: Select keyed thread
+    Engine->>History: Fetch dialog record and first history page
+    History-->>Engine: Record and messages
+    Engine->>Store: Hydrate historical thread
+    Engine->>Transport: Subscribe or open live turn
+    User->>Engine: Send message
+    Engine->>Store: Add optimistic row and placeholder
+    Engine->>Transport: Publish or send turn
+    Transport-->>Engine: Chunks or streamed output
+    Engine->>Store: Reduce events into thread
+    Engine-->>User: Updated UnifiedChatState

@@ -1,0 +1,9 @@
+flowchart TD
+    Composer["Message composer"] --> Context["SendMessageContext"]
+    Context --> Entities["Attached and recently viewed entities"]
+    Context --> Page["Current page and section"]
+    Context --> List["Current list, filters, and search"]
+    Context --> Files["Attachment identifiers"]
+    Context --> Playbook["Optional Mingo playbook"]
+    Context --> MessageRequest["sendMessage request"]
+    MessageRequest --> Agent["AI agent or chat service"]

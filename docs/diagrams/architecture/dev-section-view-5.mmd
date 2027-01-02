@@ -1,0 +1,11 @@
+flowchart TD
+    Registry["Section Registry"] --> Config["Search and Filter Configuration"]
+    Config --> InitialState["Initial Values from URL or Defaults"]
+    InitialState --> Controls["Rendered Controls"]
+    Controls --> Submit["User Interaction"]
+    Submit --> QueryUpdate["URL Query Update"]
+    QueryUpdate --> InitialState
+    QueryUpdate --> List["List Reads Query Parameters"]
+    List --> Sync["List Reports Data Source"]
+    Sync --> Provider["Page Data Sync Provider"]
+    Provider --> SyncRow["Sync Status Row"]

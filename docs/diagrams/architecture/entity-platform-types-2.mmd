@@ -1,0 +1,7 @@
+flowchart TD
+    Junction["Association Data"] --> Identity["platform_id and id"]
+    Junction --> FeatureState["is_featured and featured_order"]
+    Platform["Hydrated Platform Data"] --> Names["name, display_name, or platform_name"]
+    Identity --> AssocValue["EntityPlatformAssoc Value"]
+    FeatureState --> AssocValue
+    Names --> AssocValue

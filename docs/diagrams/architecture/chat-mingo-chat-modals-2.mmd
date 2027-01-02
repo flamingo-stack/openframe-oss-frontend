@@ -1,12 +1,29 @@
 sequenceDiagram
     participant User
-    participant Rename as RenameChatModal
-    participant Caller as Chat Surface
-    User->>Rename: Open for selected dialog
-    Rename->>Rename: Seed input from initialName
-    User->>Rename: Edit chat name
-    Rename->>Rename: Compute trimmed name and canSave
-    User->>Rename: Press Save or Enter
-    Rename->>Caller: onSave(trimmedName)
-    Caller->>Rename: Set target to null
-    Rename-->>User: Modal closes
+    participant Parent as "Chat State Owner"
+    participant Modals as "Chat Dialog Modals"
+    participant Modal as "Action Modal"
+    participant Service as "Chat Persistence Layer"
+
+    User->>Parent: Selects rename, archive, or restore
+    Parent->>Modals: Sets the corresponding target dialog
+    Modals->>Modal: Sets isOpen to true
+    Modal-->>User: Renders action-specific dialog
+    User->>Modal: Confirms or cancels
+    alt User cancels
+        Modal->>Parent: Calls onClose through target setter
+        Parent->>Modals: Clears the target dialog
+        Modals->>Modal: Sets isOpen to false
+    else User confirms rename
+        Modal->>Parent: Calls onSave with trimmed name
+        Parent->>Service: Persists renamed dialog
+        Parent->>Modals: Clears or updates the target dialog
+    else User confirms archive
+        Modal->>Parent: Calls onConfirm
+        Parent->>Service: Persists archived state
+        Parent->>Modals: Clears the archive target
+    else User confirms restore
+        Modal->>Parent: Calls onConfirm
+        Parent->>Service: Persists current-chat state
+        Parent->>Modals: Clears the restore target
+    end

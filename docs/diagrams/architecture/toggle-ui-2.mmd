@@ -1,0 +1,7 @@
+flowchart TD
+    Parent["Parent State"] -->|"pressed and onPressedChange"| Toggle["Toggle"]
+    Toggle --> Primitive["Radix Toggle Root"]
+    Primitive -->|"data-state=on or off"| Classes["State-aware classes"]
+    Primitive -->|"user interaction"| Callback["onPressedChange callback"]
+    Callback --> Parent
+    Classes --> Surface["Rendered visual state"]

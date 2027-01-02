@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive item.icon"] --> Check{{"Is an existing React element?"}}
+    Check -->|"Yes"| Element["Return the element unchanged"]
+    Check -->|"No"| Component["Treat value as an icon component"]
+    Component --> Props["Render with size 120, currentColor, h-20 w-20"]
+    Element --> Done["Place icon in centered 20 by 20 area"]
+    Props --> Done

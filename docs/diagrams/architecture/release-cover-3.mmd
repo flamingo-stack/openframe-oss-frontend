@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Surface as Card surface
+    participant Resolver as Release Cover resolver
+    participant Card as Card presenter
+    Surface->>Resolver: Pass release image candidates
+    Resolver-->>Surface: Return cover and hasVideoCover
+    Surface->>Card: Build card props from result
+    Card->>Card: Render selected image or placeholder
+    Card->>Card: Render play overlay only when hasVideoCover is true

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant View as Software Actions View
+    participant Hook as Filter Hook
+    participant API as GraphQL API
+    participant List as Action List Query
+
+    View->>Hook: Request filter options
+    Hook->>API: Query unscoped softwareActionFilters
+    API-->>Hook: Return facet values and list-wide counts
+    Hook-->>View: Return actions, engines, and statuses
+    View->>List: Apply selected filter values
+    List->>API: Query narrowed action connection
+    API-->>List: Return rows and filtered list count

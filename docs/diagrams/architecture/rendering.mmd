@@ -1,0 +1,14 @@
+flowchart TD
+    QueryResults["Query result rows"] --> Grid["QueryReportTableGrid"]
+    ColumnNames["Derived column names"] --> Grid
+    Grid --> ColumnDefinitions["TanStack column definitions"]
+    ColumnDefinitions --> DataTable["Shared DataTable"]
+    DataTable --> GridHeader["DataTable header"]
+    DataTable --> GridBody["DataTable body"]
+    QueryResults --> RowRenderer["QueryReportTableRow"]
+    ColumnNames --> HeaderRenderer["QueryReportTableHeader"]
+    RowRenderer --> RowLayout["Shared row layout classes"]
+    HeaderRenderer --> HeaderLayout["Shared header layout classes"]
+    LoadingState["Loading state"] --> Grid
+    LoadingState --> Skeleton["QueryReportTableSkeleton"]
+    Skeleton --> LoadingRegion["LoadingRegion and LoadingItems"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Surface as "Card Surface"
+    participant Adapter as "programMetaFormatters"
+    participant Builder as "programMetaLine"
+    participant Resolver as "programDateInstant"
+    participant Formatter as "Injected Formatters"
+
+    Surface->>Adapter: Create formatters with zone-label preference
+    Adapter-->>Surface: Return adapted date, duration, and webinar functions
+    Surface->>Builder: Provide row, kind, and adapted formatters
+    Builder->>Resolver: Resolve canonical display instant
+    Resolver-->>Builder: Return ProgramInstant
+    Builder->>Formatter: Format date and type-specific metadata
+    Formatter-->>Builder: Return display strings
+    Builder-->>Surface: Return metadata line and resolved values

@@ -1,0 +1,14 @@
+flowchart LR
+    Input["Backend or UI icon name"] --> Resolver["iconRefFor"]
+    Resolver --> Variant{{"Requested variant"}}
+    Variant -->|"design"| Design["Alias and generated-set lookup"]
+    Variant -->|"brand"| Normalize["normalizeIconKey"]
+    Normalize --> Registry["ICON_REGISTRY"]
+    Registry --> DesignFallback["Design fallback"]
+    Design --> LucideFallback["Optional Lucide fallback"]
+    DesignFallback --> Result["IconRef or null"]
+    LucideFallback --> Result
+    Registry --> Result
+    LogoName["Company or product name"] --> LogoResolver["brandLogoRefForName"]
+    LogoResolver --> LogoSet["Generated LogoIcon lookup"]
+    LogoSet --> LogoResult["IconRef or null"]

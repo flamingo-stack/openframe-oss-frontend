@@ -1,0 +1,13 @@
+flowchart TD
+    Host["Demo surface"] --> Demo["DemoConversation"]
+    Scope["Loading scope"] --> Demo
+    Viewport["IntersectionObserver"] --> Demo
+    Demo --> Skeleton["ChatMessageListSkeleton"]
+    Demo --> Lazy["Lazy DemoConversationPlayer"]
+    Lazy --> Player["DemoConversationPlayer"]
+    Player --> Frames["Scripted conversation frames"]
+    Player --> Playback["Autoplay and resumable timeout"]
+    Player --> List["ChatMessageList"]
+    List --> Messages["Shared chat message components"]
+    Types["DemoConversationData and DemoConversationPerson"] --> Demo
+    Types --> Player

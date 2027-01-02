@@ -1,0 +1,7 @@
+flowchart LR
+    Options["AccordionOptions<T>"] --> Hook["useOnboardingAccordion"]
+    React["React State and Effects"] --> Hook
+    Core["OpenFrame Frontend Core Utils"] --> Scroll["scrollElementIntoView"]
+    Scroll --> Hook
+    Hook --> Markup["Onboarding Accordion Markup"]
+    Hook --> Navigation["Page URL Navigation"]

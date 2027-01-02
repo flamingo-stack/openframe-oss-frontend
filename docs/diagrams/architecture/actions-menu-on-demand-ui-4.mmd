@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Caller props"] --> Wrapper["ActionsMenuDropdownOnDemand"]
+    Wrapper -->|"before load"| Fallback["Custom or standard trigger"]
+    Wrapper -->|"after load"| DynamicComponent["Loaded dropdown component"]
+    Loader["loadActionsMenuDropdown"] --> ComponentRef["ActionsMenuDropdown component reference"]
+    ComponentRef --> DynamicComponent
+    Loader --> Subscribers["Subscribed wrapper listeners"]
+    Subscribers --> Wrapper

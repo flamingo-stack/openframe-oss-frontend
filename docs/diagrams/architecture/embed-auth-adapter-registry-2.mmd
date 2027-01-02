@@ -1,0 +1,9 @@
+flowchart TD
+    CopyA["Utility bundle copy"] --> GlobalSlot["Shared globalThis state"]
+    CopyB["Chat bundle copy"] --> GlobalSlot
+    GlobalSlot --> AdapterValue["Registered adapter value"]
+    GlobalSlot --> ListenerSet["Registered listener callbacks"]
+    AdapterValue --> ReadA["Reader in copy A"]
+    AdapterValue --> ReadB["Reader in copy B"]
+    ListenerSet --> NotifyA["Subscriber in copy A"]
+    ListenerSet --> NotifyB["Subscriber in copy B"]

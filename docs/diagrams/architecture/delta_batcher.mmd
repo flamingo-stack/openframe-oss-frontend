@@ -1,0 +1,7 @@
+flowchart LR
+    Transport["Raw Chat Transport"] --> Classifier["Chat Stream Event Classifier"]
+    Classifier --> Batcher["Delta Batcher"]
+    Batcher --> Reducer["Chat Stream Reducer"]
+    Reducer --> ThreadStore["Chat Thread Store"]
+    Reducer --> View["Chat UI"]
+    Classifier -->|"Non-delta event"| Reducer

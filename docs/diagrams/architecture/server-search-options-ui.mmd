@@ -1,0 +1,6 @@
+flowchart LR
+    QueryOwner["Search State Owner"] -->|"options, loading"| Settled["useSettledOptions"]
+    QueryOwner -->|"options, selected"| Remembered["useRememberedSelection"]
+    Settled -->|"renderable options"| Picker["Autocomplete or SearchableSelect"]
+    Remembered -->|"selected option map"| Picker
+    Picker -->|"search changes and selection changes"| QueryOwner

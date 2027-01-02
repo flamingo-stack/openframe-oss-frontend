@@ -1,0 +1,8 @@
+flowchart TD
+    Selected["Selected Event Names"] --> CheckAll{{"Includes ALL_EVENT_TYPES?"}}
+    CheckAll -->|"Yes"| All["Return All events"]
+    CheckAll -->|"No"| Count["Pluralize Event Count"]
+    Count --> Labels["Map Names To Group Labels"]
+    Labels --> Unique["Remove Duplicate Labels"]
+    Unique --> Join["Join Labels With Commas"]
+    Join --> Summary["Return Text And Optional Groups"]

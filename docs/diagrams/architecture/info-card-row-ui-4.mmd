@@ -1,0 +1,9 @@
+flowchart TD
+    Render["Info Card Row render"] --> Scope["Read loading scope"]
+    Scope --> InScope{{"Inside loading scope?"}}
+    InScope -->|"No"| Loaded["Render loaded row"]
+    InScope -->|"Yes"| LeadTitle{{"Lead title is empty?"}}
+    LeadTitle -->|"No"| Loaded
+    LeadTitle -->|"Yes"| LoadingRow["Render row skeleton"]
+    LoadingRow --> LeadSkeleton["Lead icon box and text bars"]
+    LoadingRow --> StatSkeleton["Two statistic title/value bars"]

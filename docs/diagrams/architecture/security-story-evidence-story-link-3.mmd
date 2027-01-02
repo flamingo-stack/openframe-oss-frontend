@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Card as Evidence Card
+    participant StoryLink as Story Link
+    participant Resolver as Content Link Resolver
+    participant LinkShim as Link Shim
+    Card->>StoryLink: Provide story title, slug, and URL
+    StoryLink->>Resolver: Resolve security-story document link
+    Resolver-->>StoryLink: Return link properties
+    StoryLink->>LinkShim: Render resolved properties and footer classes
+    LinkShim-->>Card: Display title and arrow as a navigable footer

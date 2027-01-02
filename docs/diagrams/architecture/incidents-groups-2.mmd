@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Operation as "Relay Operation"
+    participant Fragment as "Grouped Incident Fragments"
+    participant Mapper as "Conversion Functions"
+    participant View as "Incident Group Views"
+
+    Operation->>Fragment: Fetch InsightGroup and Insight fields
+    Fragment->>Mapper: Provide inline Relay fragment references
+    Mapper->>Mapper: Normalize identifiers, nullable fields, and labels
+    Mapper->>View: Return IncidentGroupRow, IncidentGroup, or IncidentGroupMember
+    View->>View: Render list, details, affected findings, or resolve actions

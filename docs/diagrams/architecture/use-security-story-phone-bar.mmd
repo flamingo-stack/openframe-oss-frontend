@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Security-story page"] --> Hook["useSecurityStoryPhoneBar"]
+    Hook --> Breakpoint["useContentMdUp"]
+    Hook --> Header["useHeaderHeight with stuckOnly"]
+    Hook --> Anchors["useBetweenAnchors"]
+    Breakpoint --> Decision["Mobile content check"]
+    Header --> Anchors
+    Anchors --> Decision
+    Decision --> Result["Boolean visibility result"]
+    Result --> Consumer

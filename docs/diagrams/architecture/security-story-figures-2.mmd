@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Story Dates And Source Counts"] --> Compact{"Compact Card?"}
+    Compact -->|"Yes"| ReportedOnly["Return Reported Date If Present"]
+    Compact -->|"No"| Reported["Format First Reported Date"]
+    Reported --> Published["Add Distinct Published Date"]
+    Published --> Checked["Add Distinct Checked Date"]
+    Checked --> Sources["Add Nonzero Source Count"]
+    Sources --> Facts["Ordered Facts Array"]

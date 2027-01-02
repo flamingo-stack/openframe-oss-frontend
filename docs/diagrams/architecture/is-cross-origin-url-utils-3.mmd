@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Render as "Server or client render"
+    participant Utility as "isCrossOriginUrl"
+    participant Navigation as "Navigation decision"
+
+    Render->>Utility: URL string or nullable value
+    Utility-->>Render: Stable boolean
+    Render->>Navigation: Apply anchor or tab policy
+    Navigation-->>Render: Consistent navigation props

@@ -1,0 +1,9 @@
+flowchart TD
+    Data["Demo Conversation Data"] --> Thread["demoConversationThread"]
+    Thread --> Messages["Chat Message Thread"]
+    Messages --> Frames["demoConversationFrames"]
+    Frames --> Stream["buildStreamFrames"]
+    Stream --> Replay["Timed Stream Frames"]
+    Replay --> Surface["Chat Demo Surface"]
+    Thread --> Protocol["Chat Protocol Parts"]
+    Protocol --> Messages

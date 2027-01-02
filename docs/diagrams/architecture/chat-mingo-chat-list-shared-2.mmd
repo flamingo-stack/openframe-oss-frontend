@@ -1,7 +1,8 @@
 flowchart TD
-    Start["Resolve dialog ownership"] --> Override{{"Host predicate supplied?"}}
-    Override -->|"Yes"| Host["Return host predicate result"]
-    Override -->|"No"| Read["Read owner ID and current user ID"]
-    Read --> Both{{"Both IDs exist and differ?"}}
-    Both -->|"Yes"| Other["Dialog is owned by another user"]
-    Both -->|"No"| Viewer["Treat dialog as viewer-owned"]
+    Dialog["Dialog item"] --> Explicit["statusOf callback"]
+    Explicit -->|"status returned"| ExplicitStatus["Use host status"]
+    Explicit -->|"undefined"| Count["Read unreadMessagesCount"]
+    Count -->|"count greater than zero"| Unread["Use unread status"]
+    Count -->|"zero or absent"| None["No status glyph"]
+    ExplicitStatus --> Glyph["MINGO_DIALOG_STATUS_GLYPHS"]
+    Unread --> Glyph

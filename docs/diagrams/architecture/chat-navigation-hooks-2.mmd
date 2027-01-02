@@ -1,0 +1,9 @@
+flowchart TD
+    Render["Render with pathname and close callback"] --> Refresh["Refresh closeRef with latest callback"]
+    Refresh --> First{{"First render?"}}
+    First -->|"Yes"| Record["Record pathname and skip close"]
+    First -->|"No"| Compare["Compare previous pathname with current pathname"]
+    Compare --> Changed{{"Values differ?"}}
+    Changed -->|"No"| Stable["Do nothing"]
+    Changed -->|"Yes"| Update["Update previous pathname"]
+    Update --> Invoke["Invoke closeRef.current"]

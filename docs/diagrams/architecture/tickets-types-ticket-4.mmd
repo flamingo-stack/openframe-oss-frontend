@@ -1,0 +1,7 @@
+flowchart TD
+    MutationRequest["GraphQL Mutation Request"] --> Payload["Mutation Payload"]
+    Payload --> Errors["userErrors"]
+    Payload --> Resource["Nullable Resource"]
+    Errors --> ErrorHandling["Map message, field, and code"]
+    Resource --> SuccessHandling["Update ticket state or cache"]
+    Errors --> Partial["Resource may be absent or partial"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Protocol as Chat protocol
+    participant Host as Host composer
+    participant Ref as ChatRef value
+    participant Renderer as Host renderer
+    participant UI as Card or chip
+    Protocol->>Host: Provide record-link reference
+    Host->>Host: Resolve matching source-part data
+    Host->>Ref: Assemble identity and display fields
+    Host->>Renderer: Pass ChatRef to entity renderer
+    Renderer-->>UI: Return entity-specific view or no view
+    alt Renderer returns a view
+        UI-->>Ref: Display resolved entity
+    else Renderer returns no view
+        Host-->>UI: Use title and URL fallback
+    end

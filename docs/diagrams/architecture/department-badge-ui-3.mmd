@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as Feature
+    participant Badge as DepartmentBadge
+    participant Palette as PaletteBadge
+    participant Status as StatusBadge
+
+    Consumer->>Badge: Provide department, emptyLabel, className, and variant
+    alt Department is present
+        Badge->>Palette: Pass department name and stored color
+    else Department is absent
+        Badge->>Palette: Pass fallback label and null color
+    end
+    Palette->>Palette: Validate color as a palette key
+    Palette->>Status: Pass text, resolved color scheme, variant, and class
+    Status-->>Consumer: Render the visual badge

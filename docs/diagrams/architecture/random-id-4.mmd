@@ -1,0 +1,10 @@
+flowchart TD
+    Input["No input"] --> Capability["Inspect runtime capabilities"]
+    Capability --> SecurePath["Use native UUID or random bytes"]
+    Capability --> CompatibilityPath["Use Math.random template"]
+    SecurePath --> VersionInvariant["Version nibble is 4"]
+    SecurePath --> VariantInvariant["Variant bits are RFC 4122"]
+    CompatibilityPath --> VersionInvariant
+    CompatibilityPath --> VariantInvariant
+    VersionInvariant --> Output["Canonical UUID-shaped string"]
+    VariantInvariant --> Output

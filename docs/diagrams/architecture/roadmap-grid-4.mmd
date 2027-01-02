@@ -1,23 +1,12 @@
-sequenceDiagram
-    participant User
-    participant Card as Roadmap Card
-    participant Grid as Roadmap Grid
-    participant Hook as Voting Hook
-    participant Vote as Vote Endpoint
-    participant Refresh as Refresh Endpoint
-    participant Host as Host Page
-
-    User->>Card: Select up or down vote
-    Card->>Grid: Send task ID and vote type
-    Grid->>Grid: Reject duplicate in-flight task
-    Grid->>Hook: Toggle vote
-    Hook->>Vote: Submit vote
-    Vote-->>Hook: Return vote result
-    alt Vote succeeds
-        Grid->>Refresh: Fetch one task
-        Refresh-->>Grid: Return updated item
-        Grid->>Host: Call onItemUpdate
-    else Vote fails
-        Grid->>Grid: Keep existing item data
-    end
-    Grid->>Grid: Remove task from in-flight set
+flowchart TD
+    Click["User selects vote"] --> Guard{"Task already voting?"}
+    Guard -->|"Yes"| Ignore["Ignore duplicate request"]
+    Guard -->|"No"| Mark["Add task to in-flight set"]
+    Mark --> Toggle["Call roadmap voting hook"]
+    Toggle --> Success{"Vote succeeded?"}
+    Success -->|"No"| Clear["Remove task from in-flight set"]
+    Success -->|"Yes"| Refresh["Fetch one refreshed roadmap item"]
+    Refresh --> Response{"Response is successful?"}
+    Response -->|"Yes"| Patch["Call onItemUpdate with item"]
+    Response -->|"No"| Clear
+    Patch --> Clear

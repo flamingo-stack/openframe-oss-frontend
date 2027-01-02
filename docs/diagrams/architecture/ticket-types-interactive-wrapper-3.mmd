@@ -1,0 +1,19 @@
+flowchart LR
+    Wrapper["Interactive Wrapper"] --> HookFamily["Frontend Core Hooks"]
+    Wrapper --> UiFamily["UI And Skeleton Primitives"]
+    Layout["Page Layout Components"] --> Heading["Page Heading And Title"]
+    Layout --> Back["Back Navigation"]
+    Layout --> DataSync["Page Data Sync"]
+    Loading["Loading Components"] --> Skeleton["Unified Skeleton"]
+    Loading --> Region["Loading Region"]
+    Navigation["Navigation Components"] --> Header["Application Header"]
+    Navigation --> WorkArea["Work Area And Side Panels"]
+    Scheduler["Meeting Scheduler"] --> Context["Context Panel"]
+    Scheduler --> Slot["Slot Picker"]
+    Scheduler --> Booking["Booking Form"]
+    Scheduler --> Confirmation["Confirmation"]
+    Artifact["Frontend Core Artifact"] --> Wrapper
+    Artifact --> Layout
+    Artifact --> Loading
+    Artifact --> Navigation
+    Artifact --> Scheduler

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Surface as Story Surface
+    participant Row as Security Story Meta Row
+    participant Scope as Loading Scope
+    participant Facts as Story Facts Formatter
+    participant Children as Logo Badge And Typography
+    Surface->>Row: Pass story, loading, and compact
+    Row->>Scope: Read ambient loading state
+    Scope-->>Row: Return scope loading state
+    alt Loading is active
+        Row->>Children: Render watch badge and skeleton
+        Children-->>Surface: Return stable placeholder row
+    else Loading is inactive
+        Row->>Facts: Format story facts with compact flag
+        Facts-->>Row: Return ordered fact array
+        Row->>Children: Render logo, urgency, and facts
+        Children-->>Surface: Return metadata row
+    end

@@ -1,0 +1,10 @@
+flowchart TD
+    StoryParent["Security Story Parent"] --> ImpactTile["Security Story Impact Tile"]
+    ImpactTile --> FigureValue["Security Story Figure Value"]
+    ImpactTile --> Meter["Security Story Meter"]
+    ImpactTile --> Card["Fact Card"]
+    ImpactTile --> LoadingScope["Loading Scope"]
+    FigureValue --> SplitFigure["Figure Splitter"]
+    ImpactTile --> Skeleton["Text Line Skeletons"]
+    StoryParent --> StoryData["Story Impact Data"]
+    StoryData --> ImpactTile

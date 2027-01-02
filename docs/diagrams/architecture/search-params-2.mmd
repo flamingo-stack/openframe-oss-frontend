@@ -1,0 +1,7 @@
+flowchart TD
+    Grammar["Integer and Pagination Grammar"] --> Schema["Schema Model"]
+    Schema --> Reader["Reader Layer"]
+    Reader --> Parsed["Parsed Parameters"]
+    Parsed --> Writer["Writer Layer"]
+    Writer --> Url["Serialized URL"]
+    Schema --> Writer

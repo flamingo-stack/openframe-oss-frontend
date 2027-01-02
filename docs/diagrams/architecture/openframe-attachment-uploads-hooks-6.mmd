@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Composer as "Composer"
+    participant Hook as "Uploads Hook"
+    participant Chat as "Message Service"
+    Composer->>Hook: "takeForSend()"
+    Hook-->>Composer: "ready attachments"
+    Composer->>Chat: "send message with attachment IDs"
+    alt "send succeeds"
+        Chat-->>Composer: "message accepted"
+    else "send fails"
+        Chat-->>Composer: "sent IDs, refusals, and notice"
+        Composer->>Hook: "restore(sent, refused, notice)"
+        Hook-->>Composer: "files restored to tray"
+    end

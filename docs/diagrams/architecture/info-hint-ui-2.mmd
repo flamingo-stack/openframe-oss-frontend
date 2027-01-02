@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Hint as InfoHint
+    participant Trigger as Button trigger
+    participant Tooltip as FloatingTooltip
+    participant AT as Assistive technology
+
+    Consumer->>Hint: Provide children, label, side, and className
+    Hint->>Hint: Generate a unique description id
+    Hint->>Trigger: Set aria-label and aria-describedby
+    Hint->>Tooltip: Provide content and preferred side
+    Consumer->>Trigger: Hover over information icon
+    Trigger->>Tooltip: Activate shared hover behavior
+    Tooltip-->>Consumer: Render definition in floating tooltip
+    AT->>Trigger: Inspect accessible name and description
+    Trigger-->>AT: Return label plus visually hidden definition

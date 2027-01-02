@@ -1,0 +1,5 @@
+flowchart LR
+    ZodLibrary["Zod"] --> RuntimeSchema["quickActionSchema"]
+    RuntimeSchema --> InferredType["QuickActionFormValue"]
+    InferredType --> CollectionContract["QuickActionsFormValues"]
+    CollectionContract --> SettingsEditor["AI settings editor"]

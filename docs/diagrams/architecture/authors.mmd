@@ -1,13 +1,10 @@
 flowchart TD
-    Host["Host Page"] --> Profile["AuthorProfile Data"]
-    Host --> View["AuthorDetailView"]
-    Host --> Slot["children Slot"]
-    Profile --> View
-    View --> Identity["Identity Header"]
-    View --> Biography["Biography"]
-    View --> Topics["Expertise Badges"]
-    View --> Slot
-    View --> Avatar["Avatar Resolution"]
-    Avatar --> Proxy["Injected Proxy Mapper"]
-    Avatar --> Runtime["Optional Chat Runtime"]
-    Avatar --> Raw["Original Avatar URL"]
+    HostApplication["OpenFrame OSS Frontend"] --> Authors["Authors Module"]
+    Authors --> AuthorDetail["Author Detail View"]
+    Authors --> ArticleByline["Article Author Byline"]
+    HostApplication --> AuthorProfile["AuthorProfile Data"]
+    AuthorProfile --> AuthorDetail
+    HostApplication --> ArticleData["Article and Author Data"]
+    ArticleData --> ArticleByline
+    AuthorDetail --> SharedPrimitives["Shared Layout, Avatar, Links, and Social Primitives"]
+    ArticleByline --> SharedPrimitives

@@ -1,0 +1,6 @@
+flowchart TD
+    Device["Device"] --> SoftwareList["software array"]
+    SoftwareList --> Software["Software title"]
+    Software --> VulnerabilityList["vulnerabilities array"]
+    VulnerabilityList --> Vulnerability["Vulnerability CVE"]
+    Vulnerability --> Severity["Optional severity and remediation fields"]

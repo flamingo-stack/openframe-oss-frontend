@@ -1,0 +1,9 @@
+flowchart TD
+    App["OpenFrame Web Application"] --> Styles["Openframe Frontend Core Styles"]
+    Styles --> ComponentSizes["Component Sizes"]
+    Styles --> ImageSizes["Image Sizes"]
+    Styles --> LayoutSteps["Layout Steps"]
+    ComponentSizes --> Components["Components and Skeletons"]
+    ImageSizes --> ImageRuntime["Image Components and Host Configuration"]
+    ImageSizes --> ServerMedia["Server-Rendered Media"]
+    LayoutSteps --> ResponsiveUI["Responsive UI and Tailwind Variants"]

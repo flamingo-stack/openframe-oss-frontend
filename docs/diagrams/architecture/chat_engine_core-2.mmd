@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Engine Starts"] --> Kind{{"Transport Kind?"}}
+    Kind -->|"stream"| Stream["useStreamTurns"]
+    Kind -->|"live tail"| Tail["useLiveTail"]
+    Stream --> StreamChunks["UiChunk Turn Events"]
+    Tail --> TailChunks["Raw Live Chunks"]
+    StreamChunks --> Reducer["ChatThreadStore Reducer"]
+    TailChunks --> Catchup["Catch-up Buffer When Needed"]
+    Catchup --> Processor["useChatChunkProcessor"]
+    Processor --> Reducer
+    Reducer --> Unified["UnifiedChatState"]

@@ -1,10 +1,11 @@
 flowchart TD
-    Start["Chat Reference And Optional Row"] --> Url["Select Reference URL Or Fetched URL"]
-    Url --> Path["Select Reference Path Or Fetched Path"]
-    Path --> Row["Build Source Row Input"]
-    Row --> Resolver["Resolve Source Row CTA"]
-    Resolver --> HasHref{"Has CTA Href?"}
-    HasHref -->|"No"| Empty["Return Non-Link Destination"]
-    HasHref -->|"Yes"| Platform["Keep CTA Platform And Href"]
-    Platform --> Relative["Check Relative Href"]
-    Relative --> Result["Return Destination"]
+    Source["Related Refs Source"] --> Decision{{"Content Refs Provided?"}}
+    Decision -->|"Yes"| Given["Use Given References"]
+    Decision -->|"No"| Suggestion["Build Suggestion URL"]
+    Suggestion --> Fetch["Fetch Related References"]
+    Fetch --> Given
+    Given --> Group["groupRefs"]
+    Group --> Page["pageOf"]
+    Page --> List["Entity List"]
+    Group --> Loading["expectedGroups"]
+    Loading --> List

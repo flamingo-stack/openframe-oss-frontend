@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Choose modal body"] --> Layout{{"Two columns needed?"}}
+    Layout -->|"Yes"| TwoColumn["Provide leftColumn and rightColumn"]
+    Layout -->|"No"| OneColumn["Provide children"]
+    TwoColumn --> Wide["Use wide ModalV2 layout"]
+    OneColumn --> Size["Use requested size or medium"]
+    Wide --> Submit["Shared form and footer"]
+    Size --> Submit

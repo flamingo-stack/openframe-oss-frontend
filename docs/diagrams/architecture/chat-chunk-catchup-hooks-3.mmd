@@ -1,0 +1,4 @@
+flowchart TD
+    ChatType["Configured Chat Type"] --> Decision{{"Admin Chat?"}}
+    Decision -->|"Yes"| Admin["admin-message"]
+    Decision -->|"No"| Client["message"]

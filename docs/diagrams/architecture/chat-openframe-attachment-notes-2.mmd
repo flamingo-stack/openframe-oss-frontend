@@ -1,6 +1,15 @@
-flowchart TD
-    Library["OpenFrame Frontend Core Library"] --> Component["OpenFrameAttachmentNotes"]
-    Application["Web Application"] --> Props["summary and className"]
-    Props --> Component
-    Component --> Markup["Status Markup"]
-    Markup --> User["Technician or Client"]
+sequenceDiagram
+    participant Picker as Attachment picker
+    participant State as Attachment state
+    participant Summary as Summary builder
+    participant Notes as Notes component
+    participant User as Composer user
+    Picker->>State: Add, remove, upload, or scan files
+    State->>Summary: Derive counts, limits, and display notes
+    Summary->>Notes: Pass OpenFrameTraySummary
+    Notes->>Notes: Check whether any note exists
+    alt At least one note exists
+        Notes-->>User: Render ordered status messages
+    else No note exists
+        Notes-->>User: Render no element
+    end

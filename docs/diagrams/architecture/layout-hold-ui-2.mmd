@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Real Static Words"] --> InlineLayout["Inline Browser Layout"]
+    InlineLayout --> WrappedLines["Natural Wrapped Lines"]
+    WrappedLines --> TransparentText["Transparent Text"]
+    TransparentText --> Surface["Skeleton Surface"]
+    Surface --> Mask["Rounded Centered Mask"]
+    Mask --> PaintedBars["One Bar Per Line"]

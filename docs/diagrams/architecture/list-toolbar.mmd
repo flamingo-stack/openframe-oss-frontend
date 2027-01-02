@@ -1,0 +1,8 @@
+flowchart LR
+    ListPage["List page"] --> Toolbar["ListToolbar"]
+    ListPage --> Summary["Summary React node"]
+    ListPage --> Search["Search React node"]
+    Summary --> Toolbar
+    Search --> Toolbar
+    Toolbar --> Layout["Responsive toolbar row"]
+    Layout --> ListContent["List content"]

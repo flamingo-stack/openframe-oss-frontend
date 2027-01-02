@@ -1,0 +1,13 @@
+flowchart LR
+    Script["Scene Script"] -->|"register offsets"| Beats["Queued Beats"]
+    Script -->|"declare keyframes"| Animations["Timeline Animations"]
+    HostState["Host Hold Rule"] -->|"setHeld"| Playback["Playback Control"]
+    Beats --> Wake["Timer Wake"]
+    Wake --> Clock["Playing Clock"]
+    Clock --> Due["Due Beat Selection"]
+    Due --> Effects["Beat Effects"]
+    Animations --> Registry["Animation Registry"]
+    Playback --> Registry
+    Playback --> Clock
+    Effects --> UI["Rendered Scene"]
+    Registry --> UI

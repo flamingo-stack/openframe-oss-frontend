@@ -1,0 +1,6 @@
+flowchart LR
+    ExpandedState["expanded = true"] --> ExpandedHeight["maxHeight = contentHeight"]
+    CollapsedState["expanded = false"] --> CollapsedHeight["maxHeight = 0"]
+    ExpandedHeight --> Transition["max-height transition"]
+    CollapsedHeight --> Transition
+    Transition --> VisibleResult["Clipped or revealed chat content"]

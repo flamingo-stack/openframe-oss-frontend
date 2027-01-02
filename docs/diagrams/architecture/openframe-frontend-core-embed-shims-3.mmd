@@ -1,0 +1,14 @@
+flowchart TD
+    HostApp["OpenFrame Frontend Host"] --> Registration["Startup Registration"]
+    Registration --> DynamicRuntime["Dynamic Runtime"]
+    Registration --> ImageRuntime["Image Runtime"]
+    Registration --> NavigationRuntime["Navigation Runtime"]
+
+    SharedLibrary["OpenFrame OSS Library"] --> Shims["Embed Shims"]
+    Shims --> DynamicRuntime
+    Shims --> ImageRuntime
+    Shims --> NavigationRuntime
+
+    Shims --> ReactFallback["React and Browser Fallbacks"]
+    ImageRuntime --> AssetHandling["Authenticated Asset Handling"]
+    NavigationRuntime --> UrlState["Path and Query State"]

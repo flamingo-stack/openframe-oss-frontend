@@ -1,0 +1,6 @@
+flowchart LR
+    UserAction["User activates an open-in-new-tab control"] --> HandlerFactory["openInNewTab(href)"]
+    HandlerFactory --> EventHandler["Returned mouse-event handler"]
+    EventHandler --> NavigationHelper["executeNewTabNavigation"]
+    NavigationHelper --> BrowserBranch["Browser new-tab branch"]
+    BrowserBranch --> BrowserApi["window.open with target _blank"]

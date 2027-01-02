@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Surface as Ticket Surface
+    participant Provider as Ticket Live Provider
+    participant API as Read Endpoint
+    participant Stream as Ticket Stream
+
+    Surface->>Provider: markRead(ticketExternalId)
+    Provider->>API: POST ticket_id
+    API-->>Provider: Success and server summary
+    Provider->>Provider: Zero ticket locally
+    Provider->>Provider: Apply server summary
+    Stream-->>Provider: Later ticket-summary
+    Provider->>Provider: Reconcile authoritative state

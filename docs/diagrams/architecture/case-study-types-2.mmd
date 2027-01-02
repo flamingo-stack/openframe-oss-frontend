@@ -1,0 +1,11 @@
+flowchart TD
+    Metric["CaseStudyMetric"] --> Study["CaseStudy"]
+    Study --> Card["CaseStudyCardData"]
+    Create["CreateCaseStudyData"] --> Update["UpdateCaseStudyData"]
+    Filters["CaseStudyFilters"] --> List["CaseStudyListResponse"]
+    Study --> List
+    VideoTypes["VideoTeaser and EntityQuote"] --> Study
+    ProfileTypes["UserProfile and MSP"] --> Study
+    ContentTypes["BlogTag and TagAssoc"] --> Study
+    PlatformTypes["PlatformRecord and EntityPlatformAssoc"] --> Study
+    Interview["CustomerInterview"] --> Study

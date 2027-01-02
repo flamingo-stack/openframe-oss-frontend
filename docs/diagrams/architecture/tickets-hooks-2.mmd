@@ -1,16 +1,18 @@
 sequenceDiagram
+    participant User as "Technician"
+    participant Hook as "Ticket Hook"
+    participant Cache as "Query Cache"
+    participant API as "Ticket API"
     participant UI as "Ticket UI"
-    participant Actions as "useTicketActions"
-    participant Queue as "Depth One Mutation Queue"
-    participant API as "ticket-action Endpoint"
-    participant Cache as "TanStack Query Cache"
-    participant Live as "Ticket Live Provider"
-    UI->>Actions: Submit or update ticket
-    Actions->>Cache: Add or update optimistic row
-    Actions->>Queue: Enqueue mutation
-    Queue->>API: Authenticated POST
-    API-->>Queue: JSON result or mapped failure
-    Queue->>Cache: Invalidate or patch ticket data
-    Queue->>Cache: Refresh engagement data when needed
-    Actions->>Live: Re-subscribe after first ticket creation
-    Actions-->>UI: Success state, toast, or inline error
+
+    User->>Hook: "Change, create, move, or annotate ticket"
+    Hook->>Cache: "Read or snapshot relevant state"
+    Hook->>API: "Send service or GraphQL request"
+    API-->>Hook: "Result or user error"
+    alt success
+        Hook->>Cache: "Update optimistically or invalidate queries"
+        Hook-->>UI: "Success state and toast"
+    else failure
+        Hook->>Cache: "Rollback optimistic state when applicable"
+        Hook-->>UI: "Error state and toast"
+    end

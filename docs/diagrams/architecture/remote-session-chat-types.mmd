@@ -1,0 +1,8 @@
+flowchart LR
+    SessionSource["Remote Session Chat Source"] --> SessionMessage["RemoteSessionChatMessage"]
+    SessionMessage --> DesktopAdapter["toDesktopChatMessage()"]
+    SessionMessage --> RecordingAdapter["toRecordingChatMessage()"]
+    DesktopAdapter --> DesktopPanel["Remote Desktop Chat Panel"]
+    RecordingAdapter --> Transcript["Recording And Live Session Transcript"]
+    TechnicianInfo["RemoteSessionChatTechnician"] --> DesktopPanel
+    EndUserName["REMOTE_SESSION_END_USER_NAME"] --> SessionSource

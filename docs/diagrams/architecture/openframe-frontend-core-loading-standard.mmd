@@ -1,0 +1,7 @@
+flowchart LR
+    HostGate["Frontend Gate or Test"] --> Engine["Loading Standard Engine"]
+    Engine --> TypeScript["TypeScript Compiler API"]
+    Engine --> SourceTrees["Configured Source Trees"]
+    Engine --> Findings["Sorted Rule Findings"]
+    Fixtures["Rule Examples"] --> Engine
+    Engine --> LoadingPrimitives["Loading Scope and Skeleton Conventions"]

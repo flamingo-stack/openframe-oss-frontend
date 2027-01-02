@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive Props"] --> ReadScope["Read Loading Scope"]
+    ReadScope --> IsLoading{{"Loading Scope Active?"}}
+    IsLoading -->|"Yes"| BuildPlaceholder["Merge Classes"]
+    BuildPlaceholder --> RenderPlaceholder["Render Unified Skeleton"]
+    IsLoading -->|"No"| BuildPreview["Merge Classes"]
+    BuildPreview --> ApplyColor["Apply backgroundColor"]
+    ApplyColor --> RenderPreview["Render Decorative Span"]
+    RenderPlaceholder --> Finish["Return Visual Box"]
+    RenderPreview --> Finish

@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Security Story Steps Input"] --> ScopeCheck["Check Shared Loading Scope"]
+    ScopeCheck -->|"Loading"| FourRows["Allocate Four Placeholder Rows"]
+    ScopeCheck -->|"Loaded"| ExistingRows["Reuse Input Row Order"]
+    FourRows --> NumberRows["Number Rows From Position"]
+    ExistingRows --> NumberRows
+    NumberRows --> ContentCheck["Resolve Row Content"]
+    ContentCheck -->|"Step Exists"| ActionOwner["Action Plus Responsible Party"]
+    ContentCheck -->|"Placeholder"| ResponsiveSkeleton["Responsive Action Skeleton Plus Owner Skeleton"]
+    ActionOwner --> OrderedList["Ordered List Output"]
+    ResponsiveSkeleton --> OrderedList

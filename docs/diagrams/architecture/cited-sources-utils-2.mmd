@@ -1,19 +1,18 @@
 flowchart TD
-    Start["Read chat parts"] --> Filter["Keep source parts drawn as rows"]
-    Filter --> Empty{"Any rows remain?"}
-    Empty -->|"No"| None["Return empty cited and uncited groups"]
-    Empty -->|"Yes"| Normalize["Normalize and deduplicate source keys"]
-    Normalize --> Evidence["Collect citations, links, and cards"]
-    Evidence --> Types["Record individually referenced types"]
-    Types --> Numbered["Process numbered citations"]
-    Numbered --> Collection{"Collection citation?"}
-    Collection -->|"No"| Record["Cite the matching record"]
-    Collection -->|"Yes"| TypeCheck{"Type cited individually?"}
-    TypeCheck -->|"Yes"| Skip["Do not expand the collection"]
-    TypeCheck -->|"No"| Expand["Cite matching records of the type"]
-    Record --> Extra["Add linked and carded records"]
-    Skip --> Extra
-    Expand --> Extra
-    Extra --> Remaining["Put all other rows in uncited"]
-    Remaining --> Group["Group each half by table"]
-    Group --> Finish["Return CitedSources"]
+    Start["Receive Chat Parts"] --> Collect["Collect Unique Drawable Source Rows"]
+    Collect --> Empty{{"Any Rows?"}}
+    Empty -->|"No"| EmptyResult["Return Empty Cited and Uncited Groups"]
+    Empty -->|"Yes"| ReadRefs["Read Citations, Links, and Card Records"]
+    ReadRefs --> Individual["Record Individually Referenced Types"]
+    Individual --> CiteNumbers["Resolve Numbered Citations in Reading Order"]
+    CiteNumbers --> Collections{{"Citation Is a Collection?"}}
+    Collections -->|"No"| AddRecord["Add Individual Record"]
+    Collections -->|"Yes"| TypeCheck{{"Type Has Individual Reference?"}}
+    TypeCheck -->|"Yes"| SkipCollection["Skip Collection Expansion"]
+    TypeCheck -->|"No"| Expand["Add Rows of Collection Type"]
+    AddRecord --> AddLinks["Add Linked and Carded Records"]
+    Expand --> AddLinks
+    SkipCollection --> AddLinks
+    AddLinks --> Remaining["Compute Remaining Retrieved Rows"]
+    Remaining --> Group["Group Cited and Uncited Rows by Table"]
+    Group --> Result["Return CitedSources"]

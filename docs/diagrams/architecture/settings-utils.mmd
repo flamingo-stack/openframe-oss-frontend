@@ -1,0 +1,12 @@
+flowchart TD
+    SettingsHooks["Settings hooks and API-key records"] --> AccessInputs["Access choices and access records"]
+    AccessInputs --> Offer["Access offer derivation"]
+    Offer --> Validation["Choice validation and withdrawal checks"]
+    Validation --> RequestMapping["GraphQL and API-key request mapping"]
+    AccessInputs --> AccessView["Effective key-access view"]
+    AccessView --> CustomerWords["Customer display words"]
+    CustomerWords --> SettingsUI["Settings forms, tables, and summaries"]
+    AccessInputs --> Status["API-key status rules"]
+    Status --> SettingsUI
+    Presets["Saved access preset"] --> PresetMapping["Preset presentation and permission check"]
+    PresetMapping --> SettingsUI

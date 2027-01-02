@@ -1,0 +1,6 @@
+flowchart LR
+    Consumer["OpenFrame Consumer"] -->|"campaign start and state"| State["useTestRunState"]
+    State -->|"display flags and callbacks"| Results["TestRunResults"]
+    Results --> Table["TestResultsTable"]
+    State --> Timing["Timing And Status Stats"]
+    Campaign["Application-Owned Campaign Transport"] -->|"running, results, errors, stop reason"| State

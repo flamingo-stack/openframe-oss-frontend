@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Surface as Consuming Surface
+    participant Status as Status Formatter
+    participant Completion as Completion Formatter
+    participant Types as Design Doc Types
+    Surface->>Types: Resolve lifecycle, readiness, and completion data
+    Surface->>Status: Pass lifecycle and readiness
+    Status-->>Surface: Return lifecycle, readiness, or null
+    Surface->>Completion: Pass completed, total, and openBlocking
+    Completion->>Completion: Format completed/total signed off
+    Completion-->>Surface: Return shared completion caption
+    Surface->>Surface: Render badge and caption

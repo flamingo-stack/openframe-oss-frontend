@@ -1,0 +1,14 @@
+flowchart TD
+    Form["OS Policy Form"] --> Picker["OS Policy Device Picker"]
+    Picker --> State["Policy Device Selection"]
+    Picker --> Query["Relay Device Queries"]
+    Query --> Available["Assignable Devices"]
+    Query --> Assigned["Policy Assigned Devices"]
+    Query --> Facets["Device Filter Facets"]
+    Available --> Rows["Policy Picker Rows"]
+    Assigned --> Rows
+    State --> Rows
+    Rows --> DevicePicker["Shared Device Picker"]
+    DevicePicker --> State
+    State --> Save["Policy Save"]
+    Save --> API["OS Update Policy API"]

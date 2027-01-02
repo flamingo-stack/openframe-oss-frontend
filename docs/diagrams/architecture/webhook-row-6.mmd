@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Store as Relay Store
+    participant Consumer as Webhook Consumer
+    participant Row as Webhook Row
+    participant Mutation as Webhook Mutation
+    Store->>Consumer: Fragment reference
+    Consumer->>Row: toWebhookRow(reference)
+    Row->>Store: readInlineData(fragment, reference)
+    Store-->>Row: Endpoint fields
+    Row-->>Consumer: Normalized WebhookRow
+    Consumer->>Mutation: Enable, disable, or rotate secret
+    Mutation-->>Store: Updated fragment fields
+    Store-->>Consumer: Updated fragment reference data

@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Billing UI caller"] --> Hook["useCancelSubscription"]
+    Options["CancelSubscriptionOptions"] --> Hook
+    Hook --> Relay["Relay useMutation"]
+    Relay --> GraphQL["cancelSubscription mutation"]
+    GraphQL --> Backend["Billing backend"]
+    Hook --> Toast["Toast notification"]
+    Hook --> Store["Relay store invalidation"]

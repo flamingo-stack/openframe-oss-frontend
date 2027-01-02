@@ -1,0 +1,18 @@
+flowchart TD
+    Props["Legal Document Page Props"] --> Resolve["Resolve Document And Title"]
+    Resolve --> LoadingDecision{"Loading?"}
+    LoadingDecision -->|"Yes"| Skeleton["Legal Document Skeleton"]
+    LoadingDecision -->|"No"| ErrorDecision{"Request Error?"}
+    ErrorDecision -->|"Yes"| ErrorState["Error State And Optional Contact"]
+    ErrorDecision -->|"No"| DataDecision{"Document Available?"}
+    DataDecision -->|"Yes"| Renderer["Markdown Renderer"]
+    DataDecision -->|"No"| EmptyState["Empty State And Optional Contact"]
+    Skeleton --> Layout["Page Layout"]
+    ErrorState --> Layout
+    Renderer --> Layout
+    EmptyState --> Layout
+    Layout --> Sync["Synchronization Metadata"]
+    Sync --> FAQ["Shared Page FAQ"]
+    FAQ --> ShellDecision{"Shell Enabled?"}
+    ShellDecision -->|"Yes"| PageShellNode["Page Shell"]
+    ShellDecision -->|"No"| HostContainer["Host Layout Container"]

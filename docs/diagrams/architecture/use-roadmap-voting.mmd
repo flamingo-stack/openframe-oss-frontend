@@ -1,0 +1,8 @@
+flowchart TD
+    RoadmapUI["Roadmap Card Or View"] --> VotingHook["useRoadmapVoting"]
+    VotingHook --> Hydration["useIsHydrated"]
+    VotingHook --> Humanity["useHumanitySignals"]
+    VotingHook --> Fetcher["contentFetch"]
+    VotingHook --> BrowserStorage["Browser localStorage"]
+    Fetcher --> VoteEndpoint["Configured Vote Endpoint"]
+    VoteEndpoint --> VoteTotals["Server Vote Totals"]

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User as User
+    participant Client as Frontend Client
+    participant Service as Cohort API
+    participant Data as Cohort Data Store
+    User->>Client: Submit email and code
+    Client->>Service: AccessCodeValidation
+    Service->>Data: Check code, email, expiry, and membership
+    Data-->>Service: Validation result
+    Service-->>Client: AccessCodeValidationResponse
+    alt valid invitation
+        Client->>Service: Consume submitted code
+        Service->>Data: Record consumption and membership state
+        Data-->>Service: Consumption result
+        Service-->>Client: AccessCodeConsumptionResponse
+    else invalid invitation
+        Client-->>User: Show validation message
+    end

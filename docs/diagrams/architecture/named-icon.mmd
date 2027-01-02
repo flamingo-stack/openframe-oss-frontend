@@ -1,0 +1,13 @@
+flowchart LR
+    EntityValue["Entity Icon Value"] --> ImagePath["entityIconImages"]
+    ImagePath --> UploadImage["Uploaded Image URL"]
+    ImagePath --> LibraryImages["Light and Dark Icon URLs"]
+    LibraryImages --> IconEndpoint["Host Icon Endpoint"]
+
+    IconName["Icon Name"] --> NamePath["loadNamedIcon"]
+    NamePath --> IconRef["iconRefFor"]
+    IconRef --> GeneratedSet["Generated Icon Loader"]
+    IconRef --> LucideSet["Lucide Dynamic Loader"]
+    GeneratedSet --> LoadedResult["Loaded Named Icon"]
+    LucideSet --> HostTree["Plain SVG Host Tree"]
+    HostTree --> LoadedResult

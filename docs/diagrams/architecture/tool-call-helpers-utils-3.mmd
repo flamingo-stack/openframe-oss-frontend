@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Argument Or Result Value"] --> IsStructured{{"Object, Array, Or JSON-Like String?"}}
+    IsStructured -->|"Yes"| Parse["Parse Or Format As JSON"]
+    Parse --> ParseOK{{"Parsing Succeeds?"}}
+    ParseOK -->|"Yes"| JsonBlock["JSON Block"]
+    ParseOK -->|"No"| TextCheck["Check Length And Line Breaks"]
+    IsStructured -->|"No"| TextCheck
+    TextCheck --> NeedsBlock{{"Multi-Line Or Longer Than 80 Characters?"}}
+    NeedsBlock -->|"Yes"| TextBlock["Plain-Text Block"]
+    NeedsBlock -->|"No"| Inline["Inline Text"]

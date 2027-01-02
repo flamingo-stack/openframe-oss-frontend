@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Input as Native Input
+    participant Field as Chat Header Rename Field
+    participant Host as Header Host
+    User->>Input: Type title text
+    Input->>Field: onChange(next value)
+    Field->>Field: Update draft state
+    User->>Input: Press Enter, Escape, or move focus
+    Field->>Host: Invoke the first applicable terminal callback
+    Host->>Field: Unmount rename field

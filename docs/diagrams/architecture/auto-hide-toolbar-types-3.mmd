@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer
+    participant Hook
+    participant Timer
+    participant Toolbar
+    Consumer->>Hook: useAutoHideToolbar(true, false)
+    Hook->>Toolbar: return visible = true
+    Hook->>Timer: schedule hide after 1500 ms
+    Timer-->>Hook: delay expires
+    Hook->>Toolbar: visible = false

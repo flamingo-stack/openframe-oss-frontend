@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Page as Check Page
+    participant Transform as Transform Helpers
+    participant Form as Override Form
+    participant Mutation as Mutation Hook
+    Page->>Transform: Read check and override fragments
+    Transform-->>Page: Check and CheckOverride models
+    Page->>Transform: Find existingOverride for picked scope
+    Transform-->>Form: Existing settings or null
+    Form->>Transform: Build CheckSettingDraft
+    Transform-->>Mutation: UpdateInsightCheckSettingInput
+    Mutation-->>Page: Re-read checkWithOverrides fragment

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant Tab as Resize tab
+    participant Sheet as Composer Sheet
+    participant Host
+
+    User->>Tab: Drag or press resize key
+    Tab->>Sheet: Report candidate size
+    Sheet->>Sheet: Clamp to floor and ceiling
+    Sheet->>Host: Call onHeightChange
+    Host->>Sheet: Render controlled height
+    User->>Tab: Double-click
+    Tab->>Host: Call onResetHeight
+    Host->>Sheet: Restore default height

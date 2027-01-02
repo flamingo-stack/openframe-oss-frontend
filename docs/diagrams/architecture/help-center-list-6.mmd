@@ -1,0 +1,10 @@
+flowchart TD
+    Mutation["Ticket Mutation"] --> Success{"Mutation Result"}
+    Success -->|"New Ticket"| Add["Prepend Local Placeholder"]
+    Success -->|"Removed Ticket"| Remove["Filter Ticket From Every Cache Slot"]
+    Success -->|"Reply Or Status Error"| ReplyError["Expose Row Reply Error"]
+    Add --> Refetch["Query Refetch Or Stream Invalidation"]
+    Refetch --> Persisted["Server Row Available"]
+    Persisted --> Drop["Remove Local Placeholder"]
+    Remove --> URLCollapse["Missing Row Collapses URL-Derived Drawer"]
+    ReplyError --> Card["HelpCenterCard Displays Error"]

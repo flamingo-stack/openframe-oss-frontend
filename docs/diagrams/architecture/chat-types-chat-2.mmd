@@ -1,10 +1,9 @@
-flowchart LR
-    Message["Message record"] --> Owner["MessageOwner"]
-    Owner --> OwnerType["Owner type"]
-    Owner --> UserData["User metadata"]
-    Owner --> AssistantData["Model metadata"]
-    Owner --> EmailData["Email metadata"]
-    OwnerType --> Presentation["Author presentation"]
-    UserData --> Presentation
-    AssistantData --> Presentation
-    EmailData --> Presentation
+flowchart TD
+    ApprovalRequest["Approval Request"] --> Pending["Pending"]
+    Pending -->|"approve"| Approving["Approving"]
+    Pending -->|"reject"| Rejected["Rejected"]
+    Pending -->|"cancel"| Cancelled["Cancelled"]
+    Approving --> Approved["Approved"]
+    Approving --> Failed["Failed"]
+    Approving --> Unknown["Unknown"]
+    Approved --> Completed["Resolved Operation"]

@@ -1,0 +1,10 @@
+flowchart TD
+    PlaybookProtocol["Chat Playbook Protocol"] --> RecordConstant["PLAYBOOK_RECORD_FIELD"]
+    FieldContract["Playbook Field Props"] --> RecordControl["Chat Playbook Record Control"]
+    RecordConstant --> RecordControl
+    FieldContract --> TextControl["Playbook Text Control"]
+    QuestionHelper["playbookQuestionOf"] --> TextControl
+    QuestionHelper --> RecordControl
+    CapabilityHook["useCanPickRecords"] --> RecordControl
+    RecordField["Record Field"] --> RecordControl
+    RecordControl --> ChatForm["Chat Playbook Form"]

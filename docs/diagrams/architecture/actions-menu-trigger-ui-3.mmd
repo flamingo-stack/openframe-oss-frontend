@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Render Actions Menu Trigger Button"] --> Props["Read Trigger Props"]
+    Props --> Label["Resolve Accessible Label"]
+    Label --> Glyph["Resolve Custom Or Default Glyph"]
+    Glyph --> Classes["Resolve Custom Or Default Classes"]
+    Classes --> Forward["Forward Remaining Button Props And Ref"]
+    Forward --> Output["Render Outline Icon Button"]

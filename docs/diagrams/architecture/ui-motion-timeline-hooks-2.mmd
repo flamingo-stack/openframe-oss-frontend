@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Scene as Host Scene
+    participant Hook as useMotionTimeline
+    participant Timeline as MotionTimeline
+    participant Browser as Browser Animation APIs
+
+    Scene->>Hook: Render with playing=false
+    Hook->>Timeline: Create one timeline instance
+    Hook->>Timeline: setHeld(true)
+    Scene->>Timeline: start() after scene is ready
+    Timeline-->>Timeline: Keep clock held and wait for release
+    Scene->>Hook: Rerender with playing=true
+    Hook->>Timeline: setHeld(false)
+    Timeline->>Timeline: Resume clock and schedule due beats
+    Timeline->>Browser: animate(element, keyframes, options)
+    Browser-->>Timeline: Animation finishes
+    Timeline->>Timeline: Settle and release animation
+    Scene->>Hook: Unmount
+    Hook->>Timeline: stop()
+    Timeline->>Timeline: Cancel timer, beats, and animations

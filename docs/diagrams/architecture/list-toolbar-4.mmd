@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Parent as List page
+    participant Toolbar as ListToolbar
+    participant Child as Search child
+    participant Browser as Browser layout engine
+
+    Parent->>Toolbar: Provide summary, children, and optional oneRow
+    Toolbar->>Toolbar: Select STACKED or ONE_ROW
+    Toolbar->>Child: Render children inside search wrapper
+    Toolbar->>Browser: Apply responsive row and search classes
+    Browser-->>Parent: Display summary and search in the selected layout

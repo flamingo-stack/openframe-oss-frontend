@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Converter as Media Converter
+    participant Item as MediaItem
+    participant Adapter as Accessor Functions
+    participant Carousel as Carousel Renderer
+    Converter->>Item: Construct media record
+    Carousel->>Adapter: Request media type
+    Adapter-->>Carousel: Return item.type
+    Carousel->>Adapter: Request media source
+    Adapter-->>Carousel: Return item.src
+    Carousel->>Adapter: Request poster
+    Adapter-->>Carousel: Return item.poster or undefined
+    Carousel->>Carousel: Render selected media view

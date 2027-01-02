@@ -1,0 +1,9 @@
+flowchart TD
+    Input["figure prop"] --> HasStudy{{"Study metadata present?"}}
+    HasStudy -->|"No"| StoryText["Secondary Span: From the story"]
+    HasStudy -->|"Yes"| ReadUrl["Read study.url"]
+    ReadUrl --> Validate["Call safeHref"]
+    Validate --> HasHref{{"Safe URL returned?"}}
+    HasHref -->|"No"| StudyName["Secondary Span: study.name"]
+    HasHref -->|"Yes"| StudyLink["Quiet Link: study.name"]
+    StudyLink --> NewTab["New tab with noopener and noreferrer"]

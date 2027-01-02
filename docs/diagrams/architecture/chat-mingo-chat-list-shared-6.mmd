@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Render rows and sentinel"] --> More{{"hasMore?"}}
+    More -->|"no"| Stop["Do not observe"]
+    More -->|"yes"| Ready["Create observer"]
+    Ready --> Near{{"Sentinel within preload area?"}}
+    Near -->|"no"| Wait["Wait for intersection"]
+    Near -->|"yes"| Loading{{"isLoadingMore?"}}
+    Loading -->|"yes"| Wait
+    Loading -->|"no"| Fetch["Call onLoadMore"]
+    Fetch --> Append["Host appends page"]
+    Append --> ReArm["itemCount changes and observer re-arms"]
+    ReArm --> More

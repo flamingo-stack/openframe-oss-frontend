@@ -1,0 +1,11 @@
+flowchart TD
+    DeviceView["Device OS Update View"] --> RefreshHook["useDeviceOsUpdatesRefresh"]
+    RefreshHook --> SubscriptionGuard["useSubscriptionOpen"]
+    RefreshHook --> SessionGate["sessionPollsAllowed"]
+    RefreshHook --> DeviceQuery["Device Query Refetch"]
+    DeviceQuery --> DeviceStore["Application Query Store"]
+    DeviceStore --> DeviceView
+    StatusData["OS Update Statuses"] --> ActivityPredicate["deviceOsUnderWay"]
+    RebootData["Reboot Pending State"] --> ActivityPredicate
+    ActivityPredicate --> RefreshHook
+    CommandState["Last Command Timestamp"] --> RefreshHook

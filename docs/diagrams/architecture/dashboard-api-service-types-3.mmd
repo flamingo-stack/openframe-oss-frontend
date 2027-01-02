@@ -1,0 +1,9 @@
+flowchart TD
+    Start["fetchDeviceStats"] --> Parallel["Request dashboard statuses and managed statuses in parallel"]
+    Parallel --> Counts["Read filteredCount and byStatus"]
+    Parallel --> Connectivity["Read managed byConnectivity"]
+    Counts --> Lifecycle["Calculate total, pending, and trash"]
+    Connectivity --> ConnectivityCounts["Calculate active and inactive"]
+    Lifecycle --> Percentages["Calculate rounded percentages"]
+    ConnectivityCounts --> Percentages
+    Percentages --> Result["Return DashboardDeviceStats"]

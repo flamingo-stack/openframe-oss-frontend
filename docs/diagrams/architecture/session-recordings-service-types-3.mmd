@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant View as Device View
+    participant Service as Recording Service
+    participant Api as GraphQL API
+    View->>Service: list(deviceId)
+    Service->>Api: Fetch first page
+    Api-->>Service: Session edges and pageInfo
+    Service->>Api: Fetch next cursor while available
+    Api-->>Service: Additional session edges
+    Service->>Service: Map wire rows and remove duplicates
+    Service-->>View: RecordingSummary[]

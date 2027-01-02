@@ -1,0 +1,5 @@
+flowchart LR
+    HostMenu["Actions Menu Host"] -->|"Trigger Props"| Trigger["Actions Menu Trigger Button"]
+    Trigger -->|"Renders"| Button["Shared Button"]
+    Trigger -->|"Default Glyph"| Ellipsis["Ellipsis 01 Icon"]
+    Trigger -->|"Ref Forwarding"| HostRef["Menu Trigger Ref"]

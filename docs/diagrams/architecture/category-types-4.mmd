@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Partial: "Category metadata available"
+    Loading --> Ready: "All required values available"
+    Partial --> Ready: "Counts or vendors resolved"
+    Partial --> Loading: "Additional request restarted"
+    Ready --> Partial: "Related count refresh started"

@@ -1,0 +1,8 @@
+flowchart TD
+    FocusIn["focusin occurs"] --> Target["Read focused target"]
+    Target --> Field["Read fieldRef.current"]
+    Field --> HasField{{"Field exists?"}}
+    HasField -->|"No"| Keep["No focus-based close"]
+    HasField -->|"Yes"| Inside{{"Field contains target or target contains field?"}}
+    Inside -->|"Yes"| Keep
+    Inside -->|"No"| Close["setIsOpen(false)"]

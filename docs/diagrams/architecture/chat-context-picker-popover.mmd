@@ -1,0 +1,10 @@
+flowchart TD
+    ComposerTrigger["Composer Plus Trigger"] --> Popover["Chat Context Picker Popover"]
+    Popover --> Heading["Context Menu Heading"]
+    Popover --> Search["Context Items Search"]
+    Search --> Rows["Context Items List"]
+    Rows --> RowContent["Context Row Content"]
+    Picker["Chat Context Picker"] --> Popover
+    RecordPicker["Record Picker"] --> Popover
+    Keyboard["Picker Keyboard Hook"] --> Picker
+    Keyboard --> RecordPicker

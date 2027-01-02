@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Producer as Row producer
+    participant Contract as PolicyDeviceRow contract
+    participant Consumer as Policy row consumer
+    Producer->>Contract: Create a type-conforming row
+    Contract-->>Consumer: Provide typed identity and metadata
+    Consumer->>Consumer: Display or process complianceStatus
+    Consumer->>Consumer: Use fleetHostId for host correlation

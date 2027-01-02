@@ -1,0 +1,5 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Core["openframe-frontend-core"]
+    Core --> Hook["Ui Is Hydrated Hooks"]
+    Hook --> React["React useSyncExternalStore"]
+    Hook --> ConsumerUI["SSR and browser UI branches"]

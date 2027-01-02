@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Receipt as Ticket Receipt Core
+    participant Protocol as Chat Protocol
+    participant UI as Chat UI
+
+    Host->>Receipt: Provide ticket metadata
+    Receipt->>Receipt: Validate source and requester
+    alt Receipt is required
+        Receipt-->>Host: Return deterministic ChatMessage
+        Host->>Protocol: Add receipt to thread
+        Protocol-->>UI: Expose message for rendering
+    else Receipt is not required
+        Receipt-->>Host: Return no receipt
+        Host->>Protocol: Preserve original thread
+    end

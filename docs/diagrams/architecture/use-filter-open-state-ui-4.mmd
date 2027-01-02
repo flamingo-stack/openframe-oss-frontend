@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Filter Sheet Host
+    participant Groups as useGroupsOpenChange
+    participant Callback as useOpenChangeCallback
+    participant Panel as Filter Panel
+    participant Source as Options Source
+
+    Host->>Groups: Render isOpen true and group definitions
+    Host->>Callback: Render isOpen true and callback
+    Groups->>Groups: Select loadOnOpen groups with callbacks
+    Groups->>Host: Notify selected groups with true
+    Callback->>Host: Notify panel with true
+    Host->>Source: Start option loading or request
+    Host->>Panel: Render loading rows and filter controls
+    Source-->>Host: Return options
+    Host->>Panel: Render loaded options

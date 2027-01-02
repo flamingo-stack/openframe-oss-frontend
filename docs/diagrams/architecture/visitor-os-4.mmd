@@ -1,0 +1,4 @@
+flowchart TD
+    MacResult["Initial mac classification"] --> TouchCount{{"More than one touch point?"}}
+    TouchCount -->|"Yes"| Tablet["Refine to ios"]
+    TouchCount -->|"No"| MacDesktop["Keep mac"]

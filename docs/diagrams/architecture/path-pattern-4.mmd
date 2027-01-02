@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Any as pathMatchesAny
+    participant Match as matchesPathPattern
+    participant Compiler as compile
+    Consumer->>Any: pathname and pattern list
+    Any->>Match: Test one pattern
+    Match->>Compiler: Compile trimmed pattern
+    Compiler-->>Match: RegExp or null
+    Match-->>Any: Boolean result
+    Any-->>Consumer: True on first match, otherwise false

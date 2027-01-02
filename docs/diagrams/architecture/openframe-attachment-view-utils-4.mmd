@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as "Chat host"
+    participant State as "Attachment state"
+    participant Utils as "View utilities"
+    participant UI as "Tray and tiles"
+
+    Host->>State: Select files
+    State->>Utils: Provide staged items and profile
+    Utils->>UI: Build captions and accessible names
+    Host->>Utils: Request tray summary
+    Utils->>UI: Return counts, notes, and send gate
+    Host->>Utils: Request ready attachments
+    Utils->>Host: Return ready items only
+    Host->>State: Send or wait, according to summary

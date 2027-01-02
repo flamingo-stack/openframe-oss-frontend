@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant First as First Surface
+    participant Queue as Ask Queue
+    participant Endpoint as Prompt Endpoint
+    participant Second as Second Surface
+    First->>Queue: Enter in document order
+    Second->>Queue: Enter after First
+    Queue-->>First: Grant turn
+    First->>Endpoint: Request prompts for topic
+    Endpoint-->>First: Return prompt IDs
+    First->>Queue: Settle with shown IDs
+    Queue-->>Second: Grant turn and exclusions
+    Second->>Endpoint: Request prompts excluding First IDs
+    Endpoint-->>Second: Return distinct prompt IDs
+    Second->>Queue: Settle with shown IDs

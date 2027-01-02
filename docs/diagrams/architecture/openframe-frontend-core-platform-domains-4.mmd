@@ -1,0 +1,8 @@
+flowchart TD
+    Page["Current page hostname"] --> Local{{"Local or private host?"}}
+    Local -->|"Yes"| HostOnly["Use host-only cookie"]
+    Local -->|"No"| Preview{{"Vercel preview?"}}
+    Preview -->|"Yes"| PreviewCookie["Use preview compatibility set"]
+    Preview -->|"No"| Domains["Derive registry base domains"]
+    Domains --> Match["Match hostname to registrable base"]
+    Match --> Cookie["Use dotted Domain attribute"]

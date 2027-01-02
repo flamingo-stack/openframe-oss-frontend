@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as "Frontend Host"
+    participant Api as "Chat API"
+    participant Stream as "NATS or SSE Stream"
+    participant Decode as "Protocol Decoder"
+    participant Reduce as "Message Reducer"
+    participant View as "Chat View"
+
+    Host->>Api: Send message or command
+    Api-->>Stream: Publish text, tool, data, and terminal events
+    Stream->>Decode: Read raw payload
+    Decode->>Decode: Validate and normalize fields
+    Decode->>Reduce: Emit ordered UI chunks
+    Reduce->>Reduce: Apply chunks copy-on-write
+    Reduce-->>View: Updated ChatMessage list
+    Api-->>Host: Persisted history page
+    Host->>Decode: Decode history rows
+    Decode-->>Reduce: Hydrate the same message model

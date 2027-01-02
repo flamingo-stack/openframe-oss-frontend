@@ -1,0 +1,9 @@
+flowchart TD
+    TicketId["Ticket ID"] --> FeatureCheck["Check feature flag"]
+    FeatureCheck -->|"Enabled"| FetchSources["Fetch attachment IDs and sources"]
+    FeatureCheck -->|"Disabled"| SkipSources["Do not issue query"]
+    FetchSources --> HasList{{"Attachment list available?"}}
+    HasList -->|"No"| EmptyState["No source metadata"]
+    HasList -->|"Yes"| SourceValue{{"Source is CHAT?"}}
+    SourceValue -->|"Yes"| ChatLabel["Show Added from chat"]
+    SourceValue -->|"No"| NoLabel["Show no source label"]

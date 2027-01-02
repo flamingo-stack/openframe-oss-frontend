@@ -1,0 +1,11 @@
+flowchart TD
+    CompactCard["Compact Product Release Card"] --> MediaSlot["56 By 56 Media Slot"]
+    CompactCard --> TextColumn["Fixed Text Column"]
+    TextColumn --> TitleRow["Title And Version"]
+    TextColumn --> DateRow["Formatted Date"]
+    TextColumn --> SummaryRow["One-Line Summary"]
+    MediaSlot --> CoverImage["Contain-Fit Cover"]
+    MediaSlot --> PackageIcon["Package Placeholder"]
+    CompactCard --> OuterElement{{"Anchor Props Present?"}}
+    OuterElement -->|"Yes"| Link["Shared Link Element"]
+    OuterElement -->|"No"| ClickFallback["Span With Optional Keyboard Click"]

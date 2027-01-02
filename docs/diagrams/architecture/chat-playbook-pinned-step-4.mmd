@@ -1,0 +1,14 @@
+flowchart TD
+    Plan["Chat Playbook Steps Part"] --> Steps["Ordered Steps And Plan ID"]
+    Steps --> ActiveStep["Active Step"]
+    Steps --> StepNumber["Current Step Number"]
+    RootRef["Scroll Ref"] --> Selector["Escaped Run Selector"]
+    PlanId["Plan ID"] --> Selector
+    Selector --> DomStep["Current Step DOM Element"]
+    DomStep --> Visibility["Intersection State"]
+    ActiveStep --> Guard["Visibility Guard"]
+    Visibility --> Guard
+    Guard -->|"Out Of Sight"| State["Drawn Running Or Approval State"]
+    State --> Row["Pinned Step Row"]
+    Row -->|"Click"| Before["onShow Callback"]
+    Before --> Move["Scroll Active Step To Center"]

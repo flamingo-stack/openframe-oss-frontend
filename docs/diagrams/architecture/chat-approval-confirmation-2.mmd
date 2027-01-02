@@ -1,0 +1,10 @@
+flowchart LR
+    Pending["PendingToolCallData"] --> Helper["confirmationNamesOf"]
+    Helper --> Props["ApprovalConfirmationFieldProps"]
+    Props --> Component["ApprovalConfirmationField"]
+    Component --> Input["Shared Input"]
+    Component --> Label["Shared Label"]
+    Names["Names and typed value"] --> Predicate["isNameConfirmed"]
+    Predicate --> Builder["confirmationOption"]
+    Builder --> Request["Chat approval options"]
+    Required["RequiredMark"] -.-> Design["Shared form design system"]

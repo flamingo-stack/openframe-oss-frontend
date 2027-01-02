@@ -1,0 +1,9 @@
+flowchart TD
+    RawRow["Raw dialog row"] --> IsRecord{{"Record-like?"}}
+    IsRecord -->|"No"| Drop["Discard row"]
+    IsRecord -->|"Yes"| HasId{{"Non-empty string id?"}}
+    HasId -->|"No"| Drop
+    HasId -->|"Yes"| Defaults["Apply title fallback"]
+    Defaults --> Timestamp["Convert valid timestamp to Date"]
+    Timestamp --> LastMessage["Keep string lastMessage when present"]
+    LastMessage --> DialogItem["Return DialogItem"]

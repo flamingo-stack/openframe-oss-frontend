@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> OpenUnedited: "isOpen becomes true"
+    OpenUnedited --> OpenEdited: "user edits reason or handoff"
+    OpenEdited --> OpenEdited: "user continues editing"
+    OpenUnedited --> Pending: "confirm accepted"
+    OpenEdited --> Pending: "confirm accepted"
+    Pending --> Pending: "confirmation remains in flight"
+    Pending --> Closed: "consumer clears pending and closes"
+    OpenUnedited --> Closed: "user cancels"
+    OpenEdited --> Closed: "user cancels"

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render with current src"] --> HasMeasurement{{"A measurement exists?"}}
+    HasMeasurement -->|"No"| NullResult["Return ratio null"]
+    HasMeasurement -->|"Yes"| SameSource{{"Measured src matches current src?"}}
+    SameSource -->|"No"| NullResult
+    SameSource -->|"Yes"| RatioResult["Return measured ratio"]
+    NullResult --> WaitLoad["Wait for the current image load event"]
+    WaitLoad --> PositiveDimensions{{"Both natural dimensions are positive?"}}
+    PositiveDimensions -->|"No"| NullResult
+    PositiveDimensions -->|"Yes"| StoreMeasurement["Store current src and calculated ratio"]
+    StoreMeasurement --> RatioResult

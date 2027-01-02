@@ -1,0 +1,8 @@
+flowchart TD
+    FigureValue["Figure Value String"] --> HasValue{"Value Present?"}
+    HasValue -->|"No"| NoMeter["No Meter"]
+    HasValue -->|"Yes"| Parse["Parse Percentage or Days"]
+    Parse --> Supported{"Supported Share?"}
+    Supported -->|"No"| NoMeter
+    Supported -->|"Yes"| MeterData["Cells, Filled, Words"]
+    MeterData --> MeterRender["Security Story Meter"]

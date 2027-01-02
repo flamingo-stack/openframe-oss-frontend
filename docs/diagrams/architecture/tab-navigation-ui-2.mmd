@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as User
+    participant Bar as Tab Bar
+    participant Body as Tab Navigation Body
+    participant Router as Router
+    participant URL as URL State
+    participant Panel as Panel Render Prop
+    User->>Bar: Click tab
+    Bar->>Body: Request tab change
+    Body->>Body: Update active tab urgently
+    Body->>Router: Schedule query navigation
+    Body->>Panel: Defer panel swap
+    Router->>URL: Replace or push query parameter
+    URL->>Body: Report committed URL state
+    Body->>Panel: Render deferred tab body
+    Panel-->>Body: Mark stale while waiting when needed

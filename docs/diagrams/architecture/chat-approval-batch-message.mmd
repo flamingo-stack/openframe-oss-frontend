@@ -1,0 +1,15 @@
+flowchart TD
+    BatchData["Approval Batch Data"] --> Message["Approval Batch Message"]
+    Message --> Loading["Loading State"]
+    Message --> Admin["Admin Presentation"]
+    Message --> Client["Client Presentation"]
+    Admin --> Rows["Tool Call Rows"]
+    Admin --> Footer["Explanation and Status Footer"]
+    Admin --> Actions["Approval Batch Actions"]
+    Client --> ClientTitles["Human Readable Titles"]
+    Client --> ClientStatus["Status and Notices"]
+    Client --> Actions
+    Rows --> Policy["Policy Review and Escalation"]
+    Rows --> Execution["Execution Status"]
+    Actions --> Host["Chat Host Extensions"]
+    Actions --> Decision["Approve or Reject Callback"]

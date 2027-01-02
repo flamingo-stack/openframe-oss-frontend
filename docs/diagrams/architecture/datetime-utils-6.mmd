@@ -1,0 +1,8 @@
+flowchart TD
+    Start["DateTime and std::time::Duration"] --> Convert["Convert duration for active backend"]
+    Convert --> Convertible{{"Duration representable?"}}
+    Convertible -->|"No"| DurationError["Return conversion error"]
+    Convertible -->|"Yes"| CheckedAdd["Perform checked datetime addition"]
+    CheckedAdd --> Fits{{"Result in range?"}}
+    Fits -->|"No"| Overflow["Return datetime overflow"]
+    Fits -->|"Yes"| Added["Return new DateTime"]

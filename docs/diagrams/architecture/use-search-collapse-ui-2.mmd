@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Compact
+    Compact --> Open : expand
+    Open --> Open : focus enters wrapper
+    Open --> Compact : empty blur leaves wrapper
+    Open --> Retained : value or chip exists
+    Retained --> Retained : focus leaves wrapper
+    Retained --> Open : value or chip is cleared
+    Compact --> Open : focus enters input
+    Open --> Compact : collapseIfEmpty succeeds
+    Open --> Open : collapseIfEmpty cannot focus trigger

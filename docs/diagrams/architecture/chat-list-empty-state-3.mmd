@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant List as "Chat or list container"
+    participant Empty as "Empty state component"
+    participant User as "User"
+
+    List->>Empty: Supply copy, icon, density, and callbacks
+    Empty->>User: Render centered empty or filtered-miss state
+    User->>List: Select clear, create, or navigation action
+    List->>Empty: Re-render with updated list state

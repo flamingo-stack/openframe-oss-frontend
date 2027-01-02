@@ -1,0 +1,8 @@
+flowchart LR
+    BackendSchema["AI Settings GraphQL Schema"] --> GeneratedEnum["Generated AIProvider Type"]
+    GeneratedEnum --> AiTypes["Ai Settings Types"]
+    AiTypes --> SettingsHooks["AI Settings Hooks"]
+    AiTypes --> SettingsForms["AI Settings Forms"]
+    SettingsHooks --> GraphqlApi["GraphQL Queries and Mutations"]
+    SettingsForms --> SettingsHooks
+    AiTypes --> ChatExperience["Assistant Configuration and Chat UI"]

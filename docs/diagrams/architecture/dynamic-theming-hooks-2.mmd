@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Hook Mount"] --> ThemeInit["Initialize ThemeConfig Defaults"]
+    Start --> DarkInit["Initialize isDark as false"]
+    DarkInit --> ReadMedia["Read prefers-color-scheme"]
+    ReadMedia --> SyncDark["Set isDark to mediaQuery.matches"]
+    SyncDark --> Listen["Listen for media change"]
+    ThemeInit --> ThemeActions["updateTheme"]
+    ThemeActions --> Merge["Shallow Merge Partial Theme"]
+    Merge --> ThemeState["Updated ThemeConfig"]
+    Listen --> DarkChanges["toggleDark or Media Change"]
+    DarkChanges --> DarkState["Updated isDark"]

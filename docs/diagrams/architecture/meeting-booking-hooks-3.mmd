@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Meeting ID or month changes"] --> LinkChanged{{"Meeting link changed?"}}
+    LinkChanged -->|"Yes"| Reset["Reset month offset to zero"]
+    LinkChanged -->|"No"| Clamp["Clamp requested offset"]
+    Reset --> Key["Build availability key"]
+    Clamp --> Key
+    Key --> Query["Query meeting and month"]
+    Query --> Render["Render calendar and times state"]

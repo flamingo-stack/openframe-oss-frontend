@@ -1,0 +1,11 @@
+flowchart TD
+    Choice["Top Up Choice"] --> Selected{{"Selection Exists?"}}
+    Selected -->|"No"| ChooseError["Choose a Top Up Amount"]
+    Selected -->|"Yes"| NoneChoice{{"No Top Up?"}}
+    NoneChoice -->|"Yes"| Zero["Amount Is Zero"]
+    NoneChoice -->|"No"| Parse["Resolve Preset or Custom Integer"]
+    Parse --> Finite{{"Finite Amount?"}}
+    Finite -->|"No"| InputError["Custom Amount Error"]
+    Finite -->|"Yes"| Minimum{{"At Least Minimum?"}}
+    Minimum -->|"No"| MinimumError["Minimum Amount Error"]
+    Minimum -->|"Yes"| Valid["Valid Dollar Amount"]

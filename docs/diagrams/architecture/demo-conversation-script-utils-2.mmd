@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller
+    participant Script as "Demo Conversation Script"
+    participant Builder as "Stream Frame Builder"
+    participant Surface as "Chat Surface"
+
+    Caller->>Script: demoConversationFrames(data, options)
+    Script->>Script: Build thread and answer parts
+    Script->>Builder: buildStreamFrames(thread, timing policies)
+    Builder->>Builder: Reveal text and replace repeated cards
+    Builder-->>Script: StreamFrame array
+    Script-->>Caller: Timed replay frames
+    Caller->>Surface: Render frames in order

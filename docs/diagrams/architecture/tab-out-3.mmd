@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller as "Interaction Consumer"
+    participant Utility as "Tab Out"
+    participant Scope as "DOM Scope"
+    participant Browser as "Browser DOM"
+    Caller->>Utility: "tabOutTarget(trigger, backward)"
+    Utility->>Scope: "Find nearest modal boundary"
+    Scope-->>Utility: "Dialog or owner document"
+    Utility->>Browser: "Query focusable candidates"
+    Browser-->>Utility: "Ordered candidate elements"
+    Utility->>Utility: "Filter state and popup layer"
+    Utility->>Utility: "Find trigger and calculate step"
+    Utility-->>Caller: "Adjacent element or null"

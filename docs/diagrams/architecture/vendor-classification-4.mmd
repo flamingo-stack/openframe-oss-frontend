@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Surface as "Catalog surface"
+    participant Utility as "Vendor Classification"
+    participant Resolver as "Shared icon resolver"
+    Surface->>Utility: "vendorClassificationCopy(value)"
+    Utility-->>Surface: "Copy or undefined"
+    alt "Curated classification"
+        Surface->>Utility: "vendorClassificationGroup(value)"
+        Utility-->>Surface: "license, lifecycle, or openframe"
+        Surface->>Resolver: "Resolve optional icon name"
+        Resolver-->>Surface: "Icon definition"
+        Surface-->>Surface: "Render label, description, and group treatment"
+    else "Unknown classification"
+        Surface-->>Surface: "Render generic fallback"
+    end

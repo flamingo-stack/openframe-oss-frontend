@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as "Story Consumer"
+    participant Logo as "Security Story Software Logo"
+    participant Vendor as "Vendor Icon"
+    participant Kind as "Security Story Icon"
+
+    Parent->>Logo: "Pass software identity and story kind"
+    alt "URL exists or loading is true"
+        Logo->>Vendor: "Pass title, logo, size, and loading"
+        Vendor-->>Parent: "Render vendor avatar"
+    else "No URL and not loading"
+        Logo->>Kind: "Pass kind and size"
+        Kind-->>Parent: "Render semantic kind icon"
+    end

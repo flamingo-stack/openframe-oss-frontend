@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> NoProvider
+    NoProvider --> NoProvider: "Context uses empty mapping"
+    NoProvider --> ProviderReady: "Provider supplies mapping"
+    ProviderReady --> PlanMissing: "Requested plan is absent"
+    ProviderReady --> PlanKnown: "Requested plan is present"
+    PlanMissing --> PlanKnown: "Provider mapping gains plan"
+    PlanKnown --> PlanMissing: "Provider mapping removes plan"
+    PlanKnown --> PlanKnown: "Provider updates plan liveness"

@@ -1,0 +1,5 @@
+flowchart LR
+    TagField["Tag Field Or Popup Owner"] -->|"HTMLElement References"| Helper["leftUnderBadge"]
+    Helper -->|"Bounding Rectangles And Dimensions"| Geometry["Layout Calculation"]
+    Geometry -->|"Clamped CSS Offset"| TagField
+    TagField -->|"Popup Style Position"| Popup["Hidden Tags Popup"]

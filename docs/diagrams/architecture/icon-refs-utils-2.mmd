@@ -1,0 +1,9 @@
+flowchart TD
+    Surface["Chat, command, source, social, or server surface"] --> Resolver["iconRefFor or brandLogoRefForName"]
+    Resolver --> Ref["IconRef"]
+    Ref --> Loader["Icon loading or icon-library utility"]
+    Loader --> Component["Generated set or Lucide component"]
+    Component --> Surface
+    VendorButton["VendorDisplayButton"] --> VendorMedia["Vendor logo media lookup"]
+    VendorMedia --> VendorImage["Proxied vendor image or initial fallback"]
+    VendorButton --> VendorImage

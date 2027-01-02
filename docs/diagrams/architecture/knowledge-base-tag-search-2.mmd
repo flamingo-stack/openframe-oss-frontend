@@ -1,0 +1,7 @@
+flowchart LR
+    Tag["SelectableTag: id and key"] --> Encode["encodeTag"]
+    Encode --> Entry["Repeated tags URL Entry"]
+    Entry --> Decode["decodeTag"]
+    Decode --> Selected["selectedTags"]
+    Selected --> IDs["tagIds"]
+    Selected --> Options["tagSearchOptions"]

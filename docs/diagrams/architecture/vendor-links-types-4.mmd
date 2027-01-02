@@ -1,0 +1,7 @@
+flowchart TD
+    Form["Vendor Link Form"] --> Payload["VendorLinkInput"]
+    Payload --> Service["Persistence Or API Layer"]
+    Service --> Record["VendorLink"]
+    Record --> Collection["vendor_links Collection"]
+    Collection --> Grouped["VendorLinksGrouped"]
+    Grouped --> Display["Ordered Link Sections"]

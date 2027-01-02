@@ -1,0 +1,10 @@
+flowchart LR
+    App["Frontend Application"] --> Provider["NatsProvider"]
+    Provider --> Shared["Shared Connection Registry"]
+    Shared --> Client["NatsClient Wrapper"]
+    Client --> WebSocket["nats.ws WebSocket Transport"]
+    Client --> Core["NATS Core Subjects"]
+    Client --> JetStream["JetStream Ordered Consumer"]
+    Provider --> Hook["useNatsSubscription"]
+    Hook --> Client
+    Hook --> Chat["Chat and Domain Hooks"]

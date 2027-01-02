@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Feature as Application Feature
+    participant React as React Renderer
+    participant Progress as CircularProgress
+    participant SVG as Browser SVG Renderer
+    Feature->>React: Render with percentage and options
+    React->>Progress: Invoke component
+    Progress->>Progress: Normalize value and resolve colors
+    Progress->>Progress: Calculate radius, circumference, and offset
+    Progress-->>React: Return container, SVG circles, and optional label
+    React->>SVG: Apply SVG attributes and CSS classes
+    SVG-->>Feature: Display updated progress ring

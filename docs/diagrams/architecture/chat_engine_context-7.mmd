@@ -1,0 +1,4 @@
+flowchart TD
+    Outer["Outer ChatEngineProvider"] --> OuterSurface["Outer Surface Reads Outer Engine"]
+    Outer --> Inner["Inner ChatEngineProvider"]
+    Inner --> InnerSurface["Inner Surface Reads Inner Engine"]

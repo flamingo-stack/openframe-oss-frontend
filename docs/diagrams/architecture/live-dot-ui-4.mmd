@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Parent as Parent Component
+    participant Live as LiveDot
+    participant Utility as cn Utility
+    participant DOM as Browser DOM
+    Parent->>Live: Render with optional className
+    Live->>Utility: Merge base classes and className
+    Utility-->>Live: Return combined class string
+    Live->>DOM: Render decorative circular span
+    DOM-->>Parent: Display live indicator

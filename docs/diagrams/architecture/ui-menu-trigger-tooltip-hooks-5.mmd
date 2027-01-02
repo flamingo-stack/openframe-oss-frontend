@@ -1,0 +1,11 @@
+flowchart TD
+    Render["Render Hook With Disabled State"] --> Wire["Wire Returned States And Callbacks"]
+    Wire --> Pointer["Apply Trigger Props"]
+    Pointer --> Interaction{{"User Interaction"}}
+    Interaction -->|"Eligible Hover Or Focus"| TooltipOpen["Tooltip May Open"]
+    Interaction -->|"Menu Activation"| MenuOpen["Menu Opens"]
+    MenuOpen --> Dismiss["Tooltip Closes"]
+    Dismiss --> MenuVisible["Menu Remains Visible"]
+    Render --> Disabled{{"Disabled?"}}
+    Disabled -->|"Yes"| CloseMenu["Menu State Closes And Tooltip Is Masked"]
+    Disabled -->|"No"| Ready["Normal Coordination"]

@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Caller as Embed Consumer
+    participant Converter as Embed Url Converters
+    participant Service as External Service
+    participant Storage as Storage View Proxy
+    Caller->>Converter: Provide source URL
+    alt Google Sheets
+        Converter-->>Caller: Return htmlembed or edit URL
+        Caller->>Service: Render or open generated URL
+    else Figma
+        Converter-->>Caller: Return embed URL with parameters
+        Caller->>Service: Render generated embed URL
+    else Published Claude artifact
+        Converter-->>Caller: Return supported public embed URL
+        Caller->>Service: Render artifact embed
+    else Claude mirror path requested
+        Converter-->>Caller: Return derived mirror path or null
+        Caller->>Storage: Request mirror when path exists
+    end

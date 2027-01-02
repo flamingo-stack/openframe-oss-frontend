@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Component as "Component"
+    participant Hook as "useImageEdgeColor"
+    participant Browser as "Image Loader"
+    participant Canvas as "Canvas"
+    participant Analyzer as "groundColorOf"
+
+    Component->>Hook: Provide URL and fallback
+    Hook->>Browser: Request resized URL with anonymous CORS
+    Browser-->>Hook: Load success
+    Hook->>Canvas: Draw scaled image
+    Canvas-->>Hook: Return RGBA image data
+    Hook->>Analyzer: Analyze outer ring
+    Analyzer-->>Hook: Return rgb color or null
+    Hook-->>Component: Return extracted color or fallback
+    Browser-->>Hook: Load error
+    Hook->>Browser: Retry original URL once
+    Browser-->>Hook: Final failure
+    Hook-->>Component: Return fallback

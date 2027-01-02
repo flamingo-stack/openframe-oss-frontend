@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller
+    participant SecurityStoryIcon
+    participant KindMap as "Kind Icon Registry"
+    participant LabelMap as "Kind Label Registry"
+    participant Span
+    participant Icon as "Generated Icon"
+    Caller->>SecurityStoryIcon: Provide kind and optional size
+    SecurityStoryIcon->>KindMap: Resolve icon for kind
+    KindMap-->>SecurityStoryIcon: Return icon component
+    SecurityStoryIcon->>LabelMap: Resolve accessible label for kind
+    LabelMap-->>SecurityStoryIcon: Return label
+    SecurityStoryIcon->>Span: Build tile with label and size class
+    SecurityStoryIcon->>Icon: Render glyph with h-3/5 and w-3/5
+    Span-->>Caller: Return accessible icon tile

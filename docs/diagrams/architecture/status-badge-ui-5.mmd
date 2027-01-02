@@ -1,0 +1,12 @@
+flowchart TD
+    Props["StatusBadgeProps"] --> Component["StatusBadge"]
+    VariantConfig["class-variance-authority"] --> VariantClasses["statusBadgeVariants"]
+    VariantClasses --> Component
+    ClassUtil["cn Utility"] --> Component
+    LoadingHook["useLoadingScope"] --> Component
+    SkeletonComponent["UnifiedSkeleton"] --> SkeletonPath["StatusBadgeSkeleton"]
+    SkeletonPath --> Component
+    ODS["OpenFrame Design System Tokens"] --> VariantClasses
+    ODS --> GenerationStyle["Generation Inline Style"]
+    GenerationHelpers["Generation Helpers"] --> GenerationStyle
+    GenerationHelpers --> Component

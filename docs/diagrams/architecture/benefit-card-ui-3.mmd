@@ -1,0 +1,11 @@
+flowchart LR
+    Data["Caller-Owned Benefit Data"] --> Props["title, description, icon, variant"]
+    Props --> Card["BenefitCard"]
+    Card --> CardClasses["Variant And Layout Classes"]
+    Children["BenefitCard Children"] --> Grid["BenefitCardGrid"]
+    Columns["columns: 2, 3, or 4"] --> Grid
+    Grid --> BorderInput["Child Index And Total Count"]
+    BorderInput --> Border["benefitCardBorderClass"]
+    Border --> DividerClasses["Responsive Border Classes"]
+    CardClasses --> Render["Rendered UI"]
+    DividerClasses --> Render

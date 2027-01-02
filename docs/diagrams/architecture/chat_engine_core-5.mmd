@@ -1,0 +1,20 @@
+flowchart TD
+    Compose["Composer or Card Action"] --> Optimistic["Push Optimistic Send"]
+    Optimistic --> Target{{"Dialog Available?"}}
+    Target -->|"no"| Create["Create and Open Dialog"]
+    Target -->|"yes"| Prepare["Prepare Publish"]
+    Create --> Prepare
+    Prepare --> FirstPage{{"First History Page Ready?"}}
+    FirstPage -->|"no"| WaitPage["Wait for First Page"]
+    FirstPage -->|"yes"| Subscription{{"Tail Subscription Required?"}}
+    WaitPage --> Subscription
+    Subscription -->|"yes"| WaitTail["Wait for Subscription"]
+    Subscription -->|"no"| Publish["Publish Message"]
+    WaitTail --> Publish
+    Publish --> Result{{"Publish Result?"}}
+    Result -->|"success"| Echo["Process Echo and Turn Chunks"]
+    Result -->|"refused"| Retract["Retract Optimistic Send"]
+    Result -->|"failed"| Failure["Keep Failure Row or Reset Phase"]
+    Echo --> Done["Update UnifiedChatState"]
+    Retract --> Done
+    Failure --> Done

@@ -1,0 +1,12 @@
+flowchart LR
+    ColorValue["CSS Color String"] --> Props["Color Swatch Props"]
+    ClassValue["Optional Class Names"] --> Props
+    Props --> LoadingCheck["Loading Scope Check"]
+    LoadingCheck -->|"Active"| Placeholder["Unified Skeleton"]
+    LoadingCheck -->|"Inactive"| Span["Decorative Span"]
+    ClassValue --> Merge["cn Class Merge"]
+    BaseClasses["Base Swatch Classes"] --> Merge
+    Merge --> Placeholder
+    Merge --> Span
+    ColorValue --> Background["backgroundColor Style"]
+    Background --> Span

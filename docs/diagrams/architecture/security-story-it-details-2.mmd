@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Story projection"] --> Read["Read cveIds and itDetails"]
+    Read --> HasCve{{"Any CVE identifiers?"}}
+    HasCve -->|"Yes"| BuildCve["Build Official names fact"]
+    HasCve -->|"No"| BuildDetails["Map IT detail facts"]
+    BuildCve --> LinkMode{{"CVE URL function available?"}}
+    LinkMode -->|"Yes"| LinkedIds["Render named CVE links"]
+    LinkMode -->|"No"| PlainIds["Render plain CVE text"]
+    LinkedIds --> BuildDetails
+    PlainIds --> BuildDetails
+    BuildDetails --> Facts["Render SecurityStoryFacts"]

@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Toolbar is rendered"] --> Attach["Attach toolbarRef"]
+    Attach --> Measure["Measure offsetHeight"]
+    Measure --> Publish["Publish --sticky-toolbar-h on wrapper"]
+    Publish --> Pin["Apply stickyHeaderOffset to table header"]
+    Pin --> Below["Header pins below toolbar"]
+    Below --> Change{{"Toolbar height changes?"}}
+    Change -->|"Yes"| Remeasure["ResizeObserver measures again"]
+    Remeasure --> Publish
+    Change -->|"No"| Stable["Keep current offset"]
+    Stable --> Removed{{"Toolbar removed?"}}
+    Removed -->|"Yes"| Clear["Reset height to zero"]
+    Removed -->|"No"| Stable

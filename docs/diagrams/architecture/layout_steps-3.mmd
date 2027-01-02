@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Layout as Layout Steps
+    participant Build as Tailwind Configuration
+    participant Hook as Runtime Hook
+    participant UI as Responsive UI
+    Layout->>Build: Provide viewport and content thresholds
+    Layout->>Hook: Provide drag media policy
+    Build->>UI: Generate responsive style variants
+    Hook->>UI: Report drag capability
+    UI->>UI: Apply layout and interaction behavior

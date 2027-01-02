@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Receive Typography Props"] --> Resolve["Resolve Default Size And Tone"]
+    Resolve --> Classes["Build ODS Classes"]
+    Classes --> IsLoading{{"Loading Enabled?"}}
+    IsLoading -->|"No"| Content["Render Children"]
+    IsLoading -->|"Yes"| LineShape{{"Responsive Line Map?"}}
+    LineShape -->|"Yes"| ResponsiveSkeleton["TextLinesByBreakpointSkeleton"]
+    LineShape -->|"No"| CountShape{{"Explicit Line Count?"}}
+    CountShape -->|"Yes"| CountedSkeleton["TextLineSkeleton With Full Width"]
+    CountShape -->|"No"| DefaultSkeleton["TextLineSkeleton With Default Width"]
+    ResponsiveSkeleton --> InlineSkeleton["Render Skeleton As Span"]
+    CountedSkeleton --> InlineSkeleton
+    DefaultSkeleton --> InlineSkeleton
+    InlineSkeleton --> Output["Render Styled Element"]
+    Content --> Output

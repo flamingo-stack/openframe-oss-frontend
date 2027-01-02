@@ -1,0 +1,10 @@
+flowchart TD
+    Token["Encoded JWT"] --> Decoder["Trusted Token Decoder"]
+    Decoder --> Claims["JWTClaims"]
+    Claims --> Identity["Normalized AuthUser"]
+    Identity --> Context["AuthContextType.user"]
+    Context --> Consumer["Frontend Consumer"]
+    Decoder --> Checks["Signature and Claim Checks"]
+    Checks --> Decision{{"Session Valid?"}}
+    Decision -->|"Yes"| Context
+    Decision -->|"No"| SignedOut["Unauthenticated State"]

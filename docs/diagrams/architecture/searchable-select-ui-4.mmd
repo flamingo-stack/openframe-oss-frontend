@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as User
+    participant Select as Searchable Select Ui
+    participant Host as Host search handler
+    participant Data as Server or query layer
+    User->>Select: Type a query
+    Select->>Host: onSearchChange(raw query)
+    Host->>Data: Fetch matching options
+    Data-->>Host: Return options
+    Host-->>Select: Update options and isLoading
+    Select-->>User: Keep settled rows or show new results
+    User->>Select: Pick option or close popover
+    Select->>Host: onSearchChange(empty query)

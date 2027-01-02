@@ -1,0 +1,11 @@
+flowchart LR
+    Plan["Plan Part"] --> Step["Step Map Entry"]
+    Thought["Reasoning"] --> Step
+    CallA["Completed Call"] --> Step
+    CallB["Completed Call"] --> Step
+    Step --> Placed["Placed Set"]
+    Background["Unassigned Finished Activity"] --> Candidate["Fold Candidate Run"]
+    Candidate --> Fold["ActivityFold"]
+    Text["Reader Text"] --> Boundary["Close Fold"]
+    Approval["Approval Call"] --> Boundary
+    Boundary --> Renderer["Render In Message Order"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["SSO settings or domain allowlist form"] --> List["validateEmailDomainList()"]
+    Caller --> Detailed["validateEmailDomain()"]
+    Caller --> Shape["isValidEmailDomain()"]
+    Caller --> Clean["cleanEmailDomain()"]
+    List --> Detailed
+    Detailed --> Shape
+    Detailed --> Result["Validation result"]
+    List --> ListResult["Cleaned domain list or first error"]
+    Clean --> CleanResult["Best-effort cleaned string"]

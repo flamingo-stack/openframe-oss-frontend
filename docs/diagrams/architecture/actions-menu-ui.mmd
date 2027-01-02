@@ -1,0 +1,14 @@
+flowchart TD
+    Consumer["Feature or Page Consumer"] --> ActionsMenu["Actions Menu Ui"]
+    ActionsMenu --> Core["Actions Menu Core"]
+    ActionsMenu --> Trigger["Actions Menu Trigger Ui"]
+    ActionsMenu --> OnDemand["Actions Menu On Demand Ui"]
+    ActionsMenu --> HeaderContext["Actions Menu Header Context Ui"]
+    Core --> Groups["Grouped Action Rows"]
+    Core --> Submenus["Nested Submenus"]
+    Core --> States["Loading and Disabled States"]
+    Core --> Keyboard["Keyboard Navigation"]
+    Core --> Overlay["Overlay Lifecycle"]
+    Trigger --> Popup["Menu Popup"]
+    OnDemand --> Popup
+    HeaderContext --> Layout["Header-Specific Layout Context"]

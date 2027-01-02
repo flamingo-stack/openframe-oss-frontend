@@ -1,10 +1,17 @@
 sequenceDiagram
-    participant User
-    participant Tile as Attachment Tile
     participant Host as Chat Host
-    participant State as Attachment State
-    User->>Tile: Activates Remove button
-    Tile->>Host: Calls onRemove(item.id)
-    Host->>State: Removes, cancels, or dismisses item
-    State-->>Host: Produces updated item list
-    Host-->>Tile: Re-renders without or with updated item
+    participant Tile as Attachment Tile
+    participant User as User
+    Host->>Tile: Pass item and profile
+    Tile->>Tile: Derive leading visual and caption
+    Tile-->>User: Render name, state, and action affordances
+    alt User removes the attachment
+        User->>Tile: Activate Remove button
+        Tile->>Host: onRemove(item.id)
+        Host->>Host: Update upload or attachment state
+        Host->>Tile: Render updated item or remove tile
+    else User opens a sent attachment
+        User->>Tile: Activate tile button
+        Tile->>Host: onOpen()
+        Host->>Host: Resolve preview or download behavior
+    end

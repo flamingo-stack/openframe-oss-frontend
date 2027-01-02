@@ -1,0 +1,11 @@
+flowchart LR
+    ChatUI["Chat chip or card"] --> Runtime["ChatRuntime navigation settings"]
+    ChatUI --> Gesture["Browser click gesture"]
+    Runtime --> ResolveHref["resolveHrefForRuntime"]
+    Gesture --> Modifier["isModifierClick"]
+    Runtime --> External["resolveExternalNavigation"]
+    ResolveHref --> Absolute["Absolute hub href"]
+    External --> Opener["Synchronous open action"]
+    Modifier --> Native["Allow browser native navigation"]
+    Opener --> Override["runtime.navigation.openExternal"]
+    Opener --> Window["window.open with secure features"]

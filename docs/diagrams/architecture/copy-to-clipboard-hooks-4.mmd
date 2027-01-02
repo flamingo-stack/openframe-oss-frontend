@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Component as React Component
+    participant Hook as Copy Hook
+    participant Writer as Clipboard Writer
+    participant Timer as Reset Timer
+
+    Component->>Hook: copy(value)
+    Hook->>Writer: writeClipboard(value)
+    Writer-->>Hook: successful write
+    Hook-->>Component: success toast
+    Hook->>Timer: schedule copied reset
+    Component->>Hook: unmount
+    Hook->>Timer: clear pending reset
+    Writer-->>Hook: late completion, if asynchronous
+    Hook-->>Component: no local state update

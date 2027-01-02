@@ -1,0 +1,5 @@
+flowchart TD
+    Frontend["OpenFrame OSS Frontend"] -->|"Consumes Pinned Package"| CorePackage["OpenFrame Frontend Core"]
+    CorePackage --> TriggerModule["Actions Menu Trigger Ui"]
+    TriggerModule --> SharedButton["Button Component"]
+    TriggerModule --> GeneratedIcon["Generated Ellipsis Icon"]

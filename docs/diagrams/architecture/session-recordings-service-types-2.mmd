@@ -1,0 +1,6 @@
+flowchart TD
+    Summary["RecordingSummary"] --> Detail["RecordingDetail"]
+    Detail --> Device["Optional hostname and organization"]
+    Detail --> Segments["Ordered RecordingSegment list"]
+    Detail --> Chat["Recorded chat messages"]
+    Segments --> Timeline["Single player timeline"]

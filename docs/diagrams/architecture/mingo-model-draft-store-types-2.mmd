@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Drafted: "setDraft(model)"
+    Drafted --> Drafted: "setDraft(otherModel)"
+    Drafted --> Adopted: "adoptDraftModel(dialogId, draft)"
+    Drafted --> Empty: "setDraft(null)"
+    Adopted --> Empty: "clearDraftModelIfCurrent(draft)"
+    Empty --> [*]

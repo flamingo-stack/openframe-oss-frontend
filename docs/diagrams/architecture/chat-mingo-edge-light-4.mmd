@@ -1,5 +1,11 @@
-flowchart LR
-    Input["Optional className"] --> Merge["cn class merge"]
-    Merge --> Frame["Frame class list"]
-    Frame --> DOM["Decorative DOM subtree"]
-    DOM --> Paint["CSS paint and animation"]
+sequenceDiagram
+    participant Host as Host Surface
+    participant Frame as Edge Frame
+    participant CSS as Animation CSS
+    participant User as User
+    Host->>Frame: Mount decorative overlay
+    Frame->>CSS: Apply mingo-edge-frame and mingo-edge
+    CSS->>Frame: Size overlay to host border box
+    CSS->>User: Show accent ring or travelling arc
+    User->>CSS: Enable reduced motion preference
+    CSS->>User: Keep the edge light static

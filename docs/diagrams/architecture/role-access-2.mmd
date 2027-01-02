@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Editor input"] --> HeldType{{"Held permissions available?"}}
+    HeldType -->|"Yes"| PermissionSet["Use held permission set"]
+    HeldType -->|"No"| EmptySet["Use empty permission set"]
+    PermissionSet --> AreaLoop["Evaluate each catalogue area"]
+    EmptySet --> AreaLoop
+    AreaLoop --> ManageCheck{{"Has area Manage?"}}
+    ManageCheck -->|"Yes"| ManageLevel["Assign MANAGE"]
+    ManageCheck -->|"No"| ViewCheck{{"Has area View?"}}
+    ViewCheck -->|"Yes"| ViewLevel["Assign VIEW"]
+    ViewCheck -->|"No"| NoneLevel["Assign NONE"]
+    ManageLevel --> EditorResult["Return Editor with ownLevels"]
+    ViewLevel --> EditorResult
+    NoneLevel --> EditorResult

@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Initial
+    Initial --> ExpandedByState: Open state
+    Initial --> CollapsedByState: Other state
+    ExpandedByState --> ChosenOpen: Toggle closes then reopens
+    CollapsedByState --> ChosenOpen: Toggle opens
+    ChosenOpen --> ChosenClosed: Toggle closes
+    ChosenClosed --> ChosenOpen: Toggle opens

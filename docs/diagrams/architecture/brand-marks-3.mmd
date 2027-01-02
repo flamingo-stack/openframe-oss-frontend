@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant UI as "UI Component"
+    participant Util as "Brand Marks Utility"
+    participant Registry as "SVG Registry"
+    participant CSS as "CSS Renderer"
+    UI->>Util: Request brandMarkDataUri(name)
+    Util->>Util: Lowercase name
+    Util->>Registry: Resolve registry key
+    alt Mark exists
+        Registry-->>Util: Return SVG string
+        Util->>Util: Encode SVG and add data URI prefix
+        Util-->>UI: Return URI
+        UI->>CSS: Set mask-image and color
+        CSS-->>UI: Render tinted silhouette
+    else Mark is missing
+        Registry-->>Util: No value
+        Util-->>UI: Return empty string
+        UI->>UI: Render fallback or omit mark
+    end

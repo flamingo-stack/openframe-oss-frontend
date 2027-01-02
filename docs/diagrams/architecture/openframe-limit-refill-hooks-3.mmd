@@ -1,0 +1,16 @@
+flowchart TD
+    Event["Capacity may have freed"] --> Counter["freed changes"]
+    Counter --> Guard["freed differs from handled"]
+    Guard -->|"No"| Idle["No refill"]
+    Guard -->|"Yes"| Inline["runInLine"]
+    Inline --> Mounted{{"Mounted?"}}
+    Mounted -->|"No"| Stop["Stop"]
+    Mounted -->|"Yes"| Refused["Collect limit-refused IDs"]
+    Refused --> Empty{{"Any refused IDs?"}}
+    Empty -->|"No"| Idle
+    Empty -->|"Yes"| Snapshot["Read latest refs"]
+    Snapshot --> Capacity["Calculate message and chat capacity"]
+    Capacity --> Fit["Select fit in tray order"]
+    Fit --> Entries["Clear refusal for admitted entries"]
+    Entries --> Commit["Commit applied tray change"]
+    Entries --> Queue["Enqueue admitted uploads"]

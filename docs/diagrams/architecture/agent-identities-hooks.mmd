@@ -1,0 +1,11 @@
+flowchart TD
+    Consumer["Agent mark or identity-aware UI"] --> Hook["useAgentIdentities"]
+    Hook --> Query["TanStack Query cache"]
+    Hook --> Fetch["contentFetch"]
+    Fetch --> Auth["Embed-authenticated fetch utilities"]
+    Auth --> Endpoint["/api/ai-agents"]
+    Endpoint --> Normalize["Slug-keyed identity map"]
+    Normalize --> Query
+    Query --> Hook
+    Hook --> Consumer
+    Credential["Credential source events"] --> Hook

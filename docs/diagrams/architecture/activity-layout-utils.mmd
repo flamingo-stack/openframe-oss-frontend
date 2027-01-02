@@ -1,0 +1,10 @@
+flowchart LR
+    Parts["Ordered Chat Parts"] --> Layout["activityLayoutOf"]
+    Parts --> RunCalls["callsOfRun"]
+    Parts --> Approval["awaitsApprovalIn"]
+    Layout --> Steps["Step Activity"]
+    Layout --> Folds["Completed Activity Folds"]
+    Layout --> Placed["Placed Part Indexes"]
+    Steps --> Renderer["Chat Activity Renderer"]
+    Folds --> Renderer
+    Placed --> Renderer

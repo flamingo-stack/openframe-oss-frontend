@@ -1,0 +1,10 @@
+flowchart LR
+    InsightCheck["InsightCheck"] --> CheckFragment["checkTransform_insightCheck"]
+    InsightCheck --> CombinedFragment["checkTransform_withOverrides"]
+    Override["InsightCheckOverride"] --> OverrideFragment["checkTransform_override"]
+    CheckFragment --> ToCheck["toCheck"]
+    OverrideFragment --> ToOverride["toCheckOverride"]
+    CombinedFragment --> CombinedTransform["toCheckWithOverrides"]
+    ToCheck --> Check["Check"]
+    ToOverride --> CheckOverride["CheckOverride"]
+    CombinedTransform --> CheckAndOverrides["Check and Overrides"]

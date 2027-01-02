@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant Form as Form Hook
+    participant Save as Settings Save
+    participant API as Image API
+    User->>Form: Choose avatar file
+    Form->>Form: Store file and create preview
+    User->>Form: Press Save
+    Form->>Save: Submit AI and view payloads plus commit function
+    Save-->>Form: Return saved ClientView identifier
+    Form->>API: Upload or delete using saved identifier
+    API-->>Form: Return image result
+    Form->>Form: Clear matching staged state and refresh avatar URL

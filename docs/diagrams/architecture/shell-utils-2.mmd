@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Optional shell string"] --> Check["Is a value present?"]
+    Check -->|"No"| LabelUnknown["getShellLabel returns Unknown"]
+    Check -->|"No"| IconEmpty["getShellIcon returns undefined"]
+    Check -->|"Yes"| Uppercase["Convert to uppercase"]
+    Uppercase --> LabelLookup["Look up shellLabels"]
+    Uppercase --> DefinitionLookup["Find matching SHELL_TYPES entry"]
+    LabelLookup --> LabelResult["Known label or original input"]
+    DefinitionLookup --> IconResult["Icon component or undefined"]

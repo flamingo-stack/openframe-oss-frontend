@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User
+    participant Handle as PanelResizeHandle
+    participant Clamp as clampSize
+    participant Target as Panel target
+    participant State as Consumer state
+    User->>Handle: Pointer down
+    Handle->>Handle: Store coordinates and starting size
+    Handle->>Handle: Capture pointer and lock cursor and selection
+    User->>Handle: Pointer move
+    Handle->>Clamp: Clamp candidate size
+    Clamp-->>Handle: Constrained size
+    Handle->>Target: Write inline dimension or call onDrag
+    Handle-->>User: Update aria-valuenow
+    User->>Handle: Pointer up, cancel, or lost capture
+    Handle->>State: Commit final size once through onSize
+    Handle->>Handle: Release capture and restore body styles

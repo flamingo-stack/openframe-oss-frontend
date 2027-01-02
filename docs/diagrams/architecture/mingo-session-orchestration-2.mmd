@@ -1,0 +1,10 @@
+flowchart LR
+    Surface["Chat Surface"] --> Snapshot["Snapshot Send Context"]
+    Snapshot --> Ticket["Ticket Service"]
+    Ticket --> Agent["AI Agent"]
+    Agent --> Subject["admin-message Subject"]
+    Subject --> Engine["Chat Engine"]
+    Engine --> Store["MingoChatStore"]
+    Store --> Surface
+    Engine --> Graphql["chat/graphql"]
+    Graphql --> Engine

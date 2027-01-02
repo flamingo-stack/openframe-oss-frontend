@@ -1,0 +1,7 @@
+flowchart TD
+    PersistedSettings["AI settings state"] -->|"select provider and model"| Selection["Current AI selection"]
+    Selection --> Input["UpdateAiConfigurationInput"]
+    Input --> Mutation["saveTenantAiModelConfig"]
+    PersistedSettings -->|"other settings remain owned by settings save"| SettingsMutation["Settings mutation"]
+    SettingsMutation --> CacheRefresh["Existing settings cache invalidation"]
+    Mutation --> ChatRuntime["Chat runtime uses active model"]

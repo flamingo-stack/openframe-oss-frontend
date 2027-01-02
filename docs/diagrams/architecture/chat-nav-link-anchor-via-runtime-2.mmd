@@ -1,5 +1,11 @@
 flowchart TD
-    HostApp["Host Application"] --> RuntimeProvider["Chat Runtime Provider"]
-    RuntimeProvider --> ChatTree["Chat Component Tree"]
-    ChatTree --> RuntimeLink["Chat Nav Link Anchor Via Runtime"]
-    RuntimeLink --> RuntimePolicy["Runtime Navigation Policy"]
+    Start["Anchor rendered"] --> Resolve["Resolve href and tab policy"]
+    Resolve --> Click["User clicks anchor"]
+    Click --> Caller["Run caller onClick"]
+    Caller --> Cancel{"Default prevented?"}
+    Cancel -->|"Yes"| Stop["Stop"]
+    Cancel -->|"No"| Execute["Call executeNavigation"]
+    Execute --> Handled{"Navigation handled?"}
+    Handled -->|"No"| Done["Leave browser behavior unchanged"]
+    Handled -->|"Yes, new tab"| Keep["Keep chat panel open"]
+    Handled -->|"Yes, same tab"| Close["Close chat panel"]

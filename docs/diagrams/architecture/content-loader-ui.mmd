@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Application host"] --> Loader["Content Loader Ui"]
+    Loader --> Region["LoadingRegion"]
+    Loader --> Skeleton["UnifiedSkeleton"]
+    Loader --> Items["LoadingItems"]
+    Loader --> Classes["cn class merger"]
+    Region --> ScreenReader["Screen reader announcement"]
+    Skeleton --> VisualState["ODS themed placeholder"]
+    Items --> Repeated["Repeated loading items"]

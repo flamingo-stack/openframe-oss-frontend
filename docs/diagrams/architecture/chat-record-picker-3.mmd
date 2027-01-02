@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Picker as RecordPicker
+    participant Search as ContextItemsSearch
+    participant Provider as Record Provider
+    participant Callback as Caller
+    User->>Picker: Open picker
+    Picker->>Search: Initialize with initialQuery
+    Search->>Provider: Render with debounced query
+    Provider-->>Search: Rows, loading state, or error
+    User->>Search: Type search words
+    Search->>Provider: Render after debounce
+    User->>Search: Select a row
+    Search->>Picker: Return ChatContextItem
+    Picker->>Callback: onPick(PickedRecord)

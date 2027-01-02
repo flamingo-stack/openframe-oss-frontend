@@ -1,0 +1,11 @@
+flowchart LR
+    Start["Hook mounted"] --> Initial["State is undefined"]
+    Initial --> Support{"matchMedia available?"}
+    Support -->|"No"| Unknown["Remain undefined in state hook"]
+    Support -->|"Yes"| Read["Read current media-query match"]
+    Read --> Update["Update hook state"]
+    Update --> Listen["Subscribe to change events"]
+    Listen --> Change{"Preference changes?"}
+    Change -->|"Yes"| ReadAgain["Read MediaQueryList.matches"]
+    ReadAgain --> Update
+    Change -->|"No"| Listen

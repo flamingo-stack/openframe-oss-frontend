@@ -1,0 +1,11 @@
+flowchart TD
+    Story["SecurityStory"] --> Derived["Derived section inputs"]
+    Host["SecurityStoryHostFacts"] --> Derived
+    Loading["Loading scope"] --> Derived
+    Derived --> HeaderData["Header and navigation"]
+    Derived --> ActionData["Action rail and share policy"]
+    Derived --> ArticleData["Steps, impact, evidence and details"]
+    MetaRef["Header metadata ref"] --> PhoneHook["useSecurityStoryPhoneBar"]
+    RailRef["Action rail ref"] --> PhoneHook
+    PhoneHook --> PhoneVisibility["Phone bar visibility"]
+    PhoneVisibility --> PhoneAction["Phone action bar"]

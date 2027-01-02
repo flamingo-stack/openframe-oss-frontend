@@ -1,0 +1,7 @@
+flowchart LR
+    ModeState["Selected install mode"] --> CopyLookup["Mode copy lookup"]
+    PreviewState["Online and offline counts"] --> SentenceFormat["Sentence formatting"]
+    ModeState --> SentenceFormat
+    CopyLookup --> ModalView["Modal view model"]
+    SentenceFormat --> ModalView
+    ModalView --> User["User confirmation"]

@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant UrlModule as Security Story Url
+    participant CvePage as CVE Page or API
+    Consumer->>UrlModule: Normalize external CVE value
+    UrlModule-->>Consumer: Canonical CVE id or null
+    Consumer->>UrlModule: Build CVE path with canonical id
+    UrlModule-->>Consumer: Encoded path
+    Consumer->>CvePage: Navigate or request path

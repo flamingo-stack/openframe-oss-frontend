@@ -1,0 +1,9 @@
+flowchart TD
+    Tap["User Activates Content Row"] --> HasHandler{{"onContentClick supplied?"}}
+    HasHandler -->|"No"| Noop["No Callback"]
+    HasHandler -->|"Yes"| Breakpoint["Evaluate md Media Query"]
+    Breakpoint -->|"Below md"| MobileAction["Invoke onContentClick"]
+    Breakpoint -->|"md or larger"| DesktopNoop["Do Nothing"]
+    Focus["User Focuses Action"] --> Reveal["Reveal Focused Action Below md"]
+    Reveal --> Stop["Stop Propagation"]
+    Stop --> ActionInvoke["Invoke Action Element"]

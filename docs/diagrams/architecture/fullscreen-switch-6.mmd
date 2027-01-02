@@ -1,0 +1,5 @@
+flowchart LR
+    FrontendApp["OpenFrame Frontend Application"] --> CorePackage["OpenFrame Frontend Core"]
+    CorePackage --> FullscreenModule["Fullscreen Switch"]
+    FullscreenModule --> Dom["Document and Window"]
+    Dom --> FullscreenApi["Browser Fullscreen API"]

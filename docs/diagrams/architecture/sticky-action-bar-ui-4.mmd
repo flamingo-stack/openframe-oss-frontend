@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Page as Page Component
+    participant Hook as useBetweenAnchors
+    participant Window as Browser Window
+    participant Bar as StickyActionBar
+    Page->>Hook: Provide anchor refs and offsets
+    Hook->>Window: Register scroll and resize listeners
+    Hook->>Hook: Perform initial geometry check
+    Hook-->>Page: Return between state
+    Page->>Bar: Pass visible state and action children
+    Window->>Hook: Emit scroll or resize event
+    Hook->>Window: Request one animation frame
+    Window-->>Hook: Run geometry check
+    Hook-->>Page: Update between state
+    Page->>Bar: Re-render with visible true or false

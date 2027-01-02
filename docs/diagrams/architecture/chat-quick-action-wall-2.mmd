@@ -1,9 +1,9 @@
-flowchart LR
-    Input["Chip Input"] --> Mode{"Rows Configured?"}
-    Mode -->|"No"| Track["One Marquee Track"]
-    Mode -->|"Yes"| Split["Split Originals Across Rows"]
-    Split --> Pad["Pad Each Row Independently"]
-    Pad --> Rows["Independent Horizontal Tracks"]
-    Track --> Surface["Wall Surface"]
-    Rows --> Surface
-    Surface --> Fade["Optional Overflow Fades"]
+flowchart TD
+    Start["Wall render"] --> Scope["Read loading scope"]
+    Scope --> Explicit["Read loading prop"]
+    Explicit --> LoadingCheck{{"Either source loading?"}}
+    LoadingCheck -->|"Yes"| Skeletons["Render loading chips and disable animation"]
+    LoadingCheck -->|"No"| Data["Prepare supplied chips"]
+    Skeletons --> Layout["Render single track or brick rows"]
+    Data --> Layout
+    Layout --> Ready["Display wall"]

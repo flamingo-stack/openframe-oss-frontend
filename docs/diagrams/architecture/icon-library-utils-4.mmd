@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller as "UI caller"
+    participant Resolver as "Icon resolver"
+    participant Registry as "Icon reference registry"
+    participant Loader as "Icon loader"
+    participant Renderer as "Rendered component"
+
+    Caller->>Resolver: Provide name and optional variant
+    Resolver->>Registry: Request icon reference
+    Registry-->>Resolver: Return reference or no match
+    Resolver->>Loader: Load referenced icon
+    Loader-->>Resolver: Return component or no component
+    Resolver-->>Caller: Return icon or explicit fallback
+    Caller->>Renderer: Create icon with UI props

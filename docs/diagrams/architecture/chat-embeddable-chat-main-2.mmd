@@ -1,0 +1,13 @@
+flowchart LR
+    Shell["Drawer or Host Shell"] --> Body["Chat Panel Body"]
+    Body --> History["History Rail or Stacked List"]
+    Body --> ConversationHeader["Chat Header"]
+    Body --> Content["Thread or Welcome"]
+    Content --> MessageList["Message List"]
+    Content --> Welcome["Mingo Welcome"]
+    Body --> ComposerArea["Composer Area"]
+    ComposerArea --> ContextMemory["Context Memory"]
+    ComposerArea --> Attachments["Attachment Strip"]
+    ComposerArea --> Composer["Chat Composer"]
+    Body --> Modals["Dialog Modals"]
+    Body --> Portals["Local Overlay Portals"]

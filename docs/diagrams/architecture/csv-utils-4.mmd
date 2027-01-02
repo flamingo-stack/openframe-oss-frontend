@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Caller
+    participant Parser as CsvParser
+    participant Output as CellMatrix
+    Caller->>Parser: CSV text
+    Parser->>Parser: Read cells and delimiters
+    Parser->>Parser: Decode doubled quotes
+    Parser->>Parser: Preserve quoted commas and line breaks
+    Parser->>Output: Trim completed cells
+    Output-->>Caller: string[][]

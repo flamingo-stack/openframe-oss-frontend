@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant View as "View Component"
+    participant Primitive as "P or Span"
+    participant Mapper as "typographyClass"
+    participant Skeleton as "Unified Skeleton"
+    View->>Primitive: "Provide children, size, tone, and loading"
+    Primitive->>Mapper: "Map semantic props to ODS classes"
+    Mapper-->>Primitive: "Return merged size and tone classes"
+    alt "Content is available"
+        Primitive-->>View: "Render children in semantic element"
+    else "Content is loading"
+        Primitive->>Skeleton: "Create span-based loading shape"
+        Skeleton-->>Primitive: "Return skeleton markup"
+        Primitive-->>View: "Render styled element with skeleton"
+    end

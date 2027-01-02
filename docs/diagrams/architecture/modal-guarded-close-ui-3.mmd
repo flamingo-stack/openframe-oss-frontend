@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant User
+    participant Host as Host Modal
+    participant Guard as useGuardedClose
+    participant Confirm as useConfirm
+    participant Dialog as ModalV2 Dialog
+
+    User->>Host: Request close
+    Host->>Guard: guardedClose()
+    Guard->>Confirm: ask(title, body)
+    Confirm->>Dialog: Set pending request and open dialog
+    Dialog-->>User: Display discard warning
+    User->>Dialog: Choose Confirm or Cancel
+    Dialog->>Confirm: decide(true or false)
+    Confirm-->>Guard: Resolve promise
+    alt User confirms
+        Guard->>Host: Call onClose()
+        Host-->>User: Close form modal
+    else User cancels or dismisses
+        Guard-->>Host: Do not call onClose()
+        Host-->>User: Keep form modal open
+    end

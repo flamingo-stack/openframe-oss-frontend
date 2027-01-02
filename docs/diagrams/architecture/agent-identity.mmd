@@ -1,11 +1,17 @@
-flowchart LR
-    Host["Host Application"] --> Provider["Agent Identity Provider"]
-    Provider --> Source["Provided Identity Map"]
-    Provider --> Query["useAgentIdentities Query"]
-    Query --> Endpoint["Identity HTTP Endpoint"]
-    Provider --> Context["Slug Indexed React Context"]
+flowchart TD
+    HostApp["Host Application"] --> Provider["AgentIdentityProvider"]
+    Provider --> InputMode{{"Identity Input"}}
+    InputMode -->|"icons prop"| LocalMap["Provide: Build Slug Map"]
+    InputMode -->|"no icons prop"| ServerReader["ProvideFromServer"]
+    ServerReader --> QueryHook["useAgentIdentities"]
+    QueryHook --> Endpoint["Configured Identity Endpoint"]
+    QueryHook --> LocalMap
+    LocalMap --> Context["Agent Identity Context"]
     Context --> IconHook["useAgentIdentityIcon"]
+    Context --> NameHook["useAgentIdentityName"]
     Context --> AccentHook["useAgentAccents"]
-    IconHook --> Mark["Agent Mark or Avatar"]
     AccentHook --> TintHook["useAgentTint"]
-    TintHook --> Surface["Agent Owned Surface"]
+    IconHook --> Marks["Agent Marks and Icons"]
+    NameHook --> Labels["Agent Labels"]
+    AccentHook --> Surfaces["Accent-Aware UI"]
+    TintHook --> Surfaces

@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Nullable icon name"] --> Variant["Select design or brand variant"]
+    Variant --> Reference["iconRefFor"]
+    Reference --> Loaded["iconOf"]
+    Loaded --> Decision{{"Icon loaded?"}}
+    Decision -->|"Yes"| Draw["Return icon component"]
+    Decision -->|"No, resolveIcon"| Fallback["Return FileIcon or file-text"]
+    Decision -->|"No, findIcon"| Empty["Return null"]

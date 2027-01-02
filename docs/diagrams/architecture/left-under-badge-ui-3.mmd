@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Owner as "Popup Owner"
+    participant Helper as "leftUnderBadge"
+    participant Browser as "Browser Layout"
+    Owner->>Helper: "Pass popup, badge, and field elements"
+    Helper->>Browser: "Read badge and field bounding rectangles"
+    Browser-->>Helper: "Return horizontal coordinates"
+    Helper->>Browser: "Read field client width and popup offset width"
+    Browser-->>Helper: "Return rendered dimensions"
+    Helper-->>Owner: "Return clamped CSS pixel offset"
+    Owner->>Browser: "Apply offset to popup positioning"

@@ -1,0 +1,21 @@
+flowchart TD
+    Submit["submit(form)"] --> PackageCheck{{"Packages valid?"}}
+    PackageCheck -->|"No"| PackageError["Show package error toast"]
+    PackageCheck -->|"Yes"| DeviceCheck{{"Bundle and devices present?"}}
+    DeviceCheck -->|"No"| DeviceError["Show device error toast"]
+    DeviceCheck -->|"Yes"| ModeCheck{{"Scheduled mode?"}}
+    ModeCheck -->|"No"| ImmediateInput["Build immediate mutation input"]
+    ModeCheck -->|"Yes"| ScheduleCheck["Validate date, time, and start"]
+    ScheduleCheck -->|"Invalid"| ScheduleError["Show schedule error toast"]
+    ScheduleCheck -->|"Valid"| ScheduledInput["Build schedule mutation input"]
+    ImmediateInput --> Commit["Commit Relay mutation"]
+    ScheduledInput --> Commit
+    Commit -->|"Error"| MutationError["Show server error toast"]
+    Commit -->|"Success"| Submitted["Invoke onSubmitted"]
+    Submitted --> Navigation{{"Scheduled or immediate?"}}
+    Navigation -->|"Scheduled"| ActionList["Navigate to Software Actions list"]
+    Navigation -->|"Immediate"| RunDecision{{"One run and one package?"}}
+    RunDecision -->|"No"| ActionList
+    RunDecision -->|"Yes"| Lookup["Look up run by execution id"]
+    Lookup -->|"Row exists"| ActionPage["Navigate to action detail"]
+    Lookup -->|"Not found or lookup error"| ActionList

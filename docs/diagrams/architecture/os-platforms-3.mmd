@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Consumer as Web Application Consumer
+    participant Module as Os Platforms Module
+    participant Catalog as OS_PLATFORMS
+    participant Icon as Selected SVG Icon
+    Consumer->>Module: Import catalog and default
+    Module-->>Consumer: Return typed platform metadata
+    Consumer->>Catalog: Iterate or find an option
+    Catalog-->>Consumer: Return id, name, and icon
+    Consumer->>Icon: Render with SVG properties
+    Icon-->>Consumer: Render platform mark
+    Consumer->>Consumer: Store or submit the selected id

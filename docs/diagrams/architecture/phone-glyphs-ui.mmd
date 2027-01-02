@@ -1,0 +1,8 @@
+flowchart TD
+    PhoneFrame["Phone Frame Composition"] --> GlyphGroup["Phone Glyphs Ui"]
+    GlyphGroup --> Camera["Lock Camera Glyph"]
+    GlyphGroup --> Flashlight["Lock Flashlight Glyph"]
+    GlyphGroup --> StatusBar["Status Bar Glyphs"]
+    Camera --> CameraSvg["34px Camera SVG"]
+    Flashlight --> FlashlightSvg["34px Flashlight SVG"]
+    StatusBar --> StatusSvg["54.441px Status Bar SVG"]

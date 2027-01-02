@@ -1,0 +1,21 @@
+flowchart LR
+    Domain["Domain Utilities"] --> Customers["Customers and Users"]
+    Domain --> Devices["Devices and Software"]
+    Domain --> Incidents["Incidents and Logs"]
+    Domain --> Settings["Settings and Tickets"]
+    Chat["Chat Utilities"] --> ChatProtocol["Chat Protocol"]
+    Chat --> ChatHooks["Chat Hooks and State"]
+    Chat --> ChatPresentation["Chat Presentation"]
+    Core["Frontend Core Utilities"] --> Formatting["Formatting and Dates"]
+    Core --> Navigation["Navigation and URL Safety"]
+    Core --> Storage["Storage and Persistence"]
+    Core --> Media["Media and Platform Helpers"]
+    Customers --> Consumers["Frontend Consumers"]
+    Devices --> Consumers
+    Incidents --> Consumers
+    Settings --> Consumers
+    ChatPresentation --> Consumers
+    Formatting --> Consumers
+    Navigation --> Consumers
+    Storage --> Consumers
+    Media --> Consumers

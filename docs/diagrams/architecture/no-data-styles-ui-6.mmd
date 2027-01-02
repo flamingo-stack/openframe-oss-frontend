@@ -1,0 +1,7 @@
+flowchart LR
+    Library["OpenFrame OSS Library"] --> Package["openframe-frontend-core Package"]
+    Package --> Styles["No Data Styles Ui"]
+    Styles --> App["OpenFrame OSS Frontend"]
+    CVA["class-variance-authority"] --> Styles
+    Theme["ODS Border Token and Utility CSS"] --> App
+    App --> Render["Empty-State Rendering"]

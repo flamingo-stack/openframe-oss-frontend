@@ -1,0 +1,11 @@
+flowchart TD
+    Memory["MemoryEntry"] --> Identity["Identity"]
+    Memory --> Semantics["Kind, Status, Text"]
+    Memory --> ScopeData["Scope and Targets"]
+    Memory --> Attribution["Author and Source"]
+    Memory --> Lifecycle["Dates and Recall"]
+    Memory --> Permissions["Allowed Actions"]
+    Identity --> RevisionId["Current Revision ID"]
+    Semantics --> CandidateData["Optional Rule Candidate"]
+    Lifecycle --> Expiry["Optional Expiry"]
+    Lifecycle --> Recall["Optional Last Recall"]

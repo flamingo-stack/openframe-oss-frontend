@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Artifact URL"] --> Converter["toClaudeMirrorPath"]
+    Config["EndpointsRuntime.storageViewBaseUrl"] --> Converter
+    Converter --> Path["Derived Mirror Path"]
+    Path --> Probe["Range Probe"]
+    Probe --> Resolution["Initial Resolution"]
+    Resolution --> Revalidate["Background Revalidation"]
+    Revalidate --> CacheBust["Optional Version Cache Bust"]
+    CacheBust --> State["ClaudeMirrorState"]

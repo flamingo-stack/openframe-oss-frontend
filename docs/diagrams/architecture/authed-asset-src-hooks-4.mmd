@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> idle
+    idle --> loading: join, mount, credential, or online
+    loading --> ready: valid response and blob created
+    loading --> failed: request or validation error
+    failed --> loading: eligible trigger
+    ready --> idle: session cache cleared
+    ready --> [*]: no refs after release delay
+    failed --> [*]: no refs after release delay
+    idle --> [*]: no refs after release delay

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Operator
+    participant View
+    participant Presentation
+    participant Backend
+    Operator->>View: Select Check Connection
+    View->>Backend: Probe directory access
+    Backend-->>View: Return access state
+    View->>Presentation: Call checkResultTag and accessStateHint
+    Presentation-->>View: Return tag and actionable copy
+    View-->>Operator: Render connection result

@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["Feature or Page Consumer"] --> Card["Card"]
+    Consumer --> CardHorizontal["CardHorizontal"]
+    Card --> Variant["Variant Class Map"]
+    Card --> ClassNames["cn Utility"]
+    Card --> Sections["CardHeader, CardTitle, CardDescription, CardContent, CardFooter"]
+    Variant --> Surface["Bordered Card Surface"]
+    ClassNames --> Surface
+    CardHorizontal --> HorizontalSurface["Horizontal Category Surface"]

@@ -1,0 +1,12 @@
+flowchart TD
+    ProjectInput["Project Trees"] --> ProjectModel["Project Model"]
+    ProjectModel --> FileModel["Per File AST Model"]
+    ProjectModel --> HookIndex["Data and Scope Hook Index"]
+    ProjectModel --> DeclarationIndex["Declaration and Import Index"]
+    FileModel --> Analyzer["Rule Analyzer"]
+    HookIndex --> Analyzer
+    DeclarationIndex --> Analyzer
+    Config["Host Configuration"] --> Analyzer
+    Analyzer --> Findings["Finding Objects"]
+    Findings --> Formatter["formatFindings"]
+    Formatter --> GateOutput["CI or Test Output"]

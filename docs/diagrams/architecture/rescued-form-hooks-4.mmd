@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Visitor
+    participant Form as React Hook Form
+    participant Adapter as useRescuedForm
+    participant Runtime as useFormRescue
+    participant Storage as Draft Storage
+    participant Endpoint as Draft Endpoint
+    Visitor->>Form: Edit visible field
+    Form->>Adapter: watch values and changed name
+    Adapter->>Adapter: Flatten one nested level
+    Adapter->>Runtime: track visible values and last field
+    Runtime->>Storage: Write local draft
+    Runtime->>Runtime: Debounce remote save
+    Runtime->>Endpoint: Save progress with signals

@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["Application caller"] --> PropsObject["Icon props object"]
+    PropsObject --> TypeCheck["TypeScript IconProps check"]
+    TypeCheck --> ComponentLogic["Icon component logic"]
+    ComponentLogic --> SvgOutput["SVG output"]
+    SvgOutput --> VisualIcon["Rendered icon"]

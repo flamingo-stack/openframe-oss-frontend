@@ -1,0 +1,6 @@
+flowchart TD
+    Activate["Activate policy template"] --> InvalidatePolicies["Invalidate policy template queries"]
+    SaveCustom["Save custom policy"] --> InvalidatePolicies
+    InvalidatePolicies --> InvalidateOrganizations["Invalidate organization guardrail queries"]
+    InvalidateOrganizations --> Refetch["Refetch summary and detail contracts"]
+    Refetch --> UpdatedUI["Refresh active policy and effective guardrails"]

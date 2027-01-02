@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Sync as Google Workspace Sync
+    participant Data as Department Data Layer
+    participant Api as Department API
+    participant Ui as Frontend UI
+    Sync->>Data: Observe department name
+    Data->>Data: Create or update persisted row
+    Ui->>Api: Request active departments or counts
+    Api-->>Ui: Department or DepartmentSummary data
+    Ui->>Data: Read embedded department relationship when available
+    Data-->>Ui: DepartmentRef identity and presentation fields

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive Execution Status"] --> Lookup["Look Up Status Presentation"]
+    Lookup --> Known{{"Known Status?"}}
+    Known -->|"Yes"| Label["Use Configured Label and Variant"]
+    Known -->|"No"| Value{{"Non-Empty Value?"}}
+    Value -->|"Yes"| Raw["Use Raw Status and Grey Variant"]
+    Value -->|"No"| Empty["Use Empty Value and Grey Variant"]
+    Label --> Poll["Read In-Flight Flag"]
+    Raw --> PollDefault["Use False for In-Flight"]
+    Empty --> PollDefault

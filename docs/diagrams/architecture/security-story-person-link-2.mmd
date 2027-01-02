@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as Security Story Parent
+    participant PersonLink as StoryPersonLink
+    participant RecordLink as StoryRecordLink
+    participant Resolver as Content Card Link Resolver
+    Parent->>PersonLink: Pass person
+    PersonLink->>PersonLink: Check href and slug
+    alt Link metadata is complete
+        PersonLink->>RecordLink: Pass name, author type, slug, and URL
+        RecordLink->>Resolver: Resolve shared link props
+        Resolver-->>RecordLink: Return link configuration
+        RecordLink-->>Parent: Render linked name
+    else Link metadata is incomplete
+        PersonLink-->>Parent: Render plain name
+    end

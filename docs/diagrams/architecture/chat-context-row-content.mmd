@@ -1,0 +1,7 @@
+flowchart LR
+    ContextPicker["Chat Context Picker"] --> ContextRows["Context Menu Rows"]
+    ContextRows --> ContextRowContent["Context Row Content"]
+    ContextRowContent --> IconSlot["Optional Icon"]
+    ContextRowContent --> LabelSlot["Label and Description"]
+    ContextRowContent --> TrailingSlot["Optional Trailing Content"]
+    ContextRowContent --> Skeleton["Text Line Skeleton"]

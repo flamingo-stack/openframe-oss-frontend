@@ -1,10 +1,11 @@
 flowchart TD
-    Input["Untrusted commandOverride"] --> Parse["parseWireCommandOverride"]
-    Parse -->|"Valid entityIdFilter"| Entity["Validated table and row id"]
-    Parse -->|"Valid retrievalQueryOverride"| Query["Validated retrieval query"]
-    Parse -->|"No valid fields"| Null["null"]
-    Entity --> Extract["extractEntityIdFilter"]
-    Entity --> Addendum["buildDiscussAddendum"]
-    Extract --> Lookup["Single-record retrieval path"]
-    Addendum --> Prompt["Server-trusted Discuss instructions"]
-    Query --> Search["Retrieval query override"]
+    Raw["Unknown Request Value"] --> ObjectCheck{"Object?"}
+    ObjectCheck -->|"No"| NullResult["Return null"]
+    ObjectCheck -->|"Yes"| Fields["Inspect Entity Filter and Query"]
+    Fields --> EntityCheck["Validate Table ID and Record ID"]
+    Fields --> QueryCheck["Validate Non-empty Query and Length"]
+    EntityCheck --> Result["Keep Valid Fields"]
+    QueryCheck --> Result
+    Result --> AnyField{"Any Valid Field?"}
+    AnyField -->|"No"| NullResult
+    AnyField -->|"Yes"| Override["Return Wire Command Override"]

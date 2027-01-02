@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Caller
+    participant Utility as AfterPageLoad
+    participant Browser
+    participant Work as Deferred Work
+    Caller->>Utility: afterPageLoad(run, maxWaitMs)
+    Utility->>Browser: Check document readiness
+    alt document is complete
+        Utility->>Browser: Request idle callback or timer
+    else document is loading
+        Utility->>Browser: Register one-time load listener
+        Browser-->>Utility: load event
+        Utility->>Browser: Request idle callback or timer
+    end
+    alt cancellation happens first
+        Caller->>Utility: invoke cancellation
+        Utility->>Browser: Remove listener and clear pending handle
+        Browser-->>Work: Do not run callback
+    else scheduled work becomes due
+        Browser-->>Work: Invoke run
+    end

@@ -1,0 +1,11 @@
+flowchart LR
+    Input["URL and Options"] --> Normalize["Apply Loading Scope"]
+    Normalize --> Identity["URL as Data Identity"]
+    Identity --> Decision{{"Matching Data Held?"}}
+    Decision -->|"Yes"| Present["Present Existing Data"]
+    Decision -->|"No"| Network["contentFetch with Abort Signal"]
+    Network --> Guard{{"Current Request?"}}
+    Guard -->|"Yes"| Commit["Commit Payload and Timestamp"]
+    Guard -->|"No"| Drop["Drop Stale Result"]
+    Commit --> Present
+    Retry["reload or Stale Visibility"] --> Network

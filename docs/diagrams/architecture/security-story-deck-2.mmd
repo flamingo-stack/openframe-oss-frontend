@@ -1,0 +1,8 @@
+flowchart LR
+    Input["Active Index"] --> Depth["Circular Depth Calculation"]
+    Depth --> Front["Depth Zero"]
+    Depth --> Back["Positive Depth"]
+    Front --> FrontStyle["No Transform, Visible Story"]
+    Back --> FrameStyle["Translate, Scale, Layered Frame"]
+    Back --> EdgeStyle["Visible Edge Title"]
+    Back --> Inactive["Inert, Faded Story Layer"]

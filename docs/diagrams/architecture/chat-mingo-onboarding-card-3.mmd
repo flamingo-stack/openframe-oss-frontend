@@ -1,8 +1,11 @@
 flowchart TD
-    Prop["loading property"] --> Combine["Boolean loading decision"]
-    Scope["Nearest LoadingScope"] --> Combine
-    Combine --> LoadedBranch{{"Loading?"}}
-    LoadedBranch -->|"No"| Real["Render supplied content"]
-    LoadedBranch -->|"Yes"| Bars["Render skeleton content"]
-    Bars --> Known["Known actions become inert"]
-    Bars --> Unknown["Unknown actions become three placeholder chips"]
+    Start["Render Card"] --> LoadingCheck{{"Loading?"}}
+    LoadingCheck -->|"Yes"| LoadingView["Render Skeleton Content"]
+    LoadingCheck -->|"No"| ActionsCheck{{"Has Non-Empty Actions?"}}
+    ActionsCheck -->|"Yes"| ActionCard["Static Card With Action Buttons"]
+    ActionsCheck -->|"No"| ClickCheck{{"Has onClick?"}}
+    ClickCheck -->|"Yes"| ClickableCard["Interactive Row Button"]
+    ClickCheck -->|"No"| StaticCard["Static Card"]
+    LoadingView --> ActionsLoading{{"Actions Supplied?"}}
+    ActionsLoading -->|"No"| PlaceholderActions["Three Inert Action Skeletons"]
+    ActionsLoading -->|"Yes"| KnownActions["Known Buttons Wrapped In Inert State"]

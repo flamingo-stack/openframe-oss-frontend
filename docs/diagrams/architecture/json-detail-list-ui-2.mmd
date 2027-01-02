@@ -1,0 +1,14 @@
+flowchart LR
+    Input["Unknown Data"] --> StringCheck{{"String Input?"}}
+    StringCheck -->|"Yes"| ParseAttempt["JSON.parse"]
+    StringCheck -->|"No"| Normalized["Original Value"]
+    ParseAttempt --> ParseResult{{"Parse Succeeds?"}}
+    ParseResult -->|"Yes"| Normalized
+    ParseResult -->|"No"| Prose["Original String as Prose"]
+    Normalized --> ObjectCheck{{"Non-null Object and Not Array?"}}
+    ObjectCheck -->|"Yes"| Entries["Object.entries"]
+    ObjectCheck -->|"No"| ValueRenderer["Value Renderer"]
+    Entries --> Labels["Humanized Keys"]
+    Entries --> Values["Rendered Values"]
+    Labels --> DetailList["Definition List Output"]
+    Values --> DetailList

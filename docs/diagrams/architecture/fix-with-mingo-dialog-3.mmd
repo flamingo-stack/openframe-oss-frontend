@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Reader
+    participant Dialog as Fix With Mingo Dialog
+    participant Browser
+    participant App as OpenFrame Application
+    Reader->>Dialog: Select launch action
+    Dialog->>Dialog: Set opening state
+    Dialog->>Browser: Navigate to app deep link with command and source
+    Browser->>App: Attempt to open OpenFrame
+    alt OpenFrame opens
+        App-->>Reader: Show the assistant playbook in the message box
+        Note over Reader,App: The reader must send the message before anything starts
+    else OpenFrame does not open in time
+        Dialog->>Dialog: Set fallback state after 2500 milliseconds
+        Dialog-->>Reader: Offer download or email alternatives
+    end

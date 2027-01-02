@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Fetch agent identities"] --> Capture["Capture adapter and credential state"]
+    Capture --> Read["Call contentFetch with AbortSignal"]
+    Read --> Network{{"Network or body TypeError?"}}
+    Network -->|"Yes"| Transient["Classify as transient"]
+    Network -->|"No"| Status{{"HTTP response successful?"}}
+    Status -->|"No"| Refusal["Classify HTTP refusal"]
+    Status -->|"Yes"| Parse["Parse JSON body"]
+    Parse --> Records["Read agents array"]
+    Records --> Filter["Keep records with slug and icon"]
+    Filter --> Map["Copy icon and attach agentName"]
+    Map --> Result["Return slug-keyed map"]
+    Transient --> Retry["Apply query retry policy"]
+    Refusal --> Retry

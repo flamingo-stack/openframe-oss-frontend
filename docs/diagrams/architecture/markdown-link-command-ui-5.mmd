@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> LoadingCommands
+    LoadingCommands --> CommandsReady: "Vendor commands loaded"
+    LoadingCommands --> DefaultsRemain: "Chunk load fails"
+    CommandsReady --> Idle: "Replacement command created"
+    Idle --> Inspecting: "Link command executes"
+    Inspecting --> AddDialog: "No existing link"
+    Inspecting --> EditDialog: "Existing link found"
+    AddDialog --> Idle: "Cancel or close"
+    EditDialog --> Idle: "Close without changes"
+    AddDialog --> Writing: "Submit valid URL"
+    EditDialog --> Writing: "Save valid URL"
+    EditDialog --> Writing: "Remove link"
+    Writing --> Idle: "Editor replacement completes"
+    DefaultsRemain --> [*]

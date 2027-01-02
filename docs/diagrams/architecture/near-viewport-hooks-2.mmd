@@ -1,0 +1,11 @@
+flowchart TD
+    Entry["Intersection Entry"] --> Intersects{{"Is Intersecting?"}}
+    Intersects -->|"No"| Ignore["Ignore Entry"]
+    Intersects -->|"Yes"| Ratio{{"Ratio Meets Threshold?"}}
+    Ratio -->|"No"| Wait["Remain Observed"]
+    Ratio -->|"Yes"| Lookup["Read Current Subscriber"]
+    Lookup --> Subscriber{{"Subscriber Exists?"}}
+    Subscriber -->|"No"| SafeExit["Exit Safely"]
+    Subscriber -->|"Yes"| Notify["Set isNear to True"]
+    Notify --> Unobserve["Unobserve Target"]
+    Unobserve --> Remove["Delete Subscriber"]

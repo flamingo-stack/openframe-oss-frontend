@@ -1,0 +1,10 @@
+flowchart LR
+    PageActions["Page action container"] --> OnDemand["ActionsMenuDropdownOnDemand"]
+    OnDemand --> Store["Shared loaded state and listeners"]
+    OnDemand --> Trigger["ActionsMenuTriggerButton"]
+    OnDemand --> Inert["InertWhileLoading"]
+    Store --> Loader["loadActionsMenuDropdown"]
+    Loader --> Import["Dynamic import of actions-menu"]
+    Import --> Dropdown["ActionsMenuDropdown"]
+    Dropdown --> Props["ActionsMenuDropdownProps"]
+    OnDemand -->|"after load"| Dropdown

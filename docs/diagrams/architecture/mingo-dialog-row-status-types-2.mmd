@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Resolve a dialog row"] --> Active{"Is this the active dialog?"}
+    Active -->|"Yes"| LiveReady{"Is the active thread loaded?"}
+    LiveReady -->|"Yes"| Derive["Derive live state from phase and messages"]
+    LiveReady -->|"No"| StoredOpen["Use stored active-row state"]
+    Derive --> OpenUnread["Unread only when the dialog is not on screen"]
+    StoredOpen --> OpenUnread
+    OpenUnread --> OpenStatus["Resolve active-row status"]
+    Active -->|"No"| Lookup["Look up the row in the store"]
+    Lookup --> Found{"Was a row found?"}
+    Found -->|"Yes"| RowStatus["Resolve stored state and unread count"]
+    Found -->|"No"| Missing["Return undefined"]

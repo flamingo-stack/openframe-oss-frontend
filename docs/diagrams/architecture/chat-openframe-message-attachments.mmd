@@ -1,11 +1,11 @@
-flowchart TD
-    Message["Sent OpenFrame message"] --> Attachments["OpenFrameMessageAttachments"]
-    Attachments --> Classify["Classify files and images"]
-    Classify --> FileTiles["OpenFrameAttachmentTile"]
-    Classify --> ImageGrid["Sent image grid"]
-    ImageGrid --> PreviewHook["useOpenFrameAttachmentPreviews"]
-    PreviewHook --> HostPreview["Host resolveAttachmentPreview callback"]
-    ImageGrid --> Gallery["ImageGalleryModal"]
-    FileTiles --> HostOpen["Host onOpenAttachment callback"]
+flowchart LR
+    Message["Sent Chat Message"] --> Attachments["OpenFrameMessageAttachments"]
+    Attachments --> Classify["Classify Attachments"]
+    Classify --> Files["File Attachment Tiles"]
+    Classify --> Images["Image Thumbnail Grid"]
+    Images --> Gallery["Image Gallery Modal"]
+    Attachments --> PreviewHook["Attachment Preview Hook"]
+    PreviewHook --> HostResolver["Host Preview Resolver"]
+    HostResolver --> SignedUrl["Fresh Signed Preview URL"]
+    Files --> HostOpen["Host File Open Callback"]
     Gallery --> HostOpen
-    ImageGrid --> ImageFallback["useImageFallback"]

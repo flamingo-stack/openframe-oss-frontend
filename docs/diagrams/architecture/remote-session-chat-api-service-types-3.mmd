@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as Transcript Consumer
+    participant Service as RemoteSessionChatApiService
+    participant Ticket as ticketService
+    participant Protocol as Chat Protocol Reader
+    Caller->>Service: history(dialogId)
+    Service->>Ticket: fetchMessages(dialogId, client chat, limit 50)
+    Ticket-->>Service: Newest-first dialog page
+    Service->>Service: Copy page and reverse messages
+    loop Each persisted message
+        Service->>Protocol: participantLinesOfRow(message)
+        Protocol-->>Service: Participant lines
+        Service->>Service: Remove system lines and map people lines
+    end
+    Service-->>Caller: Chronological RemoteSessionChatHistory

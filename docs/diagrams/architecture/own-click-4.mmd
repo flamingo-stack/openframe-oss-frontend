@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User
+    participant Container as Clickable container
+    participant Utility as Own Click
+    participant Child as Nested control
+    User->>Container: Click descendant
+    Container->>Utility: isOwnClick(target, container, options)
+    Utility->>Utility: Check physical containment
+    Utility->>Utility: Check exclusion marker
+    Utility->>Utility: Optionally inspect nested controls
+    alt Container owns click
+        Utility-->>Container: true
+        Container->>Container: Run primary action
+    else Another interaction owns click
+        Utility-->>Container: false
+        Container->>Child: Preserve child or external behavior
+    end

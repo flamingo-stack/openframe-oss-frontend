@@ -1,0 +1,10 @@
+flowchart TD
+    OrganizationNode["Organization Node"] --> MapOrganization["Map Organization"]
+    MapOrganization --> Details["Customer Details"]
+    Details --> RecordToForm["Record To Form"]
+    Details --> ToPreservedFields["To Preserved Fields"]
+    RecordToForm --> Form["Editable Form Data"]
+    ToPreservedFields --> Preserved["Read-Only Record Fields"]
+    Form --> FormToWriteInput["Form To Write Input"]
+    Preserved --> FormToWriteInput
+    FormToWriteInput --> Request["Organization Write Request"]

@@ -1,0 +1,7 @@
+flowchart LR
+    Lifecycle["Device status"] --> LifecycleMeaning["Lifecycle state"]
+    Reachability["Device connectivity"] --> ReachabilityMeaning["Current online or offline state"]
+    LastSeen["Last seen timestamps"] --> Freshness["Reporting freshness"]
+    LifecycleMeaning --> DeviceState["Device state presentation"]
+    ReachabilityMeaning --> DeviceState
+    Freshness --> DeviceState

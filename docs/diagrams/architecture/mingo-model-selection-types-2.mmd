@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Selection Request"] --> DialogCheck{{"Has Active Dialog?"}}
+    DialogCheck -->|"No"| DraftCheck{{"Has Draft Model?"}}
+    DraftCheck -->|"Yes"| Draft["Use Draft Model"]
+    DraftCheck -->|"No"| TenantDefault["Use Tenant AI Model"]
+    DialogCheck -->|"Yes"| SavedCheck{{"Dialog Model Loaded?"}}
+    SavedCheck -->|"No"| Loading["Keep Model Name Hidden"]
+    SavedCheck -->|"Yes"| Saved["Use Saved Effective Model"]
+    Draft --> Answering["Answering Model"]
+    TenantDefault --> Answering
+    Saved --> Answering

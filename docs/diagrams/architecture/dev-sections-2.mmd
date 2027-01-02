@@ -1,0 +1,10 @@
+flowchart TD
+    Selection["User selects a search or filter value"] --> Write["Control writes canonical query key"]
+    Write --> Fetch["List reads the same query key"]
+    Fetch --> Render["Filtered records render"]
+    Default["User selects the default option"] --> Remove["Remove the filter query key"]
+    Remove --> Fetch
+    TicketLink["Ticket deep link opens"] --> Pair["ticket and search are present"]
+    Pair --> Drawer["Help Center finds and opens the ticket"]
+    Clear["User clears ticket search"] --> ClearPair["Clear search and ticket together"]
+    ClearPair --> Unfiltered["Return to the unfiltered Help Center list"]

@@ -1,9 +1,10 @@
 flowchart TD
-    Select["Dialog selected"] --> Read["Read first history page"]
-    Read --> Guard["Verify dialog and load sequence"]
-    Guard --> Process["Process historical messages"]
-    Process --> Hydrate["Hydrate thread store"]
-    Hydrate --> Resume["Resume tail from sequence"]
-    Hydrate --> Older["Expose older-message cursor"]
-    Older --> Page["Load older page"]
-    Page --> Prepend["Prepend processed messages"]
+    Input["Host Configuration"] --> Managed{{"History Lists Dialogs?"}}
+    Managed -->|"Yes"| ManagedSelection["Engine-Managed Selection"]
+    Managed -->|"No"| Controlled{{"Host Supplies Dialog Id?"}}
+    Controlled -->|"Yes"| ControlledSelection["Controlled Selection"]
+    Controlled -->|"No"| InternalSelection["Engine-Owned Selection"]
+    ManagedSelection --> Key["Dialog or Dialog-Side Key"]
+    ControlledSelection --> Key
+    InternalSelection --> Key
+    Key --> Retained["Retained Chat Thread"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Cell as Result Cell
+    participant Context as Result Phases Context
+    participant Hook as useResultPhases
+    participant Browser as Paint Scheduler
+    participant Panel as Result Panel
+
+    Cell->>Context: Read phases and toggle
+    Cell->>Hook: toggle(row ID)
+    Hook-->>Cell: Store opening or closing phase
+    Cell->>Panel: Render panel for stored phase
+    Hook->>Browser: Schedule after paint
+    Browser-->>Hook: Complete opening phase
+    Hook-->>Panel: Render open phase
+    Panel-->>Hook: Report collapse completion
+    Hook-->>Panel: Remove closing row from map

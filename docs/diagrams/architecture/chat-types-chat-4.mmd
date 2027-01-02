@@ -1,11 +1,13 @@
-stateDiagram-v2
-    [*] --> connecting
-    connecting --> connected
-    connecting --> error
-    connected --> disconnected
-    connected --> closed
-    disconnected --> reconnecting
-    reconnecting --> connected
-    reconnecting --> error
-    error --> reconnecting
-    error --> closed
+sequenceDiagram
+    participant Host as "Chat Host"
+    participant Transport as "Chat Transport"
+    participant Engine as "Chat Engine"
+    participant View as "Chat View"
+    Host->>Transport: "Open connection"
+    Transport-->>Engine: "ConnectionStatus"
+    Engine-->>View: "MessageOwner and MessageRole"
+    View-->>Host: "Render sender and message"
+    Host->>Engine: "Submit QuickAction"
+    Engine-->>Transport: "Send chat request"
+    Transport-->>Engine: "Approval or message event"
+    Engine-->>View: "ApprovalPartStatus and ApprovalBlockVariant"

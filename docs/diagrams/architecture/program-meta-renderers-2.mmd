@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Surface as "Program surface"
+    participant Adapter as "PROGRAM_META_RENDERERS"
+    participant Policy as "programMetaFormatters"
+    participant Line as "programMetaLine"
+    participant Format as "Shared format functions"
+    Surface->>Adapter: Request canonical renderer set
+    Surface->>Policy: Adapt renderer set and zone-label option
+    Policy->>Adapter: Select date, duration, and webinar functions
+    Surface->>Line: Provide program record, kind, and adapted formatters
+    Line->>Format: Format date and selected type metadata
+    Format-->>Line: Return display strings
+    Line-->>Surface: Return metadata line and structured fields

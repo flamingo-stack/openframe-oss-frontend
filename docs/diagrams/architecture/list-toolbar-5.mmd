@@ -1,0 +1,7 @@
+flowchart LR
+    SearchState["Parent search state"] --> SearchControl["Supplied search control"]
+    SearchControl --> ToolbarChild["ListToolbar children"]
+    ToolbarChild --> ToolbarLayout["ListToolbar layout"]
+    SummaryState["Parent list state"] --> SummaryNode["Supplied summary"]
+    SummaryNode --> ToolbarLayout
+    ToolbarLayout --> RenderedRow["Rendered toolbar"]

@@ -1,0 +1,7 @@
+flowchart LR
+    ToolType["Tool Type"] --> Normalize["Lowercase And Split On Underscores"]
+    Normalize --> Prefixes["Try Longest Prefix First"]
+    Prefixes --> Registry["Shared Icon Resolver"]
+    Registry --> Found{{"Logo Found?"}}
+    Found -->|"Yes"| Render["Render Grey Tool Logo"]
+    Found -->|"No"| Empty["Render Nothing"]

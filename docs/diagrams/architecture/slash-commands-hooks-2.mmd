@@ -1,11 +1,16 @@
-flowchart TD
-    Start["Prefix and commandsUrl"] --> Resolve["Resolve URL against window origin"]
-    Resolve --> Query["Add q when prefix is non-empty"]
-    Query --> Request["Authenticated GET request"]
-    Request --> Status{{"Response is successful?"}}
-    Status -->|"No"| Empty["Return empty list"]
-    Status -->|"Yes"| Parse["Parse JSON commands field"]
-    Parse --> Result["Return command summaries"]
-    Request --> Failure{{"Request throws?"}}
-    Failure -->|"AbortError"| Cancel["Propagate cancellation"]
-    Failure -->|"Other error"| Empty
+sequenceDiagram
+    participant UI as "Chat UI"
+    participant Hook as "Slash Hook"
+    participant Fetch as "fetchSlashCommands"
+    participant Auth as "embedAuthedFetch"
+    participant Server as "Commands Endpoint"
+    UI->>Hook: "Change slash prefix"
+    Hook->>Hook: "Wait 150 milliseconds"
+    Hook->>Fetch: "prefix, signal, commandsUrl"
+    Fetch->>Fetch: "Resolve relative or absolute URL"
+    Fetch->>Auth: "Authenticated GET with abort signal"
+    Auth->>Server: "GET with q and optional topic"
+    Server-->>Auth: "HTTP response"
+    Auth-->>Fetch: "Response"
+    Fetch-->>Hook: "SlashCommandSummary[]"
+    Hook-->>UI: "commands and loading"

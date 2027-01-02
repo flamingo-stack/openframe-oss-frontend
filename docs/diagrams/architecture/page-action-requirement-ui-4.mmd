@@ -1,0 +1,8 @@
+flowchart TD
+    RawAction["Raw page action"] --> Apply["applyActionRequirement"]
+    Apply --> PreparedAction["Prepared action"]
+    PreparedAction --> RenderButton["Render button from action"]
+    PreparedAction --> Trigger["pageActionTooltipTrigger"]
+    RenderButton --> Trigger
+    Trigger --> MetOutput["Button when requirement is met"]
+    Trigger --> UnmetOutput["Focusable group around disabled button"]

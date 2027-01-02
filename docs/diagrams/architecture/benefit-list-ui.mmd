@@ -1,0 +1,13 @@
+flowchart TD
+    Host["Host call to action"] --> Props["BenefitListProps"]
+    Props --> BenefitList["BenefitList"]
+    BenefitList --> TrialBenefits["trialBenefits"]
+    TrialBenefits --> TrialLabels["trialLabels utility"]
+    TrialBenefits --> TermIcons["TRIAL_TERM_ICONS"]
+    BenefitList --> OrderedItems["Ordered benefit items"]
+    OrderedItems --> LoadingDecision{"Item loading?"}
+    LoadingDecision -->|"Yes"| LoadingLabel["LoadingLabel"]
+    LoadingDecision -->|"No"| PlainLabel["Plain label"]
+    LoadingLabel --> ListItem["List item"]
+    PlainLabel --> ListItem
+    ListItem --> BenefitRow["Wrapped benefit row"]

@@ -1,0 +1,6 @@
+flowchart LR
+    NewRender["New Render"] -->|"callback value"| Effect["Commit-Time Effect"]
+    Effect -->|"assign after commit"| Ref["callbackRef.current"]
+    Mount["Initial Mount"] -->|"empty dependency array"| Wrapper["Stable Wrapper"]
+    Wrapper -->|"each invocation"| Ref
+    Ref --> Invoke["Invoke Latest Callback"]

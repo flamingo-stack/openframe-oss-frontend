@@ -1,15 +1,16 @@
 sequenceDiagram
-    participant First as First surface
-    participant Queue as Endpoint queue
-    participant Second as Second surface
-    participant Host as Host endpoint
-    First->>Queue: enter(surface A)
-    Second->>Queue: enter(surface B)
-    Queue-->>First: turn with no exclusions
-    First->>Host: fetch prompts for surface A
-    Host-->>First: prompt IDs A1 and A2
-    First->>Queue: settle(surface A, A1 and A2)
-    Queue-->>Second: turn with A1 and A2 excluded
-    Second->>Host: fetch prompts excluding A1 and A2
-    Host-->>Second: prompt IDs B1 and B2
-    Second->>Queue: settle(surface B, B1 and B2)
+    participant Surface as Ask Surface
+    participant Queue as Endpoint Queue
+    participant Hook as Prompt Hook
+    participant Host as Host Endpoint
+    participant Chat as Assistant Chat
+    Surface->>Hook: Mount with topic and count
+    Hook->>Queue: Enter surface turn
+    Queue-->>Hook: Return settled exclusions when turn is ready
+    Hook->>Host: Fetch count, topic, and exclude
+    Host-->>Hook: Return prompts
+    Hook->>Queue: Settle selected prompt IDs
+    Hook-->>Surface: Return prompts, open, and reportAsk
+    Surface->>Chat: Open with prompt and topic
+    Surface->>Hook: Report selected prompt
+    Hook-->>Chat: Forward prompt ID and topic to runtime onAsk

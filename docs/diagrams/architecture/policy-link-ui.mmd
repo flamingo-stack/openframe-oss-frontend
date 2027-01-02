@@ -1,0 +1,6 @@
+flowchart LR
+    Consumer["Consent Form Consumer"] --> PolicyLink["PolicyLink Component"]
+    PolicyLink --> LinkShim["Next Link Embed Shim"]
+    PolicyLink --> ClassUtil["cn Class Utility"]
+    PolicyLink --> Browser["Browser Navigation"]
+    LinkShim --> Browser

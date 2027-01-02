@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as Monitoring UI
+    participant Hook as useLiveCampaign
+    participant Fleet as Fleet HTTP API
+    participant Socket as SockJS WebSocket
+
+    View->>Hook: startCampaign(sql, hostIds)
+    Hook->>Fleet: runLiveQuery(query, selected)
+    Fleet-->>Hook: campaign ID
+    Hook->>Socket: Open WebSocket
+    Socket-->>Hook: o open frame
+    Hook->>Socket: auth with Fleet token
+    Hook->>Socket: select_campaign with campaign ID
+    Socket-->>Hook: a data frame
+    Hook->>Hook: Parse and dispatch messages
+    Hook-->>View: Update totals, rows, errors, and status
+    Socket-->>Hook: a status finished frame
+    Hook-->>View: Set completed stop reason

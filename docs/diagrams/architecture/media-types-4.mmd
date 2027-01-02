@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Producer as Media Producer
+    participant Consumer as Typed Consumer
+    participant Renderer as Media Renderer
+    Producer->>Consumer: Provide Media record
+    Consumer->>Consumer: Read type and required fields
+    alt image record
+        Consumer->>Renderer: Render src with optional alt and dimensions
+    else video record
+        Consumer->>Renderer: Render src with optional poster and duration
+    end
+    Renderer-->>Consumer: Present asset and available metadata

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Address received"] --> Present{"Address present?"}
+    Present -->|"No"| SameTab["Same tab"]
+    Present -->|"Yes"| Embed{"Runtime mode is embed?"}
+    Embed -->|"Yes"| Origin{"Absolute URL on current origin?"}
+    Origin -->|"Yes"| SameTab
+    Origin -->|"No"| NewTab["New tab"]
+    Embed -->|"No"| DefaultRule["Apply decideNewTab"]
+    DefaultRule --> Result["Return tab decision"]

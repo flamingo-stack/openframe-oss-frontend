@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Caller as Application caller
+    participant Utility as randomId
+    participant Crypto as Web Crypto API
+    Caller->>Utility: Call randomId()
+    Utility->>Crypto: getRandomValues(16 bytes)
+    Crypto-->>Utility: Random byte array
+    Utility->>Utility: Set UUID version and variant bits
+    Utility->>Utility: Convert bytes and insert hyphens
+    Utility-->>Caller: Version 4 UUID string

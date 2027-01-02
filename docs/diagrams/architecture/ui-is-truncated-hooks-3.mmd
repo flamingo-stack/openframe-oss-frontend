@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Consumer as React consumer
+    participant Hook as useIsTruncated
+    participant Element as Measured element
+    participant Browser as Browser layout
+    Consumer->>Hook: Render with value and options
+    Hook->>Element: Receive element through callback ref
+    Hook->>Browser: Register ResizeObserver
+    Browser-->>Hook: Report element resize
+    Hook->>Element: Read scroll and client dimensions
+    Hook-->>Consumer: Expose isTruncated
+    Consumer->>Hook: Change value or measurement mode
+    Hook->>Browser: Re-run measurement effect

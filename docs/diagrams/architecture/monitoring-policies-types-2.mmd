@@ -1,0 +1,49 @@
+classDiagram
+    class ListPoliciesParams {
+        +number team_id
+        +string query
+    }
+    class CreatePolicyData {
+        +string name
+        +string query
+        +string description
+        +string resolution
+        +number team_id
+        +string platform
+        +boolean critical
+        +boolean calendar_events_enabled
+    }
+    class UpdatePolicyData {
+        +number id
+        +Partial~CreatePolicyData~ data
+    }
+    class Policy {
+        +number id
+        +string name
+        +string query
+        +string category
+        +boolean enabled
+        +boolean critical
+        +string description
+        +number author_id
+        +string author_name
+        +string author_email
+        +number team_id
+        +string resolution
+        +string platform
+        +boolean calendar_events_enabled
+        +string created_at
+        +string updated_at
+        +number passing_host_count
+        +number failing_host_count
+        +string host_count_updated_at
+        +HostRef[] hosts_include_any
+    }
+    class HostRef {
+        +number id
+        +string hostname
+    }
+    UpdatePolicyData --> CreatePolicyData : partial data
+    CreatePolicyData ..> Policy : creates
+    UpdatePolicyData ..> Policy : updates
+    Policy --> HostRef : includes

@@ -1,8 +1,11 @@
-flowchart TD
-    Message["Incoming Request"] --> Start["Record Start Instant"]
-    Start --> Handler["Application Handler"]
-    Handler --> Success["Publish Success"]
-    Handler --> Failure["Publish Error Headers"]
-    Success --> Update["Update Endpoint Statistics"]
-    Failure --> Update
-    Update --> Snapshot["Stats Or Control Response"]
+flowchart LR
+    Client["Discovery Client"] --> Subjects["$SRV Verb Subjects"]
+    Subjects --> Ping["PING"]
+    Subjects --> Info["INFO"]
+    Subjects --> Stats["STATS"]
+    Ping --> PingResponse["PingResponse"]
+    Info --> InfoResponse["Info"]
+    Stats --> StatsResponse["Stats"]
+    PingResponse --> Client
+    InfoResponse --> Client
+    StatsResponse --> Client

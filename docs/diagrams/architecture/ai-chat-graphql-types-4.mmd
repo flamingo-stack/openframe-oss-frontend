@@ -1,0 +1,8 @@
+flowchart TD
+    Settings["AI Settings Features"] --> ChatHooks["Raw Chat GraphQL Hooks"]
+    ChatHooks --> Contracts["Ai Chat Graphql Types"]
+    Contracts --> Envelope["GraphqlResponse"]
+    Contracts --> Payload["MutationPayloadGql"]
+    Contracts --> ErrorGuard["throwOnErrors"]
+    ErrorGuard --> Endpoint["AI Agent /chat/graphql"]
+    Settings --> SiblingTypes["Adjacent AI Settings Types"]

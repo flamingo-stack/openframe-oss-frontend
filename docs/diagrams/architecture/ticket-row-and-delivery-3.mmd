@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Collapsed
+    Collapsed --> Expanded: summary click
+    Expanded --> Collapsed: parent toggles same ticket
+    Expanded --> Expanded: parent keeps ticket active
+    Expanded --> Collapsed: close or reopen succeeds
+    Collapsed --> [*]

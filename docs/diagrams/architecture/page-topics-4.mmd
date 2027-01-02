@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Receive pathname"] --> NormalizePath["Normalize path"]
+    NormalizePath --> HasBase{{"basePath configured?"}}
+    HasBase -->|"No"| UsePath["Use normalized path"]
+    HasBase -->|"Yes"| AtBase{{"Path equals mount?"}}
+    AtBase -->|"Yes"| Home["Use /"]
+    AtBase -->|"No"| UnderBase{{"Path is under mount?"}}
+    UnderBase -->|"Yes"| Strip["Remove mount prefix"]
+    UnderBase -->|"No"| UsePath
+    Strip --> Topic["Return page topic"]
+    UsePath --> Topic
+    Home --> Topic

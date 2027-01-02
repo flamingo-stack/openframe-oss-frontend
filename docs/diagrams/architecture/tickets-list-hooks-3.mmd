@@ -1,0 +1,12 @@
+flowchart LR
+    Payload["Endpoint Payload"] --> Rows["tickets or empty array"]
+    Payload --> Count["totalCount, count, or row length"]
+    Payload --> Page["echoed page or requested page"]
+    Payload --> Size["echoed size or requested size"]
+    Count --> Pages["server totalPages or pageCount"]
+    Rows --> Contract["UseTicketsListReturn"]
+    Pages --> Contract
+    Page --> Contract
+    Size --> Contract
+    Payload --> Sync["sync or null"]
+    Sync --> Contract

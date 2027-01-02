@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Consumer props"] --> Values["label, description, icon, checked"]
+    Input --> Behavior["onCheckedChange, disabled, loading, id"]
+    Values --> Row["Styled SwitchBlock row"]
+    Behavior --> Row
+    Row --> Control["Shared Switch control"]
+    Row --> Text["Associated label and description"]
+    Control --> Event["Boolean change event"]
+    Event --> Callback["Consumer callback"]
+    Callback --> State["Consumer state or mutation"]
+    State --> Input

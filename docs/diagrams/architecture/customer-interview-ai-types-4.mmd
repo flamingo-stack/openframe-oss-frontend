@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Processing Request"] --> Select["Select Enabled Operations"]
+    Select --> Transcript["Run Transcription And Summary"]
+    Select --> Search["Run Clip Queries"]
+    Transcript --> TranscriptOutcome{{"Transcript Succeeds?"}}
+    Search --> ClipOutcome{{"Clips Succeed?"}}
+    TranscriptOutcome -->|"Yes"| AddTranscript["Add Transcription Result"]
+    TranscriptOutcome -->|"No"| AddTranscriptError["Record Transcript Error"]
+    ClipOutcome -->|"Yes"| AddClips["Add Video Clips Result"]
+    ClipOutcome -->|"No"| AddClipError["Record Clip Error"]
+    AddTranscript --> Combine["Combine Results And Diagnostics"]
+    AddTranscriptError --> Combine
+    AddClips --> Combine
+    AddClipError --> Combine
+    Combine --> Final["Video Processing Result"]

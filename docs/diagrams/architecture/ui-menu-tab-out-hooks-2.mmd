@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant User
+    participant Content as Menu Content
+    participant Hook as useMenuTabOut
+    participant Utility as tabOutTarget
+    participant Host as Menu State Host
+    participant Radix as Close Lifecycle
+    participant Target as Focus Destination
+    User->>Content: Press Tab or Shift+Tab
+    Content->>Hook: Call leaveOnTab
+    Hook->>Hook: Reject modified Tab gestures
+    Hook->>Utility: Resolve adjacent tabbable element
+    Utility-->>Hook: Return target or null
+    Hook->>Content: Prevent default and stop propagation
+    Hook->>Host: Synchronously request close
+    Host-->>Hook: Commit closed or keep open
+    alt Close is committed
+        Hook->>Target: Move focus immediately
+        Radix->>Hook: Call settleCloseFocus
+        Hook->>Radix: Prevent default autofocus
+    else Host keeps menu open
+        Hook->>Hook: Retain pending state briefly
+        Hook->>Hook: Clear target on next animation frame if still open
+    end

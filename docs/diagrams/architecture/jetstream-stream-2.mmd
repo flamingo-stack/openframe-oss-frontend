@@ -1,13 +1,12 @@
 sequenceDiagram
-    participant Caller
-    participant Stream
-    participant Context
-    participant JetStream
-
-    Caller->>Stream: Invoke asynchronous operation
-    Stream->>Stream: Validate names, subjects, or builder state
-    Stream->>Context: Send API request
-    Context->>JetStream: Publish request subject and payload
-    JetStream-->>Context: Response or protocol error
-    Context-->>Stream: Typed response
-    Stream-->>Caller: Result value or mapped error
+    participant App as Application
+    participant Stream as Jetstream Stream
+    participant JS as JetStream Server
+    App->>Stream: info_builder().subjects(filter).fetch()
+    Stream->>JS: STREAM.INFO.stream with offset 0
+    JS-->>Stream: Info and first subject page
+    Stream-->>App: subject and count items
+    Stream->>JS: STREAM.INFO.stream with next offset
+    JS-->>Stream: Next subject page
+    Stream-->>App: Remaining subject and count items
+    Stream-->>App: End of stream

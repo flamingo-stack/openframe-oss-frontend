@@ -1,0 +1,9 @@
+flowchart TD
+    BillingPage["Billing Settings UI"] --> Hook["useCancelPendingDowngrade"]
+    Hook --> Options["CancelPendingDowngradeOptions"]
+    Hook --> Relay["React Relay useMutation"]
+    Relay --> Mutation["cancelPendingDowngrade GraphQL mutation"]
+    Mutation --> Backend["Billing Backend"]
+    Hook --> Toast["useToast feedback"]
+    Hook --> Settled["onSettled callback"]
+    Settled --> Refresh["Subscription state refetch"]

@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Promo as Onboarding Promo
+    participant Hook as useOnboardingMeetingLink
+    participant Query as React Query
+    participant Fetch as embedAuthedFetch
+    participant Hub as Content Hub
+
+    Promo->>Hook: Request meeting link
+    Hook->>Query: Read scheduling-links cache
+    alt Cache is fresh
+        Query-->>Hook: Cached payload
+    else Request is needed
+        Query->>Fetch: GET EP.meetings with no-store
+        Fetch->>Hub: Authenticated content request
+        Hub-->>Fetch: Directory response
+        Fetch-->>Query: Response
+        Query-->>Hook: Payload, null, or error
+    end
+    Hook->>Hook: Select preferred or fallback link
+    Hook-->>Promo: link and isLoading

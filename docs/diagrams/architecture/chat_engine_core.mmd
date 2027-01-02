@@ -1,0 +1,13 @@
+flowchart LR
+    Host["Chat Host"] --> Engine["useChatEngine"]
+    Engine --> State["UnifiedChatState"]
+    State --> UI["Chat UI"]
+    Engine --> Transport["ChatTransport"]
+    Engine --> History["ChatHistoryBackend"]
+    Engine --> Store["ChatThreadStore"]
+    Transport --> Processor["Chunk Processing"]
+    History --> Hydration["History Processing"]
+    Processor --> Store
+    Hydration --> Store
+    Store --> Thread["Active Thread Snapshot"]
+    Thread --> State

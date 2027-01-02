@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Begin target calculation"] --> Offset["Choose larger header offset or CSS margin"]
+    Offset --> Position["Read target and scroller geometry"]
+    Position --> Raw["Build raw target Y"]
+    Raw --> Adjust{{"Adjustment callback supplied?"}}
+    Adjust -->|"Yes"| Apply["Apply adjustTargetY"]
+    Adjust -->|"No"| Clamp["Clamp to live scroll range"]
+    Apply --> Clamp
+    Clamp --> Result["Return final target Y"]

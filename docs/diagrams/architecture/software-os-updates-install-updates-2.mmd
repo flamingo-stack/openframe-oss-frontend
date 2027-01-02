@@ -1,0 +1,10 @@
+flowchart TD
+    Preview["DeviceSplit"] --> OnlineCheck{{"Online count greater than zero?"}}
+    OnlineCheck -->|"Yes"| OnlineClause["Add online-device clause"]
+    OnlineCheck -->|"No"| OfflineCheck{{"Offline count greater than zero?"}}
+    OnlineClause --> OfflineCheck
+    OfflineCheck -->|"Yes"| OfflineClause["Add offline-device clause"]
+    OfflineCheck -->|"No"| RestartClause["Choose restart clause"]
+    OfflineClause --> RestartClause
+    Mode["InstallMode"] --> RestartClause
+    RestartClause --> Result["Return formatted sentence"]

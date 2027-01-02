@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as "User"
+    participant Editor as "Markdown Editor"
+    participant LinkModule as "Markdown Link"
+    participant Store as "Content Store"
+    User->>Editor: "Select link text or place caret"
+    Editor->>LinkModule: "findMarkdownLinkAt(text, start, end)"
+    LinkModule-->>Editor: "MarkdownLinkMatch or null"
+    User->>Editor: "Edit label, URL, or authored rel"
+    Editor->>LinkModule: "formatMarkdownLink(fields)"
+    LinkModule-->>Editor: "Markdown or HTML anchor"
+    Editor->>Store: "Persist changed content"

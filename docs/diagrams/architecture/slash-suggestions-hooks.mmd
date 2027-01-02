@@ -1,0 +1,10 @@
+flowchart LR
+    Draft["Chat draft"] --> Hook["useSlashSuggestions"]
+    Hook --> Trigger["Slash input trigger"]
+    Hook --> Fetch["SlashCommandsProp.fetchCommands"]
+    Fetch --> Results["Slash command summaries"]
+    Results --> Arrange["arrangeSlashCommands"]
+    Arrange --> Rows["Arranged suggestion rows"]
+    Hook --> State["Selection and listed-command state"]
+    Rows --> Composer["Chat composer UI"]
+    State --> Composer

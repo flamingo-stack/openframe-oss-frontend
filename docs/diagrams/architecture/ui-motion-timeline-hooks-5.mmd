@@ -1,0 +1,7 @@
+flowchart TD
+    App["OpenFrame Application"] --> HookExport["Frontend Core Hook Export"]
+    HookExport --> MotionHook["useMotionTimeline"]
+    MotionHook --> React["React useState and useEffect"]
+    MotionHook --> MotionUtility["createMotionTimeline and MotionTimeline"]
+    MotionUtility --> Timer["Timeout Scheduling"]
+    MotionUtility --> WebAnimations["Web Animations API"]

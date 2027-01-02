@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive Story Paragraph Props"] --> ReadLoading["Read Loading Scope"]
+    ReadLoading --> HasContent{{"Loading Or Text Exists?"}}
+    HasContent -->|"No"| Empty["Render Nothing"]
+    HasContent -->|"Yes"| RenderP["Render P With Loading State"]
+    RenderP --> Prefix["Render Optional Before Node"]
+    Prefix --> Text["Render Story Text"]

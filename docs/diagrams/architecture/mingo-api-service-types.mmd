@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["Mingo UI Caller"] --> Options["CreateMingoDialogOptions"]
+    Options --> Hook["useCreateDialogMutation"]
+    Hook --> Request["ticketService.createDialog"]
+    Request --> Server["AI Agent GraphQL Commands"]
+    Server --> Dialog["Raw Dialog ID"]
+    Dialog --> Hook

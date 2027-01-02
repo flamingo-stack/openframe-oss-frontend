@@ -1,16 +1,14 @@
 flowchart TD
-    Attachments["Sent Message Attachments"] --> Filter["IDs Selected When Resolver Exists"]
-    Filter --> Snapshot["useSyncExternalStore Snapshot"]
-    Snapshot --> Read["Read Existing Entry or Pending"]
-    Read --> Acquire["Acquire IDs in Effect"]
-    Acquire --> Existing{"Entry Already Exists?"}
-    Existing -->|"Yes"| Share["Increment Reference Count"]
+    Mount["Thread Mounts"] --> HasResolver{{"Resolver Provided?"}}
+    HasResolver -->|"No"| Empty["Return Empty Map"]
+    HasResolver -->|"Yes"| Existing{{"Reusable Entry Exists?"}}
+    Existing -->|"Yes"| Reuse["Increment Reference Count"]
     Existing -->|"No"| Create["Create Pending Entry"]
-    Create --> Resolve["Call Host Resolver"]
-    Resolve --> Result{"Usable URL?"}
-    Result -->|"Yes"| Ready["Publish Ready and Schedule TTL"]
-    Result -->|"No"| Failed["Publish Failed"]
-    Share --> Consumer["Return Map to Consumer"]
-    Ready --> Consumer
-    Failed --> Consumer
-    Consumer --> Release["Release on Effect Cleanup"]
+    Create --> Ask["Call Host Resolver"]
+    Ask --> Answer{{"Nonempty URL?"}}
+    Answer -->|"Yes"| Ready["Set Ready And Record resolvedAt"]
+    Answer -->|"No"| Failed["Set Failed"]
+    Ask --> Rejected["Reject Or Throw"]
+    Rejected --> Failed
+    Ready --> Notify["Notify Subscribers"]
+    Failed --> Notify

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Section as "Story Section"
+    participant Card as "Security Story Fact Card"
+    participant Scope as "Loading Scope"
+    participant UI as "Typography and Card UI"
+    Section->>Card: "Provide label, value, and presentation props"
+    Card->>Scope: "Read ambient loading state"
+    Scope-->>Card: "Return loading or ready"
+    Card->>Card: "Combine ambient and explicit loading"
+    Card->>UI: "Render fact card, label, and value"
+    UI-->>Card: "Render value or line skeleton"
+    Card-->>Section: "Display consistent fact surface"

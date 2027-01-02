@@ -1,0 +1,10 @@
+flowchart LR
+    HubspotName["HubSpot Link Name"] --> Parser["parseSchedulingLinkName"]
+    Parser --> Title["Title"]
+    Parser --> Description["Description"]
+    Parser --> Audience["Audience Label"]
+    Audience --> Key["schedulingAudienceKey"]
+    Key --> Listing["Directory Listing And Grouping"]
+    SchedulingPath["Scheduling Path Slug"] --> Normalize["normalizeSchedulingSlug"]
+    Normalize --> SlugGuard["isValidSchedulingSlug"]
+    SlugGuard --> Lookup["Safe Path Lookup"]

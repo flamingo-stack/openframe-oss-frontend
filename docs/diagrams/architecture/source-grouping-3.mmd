@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Chat as Chat Protocol
+    participant Grouping as Source Grouping
+    participant LinkParser as Record Link Parser
+    participant Metadata as Source Metadata
+    participant Strip as Sources Strip
+    Chat->>Grouping: Provide flat source rows
+    Grouping->>LinkParser: Parse each source ID
+    LinkParser-->>Grouping: Return record type and ID
+    Grouping->>Metadata: Resolve table and display label
+    Metadata-->>Grouping: Return table metadata
+    Grouping-->>Strip: Return ordered groups and rows
+    Strip->>Grouping: Format cited row numbers
+    Grouping-->>Strip: Return compact citation text

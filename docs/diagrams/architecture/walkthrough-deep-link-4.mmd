@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Producer as URL Producer
+    participant Helper as Deep-Link Helper
+    participant Redirect as Redirect Host
+    participant App as Host Application
+    participant Widget as Walkthrough Widget
+    Producer->>Helper: Provide absolute or relative URL
+    Helper-->>Producer: Return URL with walkthrough=1
+    Producer->>Redirect: Send or navigate to deep-link URL
+    Redirect-->>App: Preserve walkthrough query parameter
+    App->>Widget: Initialize with URL query available
+    Widget->>Widget: Detect walkthrough parameter presence
+    Widget-->>App: Open theater view in paused state

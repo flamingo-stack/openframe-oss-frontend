@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Response Received"] --> Transport{"Response OK and Data Present?"}
+    Transport -->|"No"| AdapterMessage["Use response.error or fallbackMessage"]
+    AdapterMessage --> ThrowTransport["Throw Error"]
+    Transport -->|"Yes"| GraphqlErrors{"Top-Level GraphQL Errors?"}
+    GraphqlErrors -->|"Yes"| JoinGraphql["Join Error Messages"]
+    JoinGraphql --> ThrowGraphql["Throw Error"]
+    GraphqlErrors -->|"No"| RootField["Read First Root Mutation Field"]
+    RootField --> UserErrors{"Payload userErrors Present?"}
+    UserErrors -->|"Yes"| JoinUser["Join User Error Messages"]
+    JoinUser --> ThrowUser["Throw Error"]
+    UserErrors -->|"No"| Success["Return Without Throwing"]

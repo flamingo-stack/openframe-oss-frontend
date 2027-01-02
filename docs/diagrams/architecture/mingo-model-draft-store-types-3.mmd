@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Picker as "Model Selection UI"
+    participant Store as "Zustand Draft Store"
+    participant Engine as "Chat Engine"
+    participant Query as "React Query Client"
+    participant Backend as "Dialog Model Backend"
+
+    Picker->>Store: "setDraft(selectedModel)"
+    Engine->>Store: "read pending draft"
+    Engine->>Engine: "create dialog"
+    Engine->>Query: "adoptDraftModel(dialogId, selectedModel)"
+    Query->>Query: "set cached model and effective model"
+    Query->>Query: "set modelTokenBudget to null"
+    Query-->>Store: "clearDraftModelIfCurrent(selectedModel)"
+    Store-->>Store: "clear matching draft"
+    Query->>Backend: "invalidate dialog-model query"
+    Backend-->>Query: "return authoritative dialog model on next read"

@@ -1,0 +1,12 @@
+flowchart TD
+    App["Application Screen"] --> Preset["ColorPresetSelect"]
+    App --> Picker["ColorPickerInput"]
+    Preset --> Menu["ActionsMenuDropdown"]
+    Preset --> Trigger["InputTrigger"]
+    Picker --> Popover["Popover"]
+    Picker --> Canvas["react-colorful HexColorPicker"]
+    Picker --> Formats["HEX, RGB, and HSL Inputs"]
+    Preset --> Swatch["ColorSwatch"]
+    Picker --> Swatch
+    Preset --> Core["OpenFrame Frontend Core"]
+    Picker --> Core

@@ -1,0 +1,6 @@
+flowchart TD
+    Parsed["Parsed Terms"] --> Length{{"Any Term Longer Than 256?"}}
+    Length -->|"Yes"| LengthError["Return Length Error"]
+    Length -->|"No"| Count{{"More Than 5 in Either Bucket?"}}
+    Count -->|"Yes"| CountError["Return Count Error"]
+    Count -->|"No"| Valid["Return error = null"]

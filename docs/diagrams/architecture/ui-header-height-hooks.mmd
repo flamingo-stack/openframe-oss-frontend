@@ -1,0 +1,8 @@
+flowchart LR
+    ReactConsumer["React consumer"] -->|"useHeaderHeight()"| Hook["useHeaderHeight hook"]
+    Hook -->|"querySelector and offsetHeight"| Dom["Browser DOM"]
+    Hook -->|"ResizeObserver"| SizeEvents["Element size changes"]
+    Hook -->|"MutationObserver"| DomEvents["DOM and style changes"]
+    SizeEvents --> Hook
+    DomEvents --> Hook
+    Hook -->|"number in pixels"| ReactConsumer

@@ -1,0 +1,8 @@
+flowchart LR
+    HostSearch["Search Input Host"] --> Results["SearchInputResults"]
+    ResultType["SearchResult Contract"] --> Results
+    Results --> Renderer["Default Or Custom Result Renderer"]
+    Results --> LoadingRegion["LoadingRegion"]
+    Results --> LoadingItems["LoadingItems"]
+    LoadingItems --> Skeleton["TextLineSkeleton"]
+    Results --> Rows["Option Rows"]

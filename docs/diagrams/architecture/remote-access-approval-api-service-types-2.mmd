@@ -1,0 +1,7 @@
+flowchart TD
+    WireRequest["GraphQL Request Fragment"] --> Required["Validate requestId And status"]
+    Required --> EnumValues["Validate mode And decisionSource"]
+    EnumValues --> Timestamps["Normalize timestamps And nulls"]
+    Timestamps --> SessionKind["Set application sessionKind to desktop"]
+    SessionKind --> DomainRequest["RemoteAccessRequest"]
+    Required -->|"Invalid"| Malformed["Throw malformed request error"]

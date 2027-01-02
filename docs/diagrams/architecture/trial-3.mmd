@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Receive days"] --> MissingCheck{{"null, undefined, or empty?"}}
+    MissingCheck -->|"Yes"| UnknownLength["Use length null"]
+    MissingCheck -->|"No"| FormatLength["Create day free trial label"]
+    UnknownLength --> MergeLabels["Merge with TRIAL_TERMS"]
+    FormatLength --> MergeLabels
+    MergeLabels --> ReturnLabels["Return trial labels"]

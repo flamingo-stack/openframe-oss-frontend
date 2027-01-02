@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User
+    participant Consumer as Notification UI
+    participant Hook as Permission Hook
+    participant Browser as Browser Notification API
+    User->>Consumer: Activate notification control
+    Consumer->>Hook: Call request()
+    Hook->>Browser: Request permission
+    alt Promise-based API
+        Browser-->>Hook: Resolve permission result
+    else Callback-based API
+        Browser-->>Hook: Invoke callback with result
+    end
+    Hook->>Browser: Read current permission
+    Browser-->>Hook: Return current permission
+    Hook-->>Consumer: Resolve request promise
+    Consumer->>Consumer: Update permission UI

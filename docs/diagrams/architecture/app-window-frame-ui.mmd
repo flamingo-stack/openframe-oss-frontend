@@ -1,0 +1,10 @@
+flowchart LR
+    Consumer["Product or marketing surface"] --> Frame["AppWindowFrame"]
+    Frame --> Identity["Agent identity hooks"]
+    Identity --> Tint["useAgentTint"]
+    Identity --> Name["useAgentIdentityName"]
+    Frame --> Classes["cn class-name merger"]
+    Frame --> Typography["Span typography primitive"]
+    Frame --> Chrome["Decorative window chrome"]
+    Frame --> Body["Flexible body slot"]
+    Frame --> Footer["Optional footer slot"]

@@ -1,8 +1,9 @@
 flowchart LR
-    GuideAdapter["Guide SSE Adapter"] --> UnifiedState["Unified Chat State"]
-    MingoAdapter["Mingo NATS Adapter"] --> UnifiedState
-    UnifiedState --> ChatShell["Chat Shell"]
-    UnifiedState --> Composer["Composer and Input"]
-    UnifiedState --> History["Conversation History"]
-    UnifiedState --> MessageView["Message and Card Renderers"]
-    Host["Host Application"] --> UnifiedState
+    HubTransport["Hub SSE Transport"] --> Adapter["Unified Chat Adapter"]
+    NatsTransport["OpenFrame NATS Transport"] --> Adapter
+    Adapter --> State["Chat Types Unified Chat State"]
+    State --> Embeddable["Embeddable Chat"]
+    State --> Custom["Advanced Custom Embedders"]
+    State --> Composer["Chat Composer"]
+    State --> Thread["Message Thread"]
+    State --> Dialogs["Dialog History Surface"]

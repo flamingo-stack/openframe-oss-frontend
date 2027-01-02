@@ -1,0 +1,7 @@
+flowchart TD
+    Room["Working-Line Room"] --> Rows["Grid Row Transition"]
+    Rows --> Overflow["Clipped Overflow Wrapper"]
+    Overflow --> Content["Padded Content Row"]
+    Content --> Status["Status Content"]
+    Status --> Loader["Dots Loader"]
+    Status --> Label["Status Label"]

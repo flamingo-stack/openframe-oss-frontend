@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Billing UI Caller"] --> Hook["useResumeSubscription Hook"]
+    Hook --> Contract["ResumeSubscriptionOptions"]
+    Hook --> Relay["Relay Mutation"]
+    Relay --> GraphQL["resumeSubscription GraphQL Field"]
+    Hook --> Toast["useToast Notifications"]
+    Hook --> Store["Relay Store Invalidation"]
+    Store --> Caller

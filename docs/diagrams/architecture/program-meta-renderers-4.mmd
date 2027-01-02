@@ -1,0 +1,4 @@
+flowchart LR
+    Library["OpenFrame OSS Library"] -->|"exports renderer constant"| Package["openframe-frontend-core package"]
+    Package -->|"consumed by"| Frontend["OpenFrame OSS Frontend"]
+    Frontend -->|"renders"| Surfaces["Program cards and headers"]

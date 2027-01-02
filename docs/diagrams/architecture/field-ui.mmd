@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Form Consumer"] --> Field["Field"]
+    Consumer --> Wrapper["FieldWrapper"]
+    Field --> Label["Label and Required Mark"]
+    Field --> Hint["Optional Info Hint"]
+    Field --> RenderControl["Render-Prop Control"]
+    Field --> InlineError["Inline Alert Error"]
+    Wrapper --> WrapperLabel["Optional Label"]
+    Wrapper --> WrappedControl["Existing Control"]
+    Wrapper --> WrapperError["Positioned Status Message"]
+    Field --> Accessibility["Generated Accessibility Props"]
+    Wrapper --> HelperIds["Label and Error Helper IDs"]

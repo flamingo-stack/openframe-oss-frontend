@@ -1,0 +1,9 @@
+flowchart LR
+    AppLayout["AppLayout"] --> WidthProvider["Content Area Width Provider"]
+    WidthProvider --> ContentContext["ContentAreaWidthContext"]
+    ContentContext --> ContentBreakpoint["useContentBreakpoint"]
+    ContentContext --> ContentLg["useContentLgUp"]
+    ContentContext --> ContentXl["useContentXlUp"]
+    ViewportBreakpoints["ViewportBreakpoints"] --> ResetContext["Content Width set to null"]
+    ResetContext --> PortalHooks["Hooks in Portal Subtree"]
+    PortalHooks --> ViewportQueries["Viewport Media Queries"]

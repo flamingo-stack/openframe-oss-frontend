@@ -1,0 +1,6 @@
+flowchart LR
+    Stored["Stored First-Touch Record"] --> Merge["Merge"]
+    Explicit["Explicit Form Body"] --> Merge
+    Merge --> Priority["Explicit Values Win"]
+    Priority --> Cleanup["Remove Null Undefined and Empty Strings"]
+    Cleanup --> SubmitBody["Final Submit Body"]

@@ -1,0 +1,14 @@
+flowchart TD
+    RelayRole["Relay Role Fragment"] --> RoleRecord["Role Record"]
+    RoleRecord --> RoleDraft["Role Draft"]
+    Permissions["Held Permissions"] --> RoleAccess["Role Access"]
+    RoleRecord --> RoleAccess
+    LevelCatalogue["Level Dependency Catalogue"] --> LevelRules["Level Rules"]
+    RoleDraft --> LevelRules
+    LevelRules --> RoleDraft
+    RoleRecord --> RoleWords["Role Words"]
+    RoleAccess --> RolesUi["Roles Settings UI"]
+    RoleDraft --> RolesUi
+    RoleWords --> RolesUi
+    RoleRecord --> RolesUi
+    RolesUi --> Backend["Backend Role Service"]

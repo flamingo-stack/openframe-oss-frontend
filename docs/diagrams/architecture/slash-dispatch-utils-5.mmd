@@ -1,0 +1,13 @@
+flowchart LR
+    User["User Action"] --> Invocation["Formatted Invocation"]
+    Invocation --> Request["Chat Request"]
+    Request --> Validator["Wire Validator"]
+    Validator --> Route["Server Route"]
+    Route --> Policy["Authorization and Command Policy"]
+    Policy --> Filter["Entity Filter Extraction"]
+    Filter --> Retrieval["Privacy-aware Retrieval"]
+    Policy --> Addendum["Trusted Discuss Addendum"]
+    Retrieval --> Answer["Assistant Answer"]
+    Addendum --> Answer
+    Policy --> Requirement["Action Requirement"]
+    Requirement --> User

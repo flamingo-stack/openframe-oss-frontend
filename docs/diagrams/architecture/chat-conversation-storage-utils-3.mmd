@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Engine as "Chat engine"
+    participant Storage as "Conversation storage"
+    participant Auth as "Proxy auth state"
+    participant Local as "Browser storage"
+    participant API as "History endpoint"
+
+    Engine->>Storage: Create adapter for source
+    Engine->>Storage: Read conversation record
+    Storage->>Auth: Resolve current email
+    Auth-->>Storage: Source namespace and optional identity
+    Storage->>Local: Read namespaced conversation key
+    Local-->>Storage: Validated conversation ID
+    Storage-->>Engine: Conversation ID
+    Engine->>API: Load server-side history
+    API-->>Engine: Conversation messages

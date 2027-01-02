@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Parent as Parent Workflow
+    participant Selector as MediaTypeSelector
+    participant Select as Select Primitive
+    participant User as User
+    Parent->>Selector: Render with value and props
+    Selector->>Select: Provide value, defaultValue, disabled, and items
+    Select-->>User: Display trigger and available options
+    User->>Select: Choose an option
+    Select->>Selector: Send selected string
+    Selector->>Selector: Match string against mediaTypeOptions
+    Selector->>Parent: Invoke onValueChange with ResourceMediaType
+    Parent->>Selector: Re-render with updated value

@@ -1,0 +1,6 @@
+flowchart LR
+    RowState["Chat row state"] --> ElapsedHook["useElapsed hook"]
+    BrowserClock["Browser clock"] --> ElapsedHook
+    Visibility["Document visibility"] --> ElapsedHook
+    ElapsedHook --> Formatter["formatElapsed"]
+    Formatter --> Display["Elapsed duration display"]

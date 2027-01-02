@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User
+    participant PhoneInput
+    participant Parent
+    participant Validator
+
+    User->>PhoneInput: Types accepted phone characters
+    PhoneInput->>Parent: onPhoneChange(value)
+    Parent-->>PhoneInput: Renders updated value
+    PhoneInput->>PhoneInput: Waits 300 milliseconds after more than four digits
+    PhoneInput->>Validator: validatePhoneNumber(value, countryCode)
+    Validator-->>PhoneInput: Valid or invalid
+    PhoneInput->>Parent: onValidationChange(isInvalid)
+    User->>PhoneInput: Blurs field
+    PhoneInput->>Validator: Validates immediately
+    Validator-->>PhoneInput: Valid or invalid
+    PhoneInput->>Parent: Reports validation result

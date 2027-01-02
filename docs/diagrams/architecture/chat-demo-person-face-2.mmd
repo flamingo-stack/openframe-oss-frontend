@@ -1,0 +1,20 @@
+flowchart LR
+    PersonInput["person prop"] --> PersonPresent{{"Person present?"}}
+    PersonPresent -->|"No"| Loading["loading true"]
+    PersonPresent -->|"Yes"| Identity["Name and avatar data"]
+    PersonInput --> StaffCheck{{"Staff member?"}}
+    StaffCheck -->|"No"| Round["round variant"]
+    StaffCheck -->|"Yes"| Square["square variant"]
+    AgentInput["agent prop"] --> AccentLookup["Agent accent lookup"]
+    AccentLookup --> RingColor["Optional ring color"]
+    Framing["framed prop"] --> RingCheck{{"Staff and framed?"}}
+    StaffCheck --> RingCheck
+    RingCheck -->|"Yes"| Ring["Ring classes and color"]
+    RingCheck -->|"No"| NoRing["No ring"]
+    Loading --> Avatar["SquareAvatar"]
+    Identity --> Avatar
+    Round --> Avatar
+    Square --> Avatar
+    RingColor --> Avatar
+    Ring --> Avatar
+    NoRing --> Avatar

@@ -1,11 +1,11 @@
 flowchart TD
-    Types["Chat Types Chat"] --> Identity["Identity and authorship"]
-    Types --> Approval["Approval lifecycle and presentation"]
-    Types --> Appearance["Thread appearance"]
-    Types --> Connectivity["Connection lifecycle"]
-    Types --> Actions["Quick actions"]
-    Identity --> Components["Chat components and message views"]
-    Approval --> Components
-    Appearance --> Components
-    Connectivity --> Engine["Chat engines and subscriptions"]
-    Actions --> Composer["Composer and welcome surfaces"]
+    ChatTypes["Chat Types Chat"] --> Identity["Ownership And Identity"]
+    ChatTypes --> Roles["Message Roles"]
+    ChatTypes --> Approvals["Approval State And Safety"]
+    ChatTypes --> Connectivity["Connection State"]
+    ChatTypes --> Actions["Quick Actions"]
+    Identity --> MessageOwners["Message Owner Records"]
+    Roles --> MessageRendering["Message Rendering"]
+    Approvals --> ApprovalBlocks["Approval Blocks"]
+    Connectivity --> ChatTransport["Chat Transport And Engine"]
+    Actions --> Composer["Chat Composer And Suggestions"]

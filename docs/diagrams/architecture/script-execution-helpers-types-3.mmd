@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Source as Execution Record
+    participant Helper as Script Execution Helpers
+    participant Table as Presentation Tables
+    participant View as Script View
+    Source->>Helper: Provide status, reason, privilege, initiator, and output
+    Helper->>Table: Look up known enum value
+    Table-->>Helper: Presentation metadata or no match
+    Helper->>Helper: Apply fallback and formatting rules
+    Helper-->>View: Labels, variants, initials, and combined output

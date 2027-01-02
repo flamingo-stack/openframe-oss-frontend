@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Host Field
+    participant Textarea as Textarea Ui
+    participant Scope as Loading Scope
+    participant Skeleton as Unified Skeleton
+
+    Host->>Textarea: Render with field props
+    Textarea->>Scope: Read loading state
+    alt Loading scope is active
+        Textarea->>Skeleton: Render matching plain box
+        Textarea-->>Host: Keep textarea mounted but hidden
+    else Loading scope is inactive
+        Textarea-->>Host: Show interactive textarea
+    end

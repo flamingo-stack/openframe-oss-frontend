@@ -1,0 +1,10 @@
+flowchart TD
+    Navigation["User navigates to an entity"] --> HostMemory["Host updates remembered items"]
+    HostMemory --> Render["Render Chat Context Memory Bar"]
+    Render --> Summary["Show item count"]
+    Render --> Trigger["Show ellipsis trigger"]
+    Trigger --> Menu["Show remembered entities"]
+    Menu --> RemoveButton["User activates remove control"]
+    RemoveButton --> Callback["Invoke onRemove(item)"]
+    Callback --> HostMemory
+    HostMemory --> Composer["Composer uses updated memory for future messages"]

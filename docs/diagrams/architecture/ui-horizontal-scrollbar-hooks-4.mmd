@@ -1,0 +1,8 @@
+stateDiagram-v2
+    state "Idle" as Idle
+    state "Dragging" as Dragging
+    Idle --> Dragging: pointerdown
+    Dragging --> Dragging: pointermove
+    Dragging --> Idle: pointerup
+    Dragging --> Idle: pointercancel
+    Idle --> Idle: track click or wheel

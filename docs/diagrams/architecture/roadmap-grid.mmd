@@ -1,9 +1,9 @@
-flowchart LR
-    Host["Roadmap host"] --> Grid["Roadmap Grid"]
-    Grid --> Cards["Roadmap cards"]
-    Grid --> Loading["Loading and empty states"]
-    Grid --> Voting["Roadmap voting hook"]
-    Voting --> VoteEndpoint["Vote endpoint"]
-    Grid --> RefreshEndpoint["Single-item refresh endpoint"]
-    RefreshEndpoint --> HostUpdate["Host item update callback"]
-    HostUpdate --> Host
+flowchart TD
+    HostPage["Roadmap Host Page"] -->|"items and options"| RoadmapGrid["Roadmap Grid"]
+    RoadmapGrid -->|"status sorting and quarter bucketing"| QuarterModel["Quarter Presentation Model"]
+    RoadmapGrid -->|"shared vote state"| VotingHook["Roadmap Voting Hook"]
+    RoadmapGrid -->|"one card per item"| RoadmapCard["Roadmap Card"]
+    RoadmapGrid -->|"loading scope"| LoadingScope["Loading Scope"]
+    RoadmapGrid -->|"single-task refresh"| ContentFetch["Content Fetch"]
+    ContentFetch -->|"updated item"| HostPage
+    RoadmapCard -->|"vote action"| RoadmapGrid

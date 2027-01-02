@@ -1,0 +1,7 @@
+flowchart TD
+    Consumer["Mingo Consumer"] --> API["Approval Rules Api"]
+    API --> Contract["ApprovalRule Contract"]
+    API --> QueryKey["Approval Rules Query Key"]
+    API --> GraphQL["Memory GraphQL Client"]
+    GraphQL --> Server["Tool Approval Rules API"]
+    API --> Error["Memory Write Error"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Poller as Approval Poller
+    participant Service as Approval API Service
+    participant Relay as Relay Environment
+    participant API as Tenant GraphQL API
+    Poller->>Service: get(requestId)
+    Service->>Relay: fetch request, network-only
+    Relay->>API: remoteAccessRequest(requestId)
+    API-->>Relay: request or null
+    Relay-->>Service: query result
+    alt request exists
+        Service->>Service: read inline request and validate
+        Service-->>Poller: Current RemoteAccessRequest
+    else request missing
+        Service-->>Poller: Error: request not found
+    end

@@ -1,0 +1,6 @@
+flowchart TD
+    Frontend["OpenFrame Web Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> UiHooks["UI Hooks"]
+    UiHooks --> Ratio["Ui Image Ratio Hooks"]
+    Ratio --> Browser["Browser Image Events"]
+    Ratio --> Consumers["Image and Media Consumers"]

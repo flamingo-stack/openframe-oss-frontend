@@ -1,0 +1,7 @@
+flowchart LR
+    Parent["Chat Activity Parent"] -->|"line, expanded, onToggle, children"| Disclosure["ActivityDisclosure"]
+    Disclosure --> Collapsible["useCollapsible Hook"]
+    Disclosure --> Button["Row Button"]
+    Disclosure --> Detail["In Place Detail Region"]
+    Button --> Chevron["Chevron Indicator"]
+    Detail --> Content["Caller Provided Activity Details"]

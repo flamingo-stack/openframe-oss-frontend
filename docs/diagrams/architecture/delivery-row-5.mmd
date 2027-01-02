@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as User
+    participant Surface as Delivery surface
+    participant Row as Delivery Row
+    participant LinkShim as Link shim
+    participant Page as Delivery page
+
+    User->>Surface: Selects a linked delivery row
+    Surface->>Row: Provides href and optional id
+    Row->>LinkShim: Renders an environment-aware link
+    LinkShim->>Page: Navigates without unnecessary prefetch
+    Page->>Page: Applies query filtering or focus
+    Page->>Row: Renders target row with DOM id
+    Page->>Row: Scrolls target below sticky chrome

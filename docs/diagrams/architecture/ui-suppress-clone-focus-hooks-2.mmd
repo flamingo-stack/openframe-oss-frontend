@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Inactive
+    Inactive --> ActiveWithoutRoot: active becomes true and root is absent
+    Inactive --> InitialScan: active becomes true and root exists
+    InitialScan --> Observing: focusable descendants receive tabindex -1
+    Observing --> Observing: matching mutation triggers another scan
+    Observing --> Disconnected: active becomes false or effect cleans up
+    Disconnected --> Inactive
+    ActiveWithoutRoot --> Inactive: effect completes without setup

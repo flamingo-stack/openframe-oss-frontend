@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Consumer as Device Consumer
+    participant Api as Devices Api Types
+    participant Relay as Relay Runtime
+    participant Graphql as GraphQL Endpoint
+    participant Reader as Machine Edge Reader
+
+    Consumer->>Api: Request page or fleet
+    Api->>Relay: Execute devices page document
+    Relay-->>Api: Relay connection response
+    Api->>Reader: Convert machine edges
+    Reader-->>Api: Device array
+    Api-->>Consumer: DevicesPage or complete Device array
+    Consumer->>Api: Request status or organization counts
+    Api->>Graphql: Post facet query and variables
+    Graphql-->>Api: GraphQL response envelope
+    Api-->>Consumer: Count map result

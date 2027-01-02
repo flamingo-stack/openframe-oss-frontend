@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Surface as "Owning Surface"
+    participant Context as "React Contexts"
+    participant Hook as "Overlay Hook or Component"
+    participant Radix as "Radix Overlay"
+    participant Browser as "Browser Layout"
+    Surface->>Context: Provide portal target and boundary
+    Hook->>Context: Read usePortalContainer()
+    Context-->>Hook: Portal element or null
+    Hook->>Context: Read useCollisionBoundary()
+    Context-->>Hook: Boundary element or null
+    Hook->>Radix: Pass container, boundary, and padding
+    Radix->>Browser: Mount and measure overlay
+    Browser-->>Radix: Stacking and collision geometry
+    Radix-->>Surface: Render positioned overlay

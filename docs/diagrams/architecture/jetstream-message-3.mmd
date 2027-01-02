@@ -1,11 +1,9 @@
-sequenceDiagram
-    participant Server as JetStream Server
-    participant Consumer as Consumer
-    participant Module as Jetstream Message
-    participant Handler as Application Handler
-    Server->>Consumer: Deliver payload and ack subject
-    Consumer->>Module: Wrap core message and context
-    Module->>Handler: Expose payload, headers, subject, and reply
-    Handler->>Module: Process message
-    Module->>Server: Send acknowledgement command
-    Server-->>Consumer: Advance or schedule redelivery
+flowchart TD
+    Start["Build PublishMessage"] --> Payload["Set payload"]
+    Payload --> Headers["Add headers and expectations"]
+    Headers --> Subject["Bind target subject"]
+    Subject --> Outbound["Create OutboundMessage"]
+    Outbound --> Publish["JetStream Publisher sends message"]
+    Publish --> Accepted{{"Server state matches?"}}
+    Accepted -->|"Yes"| Ack["Publish acknowledgement"]
+    Accepted -->|"No"| Reject["Publish error"]

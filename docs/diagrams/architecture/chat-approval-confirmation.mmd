@@ -1,0 +1,13 @@
+flowchart TD
+    ToolCalls["Pending tool calls"] --> Arguments["toolCallArguments"]
+    Arguments --> Extract["confirmationNamesOf"]
+    Extract --> Names["Unique trimmed names"]
+    Names --> Field["ApprovalConfirmationField"]
+    Field --> Typed["Controlled typed value"]
+    Typed --> Check["isNameConfirmed"]
+    Names --> Check
+    Check --> Allowed{"Name confirmed?"}
+    Allowed -->|"Yes"| Option["confirmationOption"]
+    Allowed -->|"No"| Disabled["Keep Approve unavailable"]
+    Option --> Approval["Approval options"]
+    Approval --> Server["Approval request handling"]

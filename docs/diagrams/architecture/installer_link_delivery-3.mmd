@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller as Caller
+    participant Utility as Installer Link Delivery
+    participant API as GraphQL API
+    participant Mail as Mailbox Delivery
+    Caller->>Utility: sendInstallerLink(input)
+    Utility->>API: POST sendInstallerLink mutation
+    API->>Mail: Attempt one email delivery
+    Mail-->>API: Delivery state or failure
+    API-->>Utility: Payload, user error, or transport error
+    Utility-->>Caller: SENT, NOT_SENT, or UNCONFIRMED

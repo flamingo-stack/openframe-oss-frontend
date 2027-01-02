@@ -1,0 +1,13 @@
+flowchart LR
+    Pick["User Selects Files"] --> Accept["File Input Accept Filter"]
+    Accept --> Classify["fileMediaType"]
+    Classify -->|"image or video"| Hash["fileContentKey"]
+    Classify -->|"null"| Reject["Reject or Report Unsupported File"]
+    Hash --> Name["mediaNameKey"]
+    Name --> Compare["Compare Candidate Media"]
+    Hash --> Compare
+    Compare --> Upload["Uploader Decides Whether to Upload"]
+    Upload --> Record["Persist Media Record"]
+    Record --> Check["isImageMedia or isVideoMedia"]
+    Check --> Partition["partitionMediaByType"]
+    Partition --> Render["Render Ordered Media Groups"]

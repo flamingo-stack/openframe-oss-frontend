@@ -1,0 +1,13 @@
+flowchart LR
+    ChatApproval["Chat approval data"] --> ApprovalRule["approvalDisplaysInline"]
+    ApprovalRule --> InlinePath["Inline approval card"]
+    ApprovalRule --> EscalationPath["Consumer escalation treatment"]
+
+    ComplianceNames["Candidate compliance names"] --> Resolver["complianceStandardForName"]
+    Resolver --> KnownStandard{{"Known standard?"}}
+    KnownStandard -->|"No"| Fallback["Caller fallback"]
+    KnownStandard -->|"Yes, official logo"| OfficialLogo["Registered official logo"]
+    KnownStandard -->|"Yes, no official logo"| DrawnBadge["ComplianceBadge"]
+
+    OfficialLogo --> ComplianceOutput["Accessible compliance mark"]
+    DrawnBadge --> ComplianceOutput

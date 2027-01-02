@@ -1,0 +1,12 @@
+flowchart LR
+    Header["Header Row"] --> Org["Organization"]
+    Header --> Assigned["Assigned"]
+    Header --> Device["Device"]
+    Header --> StatusArea["Status and Expansion"]
+    Org --> Avatar["Square Avatar"]
+    Assigned -->|"assigned supplied"| Dropdown["Assignee Dropdown"]
+    Assigned -->|"assigned omitted"| Unassigned["Unassigned Placeholder"]
+    Device -->|"onClick supplied"| DeviceAction["Link-Style Action"]
+    Device -->|"onClick omitted"| DeviceText["Truncated Text"]
+    StatusArea --> StatusTag["Ticket Status Tag"]
+    StatusArea -->|"onExpand supplied"| Toggle["Expand or Collapse Button"]

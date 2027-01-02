@@ -1,7 +1,10 @@
 flowchart TD
-    ApiTypes["Chat Types Api"] --> ChatTypes["Chat Types"]
-    ApiTypes --> NetworkTypes["Chat Network Types"]
-    ApiTypes --> NatsTypes["NATS Reconnect Types"]
-    ChatTypes --> ChatProtocol["Chat Protocol And Stream Processing"]
-    NetworkTypes --> Transport["HTTP, WebSocket, And NATS Transport"]
-    NatsTypes --> NatsClient["NATS Client Lifecycle"]
+    Start["Subscription Starts"] --> Buffer["Initial Buffering"]
+    Buffer --> Live["Process Live Chunks"]
+    Live --> Gap{{"Gap Or Reconnect Detected?"}}
+    Gap -->|"No"| Live
+    Gap -->|"Yes"| Reset["Reset Tracking"]
+    Reset --> Catchup["Catch Up From Last Sequence"]
+    Catchup --> Deduplicate["De-Duplicate Chunks"]
+    Deduplicate --> Resume["Resume Live Processing"]
+    Resume --> Live

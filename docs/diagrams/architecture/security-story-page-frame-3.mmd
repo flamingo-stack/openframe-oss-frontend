@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Call storyParents"] --> HasArgument{{"listHref supplied?"}}
+    HasArgument -->|"No"| DefaultRoute["Use Security Story Base Path"]
+    HasArgument -->|"Yes"| CustomRoute["Use Supplied listHref"]
+    DefaultRoute --> Build["Build Home and Stories Entries"]
+    CustomRoute --> Build
+    Build --> ReturnValue["Return Page Breadcrumb Parent Array"]

@@ -1,0 +1,8 @@
+flowchart TD
+    QueryResult["Query Result"] --> RolesCheck{"Roles And Customers Available?"}
+    RolesCheck -->|"No"| NullAccess["access = null"]
+    RolesCheck -->|"Yes"| CustomerMapping["Map Customer Items"]
+    CustomerMapping --> RawId["Extract Organization Raw ID"]
+    RawId --> Option["Create CustomerOption"]
+    Option --> AccessObject["Create GrantableAccess"]
+    AccessObject --> MemoizedAccess["Memoized Access Value"]

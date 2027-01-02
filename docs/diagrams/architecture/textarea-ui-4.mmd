@@ -1,0 +1,7 @@
+flowchart LR
+    State["Consumer State"] -->|"value or defaultValue"| Input["Native Textarea"]
+    User["User Input"] --> Input
+    Input -->|"onChange and native events"| Consumer["Consumer Handlers"]
+    Consumer --> Validation["Consumer Validation"]
+    Validation -->|"invalid or error"| Textarea["Textarea Ui"]
+    Textarea --> Surface["Updated Field Surface"]

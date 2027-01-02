@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive props"] --> HasItems{{"Items available?"}}
+    HasItems -->|"Yes"| Loaded["Render summary and optional menu trigger"]
+    HasItems -->|"No"| HasLeading{{"Leading content available?"}}
+    HasLeading -->|"Yes"| LeadingOnly["Render leading content"]
+    HasLeading -->|"No"| IsPending{{"Pending?"}}
+    IsPending -->|"Yes"| Loading["Render fixed-height loading strip"]
+    IsPending -->|"No"| Empty["Render nothing"]

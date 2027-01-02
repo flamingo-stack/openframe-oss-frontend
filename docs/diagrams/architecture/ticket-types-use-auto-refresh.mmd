@@ -1,0 +1,12 @@
+flowchart TD
+    Screens["Ticket and list screens"] --> Hooks["Application hooks"]
+    Screens --> Assignments["Assignment components"]
+    Hooks --> UrlState["URL parameters and navigation"]
+    Hooks --> QueryState["React Query and Relay"]
+    Hooks --> SessionState["Session, subscription, and connectivity"]
+    Assignments --> Graphql["GraphQL and ticket services"]
+    Assignments --> TableUi["Core table and feature components"]
+    QueryState --> Api["API clients and backend services"]
+    SessionState --> Api
+    UrlState --> Screens
+    TableUi --> Screens

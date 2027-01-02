@@ -1,0 +1,10 @@
+flowchart TD
+    Source["Extracted prose"] --> Decision{{"Preview mode?"}}
+    Decision -->|"Yes"| Collapse["Replace whitespace runs with one space"]
+    Collapse --> TrimPreview["Trim result"]
+    Decision -->|"No"| Normalize["Normalize whitespace around newlines"]
+    Normalize --> Paragraphs["Limit repeated newlines to paragraph breaks"]
+    Paragraphs --> TrimArticle["Trim result"]
+    TrimPreview --> Limit["Apply maxChars when needed"]
+    TrimArticle --> Limit
+    Limit --> Result["Return plain text"]

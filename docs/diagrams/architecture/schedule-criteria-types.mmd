@@ -1,0 +1,7 @@
+flowchart LR
+    StoredSchedule["Persisted ScriptSchedule.deviceCriteria"] -->|"criteriaFromStored"| EditorCriteria["ScheduleCriteria editor model"]
+    EditorCriteria -->|"criteriaToFilter"| DeviceFilter["DeviceFilterInput preview filter"]
+    DeviceFilter --> Preview["Server device preview"]
+    EditorCriteria -->|"criteriaToInput"| MutationInput["Schedule mutation input"]
+    MutationInput --> Persistence["Schedule persistence"]
+    EditorCriteria -->|"criteriaEqual and isCriteriaUnconstrained"| EditorBehavior["Editor decisions"]

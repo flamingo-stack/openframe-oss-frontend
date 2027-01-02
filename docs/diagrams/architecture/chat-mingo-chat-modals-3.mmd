@@ -1,8 +1,11 @@
 flowchart TD
-    ArchiveOpen["Archive target is non-null"] --> ArchiveModal["ArchiveChatModal opens"]
-    ArchiveModal --> Cancel["User selects Cancel"]
-    ArchiveModal --> Confirm["User selects Archive Chat"]
-    Cancel --> Close["onClose"]
-    Confirm --> ArchiveIntent["onConfirm"]
-    ArchiveIntent --> Parent["Parent performs archive operation"]
-    Parent --> Close
+    Open["Modal Opens or Target Changes"] --> Compare["Compare isOpen and initialName"]
+    Compare -->|"Changed"| Reseed["Update Seed Marker"]
+    Reseed -->|"Opening"| SetName["Set Input to initialName"]
+    Reseed -->|"Closing"| Keep["Preserve Local Input"]
+    Compare -->|"Unchanged"| Stable["Keep Current Input"]
+    SetName --> Validate["Trim and Validate on Save"]
+    Stable --> Validate
+    Keep --> Closed["Modal Is Closed"]
+    Validate -->|"Empty"| Disabled["Save Disabled"]
+    Validate -->|"Non-empty"| Submit["Call onSave with Trimmed Name"]

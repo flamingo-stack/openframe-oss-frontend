@@ -1,0 +1,8 @@
+flowchart TD
+    Values["Values Oldest First"] --> VariantCheck{{"Line or Bars?"}}
+    VariantCheck -->|"line"| KnownPoints["Keep Known Positions"]
+    KnownPoints --> Range["Scale Between Minimum and Maximum"]
+    Range --> LineSvg["Polyline and Last-Point Circle"]
+    VariantCheck -->|"bars"| Slots["Create Equal Period Slots"]
+    Slots --> ZeroScale["Scale Against Highest Non-Negative Value"]
+    ZeroScale --> BarSvg["Rectangles and Baseline Stubs"]

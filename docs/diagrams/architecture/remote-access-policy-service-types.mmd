@@ -1,0 +1,6 @@
+flowchart LR
+    SettingsUI["Settings Screens"] --> PolicyContract["IRemoteAccessPolicyService"]
+    DeviceUI["Device And Connect Flows"] --> PolicyContract
+    PolicyContract --> ApiAdapter["RemoteAccessPolicyApiService"]
+    ApiAdapter --> PolicyApi["Remote Access Policy API"]
+    PolicyApi --> PolicyStore["Tenant, Organization, And Device Policy State"]

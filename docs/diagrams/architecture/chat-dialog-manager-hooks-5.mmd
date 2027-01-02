@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User
+    participant Panel as Chat panel
+    participant Hook as Dialog manager
+    participant Adapter as Host adapter
+
+    User->>Panel: Confirm archive
+    Panel->>Hook: handleConfirmArchive()
+    Hook->>Adapter: archiveDialog(dialogId)
+    alt archive succeeds
+        Adapter-->>Hook: resolved
+        Hook->>Hook: Clear open conversation when applicable
+        Hook-->>Panel: Close archive modal
+    else archive fails
+        Adapter-->>Hook: rejected
+        Hook-->>Panel: Keep modal open for retry
+    end

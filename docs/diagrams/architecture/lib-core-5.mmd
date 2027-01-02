@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Connected: "connection established"
+    Connected --> Disconnected: "I/O failure or reconnect request"
+    Disconnected --> Reconnecting: "connector retries"
+    Reconnecting --> Connected: "server accepted connection"
+    Reconnecting --> Closed: "retry policy exhausted"
+    Connected --> Draining: "client or subscription drain"
+    Draining --> Closed: "flush and in-flight delivery complete"
+    Closed --> [*]

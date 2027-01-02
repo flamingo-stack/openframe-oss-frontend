@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Identify Interaction"] --> Classify["Classify Semantic Motion"]
+    Classify --> Select["Select Easing and Duration"]
+    Select --> Property["Choose Compositor-Friendly Property"]
+    Property --> Reduced["Apply Reduced-Motion Policy"]
+    Reduced --> Runtime{{"CSS or Script?"}}
+    Runtime -->|"CSS"| CssPath["Use Matching Design Token"]
+    Runtime -->|"Script"| ScriptPath["Use Motion Export"]
+    CssPath --> Verify["Verify Visual and Timing Parity"]
+    ScriptPath --> Verify
+    Verify --> Cleanup["Clean Up Animation Lifecycle"]
+    Cleanup --> EndState["Interaction Complete"]

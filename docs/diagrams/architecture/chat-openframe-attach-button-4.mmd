@@ -1,4 +1,8 @@
 flowchart TD
-    Disabled["Parent sets disabled to true"] --> RenderDisabled["Button renders disabled"]
-    RenderDisabled --> NoActivation["User activation does not invoke attachment callback"]
-    NoActivation --> ParentControl["Parent controls when the button becomes available"]
+    ParentState["Composer Attachment State"] -->|"derives disabled"| AttachButton["Chat Openframe Attach Button"]
+    UserAction["User Click"] --> AttachButton
+    AttachButton -->|"calls onClick()"| ParentCommand["Parent Attachment Command"]
+    ParentCommand --> Picker["Picker or Intake Layer"]
+    Picker --> Validation["Validation and Upload Layers"]
+    Validation --> ComposerState["Updated Composer State"]
+    ComposerState --> ParentState

@@ -1,0 +1,7 @@
+flowchart LR
+    Protocol["chat-protocol/record-link"] --> Composer["Host composer"]
+    Composer --> Ref["ChatRef"]
+    Ref --> Renderer["Host entity renderer"]
+    Renderer --> Card["Record card or chip"]
+    Ref --> Fallback["Title and URL fallback"]
+    Fallback --> Card

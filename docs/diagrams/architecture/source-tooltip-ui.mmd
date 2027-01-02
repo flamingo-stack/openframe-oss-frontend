@@ -1,0 +1,11 @@
+flowchart TD
+    Host["Host content"] --> Trigger["Inline source trigger"]
+    Trigger --> SourceTooltip["Source Tooltip"]
+    SourceTooltip --> FloatingTooltip["Floating Tooltip"]
+    SourceTooltip --> Button["Button source rows"]
+    SourceTooltip --> Link["Embed shim Link"]
+    SourceTooltip --> Info["Info icon"]
+    Button --> ExternalLink["External link icon"]
+    FloatingTooltip --> Overlay["Floating tooltip content"]
+    Link --> Research["Research destination"]
+    Button --> Research

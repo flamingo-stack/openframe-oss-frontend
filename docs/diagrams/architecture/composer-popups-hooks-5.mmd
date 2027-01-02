@@ -1,0 +1,12 @@
+flowchart TD
+    Wrapper["Composer Wrapper"] --> EditorNode["Editor"]
+    Wrapper --> SlashNode["Slash List"]
+    Wrapper --> RecordNode["Record Picker"]
+    EditorNode -->|"focus and blur events"| FocusHandlers["onComposerFocus and onComposerBlur"]
+    SlashNode -->|"Escape"| DismissAction["dismissSlash"]
+    RecordNode -->|"selection"| PickAction["pickRecord"]
+    RecordNode -->|"close"| CloseAction["closeRecordPicker"]
+    FocusHandlers --> HookState["Composer Popup State"]
+    DismissAction --> HookState
+    PickAction --> HookState
+    CloseAction --> HookState

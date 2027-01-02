@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Control as "Link control"
+    participant Handler as "Returned handler"
+    participant Navigation as "executeNewTabNavigation"
+    participant Browser as "Browser"
+    Control->>Handler: "Receives click event"
+    Handler->>Handler: "preventDefault()"
+    Handler->>Navigation: "href and runtime null"
+    Navigation->>Browser: "window.open with _blank and computed features"
+    Browser-->>Control: "Current tab remains on its page"

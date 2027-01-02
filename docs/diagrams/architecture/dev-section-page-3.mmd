@@ -1,0 +1,10 @@
+flowchart TD
+    URL["Current URL Search Parameters"] --> ReadState["Read Current Search and Filter Values"]
+    ReadState --> Controls["Render Search Bar and Filter"]
+    Controls --> UserAction["User Changes Control"]
+    UserAction --> CloneParams["Clone URL Parameters"]
+    CloneParams --> UpdateParams["Set or Remove Section Parameters"]
+    UpdateParams --> ReplaceURL["router.replace with scroll disabled"]
+    ReplaceURL --> URL
+    ClearSearch["Clear Search"] --> RemoveLinked["Remove clearParamKeys"]
+    RemoveLinked --> ReplaceURL

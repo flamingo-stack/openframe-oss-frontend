@@ -1,8 +1,9 @@
 flowchart LR
-    Builder["Service Configuration"] --> Endpoint["Service Endpoint"]
-    Endpoint --> Subscription["NATS Subscription"]
-    Subscription --> Request["Service Request"]
-    Request --> Handler["Service Handler"]
-    Handler --> Stats["Endpoint Statistics"]
-    Client["NATS Client"] --> Subscription
-    Stop["Stop Signal"] --> Endpoint
+    Client["NATS Client"] --> Subscriber["Subscriber for Endpoint Subject"]
+    Subscriber --> Endpoint["Service Endpoint"]
+    Endpoint --> Request["Service Request"]
+    Request --> Handler["Application Request Handler"]
+    Handler --> Stats["Shared Endpoint Statistics"]
+    Service["Service and Endpoint Builder"] --> Endpoint
+    Service --> Shutdown["Shutdown Broadcast"]
+    Shutdown --> Endpoint

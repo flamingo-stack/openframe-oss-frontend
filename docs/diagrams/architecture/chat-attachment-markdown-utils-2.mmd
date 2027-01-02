@@ -1,0 +1,6 @@
+flowchart LR
+    Input["Untrusted filename"] --> Scan["Scan inline Markdown characters"]
+    Scan --> Normalize["Normalize newline and carriage return"]
+    Normalize --> Escape["Escape delimiters and URL-like characters"]
+    Escape --> Safe["Interpolate only safe display text"]
+    Safe --> Output["Generated image or attachment link"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["Interface Caller"] --> Props["BodyMarkdownProps"]
+    Props --> Body["BodyMarkdown"]
+    Body --> Profile{{"Select body or note"}}
+    Profile --> BodyProfile["Body Typography Profile"]
+    Profile --> NoteProfile["Note Typography Profile"]
+    BodyProfile --> Renderer["SimpleMarkdownRenderer"]
+    NoteProfile --> Renderer
+    Renderer --> Sanitizer["Shared Markdown Engine and Sanitizer"]
+    Sanitizer --> Output["Rendered Interface Content"]

@@ -1,0 +1,10 @@
+flowchart LR
+    Platform["Platform identifier"] --> Name["Build cookie key"]
+    Name --> StorageKey["<platform>-walkthrough-video-dismissed"]
+    Walkthrough["Walkthrough identifier"] --> Write["dismissWalkthrough"]
+    StorageKey --> Write
+    Write --> Store["Cookie or fallback store"]
+    Store --> Read["readDismissCookie"]
+    Read --> Match["Exact identifier comparison"]
+    Walkthrough --> Match
+    Match --> Result["Dismissed or not dismissed"]

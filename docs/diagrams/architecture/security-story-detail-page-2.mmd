@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Component Mounts"] --> Seed{"Initial Data Provided?"}
+    Seed -->|"Yes"| FetchSeed["Use Server Story as Fetch Seed"]
+    Seed -->|"No"| FetchRequest["Fetch Encoded Slug from Endpoint"]
+    FetchSeed --> State["Resolve Loading and Error State"]
+    FetchRequest --> State
+    State --> Scoped{"Loading Scope Active?"}
+    Scoped -->|"Yes"| Loading["Render LoadingFallback Around Body"]
+    Scoped -->|"No"| Result{"Error or Story Missing?"}
+    Result -->|"Retryable Error"| LoadError["Render SecurityStoryLoadError"]
+    Result -->|"Not Found or Empty"| Empty["Render EmptyState"]
+    Result -->|"Story Available"| Page["Render Body and Optional PageRecord"]
+    Loading --> Result
+    LoadError --> Retry["Reload with useSelfFetch"]
+    Retry --> State

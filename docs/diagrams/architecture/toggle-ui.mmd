@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["Feature Component"] -->|"props and children"| Toggle["Toggle"]
+    Toggle -->|"forwards ref and props"| Radix["Radix Toggle Root"]
+    Toggle -->|"variant and size"| Variants["toggleVariants"]
+    Variants -->|"uses"| SizeMap["TOGGLE_SIZE_CLASS"]
+    Variants -->|"class merge"| Cn["cn Utility"]
+    Cn --> Styled["Resolved className"]
+    Styled --> Radix
+    Radix --> Rendered["Accessible toggle control"]

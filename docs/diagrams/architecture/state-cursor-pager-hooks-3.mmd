@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User as User
+    participant Filters as Filters
+    participant Pager as State Cursor Pager Hooks
+    participant Query as Query
+    participant URL as URL State
+
+    User->>Filters: Change search, filter, or sort
+    Filters->>URL: Write new filter parameters
+    URL->>Pager: Same cursor, new resetOn
+    Pager->>Query: Expose cursor as null
+    Pager->>URL: Replace URL without cursor, page, and dir
+    Query-->>Pager: First-page response
+    Pager-->>User: Render first page

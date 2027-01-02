@@ -1,0 +1,11 @@
+flowchart TD
+    Submit["Dialog submits fields"] --> Format["Format Markdown link"]
+    Format --> Close["Clear pending dialog state"]
+    Close --> Restore["Restore stored editor range"]
+    Restore --> Replace["Replace selection once"]
+    Replace --> History["Editor records one undoable edit"]
+
+    Remove["Dialog removes link"] --> CloseRemove["Clear pending dialog state"]
+    CloseRemove --> RestoreRemove["Restore stored editor range"]
+    RestoreRemove --> Plain["Replace with original link text"]
+    Plain --> HistoryRemove["Editor records one undoable edit"]

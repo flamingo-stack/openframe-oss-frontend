@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Source as "Monitoring Data Source"
+    participant Contract as "Disk Encryption Contract Types"
+    participant List as "Profiles List"
+    participant User as "Operator"
+
+    Source->>Contract: Provide organization IDs and state counts
+    Contract->>Contract: Build synthetic built-in profile row
+    Contract->>List: Return row-compatible profile entry
+    User->>List: Enter search or choose filters
+    List->>Contract: Evaluate row admission
+    Contract-->>List: Admit or reject built-in row
+    User->>List: Open an admitted row
+    List->>Contract: Resolve profileHref
+    Contract-->>List: Return built-in or regular monitoring route

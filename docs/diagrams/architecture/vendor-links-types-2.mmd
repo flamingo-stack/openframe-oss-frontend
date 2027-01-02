@@ -1,0 +1,6 @@
+flowchart TD
+    Links["VendorLink Collection"] --> Group["Group By link_type"]
+    Group --> Website["website: VendorLink[]"]
+    Group --> Docs["docs: VendorLink[]"]
+    Group --> Github["github_repo: VendorLink[]"]
+    Group --> Missing["Other Categories May Be Absent"]

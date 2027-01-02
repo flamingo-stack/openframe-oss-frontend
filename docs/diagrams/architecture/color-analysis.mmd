@@ -1,0 +1,9 @@
+flowchart TD
+    InputImage["Image URL"] --> ImageLoader["Browser Image Loader"]
+    ImageLoader --> Canvas["Reduced Canvas"]
+    Canvas --> Dominant["Dominant Color Sampling"]
+    Canvas --> Edge["Edge Band Sampling"]
+    Dominant --> Contrast["WCAG Contrast Calculation"]
+    Contrast --> Palette["Design Palette Selection"]
+    Palette --> PaletteResult["ColorPalette Result"]
+    Edge --> HexResult["Hex Background Result"]

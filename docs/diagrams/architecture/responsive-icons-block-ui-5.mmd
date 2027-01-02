@@ -1,0 +1,5 @@
+flowchart LR
+    Props["children and className"] --> Render["Responsive Icons Block Ui"]
+    Render --> Output["div containing the same children"]
+    Props -->|"className value"| ClassName["Wrapper class attribute"]
+    Render -.->|"no state or side effects"| Stable["Deterministic output"]

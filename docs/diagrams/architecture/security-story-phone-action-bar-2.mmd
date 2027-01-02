@@ -1,0 +1,6 @@
+flowchart LR
+    Render["Component Render"] --> Breakpoint{"Narrow viewport?"}
+    Breakpoint -->|"Yes"| Visibility{"visible is true?"}
+    Breakpoint -->|"No"| Desktop["Bar hidden by content-md:hidden"]
+    Visibility -->|"Yes"| Active["Fixed bottom bar and interactive button"]
+    Visibility -->|"No"| Inactive["Invisible and interaction-disabled bar"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Query["GraphQL query"] --> Extract["Extract variables"]
+    Extract --> Introspect["Ensure schema is available"]
+    Introspect --> FlattenStep["Flatten variables"]
+    FlattenStep --> DefaultsStep["Merge defaults"]
+    DefaultsStep --> ValidateStep["Validate URL names"]
+    ValidateStep --> Arrays["Determine array parameters"]
+    ValidateStep --> Required["Determine required parameters"]
+    Arrays --> Serialize["URL serialization or parsing"]
+    Required --> Serialize

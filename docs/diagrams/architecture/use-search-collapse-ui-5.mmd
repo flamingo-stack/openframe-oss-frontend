@@ -1,0 +1,6 @@
+flowchart TD
+    React["React hooks and types"] --> SearchHook["useSearchCollapse"]
+    ReactDom["React DOM flushSync"] --> SearchHook
+    Browser["Browser focus state"] --> SearchHook
+    Parent["Parent search component"] -->|"inputRef and holdsSomething"| SearchHook
+    SearchHook -->|"collapsed, refs, handlers"| Parent

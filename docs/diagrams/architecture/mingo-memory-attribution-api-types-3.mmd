@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Message ID and Abort Signal"] --> Normalize["ensureGlobalIdForType"]
+    Normalize --> Request["memoryGraphql with Query and Variables"]
+    Request --> Node["GraphQL Node Response"]
+    Node --> Missing{{"Node Missing?"}}
+    Missing -->|"Yes"| Null["Return null"]
+    Missing -->|"No"| Identity["Compare normalized Message IDs"]
+    Identity --> Same{{"Same Message?"}}
+    Same -->|"No"| Unknown["Return undefined"]
+    Same -->|"Yes"| Rules{{"Rules Are an Array?"}}
+    Rules -->|"No"| Unknown
+    Rules -->|"Yes"| Attribution["Return MessageMemoryAttribution"]

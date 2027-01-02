@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as Security-story page
+    participant Hook as Phone-bar hook
+    participant Header as Header measurement
+    participant Range as Anchor-range tracker
+    participant Browser as Browser events
+    Page->>Hook: Render with metadata and rail refs
+    Hook->>Header: Read stuck header height
+    Header-->>Hook: Return header offset
+    Hook->>Range: Track range with top offset
+    Range-->>Hook: Return beforeRail state
+    Hook-->>Page: Return visibility boolean
+    Browser->>Range: Scroll or resize event
+    Range->>Range: Schedule layout check
+    Range-->>Hook: Recompute anchor range
+    Hook-->>Page: Update visibility boolean

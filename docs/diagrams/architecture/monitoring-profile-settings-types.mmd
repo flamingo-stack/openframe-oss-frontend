@@ -1,0 +1,13 @@
+flowchart TD
+    Payload["XML Profile Payload"] --> Strip["Strip XML Declaration"]
+    Strip --> Wrap["Wrap Fragment in profile Root"]
+    Wrap --> Parse["Browser DOMParser"]
+    Parse --> Valid{{"Well Formed?"}}
+    Valid -->|"No"| Invalid["Invalid Profile or Empty Settings"]
+    Valid -->|"Yes"| Commands["Inspect Child Commands"]
+    Commands --> Operations["Keep Add and Replace"]
+    Operations --> Items["Keep Item Elements"]
+    Items --> Target["Read Target LocURI"]
+    Items --> Data["Read Data Text"]
+    Target --> Result["ProfileSetting Records"]
+    Data --> Result

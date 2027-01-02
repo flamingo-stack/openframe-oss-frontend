@@ -1,0 +1,9 @@
+flowchart LR
+    LiveSession["Live Remote Session"] --> LiveModel["LiveSessionDetail"]
+    LiveModel --> Status["Live And Recording Status"]
+    LiveModel --> Device["Hostname And Organization"]
+    LiveModel --> Dialog["Live Dialog Identifier"]
+    Status --> Banner["Recording Or Storage Banner"]
+    Dialog --> Chat["Follow Session Chat"]
+    LiveModel --> Summary["Recording Summary Fields"]
+    Summary --> Row["Remote Sessions Row"]

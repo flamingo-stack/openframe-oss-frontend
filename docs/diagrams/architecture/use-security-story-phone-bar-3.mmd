@@ -1,0 +1,5 @@
+flowchart TD
+    Header["Stuck site header boundary"] --> MetaPassed["Metadata bottom is above boundary"]
+    MetaPassed --> PhoneInterval["Phone action interval"]
+    PhoneInterval --> RailReached["Rail top enters viewport"]
+    RailReached --> BarRemoved["Phone bar remains hidden"]

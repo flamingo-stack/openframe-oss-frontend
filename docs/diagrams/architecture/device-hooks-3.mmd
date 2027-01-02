@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> idle
+    idle --> requesting: requestAccess
+    requesting --> awaiting: request accepted
+    requesting --> busy: live request or session
+    requesting --> unreachable: device unreachable
+    requesting --> error: other create failure
+    awaiting --> approved: decision push or poll
+    awaiting --> denied: decision push or poll
+    awaiting --> timed_out: expiry or timeout
+    awaiting --> idle: cancel
+    approved --> idle: reset
+    denied --> idle: reset
+    timed_out --> idle: reset
+    busy --> idle: reset
+    unreachable --> idle: reset
+    error --> idle: reset

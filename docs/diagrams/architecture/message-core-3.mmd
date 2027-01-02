@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Publisher as Publisher
+    participant Client as NATS Client
+    participant Server as NATS Server
+    participant Subscriber as Subscriber
+    Publisher->>Client: Create or receive outbound fields
+    Client->>Server: Publish subject, headers, and payload
+    Server-->>Client: Deliver subject, reply, headers, and payload
+    Client-->>Subscriber: Construct Message
+    Subscriber->>Subscriber: Inspect payload and metadata

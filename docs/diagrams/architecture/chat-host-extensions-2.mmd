@@ -1,0 +1,8 @@
+flowchart TD
+    PendingCall["Pending Tool Call"] --> Handles["approvalInput.handles"]
+    Handles -->|"Not handled"| DefaultCard["Default Approval Row"]
+    Handles -->|"Handled"| RenderEditor["approvalInput.render"]
+    RenderEditor --> EditorState["ApprovalInputState"]
+    EditorState --> ReadyCheck{{"Ready?"}}
+    ReadyCheck -->|"No"| HoldApprove["Hold Approve"]
+    ReadyCheck -->|"Yes"| SendInput["Send toolCallInputs on Approve"]

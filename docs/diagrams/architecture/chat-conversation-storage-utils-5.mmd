@@ -1,0 +1,9 @@
+flowchart LR
+    Host["File manager host"] --> Table["FileManagerTable"]
+    Table --> Selection["Selection callbacks"]
+    Table --> Navigation["File and folder navigation"]
+    Table --> Action["Context actions"]
+    Table --> Row["FileManagerTableRow"]
+    Row --> Skeleton["Loading skeleton"]
+    Row --> Context["Context menu"]
+    Table --> EmptyState["FileManagerEmpty"]

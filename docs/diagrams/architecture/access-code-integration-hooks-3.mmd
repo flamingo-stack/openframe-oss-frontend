@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Call validateAndConsume"] --> SetFlags["Set validating and consuming flags"]
+    SetFlags --> Delegate["Delegate to validateAndConsumeAccessCode"]
+    Delegate --> Result{{"Operation settles"}}
+    Result --> ClearFlags["Clear both flags in finally"]
+    ClearFlags --> Return["Return helper result or propagate error"]

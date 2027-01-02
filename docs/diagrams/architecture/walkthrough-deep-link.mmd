@@ -1,0 +1,6 @@
+flowchart LR
+    UrlProducer["URL Producer"] -->|"calls helper"| DeepLink["Walkthrough Deep Link"]
+    DeepLink -->|"appends walkthrough=1"| Link["Deep-Link URL"]
+    Link -->|"page load or redirect"| Host["Host Application"]
+    Host -->|"reads walkthrough presence"| Widget["Floating Walkthrough Widget"]
+    Widget -->|"opens paused theater view"| Theater["Walkthrough Theater"]

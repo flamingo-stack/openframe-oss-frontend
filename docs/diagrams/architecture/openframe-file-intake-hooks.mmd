@@ -1,8 +1,9 @@
 flowchart LR
-    User["User"] --> Picker["File picker"]
-    User --> Drop["Drop zone"]
-    Picker --> Files["Plain File array"]
-    Drop --> Files
-    Files --> Host["Chat host callback"]
+    User["User"] -->|"selects files or drags files"| Browser["Browser file APIs"]
+    Browser --> Picker["useOpenFrameFilePicker"]
+    Browser --> DropZone["useOpenFrameDropZone"]
+    Picker -->|"File[]"| Host["Host attachment handler"]
+    DropZone -->|"File[]"| Host
+    Profile["OpenFrameAttachmentProfile"] -->|"accept attribute"| Picker
     Host --> Validate["Attachment validation"]
-    Validate --> Stage["Staging and upload pipeline"]
+    Validate --> Stage["Attachment staging and upload"]

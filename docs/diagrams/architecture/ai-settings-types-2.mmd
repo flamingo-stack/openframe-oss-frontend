@@ -1,0 +1,8 @@
+flowchart TD
+    Tenant["Tenant"] --> AgentCollection["Agent AI Configuration Collection"]
+    Tenant --> ClientDefault["Client View Default"]
+    Organization["Organization"] --> ClientOverride["Client View Organization Override"]
+    AgentCollection --> ClientAgent["CLIENT Agent, customer-facing Fae"]
+    AgentCollection --> AdminAgent["ADMIN Agent, technician-facing Mingo"]
+    ClientDefault --> AssistantAppearance["Assistant Appearance"]
+    ClientOverride --> AssistantAppearance

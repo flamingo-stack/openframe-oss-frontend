@@ -1,0 +1,10 @@
+flowchart LR
+    Preference["Auto-hide preference"] --> Hook["useAutoHideToolbar"]
+    SessionState["Settings, chat, focus, menus"] --> Holds["Named holds"]
+    Pointer["Pointer movement"] --> HotZone["Top-edge hot zone"]
+    HotZone --> Hook
+    Holds --> Hook
+    Hook --> Visibility["visible"]
+    Visibility --> Toolbar["Overlay toolbar"]
+    Hook --> Events["reveal and pointer handlers"]
+    Events --> Toolbar

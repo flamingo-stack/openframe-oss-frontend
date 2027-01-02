@@ -1,0 +1,12 @@
+flowchart TD
+    Open["Open archive"] --> Start["Start page-one request"]
+    Start --> Pending["Set archivedPending"]
+    Pending --> Delay["Wait 120 ms for initial skeleton"]
+    Delay -->|"Request still current"| Skeleton["Show initial skeleton"]
+    Pending --> Fetch["Fetch page with cursor and limit"]
+    Fetch --> Current{{"Latest request?"}}
+    Current -->|"No"| Drop["Ignore stale response"]
+    Current -->|"Yes"| Apply["Replace or append rows"]
+    Apply --> Finish["Clear loading and pending flags"]
+    Fetch -->|"Failure"| Retry["Log failure and keep cached rows"]
+    Retry --> Finish

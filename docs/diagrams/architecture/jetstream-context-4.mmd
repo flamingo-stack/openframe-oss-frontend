@@ -1,7 +1,8 @@
-flowchart TD
-    ConsumerConfig["Consumer Configuration"] --> Action["Create, Update, or Create-Or-Update"]
-    Action --> Subject["Build Consumer API Subject"]
-    Subject --> Request["Context Request"]
-    Request --> Response["JetStream Consumer Response"]
-    Response --> Handle["Typed Consumer Handle"]
-    Response --> Error["Consumer Error"]
+flowchart LR
+    Configure["Configure Context"] --> Connect["Use NATS Client"]
+    Connect --> Manage["Manage Streams And Consumers"]
+    Manage --> Publish["Publish Messages"]
+    Publish --> AwaitAck["Await Or Defer Acknowledgments"]
+    Manage --> Storage["Use Key-Value Or Object Store"]
+    AwaitAck --> Errors["Handle Typed Errors"]
+    Storage --> Errors

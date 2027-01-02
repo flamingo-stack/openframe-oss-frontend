@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render Row"] --> Kind{{"System or Custom?"}}
+    Kind -->|"System"| SystemFields["Read-Only Name and Status Preview"]
+    Kind -->|"Custom"| CustomFields["Editable Name and Optional Color Fields"]
+    CustomFields --> CustomActions["Move Controls and Delete Action"]
+    SystemFields --> SystemActions["Info Action"]
+    SystemActions --> Layout["Apply Responsive Layout"]
+    CustomActions --> Layout
+    Layout --> Output["Bordered Status Configuration Row"]

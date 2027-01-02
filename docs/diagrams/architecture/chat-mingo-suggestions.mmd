@@ -1,0 +1,9 @@
+flowchart TD
+    Parent["MingoWelcome"] --> Suggestions["MingoSuggestions"]
+    Suggestions --> Scope["useLoadingScope"]
+    Suggestions --> Limit["PLAYBOOK_TOLD_CHIPS_LIMIT"]
+    Suggestions --> Items["LoadingItems"]
+    Suggestions --> Row["MingoSuggestionRow"]
+    Suggestions --> Wall["MarqueeWall"]
+    Row --> Action["MingoQuickAction"]
+    Row --> Callback["Action onClick callback"]

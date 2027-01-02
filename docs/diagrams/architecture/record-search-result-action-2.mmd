@@ -1,0 +1,12 @@
+flowchart LR
+    SearchRow["Record Search Result Row"] --> Resolver["resolveSearchResultAction"]
+    SearchResult["SearchResult"] --> Resolver
+    Runtime["ChatRuntime"] --> Resolver
+    Resolver --> ParseHref["parseRecordHref"]
+    Resolver --> SafeHref["safeHref"]
+    Resolver --> Platform["platformOfUrl"]
+    Resolver --> TableId["defaultTableIdForDocumentType"]
+    Resolver --> Destination["resolveRecordDestination"]
+    Resolver --> NavTarget["navLinkTarget"]
+    Resolver --> Action["SearchResultAction"]
+    Action --> Executor["Caller Navigation Or Ask-AI Executor"]

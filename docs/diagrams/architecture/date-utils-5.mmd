@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant View as "UI View"
+    participant Relative as "Relative Helper"
+    participant Absolute as "Absolute Helper"
+    participant Formatter as "formatDateWithTimezone"
+    participant Output as "Rendered Text"
+    View->>Relative: "formatRelativeTimeFrom(timestamp, now)"
+    Relative->>Relative: "Validate and classify elapsed time"
+    alt "Recent timestamp"
+        Relative-->>View: "Compact relative label"
+    else "Older timestamp"
+        Relative->>Absolute: "Format older calendar date"
+        Absolute->>Formatter: "Pass timestamp, UTC policy, fields"
+        Formatter-->>Absolute: "Formatted date"
+        Absolute-->>View: "Stable date label"
+    end
+    View->>Output: "Display result"

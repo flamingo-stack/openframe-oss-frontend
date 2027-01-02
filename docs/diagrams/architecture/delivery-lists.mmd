@@ -1,0 +1,10 @@
+flowchart LR
+    DevChrome["Developer Section Chrome"] -->|"Writes search and task_type"| UrlState["URL Search Parameters"]
+    UrlState --> DeliveryLists["Delivery Lists"]
+    DeliveryLists -->|"GET with filters"| CompletedApi["Completed Delivery Endpoint"]
+    DeliveryLists -->|"GET with filters"| ActiveApi["In Progress Delivery Endpoint"]
+    CompletedApi -->|"items and sync"| DeliveryLists
+    ActiveApi -->|"items and sync"| DeliveryLists
+    DeliveryLists --> DeliveryTable["Delivery Table"]
+    DeliveryTable --> DeliveryRow["Delivery Row"]
+    DeliveryLists --> SyncContext["Page Data Sync Context"]

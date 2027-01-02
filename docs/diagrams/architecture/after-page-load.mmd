@@ -1,0 +1,10 @@
+flowchart LR
+    AppCode["Application Code"] -->|"callback and optional timeout"| AfterPageLoad["afterPageLoad"]
+    AfterPageLoad -->|"readiness"| Document["Document Ready State"]
+    AfterPageLoad -->|"load fallback"| WindowLoad["Window load Event"]
+    AfterPageLoad -->|"preferred scheduler"| IdleCallback["requestIdleCallback"]
+    AfterPageLoad -->|"compatibility scheduler"| Timer["Zero Delay Timer"]
+    IdleCallback -->|"execute"| DeferredWork["Deferred Work"]
+    Timer -->|"execute"| DeferredWork
+    AppCode -->|"cancel"| Cancel["Cancellation Function"]
+    Cancel -->|"guards and clears"| AfterPageLoad

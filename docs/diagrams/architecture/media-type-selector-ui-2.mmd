@@ -1,0 +1,22 @@
+classDiagram
+    class MediaTypeSelector {
+        +value: ResourceMediaType?
+        +onValueChange(value: ResourceMediaType)?
+        +placeholder: string?
+        +className: string?
+        +disabled: boolean?
+        +render(): ReactNode
+    }
+    class MediaTypeOption {
+        +value: ResourceMediaType
+        +label: string
+        +icon: ReactNode
+    }
+    class SelectPrimitive {
+        +value: string?
+        +defaultValue: ResourceMediaType?
+        +disabled: boolean?
+        +onValueChange(next: string)
+    }
+    MediaTypeSelector --> MediaTypeOption : reads catalog
+    MediaTypeSelector --> SelectPrimitive : composes

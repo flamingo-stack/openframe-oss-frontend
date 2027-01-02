@@ -1,0 +1,11 @@
+flowchart TD
+    Payload["Unknown Notification Payload"] --> ObjectCheck{"Object With Expected Type?"}
+    ObjectCheck -->|"No"| Ignore["Return null"]
+    ObjectCheck -->|"Yes"| TypeCheck{"type is REMOTE_ACCESS_DECISION?"}
+    TypeCheck -->|"No"| Ignore
+    TypeCheck -->|"Yes"| FieldCheck["Validate requestId, status, mode, source, and timestamps"]
+    FieldCheck -->|"Invalid required fields"| Ignore
+    FieldCheck -->|"Valid"| Event["RemoteAccessDecisionEvent"]
+    Event --> Apply["applyRemoteAccessDecisionEvent"]
+    Current["Current RemoteAccessRequest"] --> Apply
+    Apply --> Updated["New Request Read Model"]

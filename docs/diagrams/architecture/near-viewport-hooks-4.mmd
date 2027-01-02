@@ -1,0 +1,14 @@
+flowchart LR
+    Config["rootMargin and threshold"] --> Key["Stable Observer Key"]
+    Key --> Reuse{{"Observer Already Exists?"}}
+    Reuse -->|"Yes"| Shared["Reuse Shared Observer"]
+    Reuse -->|"No"| Create["Create IntersectionObserver"]
+    Create --> Shared
+    Element["DOM Element"] --> Register["Register Callback"]
+    Shared --> Observe["Observe Element"]
+    Register --> Observe
+    Observe --> Intersection["Browser Reports Intersection"]
+    Intersection --> Validate["Validate Intersection and Ratio"]
+    Validate --> Gate["Set isNear to True"]
+    Gate --> Render["Render Heavy Content"]
+    Gate --> Stop["Unobserve and Remove Subscriber"]

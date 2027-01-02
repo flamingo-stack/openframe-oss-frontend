@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Host as Host Consumer
+    participant Card as Product Release Card
+    participant Load as Loading Scope
+    participant Skeleton as Card Skeleton
+    participant NavLink as Link Shim
+    Host->>Card: Provide release display data
+    Card->>Load: Read loading scope
+    alt Loading is active
+        Load-->>Card: Loading state
+        Card->>Skeleton: Render requested size
+        Skeleton-->>Host: Stable placeholder geometry
+    else Data is ready
+        Load-->>Card: Ready state
+        alt Anchor props are supplied
+            Card->>NavLink: Render href and navigation props
+            NavLink-->>Host: Release card link
+        else Legacy click path or static card
+            Card-->>Host: Interactive or static release card
+        end
+    end

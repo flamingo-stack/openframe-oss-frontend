@@ -1,0 +1,11 @@
+flowchart TD
+    Visible["Displayed Keys"] --> Retain["setActiveKeys"]
+    Retain --> Dialog["Dialog Store Retention"]
+    Hidden["Non-Displayed Key"] --> Lru["LRU Candidate"]
+    Lru --> Live{{"Live Stream Guard?"}}
+    Live -->|"Yes"| Keep["Keep Reducer"]
+    Live -->|"No"| Evict["Evict Reducer"]
+    Evict --> Park["Park Messages, Cursor, Approvals, and Echoes"]
+    Park --> Epoch["Increment Eviction Epoch"]
+    Epoch --> Replace["Create Replacement Reducer"]
+    Replace --> Restore["Restore Parked State Before Read"]

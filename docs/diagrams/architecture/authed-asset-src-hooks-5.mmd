@@ -1,0 +1,11 @@
+flowchart TD
+    Error["Fetch failure"] --> Type{{"Failure type"}}
+    Type -->|"No response TypeError"| Offline["credential-or-online"]
+    Type -->|"401 before refresh exhaustion"| Credential["credential"]
+    Type -->|"Other response or refreshed 401"| Remount["remount"]
+    Offline --> OnlineTrigger["Credential change or online event"]
+    Credential --> CredentialTrigger["Credential change"]
+    Remount --> MountTrigger["Mount after all consumers release"]
+    OnlineTrigger --> Retry["Retry while entry is referenced"]
+    CredentialTrigger --> Retry
+    MountTrigger --> Retry

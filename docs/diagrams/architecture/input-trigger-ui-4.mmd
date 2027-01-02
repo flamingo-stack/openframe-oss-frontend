@@ -1,0 +1,6 @@
+flowchart LR
+    User["User Activates Field"] --> Trigger["InputTrigger"]
+    Trigger --> PopupTrigger["Caller Popup Trigger Wiring"]
+    PopupTrigger --> Popup["Menu, Popover, or Calendar"]
+    Popup --> Selection["Caller Selection State"]
+    Selection -->|"Pass selectedLabel"| Trigger

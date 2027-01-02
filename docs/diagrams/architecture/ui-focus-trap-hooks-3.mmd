@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant User as User
+    participant Surface as Overlay container
+    participant Hook as Focus trap
+    participant Browser as Browser focus
+    User->>Surface: Press key
+    alt Escape
+        Surface->>Hook: keydown Escape
+        Hook->>Hook: Invoke latest onEscape callback
+        Hook-->>Surface: Do not prevent or stop event
+    else Tab with containment
+        Surface->>Hook: keydown Tab
+        Hook->>Hook: Recompute visible focusables
+        alt No focusable descendants
+            Hook->>Browser: Prevent default and focus container
+        else At a cycle boundary
+            Hook->>Browser: Prevent default and focus opposite boundary
+        else Interior focus position
+            Hook-->>Browser: Allow native Tab behavior
+        end
+    else Tab without containment
+        Surface->>Hook: keydown Tab
+        Hook-->>Browser: Allow native Tab behavior
+    end

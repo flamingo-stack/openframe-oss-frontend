@@ -1,0 +1,18 @@
+flowchart TD
+    Presets["Explicit Recommended Presets"] --> Base["Base Configuration"]
+    CustomRules["Flamingo Custom Rule Plugins"] --> Plugin["flamingo Plugin"]
+    Base --> React["React Layer"]
+    Base --> Next["Next.js Layer"]
+    React --> Relay["Relay Layer"]
+    React --> Storybook["Storybook Layer"]
+    Next --> Relay
+    Next --> Storybook
+    Tests["Test Layer"] --> Define["defineLint"]
+    TypeChecked["Type-Checked Layer"] --> Define
+    React --> Define
+    Next --> Define
+    Relay --> Define
+    Storybook --> Define
+    Base --> Define
+    Plugin --> Define
+    Define --> Oxlint["Oxlint Configuration"]

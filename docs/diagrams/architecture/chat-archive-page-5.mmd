@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive props"] --> Scope["Read loading scope"]
+    Scope --> First["Compute firstLoad"]
+    First --> Pager["Compute paged from metaRow"]
+    Pager --> Meta["Call tableMetaRowLayout"]
+    Meta --> DrawMeta{{"Metadata row drawn?"}}
+    DrawMeta -->|"yes"| RenderMeta["Render DataTableMetaRow"]
+    DrawMeta -->|"no"| Content
+    RenderMeta --> Content{{"First load or dialogs exist?"}}
+    Content -->|"yes"| RenderHistory["Render MingoChatHistory"]
+    Content -->|"no"| Error{{"First-page error?"}}
+    Error -->|"yes"| RenderError["Render ChatListLoadError"]
+    Error -->|"no"| RenderEmpty["Render archive empty state"]

@@ -1,9 +1,15 @@
 sequenceDiagram
-    participant Renderer as Chat Message Renderer
-    participant Escalated as TicketEscalatedMessage
-    participant Shell as AiAssistantInfo
+    participant Stream as Chat Message Stream
+    participant Model as Ticket Escalated Data
+    participant View as Ticket Escalated Message
+    participant Shell as AI Assistant Info
     participant User as Chat User
-    Renderer->>Escalated: Pass data and optional timestamp
-    Escalated->>Escalated: Trim text or select fallback copy
-    Escalated->>Shell: Pass title, body, icon, timestamp, and HTML props
-    Shell-->>User: Render technician handoff receipt
+    Stream->>Model: Provide escalation payload
+    Model->>View: Pass data and optional timestamp
+    View->>View: Trim optional backend text
+    alt Text is available
+        View->>Shell: Pass authored body
+    else Text is missing or blank
+        View->>Shell: Pass default technician body
+    end
+    Shell->>User: Render handoff receipt

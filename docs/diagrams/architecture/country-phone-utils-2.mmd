@@ -1,0 +1,9 @@
+flowchart TD
+    Request["Request Country Data"] --> Cached{{"Cache Exists?"}}
+    Cached -->|"Yes"| ReturnCache["Return Cached Priority And Other Lists"]
+    Cached -->|"No"| LoadCodes["Read Supported Country Codes"]
+    LoadCodes --> BuildRecords["Build Names, Dial Codes, And Flags"]
+    BuildRecords --> Split["Split Priority Countries From Others"]
+    Split --> Sort["Sort Other Countries By Name"]
+    Sort --> Store["Store Result In Module Cache"]
+    Store --> ReturnData["Return Country Data"]

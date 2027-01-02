@@ -1,0 +1,12 @@
+flowchart LR
+    Input["Security Story Fix Example"] --> CompanyLine["Company Line"]
+    Input --> Duration["Duration"]
+    Input --> Asked["Asked By"]
+    Input --> Approved["Approved By"]
+    CompanyLine --> CompanyCopy["fixExampleCompanyLine"]
+    Asked --> PersonCopy["demoPersonInSentence"]
+    Approved --> PersonCopy
+    Duration --> Headline["headLine"]
+    PersonCopy --> Headline
+    CompanyCopy --> Header["Rendered Header"]
+    Headline --> Header

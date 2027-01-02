@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["UI component or hook"] --> Resolver["getProxiedImageUrl"]
+    Config["Runtime proxy configuration"] --> Resolver
+    Resolver --> HostParse["Parse URL host"]
+    Resolver --> HostMatch["hostMatches skip-domain check"]
+    Resolver --> Result["Original URL or encoded proxy URL"]
+    SvgCheck["urlPathLooksLikeSvg"] --> SvgPolicy["Optional SVG direct-load policy"]
+    OptimizerCheck["skipsImageOptimizer"] --> ImageRender["Image rendering policy"]
+    Sizes["generateImageSizes"] --> ImageRender

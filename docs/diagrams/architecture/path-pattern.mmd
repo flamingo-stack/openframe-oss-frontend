@@ -1,0 +1,5 @@
+flowchart LR
+    Consumer["OpenFrame application"] --> Library["OpenFrame frontend core library"]
+    Library --> PatternModule["Path Pattern module"]
+    PatternModule --> Compiler["Anchored RegExp compiler"]
+    PatternModule --> BooleanResult["Validation or match result"]

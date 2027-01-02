@@ -1,0 +1,9 @@
+flowchart TD
+    Contract["Stable DynamicThemeContext Contract"] --> ThemeStore["Theme State Store"]
+    Contract --> ColorEngine["Color And Contrast Engine"]
+    Contract --> MotionEngine["Accent Motion Engine"]
+    Contract --> PlatformBridge["Platform Theme Bridge"]
+    ThemeStore --> DocumentTokens["Document Theme Tokens"]
+    ColorEngine --> StyledComponents["Theme-Aware Components"]
+    MotionEngine --> StyledComponents
+    PlatformBridge --> ThemeStore

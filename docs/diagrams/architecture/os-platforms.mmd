@@ -1,0 +1,13 @@
+flowchart LR
+    SharedCore["OpenFrame Frontend Core"] --> OsModule["Os Platforms Module"]
+    OsModule --> PlatformType["OSPlatformId"]
+    OsModule --> PlatformOption["OSPlatformOption"]
+    OsModule --> PlatformCatalog["OS_PLATFORMS"]
+    OsModule --> DefaultPlatform["DEFAULT_OS_PLATFORM"]
+    PlatformCatalog --> WindowsOption["Windows Option"]
+    PlatformCatalog --> LinuxOption["Linux Option"]
+    PlatformCatalog --> MacosOption["MacOS Option"]
+    WindowsOption --> WindowsIcon["Windows SVG Icon"]
+    LinuxOption --> LinuxIcon["Linux SVG Icon"]
+    MacosOption --> MacosIcon["MacOS SVG Icon"]
+    PlatformCatalog --> Consumer["Web Application Consumer"]

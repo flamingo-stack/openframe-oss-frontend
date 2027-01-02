@@ -1,14 +1,11 @@
-flowchart TD
-    Host["OpenFrame Host Application"] --> History["MingoChatHistory"]
+flowchart LR
+    HostState["Host Dialog State"] --> History["Chat Mingo Chat History"]
     History --> Grouping["Date Grouping"]
-    History --> Rows["Conversation Rows"]
-    History --> Loading["Loading Skeleton"]
-    History --> Paging["Load More Sentinel or Button"]
-    History --> Fades["Scroll Fade Overlays"]
-    Rows --> Actions["Chat Dialog Action Menu"]
-    Rows --> Avatar["Owner Avatar"]
-    Grouping --> Rows
-    Host --> Search["Server-Side Search State"]
-    Host --> Callbacks["Selection, Modal, and Link Callbacks"]
-    Paging --> Host
-    Actions --> Callbacks
+    History --> Rows["Dialog Rows"]
+    History --> Loading["Loading State"]
+    History --> Pagination["Pagination Trigger"]
+    Rows --> Selection["Dialog Selection Callback"]
+    Rows --> Actions["Rename, Archive, Copy, Compact Callbacks"]
+    Pagination --> HostState
+    Selection --> HostState
+    Actions --> HostState

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive count and noun forms"] --> Format["Format count with en-US locale"]
+    Format --> Compare{{"Is count exactly 1?"}}
+    Compare -->|"Yes"| Singular["Select one"]
+    Compare -->|"No"| Plural["Select many"]
+    Singular --> Combine["Join formatted count and noun"]
+    Plural --> Combine
+    Combine --> Result["Return phrase"]

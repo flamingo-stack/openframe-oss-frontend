@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Consumer as Ticket Detail Consumer
+    participant Section as Ticket Info Section Ui
+    participant Picker as Assignee Dropdown
+    participant Status as Ticket Status Tag
+    participant Notes as Ticket Notes Section
+    Consumer->>Section: Provide ticket data and callbacks
+    Section-->>Consumer: Render summary and optional details
+    Consumer->>Section: Set expanded to true
+    Section-->>Consumer: Render expanded ticket content
+    Section->>Picker: Pass assignees and assignment handlers
+    Picker->>Consumer: Call onAssign(userId or null)
+    Consumer-->>Section: Re-render with new assignment state
+    Section->>Status: Pass status options and pending state
+    Status->>Consumer: Call onStatusSelect(statusId)
+    Consumer-->>Section: Re-render with status result
+    Section->>Notes: Pass note collection and note handlers
+    Notes->>Consumer: Call add, edit, or delete callback
+    Consumer-->>Section: Re-render with updated notes

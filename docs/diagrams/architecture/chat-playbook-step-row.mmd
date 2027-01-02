@@ -1,0 +1,7 @@
+flowchart TD
+    Parent["Playbook Parent"] --> Row["Chat Playbook Step Row"]
+    Row --> State["Playbook Step State"]
+    Row --> Disclosure["Activity Disclosure"]
+    Disclosure --> Activity["Optional Step Activity"]
+    State --> Marker["Step Marker"]
+    State --> Words["Status Words"]

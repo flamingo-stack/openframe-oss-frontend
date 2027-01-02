@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Figure Tile Props"] --> Scope["Resolve Loading Scope"]
+    Scope --> Mode{"Select Size"}
+    Mode -->|"tile"| Card["Security Story Impact Tile"]
+    Mode -->|"lead"| Lead["Lead Figure Layout"]
+    Card --> Value["Compact Figure Value"]
+    Lead --> Value
+    Value --> Label["Figure Label"]
+    Label --> Meter["Optional Share Meter"]
+    Meter --> Source["Study Link or Story Fallback"]

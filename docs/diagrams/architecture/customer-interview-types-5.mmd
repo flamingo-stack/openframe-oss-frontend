@@ -1,0 +1,30 @@
+classDiagram
+    class CustomerInterview {
+        +number id
+        +string title
+        +string slug
+        +string status
+        +number view_count
+        +CustomerInterviewConfig config
+    }
+    class CustomerInterviewConfig {
+        +number highlight_target_duration_seconds
+    }
+    class UserProfile {
+        +string profile
+    }
+    class MSP {
+        +string organization
+    }
+    class PlatformRecord {
+        +string platform
+    }
+    class CaseStudy {
+        +number id
+    }
+    CustomerInterview --> CustomerInterviewConfig
+    CustomerInterview --> UserProfile : customer
+    CustomerInterview --> UserProfile : author
+    CustomerInterview --> MSP
+    CustomerInterview --> PlatformRecord
+    CustomerInterview --> CaseStudy

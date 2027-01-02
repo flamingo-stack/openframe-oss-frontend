@@ -1,9 +1,9 @@
 flowchart TD
-    Input["Attachment list"] --> ImageCheck{"Image media type?"}
-    ImageCheck -->|"No"| File["File tile"]
-    ImageCheck -->|"Yes"| PictureCheck{"Own picture available?"}
-    PictureCheck -->|"Yes"| Thumbnail["Image thumbnail"]
-    PictureCheck -->|"No"| Resolve["Resolve host preview"]
-    Resolve -->|"Pending"| Skeleton["Pending thumbnail skeleton"]
-    Resolve -->|"Ready"| Thumbnail
-    Resolve -->|"Rejected or unavailable"| File
+    Input["Attachment"] --> ImageType{{"Image Media Type?"}}
+    ImageType -->|"No"| File["Render File Tile"]
+    ImageType -->|"Yes"| OwnPicture{{"Has Thumbnail Or Preview?"}}
+    OwnPicture -->|"Yes"| DrawOwn["Render Image Thumbnail"]
+    OwnPicture -->|"No"| Resolve["Ask Host For Preview"]
+    Resolve --> Pending["Keep Grid Slot Pending"]
+    Resolve --> Ready["Render Resolved Thumbnail"]
+    Resolve --> Failed["Render As File Tile"]

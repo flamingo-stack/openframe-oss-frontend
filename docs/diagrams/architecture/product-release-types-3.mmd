@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Editor as Editor
+    participant Release as Release Model
+    participant Video as Video Processing
+    participant Page as Release Page
+    Editor->>Release: Save main video URL
+    Release->>Video: Provide source video for processing
+    Video-->>Release: Transcript, subtitles, summary, bites, and confidence
+    Release-->>Page: Hydrated video fields
+    Page->>Page: Render embed, summary, and highlight media

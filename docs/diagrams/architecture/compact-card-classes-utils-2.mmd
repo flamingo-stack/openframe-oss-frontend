@@ -1,0 +1,18 @@
+flowchart TD
+    Input["Candidate URL"] --> Present{{"Value present?"}}
+    Present -->|"No"| Reject["Return null"]
+    Present -->|"Yes"| Unsafe{{"Unsafe characters?"}}
+    Unsafe -->|"Yes"| Reject
+    Unsafe -->|"No"| Trim["Trim whitespace"]
+    Trim --> Empty{{"Empty after trim?"}}
+    Empty -->|"Yes"| Reject
+    Empty -->|"No"| Path{{"Starts with slash?"}}
+    Path -->|"Yes"| SameOrigin["Resolve same-origin path"]
+    SameOrigin -->|"Valid"| Accept["Return trimmed URL"]
+    SameOrigin -->|"Invalid"| Reject
+    Path -->|"No"| Hash{{"Starts with hash?"}}
+    Hash -->|"Yes"| Accept
+    Hash -->|"No"| Parse["Parse with safe base URL"]
+    Parse --> Protocol{{"Allowed protocol and host?"}}
+    Protocol -->|"Yes"| Accept
+    Protocol -->|"No or parse error"| Reject

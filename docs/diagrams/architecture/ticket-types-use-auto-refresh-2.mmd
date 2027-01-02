@@ -1,0 +1,8 @@
+flowchart LR
+    Url["URL cursor and page"] --> Pager["Pager variables"]
+    Pager --> Query["Page query"]
+    Query --> Answer["Page answer"]
+    Answer --> Stale{{"Cursor stale?"}}
+    Stale -->|"Yes"| Drop["Drop cursor and return to page one"]
+    Stale -->|"No"| Footer["Render rows and pager"]
+    Drop --> Query

@@ -1,0 +1,8 @@
+flowchart LR
+    Props["Dev Card Row Content Props"] --> StateCheck{{"Loading active?"}}
+    StateCheck -->|"Yes"| Skeleton["Dev Card Row Content Skeleton"]
+    StateCheck -->|"No"| Content["Loaded Row Content"]
+    Content --> TextColumn["Text Column"]
+    Content --> RightBadges["Right Badges React Node"]
+    Skeleton --> SkeletonText["Text Line Skeletons"]
+    Skeleton --> SkeletonBadge["Loading Status Badge"]

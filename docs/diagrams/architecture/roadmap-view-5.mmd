@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User as User or Chat Card
+    participant View as Roadmap View
+    participant Fetch as List Endpoint
+    participant Grid as Roadmap Grid
+    participant Scroll as Scroll To Hash Hook
+    User->>View: Open URL with search and roadmap hash
+    View->>Fetch: Request filtered roadmap
+    Fetch-->>View: Return roadmap data
+    View->>Grid: Render filtered quarter groups
+    Scroll->>Grid: Poll until target item mounts
+    Grid-->>Scroll: Target item is available
+    Scroll-->>User: Scroll to item with sticky-header offset

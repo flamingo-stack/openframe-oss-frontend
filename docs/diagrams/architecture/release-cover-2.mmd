@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive release cover sources"] --> Featured{"featured_image available?"}
+    Featured -->|"Yes"| FeaturedResult["Return featured image and no video overlay"]
+    Featured -->|"No"| Highlight{"highlight video thumbnail available?"}
+    Highlight -->|"Yes"| HighlightResult["Return highlight thumbnail with video overlay"]
+    Highlight -->|"No"| MainVideo{"main video thumbnail available?"}
+    MainVideo -->|"Yes"| MainVideoResult["Return main thumbnail with video overlay"]
+    MainVideo -->|"No"| OgImage{"og image URL available?"}
+    OgImage -->|"Yes"| OgResult["Return OG image and no video overlay"]
+    OgImage -->|"No"| EmptyResult["Return null cover and no video overlay"]

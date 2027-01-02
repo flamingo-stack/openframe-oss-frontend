@@ -1,0 +1,10 @@
+flowchart TD
+    Application["OpenFrame Desktop Application"] --> Context["Jetstream Context"]
+    Context --> Store["Jetstream Kv Core Store"]
+    Store --> Stream["JetStream Stream"]
+    Store --> Publisher["Publish And Acknowledge"]
+    Store --> Consumer["Ordered Push Consumer"]
+    Stream --> Server["NATS JetStream Server"]
+    Publisher --> Server
+    Consumer --> Server
+    Store --> Models["Config, Entry, Operation, Watch, History, Keys"]

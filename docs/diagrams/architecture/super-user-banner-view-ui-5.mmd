@@ -1,0 +1,7 @@
+flowchart TD
+    Mount["Host mounts banner"] --> Context["Render super-user access context"]
+    Context --> Width{{"Viewport is medium or wider?"}}
+    Width -->|"Yes"| ChipVisible["Environment chip may be visible"]
+    Width -->|"No"| ChipHidden["Environment chip hidden"]
+    Context --> TenantWidth["Tenant text uses truncation"]
+    TenantWidth --> Stable["Banner preserves one-line layout"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as Host Page
+    participant Page as DevSectionPage
+    participant Registry as Section Registry
+    participant Layout as PageLayout
+    participant View as DevSectionView
+    participant Body as List Body
+
+    Host->>Page: Provide sectionKey and children
+    Page->>Registry: Resolve section definition
+    Page->>Layout: Provide title, subtitle, title size, and back button
+    Layout->>View: Render section controls and body
+    View->>Registry: Read search, filter, and mirrored settings
+    View->>Body: Render host-provided content
+    Layout-->>Page: Render shared FAQ when configured
+    Page-->>Host: Return complete development-center page

@@ -1,0 +1,8 @@
+flowchart LR
+    Parent["Security Story Page or Home"] --> Strip["Security Story Evidence Strip"]
+    Scope["Loading Scope"] --> Strip
+    Strip --> CardsStrip["Cards Strip"]
+    Strip --> EvidenceCard["Security Story Evidence Card"]
+    Types["Security Story Evidence Types"] --> Strip
+    StoryLink["Evidence Story Link Types"] --> Strip
+    CardsStrip --> EvidenceCard

@@ -1,0 +1,6 @@
+flowchart LR
+    FixExample["Security Story Fix Example"] --> ResultProp["result property"]
+    ResultProp --> FixResult["Security Story Fix Result"]
+    CopyMap["FIX_EXAMPLE_RESULTS"] --> FixResult
+    FixResult --> Badge["Status Badge"]
+    Badge --> User["Rendered Outcome"]

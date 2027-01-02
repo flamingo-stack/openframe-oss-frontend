@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Horizontal as CardHorizontal
+    participant Merge as cn Utility
+    participant DOM as Horizontal Row
+    Consumer->>Horizontal: Provide icon, title, description, and options
+    Horizontal->>Merge: Combine base, responsive, border, and custom classes
+    Merge-->>Horizontal: Return final class string
+    Horizontal->>DOM: Render row with icon and text regions

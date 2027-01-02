@@ -1,0 +1,6 @@
+flowchart LR
+    StoryView["Security Story View"] --> SoftwareLogo["Security Story Software Logo"]
+    SoftwareLogo -->|"URL or loading state"| VendorIcon["Vendor Icon"]
+    SoftwareLogo -->|"No URL and not loading"| StoryIcon["Security Story Icon"]
+    VendorIcon --> VendorImage["Vendor Logo or Initials"]
+    StoryIcon --> KindGlyph["Story Kind Icon"]

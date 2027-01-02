@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["Scenario Player Consumer"] --> Hook["useScenarioPlayer"]
+    Hook --> Autoplay["useAutoplay"]
+    Hook --> Timeout["useResumableTimeout"]
+    Hook --> State["Scenario And Step State"]
+    Hook --> Result["Scenario Player Result"]
+    Result --> Stage["Stage Content"]
+    Result --> Tabs["Scenario Tabs"]
+    Result --> Progress["Progress Indicator"]
+    Result --> Controls["Step Controls"]

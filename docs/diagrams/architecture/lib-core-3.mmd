@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant App as "Application"
+    participant Client as "Client"
+    participant Handler as "Connection Handler"
+    participant Server as "NATS Server"
+    App->>Client: "publish, request, subscribe, or drain"
+    Client->>Handler: "send Command"
+    Handler->>Handler: "enqueue ClientOp"
+    Handler->>Server: "write protocol operation"
+    Server-->>Handler: "INFO, MESSAGE, PING, PONG, or ERROR"
+    Handler->>Handler: "route operation"
+    Handler-->>Client: "message, result, or event"
+    Client-->>App: "stream item or callback notification"

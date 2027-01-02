@@ -1,0 +1,38 @@
+classDiagram
+    class DemoConversationData {
+        +string id
+        +string greeting
+        +string request
+        +string reply
+        +Run run
+        +string findings
+        +Approval approval
+        +string outcome
+        +DemoConversationFollowUp[] followUps
+        +boolean scheduled
+    }
+    class DemoConversationPerson {
+        +string name
+        +string role
+        +string business
+        +string avatarUrl
+        +boolean staff
+    }
+    class DemoConversationStep {
+        +string text
+        +boolean waitsForOk
+    }
+    class DemoConversationFollowUp {
+        +string request
+        +string reply
+    }
+    class DemoConversationResult {
+        <<union>>
+        fixed
+        not_affected
+        scheduled
+    }
+    DemoConversationData --> DemoConversationStep : contains ordered steps
+    DemoConversationData --> DemoConversationFollowUp : may contain follow ups
+    DemoConversationData ..> DemoConversationResult : outcome category
+    DemoConversationPerson ..> DemoConversationData : signs messages

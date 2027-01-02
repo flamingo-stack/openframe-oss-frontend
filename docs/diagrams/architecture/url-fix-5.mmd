@@ -1,0 +1,9 @@
+flowchart TD
+    StorageInput["Candidate storage URL"] --> StorageEmpty{{"Empty value?"}}
+    StorageEmpty -->|"Yes"| StorageOriginal["Return input"]
+    StorageEmpty -->|"No"| Segment{{"Contains public storage segment?"}}
+    Segment -->|"No"| Untouched["Return original URL"]
+    Segment -->|"Yes"| Normalize["Call fixUrlDoubleSlashes"]
+    Normalize --> StorageOutput["Fixed storage URL"]
+    StorageOriginal --> StorageOutput
+    Untouched --> StorageOutput

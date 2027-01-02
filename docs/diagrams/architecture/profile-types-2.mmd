@@ -1,0 +1,8 @@
+flowchart TD
+    Profile["Profile Data"] --> User["Profile Response"]
+    Profile --> Favorites["Favorite Response List"]
+    Profile --> Comments["Comment Response List"]
+    Profile --> Activities["Activity Response List"]
+    Favorites --> Vendors["Vendor Information"]
+    Comments --> CommentVendor["Compact Vendor Reference"]
+    Activities --> ActivityVendor["Optional Compact Vendor Reference"]

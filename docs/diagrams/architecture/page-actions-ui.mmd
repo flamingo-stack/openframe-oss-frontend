@@ -1,0 +1,17 @@
+flowchart TD
+    Caller["Page Header or Page View"] --> PageActions["PageActions"]
+    PageActions --> Requirements["Action Requirement Adapter"]
+    PageActions --> Variants["Responsive Variant Selection"]
+    Variants --> IconVariant["Icon Buttons Variant"]
+    Variants --> PrimaryVariant["Primary Buttons Variant"]
+    Variants --> MenuVariant["Menu Primary Variant"]
+    IconVariant --> Buttons["Button and SplitButton"]
+    PrimaryVariant --> Buttons
+    MenuVariant --> Buttons
+    IconVariant --> Menu["Actions Menu Dropdown"]
+    PrimaryVariant --> Menu
+    MenuVariant --> Menu
+    Variants --> Loading["Loading Scope and Skeletons"]
+    Variants --> MobileBar["Mobile Action Bar"]
+    MobileBar --> Dock["Composer Dock Measurement"]
+    Buttons --> Tooltip["Tooltip and Requirement Feedback"]

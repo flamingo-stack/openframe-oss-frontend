@@ -1,0 +1,10 @@
+flowchart TD
+    Start["User Selects Prompt Chip"] --> Resolve["Resolve Selection Destination"]
+    Resolve --> HasCallback{{"Explicit onPick Exists?"}}
+    HasCallback -->|"Yes"| Callback["Use onPick"]
+    HasCallback -->|"No"| HasPanel{{"Chat Panel Exists?"}}
+    HasPanel -->|"Yes"| SendPrompt["Use panel.sendPrompt"]
+    HasPanel -->|"No"| Disabled["Chip Has No Selection Handler"]
+    Callback --> Normalize["Call sentByChip"]
+    SendPrompt --> Normalize
+    Normalize --> Forward["Forward Text And Optional Playbook"]

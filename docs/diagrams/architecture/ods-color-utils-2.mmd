@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Component as UI Component
+    participant Utils as Ods Color Utils
+    participant Root as Document Root
+    participant Listeners as Theme Listeners
+
+    Component->>Utils: switchPlatformTheme(platform)
+    Utils->>Root: Set data-app-type
+    Utils->>Listeners: Dispatch platformThemeChanged
+    Listeners-->>Component: Re-render or refresh derived colors

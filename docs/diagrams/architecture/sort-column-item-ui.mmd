@@ -1,0 +1,7 @@
+flowchart LR
+    ParentController["Parent Sort Controller"] -->|"column and currentDirection"| SortColumnItem["SortColumnItem"]
+    ParentController -->|"onSort and optional onClear"| SortColumnItem
+    SortColumnItem -->|"direction event"| ParentController
+    SortColumnItem -->|"label and state icon"| UserInterface["Sort Menu Interface"]
+    SortColumnItem --> CnUtility["cn Utility"]
+    SortColumnItem --> IconSet["Generated Arrow and Switch Icons"]

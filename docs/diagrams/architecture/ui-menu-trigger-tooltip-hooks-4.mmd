@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User
+    participant Trigger
+    participant Hook
+    participant Menu
+    participant Tooltip
+    User->>Trigger: Hover or keyboard focus
+    Trigger->>Hook: Tooltip open request
+    Hook->>Tooltip: Open when interaction is eligible
+    User->>Trigger: Activate menu
+    Trigger->>Hook: Menu open request
+    Hook->>Menu: Store menu open state
+    Hook->>Tooltip: Close tooltip
+    User->>Menu: Select a menu row
+    Menu->>Trigger: Return focus after pointer selection
+    Trigger->>Hook: Tooltip open request
+    Hook-->>Tooltip: Reject non-visible focus request

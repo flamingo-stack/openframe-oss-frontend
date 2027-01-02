@@ -1,0 +1,6 @@
+flowchart TD
+    Options["Selector Options"] --> CompactCheck{{"Compact size?"}}
+    CompactCheck -->|"Yes"| CompactLayout["Fixed compact segments"]
+    CompactCheck -->|"No"| ScrollCheck{{"Scrollable?"}}
+    ScrollCheck -->|"Yes"| ScrollLayout["Intrinsic segments with horizontal overflow"]
+    ScrollCheck -->|"No"| EqualLayout["Equal-width segments"]

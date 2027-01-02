@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Rows and Columns"] --> Header["Escape Each Column Header"]
+    Header --> HeaderLine["Join Headers With Commas"]
+    Start --> RowValues["Evaluate Each Column Value Per Row"]
+    RowValues --> CellEscape["Escape and Neutralize Each Cell"]
+    CellEscape --> RowLines["Join Cells With Commas"]
+    HeaderLine --> Document["Join Header and Data Lines With LF"]
+    RowLines --> Document
+    Document --> Result["CSV String"]

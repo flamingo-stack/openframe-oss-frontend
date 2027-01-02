@@ -1,0 +1,10 @@
+flowchart TD
+    Module["Platform Config"] --> Types["PlatformConfig, PlatformName, PlatformOption"]
+    Module --> Selectable["SelectableOption"]
+    Module --> Mark["PlatformMark"]
+    Module --> Classes["getPlatformBrandClasses"]
+    Module --> ClassNames["cn"]
+    Types --> Contracts["Shared platform contracts"]
+    Mark --> Icons["Shared icon loading"]
+    Classes --> Identity["Shared platform identity"]
+    ClassNames --> Styling["Class name composition"]

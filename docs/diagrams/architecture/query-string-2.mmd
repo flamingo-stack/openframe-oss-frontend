@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Record of optional string values"] --> Entries["Object.entries"]
+    Entries --> Defined{{"Value is defined?"}}
+    Defined -->|"No"| Skip["Omit entry"]
+    Defined -->|"Yes"| EncodeKey["Encode parameter name"]
+    EncodeKey --> EncodeValue["Encode parameter value"]
+    EncodeValue --> Pair["Create key=value pair"]
+    Skip --> Join["Join retained pairs with &"]
+    Pair --> Join
+    Join --> Output["Return string without leading ?"]

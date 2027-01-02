@@ -1,0 +1,11 @@
+flowchart TD
+    WebhooksPage["Webhooks Settings Page"] --> DialogState["WebhookDialog State"]
+    DialogState --> DialogRenderer["Dialog Renderer"]
+    DialogState --> AddDialog["Add Dialog"]
+    DialogState --> EditDialog["Edit Dialog"]
+    DialogState --> TestDialog["Test Dialog"]
+    DialogState --> SecretDialogs["Secret Dialogs"]
+    DialogState --> LifecycleDialogs["Disable and Delete Dialogs"]
+    WebhookRow["WebhookRow Contract"] --> DialogState
+    DeliveryFacts["DeliveryFacts Contract"] --> DialogState
+    IssuedSecret["IssuedSecret Contract"] --> DialogState

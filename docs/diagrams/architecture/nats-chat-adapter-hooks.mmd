@@ -1,8 +1,8 @@
 flowchart LR
-    Host["Application Host"] -->|"UseNatsChatAdapterConfig"| Adapter["Nats Chat Adapter"]
-    Adapter -->|"natsWsEngineConfig"| Engine["useChatEngine"]
-    Adapter -->|"getNatsWsUrl and clientConfig"| LiveTail["NATS WebSocket Live Tail"]
-    Host -->|"publish and history callbacks"| Engine
-    LiveTail -->|"dialog chunks"| Engine
-    Engine --> State["UnifiedChatState"]
-    State --> UI["Chat UI"]
+    HostApp["OpenFrame Host Application"] -->|"config and callbacks"| Adapter["useNatsChatAdapter"]
+    Adapter -->|"builds"| EngineConfig["natsWsEngineConfig"]
+    EngineConfig -->|"delegates"| ChatEngine["useChatEngine"]
+    EngineConfig -->|"creates live tail"| NatsTail["natsWsLiveTail"]
+    NatsTail -->|"WebSocket subscription"| Nats["NATS Server"]
+    ChatEngine -->|"UnifiedChatState"| HostApp
+    HostApp -->|"publish and control callbacks"| EngineConfig

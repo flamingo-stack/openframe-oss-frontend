@@ -1,0 +1,13 @@
+flowchart TD
+    Caller["Chat attachment caller"] --> Validator["validateOpenFrameAttachments"]
+    Profile["Openframe attachment profile"] --> Validator
+    Counts["Existing message and chat counts"] --> Validator
+    Validator --> Size["Size check"]
+    Size -->|"Within limit"| Type["Type and content check"]
+    Size -->|"Too large"| TooLarge["TOO_LARGE verdict"]
+    Type -->|"Rejected"| TypeError["Type or archive error"]
+    Type -->|"Accepted"| ChatLimit["Chat limit check"]
+    ChatLimit -->|"Limit reached"| ChatError["CHAT_LIMIT verdict"]
+    ChatLimit -->|"Capacity available"| MessageLimit["Message limit check"]
+    MessageLimit -->|"Limit reached"| MessageError["MESSAGE_LIMIT verdict"]
+    MessageLimit -->|"Capacity available"| Accepted["Accepted verdict with media type"]

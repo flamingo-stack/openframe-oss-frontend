@@ -1,0 +1,10 @@
+flowchart LR
+    Input["Selected Story Fields"] --> AffectedValue{{"whoAffected present?"}}
+    AffectedValue -->|"yes"| Affected["Use whoAffected"]
+    AffectedValue -->|"no"| ForYou["Use forYou"]
+    Input --> NotAffectedValue{{"notAffected truthy?"}}
+    NotAffectedValue -->|"yes"| NotAffected["Use notAffected"]
+    NotAffectedValue -->|"no"| Unknown["Use The sources do not say."]
+    Input --> FindValue{{"howToFind truthy?"}}
+    FindValue -->|"yes"| FindOut["Render How to find out"]
+    FindValue -->|"no"| Omit["Omit discovery paragraph"]

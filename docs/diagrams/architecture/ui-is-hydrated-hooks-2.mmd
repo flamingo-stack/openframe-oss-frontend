@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Server as Server renderer
+    participant React as React runtime
+    participant Hook as useIsHydrated
+    participant UI as Consumer UI
+    Server->>React: Render component tree
+    React->>Hook: Read server snapshot
+    Hook-->>React: false
+    React-->>Server: Produce hydration-safe HTML
+    React->>Hook: Reconcile during hydration
+    Hook-->>React: false
+    React->>Hook: Read client snapshot after hydration
+    Hook-->>React: true
+    React->>UI: Re-render browser-only branch

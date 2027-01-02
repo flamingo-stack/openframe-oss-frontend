@@ -1,0 +1,14 @@
+flowchart LR
+    Render["Render Form"] --> Props["honeypotInputProps"]
+    Props --> Honeypot["Honeypot Input"]
+    Honeypot --> Ref["Input Ref"]
+    Submit["Submit Event"] --> Collect["getSignals()"]
+    Ref --> Collect
+    Timer["startedAtRef"] --> Collect
+    Collect --> Signals["Typed Signal Object"]
+    FormData["Existing Form Data"] --> Merge["Payload Merge"]
+    Signals --> Merge
+    Merge --> Request["POST Request"]
+    Success["Successful Submission"] --> Reset["resetSignals()"]
+    Reset --> Honeypot
+    Reset --> Timer

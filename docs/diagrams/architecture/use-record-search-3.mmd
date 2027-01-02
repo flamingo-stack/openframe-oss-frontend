@@ -1,0 +1,16 @@
+flowchart TD
+    QueryChange["Input Changes"] --> Debounce["Wait 300 ms"]
+    Debounce --> Threshold{{"At Least Two Characters?"}}
+    Threshold -->|"No"| Clear["Clear Results And Loading State"]
+    Threshold -->|"Yes"| Request["Build URL And Fetch"]
+    Request --> Status{{"HTTP Response Is OK?"}}
+    Status -->|"No"| ErrorState["Log Error And Clear Results"]
+    Status -->|"Yes"| Parse["Parse JSON As Unknown"]
+    Parse --> Envelope{{"Successful Envelope With Array Data?"}}
+    Envelope -->|"No"| EmptyState["Clear Results"]
+    Envelope -->|"Yes"| Validate["Drop Invalid Or Untitled Rows"]
+    Validate --> Map["Map Record Results"]
+    Map --> Publish["Publish Results If Current"]
+    ErrorState --> Finish["Stop Loading If Current"]
+    EmptyState --> Finish
+    Publish --> Finish

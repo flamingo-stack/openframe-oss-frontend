@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Host as Category Host
+    participant Fetch as Fetch Layer
+    participant State as Category Data State
+    participant Card as Category Card
+    Host->>Fetch: Request categories and related vendors
+    Fetch-->>State: Set data, vendors, and loading flags
+    State-->>Host: Expose CategoryData
+    Host->>Card: Project category counts and vendor rows
+    Card-->>Host: Render loading, data, or error-aware state

@@ -1,0 +1,13 @@
+flowchart LR
+    Host["Web Application Host"] --> Cart["CategoriesCart"]
+    Host --> Card["CategoryCard"]
+    Cart --> RealProps["RealCategoryCardProps"]
+    Cart --> VendorIcon["VendorIcon"]
+    Cart --> LinkShim["Next Link Embed Shim"]
+    Card --> Button["Outline Icon Button"]
+    Cart --> LoadingScope["Loading Scope"]
+    Card --> LoadingScope
+    LoadingScope --> CartSkeleton["CategoriesCart Skeleton"]
+    LoadingScope --> CardSkeleton["CategoryCard Skeleton"]
+    CartSkeleton --> UnifiedSkeleton["Unified Skeleton Primitives"]
+    CardSkeleton --> UnifiedSkeleton

@@ -1,0 +1,7 @@
+flowchart TD
+    App["OpenFrame Frontend Application"] -->|"calls hook"| Library["OpenFrame OSS Library"]
+    Library -->|"exports"| Hook["useAutoplay"]
+    Hook -->|"returns policy"| App
+    App -->|"uses playing"| Animation["Carousel, Demo, or Story Animation"]
+    App -->|"spreads holdProps"| Element["Moving Element"]
+    Element -->|"sends browser events"| Hook

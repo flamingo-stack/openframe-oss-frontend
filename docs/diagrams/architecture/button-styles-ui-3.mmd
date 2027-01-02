@@ -1,0 +1,10 @@
+flowchart LR
+    Surface["Surface Variant"] --> MainHalf["Main Action Half"]
+    Surface --> Divider["Divider Color"]
+    Size["Button Size"] --> MainHalf
+    Size --> GlyphScale["Split Glyph Scale"]
+    GlyphScale --> IconHalf["Icon Half"]
+    Loading["Loading Overlay"] --> GlyphScale
+    MainHalf --> ButtonBox["Composed Split Button"]
+    IconHalf --> ButtonBox
+    Divider --> ButtonBox

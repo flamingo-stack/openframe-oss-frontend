@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as "Pointer User"
+    participant Edge as "Story Edge Button"
+    participant Deck as "Security Story Deck"
+    participant Host as "Host State"
+    User->>Edge: "Press exposed story title"
+    Edge->>Deck: "Call onSelect(original index)"
+    Deck->>Host: "Report requested selection"
+    Host->>Deck: "Render updated index"
+    Deck->>Deck: "Recompute circular depths"
+    Deck->>Deck: "Move frames and fade story layers"
+    Deck-->>User: "Selected story is in front"

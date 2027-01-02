@@ -1,0 +1,13 @@
+flowchart TD
+    Type["TestClockAdvance"] --> AdvanceHook["useAdvanceTestClock"]
+    AdvanceHook --> React["React useCallback"]
+    AdvanceHook --> Relay["React Relay useMutation"]
+    AdvanceHook --> Environment["Relay environment"]
+    AdvanceHook --> Toast["useToast"]
+    AdvanceHook --> ErrorHelper["getRelayErrorMessage"]
+    ResetHook["useResetTestClock"] --> React
+    ResetHook --> Relay
+    ResetHook --> Environment
+    ResetHook --> Toast
+    ResetHook --> ErrorHelper
+    Relay --> GraphQL["advanceTestClock and resetTestClock"]

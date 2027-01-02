@@ -1,0 +1,11 @@
+flowchart TD
+    Author["Markdown Heading"] --> Github["GitHub Fragment Convention"]
+    Author --> SharedSlug["Shared Heading Slugger"]
+    Github --> RequestedHash["Requested Hash"]
+    SharedSlug --> RenderedHeading["Rendered Heading ID"]
+    RequestedHash --> Resolver["Anchor Id Utils Resolver"]
+    RenderedHeading --> Resolver
+    Resolver --> ExactPass["Normalized Direct Lookup"]
+    ExactPass --> ScanPass["Normalized Heading Scan"]
+    ScanPass --> DuplicatePass["Duplicate Suffix Shift"]
+    DuplicatePass --> Target["Heading Element or Null"]

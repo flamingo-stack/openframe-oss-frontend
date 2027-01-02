@@ -1,0 +1,13 @@
+flowchart TD
+    TicketScreens["Ticket Screens and Drawers"] --> TicketCenter["Ticket Center and Detail"]
+    TicketScreens --> TicketComposers["Ticket Composers"]
+    TicketCenter --> TicketHooks["Ticket Hooks and Engagements"]
+    TicketCenter --> TicketLive["Ticket Live Provider"]
+    TicketHooks --> TicketTypes["Ticket Types and Contracts"]
+    TicketHooks --> TicketReceipts["Ticket Receipt Utilities"]
+    TicketReceipts --> TicketServices["Ticket Services and External References"]
+    TicketComposers --> TicketEmail["Ticket Email and Reply Flows"]
+    TicketComposers --> TicketAttachments["Ticket Attachments"]
+    TicketTypes --> CoreTypes["OpenFrame Frontend Core Types"]
+    TicketLive --> Transport["NATS and Application Transport"]
+    TicketScreens --> CoreUi["Shared Core UI Components"]

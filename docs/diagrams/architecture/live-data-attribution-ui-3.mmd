@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Page as Page
+    participant Attribution as LiveDataAttribution
+    participant Scope as LoadingScope
+    participant Row as SourcesRow
+    participant Browser as Navigation
+    Page->>Attribution: Provide live data and destinations
+    Attribution->>Scope: Read scoped loading state
+    Scope-->>Attribution: Return loading status
+    Attribution->>Attribution: Combine loading values
+    alt No loading and no live total
+        Attribution-->>Page: Return null
+    else Row is needed
+        Attribution->>Row: Provide sources, total, and loading state
+        Row-->>Attribution: Render source representation
+        Attribution->>Browser: Create source-list link
+        opt Alternate channels exist
+            Attribution->>Browser: Create one link per channel
+        end
+        Attribution-->>Page: Return responsive attribution row
+    end

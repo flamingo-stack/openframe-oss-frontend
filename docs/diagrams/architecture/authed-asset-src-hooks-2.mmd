@@ -1,0 +1,14 @@
+flowchart TD
+    Input["Input source"] --> Present{{"Source present?"}}
+    Present -->|"No"| Empty["Return no-asset result"]
+    Present -->|"Yes"| Resolve["Resolve through host asset resolver"]
+    Resolve --> Classify["Classify asset load mode"]
+    Classify -->|"native"| Native["Return resolved URL as native src"]
+    Classify -->|"bearer"| Lookup["Read or create resolved-URL cache entry"]
+    Lookup --> Credential{{"Credential available?"}}
+    Credential -->|"No"| Pending["Return pending"]
+    Credential -->|"Yes"| Request["Fetch with authenticated adapter"]
+    Request --> Validate["Validate status and content type"]
+    Validate -->|"Valid response"| Object["Create blob object URL"]
+    Validate -->|"Invalid response"| Failed["Return failed and classify retry"]
+    Object --> Ready["Return ready blob src"]

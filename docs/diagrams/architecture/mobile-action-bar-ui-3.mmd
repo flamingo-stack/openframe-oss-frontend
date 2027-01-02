@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as Page action bar
+    participant Overlay as Overlay surface
+    participant Store as Mobile Action Bar store
+    participant Consumer as Layout consumer
+    Overlay->>Store: Activate cover hook
+    Store->>Store: Increment cover count
+    Store-->>Consumer: Notify subscribers
+    Consumer->>Store: Read covered snapshot
+    Store-->>Consumer: Return true
+    Note over Page,Consumer: The bar keeps its measured space while the overlay is active
+    Overlay->>Store: Deactivate cover hook or unmount
+    Store->>Store: Decrement cover count
+    Store-->>Consumer: Notify subscribers
+    Consumer->>Store: Read covered snapshot
+    Store-->>Consumer: Return false when no covers remain

@@ -1,0 +1,6 @@
+flowchart TD
+    Expand["Effective Expanded State Becomes True"] --> Frame["Schedule Leading Animation Frame"]
+    Frame --> Commit["Drawer Height Is Committed"]
+    Commit --> Scroll["Call Scroll Helper With Header Offset"]
+    Scroll --> Track["Track Row While Page Grows"]
+    Collapse["Collapse or Unmount"] --> Cancel["Cancel Scheduled Frame or Motion"]

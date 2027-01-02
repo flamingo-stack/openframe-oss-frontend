@@ -1,0 +1,6 @@
+flowchart TD
+    DotProps["LogSeverityDotProps"] --> StateCheck{{"Loading State?"}}
+    StateCheck -->|"Yes"| LoadingDot["Render Loading Form"]
+    StateCheck -->|"No"| SeverityDot["Render Severity Dot"]
+    SeverityDot --> SeverityColor["Read Severity Color"]
+    SeverityColor --> ColoredDot["Render Colored Dot"]

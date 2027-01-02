@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Available: dialog returned
+    Loading --> Unavailable: dialog is null
+    Available --> ExplicitModel: model is selected
+    Available --> TenantDefault: model is null
+    ExplicitModel --> ExplicitModel: update with choice
+    ExplicitModel --> TenantDefault: update with null
+    TenantDefault --> ExplicitModel: update with choice
+    TenantDefault --> TenantDefault: update with null
+    Available --> Error: request or extraction failure
+    ExplicitModel --> Error: userErrors returned
+    TenantDefault --> Error: userErrors returned
+    Error --> [*]

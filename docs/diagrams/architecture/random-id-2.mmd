@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Call randomId"] --> HasCrypto{{"Is crypto available?"}}
+    HasCrypto -->|"No"| WeakFallback["Generate with Math.random"]
+    HasCrypto -->|"Yes"| HasUuid{{"Is crypto.randomUUID available?"}}
+    HasUuid -->|"Yes"| NativeUuid["Return native UUID"]
+    HasUuid -->|"No"| HasValues{{"Is crypto.getRandomValues available?"}}
+    HasValues -->|"Yes"| RandomBytes["Fill 16 random bytes"]
+    HasValues -->|"No"| WeakFallback
+    RandomBytes --> SetBits["Set version 4 and variant bits"]
+    SetBits --> FormatBytes["Format bytes as hexadecimal UUID"]
+    WeakFallback --> FormatFallback["Replace UUID template characters"]
+    NativeUuid --> Result["Return UUID string"]
+    FormatBytes --> Result
+    FormatFallback --> Result

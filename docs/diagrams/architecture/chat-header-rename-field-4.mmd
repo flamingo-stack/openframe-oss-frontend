@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Mounted title editor"] --> Draft["Input displays draft value"]
+    Draft --> Change["onChange updates draft"]
+    Change --> Draft
+    Draft --> Key{{"Keyboard event"}}
+    Key -->|"Composing Enter"| Draft
+    Key -->|"Non-composing Enter"| Save["settle true"]
+    Key -->|"Escape"| Abort["settle false"]
+    Draft --> Blur["Input loses focus"]
+    Blur --> Save
+    Save --> Guard{{"Already settled?"}}
+    Abort --> Guard
+    Guard -->|"Yes"| Done["No callback"]
+    Guard -->|"No"| Mark["Set settled ref"]
+    Mark --> Route{{"Save or cancel?"}}
+    Route -->|"Save"| Submit["onSubmit raw value"]
+    Route -->|"Cancel"| Cancel["onCancel"]

@@ -1,0 +1,11 @@
+flowchart TD
+    PeopleCellModule["People Cell Ui"] --> Format["personFirstName and cn"]
+    PeopleCellModule --> Loading["useLoadingScope"]
+    PeopleCellModule --> AvatarPrimitives["SquareAvatar and AvatarStack"]
+    PeopleCellModule --> TextPrimitives["TruncateText and TextLineSkeleton"]
+    PeopleCellModule --> Interaction["Button and FloatingTooltip"]
+    Format --> SharedLibrary["OpenFrame OSS Library"]
+    Loading --> SharedLibrary
+    AvatarPrimitives --> SharedLibrary
+    TextPrimitives --> SharedLibrary
+    Interaction --> SharedLibrary

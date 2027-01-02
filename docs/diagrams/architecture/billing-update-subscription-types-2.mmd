@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Caller invokes mutate"] --> Commit["Relay commits mutation"]
+    Commit --> Pending["isPending becomes true"]
+    Pending --> Completion{"Response path?"}
+    Completion -->|"Backend errors"| BackendFailure["Show Update Failed toast with backend messages"]
+    Completion -->|"Transport error"| TransportFailure["Show Update Failed toast with Relay or fallback message"]
+    Completion -->|"No errors"| Success["Show Subscription Updated toast"]
+    Success --> Callback["Invoke onSuccess when provided"]
+    BackendFailure --> Finish["Request handling complete"]
+    TransportFailure --> Finish
+    Callback --> Finish
+    Finish --> Idle["Relay clears in-flight state"]

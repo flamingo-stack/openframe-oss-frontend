@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Frontend Application"] -->|"imports shared UI component"| Artifact["openframe-frontend-core artifact"]
+    Artifact --> Module["Responsive Icons Block Ui"]
+    Module --> Wrapper["div wrapper"]
+    Wrapper --> Content["Caller-provided icon content"]
+    Styles["Application CSS"] -->|"className selector"| Wrapper

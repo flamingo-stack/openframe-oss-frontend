@@ -1,0 +1,14 @@
+flowchart TD
+    Input["Receive StepArrowButton Props"] --> TypeDefault{"Button type supplied?"}
+    TypeDefault -->|"No"| DefaultType["Use button"]
+    TypeDefault -->|"Yes"| ProvidedType["Keep supplied type"]
+    DefaultType --> DirectionCheck{"Direction is previous?"}
+    ProvidedType --> DirectionCheck
+    DirectionCheck -->|"Yes"| LeftChevron["Choose left chevron"]
+    DirectionCheck -->|"No"| RightChevron["Choose right chevron"]
+    LeftChevron --> GlyphCheck{"Custom glyph supplied?"}
+    RightChevron --> GlyphCheck
+    GlyphCheck -->|"Yes"| CustomGlyph["Render custom glyph"]
+    GlyphCheck -->|"No"| Chevron["Render selected chevron"]
+    CustomGlyph --> Render["Render shared stepper button"]
+    Chevron --> Render

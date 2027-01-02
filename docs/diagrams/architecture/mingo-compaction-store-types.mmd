@@ -1,0 +1,6 @@
+flowchart LR
+    UI["Mingo UI or compaction action"] --> Store["useMingoCompactionStore"]
+    Store --> State["compactingDialogIds"]
+    Watcher["MingoCompactionWatchers"] --> Store
+    Store --> Devtools["Zustand DevTools"]
+    Watcher --> Stream["Dialog chunk stream"]

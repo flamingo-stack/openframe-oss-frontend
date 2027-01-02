@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Pattern input"] --> Valid["isValidPathPattern"]
+    Input --> Match["matchesPathPattern"]
+    List["Pattern list"] --> Any["pathMatchesAny"]
+    Any --> Match
+    Valid --> Compile["compile"]
+    Match --> Compile
+    Compile --> Regex["Anchored regular expression"]
+    Regex --> Result["Boolean result"]

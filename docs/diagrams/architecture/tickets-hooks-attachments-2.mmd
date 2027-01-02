@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User as "User"
+    participant UI as "Ticket Attachment UI"
+    participant Hook as "Download Hook"
+    participant File as "File Download Utility"
+    participant API as "GraphQL API"
+    participant Storage as "Attachment Storage"
+
+    User->>UI: Select attachment download
+    UI->>Hook: download(attachmentId, fileName)
+    Hook->>File: Start download with fileName
+    File->>API: POST GraphQL query with attachmentId
+    API->>Storage: Resolve authorized attachment URL
+    Storage-->>API: Download URL
+    API-->>File: GraphQL response
+    File->>Storage: Fetch attachment using resolved URL
+    Storage-->>File: File bytes
+    File-->>User: Save file as fileName

@@ -1,0 +1,13 @@
+flowchart LR
+    Ticket["Any Ticket"] --> Derive["Derive Summary Fields"]
+    Derive --> Content["Dev Card Row Content"]
+    Ticket --> Status["Workflow Status"]
+    Status --> StatusColor["Status Color Scheme"]
+    Ticket --> Priority["Priority"]
+    Priority --> PriorityColor["Local Priority Mapping"]
+    Ticket --> ExternalId["External Identifier"]
+    ExternalId --> Live["Optional Ticket Live Provider"]
+    Live --> Unread["Unread Badge"]
+    ParentActions["Parent Action Callbacks"] --> Drawer["Ticket Detail Drawer"]
+    Content --> Summary["Summary Button"]
+    Summary --> Drawer

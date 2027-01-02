@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive StoryAffects Props"] --> ResolveAffected["Resolve Affected Text"]
+    ResolveAffected --> RenderAffected["Render Affected Fact Card"]
+    RenderAffected --> ResolveNotAffected["Resolve Not Affected Text"]
+    ResolveNotAffected --> RenderNotAffected["Render Not Affected Fact Card"]
+    RenderNotAffected --> CheckHowToFind{{"howToFind available?"}}
+    CheckHowToFind -->|"yes"| RenderHowToFind["Render Secondary Discovery Guidance"]
+    CheckHowToFind -->|"no"| Complete["Complete Section"]
+    RenderHowToFind --> Complete

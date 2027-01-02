@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Render ChatHeader"] --> Scope["Read Loading Scope"]
+    Scope --> IdentityCheck{{"Scope or isLoading?"}}
+    IdentityCheck -->|"Yes"| Skeleton["Render Avatar and Text Skeletons"]
+    IdentityCheck -->|"No"| Identity["Render User Icon or Avatar"]
+    Scope --> MspCheck{{"Scope or isMspLoading?"}}
+    MspCheck -->|"Yes"| MspLoading["Render Loading Organization Card"]
+    MspCheck -->|"No"| MspReady["Use Organization Data if Present"]
+    Skeleton --> Context["Render Secondary Context"]
+    Identity --> Context
+    MspLoading --> ContextDecision{{"Ticket Info Present?"}}
+    MspReady --> ContextDecision
+    ContextDecision -->|"Yes"| Ticket["Render Ticket Context and Status"]
+    ContextDecision -->|"No"| Organization["Render Organization Context if Available"]

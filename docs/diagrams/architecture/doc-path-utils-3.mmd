@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Viewer as Document Viewer
+    participant Writer as docRoutePath
+    participant Browser as Browser Route
+    participant Reader as docTreePathOfRoute
+    participant Tree as Document Tree
+    Viewer->>Writer: Supply route prefix and tree path
+    Writer-->>Browser: Encode each path segment
+    Browser->>Reader: Provide route tail
+    Reader-->>Tree: Decode path and remove query or fragment
+    Tree-->>Viewer: Resolve the matching document node

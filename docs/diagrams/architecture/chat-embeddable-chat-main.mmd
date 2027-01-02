@@ -1,0 +1,15 @@
+flowchart TD
+    HostApp["Host Application"] --> Runtime["Required Chat Runtime"]
+    HostApp --> Props["EmbeddableChat Props"]
+    Props --> Embeddable["EmbeddableChat"]
+    Runtime --> Embeddable
+    Embeddable --> Unified["useUnifiedChat"]
+    Embeddable --> Identity["useChatIdentity"]
+    Embeddable --> Config["useEmptyStateConfig"]
+    Embeddable --> Dialogs["useChatDialogManager"]
+    Embeddable --> Composer["ChatComposer"]
+    Embeddable --> Thread["ChatMessageList"]
+    Embeddable --> Rail["MingoChatRail"]
+    Embeddable --> Header["MingoChatHeader"]
+    Unified --> Engine["Host Chat Engine or SSE Adapter"]
+    Engine --> Backend["Chat Backend"]

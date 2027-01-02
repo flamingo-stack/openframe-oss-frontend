@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Caller as Customer page
+    participant Hook as useCreateCustomer
+    participant Limit as Customer limit hook
+    participant API as Organizations API
+    participant Session as Auth session cache
+    Caller->>Hook: createOrganization(request)
+    Hook->>API: POST /api/organizations
+    alt response is unsuccessful
+        API-->>Hook: error and status
+        Hook-->>Caller: throw Error
+    else response is successful
+        API-->>Hook: CreatedOrganization
+        Hook->>Limit: read mayBeLimited state
+        alt current user may be limited
+            Hook->>Session: invalidate auth session
+        else current user is unlimited
+            Hook-->>Caller: return response data
+        end
+        Hook-->>Caller: return response data
+    end

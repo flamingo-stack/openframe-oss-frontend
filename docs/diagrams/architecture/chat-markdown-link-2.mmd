@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive markdown link props"] --> Runtime["Read chat runtime"]
+    Runtime --> RuntimePresent{{"Runtime available?"}}
+    RuntimePresent -->|"No"| Plain["Render host anchor with original children"]
+    RuntimePresent -->|"Yes"| Target["Classify href with navLinkTarget"]
+    Target --> NewTab{{"isNewTab?"}}
+    NewTab -->|"Yes"| Plain
+    NewTab -->|"No"| Chip["Render host anchor with linked InlineChip"]
+    Plain --> Done["Return anchor element"]
+    Chip --> Done

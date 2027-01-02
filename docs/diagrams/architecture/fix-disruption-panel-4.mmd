@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Consumer as Fix Consumer
+    participant Panel as FixDisruptionPanel
+    participant Copy as Copy Utilities
+    participant View as Rendered View
+    Consumer->>Panel: Provide disruption and loading state
+    Panel->>Copy: Resolve level labels and fact values
+    Copy-->>Panel: Return presentation strings
+    Panel->>View: Render badge, meaning, and fact rows
+    Consumer->>Panel: Update disruption assessment
+    Panel->>View: Re-render the same structure with new values

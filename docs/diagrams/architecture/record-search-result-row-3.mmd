@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer as Search Consumer
+    participant Row as Record Search Result Row
+    participant Parser as Record Link Parser
+    participant Mapping as Document Type Mapping
+    participant Resolver as Source Icon Resolver
+    participant Formatter as Relative Path Formatter
+
+    Consumer->>Row: Provide result and highlight state
+    Row->>Parser: Parse metadata sourceId
+    Parser-->>Row: Return document type or no type
+    Row->>Mapping: Map document type when available
+    Mapping-->>Row: Return source repository identifier
+    Row->>Resolver: Resolve icon from source and document type
+    Resolver-->>Row: Return icon component and label
+    Row->>Formatter: Format path when non-group path is nested
+    Formatter-->>Row: Return relative path
+    Row-->>Consumer: Render icon, label, and optional subtitle

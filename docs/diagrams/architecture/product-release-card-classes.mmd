@@ -1,0 +1,8 @@
+flowchart TD
+    ProductReleaseCard["Product Release Card"] -->|"loaded or loading state"| SharedClasses["Product Release Card Classes"]
+    ProductReleaseCardSkeleton["Product Release Card Skeleton"] --> SharedClasses
+    SharedClasses -->|"layout and typography classes"| LargeCard["Large Card Layout"]
+    SharedClasses -->|"static metadata labels"| MetadataGrid["Metadata Grid"]
+    LargeCard --> Hero["Hero Region"]
+    LargeCard --> Changelog["Changelog Strip"]
+    MetadataGrid --> MetadataCells["Type, Status, Released"]

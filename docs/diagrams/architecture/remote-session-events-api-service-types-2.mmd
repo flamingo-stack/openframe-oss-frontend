@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Request recording page"] --> Fetch["Fetch up to 500 listed events"]
+    Fetch --> SessionCheck{{"Session exists?"}}
+    SessionCheck -->|"No"| Empty["Return empty events, viewers, and null cursor"]
+    SessionCheck -->|"Yes"| Convert["Convert event nodes to timeline page"]
+    Convert --> More{{"hasNextPage?"}}
+    More -->|"No"| Last["Return nextCursor = null"]
+    More -->|"Yes"| Cursor["Return endCursor as nextCursor"]
+    Cursor --> Next["Caller requests the next page with after"]
+    Next --> Fetch
+    Last --> Done["Page is complete"]
+    Empty --> Done

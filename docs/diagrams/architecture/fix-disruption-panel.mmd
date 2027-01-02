@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Fix Consumer"] --> Panel["FixDisruptionPanel"]
+    Panel --> Badge["DisruptionBadge"]
+    Panel --> Facts["fixDisruptionFacts"]
+    Panel --> Loading["useLoadingScope and Loading Props"]
+    Badge --> Copy["Disruption Copy and Badge Mapping"]
+    Badge --> Icons["NamedIcon"]
+    Panel --> Rows["Five Fact Rows"]
+    Rows --> Typography["Typography and TextLineSkeleton"]
+    Badge --> Status["StatusBadge"]

@@ -1,0 +1,9 @@
+flowchart LR
+    Provider["Policy Data Provider"] --> Category["PermissionCategory[]"]
+    Category --> Panel["Policy Configuration Panel"]
+    Panel --> Single["onPolicyPermissionChange"]
+    Panel --> Bulk["onCategoryPermissionChange"]
+    Single --> Host["Host State And Persistence"]
+    Bulk --> Host
+    Host --> Policy["PermissionPolicy"]
+    Policy --> Tool["ToolType"]

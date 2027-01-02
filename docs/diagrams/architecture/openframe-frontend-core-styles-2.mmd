@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Component as "UI Component"
+    participant Tokens as "Style Tokens"
+    participant Browser as "Browser"
+    participant ImageHost as "Image Host"
+
+    Component->>Tokens: Read component or image contract
+    Tokens-->>Component: Return static class, slot, or dimension
+    Component->>Browser: Render responsive layout and image sizes
+    Browser->>ImageHost: Request nearest shared image width
+    ImageHost-->>Browser: Return resized image

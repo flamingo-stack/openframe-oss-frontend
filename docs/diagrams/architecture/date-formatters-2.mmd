@@ -1,0 +1,7 @@
+flowchart LR
+    Input["ISO date or date-time string"] --> Head["Text before T"]
+    Head --> Parts["Split on hyphens"]
+    Parts --> Valid{{"Exactly three parts?"}}
+    Valid -->|"Yes"| Join["Join year, month, and day"]
+    Valid -->|"No"| Original["Return original input"]
+    Join --> Render["Render with UTC-pinned style"]

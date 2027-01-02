@@ -1,0 +1,7 @@
+flowchart TD
+    RecordPage["Record Page"] --> Suggestions["Record Suggestions"]
+    Suggestions --> RelatedCheck{"Related Types Empty?"}
+    RelatedCheck -->|"No"| Related["Related Content Section"]
+    RelatedCheck -->|"Yes"| Faq["FAQ Section"]
+    Related --> Faq
+    Faq --> Extra["Optional Trailing Children"]

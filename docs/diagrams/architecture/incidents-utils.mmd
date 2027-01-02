@@ -1,0 +1,9 @@
+flowchart LR
+    Relay["Relay Insight Fragments"] --> RowFields["insightRowFields Fragment"]
+    Relay --> DetailFields["insightFields Fragment"]
+    RowFields --> RowMapper["toIncidentRow"]
+    DetailFields --> DetailMapper["toIncident"]
+    RowMapper --> Table["Incident Table"]
+    DetailMapper --> Detail["Incident Detail Page"]
+    TransitionData["insightStatusTransitions"] --> TransitionMapper["toTransitionTable"]
+    TransitionMapper --> Actions["Status Actions"]

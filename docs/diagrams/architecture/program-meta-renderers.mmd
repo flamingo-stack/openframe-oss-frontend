@@ -1,0 +1,7 @@
+flowchart LR
+    ProgramFields["Program date fields"] --> ProgramInstant["Program instant helpers"]
+    Formatters["Shared format functions"] --> RendererSet["PROGRAM_META_RENDERERS"]
+    RendererSet --> MetaFormatters["programMetaFormatters"]
+    MetaFormatters --> MetaLine["programMetaLine"]
+    ProgramInstant --> MetaLine
+    MetaLine --> Surface["Program cards and page headers"]

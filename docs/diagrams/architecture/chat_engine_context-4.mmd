@@ -1,0 +1,5 @@
+flowchart TD
+    Consumer["Consumer Calls useChatEngineContext"] --> Lookup["React Context Lookup"]
+    Lookup --> Decision{{"Provider Found?"}}
+    Decision -->|"Yes"| Shared["Return UnifiedChatState"]
+    Decision -->|"No"| Missing["Return null"]

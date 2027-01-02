@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive story highlights"] --> Loading{{"Loading scope active?"}}
+    Loading -->|"Yes"| SkeletonRows["Render three skeleton rows"]
+    Loading -->|"No"| HasHighlights{{"Highlights present?"}}
+    HasHighlights -->|"No"| Empty["Render nothing"]
+    HasHighlights -->|"Yes"| List["Render unordered list"]
+    List --> Item["Render highlight text"]
+    Item --> References["Append numbered source links"]
+    References --> Sources["Link to story sources"]

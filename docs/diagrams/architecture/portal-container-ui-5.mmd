@@ -1,0 +1,27 @@
+classDiagram
+    class PortalContainerContext {
+        +HTMLElement or null value
+        +default null
+    }
+    class CollisionBoundaryContext {
+        +HTMLElement or null value
+        +default null
+    }
+    class PortalContainerUiHooks {
+        +usePortalContainer() HTMLElement or null
+        +useCollisionBoundary() HTMLElement or null
+    }
+    class OverlaySurface {
+        +portal target HTMLElement
+        +collision boundary HTMLElement
+    }
+    class RadixOverlay {
+        +container
+        +collisionBoundary
+        +collisionPadding
+    }
+    PortalContainerContext --> PortalContainerUiHooks : read by
+    CollisionBoundaryContext --> PortalContainerUiHooks : read by
+    OverlaySurface --> PortalContainerContext : provides
+    OverlaySurface --> CollisionBoundaryContext : provides
+    PortalContainerUiHooks --> RadixOverlay : configure

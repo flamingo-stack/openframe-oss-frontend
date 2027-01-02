@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Page as Security Story Detail Page
+    participant Fetch as Story Endpoint
+    participant Body as Security Story Body
+    participant Record as Page Record
+    Host->>Page: Mount with host facts and slug
+    Page->>Fetch: GET encoded endpoint and slug
+    Fetch-->>Page: Story or error
+    Page->>Body: Render story and host configuration
+    Page->>Record: Register story when shell or Mingo applies
+    Body-->>Host: Render article, actions, and related content

@@ -1,0 +1,13 @@
+flowchart LR
+    Source["Related References Source"] --> Hook["useRelatedRefs"]
+    Hook --> Refs["Content References"]
+    Refs --> GroupRefs["groupRefs"]
+    GroupRefs --> Groups["Grouped Records"]
+    Groups --> PageOf["pageOf"]
+    PageOf --> List["Entity List"]
+    Hook --> Loading["Loading State"]
+    Loading --> Section["Related Content Section"]
+    Groups --> Section
+    Section --> List
+    Record["Record Suggestions"] --> Section
+    Record --> Faq["FAQ Section"]

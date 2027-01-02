@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Host view
+    participant List as BenefitList
+    participant Trial as trialBenefits
+    participant Labels as trialLabels
+    participant React as React renderer
+    Host->>List: Pass terms, trialDays, items, and layout props
+    List->>Trial: Convert selected terms
+    Trial->>Labels: Resolve labels for trialDays
+    Labels-->>Trial: Return term labels
+    Trial-->>List: Return labeled trial items
+    List->>List: Merge items according to itemsFirst
+    List->>React: Render list or null
+    React-->>Host: Display wrapped benefit row

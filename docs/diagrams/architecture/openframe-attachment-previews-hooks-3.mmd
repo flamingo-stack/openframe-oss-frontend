@@ -1,17 +1,11 @@
-sequenceDiagram
-    participant View as Attachment View
-    participant Hook as Preview Hook
-    participant Store as Shared Store
-    participant Host as Host Resolver
-
-    View->>Hook: observe attachment ID
-    Hook->>Store: acquire ID
-    Store->>Host: resolve attachment preview
-    Host-->>Store: temporary URL
-    Store-->>View: ready URL
-    View->>Host: load image URL
-    Host-->>View: image load failure
-    View->>Store: retry with failed URL
-    Store->>Host: resolve a replacement URL
-    Host-->>Store: replacement URL or failure
-    Store-->>View: ready replacement or failed state
+stateDiagram-v2
+    [*] --> pending
+    pending --> ready: resolver returns URL
+    pending --> failed: resolver rejects or returns empty URL
+    ready --> readyAsking: stale view or load failure requests renewal
+    readyAsking --> ready: new URL returned
+    readyAsking --> readyFailed: no replacement URL and thumbnail may remain
+    readyAsking --> failed: failed URL cannot be replaced
+    readyFailed --> readyAsking: next explicit view or load failure
+    ready --> failed: fresh URL fails after allowed retry
+    failed --> pending: next mount creates a new entry

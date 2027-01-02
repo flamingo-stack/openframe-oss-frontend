@@ -1,0 +1,9 @@
+flowchart TD
+    Protocol["Chat Protocol Parts"] --> Classify["Part Classification"]
+    ToolHelpers["Tool Call Display Helpers"] --> Label["Fold Label Construction"]
+    DisplayHelpers["Tool Part Display Helpers"] --> Classify
+    Classify --> LayoutEngine["Activity Layout Utils"]
+    Label --> LayoutEngine
+    LayoutEngine --> StepMap["steps"]
+    LayoutEngine --> FoldMap["folds"]
+    LayoutEngine --> PlacedSet["placed"]

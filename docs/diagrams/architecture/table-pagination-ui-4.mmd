@@ -1,0 +1,8 @@
+flowchart TD
+    Pagination["TablePagination"] --> Cn["Class Name Utility"]
+    Pagination --> Icons["Chevron Icons"]
+    Pagination --> Button["Button"]
+    Pagination --> LoadingScope["useLoadingScope"]
+    Pagination --> RowsPerPage["TableRowsPerPage"]
+    RowsPerPage --> Dropdown["Dropdown Button"]
+    Host["Cursor Pager Host"] --> Pagination

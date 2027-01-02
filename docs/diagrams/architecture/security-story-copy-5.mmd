@@ -1,0 +1,11 @@
+flowchart TD
+    ImpactData["Impact Data"] --> Explicit{{"Explicit Money Figure?"}}
+    Explicit -->|"Yes"| ExplicitFigure["Use Impact Money"]
+    Explicit -->|"No"| BandKey{{"Matching Revenue Band?"}}
+    BandKey -->|"Yes"| MatchingBand["Use Matching Band Figure"]
+    BandKey -->|"No"| FirstBand{{"Any Revenue Band?"}}
+    FirstBand -->|"Yes"| FirstBandFigure["Use First Band Figure"]
+    FirstBand -->|"No"| NoFigure["Return Null"]
+    ExplicitFigure --> Selected["Selected Money Figure"]
+    MatchingBand --> Selected
+    FirstBandFigure --> Selected

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Composer
+    participant Turns as Stream Turns
+    participant Store as Thread store
+    participant Transport as Stream transport
+    participant Server
+
+    Composer->>Turns: send(text, options)
+    Turns->>Store: beginSseSend
+    Turns->>Transport: openTurn(message turn, signal)
+    Transport->>Server: stream request
+    loop For each UiChunk
+        Server-->>Transport: UiChunk
+        Transport-->>Turns: chunk
+        Turns->>Store: apply chunk
+    end
+    Turns->>Store: flush and endSseTurn
+    Turns-->>Composer: Promise<boolean>

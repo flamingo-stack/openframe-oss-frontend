@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Stream as Mingo Stream
+    participant Handler as noteMingoToolExecuted
+    participant Classifier as createdEntityOf
+    participant Refresh as refreshList
+    participant Cache as List Refresh Mechanism
+    Stream->>Handler: Emit tool chunk
+    Handler->>Classifier: Inspect type, success, and toolFunction
+    alt Successful mapped write
+        Classifier-->>Handler: Return entity
+        Handler->>Refresh: Refresh entity list
+        Refresh->>Cache: Bump epoch or invalidate list queries
+    else Read, failed, partial, or unknown chunk
+        Classifier-->>Handler: Return null
+        Handler-->>Stream: No list refresh
+    end

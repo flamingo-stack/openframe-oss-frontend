@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Render SwitchBlock"] --> HasId{{"Explicit id supplied?"}}
+    HasId -->|"Yes"| Explicit["Use supplied id"]
+    HasId -->|"No"| Generated["Generate id with useId"]
+    Explicit --> Associate["Assign id to Switch and htmlFor to label"]
+    Generated --> Associate
+    Associate --> HasDescription{{"Description exists?"}}
+    HasDescription -->|"Yes"| Describe["Create description id and set aria-describedby"]
+    HasDescription -->|"No"| Complete["Render accessible switch row"]
+    Describe --> Complete

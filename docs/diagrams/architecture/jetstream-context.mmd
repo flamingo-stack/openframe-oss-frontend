@@ -1,14 +1,16 @@
 flowchart TD
     App["Desktop Application"] --> Context["Jetstream Context"]
+    Context --> Builder["Context Builder"]
     Context --> Client["NATS Client"]
-    Client --> Server["NATS Server and JetStream API"]
-    Context --> Streams["Stream Operations"]
-    Context --> Consumers["Consumer Operations"]
-    Context --> KeyValue["Key-Value Operations"]
-    Context --> Objects["Object-Store Operations"]
-    Context --> Publish["Publish and Ack Operations"]
-    Streams --> Server
-    Consumers --> Server
-    KeyValue --> Streams
-    Objects --> Streams
-    Publish --> Server
+    Context --> Api["JetStream JSON API"]
+    Context --> Ack["Publish Acknowledgment Handler"]
+    Api --> Stream["Streams"]
+    Api --> Consumer["Consumers"]
+    Api --> Account["Account Information"]
+    Api --> Kv["Key-Value Buckets"]
+    Api --> ObjectStore["Object-Store Buckets"]
+    Stream --> Server["NATS Server with JetStream"]
+    Consumer --> Server
+    Account --> Server
+    Kv --> Server
+    ObjectStore --> Server

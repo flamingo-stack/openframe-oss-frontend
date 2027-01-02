@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> Preflight
+    Preflight --> Cancelled: signal already aborted
+    Preflight --> Configuring: signal active
+    Configuring --> Uploading: xhr.send Blob
+    Uploading --> Uploading: progress event
+    Uploading --> Succeeded: 2xx load
+    Uploading --> Failed: non-2xx load
+    Uploading --> Failed: network error
+    Uploading --> Cancelled: abort event
+    Uploading --> TimedOut: timeout event
+    Succeeded --> [*]
+    Failed --> [*]
+    Cancelled --> [*]
+    TimedOut --> [*]

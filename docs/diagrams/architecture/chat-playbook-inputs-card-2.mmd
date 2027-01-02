@@ -1,0 +1,13 @@
+flowchart TD
+    Data["Playbook Input Data"] --> Init["Initialize Answers"]
+    Init --> State["Answers by Field Name"]
+    State --> Fields["Render Playbook Fields"]
+    Fields --> Change["Field Selection Changes"]
+    Change --> State
+    State --> Required["Check Required Fields"]
+    Required --> Valid{{"All Required Fields Filled?"}}
+    Valid -->|"No"| Disabled["Disable Start"]
+    Valid -->|"Yes"| Enabled["Allow Start"]
+    Callback["onStart Present?"] --> Locked{{"Editable?"}}
+    Locked -->|"No"| Readonly["Render Read-Only Card"]
+    Locked -->|"Yes"| Fields

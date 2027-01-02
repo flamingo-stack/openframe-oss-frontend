@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Editing
+    Editing --> Editing: Clean close request
+    Editing --> Confirming: Dirty close request
+    Editing --> Editing: Save or loading blocks close
+    Confirming --> Editing: Keep editing
+    Confirming --> Closed: Discard
+    Editing --> Closed: Clean close
+    Closed --> [*]

@@ -1,213 +1,146 @@
-## Architecture Overview
 
-OpenFrame OSS Frontend is the application layer of OpenFrame, an AI-driven MSP operations platform. The repository is a multi-target application (`app`) spanning a Next.js web console, an Android mobile shell, a Tauri desktop console, shared frontend infrastructure, and a Rust NATS runtime. It gives technicians and administrators a single interface for device management, customers, tickets, incidents, monitoring, scripts, software, logs, knowledge management, billing, onboarding, notifications, approvals, and the Mingo AI assistant.
+# Architecture Overview
 
-This document describes the system at the repository level: how the three application shells (web, mobile, desktop) relate to each other, what they depend on, how a request flows through the stack, and the design decisions that shape the codebase.
+OpenFrame OSS Frontend is the application layer of the OpenFrame platform: it combines a Next.js web application, a Capacitor-based mobile shell, and a Rust/Tauri desktop console ("OpenFrame Console") into one set of runnable experiences. It is classified in the organization's repository graph as an **app**, meaning it assembles and ships functionality rather than publishing a reusable library for other repositories to consume.
 
-> This repository publishes no package consumed by other indexed repositories (`get_repo_ecosystem` reports no downstream consumers, under partial coverage — see "Ecosystem Position" below). It is a leaf application in the Flamingo dependency graph.
+The repository publishes one artifact — the cargo crate `openframe_console` (version `0.1.0`), the desktop runtime built by `apps/desktop/src-tauri` — and has no other repository recorded as a downstream consumer. Its own functionality is built almost entirely on shared capability it pulls in from elsewhere: the React/TypeScript component, hook, chat, and utility surface published by the OpenFrame OSS Library as `@flamingo-stack/openframe-frontend-core`, the Rust helper crate `openframe_common` (also from OpenFrame OSS Library), and the `async_nats` client from the NATS Rust Client fork.
+
+> Index coverage for this repository's ecosystem is **partial**: some upstream repositories (including NATS Rust Client) have no fresh graph snapshot, so the absence of a listed consumer elsewhere does not prove nothing depends on this repository.
 
 ## High-Level Architecture
 
+The system separates three runnable surfaces (web, mobile, desktop) from one shared frontend-core library and a thin Rust-native layer for desktop-only concerns (notifications, NATS, OS integration).
+
 ```mermaid
 flowchart TD
-    User["Technician or Administrator"] --> Auth["Authentication and Session Boundary"]
-    Auth --> Shell["OpenFrame Application Shell"]
-    Shell --> Features["Web Feature Modules"]
+    subgraph Apps["OpenFrame Applications (this repository)"]
+        Web["apps/web (Next.js)"]
+        Mobile["apps/mobile (Capacitor shell)"]
+        Desktop["apps/desktop (Tauri + Rust)"]
+    end
 
-    Features --> Customers["Customers and Cloud Tenants"]
-    Features --> Devices["Devices and Remote Sessions"]
-    Features --> Tickets["Tickets and Client Chat"]
-    Features --> Operations["Monitoring, Scripts, Software, Logs, Incidents"]
-    Features --> Knowledge["Knowledge Base and Onboarding"]
-    Features --> Mingo["Mingo AI Workspace"]
-    Features --> Settings["Settings, Billing, Tenant Administration"]
+    subgraph SharedLib["OpenFrame OSS Library (upstream)"]
+        FrontendCore["@flamingo-stack/openframe-frontend-core"]
+        CommonRust["openframe_common (Rust)"]
+    end
 
-    Features --> GraphQL["GraphQL and Relay Integration"]
-    Features --> Api["Authenticated and Fleet API Clients"]
-    Features --> Nats["NATS and JetStream Runtime"]
-    Features --> Core["OpenFrame Frontend Core (shared npm package)"]
+    subgraph NatsUpstream["NATS Rust Client (upstream, stale index)"]
+        AsyncNats["async_nats 0.53.1"]
+    end
 
-    Shell --> Stores["Zustand Application Stores"]
-    Shell --> Lib["Shared Lib Infrastructure"]
-    Shell --> Native["Native Shell Integrations"]
+    Web --> FrontendCore
+    Mobile --> FrontendCore
+    Desktop --> CommonRust
+    Desktop --> AsyncNats
+    CommonRust --> AsyncNats
 
-    Native --> Mobile["Android Mobile Core (Capacitor)"]
-    Native --> Desktop["Desktop Console (Tauri)"]
-    Mobile --> Ota["Mobile OTA Validation and Update State"]
-    Desktop --> AsyncNats["async-nats (Rust NATS client)"]
+    FrontendCore --> Components["Components, Hooks, Types, Utils"]
+    FrontendCore --> ChatProtocol["Chat Protocol and Chat Engine"]
+    FrontendCore --> FrontendNats["Frontend NATS Layer (nats.ws)"]
+    FrontendCore --> Contexts["Runtime Contexts (Chat, Endpoints, Navigation)"]
+    FrontendCore --> EmbedShims["Embed Shims (next/dynamic, next/image, next/navigation)"]
 
-    GraphQL --> Backend["OpenFrame Backend Services"]
-    Api --> Backend
-    Nats --> Backend
+    CommonRust --> Auth["Token and Connection Helpers"]
+    CommonRust --> Notify["macOS/Windows Notifications"]
+
+    Web --> GraphQLApi["/api/graphql"]
+    FrontendNats --> Gateway["NATS-over-WebSocket Gateway"]
+    Desktop --> Gateway
 ```
 
-The three shells share one source of truth for UI and domain behavior:
+Key structural points visible in the repository:
 
-- **Web** (`apps/web`) is the primary Next.js application. It owns almost every feature module and is statically exportable for embedding in the mobile shell.
-- **Mobile** (`apps/mobile`) is a Capacitor wrapper. Per its own `package.json` description, it "wraps the `openframe-frontend` static export. No UI code lives here." Its Android layer (`apps/mobile/android/app/src/main/java/ai/openframe/mobile`) provides native auth, push notifications, file access, and a signed over-the-air (OTA) update mechanism for the bundled web export.
-- **Desktop** (`apps/desktop`) is a Tauri console (`openframe_console`, the one artifact this repository publishes) that hosts the same web build natively, adding OS-level notifications, auto-update, and a background NATS client written in Rust.
+- `apps/web` is the primary Next.js 16 / React 19 application (`apps/web/package.json`), built with `next`, `react-relay`/`relay-runtime` for GraphQL, `zustand` for client state, `@tanstack/react-query` for server-state caching, and CodeMirror for in-app code editing (scripts, file viewers).
+- `apps/mobile` wraps the same web export inside a Capacitor shell for iOS/Android; it carries no UI code of its own — see `apps/mobile/package.json` ("No UI code lives here; see docs/").
+- `apps/desktop` is a Tauri 2 desktop shell (`apps/desktop/src-tauri/Cargo.toml`) that renders the same web build and adds OS-native capability: tray icon, single-instance enforcement, auto-update, native notifications, and a background NATS connection for push-style events.
+- The shared `@flamingo-stack/openframe-frontend-core` package (consumed at the pinned preview version `0.0.1124`) is where almost all product UI, chat behavior, hooks, types, and utilities actually live; this repository's apps are thin hosts that register runtime providers and platform-specific shims around that library.
 
 ## Core Components
 
-| Component | Location | Responsibility |
-|---|---|---|
-| Web application shell | `apps/web/src/app` | Next.js routes, authenticated/unauthenticated layouts, feature pages |
-| Application-level composition | `apps/web/src/app/components` | Navigation shell, Manhattan work-area layout, dialogs, approvals, notifications, subscription locking |
-| Shared hooks | `apps/web/src/app/hooks` | Query state, pagination, feature flags, deployment detection, navigation helpers |
-| GraphQL / Relay layer | `apps/web/src/graphql` | Relay fragments, GraphQL adapters, input normalization, domain mappers, cache updates |
-| Shared lib infrastructure | `apps/web/src/lib` | API clients, auth, token refresh, runtime config, navigation, native integration, MeshCentral protocols, recordings |
-| Application stores | `apps/web/src/stores` | Zustand state for devices, feature flags, onboarding, desktop updates |
-| Mobile native shell | `apps/mobile/android/app/src/main/java/ai/openframe/mobile` | Capacitor bridge, native auth, push notifications, token lifecycle |
-| Mobile OTA | `apps/mobile/android/app/src/main/java/ai/openframe/mobile/ota` | Signed manifest validation, bundle safety, rollback, cleanup |
-| Desktop console | `apps/desktop/src-tauri/src` | Tray/window shell, native auth bridge, NATS notification plane, OS toasts, auto-update |
-| NATS Rust client | upstream `nats.rs` (`async_nats` crate) | Async NATS/JetStream client consumed by the desktop console |
-| OpenFrame Frontend Core | `@flamingo-stack/openframe-frontend-core` (npm, pinned preview `0.0.977`) | Shared UI primitives, chat engine, navigation, feature constants, hooks, device/ticket/script domain types |
-
-Each operational feature module documented under reference architecture (Customers, Devices, Tickets, Dashboard, Monitoring, Scripts, Software, Logs, Incidents, Knowledge Base, Notifications, Approvals, Mingo) follows the same layering: a Relay or React Query data-access hook, a normalization/mapping layer, and presentation components built from shared core primitives.
+| Component | Where It Lives | Responsibility |
+| --- | --- | --- |
+| Web application | `apps/web` | Next.js app directory, GraphQL/Relay data access, route-level pages (dashboard, devices, customers, tickets, settings, cloud-tenant-management, checkout, approvals) |
+| Mobile shell | `apps/mobile` | Capacitor wrapper that bundles the web export for iOS/Android, native auth bridge, push notifications, over-the-air (OTA) bundle updates |
+| Desktop console | `apps/desktop/src-tauri` | Tauri Rust binary (`openframe_console`): tray, auto-update, native auth callback handling, background NATS notification channel, native OS notifications |
+| Frontend Core Components | OpenFrame OSS Library, consumed as `@flamingo-stack/openframe-frontend-core` | ~3,893 indexed React components: chat/Mingo UI, entity cards, approvals, playbooks, tickets, navigation, shared design-system primitives |
+| Chat Protocol | same package, `chat-protocol` subtree | Server-safe message/stream contracts: `ChatMessage.parts`, tool calls, approvals, citations, record links, playbooks, ticket events |
+| Frontend Hooks | same package, `hooks` subtree | 294 documented hooks for customers, devices, chat, settings, URL/query state, responsive UI, authenticated assets |
+| Frontend NATS Layer | same package, `nats` subtree | Browser/Tauri-facing NATS-over-WebSocket client (`nats.ws`), shared-connection lifecycle, JetStream ordered subscriptions, `NatsProvider`/`useNats` |
+| Runtime Contexts | same package, `contexts` subtree | Host-supplied seams: `ChatRuntime`, `EndpointsRuntime`, page-record store, page topics, site navigation link renderer |
+| Embed Shims | same package, `embed-shims` subtree | Host-adaptation layer so shared components run both inside and outside Next.js (`next/dynamic`, `next/image`, `next/navigation` shims) |
+| Lint/Config layer | same package, `oxlint-config` subtree | Shared Oxlint rule blocks (`base`, `next`, `react`, `relay`, `storybook`, `tests`, `typeChecked`) enforced by `apps/web` via `npm run lint` and `npm run lint:ci` |
+| Loading Standard | same package, `loading-standard` subtree | Static-analysis engine enforcing consistent loading/skeleton conventions, run by gates such as `npm run check:loading` in `apps/web` |
+| Nats Core (Rust) | NATS Rust Client fork, consumed as `async_nats` 0.53.1 | Rust NATS client: connection, auth, JetStream, services, subjects — used by the desktop binary |
+| Openframe Common Core (Rust) | OpenFrame OSS Library, consumed as `openframe_common` v0.0.77 | Shared Rust helpers: JWT time-claim inspection, AES-256-GCM token encryption, WebSocket connect-URL/backoff helpers, `ChatSettings`, macOS/Windows notification adapters |
 
 ## Data Flow
 
-### End-to-End Request Flow
+The following sequence shows a representative round trip: a user interacts with a page in `apps/web`, which reads/writes data through GraphQL and receives live updates through the shared NATS layer, with the desktop shell following an analogous path through its native Rust NATS client.
 
 ```mermaid
 sequenceDiagram
     participant User as User
-    participant Web as Web Application
-    participant Auth as Auth and Token Services
-    participant Feature as Feature Module
-    participant Data as GraphQL or REST APIs
-    participant Live as NATS JetStream
-    participant Core as Frontend Core
+    participant WebUI as apps/web (Next.js UI)
+    participant Hook as Frontend Core Hook
+    participant GraphQL as GraphQL API (/api/graphql)
+    participant NatsFE as Frontend NATS Layer (nats.ws)
+    participant Gateway as NATS-over-WebSocket Gateway
+    participant Desktop as apps/desktop (Rust, async_nats)
 
-    User->>Web: Open an authenticated workflow
-    Web->>Auth: Verify session and refresh tokens
-    Auth-->>Web: Return session state
-    Web->>Feature: Render route and feature state
-    Feature->>Core: Use shared UI, hooks, types, and chat primitives
-    Feature->>Data: Query or mutate operational data
-    Data-->>Feature: Return normalized application data
-    Feature->>Live: Subscribe to live events when required
-    Live-->>Feature: Stream updates, chat events, or remote-session state
-    Feature-->>Web: Update views, stores, and notifications
-    Web-->>User: Present current operational state
+    User->>WebUI: Interact with a page (e.g. devices, tickets, chat)
+    WebUI->>Hook: Invoke a shared hook or chat engine action
+    Hook->>GraphQL: Query or mutate via Relay
+    GraphQL-->>Hook: Return typed response
+    Hook->>NatsFE: Subscribe for live updates (status, chat stream, notifications)
+    NatsFE->>Gateway: Connect over WebSocket, subscribe to subject
+    Gateway-->>NatsFE: Deliver message or JetStream entry
+    NatsFE-->>Hook: Decode payload, update chat/thread state
+    Hook-->>WebUI: Re-render with updated state
+    Desktop->>Gateway: Connect via async_nats (background notification channel)
+    Gateway-->>Desktop: Deliver user.<id>.notification events
+    Desktop-->>User: Post native OS notification
 ```
 
-### Example: Dashboard Customer Overview
-
-The dashboard's customer-overview hook illustrates the module's typical read pattern: parallel requests, independent failure handling, and client-side composition rather than a single monolithic query.
-
-```mermaid
-sequenceDiagram
-    participant View as Dashboard view
-    participant Hook as useCustomersOverview
-    participant Query as TanStack Query
-    participant GraphQL as GraphQL endpoint
-    participant Devices as Devices API
-    View->>Hook: Request customer rows
-    Hook->>Query: Read or run cached query
-    par Load organizations
-        Query->>GraphQL: POST organizations query
-        GraphQL-->>Query: Organization edges and filtered count
-    and Load online counts
-        Query->>Devices: Count managed online devices
-        Devices-->>Query: Counts by organization ID
-    and Load offline counts
-        Query->>Devices: Count managed offline devices
-        Devices-->>Query: Counts by organization ID
-    end
-    Query-->>Hook: Resolve three results
-    Hook->>Hook: Merge, calculate percentages, sort, and slice
-    Hook-->>View: Rows, totals, state, and refresh
-```
-
-This pattern — Relay/GraphQL for normalized domain records, TanStack Query for imperative or polling reads, and independent failure semantics per data source — recurs across Customers, Devices, Approvals, and Dashboard modules.
-
-### Native Shell Startup (Mobile)
-
-```mermaid
-flowchart TD
-    Start["App Cold Start"] --> CheckBundle["Check Signed OTA Bundle"]
-    CheckBundle --> Valid{"Manifest And Signature Valid?"}
-    Valid -->|"Yes"| LoadBundle["Load Bundled Web Export"]
-    Valid -->|"No Or Missing"| LoadShipped["Load Shipped Web Export"]
-    LoadBundle --> Boot["Boot Web Application In WebView"]
-    LoadShipped --> Boot
-    Boot --> NativeAuth["Native Auth Plugin Exchanges Tokens"]
-    NativeAuth --> App["Authenticated Application"]
-```
-
-Mobile's OTA system (`apps/mobile/android/app/src/main/java/ai/openframe/mobile/ota`) validates a downloaded web bundle against two compiled public keys (`current`/`next`, read from `apps/mobile/android/app/build.gradle` via `otaPublicKeys`) before ever trusting it, so an update can never be installed from an unsigned or tampered source, and no key is reachable from the WebView or the network at runtime.
-
-## Ecosystem Position
-
-Per the organization's code graph (`get_repo_ecosystem`), this repository:
-
-- **Publishes** one artifact: the Cargo crate `openframe_console` (version `0.1.0`) — the desktop console binary metadata.
-- **Depends on** two upstream repositories:
-  - [NATS Rust Client](https://github.com/flamingo-stack/nats.rs) — supplies `async_nats`, used by the desktop console's background notification plane.
-  - [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib) — supplies `@flamingo-stack/openframe-frontend-core`, pinned at the preview build `0.0.977`, consumed by the web application for shared UI, chat, navigation, and domain primitives.
-- **Has no recorded downstream consumers.** Index coverage is reported as `partial`, meaning the absence of a consumer here is not proof that none exists elsewhere in the organization — only that none is currently visible in the graph.
-- Ships container images through CI: `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend`, built by both `.github/workflows/release.yml` and `.github/workflows/test.yml`.
-
-```mermaid
-flowchart LR
-  r_c4894568bcce4be89f8df71c["NATS Rust Client"]
-  r_3d64a44c28ad44118397f9a9["OpenFrame OSS Frontend"]
-  r_01d21e68fc3743ce874eef90["OpenFrame OSS Library"]
-  r_01d21e68fc3743ce874eef90 -->|"cargo 0.53.1"| r_c4894568bcce4be89f8df71c
-  r_3d64a44c28ad44118397f9a9 -->|"npm preview @flamingo-stack/openframe-frontend-core@0.0.977"| r_01d21e68fc3743ce874eef90
-  r_3d64a44c28ad44118397f9a9 -->|"cargo async_nats"| r_c4894568bcce4be89f8df71c
-```
+For chat specifically, the shared Chat Protocol module normalizes every transport (NATS events, SSE UI-message streams, and GraphQL history pages) into the same `ChatMessage.parts` model before it reaches UI state, so the message list, tool calls, approvals, citations, and playbook steps render identically regardless of which transport produced them.
 
 ## Key Design Decisions
 
-### 1. One Web Export, Three Shells
+### Application Shell, Not a Library
 
-The web application (`apps/web`) is the single implementation of UI and domain logic. Mobile explicitly states it carries "no UI code"; it wraps the static export produced by `npm run build:export` (see `apps/web/package.json`, `build:export` script, which sets `OPENFRAME_BUILD_TARGET=export`). The desktop console similarly loads the same web build inside a Tauri WebView rather than reimplementing screens in Rust. This keeps feature work, styling, and business logic in one codebase while native code is limited to platform integration (push, biometrics, file access, tray, auto-update).
+This repository is deliberately thin. Product behavior — components, hooks, chat protocol, NATS wiring, design-system rules, and even the Oxlint policy enforced at build time — is owned by the OpenFrame OSS Library and consumed here as a pinned package (`@flamingo-stack/openframe-frontend-core@0.0.1124` for TypeScript, `openframe_common v0.0.77` for Rust). The apps in this repository are responsible for host-specific concerns: routing, authentication wiring, environment configuration, platform shims, and native OS integration. This keeps chat, UI, and protocol logic shared across web, mobile, and desktop without forking it three times.
 
-### 2. Shared Core Package as the UI/Domain Contract
+### Three Hosts, One Build
 
-`@flamingo-stack/openframe-frontend-core` is pinned to a specific preview build (`0.0.977`) rather than a stable npm release. Nearly every feature module documented in this repository (Customers, Devices, Approvals, Dashboard, Core Components, Cloud Tenant Management) imports shared primitives from this package: UI components, chat-engine and streaming protocol, device/ticket/script feature constants, navigation, loading states, and hooks. This centralizes cross-cutting contracts (for example, device status/connectivity enums, approval resolution types, notification models) so application code does not redefine them, at the cost of the frontend being coupled to a preview-channel dependency.
+`apps/web` produces both the served web application and (via `build:export`, see `apps/web/package.json`) the static export consumed by `apps/mobile` and `apps/desktop`. Mobile and desktop therefore do not reimplement UI; their `scripts/make-placeholder-web.mjs` and `scripts/build-web.sh` scripts (present under both `apps/mobile/scripts` and `apps/desktop/scripts`) exist specifically to produce or stand in for that shared web bundle before native packaging.
 
-### 3. Relay for Normalized Reads, TanStack Query for Imperative Workflows
+### Host-Neutral Shared Components via Embed Shims
 
-The codebase deliberately splits data-access responsibility:
+Because the same component library must run inside Next.js (web) and inside non-Next.js shells (the Tauri webview, and potentially other embeds), the library defines an **Embed Shims** boundary (`next-dynamic`, `next-image`, `next-navigation`) instead of importing Next.js APIs directly everywhere. A host registers the real Next.js implementation at startup; an unregistered host gets a browser-based fallback (React.lazy, a plain `<img>`-equivalent, and History-API-based navigation). This is why chat and UI code can be shared without forcing every host to be a Next.js application.
 
-- **Relay** owns GraphQL-backed, normalized, cache-consistent domain records (organizations, devices, tickets) where multiple surfaces must see the same updated entity.
-- **TanStack Query** owns polling, mutation-driven invalidation, and REST-style calls (dashboard statistics, device status counts, logo uploads) where imperative request/response semantics and manual cache keys are a better fit.
+### Server-Safe Chat Protocol as the Single Source of Truth
 
-Dashboard, Customers, and Devices modules all combine both: Relay for the primary list, TanStack Query for auxiliary counts or mutations, each with independent error handling so a secondary data source's failure (for example, device counts) degrades gracefully instead of hiding the primary result (the organization list).
+The Chat Protocol module keeps an ordered `ChatMessage.parts` array as the one representation for text, tool calls, approvals, citations, record cards, playbooks, and ticket events. Live NATS/SSE streaming, GraphQL history pages, and optimistic UI updates all converge on this model through one accumulator (`applyChunk` / `applyChunkToMessages`), rather than maintaining separate shapes per transport. This was an explicit design choice to make tool-call state, approval resolution, and citation offsets consistent regardless of where a given chunk originated.
 
-### 4. NATS for Live State, Polling as Fallback
+### Shared, Reference-Counted NATS Connections
 
-Real-time behavior — remote-session events, chat streaming, notification delivery, live device-log tailing — is carried over NATS/JetStream rather than exclusively through WebSockets tied to the HTTP session. The desktop console runs its own Rust NATS client (`async_nats`, from the `flamingo-stack` fork of `nats.rs`) specifically so background notifications can keep working even while the web UI is not focused, using the fork's `auth_url_callback` to re-supply the expiring bearer token on every reconnect (see `apps/desktop/src-tauri/Cargo.toml`). Where NATS is unavailable or an event is missed, affected modules (such as device logs and approvals) fall back to periodic polling rather than leaving data stale indefinitely.
+The Frontend NATS Layer uses a shared-connection registry keyed by WebSocket URL rather than letting every consumer dial its own socket. `acquireClient`/`releaseClient` reference-count usage with a grace period before closing, and exactly one "retry owner" schedules reconnect attempts per connection, handing off ownership if that owner unmounts. This avoids duplicate dials, competing backoff timers, and premature connection teardown across React route transitions — a concern that matters because both the web app and the desktop console (via `async_nats`, see `apps/desktop/src-tauri/Cargo.toml`) rely on NATS for live and background events.
 
-### 5. Explicit Separation of Lifecycle Status and Connectivity
+### Rust Desktop Layer Kept Separate from Web State
 
-Across Devices and Dashboard, "lifecycle status" (managed, pending, pending deletion, deleted) and "connectivity" (online/offline) are modeled and queried as two independent dimensions rather than one combined status enum. Remote actions require both a managed lifecycle state and current online connectivity; dashboard device totals are drawn from the lifecycle-status query while active/inactive percentages come from a separate managed-connectivity query. This avoids conflating "device exists in inventory" with "device is reachable right now."
+The desktop console (`apps/desktop/src-tauri`) is a genuinely separate Rust codebase, not a wrapper script. It depends directly on `async_nats` (patched from the `flamingo-stack/nats.rs` fork to add `websocket_headers_callback` and `auth_url_callback` for bearer-token handshakes) and on `openframe_common` for OS notifications, token encryption, and WebSocket connect/backoff helpers. This isolates platform-specific code — COM notification activators on Windows, `NSWorkspace` wake handling on macOS, code-signing and update logic — from the React/TypeScript codebase, while still sharing the same authentication and reconnect conventions defined in `openframe_common`.
 
-### 6. Primary Data vs. Secondary Enrichment Failure Policy
+### Centralized, Override-Resistant Lint and Loading-State Policy
 
-Multiple modules (Customer Overview, Device Details, Dashboard) draw a hard line between a primary read (the organization list, the base device record) and secondary enrichment (device counts, Fleet MDM data, MeshCentral status). A primary-data failure is always surfaced as a real error state eligible for retry; a secondary-enrichment failure degrades the specific field (to zero, or to a `skipped`/`error` source-outcome marker) while the rest of the view remains usable. This is enforced deliberately — for example, the dashboard's organization query must throw on failure so React Query can retry, rather than being converted into a "successful" empty result that could be cached.
+Both the lint configuration (`oxlint-config`) and the loading-state convention (`loading-standard`) are implemented as shared, composable policy engines in the library rather than as local `apps/web` config. `apps/web` composes layered blocks (base, framework, Relay, tests, type-checked) via `defineLint`, and exceptions require an explicit, auditable `oxlint-disable` comment with a reason — there is no blanket suppression mechanism. This keeps architectural conventions (for example, routing through the shared navigation executor, never subscribing to a whole Zustand store, always pairing a data container with its loading state) enforced mechanically across the whole application rather than through code review alone.
 
-### 7. Signed, Isolated OTA Updates for Mobile
+### Environment-Aware, Registry-Driven Platform URLs
 
-Rather than relying solely on app-store review cycles, the mobile shell can hot-update its bundled web export through a custom OTA mechanism. Every bundle is verified against two embedded P-256 public keys before use (`apps/mobile/android/app/build.gradle`), the verification keys live only in compiled native code, and bundle installation, validation, trial-boot, and rollback are covered by dedicated instrumented and unit tests (`apps/mobile/android/app/src/androidTest` and `src/test`). This isolates update risk: a malformed or unsigned bundle cannot be loaded, and a bad update can roll back without requiring a new store release.
+Rather than hardcoding hostnames throughout the frontend, the shared `platform-domains` module centralizes every platform's canonical URL, environment-variable override, aliases, and cookie-domain behavior in one ordered registry (`PLATFORM_DOMAINS`). This single registry drives production URL resolution, reverse hostname-to-platform lookup, safe redirect target resolution, and cross-subdomain cookie-domain selection, so preview deployments, local development, and production hosts cannot silently diverge in how they resolve "which platform is this."
 
-### 8. Native Token/Session Handling Kept Out of the WebView Cookie Jar
+### CI Delivery as Container Images, Not a Published Library
 
-Both the desktop console and the mobile shell perform token refresh and session handling natively rather than trusting the WebView's shared cookie jar for background work. The desktop console's `reqwest` client and the mobile `OkHttp` client (configured with `CookieJar.NO_COOKIES`) are used specifically so native background requests (token refresh, notification actions) do not ride on, or leak into, the WebView's ambient session cookies — this is called out explicitly in `apps/mobile/android/app/build.gradle`'s dependency comments for the native refresher's HTTP client.
+The delivery chain builds and publishes a container image (`ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend`) from both the `test` and `release` GitHub Actions workflows (`.github/workflows/test.yml`, `.github/workflows/release.yml`). Combined with no recorded downstream consumers of this repository's own artifacts, this confirms the repository's role as a terminal application rather than a shared dependency for other services.
 
-## Build and Delivery
+## Related Documentation
 
-Each shell has its own build entry point but no shell owns its own Docker Compose setup; the repository defines no `dockerComposeFiles`. Representative scripts (see each `package.json`):
-
-- Web: `npm run build` (runs schema-enum generation, the Relay compiler, then `next-styles build`) and `npm run build:export` for the static export consumed by mobile.
-- Mobile: `bash scripts/build-web.sh` to stage the web export, `node scripts/inject-env.mjs` for environment injection, `cap sync` for the Capacitor bridge, and dedicated `ota:*` scripts for packaging signed update bundles.
-- Desktop: `bash scripts/build-web.sh` for the placeholder/staged web asset and `tauri build` / `tauri dev --no-dev-server` for the console binary.
-
-CI publishes the container image `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend` from both `.github/workflows/release.yml` and `.github/workflows/test.yml`, as recorded in the ecosystem graph.
-
-## Where to Go Next
-
-For environment setup and local development workflows, see `../setup/environment.md` and `../setup/local-development.md`. For security-relevant behavior (token handling, biometric unlock, OTA signing), see `../security/README.md`. For how module-level documentation is organized (Customers, Devices, Tickets, Mingo, and the rest), see `../../reference/architecture/README.md`.
+For a deeper look at the individual shared-library subsystems summarized above, see the architecture reference pages: chat protocol and chat engine behavior, the frontend hooks catalog, the NATS and JetStream layer, runtime contexts, embed shims, the Oxlint configuration, and the loading-state standard, all documented under the reference architecture tree. Setup and environment configuration for running `apps/web` locally are covered separately in the development setup documentation, and contribution conventions (including the lint and loading-state rules referenced above) are covered in the contributing guidelines.

@@ -1,0 +1,11 @@
+flowchart TD
+    FormComponent["Public Form Component"] --> UseHumanitySignals["useHumanitySignals Hook"]
+    UseHumanitySignals --> InputRef["Honeypot Input Ref"]
+    UseHumanitySignals --> StartTime["Monotonic Start Timestamp"]
+    UseHumanitySignals --> SignalConstants["Humanity Signals Utility Constants and Type"]
+    FormComponent --> GetSignals["getSignals()"]
+    GetSignals --> WireObject["Humanity Signals Wire Object"]
+    WireObject --> PostBody["Merged POST Body"]
+    FormComponent --> ResetSignals["resetSignals()"]
+    ResetSignals --> InputRef
+    ResetSignals --> StartTime

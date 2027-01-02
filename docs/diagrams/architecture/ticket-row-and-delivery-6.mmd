@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Ticket Data Arrives"] --> LoadingCheck{"Loading Scope Active?"}
+    LoadingCheck -->|"Yes"| Loading["Render Loading Ticket Item"]
+    LoadingCheck -->|"No"| OptimisticCheck{"Optimistic Ticket?"}
+    OptimisticCheck -->|"Yes"| Static["Render Non-Interactive Summary"]
+    OptimisticCheck -->|"No"| Loaded["Map Ticket To Summary Data"]
+    Loaded --> Click["User Clicks Summary"]
+    Click --> Toggle["Notify Parent And Toggle Expansion"]
+    Toggle --> Scroll["Scroll Row With Drawer Compensation"]
+    Toggle --> Drawer["Render Ticket Detail Drawer"]
+    Drawer --> Action{"Close Or Reopen?"}
+    Action -->|"No"| Remain["Keep Drawer Available"]
+    Action -->|"Yes"| Collapse["Parent Collapses After Success"]

@@ -1,0 +1,11 @@
+flowchart LR
+    MessageHistory["Chat message history"] --> TailScan["Trailing assistant run scan"]
+    TailScan --> PartFlattening["Flatten assistant message parts"]
+    PartFlattening --> PartAnalysis["Tool, approval, and compaction analysis"]
+    PartAnalysis --> IncompleteState["IncompleteMessageState"]
+    IncompleteState --> StreamReducer["Chat stream reducer initialization"]
+    PartAnalysis --> ComposerLock["Compaction tail detection"]
+    ComposerLock --> Composer["Composer availability"]
+
+    HoverContract["Hover dropdown anchor contract"] --> HoverDropdown["Hover dropdown UI"]
+    Gallery["Image gallery modal"] --> GalleryInteractions["Navigation, download, and close"]

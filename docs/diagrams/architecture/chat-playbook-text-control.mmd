@@ -1,0 +1,9 @@
+flowchart LR
+    WebApp["Web Application"] --> FrontendCore["OpenFrame Frontend Core"]
+    FrontendCore --> TextControl["Chat Playbook Text Control"]
+    TextControl --> FieldProps["Playbook Field Props"]
+    TextControl --> Protocol["Chat Playbook Protocol"]
+    TextControl --> Input["Shared Input Component"]
+    FieldProps --> TextControl
+    Protocol --> TextControl
+    Input --> User["User Text Entry"]

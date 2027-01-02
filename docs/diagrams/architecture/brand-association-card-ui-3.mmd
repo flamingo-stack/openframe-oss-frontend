@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Card as BrandAssociationCard
+    participant Helper as PlatformBrowseButton
+    participant Runtime as Navigation Runtime
+    participant Button as Shared Button
+    User->>Button: Select Browse action
+    Card->>Helper: Render with item
+    Helper->>Runtime: Resolve href and targetPlatform
+    Runtime-->>Helper: Return navigation link properties
+    Helper->>Button: Render outline action with linkProps
+    Button-->>User: Open through shared platform rule

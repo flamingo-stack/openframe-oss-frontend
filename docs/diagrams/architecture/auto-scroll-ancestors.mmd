@@ -1,0 +1,13 @@
+flowchart LR
+    Caller["Drag region setup"] --> Ancestors["autoScrollAncestors"]
+    Caller --> Element["autoScrollBothWays or autoScrollColumn"]
+    Ancestors --> Discovery["scrollableAncestorsOf"]
+    Discovery --> Scrollers["Scrollable ancestor elements"]
+    Ancestors --> Window["Browser window"]
+    Element --> Standard["autoScrollForElements"]
+    Element --> Overflow["unsafeOverflowAutoScrollForElements"]
+    Standard --> Pragmatic["Pragmatic Drag and Drop"]
+    Overflow --> Pragmatic
+    Window --> WindowScroll["autoScrollWindowForElements"]
+    WindowScroll --> Pragmatic
+    Scrollers --> Element

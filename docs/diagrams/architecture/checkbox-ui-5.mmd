@@ -1,0 +1,8 @@
+flowchart TD
+    Value["Application Checked Value"] --> Root["Radix Checkbox Root"]
+    Root --> Visual["Checked Or Unchecked Presentation"]
+    User["User Input"] --> Root
+    Root --> RadixValue["Radix Change Value"]
+    RadixValue --> Adapter["booleanCheckedChange"]
+    Adapter --> Update["Application Boolean Update"]
+    Update --> Value

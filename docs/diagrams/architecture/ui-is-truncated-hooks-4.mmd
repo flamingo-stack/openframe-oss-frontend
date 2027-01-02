@@ -1,0 +1,13 @@
+flowchart TD
+    Render["Render text in constrained element"] --> Attach["Attach returned callback ref"]
+    Attach --> HasElement{{"Element attached?"}}
+    HasElement -->|"No"| False["Return isTruncated false"]
+    HasElement -->|"Yes"| Configure["Choose single-line or multiline axis"]
+    Configure --> ObserverCheck{{"ResizeObserver available?"}}
+    ObserverCheck -->|"Yes"| Observe["Observe element and await layout notification"]
+    ObserverCheck -->|"No"| Immediate["Measure once immediately"]
+    Observe --> Compare["Compare overflow dimension with client dimension plus one pixel"]
+    Immediate --> Compare
+    Compare --> Update["Update isTruncated state"]
+    Update --> Affordance["Enable full-value affordance only when true"]
+    ValueChange["Value, element, or mode changes"] --> Configure

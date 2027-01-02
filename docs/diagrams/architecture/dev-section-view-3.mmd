@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Controls as Dev Section View Controls
+    participant Router
+    participant List as List Children
+    User->>Controls: Submit search or choose filter
+    Controls->>Controls: Copy current query parameters
+    Controls->>Controls: Set or remove configured parameter
+    Controls->>Router: Replace URL without scrolling
+    Router-->>Controls: New search parameters
+    Controls-->>List: Render with updated URL contract
+    List->>List: Read parameters and refetch records

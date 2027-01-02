@@ -1,0 +1,9 @@
+flowchart TD
+    BrowserHash["Browser location hash"] --> Hook["useScrollToHash"]
+    Ready["readyDep becomes usable"] --> Hook
+    HashChange["hashchange event"] --> Hook
+    Hook --> Synced["isScrollSyncedHash"]
+    Hook --> Normalize["normalizeHashFragment"]
+    Normalize --> Lookup["getHashTargetElement"]
+    Lookup --> Scroll["scrollElementIntoView"]
+    Scroll --> Target["Hash target element"]

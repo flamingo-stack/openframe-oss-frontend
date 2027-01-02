@@ -1,0 +1,6 @@
+flowchart TD
+    ColorInput["failed and state"] --> FailedColor{{"Failed?"}}
+    FailedColor -->|"Yes"| ErrorColor["text-ods-error"]
+    FailedColor -->|"No"| ConnectedColor{{"State is 3?"}}
+    ConnectedColor -->|"Yes"| SuccessColor["text-ods-success"]
+    ConnectedColor -->|"No"| SecondaryColor["text-ods-text-secondary"]

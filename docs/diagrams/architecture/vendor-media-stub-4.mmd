@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Start"] --> Direct{{"Has logo_url?"}}
+    Direct -->|"yes"| DirectResult["Normalize logo_url"]
+    Direct -->|"no"| Legacy{{"Has legacy logo?"}}
+    Legacy -->|"yes"| LegacyResult["Normalize logo"]
+    Legacy -->|"no"| Collection{{"Has logo media?"}}
+    Collection -->|"yes"| MediaResult["Normalize first logo media URL"]
+    Collection -->|"no"| NullResult["Return null"]
+    DirectResult --> Finish["Return result"]
+    LegacyResult --> Finish
+    MediaResult --> Finish
+    NullResult --> Finish

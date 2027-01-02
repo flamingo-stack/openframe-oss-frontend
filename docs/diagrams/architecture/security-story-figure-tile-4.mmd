@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Parent as "Security Story Parent"
+    participant Tile as "Security Story Figure Tile"
+    participant Share as "Figure Share Helper"
+    participant Card as "Security Story Impact Tile"
+    participant Meter as "Security Story Meter"
+    participant Study as "Security Story Study Link"
+
+    Parent->>Tile: Provide figure and presentation props
+    Tile->>Tile: Combine explicit loading with loading scope
+    Tile->>Share: Convert supported value into meter data
+    alt tile presentation
+        Tile->>Card: Pass headline, label, meter, and footer
+        Card->>Meter: Render meter or loading form
+        Card->>Study: Render source attribution
+    else lead presentation
+        Tile->>Meter: Render optional meter
+        Tile->>Study: Render source attribution
+    end
+    Tile-->>Parent: Render figure presentation

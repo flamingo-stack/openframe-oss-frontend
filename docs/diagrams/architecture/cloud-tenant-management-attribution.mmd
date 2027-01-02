@@ -1,0 +1,10 @@
+flowchart LR
+    StoredData["Stored Directory Customers"] --> Reader["readAttribution"]
+    Reader --> FormState["Attribution Form Data"]
+    FormState --> Serializer["attributionToInput"]
+    Serializer --> MutationInput["Directory Connection Mutation Input"]
+    MutationErrors["Mutation User Errors"] --> ErrorMapper["attributionFieldPath"]
+    ErrorMapper --> FormErrors["Form Field Errors"]
+    FormState --> ChangeCheck["attributionChanged"]
+    StoredData --> PickerOptions["Picker Customer Options"]
+    PickerOptions --> FormState

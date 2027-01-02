@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Disconnected
+    Disconnected --> ClientCreated: "client options available"
+    ClientCreated --> Connecting: "autoConnect is true"
+    ClientCreated --> Disconnected: "autoConnect is false"
+    Connecting --> Connected: "connected status event"
+    Connecting --> Error: "connect promise rejects"
+    Connected --> Error: "error status event"
+    Connected --> Disconnected: "client closes"
+    Error --> Connected: "later connected status event"
+    Error --> Disconnected: "client closes or options become null"
+    ClientCreated --> Disconnected: "client options change"
+    Connected --> Disconnected: "client options change"
+    Error --> Disconnected: "client options change"

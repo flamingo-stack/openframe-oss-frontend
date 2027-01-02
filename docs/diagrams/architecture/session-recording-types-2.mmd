@@ -1,0 +1,67 @@
+classDiagram
+    class RecordingEmployee {
+        +string name
+        +string role
+        +string avatarUrl
+    }
+    class RecordingKeep {
+        +string keptBy
+        +string keptAt
+        +RemoteSessionKeepReason reason
+        +string note
+        +string dueAt
+        +string expiresAtOnRelease
+    }
+    class RecordingSummary {
+        +string id
+        +string deviceId
+        +string startedAt
+        +number durationMs
+        +number sizeBytes
+        +1|2 protocol
+        +RecordingState recordingState
+        +boolean live
+        +boolean kept
+        +RecordingKeep keep
+        +string expiresAt
+        +string recordingId
+        +RecordingEmployee employee
+        +string technicianId
+    }
+    class RecordingSegment {
+        +string id
+        +string downloadUrl
+        +number sizeBytes
+    }
+    class RecordingChatMessage {
+        +string id
+        +string author
+        +boolean fromTechnician
+        +string sentAt
+        +string body
+    }
+    class RecordingDetail {
+        +string hostname
+        +Organization organization
+        +RecordingSegment[] segments
+        +RecordingChatMessage[] chat
+    }
+    class LiveSessionDetail {
+        +string hostname
+        +Organization organization
+        +boolean notRecorded
+        +string dialogId
+    }
+    class RecordingStorage {
+        +number usedBytes
+        +number limitBytes
+        +number keptBytes
+        +number keptLimitBytes
+        +boolean full
+    }
+    RecordingSummary <|-- RecordingDetail
+    RecordingSummary <|-- LiveSessionDetail
+    RecordingSummary --> RecordingEmployee
+    RecordingSummary --> RecordingKeep
+    RecordingDetail --> RecordingSegment
+    RecordingDetail --> RecordingChatMessage

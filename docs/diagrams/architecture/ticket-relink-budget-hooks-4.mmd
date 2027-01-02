@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> UnlinkedDetected
+    UnlinkedDetected --> RetryScheduled: files remain unlinked
+    RetryScheduled --> RetryScheduled: result offset advances
+    RetryScheduled --> Linked: unlinked set is empty
+    RetryScheduled --> RetryWindowEnded: offset exceeds schedule
+    RetryWindowEnded --> RetryScheduled: restart condition is met
+    Linked --> [*]

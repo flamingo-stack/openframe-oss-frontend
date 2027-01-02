@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Workflow as Device Approval Workflow
+    participant Service as Approval API Service
+    participant Relay as Relay Environment
+    participant API as Tenant GraphQL API
+    Workflow->>Service: create(input)
+    Service->>Relay: commit createRemoteAccessRequest
+    Relay->>API: GraphQL mutation with DESKTOP input
+    API-->>Relay: request and userErrors
+    Relay-->>Service: mutation payload
+    alt request created or reattached
+        Service->>Service: read inline request and normalize fields
+        Service-->>Workflow: RemoteAccessRequest
+    else domain refusal or missing request
+        Service->>Service: map first user error
+        Service-->>Workflow: RemoteAccessCreateError
+    end

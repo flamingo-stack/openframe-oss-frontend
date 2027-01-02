@@ -1,0 +1,7 @@
+flowchart LR
+    DetailPage["Entity Detail Page"] -->|"setOpenView"| ContextStore["Mingo Context Store"]
+    DetailPage -->|"clearOpenView"| ContextStore
+    ContextStore -->|"currentView"| MingoChat["Mingo Chat Message Builder"]
+    ContextStore -->|"recentViews"| ContextPicker["Context Memory Picker"]
+    ContextStore -->|"persist recent views"| LocalStorage["Browser Local Storage"]
+    ContextTypes["Mingo Context Types"] -->|"ContextRefWithLabel and limit"| ContextStore

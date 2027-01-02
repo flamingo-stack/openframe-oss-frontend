@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Measurement requested"] --> ModeCheck{{"Multiline mode?"}}
+    ModeCheck -->|"No"| Horizontal["Compare scrollWidth with clientWidth plus tolerance"]
+    ModeCheck -->|"Yes"| Vertical["Compare scrollHeight with clientHeight plus tolerance"]
+    Horizontal --> Result["Set isTruncated"]
+    Vertical --> Result
+    Result --> Consumer["Render or suppress full-value affordance"]

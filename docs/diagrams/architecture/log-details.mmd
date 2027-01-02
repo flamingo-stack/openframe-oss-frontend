@@ -1,10 +1,10 @@
-flowchart LR
-    View["Log Details View"] --> Section["Details Section"]
-    Section --> Split["Payload Splitter"]
-    Section --> Panel["JSON Panel"]
-    Panel --> Format["JSON Formatter and Tokenizer"]
-    View --> Hook["Log Details Hook"]
-    Hook --> Client["Shared API Client"]
-    Client --> GraphQL["GraphQL Log Details Query"]
-    GraphQL --> Hook
-    Hook --> View
+flowchart TD
+    Route["Log Details Route"] --> Hook["useLogDetails Hook"]
+    Hook --> Api["apiClient POST /api/graphql"]
+    Api --> Query["GET_LOG_DETAILS_QUERY"]
+    Query --> Response["LogEntry or null"]
+    Response --> Section["DetailsSection"]
+    Section --> Split["splitLogDetails"]
+    Split --> Panel["JsonPanel"]
+    Panel --> Format["formatJson and tokenizeJson"]
+    Format --> View["Syntax-Colored JSON View"]

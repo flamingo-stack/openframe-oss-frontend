@@ -1,8 +1,9 @@
-stateDiagram-v2
-    [*] --> First
-    First --> Middle: "Next or Arrow Right"
-    Middle --> First: "Previous or Arrow Left"
-    Middle --> Middle: "Choose indicator"
-    Middle --> Last: "Next or Arrow Right"
-    Last --> Middle: "Previous or Arrow Left"
-    Last --> [*]: "Complete action"
+flowchart TD
+    Region["Carousel region"] --> Viewport["Overflow-hidden slide viewport"]
+    Viewport --> Track["Translated slide track"]
+    Track --> Current["Current card"]
+    Track --> Inactive["Inactive cards"]
+    Viewport --> Fades["Left and right edge fades"]
+    Region --> Live["Polite current-step announcement"]
+    Region --> Dots["Step indicator buttons"]
+    Region --> Actions["Previous and primary action buttons"]

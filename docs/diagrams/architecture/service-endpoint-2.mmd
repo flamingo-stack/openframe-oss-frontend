@@ -1,12 +1,16 @@
 sequenceDiagram
-    participant Consumer as "Service Consumer"
-    participant Endpoint as "Endpoint"
-    participant Subscriber as "NATS Subscriber"
-    participant Request as "Request"
-    Consumer->>Endpoint: poll_next
-    Endpoint->>Endpoint: Initialize shutdown future on first poll
-    Endpoint->>Endpoint: Check broadcast shutdown
-    Endpoint->>Subscriber: Poll for next message
-    Subscriber-->>Endpoint: Message or pending result
-    Endpoint->>Request: Attach timestamp, client, stats, and endpoint name
-    Request-->>Consumer: Ready request
+    participant Nats as NATS Client
+    participant Sub as Subscriber
+    participant EndpointNode as Service Endpoint
+    participant App as Request Handler
+    participant State as Shared Endpoint State
+
+    Nats->>Sub: Deliver Message
+    App->>EndpointNode: Poll next request
+    EndpointNode->>EndpointNode: Initialize shutdown future if needed
+    EndpointNode->>Sub: Poll subscriber
+    Sub-->>EndpointNode: Message
+    EndpointNode->>EndpointNode: Create Request with issued time
+    EndpointNode-->>App: Request
+    App->>State: Update request or error statistics
+    App-->>Nats: Publish response when reply subject exists

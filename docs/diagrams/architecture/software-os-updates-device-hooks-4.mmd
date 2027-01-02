@@ -1,0 +1,10 @@
+flowchart TD
+    Tick["Interval tick"] --> ExpiryCheck{{"Command-only polling expired?"}}
+    ExpiryCheck -->|"Yes"| Stop["Clear interval"]
+    ExpiryCheck -->|"No"| VisibleCheck{{"Tab is visible?"}}
+    VisibleCheck -->|"No"| Skip["Skip this tick"]
+    VisibleCheck -->|"Yes"| SessionCheck{{"Session polls allowed?"}}
+    SessionCheck -->|"No"| Skip
+    SessionCheck -->|"Yes"| Refetch["Call refetch"]
+    Refetch --> Continue["Wait for next tick"]
+    Skip --> Continue

@@ -1,11 +1,13 @@
 flowchart LR
-    Host["Chat host"] --> Runtime["Chat runtime endpoints"]
-    Runtime --> CommandsUrl["commandsUrl"]
-    CommandsUrl --> Fetch["fetchSlashCommands"]
-    Fetch --> AuthFetch["embedAuthedFetch"]
-    AuthFetch --> Endpoint["Commands endpoint"]
-    Endpoint --> Response["commands response"]
-    Response --> SuggestionHook["useSlashCommands"]
-    Response --> Registry["useSlashCommandRegistry"]
-    Registry --> Catalog["Shared command catalog"]
-    Catalog --> WhatToAsk["useWhatToAskCommand"]
+    HostRuntime["Chat Runtime"] -->|"commandsUrl"| PrefixHook["useSlashCommands"]
+    HostRuntime -->|"commandsUrl and active state"| RegistryHook["useSlashCommandRegistry"]
+    PrefixHook -->|"prefix and optional topic"| Fetcher["fetchSlashCommands"]
+    RegistryHook -->|"empty prefix"| Fetcher
+    Fetcher -->|"authenticated GET"| Endpoint["Host Commands Endpoint"]
+    Endpoint -->|"commands array"| Fetcher
+    Fetcher --> PrefixHook
+    Fetcher --> RegistryHook
+    RegistryHook --> PinnedHook["usePinnedCommands"]
+    RegistryHook --> CommandUI["Command Registry UI"]
+    PrefixHook --> Autocomplete["Slash Autocomplete UI"]
+    PinnedHook --> PinnedUI["Pinned Chat Chips"]

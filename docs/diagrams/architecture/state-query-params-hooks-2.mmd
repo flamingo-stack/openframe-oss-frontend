@@ -1,0 +1,13 @@
+flowchart TD
+    Search["Current URL Search Parameters"] --> Read["Read Parameters by Schema"]
+    Read --> Coerce["Coerce Scalar and Array Values"]
+    Coerce --> Nest["Set Values at GraphQL Paths"]
+    Defaults["Default Values"] --> Merge["Merge Defaults with URL Values"]
+    Nest --> Merge
+    Merge --> Current["Current GraphQL Variables"]
+    Current --> Update["setParam, setParams, or clearParams"]
+    Update --> MergeValues["Merge Requested Changes"]
+    MergeValues --> Serialize["Serialize Values by Schema"]
+    Serialize --> NewUrl["New URLSearchParams"]
+    NewUrl --> Replace["router.replace with scroll disabled"]
+    Replace --> Search

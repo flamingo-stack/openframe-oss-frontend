@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Table Host
+    participant Pager as TablePagination
+    participant Server as Cursor Backend
+    Host->>Pager: Provide pager state
+    Pager-->>Host: Render enabled controls
+    Host->>Pager: Select Next
+    Pager->>Host: onNext(endCursor)
+    Host->>Server: Request after cursor
+    Server-->>Host: Return rows and page info
+    Host->>Pager: Provide updated state
+    Pager-->>Host: Render new navigation state

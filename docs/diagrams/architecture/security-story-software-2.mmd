@@ -1,0 +1,10 @@
+flowchart TD
+    Input["SecurityStory software array"] --> Iterate["Iterate over products"]
+    Iterate --> ReadRecord["Read vendorId, name, and url"]
+    ReadRecord --> HasUrl{{"URL supplied?"}}
+    HasUrl -->|"No"| PlainName["Render name as text"]
+    HasUrl -->|"Yes"| MakeSlug["Call detailSlugOf(url)"]
+    MakeSlug --> HasSlug{{"Slug returned?"}}
+    HasSlug -->|"No"| PlainName
+    HasSlug -->|"Yes"| LinkName["Render StoryRecordLink"]
+    LinkName --> VendorPage["Navigate to vendor directory record"]

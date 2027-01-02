@@ -1,0 +1,8 @@
+flowchart TD
+    StartProvider["Reader Chooses Contact Provider"] --> HasMessage{{"Provider Message Exists?"}}
+    HasMessage -->|"Yes"| FillProvider["Replace Every Link Placeholder"]
+    HasMessage -->|"No"| DefaultProvider["Use Fallback Provider Request"]
+    FillProvider --> AddProviderSteps["Append Formatted Steps"]
+    DefaultProvider --> AddProviderSteps
+    AddProviderSteps --> EncodeProvider["Create Encoded Mailto URL"]
+    EncodeProvider --> OpenProvider["Open Mail Client"]

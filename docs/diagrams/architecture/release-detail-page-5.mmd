@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Open release route"] --> Input["Resolve slug, endpoint, and optional seed"]
+    Input --> SeedCheck{{"Seed supplied?"}}
+    SeedCheck -->|"Yes"| UseSeed["Use initialData and skip first release fetch"]
+    SeedCheck -->|"No"| SlugCheck{{"Slug supplied?"}}
+    SlugCheck -->|"No"| Missing["Render Release Not Found"]
+    SlugCheck -->|"Yes"| Read["Fetch encoded slug from release endpoint"]
+    UseSeed --> Build["Derive release fields"]
+    Read --> ReadCheck{{"Read succeeded?"}}
+    ReadCheck -->|"No"| Missing
+    ReadCheck -->|"Yes"| Build
+    Build --> Identity["Render title, tags, metadata, media, and summary"]
+    Identity --> Optional["Render videos, Markdown, changelog, links, and host slot"]
+    Optional --> TaskCheck{{"Linked tasks and injected sections?"}}
+    TaskCheck -->|"Yes"| Tasks["Fetch and normalize roadmap or delivery data"]
+    TaskCheck -->|"No"| Complete["Finish page"]
+    Tasks --> Complete

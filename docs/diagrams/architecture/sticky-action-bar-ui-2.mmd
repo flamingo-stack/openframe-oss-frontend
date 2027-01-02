@@ -1,0 +1,10 @@
+flowchart TD
+    AfterAnchor["Initial Anchor"] --> HookCheck["Anchor Position Check"]
+    BeforeAnchor["Closing Anchor"] --> HookCheck
+    Viewport["Viewport Height"] --> HookCheck
+    Options["topOffset and bottomMargin"] --> HookCheck
+    HookCheck --> Decision{{"Between Anchors?"}}
+    Decision -->|"true"| Show["visible = true"]
+    Decision -->|"false"| Hide["visible = false"]
+    Show --> ActionBar["Sticky Action Bar"]
+    Hide --> ActionBar

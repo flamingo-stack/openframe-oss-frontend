@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant Viewer as Claude Artifact Viewer
+    participant Hook as useClaudeMirrorSrc
+    participant Runtime as Endpoints Runtime
+    participant Proxy as Storage View Proxy
+    participant Mirror as Artifact Mirror
+    Viewer->>Hook: Provide artifact URL
+    Hook->>Runtime: Read storageViewBaseUrl
+    Hook->>Hook: Derive mirror path
+    Hook-->>Viewer: Return probing state or absent state
+    Hook->>Proxy: Range GET bytes 0-0
+    Proxy->>Mirror: Resolve or self-heal artifact mirror
+    Mirror-->>Proxy: Probe response
+    Proxy-->>Hook: Return success or failure
+    alt Probe succeeds
+        Hook-->>Viewer: Return found state with mirror path
+        Hook->>Proxy: GET mirror path with revalidate=1
+        Proxy-->>Hook: Return updated flag and version
+        alt Artifact changed
+            Hook-->>Viewer: Return found state with version query
+        else Artifact unchanged or refresh fails
+            Hook-->>Viewer: Keep current mirror source
+        end
+    else Probe fails
+        Hook-->>Viewer: Return absent state
+        Viewer-->>Viewer: Keep claude.ai fallback
+    end

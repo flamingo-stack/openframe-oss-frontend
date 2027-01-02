@@ -1,0 +1,20 @@
+flowchart LR
+    Query["GraphQL DocumentNode"] --> Parser["GraphQL AST Parser"]
+    Endpoint["GraphQL Introspection Endpoint"] --> Introspector["Schema Introspector"]
+    Parser --> Flattener["Schema Flattener"]
+    Introspector --> Flattener
+    Defaults["Defaults and Parameter Mapping"] --> Flattener
+    Flattener --> Schema["Validated Flattened Schema"]
+    Url["Browser Search Parameters"] --> Reader["URL to Variables Converter"]
+    Schema --> Reader
+    Reader --> Variables["GraphQL Variables"]
+    Variables --> Writer["Variables to URL Converter"]
+    Schema --> Writer
+    Writer --> Router["Router Replace"]
+    Router --> Url
+    Hook["useQueryParams Hook"] --> Parser
+    Hook --> Introspector
+    Hook --> Flattener
+    Hook --> Reader
+    Hook --> Writer
+    Hook --> Router

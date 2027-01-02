@@ -1,0 +1,11 @@
+flowchart TD
+    Start["User Clicks Option"] --> ReadMode["Read field.many"]
+    ReadMode --> ManyQuestion{{"Multiple Selection?"}}
+    ManyQuestion -->|"No"| Replace["Create Array With Clicked Option"]
+    ManyQuestion -->|"Yes"| IsPicked{{"Option Already Selected?"}}
+    IsPicked -->|"Yes"| Remove["Filter Option From Current Value"]
+    IsPicked -->|"No"| Append["Append Option To Current Value"]
+    Replace --> Emit["Call onChange(nextValue)"]
+    Remove --> Emit
+    Append --> Emit
+    Emit --> Render["Parent Re-renders With New Value"]

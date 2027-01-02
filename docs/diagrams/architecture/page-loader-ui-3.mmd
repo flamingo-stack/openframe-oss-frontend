@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as Parent Component
+    participant Loader as Page Loader or Compact Page Loader
+    participant Mark as Loader Mark
+    participant Logo as OpenFrame Logo Icon
+    Parent->>Loader: Render with optional props
+    Loader->>Loader: Merge default and custom classes
+    alt showIcon is true
+        Loader->>Mark: Render shared mark
+        Mark->>Logo: Apply colors and pulse class
+    else showIcon is false
+        Loader->>Loader: Skip shared mark
+    end
+    Loader-->>Parent: Return centered loading UI
+    Parent->>Loader: Stop rendering when loading completes

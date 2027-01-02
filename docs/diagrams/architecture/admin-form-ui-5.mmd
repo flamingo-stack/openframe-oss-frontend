@@ -1,0 +1,12 @@
+flowchart TD
+    AdminModal["AdminFormModal"] --> ModalPrimitives["ModalV2 primitives"]
+    AdminDrawer["AdminFormDrawer"] --> DrawerPrimitives["Drawer primitives"]
+    AdminModal --> Shared["Form, Button, LoadingRegion, UnifiedSkeleton"]
+    AdminDrawer --> Shared
+    AdminModal --> DirtyModal["useGuardedClose and UnsavedChangesChip"]
+    AdminDrawer --> DirtyDrawer["UnsavedChangesChip and local confirmation"]
+    Shared --> Library["openframe-frontend-core library"]
+    ModalPrimitives --> Library
+    DrawerPrimitives --> Library
+    DirtyModal --> Library
+    DirtyDrawer --> Library

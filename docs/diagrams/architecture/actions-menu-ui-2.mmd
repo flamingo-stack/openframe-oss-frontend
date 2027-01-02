@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Trigger as Actions Menu Trigger Ui
+    participant Menu as Actions Menu Core
+    participant Overlay as Overlay Coordination
+    participant Handler as Action Handler
+
+    Consumer->>Trigger: Provide trigger and menu configuration
+    Trigger->>Menu: Open menu with action groups
+    Menu->>Overlay: Register open overlay
+    Menu-->>Consumer: Render grouped and interactive rows
+    Consumer->>Menu: Select, toggle, or expand an action
+    Menu->>Handler: Invoke callback or navigation intent
+    Menu->>Overlay: Report close or lifecycle change

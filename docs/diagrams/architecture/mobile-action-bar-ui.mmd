@@ -1,0 +1,10 @@
+flowchart LR
+    Bar["Rendered mobile action bar"] -->|"DOM ref"| Reporter["useReportMobileActionBar"]
+    Reporter -->|"ResizeObserver measurement"| Heights["Element height map"]
+    Heights -->|"Maximum height"| Store["Module external store"]
+    Cover["Overlay surface"] -->|"active state"| CoverHook["useCoverMobileActionBar"]
+    CoverHook -->|"Cover count"| Store
+    Store -->|"Snapshot"| HeightHook["useMobileActionBarHeight"]
+    Store -->|"Snapshot"| CoveredHook["useMobileActionBarCovered"]
+    HeightHook --> Chrome["Surrounding layout chrome"]
+    CoveredHook --> Surface["Overlay layout behavior"]

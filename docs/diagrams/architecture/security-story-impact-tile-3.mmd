@@ -1,0 +1,8 @@
+flowchart TD
+    Headline["Headline string"] --> Split["splitFigure"]
+    Split --> HasNumber{{"Contains numeric token?"}}
+    HasNumber -->|"Yes"| NumericStyle["Numeric tokens use figure style"]
+    HasNumber -->|"Yes"| WordStyle["Words use secondary style"]
+    HasNumber -->|"No"| PhraseCheck{{"Contains whitespace?"}}
+    PhraseCheck -->|"No"| ShortPhrase["Use narrow value style"]
+    PhraseCheck -->|"Yes"| LongPhrase["Use smaller heading style"]

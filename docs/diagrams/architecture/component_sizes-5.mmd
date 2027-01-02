@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Component as Component
+    participant Tokens as Component Sizes
+    participant Tailwind as Tailwind Build
+    participant Browser as Browser
+    Component->>Tokens: Select semantic size key
+    Tokens-->>Component: Return complete static class string
+    Component->>Tailwind: Expose class during source scan
+    Tailwind-->>Browser: Emit required utility styles
+    Component->>Browser: Render sized element

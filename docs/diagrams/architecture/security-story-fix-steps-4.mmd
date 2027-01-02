@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Ready: agentName available and scope inactive
+    Loading --> Loading: scope active or agentName empty
+    Ready --> Rendered: step copy generated
+    Rendered --> Ready: props change

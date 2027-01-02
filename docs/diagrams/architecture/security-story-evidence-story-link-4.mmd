@@ -1,0 +1,7 @@
+flowchart LR
+    StoryData["Security Story Evidence Story"] --> Fields["title, slug, url"]
+    Fields --> ResolverInput["Document Type plus Story Identity"]
+    ResolverInput --> ResolvedLink["Resolved Link Props"]
+    ResolvedLink --> RenderedLink["Rendered Story Footer Link"]
+    Fields --> VisibleTitle["Visible and Tooltip Title"]
+    RenderedLink --> Destination["Host-Resolved Story Destination"]

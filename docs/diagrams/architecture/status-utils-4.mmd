@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Client as "NATS client"
+    participant Decoder as "Status decoder"
+    participant Status as "StatusCode"
+    participant Handler as "Application handler"
+    Client->>Decoder: "Receive numeric or byte status"
+    Decoder->>Status: "from_u16 or from_bytes"
+    alt valid status
+        Status-->>Handler: "Validated StatusCode"
+        Handler->>Status: "Compare or classify"
+        Status-->>Handler: "Boolean or numeric result"
+    else invalid status
+        Status-->>Handler: "InvalidStatusCode"
+        Handler->>Handler: "Reject or report malformed status"
+    end

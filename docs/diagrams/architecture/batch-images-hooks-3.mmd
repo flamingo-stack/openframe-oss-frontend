@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Caller
+    participant Batch as Batch Images Hooks
+    participant Browser as Browser APIs
+    participant Tenant as Tenant Image API
+
+    Caller->>Batch: Provide image references
+    Batch->>Batch: Resolve configuration and build URLs
+    Batch->>Browser: Read development token when enabled
+    Batch->>Tenant: Concurrent GET requests with cookies
+    Tenant-->>Batch: HTTP response
+    Batch->>Browser: Convert response body to Blob
+    Browser-->>Batch: Create blob URL
+    Batch-->>Caller: Original URL to blob URL map

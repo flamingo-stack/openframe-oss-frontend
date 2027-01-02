@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant UI as Remote sessions UI
+    participant Hook as UseRecordingPlayer
+    participant Loader as loadSessionSegments
+    participant Player as McrecPlayer
+    participant Renderer as Protocol renderer
+
+    UI->>Hook: loadSegments(source functions)
+    Hook->>Hook: Increment load generation
+    Hook->>Player: cancelWait()
+    Hook->>Loader: Start oldest-first loading
+    Loader-->>Hook: First ParsedRecording
+    Hook->>Renderer: Attach canvas or terminal renderer
+    Hook->>Player: loadParsed(recording, complete)
+    Hook-->>UI: Publish protocol and initial timeline
+    Loader-->>Hook: Later ParsedRecording
+    Hook->>Player: extend(recording, complete)
+    Hook-->>UI: Publish extended timeline
+    Loader-->>Hook: Completion and failure count
+    Hook-->>UI: Resolve with failed count

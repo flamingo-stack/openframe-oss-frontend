@@ -1,0 +1,9 @@
+flowchart TD
+    NativeShell["Native Shell"] --> HtmlStyle["HTML Style Variables"]
+    HtmlStyle --> Store["Viewport Padding Store"]
+    VisualViewport["Visual Viewport Events"] --> Store
+    Store --> SyncExternalStore["useSyncExternalStore"]
+    ComposerDock["Composer Dock Height"] --> Hook["useViewportCollisionPadding"]
+    SyncExternalStore --> Hook
+    Hook --> Radix["Radix Popper Content"]
+    Radix --> Positioned["Visible Floating UI"]

@@ -1,0 +1,12 @@
+flowchart TD
+    DeviceRecord["Device Record"] --> Normalize["Normalize OS, Lifecycle, and Connectivity"]
+    Normalize --> Availability["Compute Action Availability"]
+    Availability --> Menu["Build Menu Items"]
+    Normalize --> FleetIndex["Index Live Fleet Hosts"]
+    DeviceRecord --> PrimaryUser["Read Primary User Inline Data"]
+    DeviceRecord --> PackageManagers["Filter Package Manager Cards"]
+    URLState["List URL State"] --> AgentFilters["Build Agent Version Narrowing"]
+    PlatformState["Platform and Tenant State"] --> InstallCommands["Build Client Commands"]
+    InstallCommands --> EnrollmentFlow["Show or Execute Enrollment Flow"]
+    LinkAndMailbox["Link, Recipient, Mailbox"] --> SendMutation["Send GraphQL Mutation"]
+    SendMutation --> DeliveryState["Classify Delivery State"]

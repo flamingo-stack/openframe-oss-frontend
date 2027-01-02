@@ -1,0 +1,6 @@
+flowchart LR
+    WireValue["Wire Value"] --> Caller["Application Caller"]
+    PresentationTable["Read-only Presentation Table"] --> Caller
+    Caller --> Lookup["presentationFor"]
+    Lookup -->|"Own Key"| PresentedValue["Presentation Value"]
+    Lookup -->|"Missing or Nullish Key"| UndefinedValue["undefined"]

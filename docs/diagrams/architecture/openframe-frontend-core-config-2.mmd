@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant App as "Frontend application"
+    participant Config as "Openframe Frontend Core Config"
+    participant Oxlint
+    participant Source as "Application source"
+
+    App->>Config: Compose ordered configuration blocks
+    Config->>Config: Validate plugins and globs
+    Config->>Oxlint: Return overrides and settings
+    Oxlint->>Source: Match files and execute rules
+    Oxlint-->>App: Errors or a clean result

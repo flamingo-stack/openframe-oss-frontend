@@ -1,0 +1,5 @@
+flowchart TD
+    StoredSurfaces["Stored Surfaces"] --> SurfaceCheck{"Surface Listed?"}
+    SurfaceCheck -->|"Yes"| ShowSurface["Announcement May Show"]
+    SurfaceCheck -->|"No"| HideSurface["Announcement Is Collapsed"]
+    EmptySurfaces["Null Or Empty Surfaces"] --> AllSurfaces["Eligible On Every Surface"]

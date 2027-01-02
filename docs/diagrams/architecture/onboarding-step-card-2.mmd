@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Card"] --> Checking{{"Checking completion?"}}
+    Checking -->|"Yes"| Loading["Render two skeleton controls"]
+    Checking -->|"No"| Completed{{"Completed?"}}
+    Completed -->|"Yes"| CompleteView["Render completed badge and revisit action"]
+    Completed -->|"No"| Skipped{{"Skipped?"}}
+    Skipped -->|"Yes"| SkippedView["Render skipped badge"]
+    Skipped -->|"No"| ActiveView["Render skip and action buttons"]

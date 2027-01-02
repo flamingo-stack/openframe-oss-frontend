@@ -1,7 +1,9 @@
 flowchart TD
-    Server["NATS JetStream Server"] --> Stream["Key-Value Backing Stream"]
-    Stream --> Info["Stream Info"]
-    Info --> Status["Status"]
-    Status --> Name["Bucket Name"]
-    Status --> Count["Message Count"]
-    Status --> Retention["History And Max Age"]
+    Request["Request Bucket Metadata"] --> Server["JetStream Server"]
+    Server --> Metadata["Stream Info Response"]
+    Metadata --> Construct["Construct Status"]
+    Construct --> Inspect["Inspect Accessors"]
+    Inspect --> Present["Present Metrics"]
+    Inspect --> Refresh{{"Need New Server State?"}}
+    Refresh -->|"Yes"| Request
+    Refresh -->|"No"| Complete["Complete Local Read"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Source URL"] --> Family["Select Service Family"]
+    Family --> Sheets["Google Sheets Converters"]
+    Family --> FigmaConverters["Figma Converters"]
+    Family --> ClaudeConverters["Claude Converters"]
+    Sheets --> SheetsResult["Embed URL or Original URL"]
+    FigmaConverters --> FigmaResult["Embed URL or Fallback Embed URL"]
+    ClaudeConverters --> ClaudeResult["Embed URL, Mirror Path, or Null"]

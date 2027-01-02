@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Candidate status"] --> InputKind{{"Input kind?"}}
+    InputKind -->|"u16"| NumericRange["Require 100 through 999"]
+    InputKind -->|"three bytes"| ByteDigits["Require three ASCII digits and a nonzero first digit"]
+    InputKind -->|"str"| StringBytes["Parse as bytes"]
+    NumericRange --> Valid{{"Valid?"}}
+    ByteDigits --> Valid
+    StringBytes --> ByteDigits
+    Valid -->|"yes"| Construct["Create StatusCode"]
+    Valid -->|"no"| Invalid["Return InvalidStatusCode"]

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Host Component
+    participant Editor as ChipTextarea
+    participant Dom as Editable DOM
+    Host->>Editor: Provide value, parse, write
+    Editor->>Editor: Parse controlled value
+    Editor->>Dom: Draw text nodes and atomic chips
+    Host->>Editor: User types or pastes
+    Editor->>Dom: Let browser perform edit
+    Dom-->>Editor: Emit input event
+    Editor->>Editor: Keep end editable
+    Editor->>Editor: Read DOM with readChipText
+    Editor-->>Host: Call onChange with serialized value
+    Host->>Editor: Render updated controlled value

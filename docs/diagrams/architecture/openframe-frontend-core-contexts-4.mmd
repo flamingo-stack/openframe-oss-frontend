@@ -1,0 +1,7 @@
+flowchart TD
+    Layout["Page Layout"] --> RecordA["PageRecord: Device"]
+    Detail["Nested Detail Surface"] --> RecordB["PageRecord: Ticket"]
+    RecordA --> Store["Mounted Page Record Store"]
+    RecordB --> Store
+    Store --> Current["Highest Place Is Current"]
+    Current --> Chat["Chat and Command Consumers"]

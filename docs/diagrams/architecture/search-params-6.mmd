@@ -1,0 +1,12 @@
+flowchart TD
+    Request["Incoming Request"] --> Parse["parseSchemaParams"]
+    Parse --> Typed["Typed List State"]
+    Typed --> Query["Data Query"]
+    Query --> Rows["Rows and Total"]
+    Rows --> PageCount["pageCount"]
+    PageCount --> Pager["Pagination Controls"]
+    Typed --> FilterLinks["Filter or Sort Links"]
+    FilterLinks --> Serialize["serializeSchemaParams"]
+    Pager --> Paged["pagedHref"]
+    Serialize --> NextURL["Canonical Query URL"]
+    Paged --> NextURL

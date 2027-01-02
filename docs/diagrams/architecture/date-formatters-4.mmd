@@ -1,0 +1,5 @@
+flowchart LR
+    DateFormatters["Date Formatters"] --> SharedFormat["Shared format utility"]
+    SharedFormat --> Intl["Intl date rendering"]
+    DateFormatters --> Consumers["Release and card presentation"]
+    SharedFormat --> Other["Other shared date presentation"]

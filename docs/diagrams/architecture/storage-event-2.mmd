@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Event Input"] --> HasDetail{{"Has detail property?"}}
+    HasDetail -->|"No"| Reject["Return null"]
+    HasDetail -->|"Yes"| ObjectDetail{{"Is detail a non-null object?"}}
+    ObjectDetail -->|"No"| Reject
+    ObjectDetail -->|"Yes"| ValidKey{{"Is key a string?"}}
+    ValidKey -->|"No"| Reject
+    ValidKey -->|"Yes"| ReadValue["Read newValue"]
+    ReadValue --> NormalizeUndefined["Normalize missing or undefined to null"]
+    NormalizeUndefined --> ValidValue{{"Is value null or a string?"}}
+    ValidValue -->|"No"| Reject
+    ValidValue -->|"Yes"| Result["Return normalized detail"]

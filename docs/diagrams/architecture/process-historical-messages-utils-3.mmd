@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Caller as "Chat history caller"
+    participant Processor as "processHistoricalMessages"
+    participant Decoder as "Mingo decoder"
+    participant Reducer as "applyChunkToMessages"
+    participant Result as "Reconstructed thread"
+
+    Caller->>Processor: Ordered HistoricalMessage rows and options
+    Processor->>Processor: Filter by chat type
+    Processor->>Processor: Classify each row
+    Processor->>Decoder: Decode assistant entry with row metadata
+    Decoder-->>Processor: UiChunk values
+    Processor->>Reducer: Apply replayable chunks
+    Reducer-->>Processor: Updated ChatMessage list
+    Processor->>Reducer: Apply rules, notes, and known resolutions
+    Processor->>Processor: Flush at user boundary or end
+    Processor-->>Result: ChatMessage array

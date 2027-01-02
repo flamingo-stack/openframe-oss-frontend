@@ -1,168 +1,171 @@
+
 # Contributing Guidelines
 
-OpenFrame OSS Frontend is the Next.js web client, Tauri desktop shell, and Capacitor mobile shell for the OpenFrame platform published by [flamingo-stack/openframe-oss-frontend](https://github.com/flamingo-stack/openframe-oss-frontend). It publishes the `openframe_console` cargo artifact (the desktop shell) and consumes two upstream repositories: `@flamingo-stack/openframe-frontend-core` (component library, ESLint presets, and shared primitives) from [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib), and `async_nats` from [NATS Rust Client](https://github.com/flamingo-stack/nats.rs). No downstream repository is currently recorded as consuming this one.
+OpenFrame OSS Frontend (`flamingo-stack/openframe-oss-frontend`) is the unified web, desktop, and mobile frontend for OpenFrame, the AI-driven MSP platform behind Flamingo. This document sets the conventions contributors follow: code style, branching, commit messages, and the checklist a change should pass before review.
 
-This document describes how to prepare, format, and submit a change so it lands cleanly. For environment setup, see `../setup/environment.md` and `../setup/local-development.md`. For how the codebase is organized, see `../architecture/README.md`.
+> This repository publishes the `openframe_console` cargo artifact (the desktop shell) at version `0.1.0` and pins `@flamingo-stack/openframe-frontend-core` and `openframe_common` from [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib), plus `async_nats` from [NATS Rust Client](https://github.com/flamingo-stack/nats.rs). The code-graph index currently has no recorded downstream consumers of this repository, and coverage is partial for several related repositories (CodeWiki, Homebrew Openframe, MeshAgent, MeshCentral, NATS Rust Client, OpenFrame CLI, Registry, osquery) — an empty consumer list does not prove nothing depends on this code, only that the graph has nothing fresh to show.
 
-> This project does not use GitHub Issues or GitHub Discussions. Discussion, proposals, and questions are handled on the OpenMSP Slack community (`https://www.openmsp.ai/`).
+## Before You Start
+
+- Read `../README.md` for the development workflow overview, `../setup/environment.md` for environment configuration, and `../setup/local-development.md` for running the apps locally.
+- There are no GitHub Issues or GitHub Discussions on this project. Coordination happens on the OpenMSP Slack community (https://www.openmsp.ai/, invite: https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA). Open a pull request directly for code changes; use Slack for design discussion, questions, and anything that is not itself a change.
+
+## Repository Layout Relevant to Contributors
+
+The repository is a monorepo with three app shells sharing one web core:
+
+| Path | What it is |
+|---|---|
+| `apps/web` | The Next.js web application (`apps/web/package.json`, name `openframe-frontend`). Source lives under `apps/web/src`. |
+| `apps/desktop` | The Tauri desktop shell (`openframe-console`), Rust source in `apps/desktop/src-tauri/src`. |
+| `apps/mobile` | The Capacitor mobile shell, Java/Kotlin native glue under `apps/mobile/android`, OTA scripts under `apps/mobile/scripts`. |
+
+Most frontend contributions happen in `apps/web/src`. Lint configuration, Prettier configuration, and repository-specific lint rules live in `apps/web/oxlint.config.mts`, `apps/web/oxlint.ci.mts`, `apps/web/oxlint.types.mts`, `apps/web/prettier.config.mjs`, and `apps/web/lint-rules/`.
 
 ## Code Style and Conventions
 
-### Linting and Formatting Stack
+### Tooling: Oxlint and Prettier, Not ESLint or Biome
 
-The web app (`apps/web`) has moved off Biome onto ESLint (flat config, `eslint.config.mjs`) plus Prettier (`prettier.config.mjs`), both sourced from the shared `@flamingo-stack/openframe-frontend-core/eslint-config` preset so that this repository, the core library, and the other Flamingo frontends share one rule set. `.vscode/extensions.json` recommends `esbenp.prettier-vscode` and `dbaeumer.vscode-eslint`, and explicitly marks `biomejs.biome` as an unwanted recommendation — do not re-enable it locally.
+This app lints with **Oxlint** alone and formats with **Prettier**. There is no ESLint and no Biome here — both are explicitly disabled in `.vscode/settings.json` (`"eslint.enable": false`, `"biome.enabled": false`) so a globally installed extension does not fight the project's own configuration.
 
-`apps/web/eslint.config.mjs` layers four pieces, in a load-bearing order documented at the top of the file:
+- `apps/web/oxlint.config.mts` is what the editor and `npm run lint` load.
+- `apps/web/oxlint.ci.mts` is what CI and the pre-commit hook enforce — the same rule set as the editor config, minus one backlog rule (`relay/unused-fields`).
+- `apps/web/oxlint.types.mts` extends the base config with rules that need type information and still carry a backlog; it is run separately via `npm run lint:types`.
+- `apps/web/prettier.config.mjs` re-exports the shared `@flamingo-stack/openframe-frontend-core/prettier-config` preset (120 columns, single quotes, trailing commas, avoided arrow parens) plus Tailwind class sorting. There is nothing repo-specific to add there — keep it that way.
 
-1. `next` (from the shared preset) — the base rule set.
-2. `relay` — Relay-specific rules (fragment colocation, hook arguments).
-3. `tests` — Vitest-aware rules.
-4. `prettierCompat` — always last, so it wins over any stylistic rule a future preset release might add.
-
-Several `files:`-scoped blocks follow these four layers, each turning off one narrow rule for a named set of files with a comment explaining why (for example, `openframe-frontend/hydrate-from-browser-storage` for components that must read `localStorage`/`sessionStorage` after mount, or `openframe-frontend/contravariant-filter-fn` for the one intentional `any` in `src/lib/table-filters.ts`). This pattern — fix the finding, or carry it in a named, documented, files-scoped exception — is itself an enforced rule (`OFFE-006`): widening an existing exception to unrelated files, or turning a rule off globally, is a violation. If you hit a rule that genuinely does not apply to your file, add a new named block with a comment stating why, rather than disabling the rule elsewhere or adding an inline `eslint-disable` (inline disables are inert here: the shared config sets `noInlineConfig` and the linter reports each one as an error).
-
-Two ESLint configs exist for different speeds:
-
-- `eslint.config.mjs` — the fast pass with no type-aware rules. This is what the editor loads (`.vscode/settings.json` sets `eslint.useFlatConfig: true` and points `eslint.workingDirectories` at `apps/web`) and what `npm run lint` runs.
-- `eslint.types.mjs` — the type-aware half, extending the fast pass. Run it before pushing with `npm run lint:types` (it needs an 8 GB heap, set via `NODE_OPTIONS=--max-old-space-size=8192` inside the script).
-
-Other lint-adjacent scripts defined in `apps/web/package.json`:
+Useful scripts from `apps/web/package.json`:
 
 ```bash
-npm run lint          # fast pass, cached, zero warnings allowed
-npm run lint:fix       # fast pass with autofix
-npm run lint:types     # type-aware pass (run before pushing)
-npm run lint:cycles    # import-cycle check (eslint.cycles.mjs)
-npm run lint:ci        # the exact set CI and the pre-commit hook enforce (eslint.ci.mjs)
-npm run format         # prettier --check .
-npm run format:fix     # prettier --write .
-npm run type-check     # tsc --noEmit
+npm run lint          # oxlint .
+npm run lint:fix      # oxlint . --fix
+npm run lint:types    # oxlint . --config oxlint.types.mts
+npm run lint:cycles   # import-cycle check
+npm run lint:ci       # lint:cycles + oxlint . --config oxlint.ci.mts (the CI gate)
+npm run format        # prettier --check .
+npm run format:fix    # prettier --write .
+npm run type-check    # tsc --noEmit
+npm run test          # vitest run && npm run test:node
 ```
 
-`eslint.ci.mjs` is the fast pass minus `relay/unused-fields` — the one rule still carrying a backlog. Do not add further rules to that exclusion list; that itself is checked (`OFFE-006`).
+### Shared Rules Come From the Core Library, Not This Repo
 
-### Formatting
+`apps/web/oxlint.config.mts` composes rule blocks from `@flamingo-stack/openframe-frontend-core/oxlint-config` (plus its `next` and `relay` variants) and `@flamingo-stack/openframe-frontend-core/oxlint-config/tests`. Nothing that the shared config already enforces is restated locally — only what is genuinely local to this app is added, and each local block documents *why* it exists. When you add a new lint block, follow that pattern: scope it to the files it is actually about (`files`/`ignores` globs) and explain the reasoning in a comment, the same way the existing blocks do (for example `openframe-frontend/restricted-imports`, `openframe-frontend/shell-globals-through-platform`, `openframe-frontend/component-shape`).
 
-Prettier settings come entirely from the shared preset (120 columns, single quotes, trailing commas, avoided arrow parens) so that switching formatting engines was not also a restyling, plus Tailwind class sorting added on top. `apps/web/prettier.config.mjs` re-exports the shared config unchanged — do not add repository-specific overrides there unless genuinely necessary.
+### Conventions Enforced by Local Lint Blocks
 
-`editor.formatOnSave` and `source.fixAll.eslint` are both configured in `.vscode/settings.json` so that formatting and lint autofixing happen together on save. Import ordering is handled by the `perfectionist/sort-imports` ESLint rule (fixed by `source.fixAll.eslint`), not by the editor's own "Organize Imports" action — do not enable `source.organizeImports`, since the TypeScript server's ordering disagrees with the rule.
+These are repository-specific rules defined in `apps/web/oxlint.config.mts` and `apps/web/lint-rules/`. Know them before you write code that might trip one:
 
-### TypeScript Conventions
+- **No `next/image` directly.** Draw pictures with the core lib's `SquareAvatar`, `EntityImage`, or the boxed `Image` from `@flamingo-stack/openframe-frontend-core/embed-shims`. `next/image` alone cannot load a gateway picture in the native (desktop/mobile) shells. See "Images and Avatars" in `apps/web/CLAUDE.md` (referenced by the rule; consult it if present in your checkout).
+- **No spinners from the restricted list** (`NO_SPINNERS`, defined in `apps/web/lint-rules/conventions.mjs`) — use the shared loading-standard primitives instead.
+- **Unit size.** A file holds at most 300 lines of code; a function, component, or hook holds at most 150 — blank lines and comments excluded (`max-lines`, `max-lines-per-function`). Past that, split by responsibility. This is a `warn`-level rule, but CI runs with `--max-warnings 0`, so it still blocks a PR.
+- **Component shape.** A component takes at most 10 props; a component or hook runs at most 3 effects of its own (`openframe/component-shape`). Past that, it is doing more than one thing.
+- **Shell globals go through `platform.ts`.** Never read `window.Capacitor`, `window.__TAURI__`, `window.__TAURI_INTERNALS__`, or `window.__OPENFRAME_SHELL__` directly. Ask `src/lib/platform.ts` (`isAppShell()` / `isMobileShell()` / `isDesktopShell()`) or use `native-shell.ts`.
+- **No new modules under `src/graphql/`.** Operations live with their readers; that folder only shrinks (`openframe/no-graphql-folder`).
+- **Relay visit-key discipline.** A `store-and-network` read composes its boundary's key, or an interrupted visit leaves its answer for the next one (`openframe/relay-visit-key`).
+- **Form label scale.** Dashboard forms use the core lib's `large` field-label size consistently (`openframe/form-label-scale`); auth pages under `src/app/(auth)/**` are exempt and keep the library default.
+- **react-hook-form needs no memo.** `react-hook-form` mutates `control` and proxies `formState` in ways the React Compiler's memoization cannot observe, so `openframe/react-hook-form-needs-no-memo` is enforced wherever the form hooks are used.
+- **Accessibility.** `eslint-plugin-jsx-a11y`'s recommended rule set is enforced on top of the Next.js preset's six rules across `src/**/*.tsx` — WCAG 2.1 AA is a requirement here. Lint catches what it can; the reviewer judges what it cannot (focus that lands and returns, announced state, contrast).
+- **Restricted syntax.** A shared block of mechanical conventions (in `apps/web/lint-rules/conventions.mjs`) covers things like: `NEXT_PUBLIC_*` env vars accessed only through the runtime-env helper, Open Design System colour tokens used only as tokens (not raw class strings), internal URLs referenced only through the shared `routes` module, and no new raw POST calls to `/api/graphql`.
 
-`apps/web/tsconfig.json` enables `strict` mode, targets ES6, and uses the `@/*` path alias mapped to `./src/*`. Keep new code consistent with strict-mode expectations (no implicit `any`, explicit handling of `null`/`undefined`).
+### Disabling a Rule Requires a Stated Reason, in the File
 
-### Architectural Conventions Enforced by Review
+When a lint finding genuinely does not apply, fix it or excuse it — but the excuse is a comment in the file it is about, naming the rule and explaining why the code is correct, never a blanket rule turned off app-wide or a new path added to `apps/web/oxlint.config.mts`'s exclusions:
 
-Several structural conventions are enforced beyond ESLint, by the organization's code review rules. Follow them when writing new code in this repository:
+```typescript
+/* oxlint-disable relay/unused-fields -- backlog: field consumed by a not-yet-migrated screen, see TICKET-123 */
+```
 
-- **GraphQL data fetching goes through react-relay** (`OPENFRAM-002-2`). New fetches against `/api/graphql` use `useLazyLoadQuery`, `useFragment`, `usePaginationFragment`, or `useMutation` — run `npm run relay` and commit the generated artifacts. `@tanstack/react-query` is reserved for REST APIs and legacy GraphQL code not yet migrated. The one standing exception is the `/chat/graphql` domain (tickets, Mingo, AI settings), which talks to a service whose schema is not in `schema.graphql` and stays on raw POST through `apiClient` permanently.
-- **Relay fragments are colocated** (`OPENFRAM-002-10`): a component declares its own fragment in its own file and reads it with `useFragment`; a table owns its query and pagination fragment. Shared row shapes are declared once as `@inline` fragments and read through a plain mapper function (`readInlineData`), never as a hand-written structural interface. No data layer (service classes, react-query hooks, hand-rolled `fetchQuery`/`commitMutation` wrappers) is introduced under Relay-owned code.
-- **A shell bridge change moves both sides in one PR** (`OFFE-018`): a Tauri command or Capacitor plugin method added, renamed, or removed updates `apps/web/src/lib/native-shell.ts` together with the shell implementation (`apps/desktop/src-tauri/**` for desktop, the iOS/Android plugin sources for mobile) in the same pull request. A new Tauri command is also registered in `apps/desktop/src-tauri/build.rs` and, if the page calls it, added to the Tauri capabilities file.
-- **No per-event React state updates on high-frequency gestures** (`WEBVIEW-003`): pointer/mouse/touch move, wheel, scroll, and drag handlers that affect layout write directly to the DOM (or a ref) during the gesture and commit to React state once, on gesture end (including `pointercancel`, `lostpointercapture`, and unmount mid-gesture).
-- **Performance claims on render paths cite WebKit measurements** (`WEBVIEW-008`), not only Chrome — the desktop shell and iOS app both run on WKWebView, and regressions invisible in Chrome have shown up there before.
-- **Shared-library development uses the local `999-SNAPSHOT` handshake** (`OFJAVA-036`) where applicable to this monorepo's Java pieces: no snapshot releases or version-bump commits as part of iterating against a local build of a shared library.
+or, for a single line:
 
-Before writing non-trivial code, check `../architecture/README.md` for the module you are touching, and consider calling for the active rule set on the files you plan to change if you are unsure whether a convention applies.
+```typescript
+// oxlint-disable-next-line no-console -- intentional debug trace, removed before release
+```
+
+A reason that only says "the rule is in the way" is not acceptable, and lint itself refuses a disable comment with no reason and one that nothing needs. `eslint-disable` comments do nothing in this repository — only Oxlint runs.
+
+### Single Source of Truth
+
+Every constant, label, threshold, formatter, parser, or computed value should have exactly one owner that everything else imports or reads. Before adding a new helper, a new label map, or a new formatter, check whether the core library (`@flamingo-stack/openframe-frontend-core`) or an existing module in this repo already owns it — a second copy that happens to agree today is still a defect, because a future change to one will silently miss the other. Re-exporting is not a fix; import from the module that actually defines the value.
+
+### TypeScript Configuration
+
+`apps/web/tsconfig.json` targets `ES6`, uses `strict: true`, `jsx: react-jsx`, and the `@/*` path alias resolving to `apps/web/src/*`. Keep new code compiling cleanly under `npm run type-check`; the pre-commit hook also runs `tsc --noEmit` and will block a commit on new type errors in staged files.
 
 ## Branch Naming and PR Process
 
 ### Branches
 
-This repository does not enforce a single mandated branch-naming scheme in its workflows, but two prefixes carry special meaning to the automated pipelines and must not be reused for ordinary feature branches:
+This repository does not enforce a single rigid naming scheme beyond what the CI workflows key off of, but branches with the following prefixes have special meaning to automation and should not be reused for manual work:
 
-- `code-documentation/` — reserved for the documentation pipeline's own pull requests.
-- `setup/` and `ai-fix/` — reserved for automation branches (installation and automated fixes).
+- `ai-fix/*` — reserved for automated fix branches.
+- `setup/*` — reserved for repository setup automation.
+- `code-documentation/*` — reserved for the automated documentation pipeline's branches.
 
-Branches with no commits for 60 days are automatically deleted by the scheduled cleanup workflow (`.github/workflows/cleanup.yml`), excluding protected branches. Keep active work pushed regularly, or expect a stale branch to be removed.
+Name your feature or fix branch descriptively for the change it carries (for example, referencing the area touched — `devices`, `customers`, `cloud-tenant-management`, `chat`, and so on — matches the directory structure under `apps/web/src/app`).
+
+Stale branches are deleted automatically: the `Cleanup` workflow (`.github/workflows/cleanup.yml`) runs daily and removes any unprotected branch with no commit in the last 60 days. Keep your branch active or expect it to be cleaned up once it goes quiet.
 
 ### Opening a Pull Request
 
 1. Branch from `main`.
-2. Make your changes, following the code style conventions above.
-3. Run the local checks before pushing (see the Review Checklist below) — the same checks the pre-commit hook and CI enforce will otherwise reject the push or the PR.
-4. Open the pull request against `main` at `https://github.com/flamingo-stack/openframe-oss-frontend/pulls`.
-5. CI runs `Openframe Test` (`.github/workflows/test.yml`), which builds and scans a Docker image for the web app when `apps/web`-relevant paths change, and `Flamingo Code Review`, which posts an automated review. On the first review request, check the box or comment `@flamingo-review` on the pull request to invite a pass; `@flamingo-review full` re-reviews the whole cumulative diff rather than just the incremental delta.
-6. Address findings, push updates, and request a fresh review when ready.
+2. Make your change, keeping it scoped — unit-size and component-shape limits exist partly so a single PR stays reviewable.
+3. Run the local checks before pushing (see the Review Checklist below); the pre-commit hook (`.husky/pre-commit`) runs a subset of these automatically on staged files.
+4. Open the pull request against `main` at https://github.com/flamingo-stack/openframe-oss-frontend/pulls.
+5. CI runs `Openframe Test` (`.github/workflows/test.yml`), which builds and Trivy-scans a PR image of the web app when `apps/web` changes are detected and the `build` label is applied, and `🦩 flamingo Code Review`, which reviews the diff.
+6. Ask for a review, or trigger one explicitly: commenting `@flamingo-review` on the PR asks for an incremental review of what changed since the last pass; `@flamingo-review full` re-reads the whole cumulative diff. Checking the checkbox in the bot's own summary comment does the same thing without typing a command.
+7. Address findings, push updates, and merge once checks are green and the PR is approved.
 
-### What CI Checks on a Pull Request
+### What Happens on Merge
 
-`.github/workflows/test.yml` runs a `changes` job using path filters, then:
+Once a change lands on `main`, pushes (excluding changes under `docs/**` and `**.md`) trigger the code-graph rebuild and, separately, the `Openframe Release` workflow (`.github/workflows/release.yml`) builds and pushes the frontend image to `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend` (tagged `latest` on every push to `main`, plus a semantic version tag on an explicit release dispatch). Desktop and mobile artifacts are built the same way when their paths change or a release is dispatched manually. You do not need to do anything for this beyond merging a clean PR — it is useful context for understanding why `apps/desktop/**` changes are filtered out of the web release trigger.
 
-- **Web changes** (anything outside `apps/desktop/**` and `apps/mobile/**`): builds a multi-arch (`linux/amd64,linux/arm64`) Docker image from `apps/web/Dockerfile`, scans it with Trivy, and — for pull request events — pushes a `pr-<number>` tagged image to `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend`. A fixable HIGH/CRITICAL finding from the scan fails the job.
-- **Cleanup**: when a pull request closes, its `pr-<number>` images are deleted from the GitHub Container Registry.
+### Required Checks
 
-Merges into `main` also trigger `.github/workflows/release.yml` on push (building the web image and, for desktop-path changes, the Tauri shells), but release creation itself (GitHub Releases, versioned artifacts) only runs on an explicit `workflow_dispatch`, not automatically from a push.
-
-### Code Ownership
-
-`.github/CODEOWNERS` assigns review responsibility:
-
-- The whole repository defaults to `@flamingo-stack/frontend-engineers`, `@flamingo-stack/tech-leads`, and `@flamingo-stack/tech-heads-of`.
-- `/apps/desktop/src-tauri/` additionally routes to `@flamingo-stack/client-engineers`.
-- `/.github/CODEOWNERS` itself is owned by `@flamingo-stack/devops-engineers`.
-
-Because CODEOWNERS uses last-match-wins, more specific paths are listed below broader ones in that file — keep that ordering if you ever need to extend it.
+PRs that touch `apps/web` build a Docker image and run a Trivy vulnerability scan (`.github/workflows/test.yml`, job `Test Frontend`) — a fixable HIGH or CRITICAL finding fails the job. PRs that touch `apps/desktop/**` or `.github/steps/rust-setup` additionally exercise the desktop build path via the `changes` job's path filters in the same workflow.
 
 ## Commit Message Format
 
-There is no commit-lint tool wired into this repository's hooks or CI, so no single enforced template is checked mechanically on every commit. Write commit messages that:
+This repository does not enforce a machine-checked commit message format (for example, no Conventional Commits linter is configured in the CI workflows shown here). Write commit messages that are clear on their own:
 
-- State what changed and, where it is not obvious, why — several source files in this repository (for example `apps/web/src/lib/relay/environment.ts` and `apps/web/eslint.config.mjs`) model this well: a short summary line followed by a comment-style explanation of the trade-off being made.
-- Reference the relevant module or area at the start of the subject line when it helps reviewers orient quickly (for example, a change to the dashboard customer overview hook should mention "dashboard" or "customers-overview" rather than only "fix bug").
-- Avoid bundling unrelated changes — the pre-commit hook described below already blocks a commit containing files with partially staged (staged-plus-unstaged) edits, which naturally encourages atomic, reviewable commits.
-- Keep history readable for `git log` and for the CODEOWNERS-based review assignment — a clear subject line lets a reviewer judge relevance before opening the diff.
-
-Since this project tracks discussion on Slack rather than GitHub Issues, there are no issue numbers to reference in commit messages; if a change responds to a Slack conversation, summarizing the decision in the commit body is more useful than a dangling reference.
+- Use an imperative, present-tense summary line ("Fix device facet sort order", not "Fixed" or "Fixes").
+- Keep the summary line short and specific to what changed, not why the whole PR exists if the PR has multiple commits.
+- Use the body to explain *why*, not just *what* — the code review process and the `rules` enforced on this repository (see `OFFE-006`, `SSOT-001` below) specifically expect reasoning to be recorded where someone reading the code later will actually see it: inline comments for rule exceptions, and commit/PR descriptions for the broader intent.
+- Reference the relevant app or module in the summary when useful (`devices:`, `chat:`, `cloud-tenant-management:`) to make `git log` skimmable across this monorepo's many app areas.
+- Do not reference GitHub Issues — none are used in this project. If a change responds to a Slack discussion, summarize the relevant decision in the commit body instead of linking to a message that will scroll out of reach.
 
 ## Review Checklist
 
-### Before You Push: the Pre-Commit Hook
+Before requesting review, and again before merging, verify:
 
-`.husky/pre-commit` runs automatically on every commit (installed via the `prepare` script in `apps/web/package.json`, which runs `husky` from the repository root). It operates only on staged `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, and `.cjs` files under `apps/web`, and performs, in order:
+### Local Checks
 
-1. **Partial-staging guard** — refuses the commit if any staged file also has further *unstaged* edits, since the checks below read the working tree and must validate exactly what will be committed. Stage the rest (`git add <file>`) or commit the files separately.
-2. **ESLint** — `npx eslint --config eslint.ci.mjs --no-warn-ignored --max-warnings 0` over the staged files. This is deliberately the same config CI blocks on (minus the `relay/unused-fields` backlog rule), so the hook and the PR gate can never disagree.
-3. **Prettier** — `npx prettier --check --ignore-unknown` over the staged files.
-4. **TypeScript** — `npx tsc --noEmit --pretty false`, filtered down to diagnostics anchored in the staged files, so pre-existing errors elsewhere in the tree do not block an unrelated commit.
+- [ ] `npm run lint` (or `npm run lint:ci` to match the CI gate exactly) passes with no new warnings introduced — CI runs with `--max-warnings 0`.
+- [ ] `npm run format` passes, or run `npm run format:fix` to apply Prettier.
+- [ ] `npm run type-check` passes.
+- [ ] `npm run test` passes (Vitest plus the `node --test` suite for `src/lib/*.test.mjs` and `lint-rules/*.test.mjs`).
+- [ ] `npm run lint:cycles` passes (no new import cycles).
+- [ ] If the change touches loading states, `npm run check:loading` and `npm run check:loading-geometry` still pass.
 
-A commit is rejected if any of these fail. Fix the reported issues (or run `npm run lint:fix` / `npm run format:fix` first) rather than bypassing the hook.
+The pre-commit hook (`.husky/pre-commit`) already enforces the Oxlint CI config, a Prettier check, and `tsc --noEmit` against staged files — if it blocks your commit locally, fix the reported issue rather than bypassing the hook.
 
-### Manual Checklist Before Opening a Pull Request
+### Code Review Content
 
-Run these from `apps/web` before pushing:
+- [ ] **Every lint exception is justified in the file.** Any `oxlint-disable` comment states a real reason, not just "the rule is in the way" (`OFFE-006`). No new path was added to an exclusion list in `apps/web/oxlint.config.mts`.
+- [ ] **No duplicated source of truth.** A new constant, label, formatter, parser, or computation is not a second copy of something the core library or another module in this repo already owns (`SSOT-001`). If it is, import the existing one instead.
+- [ ] **Every new import resolves.** An import added by the change resolves to a local file (through the `@/*` alias), a declared dependency, or a symbol published by another managed repository — never a phantom module (`IMPORT-001`).
+- [ ] **Images go through the core lib.** No direct `next/image` usage; pictures are drawn with `SquareAvatar`, `EntityImage`, or the boxed `Image` from the embed shims, so they also work in the desktop and mobile shells.
+- [ ] **Shell detection goes through `platform.ts`.** No direct reads of `window.Capacitor`, `window.__TAURI__`, `window.__TAURI_INTERNALS__`, or `window.__OPENFRAME_SHELL__`.
+- [ ] **Unit size respected.** Files stay near 300 lines and functions/components near 150 where reasonably possible; components stay near 10 props and 3 own effects.
+- [ ] **Accessibility.** New interactive UI considers focus handling, announced state, and contrast — not just what the `jsx-a11y` lint rules can catch mechanically.
+- [ ] **No new files under `src/graphql/`.** GraphQL operations live alongside the components that read them.
+- [ ] **Relay reads respect visit-key discipline** where `store-and-network` fetch policies are used.
+- [ ] **Secrets and credentials are never hardcoded.** Configuration comes from environment variables documented in `../setup/environment.md`, never inline defaults.
+- [ ] **The PR description explains intent**, not just mechanics — especially for changes that touch shared conventions, cross-shell (web/desktop/mobile) behavior, or anything that future contributors would otherwise have to reverse-engineer from the diff alone.
 
-```bash
-npm run lint        # fast ESLint pass
-npm run lint:types  # type-aware ESLint pass (needs the larger heap)
-npm run format      # Prettier check
-npm run type-check  # tsc --noEmit
-npm run test         # vitest run + node:test suite (npm run test:node)
-```
+### Before Merging
 
-Additional scripts worth running depending on what changed:
+- [ ] CI is green (`Openframe Test` for web/desktop changes, `🦩 flamingo Code Review`).
+- [ ] Any Trivy findings on a changed `apps/web` image are resolved, not suppressed.
+- [ ] The branch is up to date with `main` if the review took a while.
 
-- `npm run lint:cycles` — checks for import cycles, if you touched module boundaries.
-- `npm run check:loading` — verifies page skeleton conventions, if you added or changed a route's loading state.
-- `npm run relay` — regenerates Relay artifacts after changing any GraphQL fragment, query, or mutation; commit the regenerated files alongside your change.
-- `npm run css:budget:check` — checks the Tailwind CSS output budget, if you added significant new styling.
-
-### Reviewer Checklist
-
-When reviewing a pull request against this repository, check for:
-
-- **Lint and type cleanliness.** The CI image build does not itself run ESLint/TypeScript checks (those are enforced via the pre-commit hook and the `Flamingo Code Review` workflow), so a reviewer should confirm the PR author ran the checks above, especially `lint:types`, which the fast pass and the editor do not cover.
-- **Relay colocation.** New GraphQL reads use `react-relay` hooks and colocate their fragment with the component that reads it, per `OPENFRAM-002-2` and `OPENFRAM-002-10` above, with the `/chat/graphql` domain being the one standing exception.
-- **ESLint exceptions are justified in `eslint.config.mjs`.** Any new `files:`-scoped rule override carries a comment explaining why, rather than silencing a rule globally or widening an existing block (`OFFE-006`).
-- **Shell bridge changes are complete.** A new or changed Tauri command or Capacitor plugin method updates `native-shell.ts`, the shell implementation, and (for Tauri) `build.rs` and the capabilities file together (`OFFE-018`).
-- **High-frequency gesture handlers avoid per-event `setState`.** Resize handles, sliders, and drag previews write to the DOM during the gesture and commit to React state once, on release (`WEBVIEW-003`).
-- **Performance claims cite WebKit, not Chrome alone**, for any change to a render-heavy surface (`WEBVIEW-008`).
-- **CODEOWNERS routing.** Confirm the PR's reviewers include the owning team for the paths touched — all of `frontend-engineers`, `tech-leads`, and `tech-heads-of` by default, plus `client-engineers` for anything under `apps/desktop/src-tauri/`.
-- **Commit hygiene.** Changes are scoped and messages describe intent, per the Commit Message Format section above.
-- **No reintroduction of Biome.** `.vscode/extensions.json` marks `biomejs.biome` as unwanted; a PR should not reintroduce Biome configuration or dependencies.
-- **Docker/image impact.** If the change affects `apps/web/Dockerfile` or build-time dependencies, confirm the Trivy scan in `Openframe Test` passes without a fixable HIGH/CRITICAL finding.
-
-### After Merge
-
-Once merged to `main`, `.github/workflows/release.yml` runs automatically on push for the affected app (web and/or desktop, based on changed paths), building images and shell artifacts ahead of an eventual versioned release, which itself still requires an explicit `workflow_dispatch` to publish.
-
-For environment and tooling setup needed to run any of the commands above, see `../setup/environment.md` and `../setup/local-development.md`. For the broader module layout referenced by the architectural conventions in this document, see `../architecture/README.md`.
+For environment setup needed to run these checks locally, see `../setup/environment.md` and `../setup/local-development.md`. For the broader architecture this code fits into, see `../architecture/README.md` and `../../reference/architecture/README.md`.

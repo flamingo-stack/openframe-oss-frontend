@@ -1,0 +1,11 @@
+flowchart LR
+    GraphQL["Mingo GraphQL Responses"] --> Extract["dialogNodesOf"]
+    Extract --> Normalize["rowOf and serverRowState"]
+    Normalize --> Store["Zustand Rows Store"]
+    Live["Open Dialog Stream"] --> Overlay["noteMingoLiveRow"]
+    Overlay --> Store
+    Read["Viewer Read Mark"] --> Clock["nextMingoRowsTick"]
+    Clock --> Store
+    Approval["Approval Decision"] --> Settle["settleMingoRowApproval"]
+    Settle --> Store
+    Store --> ChatList["Mingo Chat List Row Status"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Input["URL or Domain Urgency"] --> Parse["securityStoryUrgencyFromUrl"]
+    Parse --> Match{"Supported Value?"}
+    Match -->|"Yes"| Domain["Security Story Urgency"]
+    Match -->|"No"| Empty["null"]
+    Domain --> Build["securityStoryUrgencyHref"]
+    Build --> Filtered["Base Path with urgency Query"]

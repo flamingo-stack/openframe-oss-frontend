@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Chat Context Picker Host"] -->|"render arguments and query"| Hub["HubRecordItems"]
+    Hub -->|"command, source, input, query"| Records["usePlaybookRecords"]
+    Records -->|"options and loading state"| Hub
+    Hub -->|"normalized items and callbacks"| List["ContextItemsList"]
+    Hub -->|"loading condition"| Loading["LoadingWhen"]
+    Loading --> List
+    Presenter["ContextItemsPresenterContext"] -->|"field presentation state"| Hub

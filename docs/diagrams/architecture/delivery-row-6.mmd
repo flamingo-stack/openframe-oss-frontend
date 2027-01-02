@@ -1,0 +1,9 @@
+flowchart TD
+    Read["Host begins reading task"] --> Scope["Loading scope or loading prop"]
+    Scope --> Skeleton["Render row skeleton"]
+    Skeleton --> Layout["Preserve row dimensions"]
+    Layout --> CaptionPlaceholder["Optional caption"]
+    Layout --> TextPlaceholder["Title, subtitle, description bars"]
+    Layout --> BadgePlaceholder["Two badge placeholders"]
+    Scope --> Ready["Task available"]
+    Ready --> Populated["Render populated row"]

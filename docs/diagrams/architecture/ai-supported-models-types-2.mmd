@@ -1,0 +1,12 @@
+flowchart TD
+    AccessState["Mingo access state"] --> AccessCheck{{"Access shown?"}}
+    AccessCheck -->|"No"| NoRequest["Do not request catalog"]
+    AccessCheck -->|"Yes"| Query["Execute SupportedAiModels query"]
+    Query --> Response["GraphQL response"]
+    Response --> Extract["Extract supportedAiModels"]
+    Extract --> Groups["Provider model groups"]
+    Groups --> Map["Map modelName and displayName"]
+    Map --> ProviderRecord["Store by provider"]
+    ProviderRecord --> Consumer["Return modelsByProvider"]
+    NoRequest --> Pending["Keep catalog pending while access is unknown"]
+    Pending --> AccessState

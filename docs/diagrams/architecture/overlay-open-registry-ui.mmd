@@ -1,0 +1,12 @@
+flowchart TD
+    Surface["Moving Surface"] --> Provider["Overlay Open Registry Provider"]
+    Provider --> Context["React Context"]
+    Context --> OverlayA["Overlay A"]
+    Context --> OverlayB["Overlay B"]
+    OverlayA --> ReporterA["useReportOverlayOpen"]
+    OverlayB --> ReporterB["useReportOverlayOpen"]
+    ReporterA --> Acquire["Acquire And Release Handles"]
+    ReporterB --> Acquire
+    Acquire --> Count["Open Overlay Count"]
+    Count --> Callback["onOpenChange"]
+    Callback --> Behavior["Suspend Or Resume Surface Movement"]

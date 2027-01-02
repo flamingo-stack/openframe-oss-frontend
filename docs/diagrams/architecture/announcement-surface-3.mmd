@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Renderer as Surface Renderer
+    participant Predicate as Announcement Surface
+    participant Data as Announcement
+    Renderer->>Predicate: isAnnouncementOnSurface(Data, currentSurface)
+    Predicate->>Predicate: Read surfaces
+    alt No surface restriction
+        Predicate-->>Renderer: true
+        Renderer->>Renderer: Render announcement
+    else Surface restriction exists
+        Predicate->>Predicate: Check requested surface membership
+        alt Requested surface is listed
+            Predicate-->>Renderer: true
+            Renderer->>Renderer: Render announcement
+        else Requested surface is not listed
+            Predicate-->>Renderer: false
+            Renderer->>Renderer: Omit announcement
+        end
+    end

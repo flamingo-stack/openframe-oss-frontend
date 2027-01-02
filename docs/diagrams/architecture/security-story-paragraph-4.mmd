@@ -1,0 +1,6 @@
+flowchart LR
+    Ancestor["Story Page Or Container"] --> Scope["Loading Scope"]
+    Scope --> Paragraph["StoryParagraph"]
+    Paragraph --> Primitive["P"]
+    Primitive --> LoadingUI["Loading Lines"]
+    Primitive --> ContentUI["Paragraph Content"]

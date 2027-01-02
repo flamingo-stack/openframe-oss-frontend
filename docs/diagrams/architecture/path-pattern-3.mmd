@@ -1,0 +1,8 @@
+flowchart TD
+    Pathname["Incoming pathname"] --> Candidate["Candidate pattern"]
+    Candidate --> Trim["Trim pattern"]
+    Trim --> CompileStep["Compile with start and end anchors"]
+    CompileStep --> Compiles{{"Compiles successfully?"}}
+    Compiles -->|"No"| NoMatch["Return false"]
+    Compiles -->|"Yes"| Test["Test complete pathname"]
+    Test --> MatchResult["Return test result"]

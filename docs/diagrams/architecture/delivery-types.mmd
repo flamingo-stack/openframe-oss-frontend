@@ -1,0 +1,7 @@
+flowchart LR
+    Producer["Delivery API or Activity Cache"] --> Contract["Delivery Types Contracts"]
+    Contract --> Tables["Delivery Table and Lists"]
+    Contract --> Section["Delivery Section"]
+    Contract --> Cards["Compact Chat Cards"]
+    Contract --> Release["Release Detail Views"]
+    Contract --> Metadata["Task Type Presentation Metadata"]

@@ -1,0 +1,8 @@
+flowchart LR
+    protocol["Attachment protocol items and profiles"] --> view["Openframe Attachment View Utils"]
+    upload["Upload and validation state"] --> view
+    view --> tiles["Attachment tiles"]
+    view --> tray["Attachment tray and composer"]
+    view --> accessibility["Accessible names and status text"]
+    view --> send["Send eligibility"]
+    view --> ticket["Ticket attachment presentation"]

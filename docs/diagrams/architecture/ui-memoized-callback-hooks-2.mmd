@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Render as Component Render
+    participant Hook as useMemoizedCallback
+    participant React as React Commit Phase
+    participant Consumer as Callback Consumer
+    Render->>Hook: Provide callback and optional dependencies
+    Hook->>Hook: Keep callbackRef and create stable wrapper once
+    Hook-->>Render: Return stable wrapper
+    Render->>React: Render commits
+    React->>Hook: Run effect
+    Hook->>Hook: Store latest callback in callbackRef
+    Consumer->>Hook: Invoke stable wrapper with arguments
+    Hook->>Hook: Read callbackRef.current
+    Hook-->>Consumer: Invoke latest committed callback

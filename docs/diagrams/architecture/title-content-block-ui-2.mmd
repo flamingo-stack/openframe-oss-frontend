@@ -1,0 +1,18 @@
+classDiagram
+    class TitleContentBlockProps {
+        +string title
+        +ReactNode content
+        +string titleColor
+        +string titleClassName
+        +string contentClassName
+        +string containerClassName
+        +TitleElement titleAs
+        +ContentElement contentAs
+        +Spacing spacing
+    }
+
+    class TitleContentBlock {
+        +render(props: TitleContentBlockProps) ReactElement
+    }
+
+    TitleContentBlock ..> TitleContentBlockProps : accepts

@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant UI as React Component
+    participant Hook as Access Code Hook
+    participant Client as Access Code Client
+    participant Service as Access Code Service
+    UI->>Hook: validate(email, code)
+    Hook->>Hook: set isValidating to true
+    Hook->>Client: validateAccessCode(email, code, endpoints)
+    Client->>Service: Validate access code
+    Service-->>Client: Validation response
+    Client-->>Hook: Return validation result
+    Hook->>Hook: set isValidating to false
+    Hook-->>UI: Resolve validation result
+    UI->>UI: Run registration or onboarding
+    UI->>Hook: consume(email, code)
+    Hook->>Hook: set isConsuming to true
+    Hook->>Client: consumeAccessCode(email, code, endpoints)
+    Client->>Service: Consume access code
+    Service-->>Client: Consumption response
+    Client-->>Hook: Return consumption result
+    Hook->>Hook: set isConsuming to false
+    Hook-->>UI: Resolve consumption result

@@ -1,0 +1,7 @@
+flowchart LR
+    Mdm["MDM State And Severity Enums"] --> Contract["Monitoring Disk Encryption Contract Types"]
+    Presentation["MDM State Label Formatter"] --> Contract
+    Profile["Monitoring Profile Row Contracts"] --> Contract
+    Routes["Monitoring Route Definitions"] --> Contract
+    Contract --> List["Monitoring Profiles List"]
+    Contract --> Page["Disk Encryption Detail Page"]

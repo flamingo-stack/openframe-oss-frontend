@@ -1,0 +1,11 @@
+flowchart TD
+    Consumer["Frontend Consumer"] --> PComponent["P Paragraph Primitive"]
+    Consumer --> SpanComponent["Span Inline Primitive"]
+    PComponent --> TypographyClass["typographyClass"]
+    SpanComponent --> TypographyClass
+    TypographyClass --> SizeMap["TYPOGRAPHY_SIZE_CLASS"]
+    TypographyClass --> ToneMap["TYPOGRAPHY_TONE_CLASS"]
+    PComponent --> LoadingBranch["Loading Branch"]
+    SpanComponent --> LoadingBranch
+    LoadingBranch --> Skeletons["Unified Skeleton Components"]
+    TypographyClass --> CnUtility["Class Name Utility"]

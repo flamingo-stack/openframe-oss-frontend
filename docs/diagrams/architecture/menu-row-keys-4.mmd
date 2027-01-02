@@ -1,0 +1,5 @@
+flowchart TD
+    FrontendApp["OpenFrame Frontend Application"] --> CorePackage["openframe-frontend-core package"]
+    CorePackage --> MenuModule["Menu Row Keys module"]
+    MenuModule --> BrowserDom["Browser DOM APIs"]
+    MenuModule --> MenuConsumers["Actions Menu and Chat Composer Menu"]

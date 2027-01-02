@@ -1,0 +1,7 @@
+flowchart LR
+    HostApp["OpenFrame Web Application"] --> CorePackage["OpenFrame Frontend Core"]
+    CorePackage --> Converter["Embed Url Converters"]
+    Converter --> Google["Google Sheets"]
+    Converter --> Figma["Figma"]
+    Converter --> Claude["Claude Artifacts"]
+    Converter --> Mirror["Configured Storage View"]

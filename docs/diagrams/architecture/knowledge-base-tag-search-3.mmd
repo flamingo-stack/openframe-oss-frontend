@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Hook as useTagSearchState
+    participant Params as URL Parameter State
+    participant Query as Knowledge Base Query
+
+    User->>Hook: Type text or select a tag
+    Hook->>Hook: Update local search immediately
+    Hook->>Params: Debounced filter write
+    Params->>Params: Remove cursor keys in the same update
+    Params->>Query: Expose new URL-backed search and tags
+    Query->>User: Load the first page for the new narrowing

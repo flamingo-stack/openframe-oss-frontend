@@ -1,0 +1,10 @@
+flowchart TD
+    Outer["Outer wrapper"] --> Track["Scrollable snap track"]
+    Track --> SlideOne["Slide 1"]
+    Track --> SlideTwo["Slide 2"]
+    Track --> SlideMany["Additional slides"]
+    Outer --> ControlRow["Control row"]
+    ControlRow --> Dots["Position dots"]
+    ControlRow --> Counter["Accessible position counter"]
+    ControlRow --> Previous["Previous arrow"]
+    ControlRow --> Next["Next arrow"]

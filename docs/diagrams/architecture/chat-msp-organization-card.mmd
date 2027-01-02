@@ -1,9 +1,9 @@
 flowchart LR
-    Parent["Chat Welcome Or Sidebar Parent"] --> Card["Msp Organization Card"]
-    Card --> Scope["Loading Scope Context"]
-    Card --> Avatar["Square Avatar"]
-    Card --> Button["Button"]
-    Card --> Link["Runtime Link Adapter"]
-    Card --> Skeleton["Text Line Skeleton"]
-    Button --> Icon["External Link Icon"]
-    Scope --> Card
+    Consumer["Chat Orchestration or Welcome Surface"] --> Props["MspOrganizationCardProps"]
+    Props --> Card["MspOrganizationCard"]
+    LoadingScope["Loading Scope Context"] --> Card
+    Card --> Avatar["SquareAvatar"]
+    Card --> Text["Organization Text Stack"]
+    Card --> Action["Website Action"]
+    Action --> Link["Next Link Shim or Callback"]
+    Card --> Design["OpenFrame Design System Classes"]

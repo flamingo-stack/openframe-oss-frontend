@@ -1,11 +1,12 @@
 flowchart LR
-    Client["Chat client"] --> Request["Chat request body"]
-    Request --> Wire["parseWireCommandOverride"]
-    Wire --> Override["Validated wire override"]
-    Override --> Route["Chat route or dispatcher"]
-    Route --> Retrieval["Retrieval and privacy filters"]
-    Route --> Discuss["Discuss response"]
-    Core["openframe-frontend-core"] --> Utils["Slash Dispatch Utils"]
-    Utils --> Wire
-    Utils --> Format["Chat text formatting helpers"]
-    Format --> Surface["Chat surfaces"]
+    ChatSurface["Chat Surface"] --> Format["Invocation Formatting"]
+    ChatSurface --> Wire["Wire Command Override"]
+    Wire --> Validate["Wire Validation"]
+    Validate --> ChatRoute["Chat Route"]
+    ChatRoute --> Dispatch["Server Dispatch"]
+    Dispatch --> Retrieval["Retrieval Layer"]
+    Dispatch --> Discuss["Discuss Addendum"]
+    Discuss --> Prompt["Chat Prompt"]
+    Retrieval --> Response["Chat Response"]
+    Prompt --> Response
+    Action["Action Requirement"] --> ChatSurface

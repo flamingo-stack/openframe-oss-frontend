@@ -1,13 +1,9 @@
-sequenceDiagram
-    participant User as "User"
-    participant Composer as "Composer"
-    participant State as "Unified Chat State"
-    participant Adapter as "SSE or NATS Adapter"
-    participant View as "Message View"
-    User->>Composer: "Submit text and attachments"
-    Composer->>State: "sendMessage(text, options)"
-    State->>Adapter: "Start transport request"
-    Adapter-->>State: "Thinking and stream events"
-    State-->>View: "Update messages and streamingPhase"
-    Adapter-->>State: "Completion or failure"
-    State-->>Composer: "Resolve result and unlock input"
+flowchart LR
+    Unified["Chat Types Unified Chat State"] --> ProtocolAttachment["Chat Protocol Attachments"]
+    Unified --> ProtocolMessage["Chat Protocol Messages"]
+    Unified --> ProtocolPlaybook["Chat Protocol Playbooks"]
+    Unified --> ChatRefType["Chat Reference Types"]
+    Unified --> ComponentTypes["Chat Component Types"]
+    Unified --> ContextTypes["Chat Context Item Types"]
+    Unified --> MessageTypes["Chat Message Types"]
+    Unified --> UsageTypes["Chat Usage Types"]

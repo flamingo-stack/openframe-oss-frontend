@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant View as Policy View
+    participant Hook as Monitoring Hook
+    participant API as Monitoring Data Source
+    participant Summary as Policy Summary
+    View->>Hook: Provide Policy Filters
+    Hook->>API: Request policies with optional criteria
+    API-->>Hook: Return Policy records
+    Hook-->>View: Expose policy data
+    View->>Summary: Render counts and freshness

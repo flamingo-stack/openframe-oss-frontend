@@ -1,0 +1,5 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] -->|"consumes"| Core["OpenFrame Frontend Core"]
+    Core --> StatusLine["Status Line Ui"]
+    StatusLine --> Tone["Status Line Tone"]
+    StatusLine --> Rendered["One Line Status Output"]

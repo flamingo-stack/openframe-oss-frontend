@@ -1,0 +1,11 @@
+flowchart TD
+    Consumer["Frontend application"] --> Builder["defineLint"]
+    Builder --> Base["base"]
+    Base --> Presets["Recommended presets"]
+    Base --> Flamingo["Flamingo custom plugin"]
+    Consumer --> Framework["react or next"]
+    Framework --> Hooks["React Hooks and Compiler rules"]
+    Consumer --> Optional["relay, storybook, or tests"]
+    Consumer --> Types["typeChecked or typeCheckedIn"]
+    Builder --> Oxlint["Oxlint configuration"]
+    Oxlint --> Findings["Blocking lint findings"]

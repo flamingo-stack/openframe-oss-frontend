@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Component as "React component"
+    participant Hook as "useThrottle"
+    participant Clock as "Timestamp ref"
+    participant Timer as "Timeout"
+    Component->>Hook: Render with value and limit
+    Hook-->>Component: Return published value
+    Hook->>Clock: Read last update timestamp
+    Hook->>Hook: Compute elapsed time
+    alt interval elapsed
+        Hook->>Hook: Publish value immediately
+        Hook->>Clock: Store current timestamp
+    else interval remains
+        Hook->>Timer: Schedule remaining delay
+        Timer->>Hook: Invoke callback
+        Hook->>Hook: Publish captured value
+        Hook->>Clock: Store callback timestamp
+    end

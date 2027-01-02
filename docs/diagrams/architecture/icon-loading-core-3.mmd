@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Server as Server Renderer
+    participant Icon as Icon Component
+    participant Browser as Browser
+    participant Loader as Dynamic Loader
+
+    Server->>Icon: Render named icon
+    Icon->>Loader: Load implementation for server output
+    Loader-->>Icon: Return icon module
+    Icon-->>Server: Emit complete SVG markup
+    Server-->>Browser: Stream HTML
+    Browser->>Icon: Hydrate existing SVG
+    Icon->>Icon: Detect existing child markup
+    Icon-->>Browser: Preserve server-rendered SVG
+    Browser->>Icon: Render a new or changed icon
+    Icon-->>Browser: Emit size-preserving empty SVG
+    Icon->>Loader: Start client-side load
+    Loader-->>Icon: Notify subscribers
+    Icon-->>Browser: Replace placeholder with loaded icon

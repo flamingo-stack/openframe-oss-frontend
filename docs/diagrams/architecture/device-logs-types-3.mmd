@@ -1,0 +1,13 @@
+flowchart TD
+    Row["DeviceLogRow"] --> Card["Regular cell renderer"]
+    Row --> Grid["meta.gridCell renderer"]
+    Card --> TimeCard["Time and date"]
+    Card --> LevelCard["Severity tag"]
+    Card --> DeviceCard["Optional device"]
+    Card --> CountCard["Optional repeat count"]
+    Card --> MessageCard["Truncated message and host"]
+    Grid --> TimeGrid["DataTable.Cell with secondary date"]
+    Grid --> LevelGrid["Stamp severity tag"]
+    Grid --> DeviceGrid["Compact device cell"]
+    Grid --> CountGrid["Compact repeat tag"]
+    Grid --> MessageGrid["Message cell with host tag"]

@@ -1,0 +1,6 @@
+flowchart TD
+    Root["Outer flex column"] --> Presence["AnimatePresence"]
+    Presence --> Wrapper["motion.div per visible item"]
+    Wrapper --> EdgePresence["AnimatePresence for pile edges"]
+    EdgePresence --> Edge["motion.span edge"]
+    Wrapper --> Node["Caller-provided notification node"]

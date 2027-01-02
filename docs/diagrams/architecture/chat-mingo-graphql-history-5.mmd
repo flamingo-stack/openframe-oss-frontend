@@ -1,0 +1,40 @@
+classDiagram
+    class MingoGraphqlPost {
+        <<function>>
+        +post(query, variables) Promise~data~
+    }
+    class MingoGraphqlHistoryOptions {
+        +chatType
+        +email
+        +attachments
+        +appliedRules
+        +appliedSessionNotes
+        +approvalRuleScopes
+        +playbookCommand
+    }
+    class MingoGraphqlDialogsOptions {
+        +agentTypes
+        +statuses
+        +chatType
+        +pendingApproval
+        +unread
+        +imageUrlOf
+        +tokenUsageSplit
+        +attachments
+    }
+    class MessageHistoryFetcher {
+        +fetchMessages(params) Promise~page~
+    }
+    class DialogHistoryBackend {
+        +fetchDialogs
+        +fetchArchivedDialogs
+        +fetchDialog
+        +renameDialog
+        +archiveDialog
+        +unarchiveDialog
+        +compactDialog
+    }
+    MingoGraphqlPost --> MessageHistoryFetcher : supplies transport
+    MingoGraphqlPost --> DialogHistoryBackend : supplies transport
+    MingoGraphqlHistoryOptions --> MessageHistoryFetcher : configures
+    MingoGraphqlDialogsOptions --> DialogHistoryBackend : configures

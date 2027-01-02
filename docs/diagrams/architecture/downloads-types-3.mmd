@@ -1,0 +1,7 @@
+flowchart LR
+    MobileData["MobileAppLinks"] --> StoreA["App Store URL"]
+    MobileData --> StoreG["Google Play URL"]
+    MobileData --> Install["Optional MobileAppInstallLink"]
+    Install --> Address["Absolute install URL"]
+    Install --> ViewBox["QR view-box size"]
+    Install --> Path["QR SVG path"]

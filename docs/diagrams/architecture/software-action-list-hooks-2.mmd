@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Software Actions view renders"] --> Retry["Read retry key"]
+    Retry --> Load["Run Relay query with no variables"]
+    Load --> Server["Fetch softwareActionFilters facets"]
+    Server --> Facets["Receive kinds, engines, and statuses"]
+    Facets --> KindMap["Map kinds with action labels"]
+    Facets --> EngineMap["Map engines with package manager labels"]
+    Facets --> StatusMap["Map statuses with status labels"]
+    KindMap --> FilterEmpty["Remove entries with count equal to zero"]
+    EngineMap --> FilterEmpty
+    StatusMap --> FilterEmpty
+    FilterEmpty --> Return["Return three DataTableFilterOption arrays"]
+    Return --> Render["Render list filters"]

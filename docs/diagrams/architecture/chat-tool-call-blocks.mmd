@@ -1,12 +1,10 @@
-flowchart TD
-    Surface["Chat approval or execution surface"] --> Arg["ArgRow"]
-    Surface --> Result["ResultBlock"]
-    Surface --> Command["CommandBlock"]
-    Arg --> ArgFormat["formatToolArgValue"]
-    Result --> ResultFormat["formatToolResult"]
-    ArgFormat --> ArgView["Inline text or code block"]
-    ResultFormat --> ResultView["Inline text or code block"]
-    Command --> CommandView["Raw code block"]
-    ArgView --> Ods["Shared ODS code styling"]
-    ResultView --> Ods
-    CommandView --> Ods
+flowchart LR
+    ConsumerA["Approval Batch Message"] --> ArgRow["ArgRow"]
+    ConsumerB["Tool Execution Display"] --> ArgRow
+    ConsumerB --> ResultBlock["ResultBlock"]
+    ConsumerC["Expanded Fae Card"] --> CommandBlock["CommandBlock"]
+    ArgRow --> ArgFormatter["formatToolArgValue"]
+    ResultBlock --> ResultFormatter["formatToolResult"]
+    ArgRow --> CodeStyles["Shared Code Block Styles"]
+    ResultBlock --> CodeStyles
+    CommandBlock --> CodeStyles

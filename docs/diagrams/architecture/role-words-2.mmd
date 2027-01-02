@@ -1,0 +1,16 @@
+flowchart TD
+    Input["HolderCounts Input"] --> Total["Sum users, invitations, and apiKeys"]
+    Total --> EmptyCheck{{"Total is zero?"}}
+    EmptyCheck -->|"Yes"| EmptyStatus["Return empty status or undefined reason"]
+    EmptyCheck -->|"No"| Categories["Select non-zero categories"]
+    Categories --> UserLabel["Format users with person or people"]
+    Categories --> InvitationLabel["Format open invitations"]
+    Categories --> ApiKeyLabel["Format API keys"]
+    UserLabel --> Join["Join fragments with listText"]
+    InvitationLabel --> Join
+    ApiKeyLabel --> Join
+    Join --> SingularCheck{{"Total equals one?"}}
+    SingularCheck -->|"Yes"| SingularCopy["Use has or its"]
+    SingularCheck -->|"No"| PluralCopy["Use have or their"]
+    SingularCopy --> Output["Return role copy"]
+    PluralCopy --> Output

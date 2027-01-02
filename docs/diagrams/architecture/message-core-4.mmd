@@ -1,0 +1,5 @@
+flowchart LR
+    Requester["Requester"] -->|"Message with reply subject"| Server["NATS Server"]
+    Server -->|"Delivery to subscriber"| Responder["Responder"]
+    Responder -->|"OutboundMessage to reply subject"| Server
+    Server -->|"Response Message"| Requester

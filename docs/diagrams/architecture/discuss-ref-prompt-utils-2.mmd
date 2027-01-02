@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Card as "Inline Entity Card"
+    participant Builder as "buildDiscussPrompt"
+    participant Clean as "Title Sanitizer"
+    participant SSE as "SSE or Guide Sender"
+    participant Mingo as "Mingo or NATS Sender"
+
+    Card->>Builder: Reference and transport options
+    Builder->>Clean: Sanitize usable title
+    Clean-->>Builder: Clean title or empty result
+    Builder-->>Card: Tell me more about item
+    Card->>SSE: Prompt plus entity ID filter
+    Card->>Mingo: Prompt with optional type and ID suffix

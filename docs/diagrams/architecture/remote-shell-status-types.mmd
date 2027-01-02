@@ -1,0 +1,9 @@
+flowchart LR
+    TunnelController["Tunnel Lifecycle Controller"] -->|"state"| StatusProps["RemoteShellStatusProps"]
+    TunnelController -->|"connecting"| StatusProps
+    TunnelController -->|"failed"| StatusProps
+    TunnelState["TunnelState: 0, 1, 2, or 3"] --> StatusProps
+    StatusProps --> RemoteShellStatus["RemoteShellStatus"]
+    RemoteShellStatus --> StatusText["Status Text"]
+    RemoteShellStatus --> StatusColor["ODS Text Color"]
+    RemoteShellStatus --> AccessibleStatus["role=status"]

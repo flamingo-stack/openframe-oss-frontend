@@ -1,0 +1,7 @@
+flowchart LR
+    Host["OpenFrame OSS Frontend host"] --> Core["OpenFrame Frontend Core artifact"]
+    Core --> Topics["Page Topics utility"]
+    Topics --> Address["Canonical page address"]
+    Topics --> Query["Page and section topic queries"]
+    Query --> Content["FAQs, quick actions, assistant context"]
+    Tags["Content tags"] --> Query

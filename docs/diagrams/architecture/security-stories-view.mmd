@@ -1,0 +1,15 @@
+flowchart LR
+    Browser["Browser URL"] --> View["Security Stories View"]
+    View --> Params["URL State Parser"]
+    Params --> Request["List Request"]
+    Request --> Endpoint["Configured Story Endpoint"]
+    Endpoint --> Response["Security Story List Response"]
+    Response --> View
+    View --> Toolbar["List Toolbar and Search"]
+    View --> Urgency["Urgency Cards"]
+    View --> Grid["Security Story Grid"]
+    View --> Pager["Unified Pagination"]
+    View --> States["Loading, Empty, and Error States"]
+    Toolbar --> Browser
+    Urgency --> Browser
+    Pager --> Browser

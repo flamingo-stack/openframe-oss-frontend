@@ -1,0 +1,6 @@
+flowchart LR
+    Framework["Trust Center Framework"] --> State{"Monitoring State"}
+    State -->|"monitored and percent exists"| Complete["Percent Complete Badge"]
+    State -->|"not monitored or no percent"| Planned["Planned Badge"]
+    Complete --> Summary["Framework Summary"]
+    Planned --> Summary

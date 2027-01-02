@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Feature as Feature Row
+    participant Stack as AvatarStack
+    participant Scope as Loading Scope
+    participant Avatar as SquareAvatar
+    participant Skeleton as UnifiedSkeleton
+
+    Feature->>Stack: Pass people and display props
+    Stack->>Scope: Read inherited loading state
+    Scope-->>Stack: Loading or ready
+    alt loading
+        Stack->>Skeleton: Create slots or max circular items
+        Skeleton-->>Feature: Return skeleton stack
+    else ready
+        Stack->>Avatar: Render each visible person
+        Avatar-->>Feature: Return round face with fallback and alt text
+        Stack-->>Feature: Add optional overflow circle
+    end

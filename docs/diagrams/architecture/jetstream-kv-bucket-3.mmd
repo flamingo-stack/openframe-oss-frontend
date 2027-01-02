@@ -1,18 +1,16 @@
 sequenceDiagram
-    participant Caller
-    participant Status
-    participant Info
+    participant Caller as Application Caller
+    participant KV as JetStream Key Value Layer
+    participant Status as Status
+    participant Info as Stream Info
+    Caller->>KV: Request bucket status
+    KV->>Info: Obtain stream metadata
+    KV->>Status: Assemble bucket name and Info
     Caller->>Status: bucket()
-    Status-->>Caller: bucket name
+    Status-->>Caller: Borrowed bucket name
     Caller->>Status: values()
-    Status->>Info: read state.messages
-    Info-->>Status: message count
-    Status-->>Caller: u64 count
+    Status-->>Caller: Stream message count
     Caller->>Status: history()
-    Status->>Info: read config.max_messages_per_subject
-    Info-->>Status: history limit
-    Status-->>Caller: i64 limit
+    Status-->>Caller: Per-key history limit
     Caller->>Status: max_age()
-    Status->>Info: read config.max_age
-    Info-->>Status: Duration
-    Status-->>Caller: retention duration
+    Status-->>Caller: Retention Duration

@@ -1,0 +1,12 @@
+flowchart TD
+    Mounted["Popover Mounted"] --> ReadAnchor["Read Anchor Rectangle"]
+    ReadAnchor --> FindClip["Find Nearest Vertical Clipping Ancestor"]
+    FindClip --> Compute["Compute Available Height"]
+    Compute --> Clamp["Clamp to Minimum of 180 Pixels"]
+    Clamp --> Apply["Apply maxHeight"]
+    Mounted --> Frame["Measure on Next Animation Frame"]
+    Mounted --> Settle["Measure After 320 Milliseconds"]
+    Resize["Window Resize"] --> ReadAnchor
+    Level["measureKey Changes"] --> ReadAnchor
+    Frame --> ReadAnchor
+    Settle --> ReadAnchor

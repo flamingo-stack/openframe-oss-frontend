@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> Loading: Loading scope or prop remains active
+    Loading --> Loaded: Both loading signals are inactive
+    Loaded --> Loading: A new request enables loading
+    Loaded --> Loaded: Story summaries update

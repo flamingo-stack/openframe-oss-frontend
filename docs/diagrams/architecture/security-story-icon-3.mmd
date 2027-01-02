@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive kind and size"] --> ResolveIcon["Resolve icon from kind"]
+    ResolveIcon --> ResolveLabel["Resolve accessible label"]
+    ResolveLabel --> ResolveSize["Resolve avatar size class"]
+    ResolveSize --> ComposeClasses["Compose tile classes"]
+    ComposeClasses --> RenderTile["Render Span tile"]
+    RenderTile --> RenderGlyph["Render selected icon"]
+    RenderGlyph --> Finish["Return Security Story Icon"]

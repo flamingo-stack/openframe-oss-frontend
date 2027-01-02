@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Test as Integration Test
+    participant Fixture as Contract Fixture
+    participant Hub as OpenFrame Hub
+    participant Parser as Typed Contract Parser
+
+    Test->>Fixture: Request contract fixture
+    Fixture->>Hub: Load hub-contracts manifest
+    Hub-->>Fixture: Manifest and digests
+    Fixture->>Hub: Download named contract
+    Hub-->>Fixture: Contract JSON
+    Fixture->>Fixture: Verify SHA-256 digest
+    Fixture->>Parser: Parse verified contract
+    Parser-->>Fixture: Typed contract value
+    Fixture-->>Test: Return fixture data

@@ -1,0 +1,6 @@
+flowchart TD
+    Slot["Leading Icon Slot"] --> Small["Small Viewport: 16px Box and 16px SVG"]
+    Slot --> Medium["content-md Viewport: 24px Box and 24px SVG"]
+    Small --> Stable["Fixed Slot Prevents Layout Shift"]
+    Medium --> Stable
+    Stable --> Inherited["Glyph Inherits Current Text Color"]

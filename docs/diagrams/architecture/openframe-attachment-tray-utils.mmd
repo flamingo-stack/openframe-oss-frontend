@@ -1,0 +1,17 @@
+flowchart LR
+    Pick["User file pick"] --> Validation["Attachment validation"]
+    Validation --> Stage["stageOpenFrameChecks"]
+    Stage --> Tray["Tray items"]
+    Stage --> Queue["Upload entries and queue"]
+    Queue --> Upload["Upload coordinator"]
+    Upload --> Server["OpenFrame attachment service"]
+    Server --> Status["Server status reads"]
+    Status --> Apply["applyOpenFrameServerStatus"]
+    Apply --> Tray
+    Limits["Message and chat limits"] --> Refill["openFrameLimitRefills"]
+    Refill --> ApplyRefill["applyOpenFrameLimitRefill"]
+    ApplyRefill --> Tray
+    Tray --> Ready["openFrameReadyAttachments"]
+    Ready --> Send["Chat message send"]
+    Send --> Tally["Chat attachment tally"]
+    Tally --> Limits

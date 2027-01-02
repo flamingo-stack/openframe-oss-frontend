@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Page or Feature"] --> Attribution["LiveDataAttribution"]
+    Attribution --> Loading["useLoadingScope"]
+    Attribution --> Sources["SourcesRow"]
+    Attribution --> Dot["LiveDot"]
+    Attribution --> Typography["Span"]
+    Attribution --> Navigation["Link"]
+    Attribution --> Styling["cn"]
+    DataTypes["DataLiveSources and DataChannel"] --> Attribution

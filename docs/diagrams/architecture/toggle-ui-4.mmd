@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Consumer renders Toggle"] --> Extract["Extract className, variant, and size"]
+    Extract --> Defaults["Apply default variant and size when absent"]
+    Defaults --> Select["Select variant and size classes"]
+    Select --> Merge["Merge classes with cn"]
+    Merge --> Forward["Forward resolved className and remaining props"]
+    Forward --> Root["Render Radix Toggle Root"]
+    Root --> State["Apply state-aware selectors"]
+    State --> Output["Render final control"]

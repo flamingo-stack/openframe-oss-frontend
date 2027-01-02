@@ -1,0 +1,8 @@
+flowchart LR
+    WireData["Wire link data"] --> Decoder["Chat protocol decoder"]
+    Decoder --> Candidate["Candidate URL"]
+    Candidate --> Safety["isSameOriginPath"]
+    Safety -->|"same origin"| Render["Render through safeHref"]
+    Safety -->|"different origin or invalid"| Reject["Reject or omit link"]
+    UnsafeChars["UNSAFE_URL_CHARS"] --> Decoder
+    UnsafeChars --> Safety

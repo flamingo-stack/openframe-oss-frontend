@@ -1,12 +1,16 @@
 sequenceDiagram
-    participant Observer as Service Observer
-    participant Nats as NATS Server
-    participant Service as Service Control Task
-    participant State as Endpoint State
-
-    Observer->>Nats: Request $SRV.INFO.service
-    Nats->>Service: Deliver control request
-    Service->>State: Read endpoint registry
-    State-->>Service: Endpoint metadata
-    Service-->>Nats: Publish Info response
-    Nats-->>Observer: Return service information
+    participant App as Application
+    participant Service as Service Core
+    participant Builder as Endpoint Builder
+    participant NATS as NATS Server
+    participant Handler as Endpoint Handler
+    App->>Service: endpoint(subject)
+    Service->>Builder: Create builder with shared state
+    Builder->>NATS: Queue subscribe to subject
+    NATS-->>Builder: Subscription stream
+    Builder->>Service: Register endpoint statistics
+    Service-->>App: Return Endpoint
+    NATS->>Handler: Deliver request message
+    Handler->>Handler: Read Request from stream
+    Handler->>NATS: Publish response to reply subject
+    NATS-->>App: Deliver reply

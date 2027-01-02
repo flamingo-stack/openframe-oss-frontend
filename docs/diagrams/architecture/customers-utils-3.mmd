@@ -1,0 +1,6 @@
+flowchart TD
+    ResponseContacts["API Contact List"] --> NormalizeContacts["Normalize Nullable Fields"]
+    NormalizeContacts --> DetailsContacts["Customer Details Contacts"]
+    DetailsContacts --> FormContacts["Form Contact Rows"]
+    FormContacts --> FilterContacts["Remove Fully Blank Rows"]
+    FilterContacts --> ReplaceContacts["Replace Contact Information On Save"]

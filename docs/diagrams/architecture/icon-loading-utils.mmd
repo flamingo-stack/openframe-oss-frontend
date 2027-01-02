@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["OpenFrame Consumer"] --> IconValue["Persisted or Runtime Icon Name"]
+    IconValue --> Resolver["Icon Name Resolver"]
+    Resolver --> GeneratedCatalog["Generated Icon Catalog"]
+    Resolver --> LucideCatalog["Lucide Icon Catalog"]
+    GeneratedCatalog --> GeneratedIcon["Generated Icon Component"]
+    LucideCatalog --> LucideIcon["Lucide Icon Component"]
+    GeneratedIcon --> Render["Rendered Icon"]
+    LucideIcon --> Render

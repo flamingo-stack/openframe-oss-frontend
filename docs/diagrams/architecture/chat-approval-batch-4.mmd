@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Processing: Approve or Reject
+    Processing --> Ready: Callback settles
+    Ready --> WaitingForAnswer: Host marks answer pending
+    WaitingForAnswer --> Ready: Server result arrives
+    Ready --> Disabled: Inputs or confirmation invalid
+    Disabled --> Ready: Requirements become valid

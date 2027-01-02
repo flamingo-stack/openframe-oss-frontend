@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Create ConnectOptions"] --> Choice{{"Authentication Method?"}}
+    Choice -->|"Token"| Token["Store Token"]
+    Choice -->|"User And Password"| User["Store Username And Password"]
+    Choice -->|"NKey"| Nkey["Store NKey Seed"]
+    Choice -->|"JWT"| Jwt["Store JWT And Signer"]
+    Choice -->|"Credentials"| Creds["Parse JWT And NKey Seed"]
+    Choice -->|"Callback"| Callback["Store Async Auth Callback"]
+    Token --> Connect["Connect"]
+    User --> Connect
+    Nkey --> Connect
+    Jwt --> Connect
+    Creds --> Connect
+    Callback --> Connect

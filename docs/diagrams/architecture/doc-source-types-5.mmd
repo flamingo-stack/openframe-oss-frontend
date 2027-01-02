@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Open Documentation Viewer"] --> LoadTree["DAL.getStructure"]
+    LoadTree --> ShowTree["Render DocNode Tree"]
+    ShowTree --> Select["Select Path"]
+    Select --> LoadContent["DAL.getContent"]
+    LoadContent --> Found{{"Content Found?"}}
+    Found -->|"No"| Empty["Show Missing Content State"]
+    Found -->|"Yes"| Choose{{"Document Type"}}
+    Choose -->|"Markdown Or Undefined"| Markdown["Markdown Renderer"]
+    Choose -->|"PDF, Google Sheet, Figma, Or File"| Rich["Rich Document Renderer"]
+    Markdown --> Handlers["Use DocRenderHandlers"]
+    Rich --> Handlers
+    Handlers --> Rendered["Rendered Document"]

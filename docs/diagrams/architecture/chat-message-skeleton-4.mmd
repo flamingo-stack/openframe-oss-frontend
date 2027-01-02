@@ -1,0 +1,10 @@
+flowchart LR
+    Props["List Props"] --> Defaults["Apply Defaults"]
+    Defaults --> RegionConfig["Configure Loading Region"]
+    Defaults --> LayoutConfig["Configure Column And Overflow"]
+    Defaults --> ItemCount["Choose Message Count"]
+    ItemCount --> Index["Receive Row Index"]
+    Index --> Pattern["Derive User And Named Turn Pattern"]
+    Pattern --> RowProps["Build Row Props"]
+    RowProps --> Skeleton["Render Chat Message Skeleton"]
+    Skeleton --> Visuals["Avatar And Text Placeholders"]

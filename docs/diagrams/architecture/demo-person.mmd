@@ -1,0 +1,7 @@
+flowchart LR
+    PersonData["DemoConversationPerson"] --> About["demoPersonAbout"]
+    PersonData --> Sentence["demoPersonInSentence"]
+    About --> AboutText["Subtitle copy"]
+    Sentence --> SentenceText["Inline sentence copy"]
+    AboutText --> DemoUi["Demo or chat UI"]
+    SentenceText --> DemoUi

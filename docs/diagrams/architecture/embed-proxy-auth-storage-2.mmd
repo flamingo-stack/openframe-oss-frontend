@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Embedded Surface Starts"] --> Read["Read Persisted Credentials"]
+    Read --> Valid{"Valid Secret and Email?"}
+    Valid -->|"No"| Cookie["Use Cookie Authentication"]
+    Valid -->|"Yes"| Normalize["Normalize Email and Optional Fields"]
+    Normalize --> Request["Build Request Headers"]
+    Request --> Bearer["Add Bearer Credential"]
+    Bearer --> ActAs["Add Act-As Identity"]
+    ActAs --> Optional["Add Present Optional Headers"]
+    Optional --> Send["Send Request"]
+    Send --> Clear["Explicit Clear Action"]
+    Clear --> Remove["Remove Persisted Credentials"]

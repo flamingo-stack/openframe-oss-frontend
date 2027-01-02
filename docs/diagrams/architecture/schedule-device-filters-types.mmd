@@ -1,0 +1,10 @@
+flowchart LR
+    Editor["Schedule Editor"] --> Hook["useScheduleDeviceFilters"]
+    Hook --> Relay["Relay Schedule Query"]
+    Relay --> Scoped["Assigned Or Available Facets"]
+    Hook --> Fleet["useDeviceFilters"]
+    Fleet --> Tags["Fleet-Wide Tag Keys"]
+    Scoped --> Mapper["toDeviceFilters"]
+    Tags --> Mapper
+    Mapper --> Model["DeviceFilters"]
+    Model --> Funnel["Device Filter Controls"]

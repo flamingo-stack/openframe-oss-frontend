@@ -1,11 +1,9 @@
-sequenceDiagram
-    participant Source as "Source or Database"
-    participant Mapper as "Server Mapper"
-    participant Wire as "Chat or API Payload"
-    participant Card as "Entity Card"
-
-    Source->>Mapper: Read source row
-    Mapper->>Mapper: Select fields and apply visibility rules
-    Mapper->>Wire: Produce typed entity projection
-    Wire->>Card: Render card data
-    Card->>Wire: Use URL, date, status, or media metadata
+flowchart TD
+    Base["Base Program Item"] --> Event["Event Item"]
+    Base --> Podcast["Podcast Item"]
+    Base --> Webinar["Webinar Item"]
+    Config["Program Configuration"] --> Base
+    Filters["Program Filters"] --> Lists["Typed Program Lists"]
+    Event --> Lists
+    Podcast --> Lists
+    Webinar --> Lists

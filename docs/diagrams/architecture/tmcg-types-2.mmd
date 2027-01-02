@@ -1,0 +1,19 @@
+classDiagram
+    class TMCGMember {
+        +string id
+        +string full_name
+        +string avatar_url
+        +string company
+        +string about
+        +string job_title
+        +string[] tmcg_roles
+        +TMCGMemberSocialLink[] social_links
+        +string created_at
+        +string updated_at
+    }
+    class TMCGMemberSocialLink {
+        +string platform
+        +string url
+        +string username
+    }
+    TMCGMember "1" --> "0..*" TMCGMemberSocialLink : contains

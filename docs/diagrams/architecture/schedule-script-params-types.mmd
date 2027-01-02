@@ -1,0 +1,8 @@
+flowchart LR
+    ScriptDefaults["Selected Script Defaults"] --> FormRows["Schedule Form Rows"]
+    StoredOverrides["Stored Script Custom Params"] --> Lookup["Lookup By Script ID"]
+    Lookup --> Effective["Effective Script Params"]
+    ScriptDefaults --> Effective
+    FormRows --> Collect["Collect Custom Params"]
+    Collect --> Payload["Sparse Schedule Write Payload"]
+    Effective --> FormRows

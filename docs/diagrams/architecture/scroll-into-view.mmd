@@ -1,0 +1,15 @@
+flowchart TD
+    Caller["UI caller"] --> Entry["scrollElementIntoView"]
+    Entry --> Resolve["getScrollableAncestor"]
+    Resolve -->|"Scrollable ancestor found"| Container["Element scroll container"]
+    Resolve -->|"No ancestor"| Window["Window and document scroller"]
+    Entry --> Margin["declaredScrollMarginTop"]
+    Margin --> Geometry["Live target geometry"]
+    Container --> Geometry
+    Window --> Geometry
+    Geometry --> Decision{{"Reduced motion or instant behavior?"}}
+    Decision -->|"Yes"| Immediate["Synchronous scroll write"]
+    Decision -->|"No"| Tween["requestAnimationFrame tween"]
+    Tween --> Geometry
+    Tween --> Gesture["Wheel or touch interruption"]
+    Gesture --> Cancel["Cancel active operation"]

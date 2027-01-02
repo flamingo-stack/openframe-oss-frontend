@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Hook Render"] --> Resolve["Resolve Endpoint and Enabled Flag"]
+    Resolve --> Held{{"Loading Scope Holds Requests?"}}
+    Held -->|"Yes"| Skip["Do Not Fetch"]
+    Held -->|"No"| Active{{"Enabled?"}}
+    Active -->|"No"| Skip
+    Active -->|"Yes"| Request["Call contentFetch"]
+    Request --> Response{{"HTTP Response OK?"}}
+    Response -->|"No"| Failure["Set Empty List and Error"]
+    Response -->|"Yes"| Json["Read JSON Payload"]
+    Json --> Normalize["Normalize Documents"]
+    Normalize --> Success["Set Documents and Stop Loading"]
+    Request --> Catch["Catch Request or JSON Error"]
+    Json --> Catch
+    Catch --> Failure
+    Skip --> Return["Return Current State"]
+    Failure --> Return
+    Success --> Return

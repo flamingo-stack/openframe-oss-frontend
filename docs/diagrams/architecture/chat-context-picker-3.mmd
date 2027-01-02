@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User
+    participant Trigger as Plus Menu
+    participant Picker as Context Picker
+    participant Search as Item Search
+    participant Host as Host Application
+
+    User->>Trigger: Click or press Enter, Space, or Down
+    Trigger->>Picker: Toggle open state
+    Picker-->>User: Show root context menu
+    User->>Picker: Choose Assign Item
+    Picker-->>User: Show filtered entity types
+    User->>Picker: Choose an entity type
+    Picker->>Search: Start search for the active type
+    Search->>Host: Resolve items with type, query, and signal
+    Host-->>Search: Return matching items
+    Search-->>User: Show searchable item rows
+    User->>Search: Toggle an item
+    Search->>Host: Call onToggleItem with the item
+    Host-->>Picker: Re-render selected items
+    Picker-->>User: Show selected state and chip

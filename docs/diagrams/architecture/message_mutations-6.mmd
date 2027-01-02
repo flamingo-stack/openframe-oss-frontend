@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Transport as "Chat transport"
+    participant Reducer as "Chat stream reducer"
+    participant Dedup as "hasRecentMessage"
+    participant Approval as "Approval helpers"
+    participant Messages as "Message state"
+    Transport->>Reducer: Deliver message or UI chunk
+    Reducer->>Dedup: Check bounded replay window
+    alt Replay found
+        Dedup-->>Reducer: true
+        Reducer->>Messages: Keep existing row
+    else New content
+        Dedup-->>Reducer: false
+        Reducer->>Messages: Apply message update
+    end
+    Reducer->>Approval: Inspect known approval or external resolution
+    Approval-->>Reducer: Answer or normalized resolution chunks
+    Reducer->>Messages: Apply resulting UI chunks

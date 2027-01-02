@@ -1,0 +1,7 @@
+flowchart LR
+    Cell["PersonCell"] --> Row["Flexible Person Row"]
+    Row --> Avatar["SquareAvatar"]
+    Row --> TextColumn["Flexible Text Column"]
+    TextColumn --> Primary["Truncated Primary Name"]
+    TextColumn --> Secondary["Secondary Line or Placeholder"]
+    Primary -->|"Optional onClick"| Accent["Accent Name and Underline on Hover"]

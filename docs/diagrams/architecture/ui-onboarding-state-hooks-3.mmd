@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant TabA as "Current Tab"
+    participant Storage as "Browser Storage"
+    participant TabB as "Other Tab"
+    TabA->>Storage: Persist onboarding mutation
+    Storage-->>TabB: Emit localStorageUpdate
+    TabB->>TabB: Parse event detail
+    alt matching storage key
+        TabB->>Storage: Reload onboarding state
+        Storage-->>TabB: Return current snapshot
+        TabB->>TabB: Update React state
+        TabB-->>TabB: Re-render onboarding UI
+    else different storage key
+        TabB-->>TabB: Ignore event
+    end

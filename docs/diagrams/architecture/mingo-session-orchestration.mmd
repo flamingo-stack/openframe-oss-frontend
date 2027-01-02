@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Disabled
+    Disabled --> Waiting: Enabled
+    Waiting --> Running: Surface registers
+    Running --> Running: Another surface registers
+    Running --> Waiting: Last surface unregisters
+    Running --> Failed: Runner throws
+    Failed --> Running: Retry
+    Waiting --> Disabled: Disabled
+    Disabled --> [*]

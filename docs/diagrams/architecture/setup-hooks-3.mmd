@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Wizard as "Setup Wizard"
+    participant Hook as "Enrollment Hook"
+    participant Store as "Relay Store"
+    participant API as "Device GraphQL API"
+
+    Wizard->>Hook: mount with polling enabled
+    Hook->>Store: read with store-and-network
+    Store-->>Hook: current first device
+    Hook-->>Wizard: FirstDevice or null
+    loop every five seconds
+        Hook->>API: network-only enrollment query
+        API-->>Store: refreshed device record
+        Store-->>Hook: re-render with current data
+    end
+    API-->>Hook: transient null enrollment
+    Hook-->>Wizard: preserve last good stages

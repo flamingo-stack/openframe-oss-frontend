@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> BothClosed
+    BothClosed --> TooltipOpen: "Valid hover or visible focus"
+    BothClosed --> MenuOpen: "Menu opens"
+    TooltipOpen --> BothClosed: "Tooltip closes or trigger leaves"
+    TooltipOpen --> MenuOpen: "Menu opens and tooltip closes"
+    MenuOpen --> BothClosed: "Menu closes"
+    MenuOpen --> BothClosed: "Disabled render closes menu"
+    TooltipOpen --> BothClosed: "Disabled output masks tooltip"

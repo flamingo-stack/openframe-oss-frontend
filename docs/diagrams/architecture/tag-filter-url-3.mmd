@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Badge as Tag Badge
+    participant HrefBuilder as tagFilterHref
+    participant Browser as Browser Address
+    participant List as Filtered List
+    participant Read as tagSlugsFromUrl
+    participant Write as tagSlugsToUrl
+
+    Badge->>HrefBuilder: Provide base path and tag slug
+    HrefBuilder-->>Badge: Return URL with tags parameter
+    Badge->>Browser: Navigate to filtered URL
+    Browser->>List: Render with query parameter
+    List->>Read: Parse tags value
+    Read-->>List: Return unique trimmed slugs
+    List->>Write: Serialize selected slugs
+    Write-->>List: Return comma-separated value
+    List->>Browser: Apply updated URL state

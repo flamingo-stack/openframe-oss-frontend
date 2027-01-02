@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Consumer as "Overlay Component"
+    participant React as "React"
+    participant Hook as "useSiteHeaderTop"
+    participant DOM as "Browser DOM"
+    participant Observer as "ResizeObserver"
+
+    Consumer->>React: "Render hook"
+    React->>Hook: "Subscribe and read snapshot"
+    Hook->>DOM: "Query header and read top"
+    DOM-->>Hook: "Top coordinate"
+    Hook-->>React: "Rounded non-negative value"
+    React-->>Consumer: "Render with offset"
+    Observer-->>Hook: "Body size changed"
+    React->>Hook: "Read fresh snapshot"
+    Hook->>DOM: "Measure header again"
+    DOM-->>React: "Updated top coordinate"
+    React-->>Consumer: "Re-render with new offset"

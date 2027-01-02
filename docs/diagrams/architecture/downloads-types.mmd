@@ -1,0 +1,8 @@
+flowchart TD
+    Server["Downloads API"] --> Payload["DownloadsPublic payload"]
+    Payload --> Desktop["Desktop download rows"]
+    Payload --> Mobile["Mobile store links and QR artwork"]
+    Desktop --> Page["Download page"]
+    Mobile --> Page
+    Page --> Event["DownloadActionEvent"]
+    Event --> Analytics["Host analytics"]

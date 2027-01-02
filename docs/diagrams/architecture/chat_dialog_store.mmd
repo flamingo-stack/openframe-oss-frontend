@@ -1,0 +1,8 @@
+flowchart TD
+    Host["Chat Thread Host"] -->|"getReducer, retain, subscribe"| Store["Chat Dialog Store"]
+    Host -->|"getSnapshot"| Store
+    Store -->|"apply and mutate"| Reducer["Chat Stream Reducer"]
+    Reducer -->|"immutable state"| Store
+    Store -->|"subscriber notification"| Host
+    Stream["Chat Stream Entries"] -->|"apply"| Store
+    Store -->|"approval and tool projections"| Other["Other Sides of Same Dialog"]

@@ -1,0 +1,9 @@
+flowchart LR
+    StoryKind["Security Story Kind"] --> KindMap["SECURITY_STORY_KIND_ICON"]
+    KindMap --> IconComponent["Generated Icon Component"]
+    SizeProp["Avatar Size"] --> SizeToken["AVATAR_SIZE Token"]
+    KindProp["kind Prop"] --> LabelMap["SECURITY_STORY_KIND_LABELS"]
+    IconComponent --> StoryIcon["Security Story Icon"]
+    SizeToken --> StoryIcon
+    LabelMap --> StoryIcon
+    StoryIcon --> AvatarTile["Accessible Avatar Tile"]

@@ -1,0 +1,8 @@
+flowchart TD
+    RawEvent["Raw Event Fields"] --> Entry["LogEntry"]
+    DeviceFields["Device Backend Fields"] --> Entry
+    OrganizationFields["Organization Fields"] --> Entry
+    CopyContract["CopyableLogDetails"] --> Entry
+    Entry --> ListView["Log List View"]
+    Entry --> DetailView["Log Detail View"]
+    Entry --> CopyAction["Copy Details Action"]

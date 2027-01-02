@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> PendingCancellation
+    PendingCancellation --> Resuming: mutate()
+    Resuming --> Active: true response
+    Resuming --> PendingCancellation: GraphQL failure or false response
+    Resuming --> PendingCancellation: transport error
+    Active --> [*]

@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Consumer as "Navigation consumer"
+    participant Extractor as "extractSections"
+    participant Scanner as "scanHeadings"
+    participant Normalizer as "Title and slug helpers"
+    participant Renderer as "Markdown renderer"
+
+    Consumer->>Extractor: Request sections from Markdown
+    Extractor->>Scanner: Scan with shared fence and frontmatter rules
+    Scanner-->>Extractor: Ordered heading records
+    loop For each eligible heading
+        Extractor->>Normalizer: Clean title and create slug
+        Normalizer-->>Extractor: Base ID
+        Extractor->>Extractor: Apply duplicate policy
+    end
+    Extractor-->>Consumer: MarkdownSection array
+    Renderer->>Scanner: Use the same heading interpretation
+    Renderer->>Normalizer: Use the same heading-ID chain
+    Normalizer-->>Renderer: Rendered anchor IDs
+    Note over Consumer,Renderer: Shared rules keep navigation anchors aligned with rendered headings

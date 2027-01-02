@@ -1,0 +1,6 @@
+flowchart LR
+    ReactTypes["React SVGProps<SVGSVGElement>"] --> IconProps["IconProps"]
+    IconProps --> IconComponents["SVG Icon Components"]
+    CorePackage["OpenFrame Frontend Core Package"] --> IconProps
+    FrontendApp["OpenFrame Frontend Application"] --> CorePackage
+    FrontendApp --> IconComponents

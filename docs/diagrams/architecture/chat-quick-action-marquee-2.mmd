@@ -1,16 +1,17 @@
-flowchart TD
-    Items["Input items"] --> Empty{"Items present?"}
-    Empty -->|"No"| Null["Render nothing"]
-    Empty -->|"Yes"| Convert["Map to QuickActionChip records"]
-    Convert --> Select{"onSelect supplied?"}
-    Select -->|"Yes"| Buttons["Interactive chip buttons"]
-    Select -->|"No"| Tags["Decorative chip tags"]
-    Buttons --> Wall["QuickActionWall"]
-    Tags --> Wall
-    Wall --> Layout["Horizontal flex-nowrap layout"]
-    Layout --> Overflow{"One copy overflows?"}
-    Overflow -->|"No"| Static["One natural copy"]
-    Overflow -->|"Yes"| Copies["Primary plus clone copy"]
-    Copies --> Motion{"Animated mode and motion allowed?"}
-    Motion -->|"No"| Frozen["Static or native-scroll fallback"]
-    Motion -->|"Yes"| Moving["Position-based marquee"]
+sequenceDiagram
+    participant Consumer as "Chat Surface"
+    participant Marquee as "QuickActionMarquee"
+    participant Wall as "QuickActionWall"
+    participant Engine as "MarqueeWall"
+    participant User as "User"
+
+    Consumer->>Marquee: Provide items and display options
+    Marquee->>Marquee: Map items to QuickActionChip values
+    Marquee->>Wall: Pass chips and horizontal wall configuration
+    Wall->>Engine: Render flex-nowrap content and motion options
+    Engine-->>User: Display the chip strip
+    User->>Engine: Hover or move pointer
+    Engine-->>User: Pause or resume according to pauseOnHover
+    User->>Wall: Select an interactive chip
+    Wall->>Marquee: Invoke mapped callback with original item
+    Marquee-->>Consumer: Call onSelect(item)

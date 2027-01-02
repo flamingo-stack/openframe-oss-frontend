@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Feature as Remote Session Feature
+    participant Service as Remote Session Api Service
+    participant Relay as Relay Environment
+    participant Api as Remote Session API
+    Feature->>Service: active(deviceId)
+    Service->>Relay: fetchQuery network-only
+    Relay->>Api: activeRemoteSession(deviceId)
+    Api-->>Relay: Wire Session or null
+    Relay-->>Service: Query Result
+    Service->>Service: readInlineData and fromWireRemoteSession
+    Service-->>Feature: RemoteSession or null
+    Feature->>Service: end(sessionId)
+    Service->>Relay: commitMutationPromise
+    Relay->>Api: endRemoteSession(sessionId)
+    Api-->>Relay: Session and userErrors
+    Relay-->>Service: Mutation Payload
+    Service-->>Feature: Resolve or throw blocking error

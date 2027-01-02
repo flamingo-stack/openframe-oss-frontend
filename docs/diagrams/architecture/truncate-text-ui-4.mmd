@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Caller
+    participant Truncate as Truncate Text Ui
+    participant Scope as Loading Scope
+    participant Skeleton as TextLineSkeleton
+    participant Measure as useIsTruncated
+    participant Tip as FloatingTooltip
+
+    Caller->>Truncate: Render with text and options
+    Truncate->>Scope: Read loading scope
+    alt Explicit loading or empty scoped text
+        Scope-->>Truncate: Loading is active
+        Truncate->>Skeleton: Render type, lines, and trigger element
+        Skeleton-->>Caller: Accessible-hidden placeholder
+    else Content is available
+        Scope-->>Truncate: Loading is inactive
+        Truncate->>Measure: Register inner span and overflow mode
+        Measure-->>Truncate: isTruncated
+        Truncate->>Tip: Render content and inverse disabled state
+        Tip-->>Caller: Text with conditional tooltip
+    end

@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Reading
+    Reading --> Loading: explicit loading or loading scope
+    Loading --> Reading: loading ends
+    Reading --> Active: tabs rendered
+    Active --> Active: tab selection changes
+    Active --> Loading: data becomes unavailable

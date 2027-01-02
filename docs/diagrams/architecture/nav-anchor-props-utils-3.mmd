@@ -1,0 +1,11 @@
+flowchart TD
+    Requested["Requested href"] --> Runtime{"Runtime available?"}
+    Runtime -->|"No"| Default["Keep href and use default tab rule"]
+    Runtime -->|"Yes"| ExplicitHost{"Explicit relative host route?"}
+    ExplicitHost -->|"Yes"| HostResult["Return host route"]
+    ExplicitHost -->|"No"| OwnPage{"Host owns requested page?"}
+    OwnPage -->|"Yes"| HostResult
+    OwnPage -->|"No"| ResolveRuntime["Resolve href for runtime"]
+    ResolveRuntime --> Compute["Compute new-tab decision"]
+    HostResult --> AddressResult["Expose decided address"]
+    Compute --> AddressResult

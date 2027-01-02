@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Bar as Chat Context Memory Bar
+    participant Host as Host State
+
+    User->>Bar: Activate remembered-context trigger
+    Bar->>Bar: Toggle menu visibility
+    User->>Bar: Select a remove control
+    Bar->>Host: Call onRemove with the selected item
+    Host->>Bar: Re-render with updated items
+    Bar->>Bar: Close menu if the last item was removed

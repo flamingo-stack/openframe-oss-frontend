@@ -1,0 +1,9 @@
+flowchart TD
+    Names["Candidate standard names"] --> Resolve["Resolve compliance standard"]
+    Resolve --> Found{{"Standard resolved?"}}
+    Found -->|"No"| CallerFallback["Render provided fallback"]
+    Found -->|"Yes"| HasOfficial{{"Official logo registered?"}}
+    HasOfficial -->|"Yes"| Icon["Render official icon"]
+    HasOfficial -->|"No"| Badge["Render ComplianceBadge"]
+    Icon --> Accessible["Expose accessible name"]
+    Badge --> Accessible

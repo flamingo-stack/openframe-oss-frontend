@@ -1,0 +1,10 @@
+flowchart TD
+    Visitor["Visitor System"] --> Detected["useVisitorOs"]
+    Detected --> VisitorKnown{{"Visitor Known?"}}
+    VisitorKnown -->|"No"| Unknown["known false, download null"]
+    VisitorKnown -->|"Yes"| MapOs["desktopOsOf"]
+    ServerState["Downloads State"] --> ServerKnown{{"Data or Error Known?"}}
+    ServerKnown -->|"No"| Unknown
+    ServerKnown -->|"Yes"| Match["Find First Binary Row with URL and Matching OS"]
+    MapOs --> Match
+    Match --> Result["known true, Compatible Download or null"]

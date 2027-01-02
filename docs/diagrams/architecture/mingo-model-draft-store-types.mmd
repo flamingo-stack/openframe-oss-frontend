@@ -1,0 +1,8 @@
+flowchart LR
+    ModelPicker["Model Selection UI"] -->|"setDraft(model)"| DraftStore["Mingo Model Draft Store"]
+    DraftStore -->|"read current draft"| ChatEngine["Chat Engine History Backend"]
+    ChatEngine -->|"create dialog"| Dialog["New Mingo Dialog"]
+    Dialog -->|"adoptDraftModel(dialogId, draft)"| Cache["React Query Dialog Model Cache"]
+    Cache -->|"first model read"| ModelApi["Dialog Model API"]
+    ModelApi -->|"authoritative model"| Cache
+    Cache -->|"invalidate query"| DraftStore

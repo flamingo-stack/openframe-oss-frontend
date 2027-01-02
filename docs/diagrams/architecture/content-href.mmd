@@ -1,0 +1,9 @@
+flowchart LR
+    Surface["Content Surface"] --> Resolver["resolveContentHref"]
+    Resolver --> Safety["safeHref"]
+    Resolver --> Composer["Optional Host Composer"]
+    Safety --> ServerAddress["Server-Provided Address"]
+    Composer --> Composed["ComposedContentUrl"]
+    ServerAddress --> Fallback["Fallback Result"]
+    Fallback --> Navigation["Navigation Decision"]
+    Composed --> Navigation

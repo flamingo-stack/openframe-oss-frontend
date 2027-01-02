@@ -1,27 +1,18 @@
 sequenceDiagram
-    participant UI as Chat list UI
-    participant Hook as Managed dialog hook
-    participant API as Conversation backend
-    participant Adapter as Transport adapter
+    participant Host as Host Adapter
+    participant Hook as Managed Dialog List Hook
+    participant Api as Dialog Backend
+    participant Active as Active Dialog State
 
-    UI->>Hook: renameDialog, archiveDialog, or deleteDialog
-    alt rename
-        Hook->>Hook: Update title optimistically
-        Hook->>API: Persist title
-        alt persistence fails
-            API-->>Hook: Error
-            Hook->>Hook: Restore previous title and log error
-        else persistence succeeds
-            API-->>Hook: Success
-        end
-    else archive or delete
-        Hook->>API: Persist removal
-        alt persistence fails
-            API-->>Hook: Error
-            Hook-->>UI: Re-throw error
-        else persistence succeeds
-            API-->>Hook: Success
-            Hook->>Hook: Remove row locally
-            Hook->>Adapter: onDialogRemoved with reason
-        end
+    Host->>Hook: archiveDialog(id)
+    Hook->>Api: archive(id)
+    alt archive succeeds
+        Api-->>Hook: success
+        Hook->>Hook: remove row locally
+        Hook->>Host: onDialogRemoved(id, archived)
+        Host->>Active: clear active or evict transport state
+    else archive fails
+        Api-->>Hook: error
+        Hook->>Hook: log failure
+        Hook-->>Host: rethrow error
     end

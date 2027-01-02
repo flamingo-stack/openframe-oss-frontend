@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant TagsManager
+    participant Parent
+    User->>TagsManager: Click or activate a tag option
+    TagsManager->>TagsManager: Check selectedIds
+    alt Tag is selected
+        TagsManager->>Parent: onChange without the tag ID
+    else Tag is not selected
+        TagsManager->>Parent: onChange with the tag ID appended
+    end
+    Parent-->>TagsManager: Re-render with updated selectedIds
+    TagsManager-->>User: Update chip and option state

@@ -1,0 +1,11 @@
+flowchart TD
+    Inbound["Inbound Log Record"] --> Normalize["Normalize To LogEntry"]
+    Normalize --> Records["LogEntry Array"]
+    Records --> ListProps["LogsListProps.logs"]
+    ListProps --> Row["Rendered Log Row"]
+    Row --> Severity["severity"]
+    Severity --> ColorMap["LOG_SEVERITY_COLORS"]
+    Severity --> LabelMap["LOG_SEVERITY_LABELS"]
+    Row --> Click{{"User Clicks Row?"}}
+    Click -->|"Yes"| Handler["onLogClick(LogEntry)"]
+    Click -->|"No"| Remain["Keep List State"]

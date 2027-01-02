@@ -1,0 +1,10 @@
+flowchart LR
+    LogicalValue["Controlled Value"] --> Parse["parse(value)"]
+    Parse --> Segments["Text And TextChip Segments"]
+    Segments --> Draw["DOM Drawing"]
+    Draw --> Editor["Editable Text And Atomic Chips"]
+    Editor --> Read["readChipText"]
+    Read --> Write["write(token)"]
+    Write --> LogicalOutput["Serialized Value"]
+    LogicalOutput --> Change["onChange"]
+    Change --> LogicalValue

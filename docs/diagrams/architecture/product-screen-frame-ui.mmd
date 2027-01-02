@@ -1,0 +1,12 @@
+flowchart LR
+    Parent["Marketing Page"] --> Frame["ProductScreenFrame"]
+    Frame --> Measure["Frame Measurement"]
+    Measure --> Select["Layout Selection"]
+    Select --> Layer["ScreenLayer"]
+    Layer --> Picture["PagePicture"]
+    Layer --> Loading["LoadingWhen"]
+    Layer --> Portal["Portal Container"]
+    Frame --> Boundary["Collision Boundary"]
+    Layer --> Screen["Product Screen Rendering"]
+    Screen --> Overlay["Screen Overlay"]
+    Boundary --> Overlay

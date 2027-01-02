@@ -1,0 +1,5 @@
+flowchart TD
+    App["OpenFrame web application"] --> CorePackage["OpenFrame Frontend Core package"]
+    CorePackage --> CoverModule["Cover Image module"]
+    CoverModule --> Url["Generated image URL"]
+    Url --> ImageService["Hub generated-images service"]

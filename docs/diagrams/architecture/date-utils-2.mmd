@@ -1,0 +1,16 @@
+flowchart TD
+    Input["ISO String Or Date"] --> Normalize["Construct Or Reuse Date"]
+    Normalize --> Validate{{"Valid Date?"}}
+    Validate -->|"No"| Invalid["Invalid Date Result"]
+    Validate -->|"Yes"| Classify{{"Requested Operation?"}}
+    Classify --> Relative["Relative-Time Classification"]
+    Classify --> Absolute["Absolute Date Formatting"]
+    Classify --> Calendar["Calendar-Day Comparison"]
+    Classify --> Recency["Minute-Window Comparison"]
+    Classify --> Utc["UTC Timestamp Creation"]
+    Relative --> RelativeResult["Human-Readable Relative Label"]
+    Absolute --> Formatter["formatDateWithTimezone"]
+    Formatter --> AbsoluteResult["Zone-Aware Date String"]
+    Calendar --> BooleanResult["Boolean"]
+    Recency --> BooleanResult
+    Utc --> UtcResult["ISO UTC String"]

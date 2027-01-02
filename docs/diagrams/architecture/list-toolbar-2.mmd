@@ -1,0 +1,5 @@
+flowchart TD
+    NarrowStacked["Narrow viewport"] --> SummaryTop["Summary"]
+    SummaryTop --> SearchFull["Full-width search"]
+    WideStacked["Medium or wider viewport"] --> SummaryAndSearch["Summary and search in one row"]
+    SummaryAndSearch --> SearchFixed["Search width: w-80"]

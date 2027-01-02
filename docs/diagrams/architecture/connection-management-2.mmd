@@ -1,0 +1,13 @@
+flowchart TD
+    ReadStart["Read operation requested"] --> ParseBuffered["Parse buffered bytes"]
+    ParseBuffered --> Complete{{"Complete frame?"}}
+    Complete -->|"Yes"| ReturnOperation["Return ServerOp"]
+    Complete -->|"No"| ReadStream["Read more bytes from stream"]
+    ReadStream --> BytesReceived["Update inbound statistics"]
+    BytesReceived --> ReadResult{{"Read result"}}
+    ReadResult -->|"Bytes"| ParseBuffered
+    ReadResult -->|"Pending"| Wait["Yield to runtime"]
+    ReadResult -->|"End of stream"| EndOfStream["Return end-of-stream or reset error"]
+    ReadResult -->|"I/O error"| ReadError["Return I/O error"]
+    ParseBuffered --> Invalid["Invalid frame"]
+    Invalid --> ParseError["Return InvalidInput error"]

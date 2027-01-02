@@ -1,13 +1,14 @@
-flowchart TD
-    Start["Poll Stream"] --> Check["Check Buffered Messages"]
-    Check --> Threshold{"Below Refill Threshold?"}
-    Threshold -->|"Yes"| Request["Schedule Pull Request"]
-    Threshold -->|"No"| Receive["Poll Inbox"]
-    Request --> Receive
-    Receive --> Data{"Response Type"}
-    Data -->|"Message"| Deliver["Return Message and Decrement Counters"]
-    Data -->|"Heartbeat"| Receive
-    Data -->|"Timeout"| Account["Account for Remaining Messages"]
-    Data -->|"Error"| Fail["Return Messages Error"]
-    Account --> Receive
-    Deliver --> Check
+sequenceDiagram
+    participant App as Application
+    participant Stream as Pull Stream
+    participant Task as Request Task
+    participant Nats as NATS Server
+    participant Inbox as Reply Inbox
+
+    App->>Stream: poll_next()
+    Stream->>Task: request more when buffer threshold is reached
+    Task->>Nats: publish pull request with reply inbox
+    Nats-->>Inbox: messages, timeout, or heartbeat
+    Inbox-->>Stream: status and message frames
+    Stream-->>App: yield JetStream message
+    App->>Stream: continue processing and acknowledge message

@@ -1,0 +1,6 @@
+flowchart TD
+    React["React useState and useLayoutEffect"] --> Hook["useWindowSize"]
+    Browser["Browser window API"] --> Hook
+    Hook --> Frontend["OpenFrame frontend consumers"]
+    Hook -.-> Network["No network dependency"]
+    Hook -.-> Storage["No persistence dependency"]

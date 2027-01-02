@@ -1,0 +1,7 @@
+flowchart TD
+    Frontend["OpenFrame OSS Frontend"] --> Package["openframe-frontend-core package"]
+    Package --> Module["Field Value Skeleton Ui"]
+    Module --> Skeleton["TextLineSkeleton"]
+    Module --> Styles["FIELD_VALUE_SKELETON_CLASS"]
+    Skeleton --> Unified["Unified skeleton implementation"]
+    Styles --> InputStyles["Input styles"]

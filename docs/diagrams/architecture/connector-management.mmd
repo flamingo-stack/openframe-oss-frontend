@@ -1,0 +1,12 @@
+flowchart TD
+    Options["Connection Options"] --> Connector["Connector"]
+    Addresses["Configured Server Addresses"] --> Connector
+    Callback["Reconnect Callback"] --> Connector
+    Connector --> Pool["Server Pool"]
+    Pool --> Selection["Server Selection"]
+    Selection --> Transport["TCP or WebSocket Transport"]
+    Transport --> Security["TLS and Certificate Verification"]
+    Security --> Handshake["NATS INFO, CONNECT, PING, and PONG"]
+    Handshake --> Connection["Established Connection"]
+    Connector --> Events["Client Events and Connection State"]
+    Connector --> Statistics["Connection Statistics and Maximum Payload"]

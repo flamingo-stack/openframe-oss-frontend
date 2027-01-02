@@ -1,0 +1,11 @@
+flowchart TD
+    Caller["Walkthrough UI or application caller"] --> Naming["walkthroughDismissCookieName"]
+    Caller --> Check["isWalkthroughDismissed"]
+    Caller --> Save["dismissWalkthrough"]
+    Caller --> Clear["clearWalkthroughDismissal"]
+    Naming --> Key["Platform-scoped cookie key"]
+    Check --> Shared["Shared Dismiss Cookie utilities"]
+    Save --> Shared
+    Clear --> Shared
+    Shared --> Browser["Browser cookie storage"]
+    Shared --> Fallback["Fallback storage when cookies are unavailable"]

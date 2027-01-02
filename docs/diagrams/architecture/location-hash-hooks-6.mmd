@@ -1,0 +1,5 @@
+flowchart LR
+    React["React useSyncExternalStore"] --> Hook["Location Hash Hooks"]
+    HashUtils["Same Page Hash Navigation Utilities"] --> Hook
+    Browser["Browser Window and Location"] --> Hook
+    Hook --> App["OpenFrame Frontend Consumers"]

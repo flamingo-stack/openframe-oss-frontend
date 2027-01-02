@@ -1,0 +1,11 @@
+flowchart LR
+    Caller["Frontend caller"] --> Decision["decideNewTab"]
+    Decision --> Explicit["Explicit openIn rule"]
+    Decision --> Platform["targetPlatform comparison"]
+    Decision --> Origin["isCrossOriginUrl fallback"]
+    Caller --> Dialog["DialogRoot or FocusReturnProvider"]
+    Dialog --> Capture["Capture active element"]
+    Dialog --> Panel["DialogPanel and Radix dialog"]
+    Panel --> Close["Close autofocus event"]
+    Close --> Restore["useFocusReturn"]
+    Restore --> Target["Return focus to opener"]

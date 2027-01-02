@@ -1,0 +1,7 @@
+flowchart LR
+    Host["Host Application"] -->|"items and layout props"| Grid["Brand Association Grid"]
+    Grid -->|"row grouping and border classes"| Rows["Responsive Grid Rows"]
+    Rows -->|"item and separator classes"| Card["Brand Association Card"]
+    Card -->|"icon, text, and action"| Surface["Rendered Association Surface"]
+    Card -->|"optional platform target"| Platform["Shared Platform Navigation"]
+    Card -->|"plain link"| External["External Link in New Tab"]

@@ -1,0 +1,13 @@
+flowchart LR
+    ActionSet["Action Definitions"] --> Variant["Selected Variant"]
+    Variant --> Width["Viewport and Content Width"]
+    Width --> Desktop["Desktop Header Row"]
+    Width --> Narrow["Narrow Content Row"]
+    Width --> Mobile["Mobile Layout"]
+    Desktop --> Direct["Direct Buttons and Links"]
+    Desktop --> Overflow["Optional Overflow Menu"]
+    Narrow --> Compact["Compact Primary Actions"]
+    Compact --> Fold["Fold Multiple Secondary Actions"]
+    Mobile --> Single["Single Icon Action"]
+    Mobile --> Merged["Merged Overflow Menu"]
+    Mobile --> Bottom["Fixed Bottom Action Bar"]

@@ -1,0 +1,13 @@
+flowchart LR
+    RoleRecord["Role Record"] --> NewDraft["newDraft"]
+    RoleRecord --> WithEdits["withEdits"]
+    RoleDraft["Role Draft"] --> WithEdits
+    WithEdits --> EditedRole["Edited Role"]
+    EditedRole --> ChangesOf["changesOf"]
+    EditedRole --> UpdateInput["updateInput"]
+    Levels["Levels"] --> LevelEdits["levelEdits"]
+    LevelRules["levelOf and level rules"] --> LevelEdits
+    LevelRules --> WithEdits
+    AccessLabels["Access labels"] --> ChangesOf
+    EditedRole --> LevelInputs["levelInputs"]
+    LevelInputs --> UpdateInput

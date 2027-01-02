@@ -1,0 +1,8 @@
+flowchart TD
+    UserQuery["User enters search text"] --> SearchLogic["Search and correction logic"]
+    SearchLogic --> InterpretedValue["Calculate searchedFor"]
+    SearchLogic --> OriginalValue["Preserve search"]
+    InterpretedValue --> ComponentProps["Pass both string props"]
+    OriginalValue --> ComponentProps
+    ComponentProps --> SearchedForView["Render Searched For"]
+    SearchedForView --> ListMessage["Display no-match message"]

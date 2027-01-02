@@ -1,7 +1,12 @@
-flowchart TD
-    Avatar["AgentAvatar"] --> Scope["Read Loading Scope"]
-    Scope --> Loading{{"Scope Loading Or Explicit Loading?"}}
-    Loading -->|"Yes"| AvatarSkeleton["AgentAvatarSkeleton"]
-    Loading -->|"No"| Frame["Create Fixed Circular Frame"]
-    Frame --> Mark["Render AgentMark At Full Size"]
-    AvatarSkeleton --> SameFrame["Use Same Circular Frame And Size"]
+stateDiagram-v2
+    [*] --> LoadingCheck
+    LoadingCheck --> Skeleton: "Loading scope active or loading is true"
+    LoadingCheck --> LoadedAvatar: "No loading condition"
+    Skeleton --> [*]
+    LoadedAvatar --> AgentMark: "Render full-size mark"
+    AgentMark --> Picture: "Identity has URL"
+    AgentMark --> Glyph: "Identity has glyph name"
+    AgentMark --> Empty: "Identity has no icon"
+    Picture --> [*]
+    Glyph --> [*]
+    Empty --> [*]

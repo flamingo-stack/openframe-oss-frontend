@@ -1,0 +1,8 @@
+flowchart TD
+    Row["User activates a picker row"] --> Enter["Call enterLevel(change)"]
+    Enter --> Mark["Mark focus for next level"]
+    Mark --> Change["Run supplied view change"]
+    Change --> Render["New level renders"]
+    Render --> Self{{"Destination self-focuses?"}}
+    Self -->|"Yes"| Field["Destination controls its own field focus"]
+    Self -->|"No"| First["Focus first enabled row"]

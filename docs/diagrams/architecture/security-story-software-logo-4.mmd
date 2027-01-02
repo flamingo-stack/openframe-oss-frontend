@@ -1,0 +1,17 @@
+flowchart TD
+    Inputs["Component Props"] --> Name["name"]
+    Inputs --> Url["url"]
+    Inputs --> Kind["kind"]
+    Inputs --> Size["size"]
+    Inputs --> Loading["loading"]
+    Name --> VendorData["vendor.title"]
+    Url --> VendorLogo["vendor.logo"]
+    Size --> VendorPath["Vendor Icon size"]
+    Loading --> VendorPath
+    Kind --> KindPath["Security Story Icon kind"]
+    Size --> KindPath
+    VendorData --> Decision["Selection rule"]
+    VendorLogo --> Decision
+    Loading --> Decision
+    Decision --> VendorPath
+    Decision --> KindPath

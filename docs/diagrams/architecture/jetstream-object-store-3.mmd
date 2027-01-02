@@ -1,16 +1,13 @@
-sequenceDiagram
-    participant App as "Caller"
-    participant Store as "ObjectStore"
-    participant Reader as "AsyncRead"
-    participant JS as "JetStream"
-    App->>Store: put(metadata, reader)
-    Store->>Store: Allocate object nuid and chunk subject
-    loop Read until EOF
-        Store->>Reader: read_buf
-        Reader-->>Store: Chunk bytes
-        Store->>Store: Update size, count, and SHA-256
-        Store->>JS: Publish chunk and await acknowledgement
-    end
-    Store->>JS: Publish rolled-up ObjectInfo metadata
-    Store->>JS: Purge chunks from previous version
-    Store-->>App: ObjectInfo
+flowchart TD
+    Start["Start put"] --> Existing["Look up existing metadata"]
+    Existing --> Read["Read input buffer"]
+    Read --> More{{"Data available?"}}
+    More -->|"Yes"| Digest["Update SHA-256 and counters"]
+    Digest --> PublishChunk["Publish chunk and await acknowledgement"]
+    PublishChunk --> Read
+    More -->|"No"| Build["Build ObjectInfo"]
+    Build --> PublishMetadata["Publish rolled-up metadata"]
+    PublishMetadata --> Old{{"Previous version exists?"}}
+    Old -->|"Yes"| Purge["Purge previous chunk subject"]
+    Old -->|"No"| Return["Return ObjectInfo"]
+    Purge --> Return

@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Record as Tool-Aware Record
+    participant Consumer as UI Consumer
+    participant Types as Tool Types Module
+    participant View as Rendered View
+    Record->>Consumer: Provide tool identifier
+    Consumer->>Types: Read ToolTypeValues or accept ToolType
+    Consumer->>Types: Resolve toolLabels identifier
+    Types-->>Consumer: Return display label
+    Consumer->>View: Render label and tool-specific presentation

@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Server as Server render
+    participant Browser as Browser hydration
+    participant Wrapper as ActionsMenuDropdownOnDemand
+    participant Loader as Shared loader
+    participant Module as actions-menu module
+
+    Server->>Wrapper: Read server snapshot
+    Wrapper-->>Server: Render inert trigger form
+    Server-->>Browser: Send matching markup
+    Browser->>Wrapper: Read initial client snapshot
+    Wrapper-->>Browser: Preserve inert trigger form
+    Wrapper->>Loader: Start dynamic import in effect
+    Loader->>Module: Import actions-menu once
+    Module-->>Loader: Return ActionsMenuDropdown
+    Loader-->>Wrapper: Notify subscribers
+    Wrapper-->>Browser: Render real dropdown

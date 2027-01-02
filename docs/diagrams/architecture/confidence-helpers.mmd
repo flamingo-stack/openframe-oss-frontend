@@ -1,0 +1,14 @@
+flowchart LR
+    AiResult["AI Enrichment Result"] --> ConfidenceScore["Optional Confidence Score"]
+    ConfidenceScore --> Level["getConfidenceLevel"]
+    ConfidenceScore --> Label["getConfidenceLabel"]
+    ConfidenceScore --> Combined["getConfidenceColorClass"]
+    ConfidenceScore --> Border["getConfidenceBorderClass"]
+    ConfidenceScore --> Text["getConfidenceTextClass"]
+    ConfidenceScore --> Background["getConfidenceBgClass"]
+    Level --> Presentation["Confidence Presentation"]
+    Label --> Presentation
+    Combined --> Presentation
+    Border --> Presentation
+    Text --> Presentation
+    Background --> Presentation

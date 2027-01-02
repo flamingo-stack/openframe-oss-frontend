@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame OSS Frontend web application"] --> Core["OpenFrame Frontend Core library"]
+    Core --> Hook["useThrottle hook"]
+    Hook --> State["Throttled value state"]
+    Hook --> Clock["Timestamp ref"]
+    Hook --> Timer["Browser timeout"]
+    React["React hooks"] --> Hook

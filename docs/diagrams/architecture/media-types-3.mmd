@@ -1,0 +1,11 @@
+flowchart TD
+    Source["Content or API Source"] --> Record["Media Record"]
+    Record --> TypeCheck{{"Media Type"}}
+    TypeCheck -->|"image"| Image["Image Presentation"]
+    TypeCheck -->|"video"| Video["Video Presentation"]
+    Record --> Metadata["Alt, Title, Caption, Dimensions"]
+    Record --> Preview["Thumbnail or Poster"]
+    Metadata --> Image
+    Metadata --> Video
+    Preview --> Image
+    Preview --> Video

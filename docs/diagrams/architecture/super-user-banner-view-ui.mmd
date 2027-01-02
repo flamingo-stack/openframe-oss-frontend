@@ -1,0 +1,8 @@
+flowchart LR
+    HostApp["Host application"] -->|"tenantName, environmentLabel, loading"| Banner["SuperUserBannerView"]
+    LoadingScope["Loading scope"] -->|"ambient loading state"| Banner
+    Banner --> Announcement["AnnouncementBarView"]
+    Banner --> AlertIcon["AlertTriangleIcon"]
+    Banner --> Skeleton["TextLineSkeleton"]
+    Banner --> Tag["Tag"]
+    Banner --> Styles["ODS utility classes"]

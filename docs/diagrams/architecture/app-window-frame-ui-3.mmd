@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Render AppWindowFrame"] --> Explicit{{"Explicit title supplied?"}}
+    Explicit -->|"Yes"| UseTitle["Use title"]
+    Explicit -->|"No"| AgentName["Read agent identity name"]
+    AgentName --> NameAvailable{{"Agent name available?"}}
+    NameAvailable -->|"Yes"| UseAgentName["Use agent name"]
+    NameAvailable -->|"No"| EmptyTitle["Render empty title slot"]

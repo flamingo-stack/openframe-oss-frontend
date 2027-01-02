@@ -1,0 +1,10 @@
+flowchart TD
+    Story["Loaded Security Story"] --> ReadHelper["Read Story Button"]
+    ReadHelper --> DocumentType["Security Story Document Type"]
+    ReadHelper --> Slug["Story Slug"]
+    ReadHelper --> Url["Story URL"]
+    DocumentType --> Resolver["Content Card Link Resolver"]
+    Slug --> Resolver
+    Url --> Resolver
+    Resolver --> Button["Accent Button"]
+    Button --> Destination["Resolved Story Destination"]

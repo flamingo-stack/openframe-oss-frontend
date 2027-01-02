@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Parent as Story Parent
+    participant Steps as StorySteps
+    participant Scope as Loading Scope
+    participant UI as Shared UI Primitives
+
+    Parent->>Steps: Pass Security Story steps
+    Steps->>Scope: Read loading state
+    Scope-->>Steps: Loading or loaded
+    alt Loading
+        Steps->>UI: Render StepNumber and skeleton primitives
+    else Loaded
+        Steps->>UI: Render StepNumber and typography primitives
+    end
+    Steps-->>Parent: Render ordered step list

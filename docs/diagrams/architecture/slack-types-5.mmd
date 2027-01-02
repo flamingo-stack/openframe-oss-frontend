@@ -1,0 +1,6 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Package["openframe-frontend-core Package"]
+    Package --> SlackTypes["Slack Types"]
+    SlackTypes --> Users["Users, Channels, Messages"]
+    SlackTypes --> Interactions["Typing, Reactions, Attachments"]
+    SlackTypes --> HookContract["Hook State And Actions"]

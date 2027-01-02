@@ -1,0 +1,10 @@
+flowchart LR
+    SetupWizard["Setup Wizard"] --> EnrollmentHook["useFirstDeviceEnrollment"]
+    SetupWizard --> InstallHook["useLocalAgentInstall"]
+    EnrollmentHook --> RelayQuery["Relay Enrollment Query"]
+    RelayQuery --> GraphQL["Device GraphQL API"]
+    EnrollmentHook --> DeviceMapper["Device and Enrollment Mapper"]
+    InstallHook --> NativeBridge["Native Shell Bridge"]
+    NativeBridge --> Installer["Elevated Local Agent Installer"]
+    NativeBridge --> InstallEvents["Output and Completion Events"]
+    InstallEvents --> InstallHook

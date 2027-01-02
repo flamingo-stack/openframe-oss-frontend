@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant View as "UI component"
+    participant Utils as "Shell Utils"
+    participant Catalog as "Shared shell catalog"
+    View->>Utils: getShellLabel(shellType)
+    Utils->>Utils: Normalize identifier
+    Utils->>Catalog: Read shellLabels[normalized]
+    Catalog-->>Utils: Label or no match
+    Utils-->>View: Display label
+    View->>Utils: getShellIcon(shellType)
+    Utils->>Utils: Normalize identifier
+    Utils->>Catalog: Find matching SHELL_TYPES entry
+    Catalog-->>Utils: Icon or no match
+    Utils-->>View: React component or undefined

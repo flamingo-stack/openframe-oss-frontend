@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant User as User
+    participant Tour as Tour UI
+    participant Helper as Prompt helper
+    participant Chat as Mingo conversation
+    User->>Tour: Select action chip
+    Tour->>Helper: needsDevice(action)
+    alt Action is workspace-wide
+        Helper-->>Tour: false
+        Tour->>Helper: tourPrompt(action, null)
+        Helper-->>Tour: String prompt
+    else Action targets a device
+        Helper-->>Tour: true
+        Tour->>Helper: tourPrompt(action, device)
+        alt Device is unavailable
+            Helper-->>Tour: null
+        else Device is available
+            Helper->>Helper: Build device record link
+            Helper->>Helper: Invoke prompt builder
+            Helper-->>Tour: Device-targeted prompt
+        end
+    end
+    Tour->>Chat: Send non-null prompt

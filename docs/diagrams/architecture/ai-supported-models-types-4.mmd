@@ -1,0 +1,10 @@
+flowchart TD
+    StoredName["Stored model name"] --> ProviderAware{{"Provider available?"}}
+    ProviderAware -->|"Yes"| ProviderLookup["Search provider options"]
+    ProviderAware -->|"No"| CrossLookup["Search all provider options"]
+    ProviderLookup --> Match{{"Matching value found?"}}
+    CrossLookup --> CrossMatch{{"Matching value found?"}}
+    Match -->|"Yes"| DisplayLabel["Return display label"]
+    Match -->|"No"| RawName["Return raw model name"]
+    CrossMatch -->|"Yes"| DisplayLabel
+    CrossMatch -->|"No"| RawName

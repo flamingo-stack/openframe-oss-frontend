@@ -1,0 +1,10 @@
+flowchart TD
+    Thread["ChatMessage[]"] --> Parts["Flatten message parts"]
+    Parts --> ToolParts["Keep tool parts"]
+    ToolParts --> Resolved["Collect resolved approval IDs"]
+    ToolParts --> Pending["Find pending approval"]
+    Resolved --> Reconcile["Exclude resolved IDs"]
+    Pending --> Reconcile
+    Reconcile --> Match{{"Unresolved pending approval?"}}
+    Match -->|"yes"| Waiting["awaitingApproval = true"]
+    Match -->|"no"| NotWaiting["awaitingApproval = false"]

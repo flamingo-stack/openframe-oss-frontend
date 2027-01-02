@@ -1,0 +1,8 @@
+flowchart LR
+    Query["Generated GraphQL Query Type"] --> Counts["Coverage Counts"]
+    Counts --> Coverage["coverageCopy"]
+    Surface["Updates Or Settings Surface"] --> Coverage
+    Coverage --> Result["Coverage Copy"]
+    Result --> Renderer["Surface Renderer"]
+    Result --> Navigation["Devices Or Settings Navigation"]
+    Pluralizer["pluralize Helper"] --> Coverage

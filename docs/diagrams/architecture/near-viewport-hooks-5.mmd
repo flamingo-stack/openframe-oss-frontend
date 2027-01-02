@@ -1,0 +1,7 @@
+flowchart TD
+    App["OpenFrame Frontend Application"] --> Package["openframe-frontend-core Package"]
+    Package --> Module["Near Viewport Hooks"]
+    Module --> Browser["IntersectionObserver API"]
+    Module --> React["React State and Callback Ref APIs"]
+    App --> UI["Placeholder and Heavy Content"]
+    Module --> UI

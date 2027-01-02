@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> TenantEffective
+    TenantEffective --> OrganizationOverride: "Update organization config"
+    OrganizationOverride --> TenantEffective: "Reset organization config"
+    TenantEffective --> CustomQuickActions: "Persist organization quick actions"
+    CustomQuickActions --> TenantQuickActions: "Reset organization quick actions"
+    TenantQuickActions --> CustomQuickActions: "Persist organization quick actions"

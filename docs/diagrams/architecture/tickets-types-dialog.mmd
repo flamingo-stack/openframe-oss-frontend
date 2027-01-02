@@ -1,0 +1,7 @@
+flowchart LR
+    GraphQL["Chat GraphQL and ticket responses"] --> Adapter["Ticket data adapter"]
+    Adapter --> DialogContract["Tickets Types Dialog contracts"]
+    DialogContract --> Board["Ticket board and list views"]
+    DialogContract --> Detail["Dialog and ticket detail views"]
+    DialogContract --> Filters["Activity filters and lifecycle controls"]
+    DialogContract --> Usage["Ratings and token usage views"]

@@ -1,10 +1,11 @@
-flowchart LR
-    Input["User types slash prefix"] --> Interactive["useSlashCommands"]
-    Interactive -->|"150 ms debounce"| SuggestionFetch["fetchSlashCommands with q"]
-    SuggestionFetch --> Suggestions["Autocomplete suggestions"]
-    ChatMode["Chat mode enabled"] --> RegistryHook["useSlashCommandRegistry"]
-    RegistryHook -->|"Empty-prefix query"| RegistryFetch["fetchSlashCommands without q"]
-    RegistryFetch --> Catalog["Session command registry"]
-    Catalog --> Onboarding["Onboarding command list"]
-    Catalog --> DisplayRef["Chat display lookup"]
-    Catalog --> OptionalCommand["useWhatToAskCommand"]
+flowchart TD
+    Start["Receive commandsUrl"] --> Enabled{{"URL provided?"}}
+    Enabled -->|"No"| Disabled["Registry query disabled"]
+    Enabled -->|"Yes"| Registry["Read shared command registry"]
+    Disabled --> Filter["Filter registry entries"]
+    Registry --> Filter
+    Filter --> Pinned{{"pinned and ref present?"}}
+    Pinned -->|"No"| Skip["Discard entry"]
+    Pinned -->|"Yes"| Map["Map id, label fallback, and ref"]
+    Skip --> Result["Return pinned commands and loading"]
+    Map --> Result

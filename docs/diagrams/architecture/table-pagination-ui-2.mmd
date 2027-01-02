@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render TablePagination"] --> Loading["Combine Local and Ambient Loading"]
+    Loading --> FirstCheck{"First Page?"}
+    FirstCheck -->|"Yes"| NoFirst["Do Not Render First"]
+    FirstCheck -->|"No"| PageCheck{"Page Is 2?"}
+    PageCheck -->|"Yes"| NoFirst
+    PageCheck -->|"No and onFirst Exists"| First["Render First"]
+    NoFirst --> Previous["Render Previous When onPrevious Exists"]
+    First --> Previous
+    Previous --> Next["Render Next"]
+    Next --> End["Disable Unsupported or Loading Actions"]

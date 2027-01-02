@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Source as "Vendor Data Source"
+    participant Model as "Feature Model"
+    participant View as "Feature View"
+    participant Compare as "Comparison View"
+    Source->>Model: "Load subcategory feature"
+    Source->>Model: "Load vendor feature value"
+    Model->>View: "Combine metadata and value"
+    View->>Compare: "Provide flattened feature"
+    Compare->>Compare: "Classify advantage, disadvantage, or neutral"

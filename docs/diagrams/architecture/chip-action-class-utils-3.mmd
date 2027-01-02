@@ -1,0 +1,9 @@
+flowchart TD
+    Utility["CHIP_ACTION_BUTTON_CLASS"] --> EmptyState["Empty-state chip action row"]
+    Utility --> DisplayPopover["Inline Display popover"]
+    EmptyState --> Recent["Recent action"]
+    EmptyState --> Search["Search action"]
+    EmptyState --> Find["Find action"]
+    EmptyState --> Display["Display action"]
+    DisplayPopover --> Submit["Submit action"]
+    DisplayPopover --> Cancel["Cancel action"]

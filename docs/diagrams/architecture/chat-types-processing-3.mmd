@@ -1,12 +1,9 @@
-sequenceDiagram
-    participant Source as "Chat source"
-    participant Buffer as "BufferManager"
-    participant Processor as "StreamProcessor"
-    participant Transform as "Message transformer"
-    participant Consumer as "Chat consumer"
-    Source->>Buffer: Add ChunkData
-    Buffer-->>Source: Report size or fullness
-    Buffer->>Processor: Flush batch when threshold or interval is reached
-    Processor->>Transform: Process buffered chunks with options
-    Transform->>Consumer: Emit transformed message state
-    Processor-->>Consumer: Expose StreamState
+stateDiagram-v2
+    [*] --> disconnected
+    disconnected --> connecting: connect
+    connecting --> connected_to_server: relay connected
+    connected_to_server --> connected_end_to_end: agent paired
+    connected_end_to_end --> disconnected: tunnel stopped
+    connected_end_to_end --> connecting: reconnect
+    connecting --> failed: reconnect timeout
+    failed --> connecting: retry

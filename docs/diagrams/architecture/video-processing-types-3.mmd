@@ -1,0 +1,12 @@
+flowchart TD
+    Entity["Video-Enabled Entity"] --> Fields["VideoProcessingFields"]
+    Fields --> MainVideo["Main Video URL and Thumbnail"]
+    Fields --> TranscriptText["Transcript Text and SRT"]
+    Fields --> WordData["TranscriptWord Array"]
+    Fields --> Mapping["SpeakerMapping"]
+    Mapping --> SpeakerInfo["Speaker Name and Role"]
+    Processor["AI or Provider Processor"] --> Clip["VideoClip"]
+    Clip --> Teaser["VideoTeaser"]
+    Fields --> Highlight["Highlight Video Fields"]
+    Entity --> Quote["EntityQuote Array"]
+    Range["ExcludedRange"] --> Processor

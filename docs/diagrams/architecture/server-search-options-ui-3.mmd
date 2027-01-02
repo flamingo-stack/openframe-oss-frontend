@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive options and selected values"] --> Iterate["Visit each selected value"]
+    Iterate --> FindCurrent["Find value in current options"]
+    FindCurrent -->|"found"| UseCurrent["Store current option object"]
+    FindCurrent -->|"not found"| FindRemembered["Look up remembered option"]
+    FindRemembered -->|"found"| UseRemembered["Store remembered option object"]
+    FindRemembered -->|"not found"| Skip["Do not add an entry"]
+    UseCurrent --> Compare["Compare next map with remembered map"]
+    UseRemembered --> Compare
+    Skip --> Compare
+    Compare -->|"different"| Replace["Replace remembered map"]
+    Compare -->|"same"| Keep["Keep existing map"]
+    Replace --> Return["Return map"]
+    Keep --> Return

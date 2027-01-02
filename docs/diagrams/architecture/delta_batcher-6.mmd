@@ -1,0 +1,9 @@
+flowchart TD
+    Push["First Queued Delta"] --> RafAvailable{{"requestAnimationFrame Available?"}}
+    RafAvailable -->|"Yes"| Raf["Arm Animation Frame"]
+    RafAvailable -->|"No"| Timer["Arm Fallback Timer"]
+    Raf --> AlwaysTimer["Arm Fallback Timer Too"]
+    AlwaysTimer --> FirstCallback{{"Which Callback Runs First?"}}
+    Timer --> FirstCallback
+    FirstCallback --> Flush["Cancel Other Schedule and Flush"]
+    Flush --> Apply["Apply Pending Entries"]

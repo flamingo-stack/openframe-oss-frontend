@@ -1,0 +1,9 @@
+flowchart TD
+    Fragment["policyDevice_machine fragment"] --> CurrentPolicy["CurrentPolicy"]
+    DeviceSelector["Shared device selector fragment"] --> DeviceModel["Device"]
+    DeviceModel --> PolicyDevice["PolicyDevice"]
+    CurrentPolicy --> PolicyDevice
+    PolicyDevice --> ToRows["toPolicyDevices"]
+    ToRows --> DevicesToMove["devicesToMove"]
+    DevicesToMove --> PoliciesLeft["policiesLeft"]
+    PoliciesLeft --> SelectionSummary["Human-readable selection summary"]

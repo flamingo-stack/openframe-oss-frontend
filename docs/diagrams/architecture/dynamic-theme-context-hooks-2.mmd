@@ -1,0 +1,8 @@
+flowchart TD
+    HookCall["Component Calls Hook"] --> CreateContext["Create Context Object"]
+    CreateContext --> StateValues["Return Light Theme State"]
+    CreateContext --> ColorOperations["Return Identity Or Fixed Color Operations"]
+    CreateContext --> EffectOperations["Return No-Op Effect Operations"]
+    StateValues --> Consumer["Component Receives Context"]
+    ColorOperations --> Consumer
+    EffectOperations --> Consumer

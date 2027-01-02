@@ -1,0 +1,9 @@
+flowchart TD
+    TargetRole["Target role"] --> ManageCheck{{"Can editor Manage users and roles?"}}
+    ManageCheck -->|"No"| ManageReason["Return Manage permission reason"]
+    ManageCheck -->|"Yes"| GrantSetCheck{{"Role ID is grantable?"}}
+    GrantSetCheck -->|"Yes"| Allowed["Operation may continue"]
+    GrantSetCheck -->|"No"| CompareLevels["Compare role levels with own levels"]
+    CompareLevels --> ExceedsCheck{{"Any area exceeds own level?"}}
+    ExceedsCheck -->|"Yes"| SpecificReason["Return labelled above-own reason"]
+    ExceedsCheck -->|"No"| GenericReason["Return generic above-own reason"]

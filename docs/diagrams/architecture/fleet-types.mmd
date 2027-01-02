@@ -1,0 +1,13 @@
+flowchart LR
+    FleetApi["Fleet MDM host API"] --> HostResponse["FleetHostResponse"]
+    HostResponse --> FleetHost["FleetHost"]
+    FleetHost --> Inventory["Software and vulnerability inventory"]
+    FleetHost --> PolicyState["Policies, labels, and issues"]
+    FleetHost --> DeviceState["Hardware, OS, network, and status"]
+    FleetHost --> Identity["Users and end-user identity"]
+    FleetHost --> Management["MDM and battery state"]
+    DeviceState --> DeviceViews["Device-facing views"]
+    Inventory --> DeviceViews
+    PolicyState --> DeviceViews
+    Identity --> DeviceViews
+    Management --> DeviceViews

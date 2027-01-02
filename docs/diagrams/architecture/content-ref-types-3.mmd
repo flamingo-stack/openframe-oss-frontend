@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as "Content Consumer"
+    participant Service as "Suggestion Service"
+    participant Contract as "ContentRef Contract"
+    participant Rail as "Related Content Rail"
+    Consumer->>Service: Request related content
+    Service->>Contract: Create ContentRef values
+    Service-->>Consumer: Return ContentRefWithReason values
+    Consumer->>Rail: Pass references for display
+    Rail->>Rail: Use identity, presentation, visibility, and ordering data

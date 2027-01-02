@@ -1,11 +1,5 @@
-flowchart LR
-    Input["Caller properties"] --> Derive["Derive loading and interaction mode"]
-    Derive --> Loaded["Loaded card content"]
-    Derive --> LoadingState["Loading card content"]
-    Loaded --> Text["Title, command, description"]
-    Loaded --> CardClick["Optional card click"]
-    Loaded --> ActionClick["Optional action clicks"]
-    LoadingState --> ContentBars["Icon, title, command, description bars"]
-    LoadingState --> ActionBars["Known actions inert or three placeholder chips"]
-    CardClick --> Caller["Caller behavior"]
-    ActionClick --> Caller
+flowchart TD
+    Library["OpenFrame OSS Library"] --> Artifact["@flamingo-stack/openframe-frontend-core"]
+    Artifact --> Frontend["OpenFrame OSS Frontend Web App"]
+    Frontend --> Consumer["Chat Empty-State Consumer"]
+    Consumer --> Card["MingoOnboardingCard"]

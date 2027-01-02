@@ -1,17 +1,14 @@
 sequenceDiagram
-    participant Page as "Chart Consumer"
-    participant Container as "ChartContainer"
-    participant Plot as "Recharts Plot"
-    participant Tooltip as "ChartTooltipContent"
-    participant Legend as "ChartLegendContent"
+    participant Consumer as Feature component
+    participant Container as ChartContainer
+    participant Recharts as Recharts
+    participant Content as Tooltip or legend content
+    participant Config as ChartConfig
 
-    Page->>Container: Provide config and chart children
-    Container->>Container: Create chart identifier
-    Container->>Container: Publish config through context
-    Container->>Plot: Render children inside ResponsiveContainer
-    Plot->>Tooltip: Inject active state and payload
-    Tooltip->>Container: Read config from context
-    Container-->>Tooltip: Return series metadata
-    Plot->>Legend: Inject legend payload
-    Legend->>Container: Read config from context
-    Container-->>Legend: Return series metadata
+    Consumer->>Container: Provide config and chart children
+    Container->>Config: Publish config through context
+    Container->>Recharts: Mount ResponsiveContainer and primitives
+    Recharts-->>Content: Inject payload and display state
+    Content->>Config: Resolve label, icon, and color
+    Config-->>Content: Return matching entry
+    Content-->>Consumer: Render configured tooltip or legend

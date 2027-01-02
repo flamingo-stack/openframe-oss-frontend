@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Raw Fragment ID"] --> Normalize["Normalize Anchor ID"]
+    Normalize --> Empty{{"Normalized ID Empty?"}}
+    Empty -->|"Yes"| NoMatch["Return null"]
+    Empty -->|"No"| Changed{{"Normalization Changed ID?"}}
+    Changed -->|"Yes"| Direct["getElementById Normalized ID"]
+    Changed -->|"No"| Scan["Scan Heading Elements"]
+    Direct --> DirectFound{{"Direct Match Found?"}}
+    DirectFound -->|"Yes"| ReturnDirect["Return Direct Match"]
+    DirectFound -->|"No"| Scan
+    Scan --> ScanFound{{"Normalized Heading Match?"}}
+    ScanFound -->|"Yes"| ReturnHeading["Return Heading"]
+    ScanFound -->|"No"| Shift["Try Duplicate Suffix Shift"]
+    Shift --> ReturnShift["Return Shifted Match or null"]

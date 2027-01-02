@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Consumer as "Application Consumer"
+    participant Identity as "Platform Identity"
+    participant Maps as "Identity Maps"
+    participant Output as "CSS or Metadata Output"
+    Consumer->>Identity: Request platform presentation or color
+    Identity->>Maps: Resolve platform row and fallback
+    Maps-->>Identity: Return display, brand, token, or hex data
+    Identity->>Output: Derive classes, CSS variable, or metadata value
+    Output-->>Consumer: Provide stable platform-specific result

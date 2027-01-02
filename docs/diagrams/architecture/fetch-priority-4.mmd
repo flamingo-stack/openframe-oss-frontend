@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant View as "Rendering Component"
+    participant Helper as "fetchPriorityProp"
+    participant React as "React Runtime"
+    participant Browser as "Browser"
+    View->>Helper: "Pass boolean, value, or undefined"
+    Helper->>Helper: "Normalize to high, low, or auto"
+    Helper-->>View: "Return React-compatible props object"
+    View->>React: "Spread props onto image or iframe"
+    React->>Browser: "Render fetchpriority attribute"
+    Browser->>Browser: "Apply resource fetch scheduling hint"

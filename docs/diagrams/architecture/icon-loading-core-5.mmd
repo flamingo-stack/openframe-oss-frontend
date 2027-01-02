@@ -1,0 +1,30 @@
+classDiagram
+    class IconRef {
+        +string set
+        +string lucide
+        +number size
+        +string color
+        +boolean ownColor
+        +boolean oneColor
+    }
+    class IconComponent {
+        <<React Component>>
+    }
+    class IconLoadingCore {
+        +iconFromSet(name)
+        +setIcon(name)
+        +lucideIcon(name)
+        +iconOf(ref)
+        +requireIcon(ref)
+        +platformMarkRef(platform)
+    }
+    class NamedIcon {
+        +icon: IconRef
+    }
+    class PlatformMark {
+        +platform: string
+    }
+    IconLoadingCore --> IconComponent : creates and caches
+    IconLoadingCore --> IconRef : resolves
+    NamedIcon --> IconLoadingCore : requires
+    PlatformMark --> IconLoadingCore : resolves platform mark

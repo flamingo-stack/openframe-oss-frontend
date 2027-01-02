@@ -1,0 +1,5 @@
+flowchart LR
+    Input["User-Agent and hints"] --> Detect["detectVisitorOs"]
+    Detect --> Desktop["desktopOsOf"]
+    Desktop --> Installer["Desktop installer choice"]
+    Desktop --> NoInstaller["No desktop installer variant"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Input["Tool Identifier"] --> Validate["ToolType Check"]
+    Validate --> Lookup["toolLabels Lookup"]
+    Lookup --> Display["Human-Readable Label"]
+    Validate --> Classification["Tool-Aware Classification"]
+    Classification --> Badge["Badge or Icon Selection"]
+    Classification --> Log["Directory or System Log Row"]

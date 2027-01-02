@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Billing UI Caller"] --> Hook["useUpdateSubscription Hook"]
+    Hook --> Relay["React Relay useMutation"]
+    Relay --> Api["GraphQL updateSubscription"]
+    Hook --> Toast["Shared Toast System"]
+    Hook --> ErrorHelpers["Relay Error Helpers"]
+    Api --> Relay
+    Relay --> Hook
+    Hook --> Caller

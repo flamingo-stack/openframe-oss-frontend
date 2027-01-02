@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Relay fragment reference"] --> Read["readInlineData"]
+    Read --> Facets["Classification and severity facets"]
+    Facets --> Positive["Keep count greater than zero"]
+    Positive --> ClassLabel["Resolve classification label"]
+    Positive --> SeverityLabel["Resolve severity label"]
+    ClassLabel --> OptionShape["Build id, value, label, count"]
+    SeverityLabel --> OptionShape
+    OptionShape --> Result["OsUpdatesFilterOptions"]

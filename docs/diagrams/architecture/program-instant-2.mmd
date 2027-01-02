@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Program Row"] --> Read["Read date, start_at, and timezone"]
+    Read --> HasZone{{"Timezone Declared?"}}
+    HasZone -->|"Yes"| HasDate{{"Date Present?"}}
+    HasDate -->|"Yes"| ZonedDate["instant = date"]
+    HasDate -->|"No"| ZonedStart["instant = start_at"]
+    HasZone -->|"No"| UtcFallback["instant = null"]
+    ZonedDate --> Result["Return ProgramInstant"]
+    ZonedStart --> Result
+    UtcFallback --> Result
+    Read --> UtcDate["utcDate = date or start_at"]
+    UtcDate --> Result

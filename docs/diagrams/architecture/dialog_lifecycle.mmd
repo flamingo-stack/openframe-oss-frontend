@@ -1,0 +1,12 @@
+flowchart LR
+    Host["Chat Host"] --> Engine["Chat Engine"]
+    Engine --> CreateHook["useDialogCreate"]
+    Engine --> NewHook["useNewDialog"]
+    CreateHook --> Backend["Dialog History Backend"]
+    NewHook --> Store["Chat Thread Store"]
+    NewHook --> Stream["Stream Controller"]
+    NewHook --> Send["Send or Publish Callback"]
+    Backend --> Selection["Open Dialog Selection"]
+    Store --> Thread["Active Thread"]
+    Stream --> Thread
+    Send --> Thread

@@ -1,0 +1,10 @@
+flowchart LR
+    Operation["load, save, or clear"] --> Environment{{"Browser window available?"}}
+    Environment -->|"No"| Noop["Return safely"]
+    Environment -->|"Yes"| Access["Acquire selected storage"]
+    Access --> Available{{"Storage access succeeds?"}}
+    Available -->|"No"| Noop
+    Available -->|"Yes"| Execute["Perform guarded operation"]
+    Execute --> Failure{{"Operation throws?"}}
+    Failure -->|"Yes"| Warn["Warn and preserve application flow"]
+    Failure -->|"No"| Complete["Return or complete"]

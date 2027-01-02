@@ -1,0 +1,15 @@
+classDiagram
+    class WalkthroughDeepLink {
+        +string WALKTHROUGH_OPEN_QUERY_PARAM
+        +withWalkthroughOpenParam(url: string) string
+    }
+    class UrlProducer {
+        +createInvitationUrl() string
+        +carryParamAcrossRedirect() string
+    }
+    class FloatingWalkthroughVideo {
+        +readDeepLinkParam() boolean
+        +openTheaterPaused() void
+    }
+    UrlProducer --> WalkthroughDeepLink : uses
+    WalkthroughDeepLink --> FloatingWalkthroughVideo : defines shared parameter

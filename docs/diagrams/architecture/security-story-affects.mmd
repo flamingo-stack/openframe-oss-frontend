@@ -1,0 +1,8 @@
+flowchart TD
+    StoryData["Security Story Fields"] --> StoryAffects["StoryAffects"]
+    StoryAffects --> AffectedCard["SecurityStoryFactCard: Affected"]
+    StoryAffects --> NotAffectedCard["SecurityStoryFactCard: Not Affected"]
+    StoryAffects --> FindOut["P: How to Find Out"]
+    AffectedCard --> CardPrimitive["Fact Card And Typography"]
+    NotAffectedCard --> CardPrimitive
+    FindOut --> TypographyPrimitive["Paragraph Typography"]

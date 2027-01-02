@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Actions Menu Host
+    participant Trigger as Actions Menu Trigger Button
+    participant Button as Shared Button
+    participant User as User
+    Host->>Trigger: Provide button props and ref
+    Trigger->>Trigger: Resolve label, glyph, and classes
+    Trigger->>Button: Render controlled button configuration
+    Button-->>User: Display actions trigger
+    User->>Button: Activate button
+    Button-->>Host: Deliver forwarded button event
+    Host-->>User: Open or manage the actions menu

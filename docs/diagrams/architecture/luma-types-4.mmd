@@ -1,0 +1,43 @@
+classDiagram
+    class LumaEvent {
+        +string id
+        +string luma_api_id
+        +string name
+        +string start_at
+        +string end_at
+        +string timezone
+        +PlatformName platform
+        +LumaEventHost[] hosts
+    }
+    class LumaEventHost {
+        +string id
+        +string name
+        +string avatar_url
+        +string email
+    }
+    class LumaEventGuest {
+        +string id
+        +string name
+        +string registration_date
+        +GuestStatus status
+    }
+    class EventFilters {
+        +PlatformName platform
+        +EventStatus status
+        +string search
+        +number page
+        +number pageSize
+    }
+    class EventsResponse {
+        +LumaEvent[] events
+        +Pagination pagination
+    }
+    class EventCardProps {
+        +LumaEvent event
+        +function onViewInLuma
+        +string className
+    }
+    LumaEvent "1" o-- "0..*" LumaEventHost : hosts
+    EventsResponse "1" o-- "0..*" LumaEvent : contains
+    EventCardProps --> LumaEvent : displays
+    EventFilters --> EventsResponse : selects

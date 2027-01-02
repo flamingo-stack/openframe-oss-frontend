@@ -1,0 +1,8 @@
+flowchart TD
+    SelectAction["User selects country"] --> CountryCallback["Call onCountryChange"]
+    CountryCallback --> HasValue{{"Phone value exists?"}}
+    HasValue -->|"No"| NoValidation["Do not schedule validation"]
+    HasValue -->|"Yes"| Schedule["Schedule 300ms validation"]
+    Schedule --> CancelPrevious["Cancel previous timeout"]
+    CancelPrevious --> Validate["Validate current phone against country"]
+    Validate --> Report["Update local border and optional callback"]

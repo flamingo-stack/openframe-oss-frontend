@@ -1,0 +1,6 @@
+flowchart TD
+    Bar["Full-Width Navigation Bar"] --> StartCell["Leading Fixed Cell"]
+    StartCell --> FlexibleStart["After-Cell Start Inset"]
+    FlexibleStart --> MainGroup["Flexible Navigation Group"]
+    MainGroup --> ConditionalEnd["Before-Cells End Inset"]
+    ConditionalEnd --> SideCells["Trailing Side Cells"]

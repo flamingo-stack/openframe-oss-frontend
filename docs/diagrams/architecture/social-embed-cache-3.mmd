@@ -1,0 +1,29 @@
+flowchart TD
+    Start["Embed Requests Content"] --> MemoryLookup["Read Memory Cache By URL"]
+    MemoryLookup --> CachedValid{{"Cached Value Valid?"}}
+    CachedValid -->|"Yes"| CachedUpdate["Call onDataUpdate"]
+    CachedUpdate --> CachedLoading["Call onLoading(false)"]
+    CachedValid -->|"No"| ProxyLookup["Look Up In-Flight Proxy Request"]
+    ProxyLookup --> Existing{{"Request Already Active?"}}
+    Existing -->|"Yes"| Share["Share Promise And Revalidate Result"]
+    Existing -->|"No"| GetProxy["GET apiEndpoint?url=EncodedUrl"]
+    GetProxy --> Response["Inspect HTTP Response"]
+    Response --> Success{{"HTTP 2xx?"}}
+    Success -->|"Yes"| Validate["Validate JSON Payload"]
+    Success -->|"No"| NotFound{{"HTTP 404?"}}
+    NotFound -->|"Yes"| Missing["Return Null"]
+    NotFound -->|"No"| Failure["Throw Proxy Error"]
+    Validate --> Valid{{"Payload Valid?"}}
+    Valid -->|"Yes"| Store["Store In Memory"]
+    Store --> Update["Call onDataUpdate"]
+    Valid -->|"No"| Invalid["Throw Invalid Shape Error"]
+    Share --> SharedResult["Use Validated Shared Result"]
+    SharedResult --> SharedOutcome{{"Result Present?"}}
+    Missing --> Unavailable["Report Content Unavailable"]
+    SharedOutcome -->|"Yes"| Store
+    SharedOutcome -->|"No"| Unavailable
+    Update --> Done["Call onLoading(false)"]
+    Unavailable --> ErrorDone["Call onError, Then onLoading(false)"]
+    Failure --> FetchError["Log Failure And Report Error"]
+    Invalid --> FetchError
+    FetchError --> ErrorDone

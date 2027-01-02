@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant View as List View
+    participant Schema as Schema
+    participant Serialize as Serializer
+    participant Pager as Pager Link Builder
+    participant URL as Browser URL
+    View->>Schema: Provide values and defaults
+    Schema->>Serialize: Filter omitted and default values
+    Serialize->>URL: Write canonical query
+    View->>Pager: Request another page
+    Pager->>URL: Preserve filters and replace page
+    URL-->>View: Read query on navigation

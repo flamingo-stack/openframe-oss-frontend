@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Stream as "Chat Stream"
+    participant View as "Escalation Offer Part View"
+    participant Message as "Escalation Offer Message"
+    participant Card as "Approval Batch Message"
+    participant Host as "Host Escalation Mutation"
+
+    Stream->>View: "Receive escalation offer part"
+    View->>Message: "Pass data, status, resolver, and bound actions"
+    Message->>Message: "Create one-row approval batch"
+    Message->>Card: "Render client card with actions gated"
+    Card-->>View: "Display offer and explanation"
+    View->>Host: "Approve or reject with part identifier"
+    Host-->>Stream: "Publish updated offer status or receipt"
+    Stream-->>View: "Render updated message part"

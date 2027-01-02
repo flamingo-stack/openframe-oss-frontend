@@ -1,6 +1,9 @@
-flowchart LR
-    Composer["OpenFrame Composer"] --> Tray["Attachment Tray"]
-    Tray --> Summary["OpenFrameTraySummary"]
+flowchart TD
+    AttachmentState["Attachment state and validation"] --> Summary["OpenFrameTraySummary"]
     Summary --> Notes["OpenFrameAttachmentNotes"]
-    Notes --> Status["Polite Status Region"]
-    Summary --> Send["Send Availability"]
+    Notes --> Notice["General notice"]
+    Notes --> FileErrors["Per-file error notes"]
+    Notes --> Limits["Message and context limits"]
+    Notes --> Progress["Upload and scanning progress"]
+    Notes --> Omitted["Files left out notice"]
+    Notes --> LiveRegion["Polite accessible status region"]

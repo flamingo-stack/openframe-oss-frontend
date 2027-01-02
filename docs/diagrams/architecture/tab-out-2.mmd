@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Candidate Element"] --> TabIndex{{"Negative tabIndex?"}}
+    TabIndex -->|"Yes"| Reject["Reject Candidate"]
+    TabIndex -->|"No"| Disabled{{"Disabled?"}}
+    Disabled -->|"Yes"| Reject
+    Disabled -->|"No"| AncestorState{{"Inert, hidden, or disabled ancestor?"}}
+    AncestorState -->|"Yes"| Reject
+    AncestorState -->|"No"| LayerMatch{{"Same popup layer?"}}
+    LayerMatch -->|"No"| Reject
+    LayerMatch -->|"Yes"| Visible{{"Visibility check passes?"}}
+    Visible -->|"No"| Reject
+    Visible -->|"Yes"| Accept["Accept Candidate"]

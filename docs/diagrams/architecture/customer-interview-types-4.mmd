@@ -1,0 +1,6 @@
+flowchart LR
+    Draft["Draft Form"] --> Payload["CreateCustomerInterviewData"]
+    Payload --> Persist["Persist Interview"]
+    Existing["Existing Interview"] --> Patch["UpdateCustomerInterviewData"]
+    Patch --> Persist
+    Persist --> Read["CustomerInterview"]

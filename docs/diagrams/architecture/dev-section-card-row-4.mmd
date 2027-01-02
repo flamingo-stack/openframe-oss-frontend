@@ -1,0 +1,11 @@
+flowchart TD
+    Render["Render Dev Card Row Content"] --> Scope["Read Loading Scope"]
+    Scope --> Check{{"Scope active or loading prop true?"}}
+    Check -->|"Yes"| Bars["Render Text Line Skeletons"]
+    Bars --> Badge["Render Loading Status Badge"]
+    Check -->|"No"| Record["Render Record Text"]
+    Record --> Fallback{{"Description empty?"}}
+    Fallback -->|"Yes"| EmptyCopy["Render Empty Description Copy"]
+    Fallback -->|"No"| Description["Render Record Description"]
+    EmptyCopy --> Output["Render Loaded Row"]
+    Description --> Output

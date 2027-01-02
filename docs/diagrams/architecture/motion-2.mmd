@@ -1,0 +1,9 @@
+flowchart TD
+    State["UI State Change"] --> Decision{{"What kind of change?"}}
+    Decision -->|"Arrives"| Enter["Enter: 450 ms, enter easing"]
+    Decision -->|"Leaves"| Exit["Exit: 220 ms, exit easing"]
+    Decision -->|"Replaces content"| Swap["Swap: 160 ms"]
+    Decision -->|"Travels a short distance"| Short["Move Short: 600 ms, move easing"]
+    Decision -->|"Travels across a page"| Long["Move Long: 1200 ms, move easing"]
+    Decision -->|"Group arrives in sequence"| Wave["Add 90 ms stagger"]
+    Decision -->|"Scene is otherwise still"| Drift["Optional 4 px idle drift"]

@@ -1,13 +1,13 @@
-flowchart TD
-    App["Desktop Application"] --> Client["async_nats Client"]
-    Client --> Context["JetStream Context"]
-    Context --> Stream["Stream Handle"]
+flowchart LR
+    App["OpenFrame Application"] --> Context["JetStream Context"]
+    Context --> Stream["Jetstream Stream"]
     Stream --> Config["Stream Configuration"]
-    Stream --> Info["Stream Information"]
-    Stream --> Reads["Message Reads"]
-    Stream --> Lifecycle["Stream Lifecycle Operations"]
-    Stream --> Consumers["Consumer Operations"]
-    Context --> Server["NATS JetStream API"]
-    Reads --> Server
-    Lifecycle --> Server
-    Consumers --> Server
+    Stream --> Info["Stream Information And State"]
+    Stream --> Messages["Direct Or Raw Message Reads"]
+    Stream --> Consumers["Consumer Management"]
+    Stream --> Maintenance["Delete And Purge Operations"]
+    Context --> Client["NATS Client Request Transport"]
+    Client --> Server["NATS JetStream Server"]
+    Messages --> MessageModel["JetStream Message Model"]
+    Consumers --> ConsumerModel["Consumer Model"]
+    Server --> Client

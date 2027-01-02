@@ -1,0 +1,10 @@
+flowchart LR
+    App["OpenFrame OSS Frontend"] --> Package["OpenFrame Frontend Core package"]
+    Package --> Extract["Extract Items module"]
+    Extract --> Collections["Collection response normalization"]
+    Extract --> Identity["Stable item identity extraction"]
+    Extract --> Single["Single-record card adaptation"]
+    Collections --> Consumers["Card and related-content loaders"]
+    Identity --> Consumers
+    Single --> Consumers
+    Extract --> Trust["Trust Center type constants"]

@@ -1,0 +1,8 @@
+flowchart LR
+    Registry["DATA_SYNC_SOURCES registry"] --> Guard["isDataSyncSource runtime guard"]
+    Registry --> Sync["DataSync metadata"]
+    Sync --> SharedPage["Shared page response"]
+    SharedPage --> SyncLine["Synchronization status line"]
+    Sources["DataLiveSources aggregate"] --> SourcesRow["Sources row"]
+    Pictured["PicturedSource presentation item"] --> Sources
+    Channel["DataChannel access link"] --> SharedPage

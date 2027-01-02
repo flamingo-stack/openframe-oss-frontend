@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer
+    participant Parser
+    participant GraphQL
+    participant State
+    Consumer->>Parser: extractVariablesFromQuery(document)
+    Parser->>GraphQL: visit(document, VariableDefinition visitor)
+    GraphQL-->>Parser: VariableDefinition nodes
+    loop For each variable node
+        Parser->>Parser: Parse wrappers and named type
+        Parser->>Parser: Map GraphQL type to JSType
+        Parser->>Parser: Store definition by variable name
+    end
+    Parser-->>Consumer: Record of VariableDefinition
+    Consumer->>State: Use metadata for URL-state handling

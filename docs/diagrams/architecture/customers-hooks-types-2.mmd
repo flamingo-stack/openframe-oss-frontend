@@ -1,0 +1,9 @@
+flowchart LR
+    Form["Customer form"] --> Hook["useCreateCustomer"]
+    Hook --> Limit["useCustomerLimit"]
+    Hook --> Client["apiClient.post"]
+    Client --> Endpoint["POST /api/organizations"]
+    Endpoint --> Result["CreatedOrganization"]
+    Result --> Caller["Customer page"]
+    Hook --> Session["invalidateAuthSession"]
+    Session --> QueryClient["React Query client"]

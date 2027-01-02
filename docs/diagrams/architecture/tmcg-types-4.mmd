@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant View as "Member View"
+    participant Hook as "TMCG Hook"
+    participant Api as "Member API"
+    View->>Hook: Request member state
+    Hook->>Api: Fetch collection or member
+    Api-->>Hook: Response envelope
+    Hook-->>View: Data, loading, and error state
+    View->>Hook: refetch()
+    Hook->>Api: Repeat request

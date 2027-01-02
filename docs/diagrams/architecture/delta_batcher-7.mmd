@@ -1,0 +1,13 @@
+flowchart LR
+    Wire["Wire Event"] --> Push["push(event, key)"]
+    Push --> Accepted{{"Accepted Delta?"}}
+    Accepted -->|"No"| FlushBeforeOther["Flush Pending Deltas"]
+    FlushBeforeOther --> ApplyOther["Apply Non-Delta Event"]
+    Accepted -->|"Yes"| KeyCheck["Compare Routing Key"]
+    KeyCheck -->|"Changed"| FlushPrevious["Flush Previous Key"]
+    FlushPrevious --> Queue["Queue for New Key"]
+    KeyCheck -->|"Unchanged"| Queue
+    Queue --> Coalesce["Coalesce Safe Tail"]
+    Coalesce --> Schedule["Schedule Frame and Timer"]
+    Schedule --> Boundary["Frame or Timer Boundary"]
+    Boundary --> ApplyDeltas["Apply Coalesced Deltas"]

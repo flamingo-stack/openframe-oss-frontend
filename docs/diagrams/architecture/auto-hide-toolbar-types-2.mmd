@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Visible
+    Visible --> Visible: reveal or hold acquired
+    Visible --> WaitingToHide: last hold released
+    WaitingToHide --> Hidden: hide delay expires
+    WaitingToHide --> Visible: reveal or hold acquired
+    Hidden --> WaitingToReveal: pointer enters hot zone
+    WaitingToReveal --> Visible: dwell delay expires
+    WaitingToReveal --> Hidden: pointer leaves hot zone
+    Hidden --> Visible: explicit reveal

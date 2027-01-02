@@ -1,0 +1,13 @@
+flowchart LR
+    Ticket["Open Ticket"] --> Gate["Check Email Feature Flag"]
+    Gate --> Query["Read Email Side"]
+    Query --> Resolve["Resolve Channels and Route"]
+    Resolve --> Compose["Compose Reply"]
+    Compose --> Choice{{"Email Channel?"}}
+    Choice -->|"Yes"| Mutation["Send EMAIL Command"]
+    Choice -->|"No"| Chat["Use Chat Send Path"]
+    Mutation --> Result{{"Stored or Refused?"}}
+    Result -->|"Refused"| Restore["Restore Draft"]
+    Result -->|"Stored"| Delivery["Show Delivery State"]
+    Delivery --> History["Reconcile Ticket History"]
+    Chat --> History

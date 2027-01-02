@@ -1,0 +1,46 @@
+classDiagram
+    class UserStack {
+        +string id
+        +string user_id
+        +string name
+        +string description
+        +boolean is_public
+        +string share_token
+        +MSP msp
+        +StackVendorSelection[] vendor_selections
+    }
+    class MSP {
+        +string id
+        +string name
+        +number seat_count
+        +number technician_count
+        +number annual_revenue
+        +string[] specialties
+    }
+    class StackVendorSelection {
+        +string category_slug
+        +string subcategory_slug
+        +string vendor_slug
+        +StackVendorType vendor_type
+        +SelectionSource selection_source
+        +number priority
+        +Vendor vendor
+    }
+    class StackVendor {
+        +StackVendorType vendor_type
+        +SelectionSource selection_source
+        +StackPosition stack_position
+        +VendorPricing pricing_for_seats
+    }
+    class StackShare {
+        +string stack_id
+        +string shared_by_user_id
+        +string shared_with_user_id
+        +string share_token
+        +Permission permissions
+        +string expires_at
+    }
+    UserStack "0..1" --> "0..1" MSP : describes
+    UserStack "1" --> "0..*" StackVendorSelection : contains
+    UserStack "1" --> "0..*" StackShare : exposes
+    StackVendorSelection "0..1" --> "0..1" Vendor : populates

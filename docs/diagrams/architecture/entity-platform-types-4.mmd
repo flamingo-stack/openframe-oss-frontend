@@ -1,0 +1,23 @@
+classDiagram
+    class EntityPlatformAssoc {
+        +string platform_id
+        +boolean is_featured
+        +number featured_order
+        +string name
+        +string display_name
+        +string platform_name
+        +string id
+        +string created_at
+    }
+    class CaseStudyPlatformCollection {
+        +EntityPlatformAssoc[] platforms
+    }
+    class BlogPostPlatformCollection {
+        +EntityPlatformAssoc[] platforms
+    }
+    class CustomerInterviewPlatformCollection {
+        +EntityPlatformAssoc[] platforms
+    }
+    CaseStudyPlatformCollection --> EntityPlatformAssoc
+    BlogPostPlatformCollection --> EntityPlatformAssoc
+    CustomerInterviewPlatformCollection --> EntityPlatformAssoc

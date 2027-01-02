@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Selected
+    Selected --> Sniffing: "host starts validation"
+    Sniffing --> Uploading: "file accepted"
+    Sniffing --> Error: "validation fails"
+    Uploading --> Uploading: "progress changes"
+    Uploading --> Ready: "upload completes"
+    Uploading --> Error: "upload fails"
+    Selected --> Removed: "user removes chip"
+    Sniffing --> Removed: "user removes chip"
+    Uploading --> Removed: "user removes chip"
+    Ready --> Removed: "user removes chip"
+    Error --> Removed: "user removes chip"
+    Removed --> [*]

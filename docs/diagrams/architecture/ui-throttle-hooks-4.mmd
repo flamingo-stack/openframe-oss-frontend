@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Component input value"] --> Hook["useThrottle"]
+    Limit["Throttle limit in milliseconds"] --> Hook
+    Hook --> Output["Published value"]
+    Hook --> ReactState["React state update"]
+    Hook --> Browser["Browser timer scheduling"]

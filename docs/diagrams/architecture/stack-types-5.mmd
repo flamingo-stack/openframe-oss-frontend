@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Start Stack Creation"] --> MSPCheck{{"MSP Provided?"}}
+    MSPCheck -->|"Yes"| Categories["Load Real Categories"]
+    MSPCheck -->|"No"| CreateMSP["Create or Update MSP"]
+    CreateMSP --> Categories
+    Categories --> Build["Build Vendor Selections"]
+    Build --> Save["Submit CreateStackRequest"]
+    Save --> Detail["Receive StackDetailResponse"]
+    Detail --> Finish["Display Cost and Margin Results"]

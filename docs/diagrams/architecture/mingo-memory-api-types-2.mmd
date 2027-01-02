@@ -1,0 +1,47 @@
+classDiagram
+    class MemoryEntry {
+        +string id
+        +MemoryRevisionRef currentRevision
+        +MemoryKind kind
+        +MemoryStatus status
+        +string text
+        +MemoryScope scope
+        +MemoryTarget[] targets
+        +MemoryActor author
+        +MemorySource source
+        +Candidate candidate
+        +number tokenEstimate
+        +Instant createdAt
+        +Instant updatedAt
+        +Instant expiresAt
+        +Instant lastRecalledAt
+        +MemoryAction[] allowedActions
+    }
+    class MemoryRevision {
+        +string id
+        +MemoryKind kind
+        +MemoryChange change
+        +string text
+        +MemoryScope scope
+        +MemoryActor actor
+        +Instant recordedAt
+        +Instant validFrom
+        +Instant validTo
+    }
+    class MemoryScopeInput {
+        +MemoryScopeKind kind
+        +string[] organizationIds
+    }
+    class MemoryTarget {
+        +string type
+        +string id
+    }
+    class MemoryActor {
+        +MemoryActorKind kind
+        +User user
+    }
+    MemoryEntry --> MemoryRevision : current revision reference
+    MemoryEntry --> MemoryScope : visibility scope
+    MemoryEntry --> MemoryTarget : applies to
+    MemoryEntry --> MemoryActor : authored by
+    MemoryRevision --> MemoryActor : changed by

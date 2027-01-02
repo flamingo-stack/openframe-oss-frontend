@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Call putFileWithProgress"] --> CheckAbort{{"Signal already aborted?"}}
+    CheckAbort -->|"Yes"| CancelledBeforeStart["Reject Upload cancelled"]
+    CheckAbort -->|"No"| CreateXhr["Create XMLHttpRequest"]
+    CreateXhr --> Register["Register progress and terminal listeners"]
+    Register --> Open["Open PUT request"]
+    Open --> Headers["Apply caller headers"]
+    Headers --> Timeout["Set timeout"]
+    Timeout --> Send["Send Blob"]
+    Send --> Outcome{{"Request outcome"}}
+    Outcome -->|"2xx load"| Success["Cleanup and resolve"]
+    Outcome -->|"Other HTTP status"| HttpFailure["Cleanup and reject status error"]
+    Outcome -->|"Network error"| NetworkFailure["Cleanup and reject network error"]
+    Outcome -->|"Timeout"| TimeoutFailure["Cleanup and reject timeout error"]
+    Outcome -->|"Abort"| AbortFailure["Cleanup and reject cancellation error"]
+    Signal["AbortSignal abort"] -->|"xhr.abort()"| Outcome

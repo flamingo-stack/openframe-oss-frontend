@@ -1,0 +1,7 @@
+flowchart LR
+    History["Messages"] --> Discover["plansOf"]
+    Discover --> Oldest["Oldest-first plan list"]
+    Oldest --> Reverse["Reverse for duplicate precedence"]
+    Reverse --> Record["Build plan ID to liveness record"]
+    Record --> Stable["useStableShallow"]
+    Stable --> Output["runs"]

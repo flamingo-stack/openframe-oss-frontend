@@ -1,0 +1,18 @@
+flowchart TD
+    Input["MingoTourInput"] --> Hook["useMingoTour"]
+    Store["Onboarding store"] --> Status["Progress status"]
+    Handoff["Tour handoff state"] --> Status
+    Status --> Dialog["Dialog identity"]
+    Dialog --> Creation["Create or restore conversation"]
+    State["UnifiedChatState"] --> Dialog
+    State --> Greeting["Greeting eligibility"]
+    Steps["tourSteps and feature flag"] --> Block["Getting Started block"]
+    Dialog --> Block
+    Done["Completed backend steps"] --> Block
+    Block --> Action["Action handler"]
+    Action --> Send["sendMessage"]
+    Action --> Navigate["Router navigation"]
+    Send --> Complete["Complete step"]
+    Block --> Finish["Complete onboarding"]
+    Block --> Skip["Confirm and skip"]
+    Hook --> Output["Decorated state and aboveComposer"]

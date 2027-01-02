@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Security Story Host"] -->|"script prop"| ScriptSteps["Security Story Script Steps"]
+    ScriptSteps -->|"asksFor"| Intro["Secondary Introduction"]
+    ScriptSteps -->|"steps"| OrderedList["Ordered Step List"]
+    OrderedList -->|"number"| StepNumber["Step Number"]
+    OrderedList -->|"text"| StepText["Step Text"]
+    OrderedList -->|"waitsForOk"| Approval["Approval Note"]
+    Approval --> Lock["Lock Icon"]

@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Feature or Form Caller"] --> Tag["Tag Component"]
+    Tag --> Variants["Variant and Size Classes"]
+    Tag --> Label["Label Rendering"]
+    Tag --> Close["Optional Close Button"]
+    Tag --> Loading["Tag Skeleton"]
+    Label --> Truncation["Truncation Detection"]
+    Label --> Tooltip["Floating Tooltip"]
+    Loading --> Scope["Loading Scope"]
+    Tag --> Tokens["ODS Design Tokens"]

@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Store as Vendor Data Store
+    participant Adapter as Link Resolution Adapter
+    participant Config as Display Configuration
+    participant View as Vendor View
+    Store-->>Adapter: VendorWithLinks
+    Adapter->>Adapter: Inspect vendor_links and legacy columns
+    Adapter-->>View: VendorLinkFallback
+    Config-->>View: LinkDisplayConfig
+    View->>View: Render category, icon, title, and URL

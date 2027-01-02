@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Player as Demo Conversation Player
+    participant Agent as AI Agent
+    participant Person as Person
+    Player->>Agent: Read greeting and initial request
+    Agent-->>Player: Render first reply
+    Player->>Agent: Iterate run steps in order
+    Agent-->>Player: Render findings when supplied
+    alt A step waits for approval
+        Agent->>Person: Render approval question once
+        Person-->>Agent: Provide approval identity
+        Agent-->>Player: Render approved message when supplied
+        Player->>Agent: Continue the run
+    else No step waits for approval
+        Player->>Agent: Continue without asking
+    end
+    Agent-->>Player: Render outcome
+    Player->>Person: Render follow-up exchanges when supplied

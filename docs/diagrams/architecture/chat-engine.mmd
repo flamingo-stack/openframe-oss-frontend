@@ -1,12 +1,12 @@
 flowchart LR
-    Surface["Chat Surface"] --> Context["Chat Engine Context"]
-    Context --> Engine["Chat Engine State"]
-    Engine --> Threads["Chat Thread Store"]
-    Threads --> Reducers["Dialog Reducers"]
-    Threads --> Decoder["Per-Key Decoder"]
-    Engine --> Transport["Chat Transport"]
+    Host["Web application host"] --> Provider["ChatEngineProvider"]
+    Provider --> Surfaces["Chat panels and chat surfaces"]
+    Host --> Engine["Chat Engine"]
+    Engine --> ThreadStore["Chat Thread Store"]
+    ThreadStore --> Reducer["Chat Stream Reducer"]
+    Engine --> Transport["Live Tail or Stream Transport"]
     Engine --> History["Chat History Backend"]
-    Transport --> Live["Live Tail or Stream"]
-    History --> GraphQL["GraphQL or Host API"]
-    Live --> Threads
-    GraphQL --> Threads
+    Transport --> Backend["Chat backend"]
+    History --> Backend
+    Reducer --> Snapshots["Thread snapshots"]
+    Snapshots --> Surfaces

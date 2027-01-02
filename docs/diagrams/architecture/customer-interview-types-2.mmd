@@ -1,0 +1,5 @@
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Completed: Editorial completion
+    Completed --> Completed: Content or metadata update
+    Draft --> Draft: Save changes

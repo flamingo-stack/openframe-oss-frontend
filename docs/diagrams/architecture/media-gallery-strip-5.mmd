@@ -1,0 +1,6 @@
+flowchart LR
+    FrontendApp["OpenFrame OSS Frontend"] --> CorePackage["OpenFrame Frontend Core"]
+    CorePackage --> GalleryModule["Media Gallery Strip"]
+    GalleryModule --> ReactState["React useState"]
+    GalleryModule --> SharedMedia["Shared Image And Video UI"]
+    GalleryModule --> LoadingPrimitives["Shared Loading UI"]

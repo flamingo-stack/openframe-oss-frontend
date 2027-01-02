@@ -1,0 +1,7 @@
+flowchart TD
+    Start["User Activates Desktop Action"] --> Build["Build Route And Parameters"]
+    Build --> Normalize["Remove Leading Route Slashes"]
+    Normalize --> Serialize["Serialize Defined Parameters"]
+    Serialize --> Handoff["Return openframe-console Link"]
+    Handoff --> Registered["Protocol Handler Receives Link"]
+    Registered --> Route["Desktop App Opens Requested Route"]

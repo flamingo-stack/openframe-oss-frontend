@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Source as "Data Source"
+    participant Caller as "List Presenter"
+    participant Formatter as "cursorPaginationText"
+    participant View as "List Information Line"
+    Source-->>Caller: "Page items and pagination metadata"
+    Caller->>Formatter: "Pass count, total, cursor state, and item name"
+    Formatter-->>Caller: "Summary string or null"
+    Caller->>View: "Render summary when non-null"

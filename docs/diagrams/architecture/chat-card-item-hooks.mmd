@@ -1,0 +1,10 @@
+flowchart LR
+    CardRenderer["Inline Card Renderer"] --> Hook["useChatCardItem"]
+    Hook --> Runtime["Chat Runtime"]
+    Runtime --> UrlBuilder["buildListUrl(type, ids)"]
+    Hook --> Query["TanStack Query"]
+    Query --> AuthFetch["embedAuthedFetch"]
+    AuthFetch --> HostAuth["Host EmbedAuthAdapter"]
+    AuthFetch --> ListApi["Type-Specific List API"]
+    ListApi --> Extract["extractCardItems and extractItemId"]
+    Extract --> Hook

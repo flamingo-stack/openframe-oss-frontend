@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Parent as Parent Selection State
+    participant Stack as CrossfadePanels
+    participant Old as Outgoing Panel
+    participant New as Incoming Panel
+    Parent->>Stack: Change activeId
+    Stack->>Old: Apply opacity 0 and hidden state
+    Stack->>New: Apply opacity 100 and visible state
+    Note over Old,New: Both remain mounted in one grid cell during the transition
+    Old-->>Stack: Fade completes and remains non-paintable
+    New-->>Stack: Becomes the active composited layer

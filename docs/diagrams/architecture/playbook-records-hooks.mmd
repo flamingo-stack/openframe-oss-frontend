@@ -1,0 +1,9 @@
+flowchart LR
+    ChatUI["Chat playbook command or input"] --> Hook["usePlaybookRecords"]
+    Hook --> Search["searchPlaybookRecords"]
+    Search --> Runtime["Chat runtime"]
+    Runtime --> Endpoint["commandsUrl/records"]
+    Endpoint --> Envelope["Hub response envelope"]
+    Envelope --> Options["ChatPlaybookOption page"]
+    Options --> Hook
+    Hook --> ChatUI

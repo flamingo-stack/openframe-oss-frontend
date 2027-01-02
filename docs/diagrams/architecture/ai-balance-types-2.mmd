@@ -1,0 +1,8 @@
+flowchart TD
+    Input["Initial Configuration"] --> HasInitial{{"Initial Value Present?"}}
+    HasInitial -->|"No"| Empty["Unselected Choice"]
+    HasInitial -->|"Yes"| IsNone{{"Is No Top Up?"}}
+    IsNone -->|"Yes"| None["No Top Up Selection"]
+    IsNone -->|"No"| IsPreset{{"Matches Preset?"}}
+    IsPreset -->|"Yes"| Preset["Preset Selection"]
+    IsPreset -->|"No"| Custom["Custom Selection With Filled Input"]

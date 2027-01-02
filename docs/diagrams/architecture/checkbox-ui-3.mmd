@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Unchecked
+    Unchecked --> Checked: user or program checks
+    Checked --> Unchecked: user or program unchecks
+    Unchecked --> Disabled: disabled is true
+    Checked --> Disabled: disabled is true
+    Disabled --> Unchecked: enabled while unchecked
+    Disabled --> Checked: enabled while checked
+    Unchecked --> Focused: keyboard focus
+    Checked --> Focused: keyboard focus
+    Focused --> Unchecked: focus leaves while unchecked
+    Focused --> Checked: focus leaves while checked

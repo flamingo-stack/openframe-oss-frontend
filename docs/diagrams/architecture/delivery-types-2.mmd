@@ -1,0 +1,6 @@
+flowchart TD
+    ClickUp["ClickUp Assignee"] --> Resolver["Server-Side Identity Resolver"]
+    Profile["Profile Data"] --> Resolver
+    Resolver --> SafeIdentity["TaskAssigneeDisplay"]
+    SafeIdentity --> AvatarStack["Avatar Stack"]
+    Resolver -.->|"Email excluded"| PublicWire["Public Delivery Wire"]

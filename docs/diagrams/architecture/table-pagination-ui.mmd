@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Table Host"] --> Pager["TablePagerState"]
+    Pager --> Pagination["TablePagination"]
+    Scope["Loading Scope"] --> Pagination
+    Pagination --> Rows["TableRowsPerPage"]
+    Pagination --> Buttons["Shared Button Controls"]
+    Rows --> Host
+    Buttons --> Host

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Viewer as DocViewer
+    participant Renderer as Content Renderer
+    participant Resolver as Resolve Link Endpoint
+    participant Navigation as Internal Navigation
+    Viewer->>Renderer: renderContent(content, handlers)
+    Renderer->>Viewer: onResolveLink(href, currentPath)
+    Viewer->>Resolver: POST href, currentPath, sourceId
+    Resolver-->>Viewer: ResolveLinkResult
+    alt Resolution succeeds
+        Viewer->>Navigation: onInternalLinkClick(resolvedPath)
+        Navigation-->>Viewer: Select or expand target
+    else Resolution fails
+        Viewer-->>Renderer: Broken-link result
+    end

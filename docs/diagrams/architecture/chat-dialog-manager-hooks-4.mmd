@@ -1,0 +1,8 @@
+flowchart TD
+    Back["Header back"] --> Archived{{"Viewing archived dialog?"}}
+    Archived -->|"Yes"| Clear["Clear active selection and messages"]
+    Archived -->|"No"| Clear
+    Clear --> ArchivedPage["Reopen archive page when applicable"]
+    New["Start new chat"] --> NewClear["Clear active selection and messages"]
+    NewClear --> CloseArchive["Close archive"]
+    CloseArchive --> Welcome["Show new-chat welcome"]

@@ -1,0 +1,21 @@
+classDiagram
+    class SecurityStoryLinks {
+        +fillStoryLink(body, storyUrl) string
+        +storyTryFreeUrl(downloadUrl, slug, sourceTag) string
+        +storyStepsText(story) string
+        +stepsMailto(story) string
+        +providerMailto(story) string
+        +selfCheckMailto(story, agentName) string
+    }
+    class CampaignUrlUtility {
+        +withCampaignTags(url, tags) string
+    }
+    class MailtoUtility {
+        +mailtoHref(options) string
+    }
+    class SecurityStoryCopyUtility {
+        +fixWithAgentLabel(agentName) string
+    }
+    SecurityStoryLinks ..> CampaignUrlUtility : uses
+    SecurityStoryLinks ..> MailtoUtility : uses
+    SecurityStoryLinks ..> SecurityStoryCopyUtility : uses

@@ -1,0 +1,8 @@
+flowchart LR
+    QueryData["Query result rows"] --> Contracts["Table contracts"]
+    Contracts --> ColumnDerivation["deriveColumns"]
+    ColumnDerivation --> TableHeader["Table header"]
+    ColumnDerivation --> TableRows["Table rows"]
+    Contracts --> ExportPolicy["Export configuration"]
+    ExportPolicy --> CSVExport["exportToCSV"]
+    CSVExport --> BrowserFile["Browser CSV download"]

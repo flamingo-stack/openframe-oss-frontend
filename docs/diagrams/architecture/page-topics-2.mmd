@@ -1,0 +1,16 @@
+flowchart TD
+    Path["Browser or server pathname"] --> AddressFn["pageAddressFor"]
+    Path --> TopicFn["pageTopicFor"]
+    Mount["Optional basePath"] --> TopicFn
+    TopicFn --> PageTopic["Canonical page topic"]
+    PageTopic --> SectionFn["sectionTopicFor when an anchor is selected"]
+    SectionFn --> SectionTopic["Canonical section topic"]
+    PageTopic --> Candidates["topicCandidates"]
+    SectionTopic --> Candidates
+    Candidates --> Lookup["Content lookup"]
+    Stored["Stored tag"] --> Normalize["normalizeTopic"]
+    Normalize --> Valid["Validated topic"]
+    Valid --> Match["topicMatchesPath"]
+    Lookup --> Match
+    Match --> Deepest["deepestTopic"]
+    Deepest --> Result["Most specific applicable content"]

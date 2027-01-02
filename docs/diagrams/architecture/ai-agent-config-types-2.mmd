@@ -1,0 +1,9 @@
+flowchart TD
+    Raw["AgentAiConfigGql response"] --> ConfigMap["toAgentAiConfig"]
+    ConfigMap --> NullableFields["Normalize nullable scalar fields"]
+    ConfigMap --> DefaultFlag["Default quickActionsIsDefault to true"]
+    ConfigMap --> ActionList["Map quickActions or use an empty array"]
+    ActionList --> IconFields["Normalize icon fields to null"]
+    NullableFields --> Model["AgentAiConfig"]
+    DefaultFlag --> Model
+    IconFields --> Model

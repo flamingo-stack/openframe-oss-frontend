@@ -1,0 +1,7 @@
+flowchart TD
+    Served["Served Chat Wire"] --> Names["Named Stream References"]
+    Served --> Properties["UiChunk Array Properties"]
+    Names --> Lookup["streamsByName Lookup"]
+    Properties --> Lookup
+    Lookup -->|"Array found"| Normalized["Named UiChunk Arrays"]
+    Lookup -->|"Missing or non-array"| Error["Normalization Error"]

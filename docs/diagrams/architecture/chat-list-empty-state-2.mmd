@@ -1,0 +1,7 @@
+flowchart LR
+    Props["ChatListEmptyState props"] --> DensityCheck{{"density is compact?"}}
+    DensityCheck -->|"Yes"| CompactLayout["20px icon, shell body, panel secondary text"]
+    DensityCheck -->|"No"| DefaultLayout["24px icon, h4 title, secondary text, inset padding"]
+    CompactLayout --> OptionalDescription["Render description when supplied"]
+    DefaultLayout --> OptionalDescription
+    OptionalDescription --> CenteredRoot["Centered flex-1 root"]

@@ -1,0 +1,11 @@
+flowchart LR
+    Message["Chat Message With Playbook Inputs"] --> Payload["ChatPlaybookInputsPart Data"]
+    Payload --> Render["Render Card"]
+    Render --> Edit["Edit Local Answers"]
+    Edit --> Validate["Validate Required Fields"]
+    Validate -->|"Incomplete"| Wait["Wait for More Input"]
+    Validate -->|"Complete"| Serialize["Serialize Text and Request"]
+    Serialize --> Callback["Invoke onStart"]
+    Callback --> Continue["Host Continues Chat or Run"]
+    Payload --> Historical{{"onStart Available?"}}
+    Historical -->|"No"| Snapshot["Read-Only Historical Snapshot"]

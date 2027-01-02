@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as Calling Page
+    participant Facts as Security Story Facts
+    participant Scope as Loading Scope
+    participant Skeleton as Text Line Skeleton
+    Page->>Facts: Provide facts or loading props
+    Facts->>Scope: Read loading state
+    Scope-->>Facts: Return scoped loading state
+    alt Loading is active
+        Facts->>Skeleton: Render skeletonRows placeholders
+        Skeleton-->>Facts: Render label and value placeholders
+        Facts-->>Page: Return loading definition list
+    else Loading is inactive
+        Facts->>Facts: Map facts into rows
+        Facts-->>Page: Return labels and values
+    end

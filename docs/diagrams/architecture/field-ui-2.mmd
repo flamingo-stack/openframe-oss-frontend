@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Form as "Form Consumer"
+    participant Field as "Field"
+    participant Control as "Interactive Control"
+    participant Assistive as "Assistive Technology"
+
+    Form->>Field: Provide label, state, and render function
+    Field->>Field: Generate control ID and error ID
+    Field->>Control: Pass id and ARIA props
+    Field->>Assistive: Render label and validation message
+    Assistive->>Control: Resolve label and described-by relationships

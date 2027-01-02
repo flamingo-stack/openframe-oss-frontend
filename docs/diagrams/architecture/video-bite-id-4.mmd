@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Producer as Ingest producer
+    participant Sweep as Reconciliation sweep
+    participant Utility as Video Bite Id
+    participant Store as Bite storage
+    Producer->>Sweep: Deliver incoming bite
+    Sweep->>Utility: matchBiteElement(existing, incoming)
+    Utility-->>Sweep: Match or no match
+    alt Match found
+        Sweep->>Sweep: Consume existing element once
+        Sweep->>Store: Apply merge or clobber guard
+    else No match
+        Sweep->>Store: Handle as new element
+    end

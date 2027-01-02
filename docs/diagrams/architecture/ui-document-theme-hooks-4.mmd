@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Unsubscribed
+    Unsubscribed --> Subscribed: "Component subscribes"
+    Subscribed --> Notified: "Theme attribute changes"
+    Notified --> Subscribed: "React reads snapshot"
+    Subscribed --> Unsubscribed: "Component unmounts"
+    Unsubscribed --> [*]

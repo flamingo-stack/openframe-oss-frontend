@@ -1,0 +1,7 @@
+flowchart TD
+    Render["Render LazyMount"] --> Register["Attach Ref To Outer Box"]
+    Register --> Check["Near-Viewport Check"]
+    Check -->|"Not Near"| ShowPlaceholder["Render Placeholder"]
+    Check -->|"Near"| ShowChildren["Render Children"]
+    ShowPlaceholder --> Reserve["Keep Reserved Layout Box"]
+    ShowChildren --> Mounted["Keep Content Mounted"]

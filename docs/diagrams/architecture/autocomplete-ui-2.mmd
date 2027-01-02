@@ -1,0 +1,13 @@
+flowchart TD
+    Start["User focuses or types"] --> Open["Open the option list"]
+    Open --> Mode{{"Search mode?"}}
+    Mode -->|"Local"| Local["Apply filterOptions or label matching"]
+    Mode -->|"Server"| Server["Call onSearchChange with the raw query"]
+    Local --> Render["Render filtered options"]
+    Server --> Settled["Keep the last settled list while loading"]
+    Settled --> Render
+    Render --> Choice{{"Selection action?"}}
+    Choice -->|"Pick"| Reset["Update value and reset query"]
+    Choice -->|"Create"| Create["Commit a new value"]
+    Choice -->|"Clear"| Clear["Clear value and query"]
+    Choice -->|"Escape or close"| Close["Close and restore the field"]

@@ -1,0 +1,12 @@
+flowchart TD
+    Storage["Recording Storage"] --> Capacity["Compare Used Bytes With Limit"]
+    Capacity --> FullCheck{{"Pool Full?"}}
+    FullCheck -->|"No"| StartRecording["Start Recording"]
+    FullCheck -->|"Yes"| StartWithoutRecording["Start Session Without Recording"]
+    StartRecording --> LiveDetail["Live Session Detail"]
+    StartWithoutRecording --> NotRecorded["Set Not Recorded"]
+    NotRecorded --> LiveDetail
+    LiveDetail --> EndSession["Session Ends"]
+    EndSession --> Processing["Processing State"]
+    Processing --> Ready["Playable Recording"]
+    Processing --> Failed["Failed After Retention Window"]

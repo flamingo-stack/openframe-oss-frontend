@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Incoming Stream Value"] --> Decode["Decode With Bound Thread"]
+    Decode --> HasChunks{"Has Decoded Chunks?"}
+    HasChunks -->|"No"| Drop["Drop Value"]
+    HasChunks -->|"Yes"| Echo["Classify Direct Message Echoes"]
+    Echo --> Filter["Remove Own Echoes And Name Others"]
+    Filter --> Apply["Apply Entry To Thread"]
+    Apply --> Notify["Notify Host Observers From Original Entry"]
+    Notify --> Finish["Continue Listening"]
+    Drop --> Finish

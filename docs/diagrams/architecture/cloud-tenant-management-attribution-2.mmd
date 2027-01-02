@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Stored Customers"] --> HasCustomer{{"Any Customer?"}}
+    HasCustomer -->|"No"| SoleEmpty["Sole Mode, Empty Selection"]
+    HasCustomer -->|"Yes"| WholeDirectory{{"One Customer With One ALL Rule?"}}
+    WholeDirectory -->|"Yes"| SoleSelected["Sole Mode, Selected Customer"]
+    WholeDirectory -->|"No"| SharedMode["Shared Mode, Customer Rules"]

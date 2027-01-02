@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Transport as Chat Transport
+    participant Store as Chat Dialog Sides Store
+    participant Identity as Key Identity Resolver
+    participant Dialog as Chat Dialog Store
+    participant Reducers as Side Reducers
+    Transport->>Store: Entry for dialog and origin side
+    Store->>Identity: Decode thread key
+    Identity-->>Store: dialogId and side
+    Store->>Store: Enumerate sibling keys
+    Store->>Dialog: Create or access side-aware dialog store
+    Dialog->>Reducers: Reduce origin entry
+    Dialog->>Reducers: Project shared non-delta entry
+    Reducers-->>Store: Updated snapshots
+    Store-->>Transport: Optional snapshot notification

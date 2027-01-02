@@ -1,0 +1,9 @@
+flowchart TD
+    Read["Read Role Record"] --> Create["newDraft"]
+    Create --> Edit["Apply name, description, or level edits"]
+    Edit --> Resolve["withEdits"]
+    Resolve --> Review["changesOf"]
+    Review --> HasChanges["hasChanges"]
+    HasChanges -->|"No"| NoSave["Keep editing or close"]
+    HasChanges -->|"Yes"| Prepare["updateInput"]
+    Prepare --> Submit["Submit through surrounding role flow"]

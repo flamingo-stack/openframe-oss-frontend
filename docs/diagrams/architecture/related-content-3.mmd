@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Resolve Related Content Endpoint"] --> Explicit{"Explicit API Base?"}
+    Explicit -->|"Yes"| Custom["Use API Base plus Related Content Path"]
+    Explicit -->|"No"| Runtime{"Runtime Endpoint Configured?"}
+    Runtime -->|"Yes"| RuntimeUrl["Use Runtime Related Content URL"]
+    Runtime -->|"No"| Default["Use Current Site Related Content Path"]
+    Custom --> Result["Return URL and Image Base"]
+    RuntimeUrl --> Result
+    Default --> Result

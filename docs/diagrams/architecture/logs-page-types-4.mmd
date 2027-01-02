@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Page as Logs Page
+    participant Controls as Filter Controls
+    participant Query as Log Retrieval
+    participant Data as Log Data
+    Page->>Controls: Read available options
+    Controls-->>Page: LogFilters
+    Page->>Controls: Collect selected criteria
+    Controls-->>Page: LogFilterInput
+    Page->>Query: Request logs with optional input
+    Query-->>Data: Return connection-shaped records
+    Data-->>Page: LogEdge nodes containing LogEntry
+    Page->>Page: Render summary, metadata, and device context

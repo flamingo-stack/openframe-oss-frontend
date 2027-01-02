@@ -1,0 +1,6 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Package["openframe-frontend-core"]
+    Package --> Strip["Strip Card Ui"]
+    Strip --> ClassNames["cn"]
+    Strip --> Skeletons["TextLineSkeleton"]
+    Strip --> ScopeHook["useLoadingScope"]

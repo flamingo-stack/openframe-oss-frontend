@@ -1,0 +1,10 @@
+flowchart TD
+    Start["readAppOrigins"] --> Browser{{"Browser Runtime?"}}
+    Browser -->|"No"| Server["Return SERVER_APP_ORIGINS"]
+    Browser -->|"Yes"| Location["Parse window.location.href into page root"]
+    Location --> Valid{{"Location Valid?"}}
+    Valid -->|"No"| Server
+    Valid -->|"Yes"| Adapter["Read adapter allowedOrigins"]
+    Adapter --> Changed{{"Page or allowed origins changed?"}}
+    Changed -->|"No"| Existing["Return existing snapshot"]
+    Changed -->|"Yes"| Replace["Create new snapshot"]

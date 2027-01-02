@@ -1,0 +1,9 @@
+flowchart LR
+    Editor["Admin editor"] --> Identity["Video Bite Id utilities"]
+    Reconciler["Mux reconciliation sweep"] --> Identity
+    Identity --> Generator["generateBiteId"]
+    Identity --> Stamper["ensureBiteIds"]
+    Identity --> Matcher["matchBiteElement"]
+    Generator --> RandomId["randomId utility"]
+    Stamper --> Storage["video_bites or teasers JSON"]
+    Matcher --> Merge["Bite merge and clobber guard"]

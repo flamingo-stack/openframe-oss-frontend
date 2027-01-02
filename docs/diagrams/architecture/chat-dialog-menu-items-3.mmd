@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Surface as "Chat Surface"
+    participant Factory as "Menu Item Factory"
+    participant Menu as "Actions Menu"
+    participant Callback as "Host Callback"
+
+    Surface->>Factory: "Pass configured handlers and host items"
+    Factory->>Factory: "Create ordered candidates"
+    Factory->>Factory: "Remove undefined candidates"
+    Factory-->>Surface: "Return ActionsMenuItem array"
+    Surface->>Menu: "Render returned items"
+    Menu->>Callback: "Invoke selected item onClick"
+    Callback-->>Surface: "Apply rename, copy, compact, or archive behavior"

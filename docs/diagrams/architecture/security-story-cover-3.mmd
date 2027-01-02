@@ -1,0 +1,11 @@
+flowchart TD
+    Variant["Selected Variant"] --> PagePlace["Page: 21 to 9 Hero Slot"]
+    Variant --> StoryPlace["Story: Square Panel Slot"]
+    Variant --> StagePlace["Stage: Responsive Square Preview"]
+    Variant --> CardPlace["Card: 72 Pixel Mark"]
+    PagePlace --> Lead["Lead Placement"]
+    StoryPlace --> Lead
+    StagePlace --> Supporting["Supporting Placement"]
+    CardPlace --> Supporting
+    Lead --> Priority["Priority by Default"]
+    Supporting --> Lazy["Lazy by Default"]

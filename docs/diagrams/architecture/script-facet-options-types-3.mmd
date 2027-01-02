@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Read next facet entry"] --> MapValue["Call toId"]
+    MapValue --> HasId{{"Has mapped identifier?"}}
+    HasId -->|"No"| SkipEntry["Skip entry"]
+    HasId -->|"Yes"| Existing{{"Identifier already exists?"}}
+    Existing -->|"No"| CreateOption["Create option with entry label and count"]
+    Existing -->|"Yes"| AddCount["Add entry count"]
+    SkipEntry --> MoreEntries{{"More entries?"}}
+    CreateOption --> MoreEntries
+    AddCount --> MoreEntries
+    MoreEntries -->|"Yes"| Start
+    MoreEntries -->|"No"| ReturnOptions["Return mapped options"]

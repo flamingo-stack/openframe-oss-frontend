@@ -1,0 +1,12 @@
+flowchart TD
+    MessageData["Tool Call Message Data"] --> MessageSurface{{"Which Tool Content Is Needed"}}
+    MessageSurface --> ApprovalSurface["Approval Batch Surface"]
+    MessageSurface --> ExecutionSurface["Tool Execution Surface"]
+    MessageSurface --> FaeSurface["Expanded Fae Card"]
+    ApprovalSurface --> ArgRow["ArgRow"]
+    ExecutionSurface --> ArgRow
+    ExecutionSurface --> ResultBlock["ResultBlock"]
+    FaeSurface --> CommandBlock["CommandBlock"]
+    ArgRow --> VisibleContent["Visible Tool Content"]
+    ResultBlock --> VisibleContent
+    CommandBlock --> VisibleContent

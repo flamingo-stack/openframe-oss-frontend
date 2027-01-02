@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as User
+    participant Menu as Model Menu
+    participant Hook as Selection Hook
+    participant Query as Dialog Query
+    participant Api as Dialog Model API
+    participant Tabs as Other Browser Tabs
+
+    User->>Menu: Choose model
+    Menu->>Hook: Invoke choice handler
+    Hook->>Api: Update dialog model
+    Api-->>Hook: Return effective dialog model
+    Hook->>Query: Update and invalidate cache
+    Hook->>Tabs: Broadcast dialog identifier
+    Tabs->>Query: Cancel and invalidate matching query
+    Hook-->>User: Show change toast when identity changed

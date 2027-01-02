@@ -1,0 +1,11 @@
+flowchart TD
+    DevicePicked["Device Picked"] --> Shared{{"Shared Device?"}}
+    Shared -->|"Yes"| NoPerson["Suggest Nobody"]
+    Shared -->|"No"| HasPrimary{{"Has Primary User?"}}
+    HasPrimary -->|"No"| NoPerson
+    HasPrimary -->|"Yes"| SuggestPerson["Suggest Primary User"]
+    SuggestPerson --> RequesterPicked{{"Requester Already Picked?"}}
+    RequesterPicked -->|"No"| OfferPerson["Offer Person Suggestion"]
+    RequesterPicked -->|"Yes"| Compare["Compare Requester and Primary User"]
+    Compare -->|"Different"| Warn["Show Non-blocking Warning"]
+    Compare -->|"Same"| NoWarning["Show No Warning"]

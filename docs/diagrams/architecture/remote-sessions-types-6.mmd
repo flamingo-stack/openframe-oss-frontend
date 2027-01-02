@@ -1,0 +1,13 @@
+flowchart TD
+    Source["Remote Session Ticket Link"] --> Convert["toRecordingTicket"]
+    Convert --> Rows["RecordingTicket Rows"]
+    Rows --> TicketSearch["Title And Number Search"]
+    Rows --> StatusFilters["Status Filter Values"]
+    Rows --> AssigneeDisplay["Assignee Display"]
+    StatusFilters --> FilterOptions["filterOptions"]
+    AssigneeDisplay --> Avatar["Avatar URL"]
+    AssigneeDisplay --> Fallback["initials"]
+    TicketSearch --> VisibleRows["Visible Rows"]
+    FilterOptions --> VisibleRows
+    Avatar --> VisibleRows
+    Fallback --> VisibleRows

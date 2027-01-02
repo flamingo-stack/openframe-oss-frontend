@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Compacting: startCompaction(newId) returns true
+    Compacting --> Compacting: startCompaction(existingId) returns false
+    Compacting --> Compacting: startCompaction(newId) returns true
+    Compacting --> Idle: finishCompaction(lastId)
+    Compacting --> Compacting: finishCompaction(activeId)
+    Compacting --> Idle: resetCompactions()

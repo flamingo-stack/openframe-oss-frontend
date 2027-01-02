@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Caller as "Consumer"
+    participant BadgeLinks as "StoreBadgeLinks"
+    participant Router as "Link Abstraction"
+    participant StorePlatform as "App Store Or Google Play"
+    Caller->>BadgeLinks: Provide listing URL and target preference
+    BadgeLinks->>BadgeLinks: Check URL availability
+    BadgeLinks->>Router: Create link with rel protection
+    Router-->>Caller: Render official badge artwork
+    Caller->>Router: Activate badge
+    Router->>StorePlatform: Navigate to listing

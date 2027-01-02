@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User
+    participant Menu as Menu
+    participant Dialog as Dialog
+    participant Resolver as focusReturnTarget
+    participant Browser
+    User->>Menu: Activate menu row
+    Menu->>Dialog: Open dialog and retain opener
+    User->>Dialog: Close dialog
+    Dialog->>Resolver: Resolve retained opener
+    Resolver-->>Dialog: Return opener or root menu button
+    Dialog->>Browser: Focus returned element

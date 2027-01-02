@@ -1,0 +1,14 @@
+flowchart TD
+    SettingsUI["AI Settings UI"] --> ReadHook["useOrganizationGuardrails"]
+    SettingsUI --> SaveHook["useUpdateOrganizationGuardrails"]
+    SettingsUI --> ResetHook["useResetOrganizationGuardrails"]
+    ReadHook --> QueryCache["React Query Cache"]
+    SaveHook --> QueryCache
+    ResetHook --> QueryCache
+    ReadHook --> GraphQL["apiClient POST /chat/graphql"]
+    SaveHook --> GraphQL
+    ResetHook --> GraphQL
+    GraphQL --> AgentAPI["ai-agent GraphQL API"]
+    AgentAPI --> ReadHook
+    AgentAPI --> SaveHook
+    AgentAPI --> ResetHook

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as User
+    participant Trigger as Info trigger
+    participant Tooltip as Floating Tooltip
+    participant Rows as Source rows
+    participant Browser as New browser tab
+    User->>Trigger: Hover or focus
+    Trigger->>Tooltip: Open immediately
+    Tooltip-->>User: Show introduction and source rows
+    User->>Rows: Move pointer into tooltip content
+    Rows-->>Tooltip: Keep overlay usable through safe pointer path
+    User->>Rows: Select a source row
+    Rows->>Browser: Open selected href in a new tab
+    User->>Trigger: Click info icon
+    Trigger->>Browser: Open first source href in a new tab

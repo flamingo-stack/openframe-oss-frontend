@@ -1,0 +1,7 @@
+erDiagram
+    CHAT_MESSAGE ||--o{ MESSAGE_PART : contains
+    MESSAGE_PART ||--o{ SOURCE_GROUP : contributes
+    SOURCE_GROUP ||--|{ SOURCE_ROW : groups
+    SOURCE_ROW }o--o| CITATION : may_have
+    SOURCE_ROW }o--o| RECORD_DESTINATION : resolves_to
+    SOURCE_ROW }o--o| DISCUSSION_ACTION : offers

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant User
+    participant Picker
+    participant Owner as Search State Owner
+    participant ListHook as useSettledOptions
+    participant SelectionHook as useRememberedSelection
+    User->>Picker: "Enter a search term"
+    Picker->>Owner: "Request options for the term"
+    Owner->>Picker: "Set loading and optionally clear options"
+    Picker->>ListHook: "Pass empty options and loading true"
+    ListHook-->>Picker: "Return the last settled list"
+    Picker->>SelectionHook: "Pass current options and selected values"
+    SelectionHook-->>Picker: "Return current or remembered option objects"
+    Owner->>Picker: "Receive server response"
+    Picker->>ListHook: "Pass response and loading false"
+    ListHook-->>Picker: "Return the settled response, including empty"
+    Picker->>SelectionHook: "Reconcile response with selected values"
+    SelectionHook-->>Picker: "Return refreshed selection map"

@@ -1,0 +1,15 @@
+flowchart TD
+    Inputs["Chat State And Feature Flag"] --> Derive["Derive Selection State"]
+    Catalog["Supported Provider Catalog"] --> Derive
+    Tenant["Tenant AI Model"] --> Derive
+    Draft["New Chat Draft"] --> Derive
+    SavedModel["Saved Dialog Model"] --> Derive
+    Derive --> Identity["Resolve Model Identity"]
+    Identity --> Label["Resolve Display Label"]
+    Identity --> Menu["Build Provider Menu"]
+    Pricing["Pricing State"] --> Menu
+    Lifecycle["Streaming, Archive, Compaction"] --> Lock["Compute Disabled State"]
+    Lock --> Menu
+    Menu --> Composer["Composer UI"]
+    Derive --> Context["Expose Token Context Size"]
+    Context --> Composer

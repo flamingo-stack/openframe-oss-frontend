@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Chat Host
+    participant Hook as Subscription Hook
+    participant Pool as Shared Client Pool
+    participant Nats as NATS WebSocket
+    participant Consumer as JetStream Consumer
+
+    Host->>Hook: Enable with URL and dialog
+    Hook->>Pool: Acquire client
+    Pool->>Nats: Connect or reuse connection
+    Nats-->>Hook: Connected
+    Hook->>Consumer: Create ordered subscription
+    Consumer-->>Hook: Subscribed
+    Hook-->>Host: onConnect and onSubscribed
+    Nats-->>Hook: Disconnected or closed
+    Hook->>Consumer: Unsubscribe
+    Hook-->>Host: onDisconnect
+    Hook->>Pool: Reconnect through lifecycle

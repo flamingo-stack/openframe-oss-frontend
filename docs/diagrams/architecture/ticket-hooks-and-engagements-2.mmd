@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant View as Ticket View
+    participant Hook as Ticket Hook
+    participant Query as TanStack Query
+    participant API as Ticket API
+    participant Budget as Relink Budget
+
+    View->>Hook: Provide ticket identity and runtime context
+    Hook->>Query: Enable ticket query
+    Query->>API: Send authenticated request
+    API-->>Query: Return tickets or timeline engagements
+    Query-->>Hook: Update loading, data, and error state
+    Hook-->>View: Expose normalized ticket state
+
+    alt Attachment links are incomplete
+        Hook->>Budget: Advance relink retry state
+        Budget-->>Hook: Return bounded retry delay
+        Hook->>Query: Refetch timeline
+    else Timeline is complete
+        Hook-->>View: Render engagement data
+    end

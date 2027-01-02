@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Page as "Session Page"
+    participant Rows as "Tenant Session Rows"
+    participant Poll as "Live Session Poll"
+    participant Server as "Session API"
+
+    Page->>Rows: Provide current page and filter
+    Rows->>Poll: Poll first page scope
+    Poll->>Server: Read running sessions
+    Server-->>Poll: Current live rows
+    Poll-->>Rows: Merge live rows
+    Rows-->>Page: Rows and adjusted total
+    Server-->>Rows: Later page refresh
+    Rows-->>Page: Remove sessions no longer live

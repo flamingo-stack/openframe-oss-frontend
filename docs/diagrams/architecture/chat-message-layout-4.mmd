@@ -1,0 +1,12 @@
+flowchart LR
+    Transport["Chat stream or history"] --> State["Chat thread state"]
+    State --> Row["ChatMessageRow"]
+    Row --> Author["Message author and face"]
+    Row --> Parts["Message parts"]
+    Layout["Chat Message Layout constants"] --> Row
+    Layout --> Skeleton["ChatMessageSkeleton"]
+    Author --> Header["Header layout"]
+    Parts --> Segments["Segments layout"]
+    Header --> Column["Thread column"]
+    Segments --> Column
+    Column --> Viewport["Scrollable viewport"]

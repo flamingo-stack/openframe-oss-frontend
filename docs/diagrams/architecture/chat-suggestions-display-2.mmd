@@ -1,14 +1,11 @@
 flowchart TD
-    Start["Receive data"] --> IterateGroups["Iterate over groups"]
-    IterateGroups --> GroupLabel["Render group label"]
-    GroupLabel --> IteratePrompts["Iterate over prompts"]
-    IteratePrompts --> PromptText["Choose prompt or label"]
-    PromptText --> RenderChip["Render question chip"]
-    RenderChip --> MorePrompts{{"More prompts?"}}
-    MorePrompts -->|"Yes"| IteratePrompts
-    MorePrompts -->|"No"| MoreGroups{{"More groups?"}}
-    MoreGroups -->|"Yes"| IterateGroups
-    MoreGroups -->|"No"| NoteCheck{{"Note exists?"}}
-    NoteCheck -->|"Yes"| RenderNote["Render note"]
-    NoteCheck -->|"No"| Finish["Finish"]
-    RenderNote --> Finish
+    Protocol["Chat Protocol"] --> PartType["ChatSuggestionsPart Data"]
+    Playbook["Playbook Protocol"] --> PlaybookType["PlaybookRequest"]
+    Playbook --> SentByChip["sentByChip"]
+    PanelContext["Chat Panel Context"] --> PanelHook["useChatPanel"]
+    ChipUI["Quick Action Chip UI"] --> ChipButton["QuickActionChipButton"]
+    PartType --> Display["SuggestionsDisplay"]
+    PlaybookType --> Display
+    SentByChip --> Display
+    PanelHook --> Display
+    ChipButton --> Display

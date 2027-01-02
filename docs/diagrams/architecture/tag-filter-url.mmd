@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["List View or Tag Badge"] --> Reader["tagSlugsFromUrl"]
+    Consumer --> Writer["tagSlugsToUrl"]
+    Consumer --> Linker["tagFilterHref"]
+    Reader --> Contract["tags Query Parameter Contract"]
+    Writer --> Contract
+    Linker --> Contract

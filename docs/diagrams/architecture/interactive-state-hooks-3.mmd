@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Element as Interactive Element
+    participant Handlers as Hook Handlers
+    participant HookState as Hook State
+    participant Component as Consumer Component
+
+    User->>Element: Pointer or focus interaction
+    Element->>Handlers: Invoke matching callback
+    Handlers->>HookState: Functional state update
+    HookState-->>Component: Render with updated flags
+    Component-->>Element: Apply component presentation

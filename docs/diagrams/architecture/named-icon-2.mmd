@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Start with icon name"] --> Resolve["Resolve with iconRefFor"]
+    Resolve --> HasSet{{"Generated set?"}}
+    HasSet -->|"Yes"| ImportGenerated["Load generated icon loader"]
+    ImportGenerated --> SetLoader{{"Loader available?"}}
+    SetLoader -->|"No"| Missing["Return null"]
+    SetLoader -->|"Yes"| GeneratedProps["Build generated icon props"]
+    GeneratedProps --> Result["Return component and props"]
+
+    HasSet -->|"No"| HasLucide{{"Lucide name?"}}
+    HasLucide -->|"Yes"| ImportLucide["Load Lucide dynamic icon"]
+    ImportLucide --> LucideLoader{{"Loader available?"}}
+    LucideLoader -->|"No"| Missing
+    LucideLoader -->|"Yes"| PlainTree["Wrap icon as a plain host tree"]
+    PlainTree --> Result
+    HasLucide -->|"No"| Missing

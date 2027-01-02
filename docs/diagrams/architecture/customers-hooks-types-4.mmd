@@ -1,0 +1,7 @@
+flowchart TD
+    Types["Customers Hooks Types"] --> CreateHook["useCreateCustomer"]
+    CreateHook --> ReactQuery["@tanstack/react-query"]
+    CreateHook --> AuthHook["useAuthSession"]
+    CreateHook --> LimitHook["useCustomerLimit"]
+    CreateHook --> APIClient["apiClient"]
+    APIClient --> OrganizationEndpoint["/api/organizations"]

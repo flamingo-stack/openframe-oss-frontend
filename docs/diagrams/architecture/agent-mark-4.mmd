@@ -1,19 +1,29 @@
 sequenceDiagram
-    participant Surface as "Feature Surface"
+    participant Surface as "Product Surface"
     participant Avatar as "AgentAvatar"
     participant Scope as "Loading Scope"
-    participant Identity as "Identity Resolver"
     participant Mark as "AgentMark"
-    participant Icon as "Image Or Icon Library"
-    Surface->>Avatar: "Pass agent slug and pixel size"
-    Avatar->>Scope: "Read loading state"
-    Scope-->>Avatar: "Return loading or ready"
-    alt loading
-        Avatar-->>Surface: "Render same-size skeleton"
-    else ready
-        Avatar->>Mark: "Render mark in fixed frame"
-        Mark->>Identity: "Resolve identity icon"
-        Identity-->>Mark: "Return picture URL, glyph name, or neither"
-        Mark->>Icon: "Render selected visual"
-        Icon-->>Surface: "Display stable agent avatar"
+    participant Identity as "Identity Hook"
+    participant Renderer as "Image or Icon Renderer"
+
+    Surface->>Avatar: "Provide agent slug and size"
+    Avatar->>Scope: "Check loading scope"
+    alt loading state
+        Scope-->>Avatar: "Loading"
+        Avatar-->>Surface: "Render same-size round skeleton"
+    else loaded state
+        Scope-->>Avatar: "Not loading"
+        Avatar->>Mark: "Render full-size mark"
+        Mark->>Identity: "Read icon for agent slug"
+        alt picture identity
+            Identity-->>Mark: "Return URL"
+            Mark->>Renderer: "Render filled image"
+        else glyph identity
+            Identity-->>Mark: "Return name and props"
+            Mark->>Renderer: "Resolve and render glyph"
+        else missing icon
+            Identity-->>Mark: "Return no icon"
+            Mark-->>Surface: "Render empty stable slot"
+        end
+        Renderer-->>Surface: "Display agent mark"
     end

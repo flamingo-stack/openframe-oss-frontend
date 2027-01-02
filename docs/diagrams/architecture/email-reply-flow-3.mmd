@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Composer
+    participant Sender as "Email Reply Sender"
+    participant Service as "Ticket Command Service"
+    participant Mailbox as "Support Mailbox"
+    participant History as "Ticket History"
+    Composer->>Sender: "Send content and email route"
+    Sender->>Service: "sendTicketReply with EMAIL channel"
+    Service->>Mailbox: "Store and deliver reply"
+    Mailbox-->>Service: "Delivery state or failure reason"
+    Service-->>Sender: "Message and user errors"
+    Sender-->>Composer: "Email delivery result"
+    History-->>Composer: "Stored message replaces optimistic envelope"

@@ -1,0 +1,13 @@
+flowchart TD
+    Host["Filter Panel Or Sheet Host"] --> QueryHook["useFilterQueries"]
+    Host --> CallbackHook["useOpenChangeCallback"]
+    Host --> GroupsHook["useGroupsOpenChange"]
+    QueryHook --> QueryState["Queries By List Id"]
+    CallbackHook --> PanelCallback["Single Open Change Callback"]
+    GroupsHook --> GroupCallbacks["Eligible Group Callbacks"]
+    QueryState --> FilterInputs["Search Fields"]
+    PanelCallback --> Loading["Host Loading Or Options Request"]
+    GroupCallbacks --> Batch["Synchronous Group Notification Pass"]
+    Batch --> Loading
+    LayoutEffect["Isomorphic Layout Effect"] --> CallbackHook
+    LayoutEffect --> GroupsHook

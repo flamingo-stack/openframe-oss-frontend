@@ -1,0 +1,5 @@
+flowchart TD
+    Start["Caller Renders Component"] --> Validate["Receive Required Props"]
+    Validate --> Merge["Merge Wrapper Classes"]
+    Merge --> Build["Build Label and Content Tree"]
+    Build --> Display["Display Ticket Detail Section"]

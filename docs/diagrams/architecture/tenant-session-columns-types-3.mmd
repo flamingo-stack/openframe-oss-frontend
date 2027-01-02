@@ -1,0 +1,14 @@
+flowchart TD
+    Params["TenantSessionsParams"] --> DeviceFilter["device to deviceIds"]
+    Params --> CustomerFilter["last customer to organizationId"]
+    Params --> StateFilter["last expires to recordingState"]
+    Range["DateRange"] --> Bounds["dateRangeToInstantBounds"]
+    Bounds --> TimeFilter["from and to"]
+    Params --> Direction["sortDir"]
+    Direction --> Sort["DATE plus ASC or DESC"]
+    DeviceFilter --> Filter["Query filter"]
+    CustomerFilter --> Filter
+    StateFilter --> Filter
+    TimeFilter --> Filter
+    Filter --> Variables["Tenant sessions query variables"]
+    Sort --> Variables

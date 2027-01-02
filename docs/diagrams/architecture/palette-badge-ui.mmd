@@ -1,0 +1,6 @@
+flowchart LR
+    Consumer["Feature Component"] --> PaletteBadge["PaletteBadge"]
+    PaletteBadge --> PaletteCheck["isBadgePaletteKey"]
+    PaletteCheck --> Palette["BADGE_PALETTE"]
+    PaletteBadge --> StatusBadge["StatusBadge"]
+    StatusBadge --> OdsStyles["ODS Palette Tokens"]

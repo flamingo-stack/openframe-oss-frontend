@@ -1,0 +1,14 @@
+flowchart LR
+    RelayStore["Relay Store"] --> RowNormalizer["Webhook Row Normalizer"]
+    SchemaEnums["Generated Schema Enums"] --> RowNormalizer
+    ScalarParser["GraphQL Scalar Parser"] --> RowNormalizer
+    RowNormalizer --> RowModel["WebhookRow"]
+    RowModel --> EventSummary["Event Summary"]
+    RowModel --> DialogState["Webhook Dialog State"]
+    RowModel --> StatusPresentation["Status Presentation"]
+    EventCatalogue["Event Catalogue"] --> EventGrouping["Event Grouping"]
+    SelectedEvents["Selected Events"] --> EventGrouping
+    EventGrouping --> FormOptions["Grouped Form Options"]
+    StatusPresentation --> SettingsUI["Webhook Settings UI"]
+    DialogState --> SettingsUI
+    FormOptions --> SettingsUI

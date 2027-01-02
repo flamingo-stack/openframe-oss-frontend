@@ -1,0 +1,7 @@
+flowchart TD
+    ServerMapper["Server RAG Mapper"] --> SourceUtils["Source Icons Utilities"]
+    ChatRoute["Chat Route Handler"] --> SourceUtils
+    ClientChat["Client Chat Surface"] --> SourceUtils
+    SourceUtils --> StringMetadata["Labels And Icon Names"]
+    StringMetadata --> ClientRegistry["Client Icon Registry"]
+    ClientRegistry --> RenderedGlyph["Rendered Glyph"]

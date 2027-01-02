@@ -1,6 +1,12 @@
-flowchart TD
-    Wide["Wide Chat Column"] --> TitleWide["Title And Optional Avatar"]
-    Narrow["Squeezed Chat Column"] --> Sticky["Sticky Visible Header"]
-    Sticky --> Shrink["Custom Action Cells Shrink"]
-    Sticky --> Hide["Restore And Overflow Cells Hide"]
-    Sticky --> TitleNarrow["Title Truncates"]
+sequenceDiagram
+    participant User
+    participant Header as ChatHeader
+    participant Field as RenameField
+    participant Host
+    User->>Header: Opens rename state
+    Header->>Field: Renders field with current title
+    Field-->>User: Selects the initial title value
+    User->>Field: Submits or cancels
+    Field->>Header: Emits value or cancellation
+    Header->>Host: Invokes onRenameSubmit or onRenameCancel
+    Host-->>Header: Re-renders with title and renaming state

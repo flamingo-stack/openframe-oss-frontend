@@ -1,0 +1,7 @@
+flowchart LR
+    Host["OpenFrame Web Host"] --> Core["openframe-frontend-core"]
+    Core --> Utility["Program Instant"]
+    Utility --> Contracts["ProgramDateFields and ProgramInstant"]
+    Host --> Format["Application Date and Duration Formatters"]
+    Format --> Utility
+    Utility --> Cards["Program and Chat Cards"]

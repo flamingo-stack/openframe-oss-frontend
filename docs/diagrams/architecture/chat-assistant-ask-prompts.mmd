@@ -1,0 +1,14 @@
+flowchart TD
+    Page["Page Section or FAQ"] --> Component["AssistantAskPrompts"]
+    Runtime["Assistant Runtime Context"] --> Component
+    Topic["Page Topic Context"] --> Component
+    Component --> Surface["useAskSurface"]
+    Surface --> PromptHook["Ask Prompt Hook"]
+    Surface --> Open["Topic-Aware Opener"]
+    Component --> Decision{{"Selected Variant"}}
+    Decision --> Row["AskPrompts Row"]
+    Decision --> Card["AskCard"]
+    Row --> User["User Selects Prompt"]
+    Card --> User
+    User --> Open
+    User --> Report["Runtime onAsk Report"]

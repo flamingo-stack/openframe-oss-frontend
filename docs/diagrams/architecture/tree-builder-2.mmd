@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Input Flat Records"] --> PassOne["Pass One: Map Records"]
+    PassOne --> KeyNodes["Store Nodes by getPath"]
+    KeyNodes --> PassTwo["Pass Two: Resolve Parents"]
+    PassTwo --> ExplicitParent{{"Explicit Parent Available?"}}
+    ExplicitParent -->|"Yes"| UseExplicit["Use getParentPath Result"]
+    ExplicitParent -->|"No"| InferParent["Infer Parent from Last Slash"]
+    UseExplicit --> FindParent["Look Up Parent in Node Map"]
+    InferParent --> FindParent
+    FindParent --> ParentFound{{"Parent Found?"}}
+    ParentFound -->|"Yes"| Attach["Attach Node to children"]
+    ParentFound -->|"No"| RootFallback["Keep Node at Root"]
+    PassTwo --> RootCheck["No Parent Path"]
+    RootCheck --> RootFallback
+    Attach --> PassThree["Pass Three: Recursively Sort"]
+    RootFallback --> PassThree
+    PassThree --> Output["Sorted Root Nodes"]

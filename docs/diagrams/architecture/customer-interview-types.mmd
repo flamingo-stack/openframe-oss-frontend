@@ -1,0 +1,8 @@
+flowchart LR
+    Editor["Interview Editor"] --> Create["CreateCustomerInterviewData"]
+    Create --> Record["CustomerInterview"]
+    Record --> List["CustomerInterviewListResponse"]
+    Filters["CustomerInterviewFilters"] --> List
+    Record --> AI["AI Transcript And Video Results"]
+    Record --> Relations["Customer, MSP, Platform, Author, Case Study Relations"]
+    Config["CustomerInterviewConfig"] --> AI

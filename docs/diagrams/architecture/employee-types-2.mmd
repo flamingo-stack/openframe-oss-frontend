@@ -1,0 +1,7 @@
+flowchart TD
+    Library["OpenFrame OSS Library"] --> Artifact["Frontend Core Artifact"]
+    Artifact --> WebApp["OpenFrame Web Application"]
+    WebApp --> Api["Employee API Payload"]
+    Api --> Contracts["Employee Type Contracts"]
+    Contracts --> PeopleUI["People Pickers And Embeds"]
+    Contracts --> ProfileUI["Profile And Detail Views"]

@@ -1,0 +1,12 @@
+flowchart LR
+    DeviceRecord["Device Record"] --> Origin["Classify Origin"]
+    DeviceRecord --> Dates["Parse Last Seen"]
+    Origin --> RecordDetail["Build Record Detail"]
+    Dates --> RecordDetail
+    DeviceRecord --> MachineFacts["Build Machine Summary And Link Facts"]
+    RecordDetail --> DeviceView["Device Or Link View"]
+    MachineFacts --> DeviceView
+
+    AccountRecord["Directory Account"] --> PhoneFragment["Read Inline Phone Fragment"]
+    PhoneFragment --> PhonePrecedence["Apply Mobile, Business, Local Precedence"]
+    PhonePrecedence --> PhoneView["Phone Field And Write Target"]

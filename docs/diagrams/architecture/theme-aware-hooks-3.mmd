@@ -1,0 +1,6 @@
+sequenceDiagram
+    participant Consumer
+    participant Hook as useThemeAware
+    Consumer->>Hook: Invoke without arguments
+    Hook-->>Consumer: Return default theme snapshot
+    Note over Hook: No context lookup, storage read, subscription, or side effect

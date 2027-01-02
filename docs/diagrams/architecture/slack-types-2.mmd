@@ -1,0 +1,15 @@
+flowchart TD
+    Load["Load Community Snapshot"] --> Envelope["SlackApiResponse"]
+    Envelope --> Check{{"Request Successful?"}}
+    Check -->|"Yes"| Snapshot["SlackCommunityData"]
+    Check -->|"No"| ErrorState["Error State With Optional Message"]
+    Snapshot --> RenderStats["Render Community Stats"]
+    Snapshot --> RenderChannels["Render Channel List"]
+    Snapshot --> RenderMessages["Render Recent Messages"]
+    Snapshot --> RenderPresence["Render Online Users"]
+    RenderChannels --> Select["Select Channel"]
+    Select --> Active["Update Active Channel"]
+    RenderMessages --> Compose["Compose Message"]
+    Compose --> Request["SlackMessageSendRequest"]
+    Request --> Send["Send Message"]
+    Send --> Refresh["Refetch Or Update Data"]

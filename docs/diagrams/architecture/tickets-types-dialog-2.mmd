@@ -1,0 +1,5 @@
+flowchart TD
+    SharedCore["Frontend core components"] --> PendingApproval["BoardTicketPendingApproval"]
+    PendingApproval --> Dialog["Dialog.pendingApproval"]
+    TicketData["Ticket and dialog data"] --> Dialog
+    Dialog --> TicketConsumers["Ticket consumers"]

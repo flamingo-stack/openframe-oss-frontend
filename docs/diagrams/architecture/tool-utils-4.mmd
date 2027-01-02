@@ -1,0 +1,5 @@
+flowchart TD
+    Frontend["OpenFrame web application"] --> Package["openframe-frontend-core artifact"]
+    Package --> ToolUtils["Tool Utils"]
+    ToolUtils --> Types["ToolType and toolLabels"]
+    ToolUtils --> Consumers["Adapters, validation, and UI"]

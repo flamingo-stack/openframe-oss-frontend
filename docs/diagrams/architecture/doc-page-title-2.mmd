@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive content and selected node"] --> HasOwn["Content is the node's own document?"]
+    HasOwn -->|"Yes"| FirstTitle["Read first level-one section title"]
+    HasOwn -->|"No"| NodeName["Read trimmed node name"]
+    FirstTitle --> HasTitle{{"Usable title?"}}
+    HasTitle -->|"Yes"| ReturnTitle["Return document title"]
+    HasTitle -->|"No"| NodeName
+    NodeName --> HasName{{"Usable node name?"}}
+    HasName -->|"Yes"| ReturnName["Return tree name"]
+    HasName -->|"No"| ReturnUndefined["Return undefined"]

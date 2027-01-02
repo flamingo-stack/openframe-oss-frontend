@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Ready: Current stub invocation
+    Ready --> Loading: Future request begins
+    Loading --> Ready: Future request succeeds
+    Loading --> Failed: Future request fails
+    Failed --> Loading: Future retry

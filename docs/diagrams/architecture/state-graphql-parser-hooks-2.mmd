@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Variable TypeNode"] --> OuterNonNull{{"Outer NonNullType?"}}
+    OuterNonNull -->|"Yes"| Required["Set required to true and unwrap"]
+    OuterNonNull -->|"No"| CheckList["Check for ListType"]
+    Required --> CheckList
+    CheckList --> ListType{{"ListType?"}}
+    ListType -->|"Yes"| Array["Set isArray to true and unwrap"]
+    ListType -->|"No"| Named["Read NamedType"]
+    Array --> ItemNonNull{{"List item NonNullType?"}}
+    ItemNonNull -->|"Yes"| UnwrapItem["Unwrap item wrapper"]
+    ItemNonNull -->|"No"| Named
+    UnwrapItem --> Named
+    Named --> Result["Return type name, required flag, and list flag"]

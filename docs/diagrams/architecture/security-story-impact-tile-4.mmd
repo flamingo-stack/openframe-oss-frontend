@@ -1,0 +1,9 @@
+flowchart TD
+    Render["Render Tile"] --> Scope["Ancestor Loading Scope"]
+    Render --> Prop["Explicit Loading Prop"]
+    Render --> Headline["Headline Present?"]
+    Scope --> LoadingDecision{{"Any loading condition?"}}
+    Prop --> LoadingDecision
+    Headline --> LoadingDecision
+    LoadingDecision -->|"Yes"| SkeletonTile["Render aligned skeleton slots"]
+    LoadingDecision -->|"No"| LoadedTile["Render supplied story data"]

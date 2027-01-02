@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Component calls copy"] --> Compose["Merge hook words and per-call words"]
+    Compose --> Write["Await writeClipboard(value)"]
+    Write --> Result{{"Write succeeds?"}}
+    Result -->|"No"| ReadState["Check whether an asynchronous value was unreadable"]
+    ReadState --> ErrorReason["Select value error or fallback description"]
+    ErrorReason --> ErrorToast["Show destructive error toast"]
+    ErrorToast --> Failure["Return false"]
+    Result -->|"Yes"| SuccessToast["Show success toast"]
+    SuccessToast --> Mounted{{"Component still mounted?"}}
+    Mounted -->|"No"| SuccessUnmounted["Return true without local state update"]
+    Mounted -->|"Yes"| MarkCopied["Set copied to true"]
+    MarkCopied --> ReplaceTimer["Clear and replace prior reset timer"]
+    ReplaceTimer --> Reset["After resetDelay, set copied to false"]
+    Reset --> Success["Return true"]
+    SuccessUnmounted --> Success

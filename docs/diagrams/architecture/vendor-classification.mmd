@@ -1,0 +1,6 @@
+flowchart LR
+    Database["Database classification values"] --> Server["Server responses"]
+    Server --> Consumer["Frontend catalog and presentation"]
+    Consumer --> Module["Vendor Classification enrichment"]
+    Module --> Consumer
+    Module --> Icons["Shared icon resolver"]

@@ -1,0 +1,12 @@
+flowchart TD
+    ParentState["Parent Owns Selected Id"] --> ActiveProp["activeId"]
+    PanelSource["Panel Definitions"] --> PanelsProp["panels"]
+    DurationConfig["Optional Duration"] --> DurationProp["durationMs"]
+    ActiveProp --> RenderDecision["Per Panel Id Comparison"]
+    PanelsProp --> RenderDecision
+    DurationProp --> TransitionStyle["Inline Transition Duration"]
+    RenderDecision --> Accessibility["aria-hidden And inert"]
+    RenderDecision --> VisualState["Opacity And Visibility Classes"]
+    Accessibility --> Wrapper["Rendered Panel Wrapper"]
+    VisualState --> Wrapper
+    TransitionStyle --> Wrapper

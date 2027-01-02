@@ -1,0 +1,8 @@
+flowchart TD
+    Save["Save requested"] --> Trim["Trim draft text"]
+    Trim --> Valid{{"Has content?"}}
+    Valid -->|"No"| Stop["Do nothing"]
+    Valid -->|"Yes"| Callback{{"onEdit exists?"}}
+    Callback -->|"No"| Stop
+    Callback -->|"Yes"| Notify["Call onEdit with id and trimmed text"]
+    Notify --> Close["Leave edit mode"]

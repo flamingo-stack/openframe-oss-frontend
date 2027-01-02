@@ -1,0 +1,7 @@
+flowchart TD
+    StoryData["Security Story Data"] --> HostState["Host Visibility State"]
+    HostState --> PhoneBar["Security Story Phone Action Bar"]
+    StoryData --> PhoneBar
+    PhoneBar --> EmailButton["Security Story Email Steps Button"]
+    EmailButton --> Mailto["stepsMailto story"]
+    Mailto --> EmailClient["Email Client or Mail Handler"]

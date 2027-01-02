@@ -1,9 +1,12 @@
-flowchart TD
-    Request["Get Link Name"] --> Metadata["Read ObjectInfo"]
-    Metadata --> Decision{{"Link present?"}}
-    Decision -->|"No"| Direct["Create Object Reader"]
-    Decision -->|"Same bucket"| Same["Resolve Target Object"]
-    Decision -->|"Other bucket"| Other["Resolve Target Bucket"]
-    Decision -->|"Bucket link"| Reject["Return BucketLink Error"]
-    Same --> Direct
-    Other --> Direct
+flowchart LR
+    MetadataSubject["Bucket Metadata Subjects"] --> ListConsumer["All Consumer"]
+    MetadataSubject --> NewConsumer["New Consumer"]
+    MetadataSubject --> HistoryConsumer["Last Per Subject Consumer"]
+    ListConsumer --> ListStream["List Stream"]
+    NewConsumer --> WatchStream["Watch Stream"]
+    HistoryConsumer --> HistoryWatchStream["Watch With History Stream"]
+    ListStream --> FilterDeleted["Skip deleted records"]
+    WatchStream --> Decode["Decode ObjectInfo"]
+    HistoryWatchStream --> Decode
+    FilterDeleted --> Caller["Caller"]
+    Decode --> Caller

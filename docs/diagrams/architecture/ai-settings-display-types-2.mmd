@@ -1,0 +1,12 @@
+flowchart TD
+    SettingsType["AIProvider Or AnswerStyle Value"] --> Lookup["Typed Display Lookup"]
+    Lookup --> ProviderLabel["Provider Label"]
+    Lookup --> ProviderIcon["Provider Icon Reference"]
+    Lookup --> StyleOption["Answer Style Option"]
+    StyleOption --> Label["Short Label"]
+    StyleOption --> Description["Selection Description"]
+    ProviderLabel --> Control["Rendered Settings Control"]
+    ProviderIcon --> Control
+    Label --> Control
+    Description --> Control
+    Control --> SelectedValue["Selected Domain Value"]

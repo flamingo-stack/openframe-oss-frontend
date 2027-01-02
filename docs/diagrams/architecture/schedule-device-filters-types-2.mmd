@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Hook Render"] --> Prefetch{"Prefetch Other Half?"}
+    Prefetch -->|"Yes"| Both["Request Available And Assigned"]
+    Prefetch -->|"No"| One{"Which Half?"}
+    One -->|"available"| Available["Request Available Only"]
+    One -->|"assigned"| Assigned["Request Assigned Only"]
+    Both --> Query["Relay Query With Unfiltered Input"]
+    Available --> Query
+    Assigned --> Query
+    Query --> Response["Schedule Response"]

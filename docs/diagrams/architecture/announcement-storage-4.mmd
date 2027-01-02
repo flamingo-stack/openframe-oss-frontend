@@ -1,0 +1,8 @@
+flowchart LR
+    Dismiss["User Dismisses Announcement"] --> Persist["Persist Platform-Level ID"]
+    Persist --> NextRequest["Next Server Request"]
+    NextRequest --> Seed["Avoid SSR Announcement Seed When IDs Match"]
+    Mount["Announcement Bar Mounts"] --> LegacyRead["Legacy Key May Be Read"]
+    LegacyRead --> Backfill["Migration Flow Can Backfill Canonical Store"]
+    Mount --> CacheCleanup["Remove Obsolete Cache"]
+    Reset["Test or Story Reset"] --> FullCleanup["Clear Canonical and Legacy Dismissals"]

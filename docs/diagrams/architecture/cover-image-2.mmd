@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Start with endpoint configuration"] --> Explicit{{"imagesUrl provided?"}}
+    Explicit -->|"Yes"| UseExplicit["Use imagesUrl"]
+    Explicit -->|"No"| Proxy{{"imageProxyUrlPrefix matches image-proxy route?"}}
+    Proxy -->|"Yes"| Derive["Replace proxy route with /images"]
+    Proxy -->|"No"| Default["Use /images"]
+    UseExplicit --> Join["Append selected cover asset and query string"]
+    Derive --> Join
+    Default --> Join

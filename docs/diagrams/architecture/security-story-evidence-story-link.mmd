@@ -1,0 +1,8 @@
+flowchart LR
+    EvidenceCard["Security Story Evidence Card"] --> StoryLink["Security Story Evidence Story Link"]
+    StoryLink --> LinkHook["useContentCardLink"]
+    LinkHook --> LinkShim["Next-Compatible Link"]
+    LinkShim --> StoryPage["Security Story Destination"]
+    StoryLink --> FooterClass["Evidence Card Footer Class"]
+    FooterClass --> FooterLayout["Divider and Compact Footer Layout"]
+    StoryLink --> ArrowIcon["Arrow Icon"]

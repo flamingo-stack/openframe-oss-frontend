@@ -1,0 +1,17 @@
+flowchart TD
+    start["Staged attachment items"] --> classify["Classify ready, pending, and errored items"]
+    classify --> counts["Compute message and chat counts"]
+    classify --> pending["Count uploading and scanning items"]
+    classify --> errors["Build per-file error notes"]
+    classify --> tokens["Sum non-error token estimates"]
+    tokens --> context["Compare with context tokens left"]
+    counts --> message_limit["Compare with message limit"]
+    pending --> gate["Send blocked"]
+    context --> gate
+    message_limit --> gate
+    errors --> notes["Tray notices"]
+    pending --> notes
+    context --> notes
+    message_limit --> notes
+    gate --> summary["OpenFrameTraySummary"]
+    notes --> summary

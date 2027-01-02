@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant View as Settings View
+    participant Hook as useIntegratedTools
+    participant Client as apiClient
+    participant API as GraphQL API
+    participant Toast as Toast System
+
+    View->>Hook: Call hook
+    Hook-->>View: tools, isLoading, error, fetchIntegratedTools
+    View->>Hook: fetchIntegratedTools(filter, search, signal)
+    Hook->>Client: POST query and variables
+    Client->>API: Request integratedTools
+    API-->>Client: HTTP and GraphQL response
+    Client-->>Hook: Typed GraphQlResponse
+    alt Successful response
+        Hook->>Hook: Extract tools and update state
+        Hook-->>View: Resolve IntegratedTool array
+    else Transport or GraphQL failure
+        Hook->>Hook: Set error and rethrow
+        Hook->>Toast: Show destructive error toast
+        Hook-->>View: Reject with original error
+    end

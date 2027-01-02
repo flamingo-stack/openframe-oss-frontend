@@ -1,0 +1,13 @@
+flowchart TD
+    Inputs["Current Hook Inputs"] --> Mirrors["Latest-Value Refs"]
+    Mirrors --> StableCallbacks["Stable Catch-Up Callbacks"]
+    Live["Realtime Delivery"] --> Buffer["Chunk Buffer"]
+    Live --> Process["Chunk Processing"]
+    History["Fetched History"] --> Merge["History and Buffer Merge"]
+    Process --> Keys["Processed Sequence Keys"]
+    Merge --> Keys
+    Merge --> Boundaries["Message Boundary Filtering"]
+    Boundaries --> Ordered["Ordered Accepted Chunks"]
+    Ordered --> Handler["onChunkReceived"]
+    RunToken["Catch-Up Run Token"] --> Guards["Staleness and Ownership Guards"]
+    Guards --> Merge

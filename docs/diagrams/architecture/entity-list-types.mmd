@@ -1,0 +1,4 @@
+flowchart TD
+    ContentRef["ContentRef source contract"] -->|"Pick selected fields"| EntityListItem["EntityListItem"]
+    EntityListItem -->|"items array"| EntityListGroupData["EntityListGroupData"]
+    EntityListGroupData --> ListConsumer["List or grouped-content consumer"]

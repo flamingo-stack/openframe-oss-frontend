@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Hook as "Settings hook"
+    participant Form as "Settings form"
+    participant Utils as "Settings Utils"
+    participant API as "Backend request"
+
+    Hook->>Form: Load roles, customers, and current access
+    Form->>Utils: Derive accessOffer
+    Utils-->>Form: Available roles and scope rules
+    Form->>Utils: Validate AccessChoice
+    Utils-->>Form: Field errors or valid result
+    Form->>Utils: Map accepted choice
+    Utils-->>Form: Request payload
+    Form->>API: Submit access or API-key mutation
+    API-->>Form: Updated record
+    Form->>Utils: Build display words and status
+    Utils-->>Form: Summary values for rendering

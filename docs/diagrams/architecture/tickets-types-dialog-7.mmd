@@ -1,0 +1,8 @@
+flowchart TD
+    RowStart["Receive Dialog"] --> Identity["Read id, title, and ticketNumber"]
+    Identity --> Owner["Resolve owner type and machine context"]
+    Owner --> Status["Render status fields and available transitions"]
+    Status --> Activity["Read activityState and lastActivityAt"]
+    Activity --> UnreadCount["Render unreadMessageCount when present"]
+    UnreadCount --> Pending["Show pending approval when present"]
+    Pending --> RowEnd["Render ticket row"]

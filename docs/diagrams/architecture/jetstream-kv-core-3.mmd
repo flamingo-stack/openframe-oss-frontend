@@ -1,0 +1,9 @@
+flowchart LR
+    Caller["Caller"] --> Validate["Validate Key"]
+    Validate --> Subject["Build Key Subject"]
+    Subject --> Headers["Add Operation Or Expected Revision"]
+    Headers --> Publish["Publish To JetStream"]
+    Publish --> Ack["Await Publish Acknowledgement"]
+    Ack --> Revision["Return Stream Sequence"]
+    Publish --> Stream["Persist In Backing Stream"]
+    Stream --> Watchers["Deliver To Watches And History Consumers"]

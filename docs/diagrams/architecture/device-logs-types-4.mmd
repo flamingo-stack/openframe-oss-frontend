@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as Device log view
+    participant Factory as Column factory
+    participant Table as Data table
+    participant User as Operator
+    participant ParentHandler as Details handler
+
+    Parent->>Factory: Provide device hostname, filter state, and onOpen
+    Factory-->>Parent: Return typed column definitions
+    Parent->>Table: Render rows and columns
+    Table-->>User: Show time, level, count, message, and device context
+    User->>Table: Activate Open log details
+    Table->>ParentHandler: Call onOpen(DeviceLogRow)
+    ParentHandler-->>User: Open the log details experience

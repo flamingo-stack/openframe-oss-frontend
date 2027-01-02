@@ -1,0 +1,12 @@
+flowchart LR
+    Transport["NATS or Stream Subscription"] --> Processor["Chat Chunk Processor"]
+    Processor --> Decoder["Bound Thread Decoder"]
+    Decoder --> Entry["Chat Stream Entry"]
+    Entry --> DirectRules["Direct Message Rules"]
+    DirectRules --> Apply["Filtered Thread Entry"]
+    Apply --> Reducer["Bound Thread Reducer"]
+    Entry --> Observers["Host Observers"]
+    Reducer --> ChatState["Rendered Chat State"]
+    Observers --> Host["Chat Host Effects"]
+    ApprovalState["Persisted Approval Statuses"] --> Processor
+    ParkedMessages["Parked Messages After Eviction"] --> Processor

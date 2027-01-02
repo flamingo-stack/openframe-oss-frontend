@@ -1,0 +1,4 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] -->|"npm dependency"| Library["OpenFrame OSS Library"]
+    Library --> Utils["Validation Utils"]
+    Utils --> Consumer["SSO domain allowlist workflow"]

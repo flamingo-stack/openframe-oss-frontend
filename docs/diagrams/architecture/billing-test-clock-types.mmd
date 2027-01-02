@@ -1,0 +1,14 @@
+flowchart TD
+    Panel["Billing Test Clock Panel"] --> AdvanceHook["useAdvanceTestClock"]
+    Panel --> ResetHook["useResetTestClock"]
+    AdvanceHook --> AdvanceMutation["advanceTestClock mutation"]
+    ResetHook --> ResetMutation["resetTestClock mutation"]
+    AdvanceHook --> ErrorToast["Toast error handling"]
+    ResetHook --> ErrorToast
+    AdvanceMutation --> BillingBackend["Billing backend and Stripe test clock"]
+    ResetMutation --> BillingBackend
+    BillingBackend --> RelayStore["Relay store"]
+    AdvanceHook --> Invalidate["Invalidate Relay store"]
+    ResetHook --> Invalidate
+    Invalidate --> RelayStore
+    RelayStore --> Panel

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Chat message contains record link"] --> Uri["Read record-link URI"]
+    Uri --> Source["Look for source part with same URI"]
+    Source --> Identity["Set type and id"]
+    Identity --> Display["Set title and nullable URL"]
+    Display --> Extras["Attach derived fields and metadata when known"]
+    Extras --> Ref["Expose ChatRef to host renderer"]
+    Ref --> Supported{{"Known entity type?"}}
+    Supported -->|"Yes"| Specific["Render host-specific entity"]
+    Supported -->|"No"| Generic["Render generic fallback"]

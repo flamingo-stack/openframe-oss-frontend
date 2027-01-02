@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Parent as Parent Feature
+    participant Cards as Urgency Cards
+    participant List as Story List
+    Parent->>Cards: Pass counts and selected urgency
+    Cards-->>Parent: Render cards and states
+    User->>Cards: Activate urgency card
+    Cards-->>Parent: onSelect urgency or null
+    Parent->>List: Apply urgency filter
+    List-->>Parent: Return updated stories and counts
+    Parent->>Cards: Re-render controlled selection

@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Caller chooses a check action"] --> Input["Check, scope, draft, and WriteOptions"]
+    Input --> Decision{{"Is the draft empty?"}}
+    Decision -->|"Yes"| Reset["Reset check setting"]
+    Decision -->|"No"| Update["Update check setting"]
+    Input --> Overrides["Delete all overrides"]
+    Reset --> Commit["Commit Relay mutation"]
+    Update --> Commit
+    Overrides --> Commit
+    Commit --> Success{{"Mutation succeeds?"}}
+    Success -->|"Yes"| ReRead["Refresh check and list data"]
+    ReRead --> Notify["Show success toast"]
+    Notify --> Done["Invoke onDone when provided"]
+    Success -->|"No"| Error["Show destructive error toast"]

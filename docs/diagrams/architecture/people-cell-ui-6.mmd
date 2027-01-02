@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as "Feature or Table"
+    participant People as "PeopleCell"
+    participant Person as "PersonCell"
+    participant Primitives as "Shared UI Primitives"
+    Consumer->>People: "Provide people and layout options"
+    People->>People: "Check loading scope and collection size"
+    alt "Zero or one person"
+        People->>Person: "Forward normalized person props"
+        Person->>Primitives: "Render avatar, text, tooltip, and optional button"
+    else "Several people"
+        People->>Primitives: "Render two-slot avatar stack"
+        People->>Primitives: "Render first names and full-name tooltip"
+    end
+    Primitives-->>Consumer: "Return consistent cell layout"

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Render Security Story Meta Row"] --> Scope["Read Loading Scope"]
+    Scope --> Combine["Combine Scope State And loading Prop"]
+    Combine --> IsLoading{{"Loading?"}}
+    IsLoading -->|"Yes"| LoadingView["Render Placeholder Row"]
+    IsLoading -->|"No"| FactsMode["Build Story Facts"]
+    FactsMode --> LoadedView["Render Loaded Row"]
+    LoadingView --> Finish["Return Row"]
+    LoadedView --> Finish

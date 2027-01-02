@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as Settings UI
+    participant Hook as useApiKeys
+    participant Client as apiClient
+    participant Server as API key service
+
+    View->>Hook: Invoke fetch or mutation
+    Hook->>Client: Build request and call endpoint
+    Client->>Server: Send HTTP request
+    Server-->>Client: Return response
+    Client-->>Hook: Return status, data, and error
+    alt Successful mutation
+        Hook->>Hook: Reconcile items with returned record
+        Hook-->>View: Resolve with record or created secret
+    else Failed request
+        Hook->>Hook: Normalize request error
+        Hook-->>View: Reject with Error
+    end

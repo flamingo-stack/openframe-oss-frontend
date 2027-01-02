@@ -1,21 +1,18 @@
 sequenceDiagram
-    participant Thread as Chat thread
-    participant Event as SystemEventMessage
-    participant Info as AiAssistantInfo
-    participant Primitive as Visual primitive
-    Thread->>Event: Pass text and optional timestamp
-    Event->>Event: Test joined pattern
-    alt joined event
-        Event->>Primitive: Create SquareAvatar from captured name
-        Event->>Info: Render joined title and body
-    else not joined
-        Event->>Event: Test left pattern
-        alt left event
-            Event->>Primitive: Create InfoCircleIcon
-            Event->>Info: Render left title and body
-        else other system text
-            Event->>Primitive: Create InfoCircleIcon
-            Event->>Info: Render original text as title
-        end
+    participant Caller
+    participant EventMessage as SystemEventMessage
+    participant InfoRow as AiAssistantInfo
+    participant Visual as SquareAvatarOrInfoIcon
+    Caller->>EventMessage: Provide text and optional timestamp
+    EventMessage->>EventMessage: Match joined or left contract
+    alt Joined event
+        EventMessage->>Visual: Create SquareAvatar from captured name
+        EventMessage->>InfoRow: Pass joined title, body, timestamp, and avatar
+    else Left event
+        EventMessage->>Visual: Create InfoCircleIcon
+        EventMessage->>InfoRow: Pass left title, body, timestamp, and icon
+    else Other system line
+        EventMessage->>Visual: Create InfoCircleIcon
+        EventMessage->>InfoRow: Pass original text as title and no body
     end
-    Info-->>Thread: Render system event row
+    InfoRow-->>Caller: Render informational chat row

@@ -1,0 +1,4 @@
+flowchart TD
+    FrontendApp["OpenFrame OSS Frontend Rust application"] --> AsyncNats["async_nats 0.53.1"]
+    AsyncNats --> StatusUtils["Status Utils"]
+    StatusUtils --> NatsProtocol["NATS protocol status values"]

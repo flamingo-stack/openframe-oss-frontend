@@ -1,0 +1,5 @@
+flowchart TD
+    RowInput["PolicyDeviceRow"] --> StatusCheck{{"Which compliance status?"}}
+    StatusCheck -->|"non-compliant"| NonCompliant["Present a non-compliant state"]
+    StatusCheck -->|"passing"| Passing["Present a passing state"]
+    StatusCheck -->|"pending"| Pending["Present a pending state"]

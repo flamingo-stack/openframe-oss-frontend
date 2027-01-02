@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Provider as Install Link Provider
+    participant Caller as Calling UI
+    participant QR as Mobile App Qr Ui
+    participant Browser as Browser Renderer
+    participant Phone as Phone Camera
+    Provider->>Caller: Supply MobileAppInstallLink
+    Caller->>QR: Pass install and optional className
+    QR->>Browser: Render SVG viewBox, label, and path
+    Browser-->>Phone: Display contrasting QR artwork
+    Phone->>Phone: Decode encoded URL

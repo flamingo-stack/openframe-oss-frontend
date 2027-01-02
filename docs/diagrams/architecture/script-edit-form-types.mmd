@@ -1,0 +1,12 @@
+flowchart LR
+    Editor["Script Editor"] --> Hook["useEditScriptForm"]
+    Hook --> Form["React Hook Form"]
+    Hook --> Schema["Extended Zod Schema"]
+    Hook --> Mapper["formToWriteInput"]
+    Mapper --> Payload["Script Write Input"]
+    Payload --> Create["createScriptMutation"]
+    Payload --> Update["updateScriptMutation"]
+    Create --> Feedback["Toast and Navigation"]
+    Update --> Feedback
+    Form --> Invalid["Validation Error Handler"]
+    Invalid --> Feedback

@@ -1,0 +1,10 @@
+flowchart TD
+    Render["Initial Render"] --> Load["Adapter load"]
+    Load --> Available{{"Stored value available?"}}
+    Available -->|"Yes"| Stored["Initialize with stored value"]
+    Available -->|"No"| Fallback["Initialize with initialValue"]
+    Stored --> Effects["Register effects"]
+    Fallback --> Effects
+    Effects --> Change{{"State changes?"}}
+    Change -->|"Normal update"| Save["Adapter save"]
+    Change -->|"Storage-originated update"| Skip["Skip write-back"]

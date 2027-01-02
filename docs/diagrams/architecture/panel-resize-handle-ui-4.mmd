@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Committed size"] --> Down["Pointer down stores start"]
+    Down --> Move["Pointer move computes candidate"]
+    Move --> Clamp["Consumer clampSize"]
+    Clamp --> Live["Live DOM write or onDrag"]
+    Live --> Move
+    Move --> Release{{"Pointer released?"}}
+    Release -->|"No"| Move
+    Release -->|"Yes"| Commit["onSize final value"]
+    Commit --> Start

@@ -1,0 +1,11 @@
+flowchart LR
+    ScriptView["Script table or detail page"] --> ArchiveHook["useScriptArchive"]
+    ArchiveHook --> MutationChoice{"Archive requested?"}
+    MutationChoice -->|"Yes"| ArchiveMutation["archiveScript mutation"]
+    MutationChoice -->|"No"| UnarchiveMutation["unarchiveScript mutation"]
+    ArchiveMutation --> RelayStore["Relay record store"]
+    UnarchiveMutation --> RelayStore
+    RelayStore --> ScriptView
+    ArchiveMutation --> ListRefresh["markListChanged scripts"]
+    UnarchiveMutation --> ListRefresh
+    ListRefresh --> ScriptList["Scripts paged list reread"]

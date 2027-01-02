@@ -1,0 +1,9 @@
+flowchart TD
+    TenantPolicy["Tenant Policy"] --> OrganizationCheck{{"Organization Override Exists?"}}
+    OrganizationCheck -->|"Yes"| OrganizationMode["Organization Mode"]
+    OrganizationCheck -->|"No"| TenantMode["Tenant Mode"]
+    OrganizationMode --> DeviceCheck{{"Device Override Exists?"}}
+    TenantMode --> DeviceCheck
+    DeviceCheck -->|"Yes"| DeviceMode["Device Mode"]
+    DeviceCheck -->|"No"| EffectiveMode["Inherited Effective Mode"]
+    DeviceMode --> EffectiveMode

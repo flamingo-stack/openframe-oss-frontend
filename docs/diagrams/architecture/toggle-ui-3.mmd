@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as User
+    participant Toggle as Toggle Ui
+    participant Radix as Radix Toggle Root
+    participant Parent as Parent Component
+    User->>Toggle: Activate with pointer or keyboard
+    Toggle->>Radix: Forward the interaction
+    Radix->>Parent: Invoke state change callback when supplied
+    Parent-->>Radix: Provide updated controlled state when applicable
+    Radix-->>Toggle: Expose the current state attribute
+    Toggle-->>User: Render selected or unselected styling

@@ -1,0 +1,7 @@
+flowchart LR
+    Adapter["Chat adapter"] -->|"dialogs and active dialog"| Hook["useChatDialogManager"]
+    Adapter -->|"select, rename, archive, restore, and fetch callbacks"| Hook
+    Hook -->|"archive state"| ArchivePage["Chat Archive page"]
+    Hook -->|"active dialog and mode"| Conversation["Conversation surface"]
+    Hook -->|"modal targets and handlers"| Modals["Confirmation modals"]
+    Hook -->|"reset and selection handlers"| Navigation["Chat navigation"]

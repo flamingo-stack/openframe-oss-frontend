@@ -1,6 +1,5 @@
 flowchart TD
-    Source["Figma Image Fill"] --> Export["SVG Export Wrapper"]
-    Export --> Raster["Embedded PNG Payload"]
-    Raster --> Base64["Base64 Encoding"]
-    Base64 --> Uri["Percent-Encoded SVG Data URI"]
-    Uri --> SourceProp["Image Source Property"]
+    Figma["Figma image fill"] --> Export["SVG export with embedded raster"]
+    Export --> Encode["URL-encoded SVG data URI"]
+    Encode --> Constant["SAD_FLAMINGO_SVG_DATA_URI"]
+    Constant --> Render["Browser renders 192 by 192 illustration"]

@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Parent supplies value"] --> Build["Memoize timezoneOptions(value)"]
+    Build --> Render["Render Autocomplete with options"]
+    Render --> UserAction{{"User selects or clears"}}
+    UserAction -->|"Zone selected"| Selected["Autocomplete returns zone identifier"]
+    UserAction -->|"Cleared and clearable"| Cleared["Autocomplete returns empty value"]
+    UserAction -->|"Cleared and not clearable"| Ignored["TimezoneSelect ignores the clear"]
+    Selected --> Notify["Call onChange(zone)"]
+    Cleared --> NotifyNull["Call onChange(null)"]
+    Notify --> ParentUpdate["Parent updates value"]
+    NotifyNull --> ParentUpdate
+    ParentUpdate --> Build

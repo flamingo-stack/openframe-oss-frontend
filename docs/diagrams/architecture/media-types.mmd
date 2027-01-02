@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Frontend Application"] --> Core["openframe-frontend-core Package"]
+    Core --> Media["Media Interface"]
+    Media --> ImageRenderer["Image Renderer"]
+    Media --> VideoRenderer["Video Renderer"]
+    Media --> GalleryRenderer["Gallery or Card Renderer"]

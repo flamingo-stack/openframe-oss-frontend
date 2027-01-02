@@ -1,0 +1,6 @@
+flowchart TD
+    FrontendApp["OpenFrame OSS Frontend"] --> FrontendCore["openframe-frontend-core"]
+    FrontendCore --> PageRequirement["Page Action Requirement Ui"]
+    PageRequirement --> ActionRequirement["Action requirement helper"]
+    PageRequirement --> ReactRuntime["React node and JSX runtime"]
+    PageRequirement --> ClassNames["cn class-name utility"]

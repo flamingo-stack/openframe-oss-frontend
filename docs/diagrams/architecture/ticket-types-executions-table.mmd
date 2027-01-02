@@ -1,0 +1,13 @@
+flowchart LR
+    ScriptTab["Script execution tab"] --> Shell["ExecutionsTabShell"]
+    ScheduleTab["Schedule execution tab"] --> Shell
+    RunDetails["Schedule run details"] --> Shell
+    ActionLogs["Software action logs"] --> Shell
+    Shell --> QueryState["URL filters and deferred query state"]
+    Shell --> Paging["Cursor pager or client narrowing"]
+    QueryState --> Table["ExecutionsTable"]
+    Paging --> Table
+    Table --> Columns["Shared execution columns"]
+    Columns --> CoreCells["OpenFrame frontend core cells"]
+    Columns --> Identity["Initiator identity"]
+    Table --> LiveTable["LiveTable card or grid renderer"]

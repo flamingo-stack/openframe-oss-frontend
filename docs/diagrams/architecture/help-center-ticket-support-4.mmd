@@ -1,0 +1,9 @@
+flowchart LR
+    Submit["Submit Ticket"] --> Placeholder["Prepend Optimistic Placeholder"]
+    Placeholder --> Display["Render Pending Row"]
+    Submit --> Refresh["Refetch or Live Invalidate"]
+    Refresh --> Server["Server Ticket Available"]
+    Server --> Remove["Remove Placeholder"]
+    Remove --> Persisted["Render Persisted Ticket"]
+    Delete["Close or Remove Ticket"] --> Cache["Update Every Tickets Cache Slot"]
+    Cache --> Collapse["Collapse Missing Open Row"]

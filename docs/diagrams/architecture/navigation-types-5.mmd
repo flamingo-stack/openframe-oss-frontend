@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Host application
+    participant Resolver as Navigation resolver
+    participant Model as Navigation types
+    participant Renderer as Shared navigation renderer
+    participant User as User
+    Host->>Resolver: Load routes, flags, permissions, and brand data
+    Resolver->>Model: Build SiteNav and sidebar configuration
+    Model-->>Renderer: Provide typed navigation data
+    Renderer->>Renderer: Resolve active item and responsive layout
+    User->>Renderer: Select link, toggle, resize, or open drawer
+    Renderer-->>Host: Call onNavigate or state callback
+    Host->>Resolver: Apply route or host-state change
+    Resolver-->>Renderer: Supply updated typed configuration

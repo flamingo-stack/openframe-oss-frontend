@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Call afterPageLoad"] --> BrowserCheck{{"Browser Runtime?"}}
+    BrowserCheck -->|"No"| Noop["Return No-op Cancellation"]
+    BrowserCheck -->|"Yes"| ReadyCheck{{"Document Is Complete?"}}
+    ReadyCheck -->|"Yes"| Schedule["Schedule Idle Work"]
+    ReadyCheck -->|"No"| Listen["Register One-Time load Listener"]
+    Listen --> Loaded["Browser Emits load"]
+    Loaded --> Schedule
+    Schedule --> IdleCheck{{"requestIdleCallback Available?"}}
+    IdleCheck -->|"Yes"| Idle["Request Idle Callback With Timeout"]
+    IdleCheck -->|"No"| Fallback["Set Zero Delay Timer"]
+    Idle --> Run["Run Callback"]
+    Fallback --> Run

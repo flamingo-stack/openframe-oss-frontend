@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Api as Employee API
+    participant Client as Web Client
+    participant List as Directory Consumer
+    participant Detail as Detail Consumer
+    Api-->>Client: EmployeeResponse
+    Client->>Client: Check success and read data
+    Client->>List: Project EmployeeDirectoryRow
+    Client->>Detail: Retain Employee fields
+    List-->>Client: Render name, avatar, and optional department
+    Detail-->>Client: Render profile and employee details

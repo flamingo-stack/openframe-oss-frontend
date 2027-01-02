@@ -1,0 +1,12 @@
+flowchart TD
+    HostPage["Host Record Page"] --> SharedSuggestions["Shared Record Suggestions"]
+    HostPage --> RecordSuggestions["Record Suggestions"]
+    RecordSuggestions --> RelatedSection["Related Content Section"]
+    SharedSuggestions --> RecordSuggestions
+    RelatedSection --> RelatedRefs["Related References Hook"]
+    RelatedRefs --> Endpoint["Endpoint Resolution"]
+    RelatedRefs --> SelfFetch["Self Fetch"]
+    RelatedRefs --> Grouping["Reference Grouping"]
+    Grouping --> EntityList["Entity List"]
+    RelatedSection --> LoadingRegion["Loading Region"]
+    RecordSuggestions --> FaqSection["FAQ Section"]

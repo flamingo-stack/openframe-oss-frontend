@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Caller as Registration caller
+    participant Client as Access Code Client
+    participant API as Consumption API
+    Caller->>Client: consumeAccessCode(email, code, endpoints)
+    Client->>API: POST JSON to consumeUrl
+    API-->>Client: Consumption response or HTTP error
+    Client-->>Caller: AccessCodeConsumptionResponse

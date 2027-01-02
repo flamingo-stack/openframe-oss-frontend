@@ -1,0 +1,13 @@
+flowchart TD
+    Input["Raw viewer list"] --> Entry["Inspect next entry"]
+    Entry --> ObjectCheck{"Object with userId?"}
+    ObjectCheck -->|"No"| Skip["Skip entry"]
+    ObjectCheck -->|"Yes"| LeftCheck{"Already left?"}
+    LeftCheck -->|"Yes"| Skip
+    LeftCheck -->|"No"| DuplicateCheck{"User already seen?"}
+    DuplicateCheck -->|"Yes"| Skip
+    DuplicateCheck -->|"No"| Add["Add normalized viewer"]
+    Add --> More{"More entries?"}
+    Skip --> More
+    More -->|"Yes"| Entry
+    More -->|"No"| Output["Active unique viewers"]

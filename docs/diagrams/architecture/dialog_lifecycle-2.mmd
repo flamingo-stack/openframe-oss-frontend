@@ -1,0 +1,24 @@
+flowchart TD
+    Start["Start New Dialog"] --> Transport{{"Stream Transport?"}}
+    Transport -->|"yes"| Controlled{{"Selection Controlled?"}}
+    Controlled -->|"yes"| Ignore["Leave Host Selection Unchanged"]
+    Controlled -->|"no"| Draft["Empty Draft Stream Thread"]
+    Draft --> OpenDraft["Open Null Dialog"]
+    OpenDraft --> PromptDraft{{"Initial Prompt?"}}
+    PromptDraft -->|"yes"| SendDraft["Send Prompt Into Draft"]
+    PromptDraft -->|"no"| DraftDone["Draft Ready"]
+    SendDraft --> DraftDone
+    Transport -->|"no"| Creating{{"Create Already Running?"}}
+    Creating -->|"yes"| CreateDone["Return Null"]
+    Creating -->|"no"| Backend["Create Dialog"]
+    Backend --> Created{{"Created?"}}
+    Created -->|"no"| CreateDone
+    Created -->|"yes"| Open["Open New Dialog"]
+    Open --> Rename{{"Title And Rename Support?"}}
+    Rename -->|"yes"| RenameDialog["Rename Dialog"]
+    Rename -->|"no"| Initial{{"Initial Prompt?"}}
+    RenameDialog --> Initial
+    Initial -->|"yes"| Optimistic["Push Optimistic User Row"]
+    Initial -->|"no"| Complete["Return Dialog Id"]
+    Optimistic --> Publish["Publish Prompt Into New Dialog"]
+    Publish --> Complete

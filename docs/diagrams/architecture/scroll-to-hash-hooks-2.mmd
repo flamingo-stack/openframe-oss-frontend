@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Effect starts"] --> Browser["Is a browser environment?"]
+    Browser -->|"No"| Stop["Return without work"]
+    Browser -->|"Yes"| ReadyCheck["Is readyDep null or false?"]
+    ReadyCheck -->|"Yes"| Stop
+    ReadyCheck -->|"No"| Attempt["Attempt hash navigation"]
+    Attempt --> SyncedCheck{{"Is the hash scroll-synced?"}}
+    SyncedCheck -->|"Yes"| Wait["Leave browser-restored position alone"]
+    SyncedCheck -->|"No"| Normalize["Normalize the location hash"]
+    Normalize --> HasHash{{"Does the hash identify a value?"}}
+    HasHash -->|"No"| Wait
+    HasHash -->|"Yes"| Poll["Start target lookup"]
+    Poll --> Found{{"Target exists?"}}
+    Found -->|"Yes"| Scroll["Scroll with header offset"]
+    Found -->|"No"| Frames{{"At most 60 frames elapsed?"}}
+    Frames -->|"Yes"| PollAgain["Request the next animation frame"]
+    PollAgain --> Poll
+    Frames -->|"No"| Wait

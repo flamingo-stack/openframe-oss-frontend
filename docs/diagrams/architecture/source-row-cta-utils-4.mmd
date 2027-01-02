@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Surface as "Source Surface"
+    participant Resolver as "CTA Resolver"
+    participant Composer as "Host URL Composer"
+    participant Registry as "Icon Registry"
+    participant Ask as "Ask Handler"
+
+    Surface->>Resolver: Provide row and optional context
+    Resolver->>Registry: Resolve repository icon
+    Registry-->>Resolver: Icon component or fallback
+    Resolver->>Composer: Compose canonical record URL when configured
+    Composer-->>Resolver: Href and target platform
+    Resolver->>Resolver: Sanitize final href
+    Resolver-->>Surface: Return SourceRowCTA
+    Surface->>Ask: Start Ask flow with chatRef
+    Ask-->>Surface: Render follow-up card with path metadata

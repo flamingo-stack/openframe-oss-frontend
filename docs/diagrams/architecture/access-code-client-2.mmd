@@ -1,0 +1,7 @@
+flowchart LR
+    Runtime["Endpoints runtime context"] --> Hook["React integration hook"]
+    Hook --> Client["Access Code Client utilities"]
+    Client --> Network["HTTP POST requests"]
+    Network --> Api["Access code API"]
+    Api --> Client
+    Client --> Hook

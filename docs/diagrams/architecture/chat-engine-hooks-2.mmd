@@ -1,10 +1,10 @@
-flowchart LR
-    User["User action"] --> Send["sendMessage"]
-    Send --> Mode{{"Transport mode?"}}
-    Mode -->|"Live tail"| Publish["Publish to dialog"]
-    Mode -->|"Stream"| Turn["Open stream turn"]
-    Publish --> Tail["Tail events"]
-    Turn --> StreamChunks["Stream chunks"]
-    Tail --> Reduce["Reduce into thread"]
-    StreamChunks --> Reduce
-    Reduce --> Render["Render UnifiedChatState"]
+flowchart TD
+    Start["User Send"] --> Mode{{"Transport Mode?"}}
+    Mode -->|"Live tail"| Publish["Publish to Dialog"]
+    Publish --> Subscribe["Tail Subscription"]
+    Subscribe --> Catchup["Catch Up and Process Chunks"]
+    Mode -->|"Stream"| OpenTurn["Open Stream Turn"]
+    OpenTurn --> UiChunks["Read UiChunk Values"]
+    UiChunks --> Reducer["Apply Thread Reducer"]
+    Catchup --> Reducer
+    Reducer --> Unified["Unified Chat State"]

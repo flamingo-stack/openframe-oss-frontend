@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Consumer
+    participant Hook
+    participant OldRequest
+    participant NewRequest
+    participant State
+    Consumer->>Hook: Change document type or call refetch
+    Hook->>OldRequest: Existing request remains pending
+    Hook->>NewRequest: Start request with newer request ID
+    NewRequest-->>Hook: New response arrives
+    Hook->>State: Accept newest response
+    OldRequest-->>Hook: Older response arrives later
+    Hook->>Hook: Reject stale request ID
+    Hook-->>State: Leave newest state unchanged

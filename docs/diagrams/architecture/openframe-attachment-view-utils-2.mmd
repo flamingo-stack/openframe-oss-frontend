@@ -1,0 +1,17 @@
+flowchart TD
+    items["OpenFrame attachment items"] --> tile["Tile presentation helpers"]
+    items --> summary["Tray summarization"]
+    profile["Attachment profile"] --> tile
+    profile --> summary
+    context["Chat file count and context remaining"] --> summary
+    tile --> copy["Captions, names, and labels"]
+    summary --> counter["Counter and notices"]
+    summary --> gate["Send gate"]
+    summary --> ready["Ready attachments"]
+
+    subgraph presentation["Presentation surfaces"]
+        copy --> tile_surface["Attachment tile"]
+        counter --> tray_surface["Attachment tray"]
+        gate --> composer["Composer send control"]
+        ready --> host["Host send payload"]
+    end

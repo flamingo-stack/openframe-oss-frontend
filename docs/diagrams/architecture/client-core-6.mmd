@@ -1,0 +1,8 @@
+stateDiagram-v2
+    Connected --> Flushing: flush
+    Flushing --> Connected: flush confirmed
+    Connected --> Draining: drain
+    Draining --> Closed: subscriptions drained and connection closed
+    Connected --> Reconnecting: force reconnect
+    Reconnecting --> Connected: connection established
+    Reconnecting --> Reconnecting: retry

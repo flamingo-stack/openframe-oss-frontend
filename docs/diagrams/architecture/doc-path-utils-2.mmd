@@ -1,0 +1,7 @@
+flowchart TD
+    App["OpenFrame OSS Frontend Web App"] --> Artifact["OpenFrame Frontend Core Artifact"]
+    Artifact --> Utils["Doc Path Utils"]
+    Utils --> TreeNav["Document Tree Navigation Constant"]
+    Utils --> Viewers["Knowledge Base and Data Room Viewers"]
+    Viewers --> RouteHandlers["Catch-All Route Handlers"]
+    Viewers --> Mappers["Document Mappers and Resolvers"]

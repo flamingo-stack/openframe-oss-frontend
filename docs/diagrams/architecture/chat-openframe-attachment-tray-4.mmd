@@ -1,6 +1,8 @@
-flowchart LR
-    Protocol["Chat Attachment Protocol Types"] --> Tray["OpenFrame Attachment Tray"]
-    Styles["cn Class Utility"] --> Tray
-    Tray --> Tile["OpenFrame Attachment Tile"]
-    Tile --> Policy["Attachment Profile Presentation"]
-    Tile --> Item["Attachment Item State"]
+stateDiagram-v2
+    [*] --> Staged
+    Staged --> Uploading: "Accepted by host"
+    Uploading --> Ready: "Upload completed"
+    Uploading --> Error: "Validation or upload failed"
+    Staged --> Error: "Local validation failed"
+    Error --> [*]: "Removed"
+    Ready --> [*]: "Removed"

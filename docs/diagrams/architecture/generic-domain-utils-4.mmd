@@ -1,0 +1,5 @@
+flowchart LR
+    RawValue["Raw Input"] --> Canonicalizer["Lowercase, Remove Scheme, Remove www, Truncate Path, Trim"]
+    Canonicalizer --> CanonicalDomain["Canonical Domain String"]
+    CanonicalDomain --> Allowlist["Readonly Generic Domain Tuple"]
+    Allowlist --> Decision["Exact Membership Decision"]

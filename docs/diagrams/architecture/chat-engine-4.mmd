@@ -1,7 +1,15 @@
-flowchart LR
-    Dialog["One Dialog"] --> Client["Client Side Thread"]
-    Dialog --> Admin["Admin Side Thread"]
-    Client --> Projection["Approval or Tool Projection"]
-    Admin --> Projection
-    Projection --> Client
-    Projection --> Admin
+sequenceDiagram
+    participant Surface as "Chat surface"
+    participant Engine as "Chat Engine"
+    participant Stream as "Stream transport"
+    participant Backend as "Chat backend"
+    participant Store as "Thread store"
+
+    Surface->>Engine: Send message or approval
+    Engine->>Store: Push optimistic send
+    Engine->>Stream: Open turn
+    Stream->>Backend: Request turn
+    Backend-->>Stream: UI chunk iterable
+    Stream-->>Engine: Chunks
+    Engine->>Store: Apply ordered entries
+    Store-->>Surface: Streaming and final snapshots

@@ -1,0 +1,9 @@
+flowchart LR
+    Source["Markdown source"] --> Scanner["scanHeadings"]
+    Scanner --> HeadingList["Scanned headings"]
+    HeadingList --> Slugger["slugifyHeadingText"]
+    Slugger --> Deduper["createHeadingIdDeduper"]
+    Deduper --> Anchors["Stable heading IDs"]
+    HeadingList --> Sections["Section extraction"]
+    Anchors --> Renderer["Markdown renderer"]
+    Sections --> Toc["TOC and deep links"]

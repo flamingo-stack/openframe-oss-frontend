@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Loader as Card loader
+    participant Adapter as Extract Items
+    participant Endpoint as Endpoint payload
+    participant Matcher as Record matcher
+    Loader->>Endpoint: Receive unknown response
+    Loader->>Adapter: extractCardItems(type, data)
+    Adapter->>Adapter: Check single-record mapping
+    alt Collection response
+        Adapter->>Adapter: extractItems(data)
+    else Single-record response
+        Adapter->>Adapter: Copy object and assign fixed id
+    end
+    Adapter-->>Loader: Return normalized unknown array
+    Loader->>Adapter: extractItemId(type, item)
+    Adapter-->>Matcher: Return string id or null
+    Matcher-->>Loader: Match item to requested record

@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Receive Fields And Field Identifier"] --> IsFieldArray{{"Fields Is An Array?"}}
+    IsFieldArray -->|"No"| NoField["No Matching Field"]
+    IsFieldArray -->|"Yes"| FindField["Find Field By Identifier"]
+    FindField --> HasField{{"Field Found?"}}
+    HasField -->|"No"| NoField
+    HasField -->|"Yes"| ReadValue["Read Field Value"]
+    ReadValue --> HasValue{{"Value Is Present?"}}
+    HasValue -->|"No"| NullResult["Return Null"]
+    HasValue -->|"Yes"| ReadOptions["Read Option Array"]
+    ReadOptions --> IdLookup["Try Identifier Match For String Values"]
+    IdLookup --> PositionLookup["Try Numeric Position Match"]
+    PositionLookup --> HasOption{{"Option Has An Identifier?"}}
+    HasOption -->|"No"| NullResult
+    HasOption -->|"Yes"| Normalize["Trim Name And Normalize Missing Name"]
+    Normalize --> Success["Return Identifier And Name"]
+    NoField --> NullResult

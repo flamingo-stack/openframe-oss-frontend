@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Need Message Metadata"] --> ChooseName["Choose Standard or Custom Name"]
+    ChooseName --> ChooseValue["Choose Strict or Lossy Value Conversion"]
+    ChooseValue --> Build["Build HeaderMap"]
+    Build --> Multiple["Append Repeated Values When Needed"]
+    Multiple --> Publish["Pass Map to Header-Aware Client Operation"]
+    Publish --> Encode["Encode NATS Header Block"]
+    Encode --> Send["Send Message"]

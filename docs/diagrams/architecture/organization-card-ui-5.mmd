@@ -1,0 +1,13 @@
+flowchart LR
+    Record["Organization record"] --> SelectImage["Select fetched or record image"]
+    Record --> SelectMeta["Select industry, tier, website, or fallback"]
+    Record --> SelectDescription["Select description or empty mark"]
+    Props["Card props"] --> SelectTopRight["Select device count or action"]
+    Props --> SelectFooter["Select custom footer or statistics"]
+    SelectImage --> View["Card view"]
+    SelectMeta --> View
+    SelectDescription --> View
+    SelectTopRight --> View
+    SelectFooter --> View
+    View -->|"href present"| Navigation["Link-wrapped card"]
+    View -->|"href absent"| Surface["Standalone card"]

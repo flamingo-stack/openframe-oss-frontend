@@ -1,0 +1,6 @@
+flowchart TD
+    Consumer["Chat Context Consumer"] -->|"props"| ActiveRow["ContextMenuActiveRow"]
+    ActiveRow -->|"cn"| ClassNames["Shared Class Name Utility"]
+    ActiveRow -->|"BUTTON_KIND_CLASS.row"| RowStyle["Shared Row Style"]
+    ActiveRow -->|"content props"| RowContent["ContextRowContent"]
+    ActiveRow -->|"click and keyboard callbacks"| Consumer

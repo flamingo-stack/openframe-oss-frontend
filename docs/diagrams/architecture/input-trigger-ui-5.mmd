@@ -1,0 +1,12 @@
+flowchart TD
+    Props["InputTriggerProps"] --> Attributes["Inherited Button Attributes"]
+    Props --> Content["Label, Placeholder, and Icons"]
+    Loading["Loading Scope Context"] --> Decision{{"Loading active?"}}
+    Content --> Decision
+    Decision -->|"Yes"| LoadingValue["FieldValueSkeleton"]
+    Decision -->|"No"| ResolvedValue["Selected Label or Placeholder"]
+    Attributes --> ButtonSurface["Button variant field"]
+    LoadingValue --> ButtonSurface
+    ResolvedValue --> ButtonSurface
+    ButtonSurface --> State["aria-busy and data-invalid signaling"]
+    State --> Result["Input-styled button trigger"]

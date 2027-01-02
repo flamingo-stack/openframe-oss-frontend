@@ -1,0 +1,8 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] -->|"Consumes frontend-core artifact"| Library["OpenFrame OSS Library"]
+    Library --> TagsModule["Tags Input Ui"]
+    TagsModule --> FieldPrimitives["Input, Label, Button, Badge"]
+    TagsModule --> LoadingPrimitives["Loading Scope and Skeletons"]
+    TagsModule --> IconPrimitives["Plus and X icons"]
+    Frontend --> ParentForms["Application Forms"]
+    ParentForms -->|"value and onChange"| TagsModule

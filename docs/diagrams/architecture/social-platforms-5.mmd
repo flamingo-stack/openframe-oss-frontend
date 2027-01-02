@@ -1,0 +1,7 @@
+flowchart LR
+    Requested["Requested platform"] --> NormalizeRequest["Normalize request"]
+    Links["Candidate links"] --> NormalizeLinks["Normalize each link.platform"]
+    NormalizeRequest --> Compare["Compare canonical names"]
+    NormalizeLinks --> Compare
+    Compare --> First["Return first match"]
+    Compare --> Missing["Return undefined when no match"]

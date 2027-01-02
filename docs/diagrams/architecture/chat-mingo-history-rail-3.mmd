@@ -1,14 +1,14 @@
-stateDiagram-v2
-    [*] --> Ready
-    Ready --> Loading: first page or loading scope active
-    Ready --> History: dialogs exist
-    Ready --> Searching: search query is non-empty
-    Ready --> Empty: no dialogs and no search
-    Loading --> History: loading completes with dialogs or search
-    Loading --> Empty: loading completes with no dialogs and no search
-    Loading --> Error: initial request fails
-    Searching --> History: query remains active
-    Searching --> Empty: query cleared and no dialogs
-    History --> Searching: search query becomes active
-    History --> Empty: dialogs removed and query cleared
-    Error --> Loading: retry requested
+sequenceDiagram
+    participant Host as Mingo host
+    participant Rail as History rail
+    participant List as Mingo chat history
+    participant Engine as Chat engine
+
+    Host->>Rail: Provide dialogs, selection, and view state
+    Rail->>List: Forward dialog rows and list controls
+    Host->>Rail: Provide onSelectDialog callback
+    List-->>Rail: User selects a dialog
+    Rail-->>Host: Invoke onSelectDialog with dialog id
+    Host->>Engine: Hydrate or activate selected dialog
+    Host->>Rail: Update activeDialogId and dialogs
+    Rail->>List: Re-render selected row

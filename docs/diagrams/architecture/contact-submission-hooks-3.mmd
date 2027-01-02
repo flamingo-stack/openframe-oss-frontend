@@ -1,0 +1,31 @@
+sequenceDiagram
+    participant Form as Contact Form
+    participant Hook as useContactSubmission
+    participant Request as postContactMessage
+    participant Fetch as contentFetch
+    participant API as Contact API
+    participant Toast as Toast System
+
+    Form->>Hook: submit(formData)
+    Hook->>Hook: Check isSubmitting
+    Hook->>Request: postContactMessage(contactUrl, formData, userId)
+    Request->>Fetch: POST JSON request
+    Fetch->>API: Send contact payload
+    alt Successful response
+        API-->>Fetch: 2xx response
+        Fetch-->>Request: Response with ok true
+        Request-->>Hook: Resolve without reading body
+        Hook->>Toast: Show success toast
+        Hook-->>Form: Resolve and expose success state
+    else Failed response
+        API-->>Fetch: Non-2xx response
+        Fetch-->>Request: Response with error body
+        Request-->>Hook: Throw normalized API error
+        Hook->>Toast: Show destructive error toast
+        Hook-->>Form: Rethrow error for caller handling
+    else Connection failure
+        Fetch-->>Request: Transport exception
+        Request-->>Hook: Throw connection error
+        Hook->>Toast: Show destructive error toast
+        Hook-->>Form: Rethrow error for caller handling
+    end

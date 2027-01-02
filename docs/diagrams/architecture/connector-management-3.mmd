@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Reconnect Requested"] --> Callback{{"Reconnect Callback Configured?"}}
+    Callback -->|"Yes"| Choose["Invoke Callback"]
+    Choose --> InPool{{"Selected Server in Pool?"}}
+    InPool -->|"Yes"| CallbackAttempt["Delay and Attempt Selected Server"]
+    InPool -->|"No"| Default["Use Default Selection"]
+    Callback -->|"No"| Default
+    Default --> Order["Shuffle and Sort by Failure Count"]
+    Order --> Candidate["Try Next Candidate"]
+    CallbackAttempt --> Result{{"Connection Succeeds?"}}
+    Candidate --> Result
+    Result -->|"Yes"| Ready["Return Established Connection"]
+    Result -->|"No"| Terminal{{"Authentication or Retry Limit?"}}
+    Terminal -->|"Yes"| Stop["Return Terminal Error"]
+    Terminal -->|"No"| Candidate

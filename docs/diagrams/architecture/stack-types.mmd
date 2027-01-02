@@ -1,0 +1,9 @@
+flowchart LR
+    LibraryTypes["Vendor and Category Types"] --> StackTypes["Stack Types"]
+    StackTypes --> StackApi["Stack API Requests and Responses"]
+    StackTypes --> Builder["Stack Builder UI"]
+    StackTypes --> Selectors["Category and Subcategory Selectors"]
+    StackTypes --> Analysis["Cost and Margin Analysis"]
+    StackApi --> Builder
+    Builder --> Selectors
+    Selectors --> Analysis

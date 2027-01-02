@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Memory API Function"] --> Build["Build Query Or Mutation"]
+    Build --> Post["POST /chat/graphql"]
+    Post --> Extract["Extract GraphQL Data"]
+    Extract --> ReadResult["Return Typed Read Result"]
+    Extract --> WritePayload["Inspect Write Payload"]
+    WritePayload --> HasErrors{{"Has user errors?"}}
+    HasErrors -->|"No"| WriteResult["Return Entry Or Deleted ID"]
+    HasErrors -->|"Yes"| TypedError["Throw MemoryWriteError"]

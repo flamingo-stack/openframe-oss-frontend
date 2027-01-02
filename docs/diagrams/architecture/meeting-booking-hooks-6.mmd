@@ -1,0 +1,9 @@
+flowchart LR
+    Library["openframe-frontend-core library"] --> Hook["Meeting Booking Hooks"]
+    Hook --> React["React state and effects"]
+    Hook --> Tanstack["TanStack React Query"]
+    Hook --> Loading["Loading Scope"]
+    Hook --> Schema["Meeting Booking Schemas"]
+    Hook --> Fetch["Embed Content Fetch"]
+    Hook --> Convention["HubSpot Meeting Convention"]
+    Fetch --> Host["Host API Proxy"]

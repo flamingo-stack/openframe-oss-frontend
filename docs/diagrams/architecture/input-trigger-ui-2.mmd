@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render InputTrigger"] --> EmptyCheck["Check selectedLabel"]
+    EmptyCheck -->|"Undefined, null, or empty"| PlaceholderState["Use placeholder state"]
+    EmptyCheck -->|"Any other React node"| SelectedState["Use selected value state"]
+    PlaceholderState --> ScopeCheck["Read loading scope"]
+    SelectedState --> ScopeCheck
+    ScopeCheck -->|"Active"| Skeleton["Render FieldValueSkeleton"]
+    ScopeCheck -->|"Inactive"| Text["Render value or placeholder text"]
+    Skeleton --> Adornments["Render optional end icon"]
+    Text --> Adornments
+    Adornments --> Surface["Return field-styled button"]

@@ -1,0 +1,19 @@
+flowchart TD
+    start["Input Row"] --> has_repo{{"Has Source Repository?"}}
+    has_repo -->|"Yes"| use_repo["Use Explicit Repository"]
+    has_repo -->|"No"| map_type["Reverse-map Document Type"]
+    use_repo --> icon["Resolve Brand Icon"]
+    map_type --> icon
+    icon --> has_url{{"Has External URL?"}}
+    has_url -->|"No"| no_href["Keep Href Null"]
+    has_url -->|"Yes"| compose{{"Has Host Composer and Document Type?"}}
+    compose -->|"Yes"| compose_url["Compose Canonical URL"]
+    compose -->|"No"| direct_url["Use External URL"]
+    compose_url --> sanitize["Apply Safe Href"]
+    direct_url --> sanitize
+    no_href --> ask_check["Check Trimmed ID and Document Type"]
+    sanitize --> ask_check
+    ask_check -->|"Both Present"| build_ref["Build ChatRef"]
+    ask_check -->|"Missing Value"| no_ref["Keep ChatRef Null"]
+    build_ref --> finish["Return SourceRowCTA"]
+    no_ref --> finish

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant UI as Branding Settings UI
+    participant API as Chat GraphQL API
+    participant Record as Branding Record
+    participant Preview as Preview Model
+
+    UI->>API: Request tenant branding
+    API-->>UI: Branding with productName, icons, and revision
+    UI->>Record: Resolve null fields with OpenFrame defaults
+    Record-->>Preview: Build BrandPreview
+    Preview-->>UI: Render effective name, color, and icon URLs

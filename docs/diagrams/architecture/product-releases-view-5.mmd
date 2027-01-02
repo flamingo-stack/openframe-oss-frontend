@@ -1,0 +1,8 @@
+flowchart TD
+    Server["Server Fetches First Page"] --> Initial["initialData"]
+    Initial --> Hydrate["Client Hydrates View"]
+    Hydrate --> Skip["Skip Matching Initial Fetch"]
+    Skip --> Interact["User Changes Filter or Page"]
+    Interact --> Fetch["Fetch New URL Key"]
+    Embed["Client-Only Embed"] --> Mount["Mount Without initialData"]
+    Mount --> FetchInitial["Fetch on Mount"]

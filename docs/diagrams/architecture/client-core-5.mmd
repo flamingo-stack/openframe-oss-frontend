@@ -1,0 +1,13 @@
+flowchart TD
+    RequestCall["Request API"] --> BuildRequest["Build Request"]
+    BuildRequest --> InboxDecision{{"Custom Inbox?"}}
+    InboxDecision -->|"No"| GeneratedInbox["Generate Inbox and One Shot Channel"]
+    InboxDecision -->|"Yes"| ExistingInbox["Subscribe to Custom Inbox"]
+    GeneratedInbox --> SendRequest["Send Request Command"]
+    ExistingInbox --> PublishReply["Publish with Reply Subject"]
+    PublishReply --> WaitMessage["Wait for Subscriber Message"]
+    SendRequest --> WaitResponse["Wait for One Shot Response"]
+    WaitMessage --> TimeoutDecision{{"Response Before Timeout?"}}
+    WaitResponse --> TimeoutDecision
+    TimeoutDecision -->|"Yes"| Response["Return Message"]
+    TimeoutDecision -->|"No"| TimedOut["Return Timed Out Error"]

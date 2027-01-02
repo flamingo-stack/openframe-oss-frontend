@@ -1,0 +1,7 @@
+flowchart LR
+    Protocol["Chat protocol applied-rules data"] --> Note["AppliedRulesNote"]
+    Host["Chat host extensions"] --> Note
+    Note --> UI["Button, BrainIcon, ExpandChevron"]
+    Note --> Answer["Memory usage disclosure"]
+    Library["OpenFrame Frontend Core library"] --> Note
+    App["OpenFrame application"] --> Library

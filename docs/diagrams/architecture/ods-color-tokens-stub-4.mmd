@@ -1,0 +1,8 @@
+flowchart TD
+    Consumer["UI Consumer"] --> Static["Static Token Read"]
+    Consumer --> Dynamic["Dynamic Token Path"]
+    Static --> TokenObject["colorTokens"]
+    Dynamic --> Resolver["getColorValue"]
+    TokenObject --> CSS["CSS or Component Style"]
+    Resolver --> CSS
+    CSS --> Rendered["Rendered Interface"]

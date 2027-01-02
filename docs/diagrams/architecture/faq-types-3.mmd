@@ -1,0 +1,5 @@
+flowchart LR
+    Question["User-Facing Question"] --> Written{"Written FAQ?"}
+    Written -->|"Yes"| Faq["Faq: Accordion And FAQPage JSON-LD"]
+    Written -->|"No, Assistant Prompt"| Ask["Ask Mingo Quick Action"]
+    Ask --> Runtime["AssistantRuntime.askPromptsUrl"]

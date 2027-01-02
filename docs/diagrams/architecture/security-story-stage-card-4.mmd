@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Host View
+    participant Card as Stage Card
+    participant Scope as Loading Scope
+    participant Children as Child Components
+
+    Host->>Card: Provide story, loading, and fixPage
+    Card->>Scope: Read active loading state
+    Card->>Card: Combine scope, prop, and story absence
+    alt Loading is active
+        Card->>Children: Render metadata, cover, lines, and action skeletons
+        Card->>Card: Reserve three highlight rows
+    else Story is loaded
+        Card->>Children: Render story content and attribution
+        Card->>Card: Render up to three highlights
+        Card->>Card: Render story actions
+    end

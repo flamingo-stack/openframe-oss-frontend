@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive ordered items"] --> Count["Read columns, defaulting to two"]
+    Count --> Rows["Calculate row count with ceiling division"]
+    Rows --> Slice["Slice items into row-sized groups"]
+    Slice --> RenderRow["Render a responsive row grid"]
+    RenderRow --> RenderCard["Render each item as a Brand Association Card"]
+    RenderCard --> MoreRows{{"More rows?"}}
+    MoreRows -->|"Yes"| Slice
+    MoreRows -->|"No"| Finish["Return the composed grid"]

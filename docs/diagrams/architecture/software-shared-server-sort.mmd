@@ -1,0 +1,8 @@
+flowchart LR
+    UrlState["URL sortBy and sortDir"] --> Hook["useServerSort"]
+    AllowedColumns["sortableIds allowlist"] --> Hook
+    Hook --> QuerySort["ServerSortInput or null"]
+    Hook --> HeaderState["DataTableSortState or null"]
+    HeaderClick["Table header click"] --> Hook
+    Hook --> UrlWriter["onChange sortBy and sortDir"]
+    QuerySort --> GraphQL["Deferred server query"]

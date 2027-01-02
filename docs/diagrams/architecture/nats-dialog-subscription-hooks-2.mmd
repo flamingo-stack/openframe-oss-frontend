@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Disabled
+    Disabled --> Acquiring: enabled and URL available
+    Acquiring --> Connected: client reports connected
+    Connected --> Subscribed: dialog and topics are ready
+    Subscribed --> Connected: subscriptions removed
+    Connected --> Reconnecting: closed or disconnected
+    Subscribed --> Reconnecting: closed or disconnected
+    Reconnecting --> Connected: reconnect succeeds
+    Connected --> Disabled: disabled or URL removed
+    Subscribed --> Disabled: unmount or URL change

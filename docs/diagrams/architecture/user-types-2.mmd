@@ -1,0 +1,10 @@
+flowchart TD
+    Identity["User Identity"] --> Profile["UserProfile"]
+    Identity --> Preferences["UserPreferences"]
+    Identity --> Favorites["UserFavorite Records"]
+    Identity --> Activities["UserActivity Records"]
+    Favorites --> Vendor["Vendor Reference"]
+    Activities --> VendorOptional{{"Vendor Related?"}}
+    VendorOptional -->|"yes"| Vendor
+    VendorOptional -->|"no"| Session["Login Or Logout Event"]
+    Profile --> Department["Optional DepartmentRef"]

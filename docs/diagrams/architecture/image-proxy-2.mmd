@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Receive image URL"] --> Present{{"URL present?"}}
+    Present -->|"No"| NullResult["Return null"]
+    Present -->|"Yes"| AlreadyProxy{{"Contains proxy prefix?"}}
+    AlreadyProxy -->|"Yes"| OriginalResult["Return original URL"]
+    AlreadyProxy -->|"No"| Absolute{{"Starts with HTTP or HTTPS?"}}
+    Absolute -->|"No"| PassThrough["Return original URL"]
+    Absolute -->|"Yes"| DirectHttps{{"directHttps and HTTPS?"}}
+    DirectHttps -->|"Yes"| OriginalResult
+    DirectHttps -->|"No"| Prefix{{"Proxy prefix configured?"}}
+    Prefix -->|"No"| OriginalResult
+    Prefix -->|"Yes"| Host["Parse URL host"]
+    Host --> SkipDomain{{"Host matches skipDomains?"}}
+    SkipDomain -->|"Yes"| OriginalResult
+    SkipDomain -->|"No"| Encode["Encode source URL"]
+    Encode --> ProxyResult["Return proxyPrefix plus encoded URL"]

@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Visitor
+    participant Page as Download page
+    participant Host as Host analytics
+    Visitor->>Page: Select installer or copy command
+    Page->>Page: Read AppDownload row
+    Page->>Host: Emit DownloadActionEvent
+    Host-->>Page: Record action
+    Page-->>Visitor: Start download or show copied state

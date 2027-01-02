@@ -1,0 +1,23 @@
+classDiagram
+    class ChipClassOptions {
+        +tone
+        +density
+        +extra
+    }
+    class chatChipClass {
+        +buildClassName(options) string
+    }
+    class FileUploadCandidate {
+        +name string
+        +size number
+        +type string
+    }
+    class FileUpload {
+        +value
+        +onChange
+        +managedFiles
+        +pickFiles
+        +acceptWindowDrops
+    }
+    ChipClassOptions --> chatChipClass : configures
+    FileUpload --> FileUploadCandidate : validates

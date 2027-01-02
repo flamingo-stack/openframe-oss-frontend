@@ -1,0 +1,6 @@
+flowchart TD
+    XlStart["useContentXlUp Called"] --> ContextWidth{{"Content Width Is Null?"}}
+    ContextWidth -->|"No"| ContentCompare["Compare Width with Content XL"]
+    ContextWidth -->|"Yes"| ViewportCompare["Use Viewport XL Media Query"]
+    ContentCompare --> XlResult["Return XL Boolean"]
+    ViewportCompare --> XlResult

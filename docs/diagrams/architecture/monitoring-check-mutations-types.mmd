@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Checks UI or action"] --> Options["WriteOptions"]
+    Options --> Hook["useCheckMutations"]
+    Hook --> Relay["Relay mutation"]
+    Relay --> Completion["Completion handler"]
+    Completion --> Refresh["Network refresh"]
+    Completion --> Toast["Success toast"]
+    Completion --> Callback["Optional onDone callback"]

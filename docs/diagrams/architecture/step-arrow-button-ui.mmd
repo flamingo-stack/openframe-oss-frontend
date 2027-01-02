@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Carousel or Presentation Consumer"] --> StepArrow["StepArrowButton"]
+    StepArrow --> Direction["Direction Selection"]
+    Direction --> PreviousIcon["Chevron02LeftIcon"]
+    Direction --> NextIcon["Chevron02RightIcon"]
+    StepArrow --> Button["Shared Button"]
+    Button --> StepperStyle["Stepper Variant"]
+    StepArrow --> Glyph["Optional Custom Glyph"]
+    StepperStyle --> Control["Round 36px Control"]
+    PreviousIcon --> Control
+    NextIcon --> Control
+    Glyph --> Control

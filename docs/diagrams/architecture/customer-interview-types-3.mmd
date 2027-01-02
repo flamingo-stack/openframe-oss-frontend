@@ -1,0 +1,10 @@
+flowchart TD
+    Interview["Customer Interview"] --> Transcript["Transcription"]
+    Interview --> Summary["Video Summary"]
+    Interview --> Clips["Video Clips"]
+    Transcript --> TranscriptState["ai_transcript_status"]
+    Summary --> SummaryState["ai_summary_status"]
+    Clips --> ClipsState["ai_clips_status"]
+    Transcript --> TranscriptData["Raw And Formatted Transcript"]
+    Summary --> SummaryData["Gist, Bullets, Confidence"]
+    Clips --> ClipsData["Clips, Speakers, Word Data"]

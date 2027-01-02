@@ -1,0 +1,12 @@
+flowchart LR
+    UI["Device Pages and Dialogs"] --> Hooks["Device Hooks"]
+    Hooks --> Relay["Relay GraphQL Store"]
+    Hooks --> Query["TanStack Query Cache"]
+    Hooks --> Gateway["Tenant API Gateway"]
+    Hooks --> Nats["NATS Notification Subjects"]
+    Hooks --> Mesh["MeshCentral Relays"]
+    Gateway --> Fleet["Fleet MDM"]
+    Gateway --> Sessions["Remote Session Services"]
+    Gateway --> Installer["Installer Services"]
+    Relay --> DeviceStore["Normalized Machine Records"]
+    Query --> DeviceCache["Device and Session Query Keys"]

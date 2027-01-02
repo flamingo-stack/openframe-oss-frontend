@@ -1,0 +1,7 @@
+flowchart TD
+    Options["Available Options"] --> Available["LogFilters"]
+    Controls["Filter Controls"] --> Selection["Selected Values"]
+    Selection --> Input["LogFilterInput"]
+    Input --> Query["Log Query"]
+    Query --> Collection["LogEdge Collection"]
+    Collection --> Records["LogEntry Records"]

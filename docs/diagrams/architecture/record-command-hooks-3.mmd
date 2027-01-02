@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Composer
+    participant Hook as RecordCommandHook
+    participant Runtime as ChatRuntime
+    participant Hub as CommandSearchEndpoint
+    participant Picker as RecordPicker
+    Composer->>Hook: Draft contains group and member
+    Hook->>Hook: Wait for record search debounce
+    Hook->>Runtime: Search group member metadata
+    Runtime->>Hub: Request group options
+    Hub-->>Runtime: Member option and takes metadata
+    Runtime-->>Hook: Playbook record page
+    Hook->>Hook: Build derived member command
+    Hook->>Picker: Expose record target
+    Picker-->>Composer: Insert selected record

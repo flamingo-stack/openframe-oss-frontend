@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Approved: approved gate or execution evidence
+    Pending --> Approving: answer being resolved
+    Approving --> Approved: any row produced output
+    Approving --> Failed: no row ran and answer failed
+    Approving --> Unknown: execution outcome may be unknown
+    Approved --> [*]
+    Failed --> [*]
+    Unknown --> [*]

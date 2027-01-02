@@ -1,0 +1,8 @@
+flowchart LR
+    Producer["Content Producer"] --> Ref["ContentRef Contract"]
+    Suggestion["Related Content Suggestion Service"] --> Reasoned["ContentRefWithReason"]
+    Ref --> Rail["Related Content Rail"]
+    Reasoned --> Rail
+    Ref --> Link["Link Or Embed Consumer"]
+    Rail --> Record["Displayed Related Record"]
+    Link --> Destination["Resolved Content Destination"]

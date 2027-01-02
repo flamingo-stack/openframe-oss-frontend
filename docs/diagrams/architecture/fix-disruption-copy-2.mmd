@@ -1,0 +1,11 @@
+flowchart LR
+    Input["FixDisruption"] --> Restart["Restart label"]
+    Input --> Downtime["Downtime text"]
+    Input --> StopWorking["May stop working text"]
+    Input --> Undo["Undo label"]
+    Input --> BestTime["Best time text"]
+    Restart --> OrderedFacts["Ordered fact rows"]
+    Downtime --> OrderedFacts
+    StopWorking --> OrderedFacts
+    Undo --> OrderedFacts
+    BestTime --> OrderedFacts

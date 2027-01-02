@@ -1,0 +1,9 @@
+flowchart TD
+    Request["List Memories Request"] --> Filter["MemoryFilter"]
+    Filter --> Query["Cursor Query"]
+    Query --> Result["MemoryEntriesPage"]
+    Result --> Entries["MemoryEntry List"]
+    Result --> Info["MemoryPageInfo"]
+    Info --> More["hasNextPage and endCursor"]
+    More --> Next["Next Cursor Request"]
+    Next --> Query

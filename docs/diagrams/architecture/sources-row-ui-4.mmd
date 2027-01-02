@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Render SourcesRow"] --> Ambient["Read useLoadingScope"]
+    Ambient --> Combine["Combine ambient and explicit loading"]
+    Combine --> Decision{{"Loading?"}}
+    Decision -->|"Yes"| LoadingView["Loading AvatarStack and TextLineSkeleton"]
+    Decision -->|"No"| ReadyView["AvatarStack and source label"]

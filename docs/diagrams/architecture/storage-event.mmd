@@ -1,0 +1,7 @@
+flowchart LR
+    StorageWriter["Storage State Writer"] -->|"localStorageUpdate"| EventBoundary["Storage Event Boundary"]
+    EventBoundary -->|"readLocalStorageUpdateDetail"| ListenerA["Local Storage Listener"]
+    EventBoundary -->|"readLocalStorageUpdateDetail"| ListenerB["Onboarding State Listener"]
+    ListenerA --> StateA["Local Storage State"]
+    ListenerB --> StateB["Onboarding State"]
+    Contract["LocalStorageUpdateDetail"] -.-> EventBoundary

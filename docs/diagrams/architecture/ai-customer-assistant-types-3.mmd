@@ -1,0 +1,6 @@
+flowchart LR
+    AgentConfig["AgentAiConfig"] --> LogicDefaults["getAiLogicDefaults"]
+    ViewRecord["ClientView"] --> AppearanceDefaults["Name And Accent Color"]
+    LogicDefaults --> Merge["Merge Default Groups"]
+    AppearanceDefaults --> Merge
+    Merge --> FormDefaults["CustomerAiAssistantFormValues"]

@@ -1,0 +1,6 @@
+flowchart LR
+    CoreFeatures["Frontend Core Components Features"] --> KeepReason["RemoteSessionKeepReason"]
+    KeepReason --> RecordingKeep["RecordingKeep"]
+    RecordingKeep --> RecordingSummary["RecordingSummary"]
+    RecordingSummary --> RecordingDetail["RecordingDetail"]
+    RecordingSummary --> LiveSessionDetail["LiveSessionDetail"]

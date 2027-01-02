@@ -1,0 +1,8 @@
+flowchart LR
+    FirstConsumer["First Consumer"] --> Entry["Entry for Endpoint"]
+    SecondConsumer["Second Consumer"] --> Entry
+    Entry --> OneRequest["One In-Flight Request"]
+    OneRequest --> OneAnswer["Shared Server Answer"]
+    OneAnswer --> FirstConsumer
+    OneAnswer --> SecondConsumer
+    AlternateConsumer["Consumer with Alternate Endpoint"] --> AlternateEntry["Separate Entry"]

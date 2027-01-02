@@ -1,7 +1,10 @@
-flowchart TD
-    Answer["Rendered Answer"] --> LinkProvider["MessageRecordLinkProvider"]
-    LinkProvider --> RecordChip["Record Chip"]
-    RecordChip --> LocationHook["useInMessageRecordLink"]
-    LocationHook --> IsLink{{"Record link in answer?"}}
-    IsLink -->|"Yes"| RecordMenu["Offer record menu"]
-    IsLink -->|"No"| ContextItem["Treat as attached context item"]
+flowchart LR
+    ChatHost["Chat Host"] -->|"handlers"| RecordProvider["Record Actions Provider"]
+    RecordProvider -->|"context"| Card["Record Card"]
+    RecordProvider -->|"context"| Message["Message Renderer"]
+    Message -->|"inline link scope"| LinkProvider["Message Record Link Provider"]
+    LinkProvider --> Chip["Record Chip"]
+    Card -->|"ChatRef"| Discuss["onDiscuss"]
+    Chip -->|"ChatRef"| Discuss
+    Card -->|"ChatRef"| Display["onDisplay"]
+    Chip -->|"ChatRef"| Display

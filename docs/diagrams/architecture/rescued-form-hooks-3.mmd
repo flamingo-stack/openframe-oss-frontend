@@ -1,0 +1,13 @@
+flowchart TD
+    Mount["Form Mounts"] --> ResumeCheck["Resume Token Present?"]
+    ResumeCheck -->|"Yes"| RemoteRead["Read Remote Draft"]
+    ResumeCheck -->|"No"| LocalRead["Read Local Draft"]
+    RemoteRead --> Match["Draft Matches Form?"]
+    Match -->|"Yes"| RemoteValues["Use Remote Values"]
+    Match -->|"No"| LocalRead
+    RemoteRead -->|"Request Fails"| LocalRead
+    LocalRead --> Values["Candidate Values"]
+    RemoteValues --> Values
+    Values --> Empty["Destination Field Empty?"]
+    Empty -->|"Yes"| SetValue["setValue With Dirty Flag"]
+    Empty -->|"No"| Keep["Keep Visitor Value"]

@@ -1,10 +1,10 @@
 sequenceDiagram
-    participant User as User
-    participant Caller as Chat disclosure caller
-    participant Chevron as ExpandChevron
-    participant Icon as Chevron icon
-    User->>Caller: Activate disclosure control
-    Caller->>Caller: Update expansion state
-    Caller->>Chevron: Render with expanded value
-    Chevron->>Icon: Apply orientation and transition classes
-    Icon-->>User: Show down or rotated chevron
+    participant Parent as "Chat Disclosure Parent"
+    participant Chevron as "ExpandChevron"
+    participant Utility as "cn Utility"
+    participant Icon as "Chevron02DownIcon"
+    Parent->>Chevron: "Pass expanded and optional className"
+    Chevron->>Utility: "Combine base, rotation, and custom classes"
+    Utility-->>Chevron: "Return resolved className"
+    Chevron->>Icon: "Render icon with resolved className"
+    Icon-->>Parent: "Display disclosure indicator"

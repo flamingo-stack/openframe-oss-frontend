@@ -1,0 +1,7 @@
+flowchart TD
+    Candidate["Picker Candidate"] --> Kind["Determine Context Kind"]
+    Kind --> Availability["Apply Availability Policy"]
+    Availability -->|"Unavailable"| Hidden["Do Not Offer or Keep"]
+    Availability -->|"Available"| Ref["Build ContextRefWithLabel"]
+    Ref --> Label["Attach Label and Optional Description"]
+    Label --> Store["Persist in Context Store or Recent Views"]

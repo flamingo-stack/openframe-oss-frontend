@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame OSS Frontend application"] --> Core["@flamingo-stack/openframe-frontend-core"]
+    Core --> Clock["Demo Clock utility"]
+    Clock --> Script["Scripted conversation presentation"]
+    Clock --> Display["Formatted turn timestamps"]
+    Seed["Stable conversation seed"] --> Clock

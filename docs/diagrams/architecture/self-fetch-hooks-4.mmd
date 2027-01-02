@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as Content View
+    participant Hook as Self Fetch Hook
+    participant Browser as Browser Visibility
+    participant Server as Content Endpoint
+
+    View->>Hook: Configure URL and freshness threshold
+    Hook->>Server: Fetch URL when no matching data is held
+    Server-->>Hook: JSON payload
+    Hook-->>View: Data and completed timestamp
+    Browser-->>Hook: visibilitychange to visible
+    alt Data is fresh
+        Hook-->>View: Keep current data
+    else Data is stale
+        Hook->>Server: Refetch current URL
+        Server-->>Hook: Replacement JSON
+        Hook-->>View: Updated data and timestamp
+    end

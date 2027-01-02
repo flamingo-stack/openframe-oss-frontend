@@ -1,0 +1,7 @@
+flowchart TD
+    TicketCenter["Ticket Center"] --> TicketOpenForm["Ticket Open Form"]
+    TicketDetail["Ticket Detail Drawer"] --> TicketReplyComposer["Ticket Reply Composer"]
+    TicketOpenForm --> TicketActions["Parent Ticket Actions"]
+    TicketReplyComposer --> TicketActions
+    TicketActions --> TicketService["Ticket Service"]
+    TicketActions --> SupportSystem["Support System"]

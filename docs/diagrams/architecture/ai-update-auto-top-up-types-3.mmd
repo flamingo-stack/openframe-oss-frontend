@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Pending: mutate called
+    Pending --> Applying: backend returns payload
+    Applying --> Idle: store linked and callback notified
+    Pending --> Failed: Relay error
+    Failed --> Idle: destructive toast shown

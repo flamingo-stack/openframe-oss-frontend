@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> PENDING
+    PENDING --> DELIVERED: device acknowledges prompt
+    PENDING --> APPROVED: automatic policy or user approval
+    PENDING --> DENIED: user or policy denial
+    PENDING --> TIMED_OUT: approval window ends
+    PENDING --> REVOKED: technician cancels
+    DELIVERED --> APPROVED: user approves
+    DELIVERED --> DENIED: user denies
+    DELIVERED --> TIMED_OUT: approval window ends
+    DELIVERED --> REVOKED: technician cancels
+    APPROVED --> [*]
+    DENIED --> [*]
+    TIMED_OUT --> [*]
+    REVOKED --> [*]

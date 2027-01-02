@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User
+    participant Field as Tag Search Input Ui
+    participant Parent
+    User->>Field: Types search text
+    Field->>Parent: onSearchChange(value)
+    Parent-->>Field: New searchValue prop
+    User->>Field: Presses Enter
+    Field->>Field: Prevents default when onSubmit exists
+    Field->>Parent: onSubmit(searchValue)
+    Field->>Parent: Calls onKeyDown when supplied

@@ -1,0 +1,12 @@
+flowchart TD
+    State["Parent onboarding state"] --> Flags["Completion and skip flags"]
+    Model["Step display model"] --> Text["Title, description, labels, icon"]
+    Callbacks["Parent callbacks"] --> Events["Action and skip handlers"]
+    Flags --> Branch["Render branch selection"]
+    Text --> CardView["Card content"]
+    Events --> CardView
+    Branch --> CardView
+    CardView --> User["User interaction"]
+    User --> Events
+    Events --> ParentUpdate["Parent updates onboarding state"]
+    ParentUpdate --> State

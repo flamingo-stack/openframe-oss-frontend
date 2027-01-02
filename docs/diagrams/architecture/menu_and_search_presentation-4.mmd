@@ -1,0 +1,5 @@
+flowchart TD
+    SessionId["watchLiveSessionId"] --> SessionCheck{{"Session ID and Remote Control Enabled?"}}
+    SessionCheck -->|"Yes"| Watch["Watch live"]
+    SessionCheck -->|"No"| RemoteControl["Remote Control"]
+    RemoteControl --> DisabledCheck["remoteControlEnabled"]

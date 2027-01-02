@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Render UrgencyCards"] --> Iterate["Iterate over canonical urgency list"]
+    Iterate --> Resolve["Resolve selected state and optional count"]
+    Resolve --> Body["Build badge, count, and meaning"]
+    Body --> Interactive{{"onSelect provided?"}}
+    Interactive -->|"No"| Static["Render framed div"]
+    Interactive -->|"Yes"| Toggle["Render card button"]
+    Toggle --> Empty{{"Count is zero and card is not selected?"}}
+    Empty -->|"Yes"| Disabled["Disable button"]
+    Empty -->|"No"| Enabled["Keep button enabled"]
+    Static --> Finish["Display card grid"]
+    Disabled --> Finish
+    Enabled --> Finish

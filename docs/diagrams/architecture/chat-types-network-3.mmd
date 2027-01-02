@@ -1,6 +1,11 @@
-flowchart LR
-    Attempt["Failed Attempt"] --> Initial["Initial Delay: 1 Second"]
-    Initial --> Double["Multiply Delay By 2"]
-    Double --> Cap["Cap At 30 Seconds"]
-    Cap --> Retry["Retry Connection Or Request"]
-    Retry --> Attempt
+sequenceDiagram
+    participant Producer as "Chat Producer"
+    participant Broker as "NATS or JetStream"
+    participant Buffer as "Chunk Buffer"
+    participant Consumer as "Chat Consumer"
+    Producer->>Broker: "Publish chunk with sequence information"
+    Broker-->>Buffer: "Deliver chunk and message type"
+    Buffer->>Buffer: "Store BufferedChunk"
+    Buffer-->>Consumer: "Release ordered ChunkData"
+    Consumer->>Consumer: "Decode type and apply state transition"
+    Consumer-->>Broker: "Request catch-up when a gap is detected"

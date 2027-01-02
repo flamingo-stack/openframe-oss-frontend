@@ -1,6 +1,11 @@
 flowchart TD
-    Start["Incoming system text"] --> JoinCheck{{"Matches joined pattern?"}}
-    JoinCheck -->|"yes"| JoinedState["Technician Joined"]
-    JoinCheck -->|"no"| LeftCheck{{"Matches left pattern?"}}
-    LeftCheck -->|"yes"| LeftState["Technician Left"]
-    LeftCheck -->|"no"| GenericState["Original text with info icon"]
+    Start["Receive text, timestamp, and div attributes"] --> CheckJoined{"Matches joined pattern?"}
+    CheckJoined -->|"Yes"| ExtractJoined["Extract participant name"]
+    ExtractJoined --> BuildJoined["Build technician joined props"]
+    BuildJoined --> RenderJoined["Render AiAssistantInfo with SquareAvatar"]
+    CheckJoined -->|"No"| CheckLeft{"Matches left pattern?"}
+    CheckLeft -->|"Yes"| ExtractLeft["Extract participant name"]
+    ExtractLeft --> BuildLeft["Build technician left props"]
+    BuildLeft --> RenderLeft["Render AiAssistantInfo with InfoCircleIcon"]
+    CheckLeft -->|"No"| BuildFallback["Use original text as title"]
+    BuildFallback --> RenderFallback["Render AiAssistantInfo with InfoCircleIcon"]

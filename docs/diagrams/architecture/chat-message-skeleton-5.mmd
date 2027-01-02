@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> RowsVisible: Render skeleton rows
+    RowsVisible --> LoadedContent: Parent replaces loading surface
+    RowsVisible --> Loading: Configuration changes while still loading
+    LoadedContent --> [*]

@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Textarea Props"] --> Adornment{{"Has Start Or End Icon?"}}
+    Adornment -->|"No"| Plain["Plain Layout"]
+    Adornment -->|"Yes"| Adorned["Adorned Layout"]
+    Plain --> PlainChrome["Textarea Owns Border and Background"]
+    Plain --> PlainRows["Caller Rows Control Natural Height"]
+    Adorned --> Surface["Label Surface Owns Field Chrome"]
+    Adorned --> Inner["Transparent Textarea With Rows One"]
+    Adorned --> Grow["Content Sizing With 160px Maximum"]

@@ -1,0 +1,6 @@
+flowchart LR
+    App["OpenFrame Frontend Application"] --> Core["OpenFrame Frontend Core Package"]
+    Core --> Contract["Faq Interface"]
+    Contract --> Accordion["FAQ Accordion"]
+    Contract --> Structured["FAQPage JSON-LD"]
+    Contract --> Content["Written FAQ Content"]

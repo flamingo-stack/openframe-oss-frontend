@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Router as Host Router
+    participant Shell as Layout Shell
+    participant Hook as Navigation Hook
+    participant Overlay as Chat Overlay
+    participant Cleanup as Overlay Cleanup
+    Router->>Shell: Publish current pathname
+    Shell->>Hook: Render with pathname and close callback
+    Hook->>Hook: Refresh latest close callback
+    alt First render
+        Hook->>Hook: Store pathname and skip close
+    else Pathname unchanged
+        Hook->>Hook: Leave overlay state unchanged
+    else Pathname changed
+        Hook->>Hook: Store new pathname
+        Hook->>Overlay: Invoke close callback
+        Overlay->>Cleanup: Run close transition and effect cleanup
+        Cleanup-->>Shell: Release body locks and backdrop
+    end

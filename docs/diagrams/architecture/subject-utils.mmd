@@ -1,0 +1,9 @@
+flowchart TD
+    Input["String, &str, Bytes, or static text"] --> Construction["Subject Construction"]
+    Construction --> Utf8["UTF-8 Guarantee"]
+    Utf8 --> Subject["Immutable Subject"]
+    Subject --> Validation["Optional NATS Syntax Validation"]
+    Subject --> Client["NATS Client Operations"]
+    Subject --> Serde["Serde Serialization"]
+    Subject --> Text["str and String Views"]
+    Client --> Messaging["Publish, Subscribe, and Request Routing"]

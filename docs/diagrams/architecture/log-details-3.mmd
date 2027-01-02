@@ -1,12 +1,8 @@
 flowchart TD
-    Start["Receive Log Entry"] --> HasDetails{"Has details string?"}
-    HasDetails -->|"No"| Fallback["Build metadata fallback"]
-    HasDetails -->|"Yes"| Parse["Parse JSON"]
-    Parse -->|"Fails"| RawFallback["Build fallback with raw details"]
-    Parse -->|"Succeeds"| ScriptShape{"Has result.input?"}
-    ScriptShape -->|"No"| Generic["Keep parsed payload as Details"]
-    ScriptShape -->|"Yes"| Separate["Lift input and remove it from result"]
-    Fallback --> Details["Return Details panel"]
-    RawFallback --> Details
-    Generic --> Details
-    Separate --> Output["Return Input and Output panels"]
+    Start["DetailsSection receives logDetails"] --> Loading{{"Loading or no log?"}}
+    Loading -->|"Yes"| LoadingPanel["Render Details panel in loading state"]
+    Loading -->|"No"| Shape["Call splitLogDetails"]
+    Shape --> HasInput{{"Input is present?"}}
+    HasInput -->|"Yes"| InputPanel["Render Input panel"]
+    HasInput -->|"No"| OutputPanel["Render Details panel"]
+    InputPanel --> ScriptOutput["Render Output panel"]

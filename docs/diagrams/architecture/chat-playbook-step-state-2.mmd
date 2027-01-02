@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive step, liveness, and approval flag"] --> Pending{"Approval awaited and step unsettled?"}
+    Pending -->|"Yes"| ApprovalState["Return approval"]
+    Pending -->|"No"| Preserve{"Step is not doing, or run is running?"}
+    Preserve -->|"Yes"| Reported["Return reported step state"]
+    Preserve -->|"No"| Stopped{"Run is stopped?"}
+    Stopped -->|"Yes"| StoppedState["Return stopped"]
+    Stopped -->|"No"| UnfinishedState["Return unfinished"]

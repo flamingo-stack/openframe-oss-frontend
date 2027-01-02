@@ -1,0 +1,13 @@
+flowchart TD
+    Entry["MemoryEntry"] --> Scope["MemoryScope"]
+    Entry --> Actor["MemoryActor"]
+    Entry --> Source["MemorySource"]
+    Entry --> Target["MemoryTarget"]
+    Entry --> Candidate["Candidate Suggestion"]
+    Scope --> Organization["MemoryOrganization"]
+    Source --> Actor
+    Entry --> Revision["MemoryRevision"]
+    Filter["MemoryFilter"] --> EntryPage["MemoryEntriesPage"]
+    EntryPage --> PageInfo["MemoryPageInfo"]
+    HistoryPage["MemoryHistoryPage"] --> Revision
+    HistoryPage --> PageInfo

@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Absent
+    Absent --> Probing: mirror path exists
+    Probing --> Found: probe succeeds
+    Probing --> Absent: probe fails or candidate missing
+    Found --> Found: revalidation unchanged
+    Found --> Found: revalidation reports new version
+    Found --> [*]
+    Absent --> [*]

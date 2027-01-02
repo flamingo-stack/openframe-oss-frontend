@@ -1,0 +1,11 @@
+flowchart TD
+    App["OpenFrame Web Application"] --> Rows["Reorderable Rows"]
+    Rows --> Controls["Ui Drag And Drop Hooks"]
+    Controls --> DragHook["useDragAndDropEnabled"]
+    Controls --> ReorderHook["useReorderControls"]
+    DragHook --> Media["useMediaQuery"]
+    ReorderHook --> Media
+    ReorderHook --> Hydration["useIsHydrated"]
+    Media --> Query["DRAG_AND_DROP_MEDIA_QUERY"]
+    Query --> Layout["Existing Tablet Layout Step"]
+    Rows --> Runtime["Drag Runtime or Move Actions"]

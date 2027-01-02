@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Render StorySteps"] --> ReadLoading["Read Loading Scope"]
+    ReadLoading --> LoadingDecision{{"Loading?"}}
+    LoadingDecision -->|"Yes"| PlaceholderRows["Create Four Placeholder Rows"]
+    LoadingDecision -->|"No"| DataRows["Use Supplied Steps"]
+    PlaceholderRows --> MapRows["Map Rows Into Ordered List"]
+    DataRows --> MapRows
+    MapRows --> RowDecision{{"Has Step Data?"}}
+    RowDecision -->|"Yes"| LoadedContent["Render Action And Owner"]
+    RowDecision -->|"No"| SkeletonContent["Render Text Skeletons"]
+    LoadedContent --> Finish["Finish Row"]
+    SkeletonContent --> Finish

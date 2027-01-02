@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Frontend consumer"] --> Wall["MarqueeWall"]
+    Wall --> Measure["Overflow and seam measurement"]
+    Wall --> Gates["Visibility and motion gates"]
+    Wall --> Engine["Shared marquee engine"]
+    Engine --> Position["Position writer"]
+    Position --> Transform["Track transform"]
+    Wall --> Clone["Primary and clone copies"]
+    Wall --> Fade["Edge fade mask"]
+    Sync["MarqueeSyncController"] --> Position
+    Wall --> Track["FLIP track registry"]
+    Track --> Morph["Morph coordination"]

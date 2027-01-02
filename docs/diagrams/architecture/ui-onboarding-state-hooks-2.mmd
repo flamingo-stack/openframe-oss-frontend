@@ -1,0 +1,13 @@
+flowchart TD
+    Start["User Action"] --> Decision{{"Which Mutation?"}}
+    Decision -->|"Complete"| Complete["markStepComplete"]
+    Decision -->|"Skip"| Skip["markStepSkipped"]
+    Decision -->|"Dismiss"| Dismiss["dismissOnboarding"]
+    Decision -->|"Reset"| Reset["resetOnboardingState"]
+    Decision -->|"Several Steps"| Multiple["markMultipleComplete"]
+    Complete --> Snapshot["Return New Onboarding State"]
+    Skip --> Snapshot
+    Dismiss --> Snapshot
+    Reset --> Snapshot
+    Multiple --> Snapshot
+    Snapshot --> Render["Update React State and Re-render"]

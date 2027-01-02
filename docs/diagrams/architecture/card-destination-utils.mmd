@@ -2,9 +2,10 @@ flowchart LR
     Ref["Chat Reference"] --> Row["recordRowOf"]
     Item["Fetched Card Row"] --> Row
     Row --> CTA["resolveSourceRowCTA"]
-    Runtime["Chat Runtime"] --> Context["sourceRowCtxFromRuntime"]
-    Context --> CTA
+    Runtime["Chat Runtime"] --> CTA
     CTA --> Destination["Card Destination"]
-    Runtime --> Target["navLinkTarget"]
-    Destination --> Target
-    Target --> Anchor["Record Anchor"]
+    Destination --> Card["Card or Source Surface"]
+    Row --> RecordDestination["resolveRecordDestination"]
+    Runtime --> RecordDestination
+    RecordDestination --> Anchor["Record Anchor Target"]
+    Anchor --> Host["Host Route or External Platform"]

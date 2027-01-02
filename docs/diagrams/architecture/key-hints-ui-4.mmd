@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Caller as Menu Caller
+    participant Hints as KeyHints
+    participant User as Keyboard User
+    Caller->>Hints: Provide ordered KeyHint values
+    Hints->>Hints: Merge classes and map hints
+    Hints-->>Caller: Render visual footer
+    User->>Caller: Use the menu's keyboard controls
+    Caller-->>User: Move, choose, or close according to menu behavior

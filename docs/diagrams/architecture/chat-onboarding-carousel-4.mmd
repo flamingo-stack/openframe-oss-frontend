@@ -1,13 +1,11 @@
 sequenceDiagram
-    participant User
-    participant Carousel
-    participant Track
-    participant Host
-    User->>Carousel: Presses Next or Arrow Right
-    Carousel->>Carousel: Clamp requested index
-    Carousel->>Track: Recompute transform
-    Track-->>Carousel: Show current card and neighboring peeks
-    Carousel-->>User: Update indicator and live announcement
-    User->>Carousel: Presses primary action on final step
-    Carousel->>Host: Invoke onComplete
-    Host-->>User: Start or reveal chat experience
+    participant Host as Host screen
+    participant Carousel as Onboarding Carousel
+    participant User as User
+    Host->>Carousel: Render ordered steps and onComplete
+    Carousel-->>User: Show first card, dots, and actions
+    User->>Carousel: Click Next, Previous, dot, or arrow key
+    Carousel-->>User: Clamp index and animate selected card
+    User->>Carousel: Activate primary action on final card
+    Carousel->>Host: Invoke onComplete()
+    Host-->>User: Start chat or continue application flow

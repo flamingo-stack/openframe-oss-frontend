@@ -1,0 +1,9 @@
+flowchart TD
+    Options["CancelSubscriptionOptions"] --> Hook["useCancelSubscription"]
+    Hook --> React["React useCallback"]
+    Hook --> RelayMutation["Relay useMutation"]
+    Hook --> RelayEnvironment["Relay useRelayEnvironment"]
+    Hook --> RelayUpdate["Relay commitLocalUpdate"]
+    Hook --> ToastHook["OpenFrame core useToast"]
+    Hook --> ErrorHelper["getRelayErrorMessage"]
+    RelayMutation --> GeneratedType["Generated mutation artifact type"]

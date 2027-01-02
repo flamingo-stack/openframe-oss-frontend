@@ -1,0 +1,6 @@
+flowchart TD
+    ContextData["Selected or Searchable Context Data"] --> ParentRow["Context Menu Row"]
+    ParentRow --> RowProps["Renderable Row Props"]
+    RowProps --> ContentComponent["Context Row Content"]
+    ContentComponent --> VisualSlots["Icon, Text, Description, Trailing"]
+    VisualSlots --> MenuSurface["Chat Context Menu Surface"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Resolve Composer Channel"] --> EmailOnly{{"Only Email Available?"}}
+    EmailOnly -->|"Yes"| UseEmail["Use Email"]
+    EmailOnly -->|"No"| ChatOnly{{"Only Chat Available?"}}
+    ChatOnly -->|"Yes"| UseChat["Use Chat"]
+    ChatOnly -->|"No"| Origin{{"Ticket Came From Email?"}}
+    Origin -->|"Yes"| UseEmail
+    Origin -->|"No"| UseChat

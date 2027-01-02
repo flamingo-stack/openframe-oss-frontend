@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Adapter as Chat Adapter
+    participant Hook as Chat Chunk Catchup Hooks
+    participant API as History API
+    participant Reducer as Host Chat Reducer
+    Adapter->>Hook: startInitialBuffering()
+    Adapter->>Hook: processChunk(liveChunk)
+    Hook-->>Hook: Buffer live chunk
+    Adapter->>Hook: catchUpChunks()
+    Hook->>API: Fetch client stream
+    Hook->>API: Fetch admin stream
+    API-->>Hook: Historical chunks
+    Hook-->>Hook: Merge, sort, deduplicate, filter
+    Hook->>Reducer: onChunkReceived(acceptedChunk)
+    Hook-->>Hook: Close catch-up window

@@ -1,0 +1,9 @@
+flowchart TD
+    Request["Fetch message page"] --> Options["Evaluate capability options"]
+    Options --> Variables["Build dialog ID, chat type, cursor, and limit"]
+    Variables --> MessageQuery["Build Mingo messages query"]
+    MessageQuery --> Post["Host GraphQL post"]
+    Post --> Connection{{"messages connection present?"}}
+    Connection -->|"no"| Empty["Empty messages and null cursor"]
+    Connection -->|"yes"| Mapper["mingoMessagesPage"]
+    Mapper --> Page["Messages and next cursor"]

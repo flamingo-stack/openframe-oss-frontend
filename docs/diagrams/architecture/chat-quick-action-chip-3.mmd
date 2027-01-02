@@ -1,16 +1,17 @@
-sequenceDiagram
-    participant Surface as Quick Action Surface
-    participant Chip as QuickActionChipButton
-    participant Scope as Loading Scope
-    participant Skeleton as Chip Skeleton
-    participant Tag as Tag
-    Surface->>Chip: Render props and data markers
-    Chip->>Scope: Read loading state
-    alt Loading is active
-        Scope-->>Chip: Loading
-        Chip->>Skeleton: Render matching placeholder
-        Skeleton->>Tag: Render real Tag geometry
-    else Loading is inactive
-        Scope-->>Chip: Ready
-        Chip->>Tag: Render label, icon, and state
-    end
+flowchart TD
+    Start["Icon and theme supplied"] --> SpecCheck{"Declarative icon spec?"}
+    SpecCheck -->|"No"| PassThrough["Keep React node unchanged"]
+    SpecCheck -->|"Yes"| OwnAccent{"Icon has explicit accent?"}
+    OwnAccent -->|"Yes"| UseOwn["Use icon accent"]
+    OwnAccent -->|"No"| ThemeAccent{"Theme supplies accent?"}
+    ThemeAccent -->|"Yes"| UseTheme["Copy theme accent"]
+    ThemeAccent -->|"No"| NoAccent["Use default glyph color"]
+    UseOwn --> Tint["Resolve named class or CSS color"]
+    UseTheme --> Tint
+    Tint --> ExplicitColor{"Icon props include color?"}
+    ExplicitColor -->|"Yes"| Explicit["Explicit icon color wins"]
+    ExplicitColor -->|"No"| Accent["Apply accent tint"]
+    NoAccent --> Render["Render through EntityIcon"]
+    Explicit --> Render
+    Accent --> Render
+    PassThrough --> Render

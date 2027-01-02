@@ -1,0 +1,8 @@
+flowchart LR
+    ChatEngine["Chat engine or SSE adapter"] --> StorageFactory["createChatConversationStorage"]
+    StorageFactory --> Adapter["Namespaced local-storage adapter"]
+    Adapter --> BrowserStorage["Browser local storage"]
+    StorageFactory --> Identity["Embed proxy auth identity"]
+    ChatEngine --> ServerHistory["Server conversation history"]
+    ServerHistory --> ChatEngine
+    Cleanup["pruneStaleChatConversationStorage"] --> BrowserStorage

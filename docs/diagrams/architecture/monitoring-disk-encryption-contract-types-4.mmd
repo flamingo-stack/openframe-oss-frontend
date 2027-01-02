@@ -1,0 +1,11 @@
+flowchart TD
+    Input["Counts Input"] --> Normalize["Replace Nullish Counts With Zero"]
+    Normalize --> Verified["encrypted To verified"]
+    Normalize --> Progress["encrypting Plus verifying To verifying"]
+    Normalize --> Pending["pending To pending"]
+    Normalize --> Failed["failed To failed"]
+    Verified --> Built["Assemble Built-In Row"]
+    Progress --> Built
+    Pending --> Built
+    Failed --> Built
+    Built --> Incident["Attach High-Severity Incident Rule"]

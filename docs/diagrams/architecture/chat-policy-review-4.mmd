@@ -1,11 +1,10 @@
 flowchart TD
-    Review["Review"] --> RowsExist["Policy Level Or Operations Present?"]
-    RowsExist -->|"No"| Empty["Render Nothing"]
-    RowsExist -->|"Yes"| Block["Render Review Block"]
-    Block --> HasLevel["Policy Level Available?"]
-    HasLevel -->|"Yes"| PolicyRow["Guardrail Policy Row"]
-    HasLevel -->|"No"| HasOperations["Operations Available?"]
-    PolicyRow --> HasOperations
-    HasOperations -->|"Yes"| OperationsRow["Operations Row"]
-    HasOperations -->|"No"| Complete["Complete"]
-    OperationsRow --> Complete
+    Command["Chat Command Body"] --> Arguments["Command Arguments"]
+    Arguments --> ReviewRows["PolicyReviewRows"]
+    ReviewRows --> Guardrail["Guardrail Policy Row"]
+    ReviewRows --> Operations["Operations Row"]
+    Command --> Escalation["PolicyEscalationAlert"]
+    Escalation --> Note["Mingo Escalated Note"]
+    Note --> Reason["Reason Or Matched-Rule Labels"]
+    ReviewRows --> PolicyTypes["PolicyReviewData"]
+    Escalation --> PolicyTypes

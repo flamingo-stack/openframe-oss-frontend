@@ -1,0 +1,12 @@
+flowchart LR
+    Controls["Search and Filters"] --> Debounce["Debounce and Defer"]
+    Debounce --> RelayVars["Relay Variables"]
+    RelayVars --> Connections["Available and Assigned Connections"]
+    Connections --> ServerRows["Server Rows and Counts"]
+    Selection["Form Selection"] --> Reconcile["Policy Picker Rows"]
+    ServerRows --> Reconcile
+    Reconcile --> Visible["Visible Picker Half"]
+    Visible --> Edits["Add, Remove, Add All, Remove All"]
+    Edits --> Selection
+    Selection --> Confirm["Save or Confirm Device Moves"]
+    Confirm --> Persist["Persist Policy"]

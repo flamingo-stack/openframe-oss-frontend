@@ -1,10 +1,9 @@
 flowchart TD
-    RecordAction["Record action from the caller"] --> SourceButton["SourceActionButton"]
-    SourceButton --> DensityMap["DENSITY_STYLES"]
-    SourceButton --> EventGuard["Prevent default and stop propagation"]
-    SourceButton --> Footer["FooterAction"]
-    Footer --> LoadingScope["Loading scope or explicit loading"]
-    LoadingScope --> Skeleton["Inert skeleton button"]
-    LoadingScope --> Loaded["Loaded transparent button"]
-    Loaded --> SharedButton["Shared Button"]
-    Skeleton --> SharedButton
+    Caller["Record Card or Source Row"] --> Action["Card Discuss Action"]
+    Action --> Source["Source Action Button"]
+    Source --> Density["Density Style Map"]
+    Source --> Footer["Footer Action"]
+    Footer --> Button["Transparent Button"]
+    Footer --> Loading["Loading Scope or Explicit Loading"]
+    Loading --> Skeleton["Inert Skeleton Form"]
+    Button --> Callback["Action run Callback"]

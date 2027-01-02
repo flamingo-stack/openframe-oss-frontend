@@ -1,26 +1,15 @@
 sequenceDiagram
-    participant User
-    participant Composer
-    participant Uploads as Uploads Hook
-    participant Host as Host Uploader
-    participant Backend
-
-    User->>Composer: Pick or drop files
-    Composer->>Uploads: addFiles(files)
-    Uploads->>Uploads: Validate and stage
-    Uploads->>Host: Create draft and upload bytes
-    Host->>Backend: PUT bytes with progress
-    Backend-->>Host: Upload completion and optional status
-    Host-->>Uploads: Progress and completion callbacks
-    loop Until Final Status
-        Uploads->>Host: Read attachment status
-        Host->>Backend: Status request
-        Backend-->>Host: Uploading, scanning, ready, or refusal
-        Host-->>Uploads: Status callback
-    end
-    Uploads-->>Composer: items, ready, pending
-    Composer->>Uploads: takeForSend()
-    Uploads-->>Composer: Ready attachments
-    Composer->>Backend: Send message
-    Backend-->>Composer: Success or refusal
-    Composer->>Uploads: restore(sent, refused, notice)
+    participant User as "Composer"
+    participant Hook as "Uploads Hook"
+    participant Queue as "Upload Queue"
+    participant Host as "Uploader Adapter"
+    participant Store as "Upload Storage"
+    User->>Hook: "addFiles(files)"
+    Hook->>Queue: "enqueue accepted IDs"
+    Queue->>Host: "createUpload metadata"
+    Host-->>Queue: "attachment ID and upload target"
+    Queue->>Store: "PUT bytes with progress"
+    Store-->>Queue: "PUT complete"
+    Queue->>Host: "completeUpload attachment ID"
+    Host-->>Hook: "initial server status"
+    Hook-->>User: "update tray state"

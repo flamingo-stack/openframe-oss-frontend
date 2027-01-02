@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as User
+    participant Container as Scroll Container
+    participant Hook as Hook
+    participant Frame as Animation Frame
+    User->>Container: Scroll horizontally
+    Container->>Hook: onScroll
+    Hook->>Frame: Schedule synchronization
+    Frame->>Hook: Run syncThumbToDOM and syncEdgeFades
+    Hook->>Container: Read scrollLeft and dimensions
+    Hook->>Hook: Write thumb position and edge state

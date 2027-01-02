@@ -1,0 +1,8 @@
+flowchart LR
+    BatchMessage["Approval Batch Message"] --> BatchActions["Approval Batch Actions"]
+    BatchActions --> HostExtensions["Chat Host Extensions"]
+    BatchActions --> ApprovalTypes["Approval Batch and Option Types"]
+    BatchActions --> Confirmation["Approval Confirmation Helpers"]
+    BatchActions --> UiControls["Button and Dropdown Controls"]
+    BatchActions --> Resolver["Host Approval or Rejection Handler"]
+    Resolver --> ChatState["Chat Message and Stream State"]

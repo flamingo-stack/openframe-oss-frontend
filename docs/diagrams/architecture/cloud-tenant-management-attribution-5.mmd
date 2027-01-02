@@ -1,0 +1,12 @@
+flowchart TD
+    Error["API User Error Field"] --> Present{{"Field Present?"}}
+    Present -->|"No"| General["No Field Mapping"]
+    Present -->|"Yes"| Mode{{"Sole Mode?"}}
+    Mode -->|"Yes"| SolePath{{"Is customers[0].organizationId?"}}
+    SolePath -->|"Yes"| SoleField["soleCustomerId"]
+    SolePath -->|"No"| General
+    Mode -->|"No"| Normalize["Convert Brackets To Dots"]
+    Normalize --> Collapse["Collapse One Value Index"]
+    Collapse --> Validate{{"Matches Form Shape?"}}
+    Validate -->|"Yes"| SharedField["Shared Form Field"]
+    Validate -->|"No"| General

@@ -1,9 +1,10 @@
-stateDiagram-v2
-    [*] --> Ready
-    Ready --> Loading: actions are being read
-    Loading --> Ready: actions arrive
-    Ready --> Empty: no actions
-    Empty --> Reserved: reserve is enabled
-    Empty --> Hidden: reserve is disabled
-    Reserved --> Ready: actions become available
-    Hidden --> Ready: actions become available
+flowchart TD
+    Start["Receive Mingo quick actions"] --> Loading{{"Loading?"}}
+    Loading -->|"Yes"| RenderSet["Render QuickActionSet in loading form"]
+    Loading -->|"No"| HasActions{{"Has actions?"}}
+    HasActions -->|"Yes"| RenderSet
+    HasActions -->|"No"| Reserve{{"Reserve row height?"}}
+    Reserve -->|"Yes"| Reserved["Render invisible inert loading row"]
+    Reserve -->|"No"| Topic{{"Show topic?"}}
+    Topic -->|"Yes"| Stamp["Render PageTopicLabel"]
+    Topic -->|"No"| Nothing["Render nothing"]

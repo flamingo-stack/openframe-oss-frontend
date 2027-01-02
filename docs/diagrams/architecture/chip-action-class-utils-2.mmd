@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Hovered: pointer enters
+    Hovered --> Idle: pointer leaves
+    Idle --> Focused: keyboard focus
+    Hovered --> Focused: keyboard focus
+    Focused --> Idle: focus leaves

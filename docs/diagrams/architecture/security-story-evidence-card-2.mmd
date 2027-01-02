@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> EvaluateState
+    EvaluateState --> LoadingState: "Loading scope active, loading true, or item missing"
+    EvaluateState --> LoadedState: "Item available and loading is false"
+    LoadingState --> [*]
+    LoadedState --> [*]

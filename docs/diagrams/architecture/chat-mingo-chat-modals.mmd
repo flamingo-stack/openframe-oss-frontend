@@ -1,12 +1,15 @@
 flowchart TD
-    Caller["Mingo Chat Surface"] --> Composite["ChatDialogModals"]
-    Composite --> Rename["RenameChatModal"]
-    Composite --> Archive["ArchiveChatModal"]
-    Composite --> Unarchive["UnarchiveChatModal"]
-    Rename --> Modal["ModalV2 Primitives"]
+    Manager["Chat Dialog Manager"] --> Composite["Chat Dialog Modals"]
+    Composite --> Rename["Rename Chat Modal"]
+    Composite --> Archive["Archive Chat Modal"]
+    Composite --> Unarchive["Unarchive Chat Modal"]
+    Rename --> Modal["Modal V2 Primitives"]
     Archive --> Modal
     Unarchive --> Modal
-    Rename --> Controls["Button and Label"]
-    Archive --> Controls
-    Unarchive --> Controls
-    Composite --> Manager["Chat Dialog Manager"]
+    Rename --> Button["Button and Label Primitives"]
+    Archive --> Button
+    Unarchive --> Button
+    Composite --> DialogItem["Dialog Item Target"]
+    Rename --> RenameCallback["Trimmed Name Callback"]
+    Archive --> ArchiveCallback["Archive Confirmation Callback"]
+    Unarchive --> RestoreCallback["Restore Confirmation Callback"]

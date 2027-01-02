@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> Initial
+    Initial --> TimedRetry: transient or stale failure
+    TimedRetry --> TimedRetry: retry budget remains
+    TimedRetry --> EventWait: retry budget exhausted and transient
+    TimedRetry --> CredentialWait: retry budget exhausted and unauthorized
+    Initial --> CredentialWait: unauthorized failure
+    Initial --> Final: final failure
+    EventWait --> Fetching: window focus or reconnect
+    CredentialWait --> Fetching: credential report
+    Fetching --> Success: successful response
+    Fetching --> TimedRetry: transient or stale failure
+    Fetching --> Final: final failure
+    Success --> [*]
+    Final --> [*]

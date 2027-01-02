@@ -1,0 +1,7 @@
+flowchart LR
+    AvatarKey["AvatarSize key"] --> CssMap["AVATAR_SIZE"]
+    AvatarKey --> PixelMap["AVATAR_SIZE_PX"]
+    CssMap --> Layout["CSS layout dimensions"]
+    PixelMap --> Intrinsic["Image width and height attributes"]
+    Layout --> AvatarRender["Stable avatar rendering"]
+    Intrinsic --> AvatarRender

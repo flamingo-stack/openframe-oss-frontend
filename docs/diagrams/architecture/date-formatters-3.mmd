@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Consumer as UI Consumer
+    participant Formatter as Public Formatter
+    participant Parser as splitYmd
+    participant Renderer as formatDateWithTimezone
+    Consumer->>Formatter: Provide date string
+    Formatter->>Parser: Extract calendar-date head
+    alt Date head is valid
+        Parser-->>Formatter: year, month, day
+        Formatter->>Renderer: Render normalized day with selected style
+        Renderer-->>Formatter: Formatted date
+        Formatter-->>Consumer: Display string
+    else Date head is not valid
+        Parser-->>Formatter: No date head
+        Formatter-->>Consumer: Original input
+    end

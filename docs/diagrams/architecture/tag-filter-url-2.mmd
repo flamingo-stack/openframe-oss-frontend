@@ -1,0 +1,8 @@
+flowchart TD
+    Address["Browser Address"] --> Parameter["tags Parameter"]
+    Parameter --> Parse["tagSlugsFromUrl"]
+    Parse --> Normalize["Trim, Remove Empty Values, Deduplicate"]
+    Normalize --> FilterState["List Filter State"]
+    FilterState --> Serialize["tagSlugsToUrl"]
+    Serialize --> UpdatedParameter["Updated tags Parameter"]
+    UpdatedParameter --> UpdatedAddress["Updated Browser Address"]

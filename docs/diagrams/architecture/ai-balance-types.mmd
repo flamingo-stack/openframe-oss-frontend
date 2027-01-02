@@ -1,0 +1,8 @@
+flowchart LR
+    BillingSurface["Billing Surface"] --> Hook["useAiTopUp"]
+    Hook --> Choice["Selection State"]
+    Hook --> Validation["Amount Validation"]
+    Hook --> Pricing["Token Pricing"]
+    Hook --> BillingAction["Purchase or Refill Action"]
+    Pricing --> Catalog["AI Token Price Catalog"]
+    Validation --> Minimum["Configured Minimum"]

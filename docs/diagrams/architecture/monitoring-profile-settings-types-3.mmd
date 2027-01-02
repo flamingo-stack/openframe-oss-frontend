@@ -1,0 +1,17 @@
+classDiagram
+    class ProfileSetting {
+        +string locUri
+        +string value
+    }
+    class ProfileSettingsModule {
+        +isWellFormedProfileXml(payload) boolean
+        +readProfileSettings(payload) ProfileSetting[]
+        +settingName(locUri) string
+        -child(element, name) Element
+        -parseProfile(payload) Element|null
+    }
+    class ProfileContract {
+        +stripXmlDeclaration(payload) string
+    }
+    ProfileSettingsModule ..> ProfileContract : uses
+    ProfileSettingsModule ..> ProfileSetting : produces

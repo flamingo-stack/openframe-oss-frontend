@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as Caller
+    participant Wall as Photo Wall Ui
+    participant Browser as Browser Image Loader
+    participant Layout as Layout Helpers
+    participant Marquee as Marquee Wall
+    Caller->>Wall: Provide images and display options
+    Wall->>Wall: Measure root when needed
+    Wall->>Browser: Probe resized image URLs
+    Browser-->>Wall: Natural dimensions or load failure
+    Wall->>Layout: Convert dimensions to orientations
+    Layout-->>Wall: Arrange balanced columns
+    Wall->>Layout: Calculate repeated column content
+    Wall->>Marquee: Render one vertical marquee per column
+    Marquee-->>Caller: Display drifting image frames

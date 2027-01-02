@@ -1,0 +1,15 @@
+flowchart TD
+    TicketScreens["Ticket Screens and Drawers"] --> TicketHooks["Ticket Hooks And Engagements"]
+    TicketHooks --> TicketsList["Tickets List Hooks"]
+    TicketHooks --> TicketEngagements["Ticket Engagements Hooks"]
+    TicketHooks --> TicketActions["Ticket Actions Hooks"]
+    TicketHooks --> RelinkBudget["Ticket Relink Budget Hooks"]
+    TicketHooks --> TicketTypes["Ticket Types and Contracts"]
+    TicketScreens --> QueryCache["TanStack Query Cache"]
+    TicketsList --> QueryCache
+    TicketEngagements --> QueryCache
+    TicketActions --> QueryCache
+    TicketActions --> AuthTransport["Authenticated Ticket Transport"]
+    TicketEngagements --> AuthTransport
+    AuthTransport --> TicketService["Ticket Service Endpoints"]
+    RelinkBudget --> TicketEngagements

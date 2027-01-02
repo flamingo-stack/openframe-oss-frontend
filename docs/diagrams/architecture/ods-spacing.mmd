@@ -1,0 +1,9 @@
+flowchart LR
+    App["OpenFrame Web Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Spacing["Ods Spacing"]
+    Spacing --> Tokens["Spacing Token Data"]
+    Spacing --> Mapping["Tailwind Step Mapping"]
+    Spacing --> Pattern["Token Reference Pattern"]
+    Tokens --> CSS["ODS Responsive Token CSS"]
+    Mapping --> Classes["Literal Tailwind Arbitrary Classes"]
+    Pattern --> Tooling["Allowlist and Source Scanning"]

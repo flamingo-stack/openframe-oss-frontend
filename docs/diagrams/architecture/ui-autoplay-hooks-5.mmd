@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Caller onScreen"] --> Policy["Autoplay Policy"]
+    MotionPref["usePrefersReducedMotionState"] --> Policy
+    Visibility["visibilitychange and pageshow"] --> TabStore["Tab External Store"]
+    TabStore --> Policy
+    Pointer["Pointer Handlers"] --> HoldState["Pressed or Hovered State"]
+    FocusEvents["Focus and Pointer Document Events"] --> FocusStore["Keyboard Focus External Store"]
+    HoldState --> Policy
+    FocusStore --> Policy
+    Policy --> Output["UseAutoplayResult"]
+    Output --> Consumer["Animation Consumer"]
+    Output --> MovingElement["Moving Element via holdProps"]

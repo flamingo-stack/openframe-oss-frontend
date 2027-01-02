@@ -1,0 +1,12 @@
+flowchart LR
+    Data["Prepared Association Data"] --> Props["BrandAssociationCardProps"]
+    Props --> Container["Four-Row Card Container"]
+    Props --> Icon["Icon Renderer"]
+    Props --> Copy["Clamped Title And Description"]
+    Props --> Branch{{"Named Platform?"}}
+    Branch -->|"Yes"| RuntimeLink["Runtime-Aware Link"]
+    Branch -->|"No"| NewTabLink["External New-Tab Link"]
+    Icon --> Visual["Rendered Card"]
+    Copy --> Visual
+    RuntimeLink --> Visual
+    NewTabLink --> Visual

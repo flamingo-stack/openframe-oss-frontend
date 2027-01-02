@@ -1,0 +1,6 @@
+flowchart LR
+    Mutation["Successful Seed Mutation"] --> ServerState["Tenant Usage Aggregates Change"]
+    Mutation --> Invalidate["Relay Store Invalidated"]
+    Invalidate --> Refetch["Usage Queries Re-request Data"]
+    ServerState --> Refetch
+    Refetch --> Cards["Billing Usage Cards Show Current Values"]

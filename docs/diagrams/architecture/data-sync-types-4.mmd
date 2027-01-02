@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Shared page host
+    participant Registry as Data Sync Types
+    participant Page as Page response
+    participant UI as Page presentation
+    Host->>Registry: Validate source key
+    Registry-->>Host: DataSyncSource or rejection
+    Host->>Page: Attach DataSync metadata and live source data
+    Page-->>UI: Return records, sync, sources, and channels
+    UI->>Registry: Resolve display name from DATA_SYNC_SOURCES
+    UI-->>UI: Render sync status, source faces, and channel links

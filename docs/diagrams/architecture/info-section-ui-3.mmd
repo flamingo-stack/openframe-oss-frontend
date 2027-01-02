@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Receive InfoSection Props"] --> Scope["Read Ambient Loading Scope"]
+    Scope --> Combine["Combine Scope With loading Prop"]
+    Combine --> Root["Render Optional Title And Card"]
+    Root --> MapRows["Map Rows In Supplied Order"]
+    MapRows --> Label["Render Row Label"]
+    Label --> Leader["Render Leader Line"]
+    Leader --> ValueBox["Create Value Box"]
+    ValueBox --> LoadingWhenNode["Enter LoadingWhen"]
+    LoadingWhenNode --> Discriminate["Inspect value.type"]
+    Discriminate --> TextPath["Text Renderer"]
+    Discriminate --> AssigneePath["Assignee Renderer"]
+    Discriminate --> StatusPath["Status Renderer"]
+    Discriminate --> CustomPath["Custom Renderer"]
+    TextPath --> Complete["Complete Row"]
+    AssigneePath --> Complete
+    StatusPath --> Complete
+    CustomPath --> Complete

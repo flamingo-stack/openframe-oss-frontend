@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["Frontend Caller"] --> Mailto["mailtoHref"]
+    Mailto --> Query["queryString"]
+    Mailto --> QueryJoin["withQuery"]
+    Query --> Encoded["Encoded Query Parameters"]
+    QueryJoin --> Href["mailto URI"]

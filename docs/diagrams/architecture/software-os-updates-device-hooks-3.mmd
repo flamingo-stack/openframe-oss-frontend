@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant View as Device View
+    participant Hook as Refresh Hook
+    participant Guard as Subscription Guard
+    participant Timer as Poll Timer
+    participant Query as Device Query
+
+    View->>Hook: Provide refetch, underWay, commandSentAt
+    Hook->>Guard: Read subscription state
+    Guard-->>Hook: Subscription open or closed
+    alt Subscription closed or no activity
+        Hook-->>View: Do not create interval
+    else Polling eligible
+        Hook->>Timer: Create 15 second interval
+        Timer->>Hook: Tick
+        Hook->>Hook: Check command window, visibility, session
+        Hook->>Query: Call refetch when allowed
+        Query-->>View: Updated device state enters store
+    end

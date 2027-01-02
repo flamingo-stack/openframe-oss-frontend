@@ -1,0 +1,8 @@
+flowchart TD
+    Select["Visitor selects slot"] --> Submit["Submit booking"]
+    Submit --> Outcome{{"Booking accepted?"}}
+    Outcome -->|"Yes"| Confirm["Show confirmation"]
+    Outcome -->|"Slot conflict"| Invalidate["Invalidate current month"]
+    Invalidate --> Reload["Fetch live availability"]
+    Reload --> Choose["Visitor chooses an available slot"]
+    Outcome -->|"Other typed error"| Recover["Show scheduler recovery UI"]

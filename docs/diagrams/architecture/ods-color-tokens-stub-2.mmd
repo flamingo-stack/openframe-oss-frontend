@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Caller Provides Token Path"] --> Check["Check Whether Path Includes primary"]
+    Check -->|"Yes"| Accent["Return #FFC008"]
+    Check -->|"No"| Fallback["Return #161616"]
+    Accent --> EndNode["Caller Receives Color String"]
+    Fallback --> EndNode

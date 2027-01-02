@@ -1,0 +1,13 @@
+flowchart TD
+    Parent["Help Center List"] --> Layout["Help Center Form Layout Context"]
+    Parent --> Identity["Resolved Session Identity"]
+    Parent --> Actions["useTicketActions Actions Bag"]
+    Parent --> Form["Help Center Create Form"]
+    Form --> Contact["Shared Contact Form"]
+    Form --> Subject["Local Subject Field"]
+    Form --> Loading["Loading Scope"]
+    Contact --> Submit["Custom Submit Callback"]
+    Subject --> Submit
+    Submit --> Actions
+    Actions --> Ticket["Ticket Service"]
+    Actions --> Optimistic["Help Center Optimistic Flow"]

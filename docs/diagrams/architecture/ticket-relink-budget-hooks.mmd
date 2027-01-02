@@ -1,0 +1,10 @@
+flowchart LR
+    TicketTimeline["Ticket Timeline Results"] --> EngagementHook["Ticket Engagement Processing"]
+    EngagementHook --> UnlinkedFiles["Unlinked File Set"]
+    EngagementHook --> ResultCount["Result Count"]
+    UnlinkedFiles --> RelinkBudget["Ticket Relink Budget Hooks"]
+    ResultCount --> RelinkBudget
+    ExistingBudget["Existing Relink Budget"] --> RelinkBudget
+    RelinkBudget --> Transition["Next Budget And Delay"]
+    Transition --> Timer["Caller Schedules Re-read"]
+    Timer --> TicketTimeline

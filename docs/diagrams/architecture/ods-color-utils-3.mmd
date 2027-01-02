@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Request Semantic Color"] --> Browser{{"Browser Available?"}}
+    Browser -->|"No"| Undefined["Return undefined"]
+    Browser -->|"Yes"| Current["Read Current Platform"]
+    Current --> Compare{{"Requested Platform Differs?"}}
+    Compare -->|"Yes"| Switch["Temporarily Switch Platform"]
+    Compare -->|"No"| Probe["Create Temporary Element"]
+    Switch --> Probe
+    Probe --> Read["Read Computed --color Property"]
+    Read --> Cleanup["Remove Temporary Element"]
+    Cleanup --> Restore{{"Platform Was Switched?"}}
+    Restore -->|"Yes"| Reset["Restore Original Platform"]
+    Restore -->|"No"| Return["Return Trimmed Value"]
+    Reset --> Return

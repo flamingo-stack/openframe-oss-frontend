@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Consumer as Remote Session Consumer
+    participant Service as IRemoteSessionChatService
+    participant Adapter as Remote Session Chat API Service
+    participant Backend as Ticket Chat Service
+    Consumer->>Service: history(dialogId)
+    Service->>Adapter: Resolve dialog history
+    Adapter->>Backend: Fetch client chat messages
+    Backend-->>Adapter: Newest-first page
+    Adapter->>Adapter: Normalize rows and reverse order
+    Adapter-->>Service: RemoteSessionChatHistory
+    Service-->>Consumer: Oldest-first messages

@@ -1,0 +1,10 @@
+flowchart TD
+    Runtime["Browser or Server Runtime"] --> Read["readAppOrigins"]
+    Adapter["Registered Embed Auth Adapter"] --> Read
+    Read --> Snapshot["AppOrigins Snapshot"]
+    Snapshot --> Resolve["resolveAppOriginUrl"]
+    Snapshot --> Media["isAppMediaUrl"]
+    Snapshot --> Notice["blockedMediaUrl"]
+    Resolve --> Absolute["absoluteHttpUrl"]
+    Media --> FetchPolicy["Media Loading Policy"]
+    Notice --> UserNotice["Blocked Media Notice"]

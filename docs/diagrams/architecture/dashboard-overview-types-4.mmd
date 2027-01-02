@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Section as Dashboard section
+    participant Hook as useCustomersOverview
+    participant Query as TanStack Query
+    participant GraphQL as GraphQL API
+    participant Counts as Device count API
+    participant State as queryState
+
+    Section->>Hook: Request rows
+    Hook->>Query: Build key and query options
+    Query->>GraphQL: Get organizations
+    Query->>Counts: Get managed online counts
+    Query->>Counts: Get managed offline counts
+    GraphQL-->>Query: Organization edges and filtered count
+    Counts-->>Query: Online count map
+    Counts-->>Query: Offline count map
+    Query->>Hook: Resolve rows and total
+    Hook->>State: Normalize loading, offline, and error state
+    State-->>Section: Renderable overview model

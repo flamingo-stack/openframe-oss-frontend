@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Parent as "Evidence List or Story Page"
+    participant Card as "Security Story Evidence Card"
+    participant Scope as "Loading Scope"
+    participant EvidenceUrl as "External Evidence URL"
+    participant StoryLink as "Related Story Link"
+
+    Parent->>Card: "Pass item and optional story"
+    Card->>Scope: "Read loading state"
+    alt loading or item missing
+        Scope-->>Card: "Loading state"
+        Card-->>Parent: "Render accessible skeleton card"
+    else item available
+        Scope-->>Card: "Loaded state"
+        Card-->>Parent: "Render attribution, text, and footer"
+        Parent->>EvidenceUrl: "Activate header or inline evidence link"
+        EvidenceUrl-->>Parent: "Open published evidence in a new tab"
+        opt story supplied
+            Parent->>StoryLink: "Activate story footer"
+            StoryLink-->>Parent: "Navigate to related security story"
+        end
+    end

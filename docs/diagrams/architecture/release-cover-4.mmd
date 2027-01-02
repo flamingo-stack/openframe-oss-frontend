@@ -1,0 +1,9 @@
+flowchart LR
+    Record["Release record"] --> Mapping["Map cover fields"]
+    Mapping --> Resolve["Resolve cover"]
+    Resolve --> HasCover{"Cover selected?"}
+    HasCover -->|"Yes"| RenderCover["Render selected cover"]
+    HasCover -->|"No"| RenderPlaceholder["Render entity placeholder"]
+    Resolve --> VideoFlag{"Video cover?"}
+    VideoFlag -->|"Yes"| RenderPlay["Render play affordance"]
+    VideoFlag -->|"No"| NoPlay["Do not render play affordance"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Props["FeatureList props"] --> Scope["Read loading scope"]
+    Scope --> Loading{"Loading scope and no items?"}
+    Loading -->|"Yes"| Skeleton["Render FeatureListSkeleton"]
+    Loading -->|"No"| Variant{"variant is numbered?"}
+    Variant -->|"Yes"| Numbered["Render ordered numbered rows"]
+    Variant -->|"No"| Boxed["Render bordered boxed rows"]
+    Numbered --> Selectable{"onSelect provided?"}
+    Selectable -->|"Yes"| Wrapped["Wrap each row with transparent Button"]
+    Selectable -->|"No"| ReadOnly["Render NumberedStep directly"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Hook as AI Settings Hook
+    participant Guard as throwOnErrors
+    participant Agent as AI Agent GraphQL
+    Hook->>Agent: Raw POST to /chat/graphql
+    Agent-->>Hook: Transport status and GraphQL envelope
+    Hook->>Guard: Response and fallback message
+    alt Transport failed or data missing
+        Guard-->>Hook: Throw adapter error or fallback message
+    else GraphQL errors exist
+        Guard-->>Hook: Throw joined GraphQL messages
+    else Mutation user errors exist
+        Guard-->>Hook: Throw joined user error messages
+    else No errors
+        Guard-->>Hook: Return normally
+    end

@@ -1,0 +1,5 @@
+flowchart TD
+    ReferenceA["Card Reference A"] --> QueryKey["chat-card-item, type, id"]
+    ReferenceB["Card Reference B"] --> QueryKey
+    QueryKey --> OneRequest["One Shared In-Flight Request"]
+    OneRequest --> SharedData["Shared Query Result"]

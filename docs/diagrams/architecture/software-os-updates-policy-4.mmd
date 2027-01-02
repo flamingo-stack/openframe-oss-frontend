@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Selected PolicyDevice rows"] --> HasPolicy{{"Has current policy?"}}
+    HasPolicy -->|"No"| Ignore["Exclude from move list"]
+    HasPolicy -->|"Yes"| Move["Include in devicesToMove"]
+    Move --> Group["Group by policy id"]
+    Group --> Count["Count devices per policy"]
+    Count --> Sort["Sort largest groups first"]
+    Sort --> Format["Pluralize device label"]
+    Format --> Summary["Return policiesLeft text"]

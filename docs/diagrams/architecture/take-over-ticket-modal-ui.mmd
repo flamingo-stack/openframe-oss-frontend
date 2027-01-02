@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["Ticket Lifecycle Consumer"] --> Props["Take Over Ticket Modal Props"]
+    Props --> Modal["Take Over Ticket Modal Ui"]
+    Modal --> StatusPicker["Status Autocomplete"]
+    Modal --> AssigneePicker["Assigned Autocomplete"]
+    Modal --> Footer["Responsive Modal Footer"]
+    StatusPicker --> StatusRenderer["Status Option Renderer"]
+    AssigneePicker --> AssigneeRenderer["Assignee Option Renderer"]
+    AssigneePicker --> AvatarHelper["Assignee Avatar Helper"]
+    Modal --> UIPrimitives["Modal, Button, Swatch, Avatar, Truncation"]
+    Modal --> Confirm["onConfirm Selection"]
+    Confirm --> Consumer

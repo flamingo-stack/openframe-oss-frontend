@@ -1,0 +1,22 @@
+flowchart TD
+    Start["Navigation request"] --> Empty{{"Empty href?"}}
+    Empty -->|"Yes"| Noop["Prevent default and report handled"]
+    Empty -->|"No"| ClickForm{{"Click form?"}}
+    ClickForm -->|"Yes"| Native{{"Modified or non-primary click?"}}
+    Native -->|"Yes"| NativeBrowser["Return false and let browser act"]
+    Native -->|"No"| Target["Resolve navLinkTarget"]
+    ClickForm -->|"No"| Target
+    Target --> Anchor{{"Anchor already opens exact new-tab address?"}}
+    Anchor -->|"Yes"| AnchorOwned["Return true, browser owns tab opening"]
+    Anchor -->|"No"| NewTab{{"New-tab decision?"}}
+    NewTab -->|"Yes"| OpenExternal["Host openExternal or window.open"]
+    NewTab -->|"No"| Address["Resolve link address"]
+    Address --> Foreign{{"Foreign-origin current-tab href?"}}
+    Foreign -->|"Yes"| Preserve["Keep absolute href"]
+    Foreign -->|"No"| Strip["Strip same-origin origin"]
+    Preserve --> Hash{{"Same-page hash target?"}}
+    Strip --> Hash
+    Hash -->|"Yes"| HashNav["navigateSamePageHash"]
+    Hash -->|"No"| Host{{"Host runtime navigation accepts target?"}}
+    Host -->|"Yes"| HostNav["runtime.navigation.navigate"]
+    Host -->|"No"| Assign["window.location.assign"]

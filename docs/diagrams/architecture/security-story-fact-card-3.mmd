@@ -1,0 +1,10 @@
+flowchart TD
+    Parent["Parent Story Section"] --> Scope["Loading Scope"]
+    Scope --> Ambient["useLoadingScope()"]
+    Explicit["loading Prop"] --> Combine{{"Either Loading Source?"}}
+    Ambient --> Combine
+    Combine -->|"Yes"| Skeleton["Value Skeleton"]
+    Combine -->|"No"| Content["Value Children"]
+    Label["Fact Label"] --> Visible["Label Remains Visible"]
+    Skeleton --> Visible
+    Content --> Visible

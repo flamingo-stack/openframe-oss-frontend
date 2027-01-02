@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> ServerSnapshot
+    ServerSnapshot: Return empty fragment
+    ServerSnapshot --> BrowserSubscription: Hydrate in browser
+    BrowserSubscription: Register hash listeners
+    BrowserSubscription --> BrowserRead: Read current location hash
+    BrowserRead --> Synchronized: Publish fragment to consumers
+    Synchronized --> BrowserRead: A supported event fires
+    Synchronized --> [*]: Consumer unmounts and unsubscribes

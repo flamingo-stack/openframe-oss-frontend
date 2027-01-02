@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> Disabled
+    Disabled --> Loading: URL and ID become available
+    Loading --> Success: HTTP success and matching row
+    Loading --> Empty: HTTP success without matching row
+    Loading --> NotFound: HTTP 404
+    Loading --> Error: Other non-OK response
+    Success --> Loading: Remount or refetch
+    Empty --> Loading: Remount or refetch
+    NotFound --> Loading: Explicit refetch
+    Error --> Loading: Retry or remount
+    Success --> [*]: Query garbage collected
+    Empty --> [*]: Query garbage collected
+    NotFound --> [*]: Query garbage collected
+    Error --> [*]: Query garbage collected

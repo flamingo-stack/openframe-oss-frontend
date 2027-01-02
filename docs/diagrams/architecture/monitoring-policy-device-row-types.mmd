@@ -1,0 +1,5 @@
+flowchart LR
+    SourceData["Monitoring and device source data"] --> Normalization["Row normalization"]
+    Normalization --> PolicyRow["PolicyDeviceRow"]
+    PolicyRow --> RowConsumers["Policy row consumers"]
+    PolicyRow --> Compliance["ComplianceStatus"]

@@ -1,0 +1,10 @@
+flowchart TD
+    ProtocolField["Chat Playbook Field"] --> FieldProps["Playbook Field Props"]
+    FieldProps --> Dispatcher["Field Kind Dispatcher"]
+    Dispatcher --> TextControl["Playbook Text Control"]
+    Dispatcher --> ChoiceControl["Playbook Choice Control"]
+    Dispatcher --> RecordControl["Playbook Record Control"]
+    RecordControl --> RecordPicker["Record Field or Text Fallback"]
+    TextControl --> AnswerChange["Answer Change Callback"]
+    ChoiceControl --> AnswerChange
+    RecordPicker --> AnswerChange

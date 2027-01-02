@@ -1,0 +1,9 @@
+flowchart LR
+    Label["Label"] --> WrapCheck{"wrap?"}
+    WrapCheck -->|"Yes"| WrapLabel["Wrap Without Tooltip"]
+    WrapCheck -->|"No"| TypeCheck{"String?"}
+    TypeCheck -->|"No"| CustomNode["Caller-Owned Node Content"]
+    TypeCheck -->|"Yes"| Measure["Measure Rendered Text"]
+    Measure --> ClipCheck{"Clipped?"}
+    ClipCheck -->|"Yes"| FullValue["Show Full Value in Floating Tooltip"]
+    ClipCheck -->|"No"| Visible["Show Truncated-Class Label"]

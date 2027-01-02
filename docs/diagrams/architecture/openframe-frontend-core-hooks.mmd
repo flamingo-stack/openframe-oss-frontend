@@ -1,0 +1,20 @@
+flowchart TD
+    App[\"OpenFrame Web Application\"] --> Domain[\"Domain Hooks\"]
+    App --> Chat[\"Chat Hooks\"]
+    App --> State[\"State Hooks\"]
+    App --> UI[\"UI Hooks\"]
+    App --> Platform[\"Platform and Integration Hooks\"]
+
+    Domain --> Relay[\"Relay and GraphQL\"] 
+    Domain --> Query[\"TanStack Query and API Clients\"]
+    Chat --> ChatEngine[\"Chat Engine and Stream State\"]
+    Chat --> Transports[\"NATS, SSE, and MeshCentral\"]
+    State --> URL[\"URL and Query State\"]
+    State --> Navigation[\"Router and Navigation Adapters\"]
+    UI --> Browser[\"Browser APIs and React Lifecycle\"]
+    Platform --> Runtime[\"Runtime Contexts and Authenticated Services\"]
+
+    Relay --> Backend[\"OpenFrame Backend Services\"]
+    Query --> Backend
+    Transports --> Backend
+    Runtime --> Backend

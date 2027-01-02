@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Ticket Host
+    participant Drawer as Ticket Detail Drawer
+    participant Hook as Engagement Hook
+    participant Live as Ticket Live Provider
+    participant Composer as Reply Composer
+    participant Support as Support System
+
+    Host->>Drawer: Provide ticket and action callbacks
+    Drawer->>Hook: Load engagements by external ID
+    Drawer->>Live: Register open ticket and mark read
+    Hook-->>Drawer: Return body and engagements
+    Live-->>Hook: Invalidate engagement data on stream event
+    Hook-->>Drawer: Return refreshed conversation
+    Composer->>Drawer: Submit text and attachments
+    Drawer->>Support: Invoke parent send callback
+    Support-->>Drawer: Return success or mapped failure
+    Drawer-->>Host: Parent owns persisted error and ticket updates

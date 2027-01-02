@@ -1,99 +1,138 @@
 
 # Development
 
-This section is the hub for everyone building, testing, and extending the OpenFrame OSS Frontend. It covers environment setup, local development workflows, the codebase's architecture, testing practices, security expectations, and contribution guidelines across the repository's three applications: the Next.js web app (`apps/web`), the Capacitor mobile shell (`apps/mobile`), and the Tauri desktop console (`apps/desktop`).
+This section is the entry point for building, testing and contributing to **OpenFrame OSS Frontend** — the app workspace (bash, java, javascript, rust, tsx, typescript) that ships the OpenFrame web console, desktop console, and mobile shell. Use this page to find the right development guide quickly; each linked document goes deeper into its own topic.
 
-> If you have not yet cloned the repository or installed prerequisites, start with [Prerequisites](../getting-started/prerequisites.md) and [Quick Start](../getting-started/quick-start.md) before coming back here.
+> If you are brand new to the project, start with [Introduction](../getting-started/introduction.md), [Prerequisites](../getting-started/prerequisites.md) and [Quick Start](../getting-started/quick-start.md) before coming back here.
 
 ## Overview
 
-OpenFrame OSS Frontend is structured as a multi-app workspace:
+OpenFrame OSS Frontend is a multi-app repository built around three surfaces:
 
-| App | Path | Role |
-| --- | --- | --- |
-| Web | `apps/web` | The primary Next.js application (package name `openframe-frontend`) that ships the OpenFrame UI: dashboard, customers, devices, scripts, tickets, knowledge base, settings, and more. |
-| Mobile | `apps/mobile` | A Capacitor shell (`openframe-mobile`) that wraps the web app's static export for iOS/Android, with native plugins for auth, push notifications, and over-the-air updates. |
-| Desktop | `apps/desktop` | A Tauri shell (`openframe-console`) that wraps the web app for macOS/Windows/Linux, with native notification, auto-start, and updater integration. |
+| App | Location | Purpose |
+|---|---|---|
+| Web console | `apps/web` | The Next.js application (`openframe-frontend`), the primary OpenFrame UI |
+| Desktop console | `apps/desktop` | The Tauri-based desktop shell (`openframe-console`), published as the `cargo` artifact `openframe_console` |
+| Mobile shell | `apps/mobile` | The Capacitor-based native wrapper (`openframe-mobile`) around the web app's static export |
 
-The web app depends on `@flamingo-stack/openframe-frontend-core`, published by the [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib) repository, for shared UI components, hooks, and feature modules. The desktop app's Rust layer depends on `async_nats`, a fork maintained at [NATS Rust Client](https://github.com/flamingo-stack/nats.rs), for the background NATS notification plane. No other repository is currently recorded as consuming artifacts published from this one.
+The web app consumes the shared design system and domain logic published from [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib) as `@flamingo-stack/openframe-frontend-core` (pinned to a `pkg.pr.new` build in `apps/web/package.json`). The desktop console pins `openframe_common` (`v0.0.77`) and `async_nats` (`0.53.1`, via the flamingo fork of the NATS Rust client) in `apps/desktop/src-tauri/Cargo.toml` for OS notifications and the background NATS connection. According to the repository ecosystem graph, no other repository is currently recorded as consuming this repository's published artifact, and coverage of dependents is partial — so absence of a consumer elsewhere is not proof that none exists.
 
 ```mermaid
 flowchart LR
-  Frontend["OpenFrame OSS Frontend"]
-  Lib["OpenFrame OSS Library core package"]
-  Nats["NATS Rust Client async_nats"]
-  Frontend -->|"npm dependency"| Lib
-  Frontend -->|"cargo dependency"| Nats
+    Lib["OpenFrame OSS Library"] -->|"npm: openframe-frontend-core"| Web["apps/web (openframe-frontend)"]
+    Lib -->|"cargo: openframe_common v0.0.77"| Desktop["apps/desktop (openframe-console)"]
+    Nats["NATS Rust Client"] -->|"cargo: async_nats 0.53.1"| Desktop
+    Web -->|"static export"| Mobile["apps/mobile (openframe-mobile)"]
+    Web -->|"build:web"| Desktop
 ```
 
-Because this repository has no recorded downstream consumers, changes here are generally safe to make without hunting for external breakage — but any change to the public contract with `@flamingo-stack/openframe-frontend-core` (how the web app consumes it) should be checked against that library's own repository.
+The web app is the source of truth for UI and business logic; the desktop and mobile apps wrap its build output (see `build:web` scripts in `apps/desktop/package.json` and `apps/mobile/package.json`) and add native capabilities — system tray, native auth, push notifications, over-the-air (OTA) bundle updates — around it.
 
-## What Lives In This Section
+## What Lives In Development Docs
 
-| Document | What It Covers |
-| --- | --- |
-| [Environment Setup](./setup/environment.md) | Required tools, environment variables, and per-app configuration needed before running any app locally. |
-| [Local Development](./setup/local-development.md) | Day-to-day commands for running the web app, mobile shell, and desktop console, including the npm scripts defined in each `package.json`. |
-| [Architecture](./architecture/README.md) | How the web app, shared core library, and native shells fit together: routing, data layer, state, and feature module boundaries. |
-| [Testing](./testing/README.md) | How to run and write tests across the workspace (Vitest, Node test runner, and native instrumented/unit tests). |
-| [Security](./security/README.md) | Secrets handling, signing keys, token storage, and other security-sensitive practices used across the apps. |
-| [Contributing Guidelines](./contributing/guidelines.md) | Code style, lint rules, commit conventions, and the expectations for a change before it merges. |
+The documents below are grouped by what you need to do:
+
+### Getting Set Up
+
+- [Local Development](./setup/local-development.md) — running the web, desktop and mobile apps on your machine, day to day commands.
+- [Environment](./setup/environment.md) — environment variables and configuration needed by the apps.
+
+### Understanding The Codebase
+
+- [Architecture](./architecture/README.md) — how the web, desktop, and mobile apps fit together, and how they relate to the shared `openframe-frontend-core` library.
+- The full generated reference lives under [Reference Architecture](../reference/architecture/README.md) and the [Ecosystem](../reference/architecture/ecosystem.md) page, which enumerate every module this frontend is built from — from chat components to NATS client wrappers.
+
+### Quality And Process
+
+- [Testing](./testing/README.md) — how automated checks are organized (`vitest`, Node test runner, lint rules, CI).
+- [Contributing Guidelines](./contributing/guidelines.md) — coding conventions and the contribution process.
+- [Security](./security/README.md) — how secrets, tokens, and signing material are handled.
+
+### Task-Oriented How-Tos
+
+These guides walk through specific user-facing flows built by this frontend:
+
+- [Connect A Cloud Tenant](../getting-started/how-to/connect-a-cloud-tenant.md)
+- [Add A New Customer](../getting-started/how-to/add-a-new-customer.md)
+- [Run A Script On A Device](../getting-started/how-to/run-a-script-on-a-device.md)
+- [Start A Remote Desktop Session](../getting-started/how-to/start-a-remote-desktop-session.md)
+- [Review And Approve A Pending Action](../getting-started/how-to/review-and-approve-a-pending-action.md)
 
 ## Quick Navigation
 
-Use this guide to jump to the right place depending on what you're trying to do.
+```mermaid
+flowchart TD
+    Start["New to the repo?"] --> GS["Getting Started docs"]
+    GS --> Intro["Introduction"]
+    GS --> Prereq["Prerequisites"]
+    GS --> QS["Quick Start"]
+    Start --> Dev["Development docs (this section)"]
+    Dev --> Setup["Setup: local-development.md, environment.md"]
+    Dev --> Arch["Architecture: architecture/README.md"]
+    Dev --> Test["Testing: testing/README.md"]
+    Dev --> Contrib["Contributing: contributing/guidelines.md"]
+    Dev --> Sec["Security: security/README.md"]
+    Dev --> Ref["Deep reference: reference/architecture/README.md"]
+```
 
-### "I Want To Run The App Locally"
-
-1. Confirm you have the required tooling: see [Prerequisites](../getting-started/prerequisites.md).
-2. Follow [Quick Start](../getting-started/quick-start.md) to get a working checkout.
-3. Read [Environment Setup](./setup/environment.md) for the environment variables each app expects.
-4. Use [Local Development](./setup/local-development.md) for the exact commands (`npm run dev`, `npm run build`, etc.) per app.
-
-### "I Want To Understand How The Code Fits Together"
-
-- Start with [Architecture](./architecture/README.md) for the high-level shape of the web app, native shells, and shared library.
-- For feature-specific deep dives, the reference architecture documents cover individual modules in detail — for example [Dashboard](../reference/architecture/dashboard/dashboard.md), [Devices](../reference/architecture/devices/devices.md), [Customers](../reference/architecture/customers/customers.md), [Scripts](../reference/architecture/scripts-script/scripts-script.md), [Auth](../reference/architecture/auth/auth.md), and [GraphQL](../reference/architecture/graphql/graphql.md). The full catalog lives under [Reference Architecture](../reference/architecture/README.md), and the ecosystem-level dependency map is in [Ecosystem](../reference/architecture/ecosystem.md).
-
-### "I Want To Write Or Run Tests"
-
-- Go to [Testing](./testing/README.md) for how the web app's Vitest suite, the Node-based `test:node` script, and the mobile app's native test suites are organized and invoked.
-
-### "I Need To Handle Secrets, Tokens, Or Signing Keys"
-
-- Go to [Security](./security/README.md). This covers things like the mobile app's over-the-air (OTA) update signing keys (`apps/mobile/android/app/build.gradle` reads `../../ota/keys.json`), desktop auth token handling, and release signing configuration for Android.
-
-### "I Want To Submit A Change"
-
-- Read [Contributing Guidelines](./contributing/guidelines.md) first. It documents the lint, format, and type-check commands (`npm run lint`, `npm run format`, `npm run type-check` in `apps/web`) and the expectations the review process applies.
-
-### "I'm Looking For End-User, Not Developer, Documentation"
-
-If you're trying to understand a product feature rather than build the codebase, the [Getting Started](../getting-started/introduction.md) section and its how-to guides are a better fit, for example [Add and Manage a Customer](../getting-started/how-to/add-and-manage-a-customer.md), [Run a Script on a Device](../getting-started/how-to/run-a-script-on-a-device.md), [Start a Remote Desktop or Remote Shell Session](../getting-started/how-to/start-a-remote-desktop-or-remote-shell-session-on-a-device.md), [Review and Manage Device Logs](../getting-started/how-to/review-and-manage-device-logs.md), and [Connect a Microsoft 365 Tenant](../getting-started/how-to/connect-a-microsoft-365-tenant-for-cloud-tenant-management.md).
+| I want to… | Go to |
+|---|---|
+| Run the web app locally for the first time | [Local Development](./setup/local-development.md) |
+| Know which env vars the app needs | [Environment](./setup/environment.md) |
+| Understand how `apps/web`, `apps/desktop`, and `apps/mobile` relate | [Architecture](./architecture/README.md) |
+| Learn how tests (`vitest`, `node --test`, lint) are organized | [Testing](./testing/README.md) |
+| Learn the conventions before opening a PR | [Contributing Guidelines](./contributing/guidelines.md) |
+| Understand how auth tokens, keys and secrets flow | [Security](./security/README.md) |
+| Dig into a specific component, hook, or module (chat, dashboard, NATS, etc.) | [Reference Architecture](../reference/architecture/README.md) |
 
 ## Repository Layout At A Glance
 
 ```text
 apps/
-  web/        Next.js app (openframe-frontend) — the main OpenFrame UI
-  mobile/     Capacitor shell (openframe-mobile) — iOS/Android wrapper
-  desktop/    Tauri shell (openframe-console) — macOS/Windows/Linux wrapper
-docs/
-  getting-started/   Product-facing onboarding and how-to guides
-  development/       This section
-  reference/          Generated architecture reference per module
+  web/        # Next.js console (apps/web/package.json → "openframe-frontend")
+  desktop/    # Tauri console (apps/desktop/package.json → "openframe-console")
+  mobile/     # Capacitor shell (apps/mobile/package.json → "openframe-mobile")
 ```
 
-Each app keeps its own `package.json` and scripts:
+- `apps/web` is driven by npm scripts in `apps/web/package.json`: `dev`, `build`, `start`, `lint`, `test`, `type-check`, `relay`, among others.
+- `apps/desktop` wraps the web export via `scripts/build-web.sh` and runs through the Tauri CLI (`tauri dev`, `tauri build`), as declared in `apps/desktop/package.json`.
+- `apps/mobile` also wraps the web export via `scripts/build-web.sh` and syncs it into the native Capacitor projects (`cap sync`), as declared in `apps/mobile/package.json`. Its Android module config is in `apps/mobile/android/app/build.gradle` and `apps/mobile/android/build.gradle`.
 
-- `apps/web/package.json` defines the web app's `dev`, `build`, `test`, `lint`, and `relay` scripts, and pins the `@flamingo-stack/openframe-frontend-core` dependency.
-- `apps/mobile/package.json` defines Capacitor sync/build scripts (`sync`, `build:web`, `inject-env`) and OTA tooling (`ota:fixtures`).
-- `apps/desktop/package.json` defines the Tauri `dev` and `build` scripts, plus `web:placeholder` for building a stand-in web bundle before native builds.
+For the exact commands, flags, and day-to-day workflow, see [Local Development](./setup/local-development.md); for what each environment variable controls, see [Environment](./setup/environment.md).
 
-The desktop app's native layer is defined in `apps/desktop/src-tauri/Cargo.toml`, and the mobile app's Android native layer is defined in `apps/mobile/android/app/build.gradle` and `apps/mobile/android/build.gradle`.
+## Key Dependencies To Know
 
-> **Note:** This repository has no `pom.xml` and no Docker Compose files — there is no Java backend or containerized local stack defined in this repository. All local development here is frontend/native-shell tooling (npm scripts, Gradle, Cargo/Tauri CLI).
+The web app's `apps/web/package.json` pins the stack you will touch most often during development:
+
+| Area | Dependency | Version |
+|---|---|---|
+| Framework | `next` | 16.4.5 |
+| UI runtime | `react` / `react-dom` | 19.2.4 |
+| Design system | `@flamingo-stack/openframe-frontend-core` | pinned via `pkg.pr.new` build `@0.0.1124` |
+| Data layer | `react-relay` / `relay-runtime` | 20.1.1 |
+| Server state | `@tanstack/react-query` | 5.90.21 |
+| Forms | `react-hook-form` + `@hookform/resolvers` + `zod` | 7.71.1 / 5.2.2 / 4.6.6 |
+| Client state | `zustand` | 5.0.11 |
+| Linting | `oxlint` (+ `oxlint-tsgolint`) | 1.100.0 |
+| Testing | `vitest` | 5.0.5 |
+
+The desktop console's `apps/desktop/src-tauri/Cargo.toml` pins `tauri` 2.x, `async-nats` (flamingo fork, `0.53.1`, `websockets` feature) and `openframe-common` (`v0.0.77`, `notify` + `connect` features) from the OpenFrame OSS Library.
+
+Full module-by-module documentation of what `openframe-frontend-core` exposes (hooks, components, types, schemas, styles, chat protocol, NATS wrapper) is generated under [Reference Architecture](../reference/architecture/README.md); two concrete examples are the [Software Os Updates Overview Hooks](../reference/architecture/openframe-frontend-core-hooks/software-os-updates-overview-hooks/software-os-updates-overview-hooks.md) module and the [Dashboard Overview Types](../reference/architecture/openframe-frontend-core-types/dashboard-overview-types/dashboard-overview-types.md) module, both consumed directly by `apps/web`.
+
+## Contribution Workflow At A Glance
+
+1. Read [Prerequisites](../getting-started/prerequisites.md) and [Quick Start](../getting-started/quick-start.md) to get the repo running.
+2. Follow [Local Development](./setup/local-development.md) for day-to-day commands (dev server, lint, tests, Relay compilation).
+3. Check [Architecture](./architecture/README.md) before adding a new module so it lands in the right app and layer.
+4. Run the checks described in [Testing](./testing/README.md) before opening a pull request.
+5. Follow [Contributing Guidelines](./contributing/guidelines.md) for commit and review conventions.
+6. Review [Security](./security/README.md) if your change touches authentication, tokens, OTA signing keys, or secrets.
+
+> This project does not use GitHub Issues or GitHub Discussions for coordination. Questions and discussion happen in the OpenMSP Slack community.
+
+Pull requests are opened directly against [flamingo-stack/openframe-oss-frontend](https://github.com/flamingo-stack/openframe-oss-frontend/pulls); there is no separate issue tracker workflow to follow first.
 
 ## Where To Go Next
 
-Pick the document above that matches your task. If you only remember one thing: [Environment Setup](./setup/environment.md) comes before [Local Development](./setup/local-development.md), and both come before touching [Architecture](./architecture/README.md) or opening a pull request against [Contributing Guidelines](./contributing/guidelines.md).
+Use the table in [Quick Navigation](#quick-navigation) above to jump straight to the guide you need. If you are unsure where a specific piece of frontend behavior lives — a hook, a component, a schema, a style token — the generated [Reference Architecture](../reference/architecture/README.md) index is the most exhaustive map of the codebase and is organized by module (components, hooks, types, schemas, styles, chat protocol, NATS core, and more).

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Hook invoked"] --> EnabledCheck{{"Enabled?"}}
+    EnabledCheck -->|"No"| NullResult["Return null"]
+    EnabledCheck -->|"Yes"| TitleCheck{{"Title present?"}}
+    TitleCheck -->|"No"| NullResult
+    TitleCheck -->|"Yes"| RuntimeRead["Read runtime endpoints"]
+    RuntimeRead --> Build["Call buildCoverImageUrl"]
+    Build --> Params["Serialize title, site, and domain"]
+    Params --> Aspect["Select wide or square asset"]
+    Aspect --> ReturnUrl["Return URL string"]

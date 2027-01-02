@@ -1,0 +1,11 @@
+flowchart TD
+    Input["User changes input"] --> QueryState["Update query state"]
+    QueryState --> DebounceStep["Wait for debounce delay"]
+    DebounceStep --> Eligibility{{"Meets minimum length?"}}
+    Eligibility -->|"No"| Reset["Clear results, loading, and error"]
+    Eligibility -->|"Yes"| Start["Start asynchronous search"]
+    Start --> Success{{"Search succeeds?"}}
+    Success -->|"Yes"| Map["Map raw items to SearchResult"]
+    Map --> Publish["Publish results and stop loading"]
+    Success -->|"No"| Failure["Publish error and empty results"]
+    Failure --> Stop["Stop loading"]

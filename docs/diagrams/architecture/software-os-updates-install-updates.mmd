@@ -1,0 +1,7 @@
+flowchart TD
+    InstallMode["Install mode"] --> InstallCopy["INSTALL_COPY"]
+    DevicePreview["Device count preview"] --> StartSentence["installStartSentence"]
+    InstallMode --> StartSentence
+    Pluralize["pluralize utility"] --> StartSentence
+    InstallCopy --> InstallModal["Install modal copy"]
+    StartSentence --> InstallModal

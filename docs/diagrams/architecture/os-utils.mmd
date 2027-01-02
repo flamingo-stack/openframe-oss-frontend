@@ -1,0 +1,10 @@
+flowchart LR
+    RawInput["API or device OS string"] --> Normalizer["normalizeOSType"]
+    Normalizer --> Definitions["OS_TYPES definitions"]
+    Definitions --> Canonical["Canonical OSType"]
+    Canonical --> Label["getOSLabel"]
+    Canonical --> Icon["getOSIcon"]
+    Canonical --> Definition["getOSTypeDefinition"]
+    Definition --> Platform["OSPlatformId"]
+    Platform --> Match["isOSPlatform"]
+    PlatformTypes["OSPlatformId type"] --> Platform

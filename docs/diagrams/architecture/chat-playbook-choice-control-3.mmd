@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Parent as Playbook Field Host
+    participant Control as Choice Control
+    participant Pill as Filter Pill
+    Parent->>Control: Render field, value, disabled, onChange
+    Control->>Control: Build selected value set
+    Control->>Control: Derive question label
+    Control-->>Pill: Render options with selected state
+    Pill->>Control: User clicks an option
+    Control->>Control: Calculate next selection
+    Control->>Parent: Call onChange(nextValue)
+    Parent->>Control: Render updated value

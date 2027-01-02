@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["React component"] --> Hook["useIsHydrated"]
+    Hook --> Sync["useSyncExternalStore"]
+    Sync --> Server["getServerSnapshot returns false"]
+    Sync --> Client["getSnapshot returns true"]
+    Sync --> Subscribe["Stable no-op subscribe"]
+    Server --> SSR["Server render and hydration output"]
+    Client --> Browser["Post-hydration browser render"]

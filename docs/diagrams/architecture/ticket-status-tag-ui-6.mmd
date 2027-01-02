@@ -1,0 +1,6 @@
+flowchart LR
+    TicketView["Ticket View"] --> Resolver["Lifecycle And Status Helpers"]
+    Resolver --> TicketStatusTag["Ticket Status Tag"]
+    TicketStatusTag --> DesignSystem["Shared Tag, Menu, Button, Tooltip, And Color Primitives"]
+    TicketView --> TicketMutation["Ticket Mutation Or Command"]
+    TicketMutation --> TicketView

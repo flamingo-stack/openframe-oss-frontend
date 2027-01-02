@@ -1,262 +1,353 @@
-## Development Environment Setup
 
-This guide covers the local tooling, IDE configuration, environment variables, and editor extensions needed to work on the `apps/web` Next.js frontend inside **OpenFrame OSS Frontend**. It assumes you have already cloned the repository:
+# Development Environment Setup
 
-```bash
-git clone https://github.com/flamingo-stack/openframe-oss-frontend.git
-cd openframe-oss-frontend
-```
+This guide covers the local tools, editor configuration, and environment variables needed to work on **OpenFrame OSS Frontend** ([flamingo-stack/openframe-oss-frontend](https://github.com/flamingo-stack/openframe-oss-frontend)). It does not cover cloning or running the app end-to-end — see [Local Development](./local-development.md) for that workflow. This document focuses on what to install and configure before you open the project.
 
-> For the first commands to run after cloning, see [Local Development](./local-development.md). This page focuses on preparing the machine and editor before you run anything.
-
----
-
-## Repository Shape
-
-This is a monorepo with three application surfaces, each with its own toolchain:
-
-| App | Path | Stack |
-| --- | --- | --- |
-| Web (primary) | `apps/web` | Next.js 16, React 19, TypeScript, Relay, Tailwind CSS |
-| Desktop shell | `apps/desktop` | Tauri 2 (Rust) wrapping the web export |
-| Mobile shell | `apps/mobile` | Capacitor wrapping the web export |
-
-The web app consumes `@flamingo-stack/openframe-frontend-core` (published by the OpenFrame OSS Library repository) as its component, hook, and ESLint-config library, and the desktop shell links `async_nats` from the NATS Rust Client repository for its background notification plane. Most day-to-day frontend development happens in `apps/web`; the desktop and mobile shells mainly package its static export, so this document emphasizes the web app's requirements while noting the native shells where relevant.
-
----
+> The repository is a multi-app workspace: the Next.js web app at `apps/web`, the Tauri desktop shell at `apps/desktop`, and the Capacitor mobile shell at `apps/mobile`. Most day-to-day frontend work happens in `apps/web`.
 
 ## Required Development Tools
 
 ### Node.js
 
-The repository pins its Node.js version in [`.nvmrc`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/.nvmrc) at the repository root:
+The repository pins the Node.js version in [`.nvmrc`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/.nvmrc):
 
 ```text
 26
 ```
 
-If you use `nvm`, run `nvm use` from the repository root to pick up this version automatically.
+If you use [nvm](https://github.com/nvm-sh/nvm), install and select the pinned version from the repository root:
+
+```bash
+nvm install
+nvm use
+```
 
 ### npm
 
-Every `package.json` in the monorepo (`apps/web/package.json`, `apps/mobile/package.json`, `apps/desktop/package.json`) declares a `devEngines.packageManager` constraint:
-
-```json
-"devEngines": {
-  "packageManager": { "name": "npm", "version": ">=11.11.0", "onFail": "error" }
-}
-```
-
-Running with an older npm fails fast (`onFail: "error"`) rather than producing a confusing installation error later. Check your version with:
+Both `apps/desktop/package.json` and `apps/mobile/package.json` declare a `devEngines.packageManager` constraint requiring npm `>=11.11.0`, with `"onFail": "error"`. Check your npm version and upgrade if needed:
 
 ```bash
 npm --version
+npm install -g npm@latest
 ```
 
-and upgrade npm itself if it is older than `11.11.0`.
+### Workspace-Level Tooling (apps/web)
 
-### Git Hooks (Husky)
+The web app (`apps/web/package.json`, published as `openframe-frontend`) relies on a specific toolchain, pinned in `devDependencies`:
 
-`apps/web/package.json` runs `husky` from its `prepare` script:
+| Tool | Version | Purpose |
+|---|---|---|
+| `typescript` | 5.9.3 | Type checking (`npm run type-check`) |
+| `oxlint` | 1.100.0 | Linting (`npm run lint`, `npm run lint:fix`) |
+| `oxlint-tsgolint` | 7.1.2000 | Type-aware lint rules |
+| `prettier` | 3.9.6 | Formatting (`npm run format`, `npm run format:fix`) |
+| `vitest` | 5.0.5 | Unit tests (`npm run test`, `npm run test:watch`) |
+| `relay-compiler` | 20.1.1 | Generates Relay artifacts for GraphQL (`npm run relay`, `npm run relay:watch`) |
+| `husky` | 9.1.7 | Git hooks (pre-commit lint/format/type-check gate) |
+| `tailwindcss` | 3.4.19 | Styling |
+| `babel-plugin-react-compiler` | 1.0.0 | React Compiler support |
 
-```json
-"prepare": "cd ../.. && husky || true"
-```
-
-This installs the repository's pre-commit hook at [`.husky/pre-commit`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/.husky/pre-commit), which runs automatically once you `npm install` inside `apps/web`. The hook:
-
-- Scopes itself to staged `*.ts`, `*.tsx`, `*.js`, `*.jsx`, `*.mjs`, `*.cjs` files only.
-- Refuses to run against a file that is staged **and** has further unstaged edits, to avoid checking content that would not actually be committed.
-- Runs ESLint with `eslint.ci.mjs` (the same configuration CI enforces) and Prettier's `--check` against the staged files.
-- Runs `tsc --noEmit` and filters its output down to diagnostics that belong to the staged files.
-
-Because this hook enforces the same checks as CI, keeping it enabled saves round-trips through a failed pull request.
-
-### TypeScript, ESLint, and Prettier
-
-These are installed as `devDependencies` of `apps/web/package.json` rather than global tools, so no separate install step is required beyond `npm install`:
-
-- `typescript` `5.9.3`
-- `eslint` `9.39.5` (flat config)
-- `prettier` `3.9.6`
-- `vitest` `5.0.5` for unit tests
-
-The ESLint and Prettier rule sets themselves are largely supplied by `@flamingo-stack/openframe-frontend-core/eslint-config`, re-exported and locally extended from [`apps/web/eslint.config.mjs`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/apps/web/eslint.config.mjs) and [`apps/web/prettier.config.mjs`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/apps/web/prettier.config.mjs). You do not need to install these configs separately — they arrive with the pinned `@flamingo-stack/openframe-frontend-core` dependency.
-
-### Native Shell Toolchains (Only If You Touch Them)
-
-<details>
-<summary>Desktop shell (Tauri / Rust)</summary>
-
-`apps/desktop/src-tauri/Cargo.toml` requires Rust `1.90` or newer (`rust-version = "1.90"`), driven by `tauri-plugin-updater 2.14`. The desktop app is built with `apps/desktop/package.json`'s `dev` (`tauri dev --no-dev-server`) and `build` (`tauri build`) scripts, both of which shell out to the `@tauri-apps/cli` devDependency. Before `dev`, `predev` calls `node scripts/make-placeholder-web.mjs --if-missing` so Tauri has a web bundle to point at even before you have run a real web build.
-
-</details>
-
-<details>
-<summary>Mobile shell (Capacitor)</summary>
-
-`apps/mobile` wraps the `openframe-frontend` static export with no UI code of its own (see `apps/mobile/package.json`'s description). Its Android project under `apps/mobile/android` is a standard Gradle project (`apps/mobile/android/build.gradle`, `apps/mobile/android/app/build.gradle`) that expects Android Studio's SDK/JDK toolchain; no additional repository-specific Android tooling is declared beyond the Gradle wrapper. An `.editorconfig` at `apps/mobile/.editorconfig` documents the expected indentation per language for this app (two-space TypeScript/JSON/YAML, four-space Java/Kotlin/Swift, LF line endings, trimmed trailing whitespace).
-
-</details>
-
----
-
-## Installing Dependencies
-
-From the web app directory:
+Install dependencies from `apps/web`:
 
 ```bash
 cd apps/web
 npm install
 ```
 
-`npm install` triggers the `prepare` script, which installs the Husky git hook described above. The web app's `package.json` also pins a dependency override so `next-runtime-env` resolves `next` and `react` to the versions this repository uses, rather than its own peer range:
+`husky` is wired through the web app's `prepare` script, which runs `cd ../.. && husky || true` — it installs the repository-root `.husky/pre-commit` hook as part of `npm install`.
 
-```json
-"overrides": {
-  "next-runtime-env": { "next": "$next", "react": "$react" }
-}
+### Rust Toolchain (Desktop Shell)
+
+The desktop console (`apps/desktop/src-tauri/Cargo.toml`, package `openframe-console`) requires:
+
+- **Rust:** `rust-version = "1.90"` (needed for `tauri-plugin-updater` 2.14 and `io::ErrorKind::{QuotaExceeded, CrossesDevices}`).
+- The Tauri CLI, declared as a devDependency in `apps/desktop/package.json`: `@tauri-apps/cli ^2.1.0`.
+
+Install Rust via [rustup](https://rustup.rs/) if you plan to build or run the desktop shell, then install the desktop app's npm dependencies:
+
+```bash
+cd apps/desktop
+npm install
 ```
 
-You do not need to do anything about this override — it is resolved automatically by `npm install` — but it explains why `npm ls next-runtime-env` may show a version that looks unusual compared to its own published peer dependencies.
+Desktop-specific scripts available from `apps/desktop/package.json`:
 
----
+```bash
+npm run web:placeholder   # generate a placeholder web bundle (scripts/make-placeholder-web.mjs)
+npm run build:web         # build the real web bundle (scripts/build-web.sh)
+npm run dev                # tauri dev --no-dev-server
+npm run build              # tauri build
+```
+
+### Mobile Shell Tooling
+
+The mobile shell (`apps/mobile/package.json`, `openframe-mobile`) wraps the web app's static export using Capacitor. It requires:
+
+- Xcode (for iOS) and/or Android Studio with the Android SDK, for native builds.
+- Java, for the native Android modules under `apps/mobile/android/app/src/main/java`.
+- The Capacitor CLI, declared as a devDependency: `@capacitor/cli ^8.4.3`.
+
+Install from `apps/mobile`:
+
+```bash
+cd apps/mobile
+npm install
+```
+
+Useful scripts from `apps/mobile/package.json`:
+
+```bash
+npm run web:placeholder   # placeholder web bundle for local iteration
+npm run build:web          # real static export (scripts/build-web.sh)
+npm run inject-env         # inject window.__ENV into www/index.html (scripts/inject-env.mjs)
+npm run sync                # cap sync
+npm run open:ios            # cap open ios
+```
+
+`apps/mobile/.editorconfig` documents the formatting already used across the mobile shell's files: two-space indentation for TypeScript/JSON/YAML, four-space indentation for Java/Kotlin/Swift, LF line endings, and trimmed trailing whitespace (except in Markdown).
+
+### Git Hooks
+
+The repository-root [`.husky/pre-commit`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/.husky/pre-commit) hook runs automatically once `apps/web`'s `npm install` has executed its `prepare` script. On every commit touching `apps/web`, it:
+
+1. Changes into `apps/web` (git hooks run from the repository root; the JS/TS tooling lives in `apps/web`).
+2. Collects staged `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs` files.
+3. Refuses to proceed if a staged file also has unstaged edits, to avoid checking content that will not actually be committed.
+4. Runs `npx oxlint --config oxlint.ci.mts --no-error-on-unmatched-pattern` against the staged files.
+5. Runs `npx prettier --check --ignore-unknown` against the staged files.
+6. Runs `npx tsc --noEmit --pretty false` and filters the output to only the staged files' diagnostics.
+
+There is no JS/TS gate for `apps/desktop` or `apps/mobile` in this hook.
 
 ## IDE Recommendations And Setup
 
-### Recommended Editor: Visual Studio Code
+### Visual Studio Code
 
-The repository ships a committed VS Code workspace configuration under [`.vscode/`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/.vscode/settings.json), which is the strongest signal for the supported editor. Opening the repository root in VS Code picks these settings up automatically.
+VS Code is the recommended editor; the repository ships workspace configuration for it.
 
-### Workspace TypeScript Version
+#### Recommended Extensions
 
-`.vscode/settings.json` pins the editor to the workspace's own TypeScript install rather than VS Code's bundled version:
-
-```json
-"typescript.tsdk": "apps/web/node_modules/typescript/lib",
-"typescript.enablePromptUseWorkspaceTsdk": true
-```
-
-This matters because `apps/web/tsconfig.json` sets strict TypeScript options (`strict: true`, `isolatedModules: true`, `moduleResolution: bundler`) and the Next.js TypeScript plugin, so using a mismatched bundled TypeScript version can produce diagnostics that do not match what `npm run type-check` reports. After opening the workspace, VS Code will usually prompt you to confirm using the workspace TypeScript version — accept it.
-
-### Format-on-Save and Lint-on-Save
-
-`.vscode/settings.json` wires formatting and linting together deliberately:
-
-```json
-"editor.formatOnSave": true,
-"editor.defaultFormatter": "esbenp.prettier-vscode",
-"editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }
-```
-
-The settings file documents the reasoning inline: a formatter alone (`formatOnSave`) does not apply ESLint's autofixes, so both are wired as one combined save action. The `source.fixAll.eslint` action is written in the modern object form (not the deprecated array form VS Code has warned about since 1.85).
-
-Import ordering is intentionally **not** handled by VS Code's built-in `source.organizeImports` action. It is an ESLint rule (`perfectionist/sort-imports`) applied by `source.fixAll.eslint`, and the comments in `.vscode/settings.json` explicitly warn against adding an organize-imports action, since the TypeScript server's own ordering would conflict with the rule and the two would fight on every save.
-
-### ESLint Scope And Working Directory
-
-Because the web app's ESLint config and `node_modules` live under `apps/web` rather than at the workspace root, `.vscode/settings.json` scopes the ESLint extension accordingly:
-
-```json
-"eslint.useFlatConfig": true,
-"eslint.workingDirectories": [{ "directory": "apps/web", "changeProcessCWD": true }],
-"eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"]
-```
-
-The editor loads `apps/web/eslint.config.mjs` — the fast pass of rules. Type-aware rules (in `eslint.types.mjs`) are deliberately **not** run by the editor, because they require a full TypeScript program and a configured heap. Run `npm run lint:types` from `apps/web` before pushing to catch those.
-
-> **Important:** keep `eslint.format.enable` off. The settings file documents a real failure mode: with that setting on, the ESLint extension registers itself as a document formatter and "Format Document" silently runs `eslint --fix` instead of Prettier — producing **no visible formatting change at all**, because the shared config spreads `eslint-config-prettier` last, turning off every stylistic rule by design. This looks exactly like a broken format-on-save. `.vscode/settings.json` sets `eslint.format.enable: false` to prevent it.
-
-### Biome Is Retired
-
-`.vscode/settings.json` explicitly disables Biome (`"biome.enabled": false`) and `.vscode/extensions.json` lists `biomejs.biome` under `unwantedRecommendations`. The project migrated off Biome on 2026-09-01; if you have a globally installed Biome VS Code extension, it is explicitly turned off for this workspace so it cannot format files against a configuration file that no longer exists.
-
-### Per-Language Formatter Bindings
-
-`.vscode/settings.json` additionally binds Prettier as the default formatter for TypeScript, TSX, JavaScript, JSX, JSON, JSONC, and CSS individually (`"[typescript]"`, `"[typescriptreact]"`, etc.), so a global default formatter set elsewhere on your machine cannot override it for these languages inside this workspace.
-
-### Search Exclusions
-
-`.vscode/settings.json` excludes `**/dist` and `**/.next` from workspace search, keeping build output out of your search results.
-
----
-
-## Editor Extensions / Plugins
-
-The repository's [`.vscode/extensions.json`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/.vscode/extensions.json) declares the recommended and unwanted extensions for this workspace:
+[`.vscode/extensions.json`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/.vscode/extensions.json) declares the recommended and unwanted extensions:
 
 ```json
 {
-  "recommendations": ["esbenp.prettier-vscode", "dbaeumer.vscode-eslint"],
+  "recommendations": ["esbenp.prettier-vscode", "oxc.oxc-vscode"],
   "unwantedRecommendations": ["biomejs.biome"]
 }
 ```
 
-| Extension ID | Purpose | Status |
-| --- | --- | --- |
-| `esbenp.prettier-vscode` | Prettier formatting, wired as the default formatter for TS/TSX/JS/JSX/JSON/CSS | Recommended |
-| `dbaeumer.vscode-eslint` | ESLint diagnostics and the `source.fixAll.eslint` save action | Recommended |
-| `biomejs.biome` | Former formatter/linter, retired 2026-09-01 | Explicitly unwanted |
+| Extension | Role |
+|---|---|
+| `esbenp.prettier-vscode` | Formats on save using `apps/web/prettier.config.mjs` |
+| `oxc.oxc-vscode` | Runs Oxlint against `apps/web/oxlint.config.mts` and applies autofixes on save |
+| `biomejs.biome` (unwanted) | Biome was the prior formatter/linter; it is retired (gone as of 2026-09-01 / 2026-12-31 per the settings comments below) and must not run against this workspace |
 
-When you open the repository in VS Code, it will prompt you to install the two recommended extensions if they are missing. Install both before you start editing — without `dbaeumer.vscode-eslint`, `source.fixAll.eslint` has nothing to run, and without `esbenp.prettier-vscode`, format-on-save has no effect.
+VS Code will prompt you to install the recommended extensions and warn you to uninstall Biome if you have it enabled globally.
 
-No other editor-specific configuration (e.g. for JetBrains IDEs or Vim/Neovim) is published in this repository; VS Code with the two extensions above is the supported baseline.
+#### Workspace Settings
 
----
+[`.vscode/settings.json`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/.vscode/settings.json) configures the editor to match the project's tooling:
 
-## Environment Variables For Development
+- **TypeScript SDK:** pinned to `apps/web/node_modules/typescript/lib` (`typescript.tsdk`), with `typescript.enablePromptUseWorkspaceTsdk` enabled so VS Code uses the workspace's TypeScript version rather than its bundled one.
+- **Format on save:** `editor.formatOnSave: true`, with `editor.defaultFormatter` set to `esbenp.prettier-vscode`.
+- **Lint autofix on save:** `editor.codeActionsOnSave` sets `"source.fixAll.oxc": "explicit"` (object form, not the deprecated array form). This also sorts imports on save via the `perfectionist/sort-imports` rule, so no separate `source.organizeImports` action is configured — adding one would conflict with the Oxlint import-ordering rule.
+- **Oxlint binary path:** `oxc.path.oxlint` points at `apps/web/node_modules/.bin/oxlint`, because `node_modules` lives under `apps/web`, not the workspace root. `oxc.configPath` is intentionally left unset so the extension discovers `apps/web/oxlint.config.mts` next to the files it lints.
+- **ESLint disabled:** `eslint.enable: false`, since ESLint configs no longer exist in this workspace.
+- **Biome disabled:** `biome.enabled: false`, to stop a globally installed Biome extension from formatting against a removed config.
+- **Per-language formatters:** TypeScript, TSX, JavaScript, JSX, JSON, JSONC, and CSS are all explicitly routed to the Prettier extension.
+- **Search exclusions:** `**/dist` and `**/.next` are excluded from workspace search.
 
-The web app documents its runtime environment variables in [`apps/web/.env.example`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/apps/web/.env.example). Copy it to a local `.env` (or `.env.local`) inside `apps/web` and adjust as needed:
+> The rules that need full type information (for example `npm run lint:types`) are not covered by the editor's live lint pass — they still carry a backlog and run separately via `apps/web/oxlint.types.mts`.
+
+### Editor-Agnostic Formatting (EditorConfig)
+
+[`apps/mobile/.editorconfig`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/apps/mobile/.editorconfig) documents the indentation conventions already used in the mobile shell's files, for editors that honor [EditorConfig](https://editorconfig.org/):
+
+```text
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{ts,tsx,js,mjs,cjs,json,yml,yaml}]
+indent_style = space
+indent_size = 2
+
+[*.{java,kt,swift}]
+indent_style = space
+indent_size = 4
+
+[*.md]
+trim_trailing_whitespace = false
+```
+
+If your editor supports EditorConfig, install its plugin (most JetBrains IDEs and several VS Code extensions support it natively) so indentation stays consistent across TypeScript, Java, Kotlin, and Swift files without manual configuration.
+
+## TypeScript Configuration
+
+[`apps/web/tsconfig.json`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/apps/web/tsconfig.json) is the source of truth for compiler behavior in the web app:
+
+- `strict: true` — strict type checking is mandatory.
+- `moduleResolution: "bundler"`, `module: "esnext"`, `jsx: "react-jsx"`.
+- Path alias `@/*` maps to `./src/*` — use this alias rather than relative `../../` imports when referencing other modules under `apps/web/src`.
+- The `next` TypeScript plugin is registered under `compilerOptions.plugins`.
+- `exclude` omits `node_modules`, `dist`, `multi-platform-hub/**/*`, and the `oxlint.*.mts` config files themselves.
+
+Run a full project type check at any time with:
 
 ```bash
 cd apps/web
-cp .env.example .env.local
+npm run type-check
 ```
 
-All variables are read via `next-runtime-env`, so they are safe to change without rebuilding in most cases, but they are still public (`NEXT_PUBLIC_*`) and must never carry secrets.
+## Linting And Formatting
 
-| Variable | Purpose | Local Dev Default / Notes |
-| --- | --- | --- |
-| `NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER` | Enables automatic devTicket detection and exchange for SSO authentication | `false`; enable only when testing that SSO flow |
-| `NEXT_PUBLIC_AUTH_CHECK_INTERVAL` | How often (in milliseconds) authentication status is polled | `60000` (1 minute) |
-| `NEXT_PUBLIC_APP_MODE` | Selects `oss-tenant`, `saas-tenant`, or `saas-shared` behavior | `oss-tenant` for this repository |
-| `NEXT_PUBLIC_GTM_CONTAINER_ID` | Google Tag Manager container ID | Unset for local dev |
-| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | reCAPTCHA Enterprise public site key used by the edge firewall to score password signup/reset | Unset is fine for OSS and local dev; a SaaS edge that enforces the check will refuse requests with no token |
-| `NEXT_PUBLIC_BREW_CASK` | Homebrew cask name used by the Add Device "Brew" install command (`flamingo-stack/openframe` tap) | Unset defaults to `openframe-client` (production); use `openframe-client@stage` or `openframe-client@dev` on those environments |
-| `NEXT_PUBLIC_SUPABASE_HOST` | The hub's Supabase project host, used so its images load directly rather than through the image proxy | Unset uses the build-time default in `apps/web/next.config.mjs`; set it only when pointing at a different Supabase project |
-| `NEXT_PUBLIC_FEATURE_SCRIPT_SCHEDULE` | Enables the script scheduling feature | `false` |
-| `NEXT_PUBLIC_PR_NUMBER_ENABLED` | Shows a PR-number field on the signup form, linking registrations to a PR for testing | `false`; enable only on dev environments, keep disabled on stage/prod |
+### Oxlint
 
-Two additional variables appear in `apps/web/next.config.mjs` and are relevant to local development, even though they are not listed in `.env.example`:
+The web app lints with [Oxlint](https://oxc.rs/) rather than ESLint or Biome. The active configuration lives in [`apps/web/oxlint.config.mts`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/apps/web/oxlint.config.mts), which is what both the editor extension and `npm run lint` load. It is built from the shared rule layers published by `@flamingo-stack/openframe-frontend-core/oxlint-config` (Next.js, Relay, and test presets), plus local blocks defined in `apps/web/lint-rules/`:
 
-- `NEXT_PUBLIC_TENANT_HOST_URL` — when set, `next.config.mjs`'s `rewrites()` proxies `/content/:path*` calls to this tenant gateway at build time, so embedded chat works without a cross-origin workaround during `next dev`/`next build`. It is intentionally absent from the deployed Docker image build (its `.env*` is dockerignored), where the platform's reverse proxy answers `/content/*` directly instead.
-- `OPENFRAME_BUILD_TARGET=export` — not a runtime variable but a build-time selector; setting it (as `npm run build:export` does) switches the Next.js `output` mode from `standalone` to `export` for the native shells.
+- `apps/web/lint-rules/component-shape.mjs`
+- `apps/web/lint-rules/conventions.mjs`
+- `apps/web/lint-rules/form-label-scale.mjs`
+- `apps/web/lint-rules/no-graphql-folder.mjs`
+- `apps/web/lint-rules/react-hook-form-needs-no-memo.mjs`
+- `apps/web/lint-rules/relay-visit-key.mjs`
 
-> `resolve_code_imports` and the import-resolution review rule (`IMPORT-001`) both treat `apps/web/.env.example` as part of the dependency surface this repository is checked against — keep any new `NEXT_PUBLIC_*` variable you add there in sync with where it is actually read in code, and do not duplicate a variable's default in more than one place (per the repository's single-source-of-truth convention).
+These are registered together in [`apps/web/lint-rules/index.mjs`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/apps/web/lint-rules/index.mjs) under the `openframe/` rule namespace.
 
-### Mobile And Desktop Shell Variables
-
-If you also build the native shells locally:
-
-- `apps/mobile/scripts/inject-env.mjs` requires `NEXT_PUBLIC_SHARED_HOST_URL` to be set — the script aborts the build if it is missing, because without it every auth/discovery call would resolve against `capacitor://localhost` instead of the shared auth host. Optional companions are `NEXT_PUBLIC_TENANT_HOST_URL` (pins a single tenant), `NEXT_PUBLIC_MOBILE_APP_SCHEME` (must match the native OAuth callback scheme compiled into the build you are testing against), and `NEXT_PUBLIC_MOBILE_AUTH_UI` (`login-only` or `legacy`).
-- `apps/desktop/src-tauri/Cargo.toml`'s `async-nats` dependency is used by the desktop shell's background notification plane; no separate environment variable is required for local development beyond what the web export itself needs.
-
----
-
-## Verifying Your Setup
-
-Once dependencies are installed and your editor is configured, confirm everything is wired correctly from `apps/web`:
+Common commands:
 
 ```bash
-npm run type-check
-npm run lint
-npm run test
+cd apps/web
+npm run lint          # oxlint .
+npm run lint:fix      # oxlint . --fix
+npm run lint:types    # oxlint . --config oxlint.types.mts (type-aware rules, carries a backlog)
+npm run lint:cycles   # node scripts/check-import-cycles.mjs
+npm run lint:ci       # lint:cycles + oxlint . --config oxlint.ci.mts
 ```
 
-- `type-check` runs `tsc --noEmit` against the strict `tsconfig.json`.
-- `lint` runs the fast ESLint pass with `--max-warnings 0`.
-- `test` runs `vitest run` plus the Node-based tests under `src/lib/*.test.mjs` (`test:node`).
+A few conventions enforced by local rules worth knowing before you write code:
 
-If any of these fail immediately after a clean clone, revisit the Node.js and npm versions above before assuming the code itself is broken — version mismatches are the most common cause of environment-only failures in this repository.
+- **No raw `next/image`:** draw pictures through the shared core library's `SquareAvatar`, `EntityImage`, or the boxed `Image` from `@flamingo-stack/openframe-frontend-core/embed-shims` — `next/image` alone cannot load a gateway-hosted picture inside the native shells.
+- **No new `src/graphql/` modules:** GraphQL operations live beside the components that read them; this folder only shrinks.
+- **Shell globals only through `src/lib/platform.ts`:** check `isAppShell()` / `isMobileShell()` / `isDesktopShell()` rather than reading `window.Capacitor`, `window.__TAURI__`, etc. directly.
+- **Unit size limits:** a file holds at most 300 lines of code, and a function at most 150 (blank lines and comments excluded), enforced as warnings with `--max-warnings 0` in CI.
+- **Disable comments must say why:** an `oxlint-disable` comment without a reason is itself a lint violation.
 
-For the commands used to actually run the app day to day (`npm run dev`, the GraphQL schema fetch, Relay compilation, and so on), continue to [Local Development](./local-development.md).
+### Prettier
+
+Formatting rules come from [`apps/web/prettier.config.mjs`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/apps/web/prettier.config.mjs), which re-exports the shared `@flamingo-stack/openframe-frontend-core/prettier-config` preset (120-column width, single quotes, trailing commas, avoided arrow parens) and adds Tailwind class-name sorting on top.
+
+```bash
+cd apps/web
+npm run format        # prettier --check .
+npm run format:fix    # prettier --write .
+```
+
+### PostCSS And Tailwind
+
+[`apps/web/postcss.config.js`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/apps/web/postcss.config.js) wires in the `tailwindcss` and `autoprefixer` plugins; `tailwindcss` itself is pinned at `3.4.19` in `devDependencies`.
+
+## Environment Variables For Development
+
+The web app's local environment variables are documented in [`apps/web/.env.example`](https://github.com/flamingo-stack/openframe-oss-frontend/blob/main/apps/web/.env.example). Copy it to a local `.env` (or `.env.local`) file inside `apps/web` before running the dev server, and adjust values for your setup.
+
+| Variable | Default / Example | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER` | `false` | Enables the global DevTicket observer for SSO authentication — automatic dev-ticket detection and exchange. |
+| `NEXT_PUBLIC_AUTH_CHECK_INTERVAL` | `60000` | How often (in milliseconds) authentication status is checked. |
+| `NEXT_PUBLIC_APP_MODE` | `oss-tenant` | One of `oss-tenant`, `saas-tenant`, `saas-shared` — selects the tenancy mode the frontend runs in. |
+| `NEXT_PUBLIC_GTM_CONTAINER_ID` | *(empty)* | Google Tag Manager container ID. |
+| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | *(empty)* | reCAPTCHA Enterprise site key used by the edge firewall to score password signup/reset. Unset is fine for OSS and local dev; a SaaS edge that enforces the check will refuse requests without it. |
+| `NEXT_PUBLIC_BREW_CASK` | *(empty)* | Homebrew cask name the "Add device" Brew command installs (`flamingo-stack/openframe` tap). Unset resolves to the production cask `openframe-client`; set to `openframe-client@stage` or `openframe-client@dev` for those environments. |
+| `NEXT_PUBLIC_SUPABASE_HOST` | *(empty; build default is set in `next.config.mjs`)* | The hub's Supabase project host, whose images load directly instead of through the image proxy. Only needed to point at a different Supabase project. |
+| `NEXT_PUBLIC_FEATURE_SCRIPT_SCHEDULE` | `false` | Feature flag enabling script-scheduling functionality. |
+| `NEXT_PUBLIC_PR_NUMBER_ENABLED` | `false` | Shows a PR-number field on the signup form, linking registrations to a git PR for testing. Enable only on dev environments. |
+
+> All of these are build-time/public (`NEXT_PUBLIC_*`) variables inlined into the client bundle — never put secrets in this file.
+
+### Mobile Environment Injection
+
+The mobile shell does not use `apps/web/.env.example` directly; instead, `apps/mobile/scripts/inject-env.mjs` writes a `window.__ENV` bootstrap script into the static bundle's `www/index.html` at build time, reading from process environment variables such as `NEXT_PUBLIC_SHARED_HOST_URL`, `NEXT_PUBLIC_TENANT_HOST_URL`, `NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER`, `NEXT_PUBLIC_APP_MODE`, `NEXT_PUBLIC_MOBILE_APP_SCHEME`, and `NEXT_PUBLIC_MOBILE_AUTH_UI`. `NEXT_PUBLIC_SHARED_HOST_URL` is required — the script aborts the build if it is missing, since auth/discovery calls would otherwise resolve against `capacitor://localhost` and fail.
+
+### Desktop Port And Dev Server
+
+The web app's `dev` script (`apps/web/package.json`) reads the `PORT` shell variable, defaulting to `3000`:
+
+```bash
+cd apps/web
+PORT=3000 npm run dev
+```
+
+## Dependency Highlights
+
+The web app's `package.json` pins the primary frameworks and libraries you'll be working with day to day:
+
+| Package | Version | Notes |
+|---|---|---|
+| `next` | 16.4.5 | Application framework |
+| `react` / `react-dom` | 19.2.4 | UI runtime |
+| `@flamingo-stack/openframe-frontend-core` | preview build `0.0.1124` | Shared component, hook, and lint-config library published from the [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib) repository via `pkg.pr.new` |
+| `react-relay` / `relay-runtime` / `relay-compiler` | 20.1.1 | GraphQL data layer against `/api/graphql` |
+| `@tanstack/react-query` | 5.90.21 | REST and `/chat/graphql` data fetching |
+| `zustand` | 5.0.11 | Client-side state stores (see `apps/web/src/stores`) |
+| `react-hook-form` / `zod` / `@hookform/resolvers` | 7.71.1 / 4.6.6 / 5.2.2 | Form state and schema validation |
+| `@xterm/xterm` | 6.0.0 | Terminal rendering for remote shell features |
+| `@codemirror/*` | various | Code editor components (script editing, SQL/Python/JS language modes) |
+
+The `@flamingo-stack/openframe-frontend-core` dependency is fetched from a pinned preview package URL rather than the npm registry; if you need to work against a local checkout of the library during development, the `core:link` / `core:unlink` scripts in `apps/web/package.json` wrap `yalc add` / `yalc remove` for that package.
+
+On the Rust side, the desktop shell (`apps/desktop/src-tauri/Cargo.toml`) pins `async-nats` from the `flamingo-stack/nats.rs` fork (branch `main`, version `0.53.1`, `websockets` feature) and `openframe-common` from [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib) at tag `v0.0.77` with the `notify` and `connect` features.
+
+## Relay And GraphQL Workflow
+
+Because the web app uses Relay against `/api/graphql`, a few extra steps are part of normal setup and iteration:
+
+```bash
+cd apps/web
+npm run fetch-schema       # scripts/fetch-schema.mjs — refresh the local GraphQL schema
+npm run relay               # relay-compiler — generate Relay artifacts once
+npm run relay:watch         # relay-compiler --watch — regenerate on file changes
+npm run generate-enums      # scripts/generate-schema-enums.mjs — regenerate schema enum constants
+```
+
+`npm run build` runs `generate-enums`, then `relay-compiler`, then `next-styles build`, so a production build always regenerates Relay artifacts from the current schema. Note that Relay and TanStack Query are used side by side deliberately — Relay for `/api/graphql`, React Query for REST and the separate `/chat/graphql` service — so do not expect one data layer to replace the other.
+
+## Testing Tools
+
+Unit and integration tests run on Vitest, plus a small set of Node's built-in test runner scripts for files that are plain ESM/CommonJS rather than React components:
+
+```bash
+cd apps/web
+npm run test         # vitest run && npm run test:node
+npm run test:watch   # vitest (watch mode)
+npm run test:node    # node --test src/lib/*.test.mjs lint-rules/*.test.mjs
+```
+
+The mobile shell has its own Node-based test suite for the over-the-air update logic:
+
+```bash
+cd apps/mobile
+npm run test   # node --test scripts/ota.test.mjs scripts/ota-fixtures.test.mjs scripts/ota-stamp.test.mjs
+```
+
+For a deeper look at testing conventions and coverage expectations, see [Testing](../testing/README.md).
+
+## Additional Checks Worth Running Locally
+
+A few `apps/web` scripts catch problems the lint configuration alone does not:
+
+```bash
+npm run check:loading            # scripts/check-page-skeletons.mjs
+npm run check:loading-geometry   # scripts/check-loading-geometry.mjs
+npm run css:budget:check         # next-styles budget --budget 37000
+```
+
+These validate that pages have matching loading-skeleton coverage and that per-route stylesheet size stays under budget, respectively — useful to run before opening a pull request.
+
+## Where To Go Next
+
+Once your tools are installed and your editor is configured, continue with [Local Development](./local-development.md) for day-to-day workflow guidance, or review [Architecture](../architecture/README.md) and the [Contributing Guidelines](../contributing/guidelines.md) before submitting changes. If anything in your setup does not match what this document describes, check the current [Getting Started: Prerequisites](../../getting-started/prerequisites.md) page.

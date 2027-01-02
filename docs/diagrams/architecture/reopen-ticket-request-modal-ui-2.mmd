@@ -1,0 +1,9 @@
+flowchart TD
+    Open["Modal opens"] --> Header["Reopen Ticket header"]
+    Header --> Explanation["Routing explanation"]
+    Explanation --> Reason["Optional reason textarea"]
+    Reason --> HandoffDecision{{"Handoff option enabled?"}}
+    HandoffDecision -->|"Yes"| Handoff["Technician handoff checkbox"]
+    HandoffDecision -->|"No"| Footer["Cancel and Reopen Ticket actions"]
+    Handoff --> Footer
+    Footer --> Confirm["Normalized selection callback"]

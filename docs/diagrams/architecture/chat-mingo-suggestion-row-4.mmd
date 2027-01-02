@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive Props"] --> ReadScope["Read Loading Scope"]
+    ReadScope --> Combine["Combine Scope And Prop Loading"]
+    Combine --> Decision{{"Loading Active?"}}
+    Decision -->|"Yes"| LoadingView["Render Disabled Skeletons"]
+    Decision -->|"No"| ReadAction["Read Action Label And Details"]
+    ReadAction --> IconDecision{{"Action Icon Present?"}}
+    IconDecision -->|"Yes"| RenderIcon["Render Decorative Icon"]
+    IconDecision -->|"No"| SkipIcon["Skip Icon Container"]
+    RenderIcon --> RenderText["Render Label And Optional Description"]
+    SkipIcon --> RenderText
+    RenderText --> BindClick["Bind Action On Click"]
+    LoadingView --> EndState["Return Row"]
+    BindClick --> EndState

@@ -1,0 +1,7 @@
+flowchart LR
+    HostApp["Host application"] --> ShareSection["Share Experience Section"]
+    ShareSection --> ContactForm["Contact Form"]
+    ShareSection --> BenefitGrid["Benefit Card Grid"]
+    ShareSection --> HeadingHelpers["Heading and accent helpers"]
+    ContactForm --> AmbientRuntime["Ambient endpoints runtime"]
+    AmbientRuntime --> ContactEndpoint["Contact submission endpoint"]

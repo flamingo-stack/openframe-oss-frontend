@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Parent as Parent feature
+    participant Card as StripCard
+    participant Scope as Loading scope
+    participant View as Card view
+    Parent->>Card: Provide props
+    Card->>Scope: Read loading scope
+    Scope-->>Card: Loading state
+    alt Loading scope active and title empty
+        Card->>View: Render skeleton header
+        Card->>View: Render inert caller body
+    else Title available or scope inactive
+        Card->>View: Render normal header
+        Card->>View: Render caller body
+    end
+    View-->>Parent: Display card

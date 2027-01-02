@@ -1,0 +1,11 @@
+flowchart LR
+    Host["Host State"] -->|"value and presetKey"| Select["ColorPresetSelect"]
+    Host -->|"value"| Input["ColorPickerInput"]
+    Select -->|"preset selection"| Change["onChange callback"]
+    Input -->|"picker or field edit"| Change
+    Change --> Host
+    Select --> Menu["Actions Menu"]
+    Input --> PickerUI["Picker Popover"]
+    Menu --> Swatch["Color Swatches"]
+    PickerUI --> Conversion["Color Conversion Helpers"]
+    Conversion --> Change

@@ -1,0 +1,8 @@
+flowchart TD
+    PlaybookMessage["Playbook Message"] --> FieldHost["Playbook Field Host"]
+    FieldHost --> ChoiceControl["Chat Playbook Choice Control"]
+    ChoiceControl --> User["User Selection"]
+    User --> ChangeCallback["onChange(nextValue)"]
+    ChangeCallback --> FieldHost
+    FieldHost --> AnswerState["Playbook Answer State"]
+    AnswerState --> NextStep["Next Playbook Step"]

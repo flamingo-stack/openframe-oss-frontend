@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Consumer as Consumer View
+    participant Tag as VendorTag
+    participant Scope as Loading Scope
+    participant Config as Classification Config
+    participant Icons as Shared Icon Resolver
+    Consumer->>Tag: Render type, text, size, and optional accent
+    Tag->>Scope: Read loading state
+    alt Loading scope is active
+        Scope-->>Tag: true
+        Tag-->>Consumer: Vendor tag skeleton
+    else Loading scope is inactive
+        Scope-->>Tag: false
+        Tag->>Config: Resolve classification when required
+        Config-->>Tag: Label, group, tone, and icon metadata
+        Tag->>Icons: Resolve configured icon name
+        Icons-->>Tag: Icon component
+        Tag-->>Consumer: Bordered tag with icon and label
+    end

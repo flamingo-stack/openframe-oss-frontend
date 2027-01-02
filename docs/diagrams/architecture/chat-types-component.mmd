@@ -1,8 +1,12 @@
 flowchart LR
-    Protocol["Chat Protocol Types"] --> Contracts["Chat Types Component"]
-    Contracts --> Surface["Chat UI Components"]
-    Host["Host Application"] --> Contracts
-    Contracts --> Transport["Chat Transport And State"]
-    Contracts --> Navigation["Host Navigation Adapter"]
-    Contracts --> Entities["Host Entity Renderers"]
-    Contracts --> Attachments["Attachment Management"]
+    Host["Host Application"] --> Contracts["Chat Types Component Contracts"]
+    Contracts --> Shell["Chat Shell Props"]
+    Contracts --> Conversation["Conversation And Message Props"]
+    Contracts --> Composer["Composer And Input Contracts"]
+    Contracts --> Display["Status And Usage Display Props"]
+    Contracts --> Relay["Relay Provider Props"]
+    Protocol["Chat Protocol Types"] --> Contracts
+    ChatTypes["Chat Domain Types"] --> Contracts
+    Conversation --> Renderers["Host Renderers And Callbacks"]
+    Composer --> Host
+    Relay --> GraphQL["Relay Environment"]

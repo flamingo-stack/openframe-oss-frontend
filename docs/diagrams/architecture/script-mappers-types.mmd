@@ -1,0 +1,8 @@
+flowchart LR
+    FormData["Edit Script Form Data"] --> Mapper["Script Mappers Types"]
+    Mapper --> WriteInput["Script Write Input"]
+    WriteInput --> Mutations["Script Create or Update Layer"]
+    GraphNode["GraphQL Script Detail Node"] --> Mapper
+    Mapper --> FormData
+    KeyValues["Script Key Values Utility"] --> Mapper
+    Enums["Generated Script Enums"] --> Mapper

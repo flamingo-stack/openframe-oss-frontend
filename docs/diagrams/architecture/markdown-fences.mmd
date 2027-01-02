@@ -1,0 +1,8 @@
+flowchart LR
+    Source["Raw Markdown Lines"] --> Tracker["Markdown Fences Tracker"]
+    Tracker --> Heading["Heading Scanner"]
+    Tracker --> Streaming["Streaming Block Splitter"]
+    Tracker --> Sanitizing["Sanitization And HTML-Block Processing"]
+    Heading --> HeadingIds["Stable Heading IDs"]
+    Streaming --> RenderedBlocks["Rendered Markdown Blocks"]
+    Sanitizing --> SafeOutput["Escaped Or Preserved Output"]

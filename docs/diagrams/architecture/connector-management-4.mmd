@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Connector
+    participant Server
+    Connector->>Server: Open TCP or WebSocket transport
+    Server-->>Connector: INFO
+    Connector->>Server: TLS upgrade when required
+    Connector->>Server: CONNECT
+    Connector->>Server: PING
+    Server-->>Connector: PONG
+    Server-->>Connector: Post-PONG INFO when supported
+    Connector-->>Connector: Mark connected and update pool metadata

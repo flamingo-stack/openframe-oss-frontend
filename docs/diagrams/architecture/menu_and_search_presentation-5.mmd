@@ -1,0 +1,9 @@
+flowchart LR
+    Text["Search Box Text"] --> Match["Tokenize Terms"]
+    Match --> Sign["Check Leading Minus"]
+    Sign --> Quotes["Strip One Pair of Quotes"]
+    Quotes --> EmptyCheck{{"Empty Term?"}}
+    EmptyCheck -->|"Yes"| Skip["Ignore Token"]
+    EmptyCheck -->|"No"| Bucket["Append to Contains or Excludes"]
+    Bucket --> Limits["Validate Length and Count"]
+    Limits --> Result["DeviceLogSearch Result"]

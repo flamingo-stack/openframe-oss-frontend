@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Parent as Approval Parent
+    participant Slot as ApprovalInputSlot
+    participant Context as Host Extension Context
+    participant Editor as Host Editor
+
+    Parent->>Slot: Render approvalRequestId, call, disabled, setInputs
+    Slot->>Context: Read approvalInput
+    alt No approvalInput renderer
+        Slot-->>Parent: Render null
+    else Renderer available
+        Slot->>Editor: render context and onChange callback
+        Editor-->>Slot: onChange(state)
+        Slot->>Parent: setInputs(current => update call key)
+        Parent-->>Slot: Re-render with parent state
+    end

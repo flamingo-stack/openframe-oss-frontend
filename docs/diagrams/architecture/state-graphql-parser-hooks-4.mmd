@@ -1,0 +1,23 @@
+classDiagram
+    class DocumentNode {
+        GraphQL AST
+    }
+    class VariableDefinition {
+        string name
+        JSType type
+        boolean required
+        boolean isArray
+        string graphqlTypeName
+    }
+    class Parser {
+        extractVariablesFromQuery(DocumentNode)
+        isScalarType(string)
+        isInputObjectType(string)
+    }
+    class StateUtilities {
+        URL parameter conversion
+        input object flattening
+    }
+    Parser --> DocumentNode : visits
+    Parser --> VariableDefinition : creates
+    StateUtilities --> VariableDefinition : consumes metadata

@@ -1,0 +1,10 @@
+flowchart TD
+    AdminInput["Administrator enters patterns"] --> Validate["isValidPathPattern"]
+    Validate --> ValidInput{{"Every pattern valid?"}}
+    ValidInput -->|"No"| ShowError["Show validation error"]
+    ValidInput -->|"Yes"| SaveConfig["Save page configuration"]
+    SaveConfig --> RenderPage["Render current pathname"]
+    RenderPage --> Evaluate["pathMatchesAny"]
+    Evaluate --> Suppress{{"Any pattern matches?"}}
+    Suppress -->|"Yes"| HideFeature["Suppress feature"]
+    Suppress -->|"No"| ShowFeature["Show feature"]

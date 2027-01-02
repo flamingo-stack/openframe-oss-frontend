@@ -1,0 +1,9 @@
+flowchart TD
+    Root["Ticket Note Card"] --> Identity["Author identity"]
+    Root --> Content["Content region"]
+    Root --> Actions["Owned-note actions"]
+    Identity --> Avatar["Square Avatar"]
+    Content --> Display["Text and metadata"]
+    Content --> Editing["Input, save, and cancel"]
+    Actions --> Delete["Delete button"]
+    Actions --> Edit["Edit button"]

@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Visitor
+    participant Form as Public Form
+    participant Rules as Form Rescue Rules
+    participant Host as Host Endpoint
+    participant Store as Draft Store
+    participant Analytics as PostHog
+
+    Visitor->>Form: Enter fields
+    Form->>Rules: Sanitize values and calculate progress
+    Rules->>Host: Send debounced draft save
+    Host->>Rules: Reapply parser and validation
+    Rules->>Store: Upsert draft by attempt ID
+    Rules->>Analytics: Capture event metadata only
+    Visitor->>Form: Leave before submit
+    Host->>Store: Mark draft rescuable or due
+    Host->>Visitor: Send resume link when applicable
+    Visitor->>Form: Return with resume token
+    Form->>Host: Resume the existing draft
+    Visitor->>Form: Submit
+    Form->>Host: Include form attempt ID
+    Host->>Store: Mark matching draft submitted

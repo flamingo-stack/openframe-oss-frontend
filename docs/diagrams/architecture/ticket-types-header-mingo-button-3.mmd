@@ -1,0 +1,13 @@
+flowchart TD
+    Start["User activates Mingo control"] --> Kind{{"Which launcher contract?"}}
+    Kind -->|"Controlled header cell"| Controlled["Host updates isActive"]
+    Controlled --> Pressed["aria-pressed reflects drawer state"]
+    Controlled --> CloseIcon["Optional close icon when active"]
+    Kind -->|"Stateless assistant launcher"| Resolve["Resolve runtime opener and identity"]
+    Resolve --> HasLabel{{"Assistant label available?"}}
+    HasLabel -->|"No"| Nothing["Render no launcher"]
+    HasLabel -->|"Yes"| OpenPath{{"Runtime opener available?"}}
+    OpenPath -->|"Yes"| Direct["Invoke runtime opener"]
+    OpenPath -->|"No"| Dispatch["Dispatch source-filtered event"]
+    Direct --> Assistant["Mounted assistant panel"]
+    Dispatch --> Assistant

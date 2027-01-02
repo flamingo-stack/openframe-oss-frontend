@@ -1,0 +1,8 @@
+flowchart LR
+    Loader["Story Loader"] --> State["Security Story State"]
+    Empty["EMPTY_SECURITY_STORY"] --> State
+    State --> Detail["Security Story Detail View"]
+    State --> Cards["Security Story Cards"]
+    State --> Facts["Security Story Facts"]
+    State --> Actions["Security Story Actions"]
+    Real["Loaded Security Story"] --> State

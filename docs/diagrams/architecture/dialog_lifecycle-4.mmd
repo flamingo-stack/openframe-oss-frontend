@@ -1,0 +1,10 @@
+flowchart TD
+    Current["Current Stream Thread"] --> Abort["Abort Current Stream"]
+    Abort --> Flush["Flush Store"]
+    Flush --> Restart["Restart Under Draft Key"]
+    Restart --> Prompt{{"Prompt Supplied?"}}
+    Prompt -->|"yes"| Hold["Hold Draft"]
+    Prompt -->|"no"| Select["Select Null Dialog"]
+    Hold --> Select
+    Select --> Repoint["Repoint Current Dialog And Key Refs"]
+    Repoint --> Send["Send First Prompt"]

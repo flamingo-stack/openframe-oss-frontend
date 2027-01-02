@@ -1,0 +1,6 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> CoreArtifact["openframe-frontend-core"]
+    CoreArtifact --> ToastHooks["Toast Hooks"]
+    ToastHooks --> SharedToaster["Shared Toaster Component"]
+    ToastHooks --> SonnerDependency["Sonner"]
+    SharedToaster --> SonnerDependency

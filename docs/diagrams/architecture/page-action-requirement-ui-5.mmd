@@ -1,0 +1,6 @@
+flowchart LR
+    PageState["Page state"] --> Requirement["ActionRequirement"]
+    Requirement --> PureTransform["Pure action transformation"]
+    ActionInput["Action object"] --> PureTransform
+    PureTransform --> PreparedOutput["Prepared action"]
+    PreparedOutput --> RenderOutput["Rendered action and tooltip trigger"]

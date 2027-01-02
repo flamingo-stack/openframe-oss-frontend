@@ -1,0 +1,12 @@
+flowchart LR
+    App["Embedding application"] --> Props["VerticalTabListProps"]
+    Props --> List["VerticalTabList"]
+    List --> Content["RowContent"]
+    List --> Skeleton["VerticalTabListSkeleton"]
+    List --> LinkMode["Responsive link rows"]
+    List --> TabMode["ARIA tab rows"]
+    Content --> TabItem["TabItem data"]
+    Content --> ButtonStyles["Button tab-row styles"]
+    Skeleton --> LoadingScope["Loading scope and LoadingItems"]
+    Skeleton --> TextSkeleton["TextLineSkeleton"]
+    TabMode --> Panel["Caller-owned tab panel"]

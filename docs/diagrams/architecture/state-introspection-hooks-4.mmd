@@ -1,0 +1,18 @@
+flowchart TD
+    Start["fetchSchema Called"] --> Skip{{"Cache Skipped?"}}
+    Skip -->|"Yes"| Network["Fetch Introspection Query"]
+    Skip -->|"No"| Read["Read localStorage Entry"]
+    Read --> Present{{"Entry Present And Current?"}}
+    Present -->|"No"| Network
+    Present -->|"Yes"| BuildCached["Build Schema From Cache"]
+    BuildCached --> CachedValid{{"Schema Builds?"}}
+    CachedValid -->|"Yes"| Ready["Store Schema In Memory"]
+    CachedValid -->|"No"| Network
+    Network --> Http["POST GraphQL Introspection Request"]
+    Http --> HttpValid{{"HTTP Response OK?"}}
+    HttpValid -->|"No"| Failure["Throw Error"]
+    HttpValid -->|"Yes"| GraphqlValid{{"Data Present And No Errors?"}}
+    GraphqlValid -->|"No"| Failure
+    GraphqlValid -->|"Yes"| BuildFresh["Build Fresh Schema"]
+    BuildFresh --> Save["Save Versioned Cache"]
+    Save --> Ready

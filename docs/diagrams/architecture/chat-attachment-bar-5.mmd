@@ -1,0 +1,8 @@
+flowchart LR
+    FirstPaint["First paint"] --> Gate{"attachmentsEnabled?"}
+    Gate -->|"False"| Placeholder["Invisible fixed-size placeholder"]
+    Gate -->|"True"| RealButton["Visible plus button"]
+    Placeholder --> Resolve["Identity resolves enabled"]
+    Resolve --> RealButton
+    Placeholder --> Stable["No row width change"]
+    RealButton --> Stable

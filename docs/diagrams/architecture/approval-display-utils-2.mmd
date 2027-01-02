@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Approval received"] --> ReadTier["Read approval type"]
+    ReadTier --> HasPolicy{{"Display policy configured?"}}
+    HasPolicy -->|"No"| Inline["Render inline"]
+    HasPolicy -->|"Yes"| IsAllowed{{"Approval type is included?"}}
+    IsAllowed -->|"Yes"| Inline
+    IsAllowed -->|"No"| Escalate["Use escalation treatment"]

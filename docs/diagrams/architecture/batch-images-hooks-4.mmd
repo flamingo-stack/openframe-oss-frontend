@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Empty
+    Empty --> Fetching: New non-empty URLs
+    Fetching --> Ready: Batch results merged
+    Ready --> Fetching: Previously unseen URLs
+    Ready --> Ready: Existing URLs only
+    Ready --> Ready: Input becomes empty
+    Empty --> Empty: Input remains empty
+    Ready --> [*]: Component unmounts and blob URLs are revoked
+    Fetching --> [*]: Component unmounts and current blob URLs are revoked

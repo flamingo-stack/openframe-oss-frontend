@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Visitor as "Visitor"
+    participant Widget as "Scheduler Widget"
+    participant Host as "Host Booking Route"
+    participant Upstream as "HubSpot Meetings API"
+    Visitor->>Widget: Enter identity and form answers
+    Widget->>Widget: Build strict or deferred schema
+    Widget->>Widget: Validate answers, consent, locale, and timezone
+    Widget->>Host: Submit booking request
+    Host->>Host: Fetch authoritative link metadata
+    Host->>Host: Rebuild strict schema
+    Host->>Host: Validate and strip undeclared fields
+    Host->>Upstream: Submit validated booking
+    Upstream-->>Host: Confirmation or typed error
+    Host-->>Widget: Whitelisted result

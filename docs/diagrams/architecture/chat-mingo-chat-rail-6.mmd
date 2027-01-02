@@ -1,0 +1,12 @@
+flowchart LR
+    Runtime["Mingo chat runtime"] --> Props["MingoChatRailProps"]
+    Props --> Rail["MingoChatRail"]
+    Rail --> View["Rail or history section"]
+    View --> Select["Select dialog"]
+    View --> SearchAction["Search and scope"]
+    View --> DialogAction["Rename, archive, compact, copy link"]
+    View --> Load["Load more history"]
+    Select --> Runtime
+    SearchAction --> Runtime
+    DialogAction --> Runtime
+    Load --> Runtime

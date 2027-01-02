@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Configuration Host
+    participant Row as Ticket Status Config Row
+    participant Select as Color Preset Select
+    participant Picker as Color Picker Input
+
+    Host->>Row: Provide color, preset key, and change callback
+    Row->>Select: Render current color and preset
+    Select-->>Row: Return next color and optional preset
+    Row-->>Host: Invoke onColorChange(next)
+    alt Custom color without preset
+        Row->>Picker: Render direct color input
+        Picker-->>Row: Return next color
+        Row-->>Host: Invoke onColorChange with undefined preset
+    end

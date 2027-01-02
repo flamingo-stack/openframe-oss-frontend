@@ -1,0 +1,12 @@
+flowchart TD
+    Hidden["Page Becomes Hidden"] --> Away["Measure Hidden Duration"]
+    Away --> Long{{"At Least Ten Seconds?"}}
+    Long -->|"No"| NoAction["Keep Current Consumer"]
+    Long -->|"Yes"| Resync["Request Resync"]
+    Signal["Host resyncSignal Increases"] --> Resync
+    Resync --> Coalesce["Reset One-Second Trailing Timer"]
+    Coalesce --> Rebuild["Increment Reconnection Count"]
+    Rebuild --> Resume["Recreate Consumer From Last Sequence"]
+    Resume --> Refetch["Caller Refetches Persisted History"]
+    Resume --> Replay["Replay Stream Gap"]
+    Replay --> Settled["Increment caughtUpCount"]

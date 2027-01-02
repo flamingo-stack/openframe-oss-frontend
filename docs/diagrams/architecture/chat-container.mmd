@@ -1,0 +1,10 @@
+flowchart TD
+    Host["Chat Surface Host"] --> Container["ChatContainer"]
+    Container --> Header["ChatHeader"]
+    Container --> Content["ChatContent"]
+    Container --> Footer["ChatFooter"]
+    Header --> Identity["Identity and Avatar"]
+    Header --> Connection["Connection Indicator"]
+    Header --> Context["Organization or Ticket Context"]
+    Content --> Messages["Messages, Empty State, or Loading View"]
+    Footer --> Composer["Composer or Bottom Actions"]

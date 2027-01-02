@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Receive MediaItem"] --> ValidateShape["TypeScript Shape Check"]
+    ValidateShape --> Access["Call Accessor"]
+    Access --> Property["Read One Property"]
+    Property --> Return["Return Value"]
+    Return --> Consumer["Carousel Consumer"]

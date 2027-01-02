@@ -1,8 +1,6 @@
 flowchart LR
-    Server["JetStream Server"] --> Response["Account API Response"]
-    Response --> Serde["Serde Deserialization"]
-    Serde --> Account["Account"]
-    Account --> Limits["Limits"]
-    Account --> Requests["Requests"]
-    Account --> Tier["Tier Map"]
-    Account --> Consumer["OpenFrame Desktop Runtime"]
+    Server["NATS JetStream Server"] -->|"Account information response"| Decoder["Serde Deserializer"]
+    Decoder --> Account["Account Snapshot"]
+    Account --> Usage["Usage And Quota Consumers"]
+    Account --> Monitoring["Runtime Monitoring"]
+    Account --> Frontend["Desktop Integration Layer"]

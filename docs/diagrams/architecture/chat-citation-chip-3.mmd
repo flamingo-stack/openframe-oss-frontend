@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Markdown as Message Markdown
+    participant Chip as CitationChip
+    participant Citations as Message Citation Context
+    participant Runtime as Chat Runtime Context
+    participant Resolver as Destination Resolver
+    participant Anchor as RecordAnchor
+
+    Markdown->>Chip: Render citation number
+    Chip->>Citations: Request source for number
+    Citations-->>Chip: Source or no source
+    Chip->>Runtime: Read active runtime
+    Runtime-->>Chip: Runtime or no runtime
+    alt Source and runtime are available
+        Chip->>Resolver: Convert source and resolve destination
+        Resolver-->>Chip: Record link target and source title
+        Chip->>Anchor: Render target, title, and [n]
+        Anchor-->>Markdown: Interactive citation
+    else Resolution is unavailable
+        Chip-->>Markdown: Plain [n] marker
+    end

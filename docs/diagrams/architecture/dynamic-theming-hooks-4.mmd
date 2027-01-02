@@ -1,0 +1,6 @@
+flowchart TD
+    Request["Consumer Calls updateTheme"] --> Partial["Partial ThemeConfig"]
+    Partial --> Functional["Functional State Update"]
+    Functional --> Preserve["Preserve Existing Color Fields"]
+    Preserve --> Override["Override Supplied Fields"]
+    Override --> Render["Consumer Re-renders With New Theme"]

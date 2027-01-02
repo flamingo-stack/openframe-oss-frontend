@@ -1,10 +1,11 @@
 flowchart TD
-    Config["Network Configuration"] --> Transport["Transport Adapters"]
-    NatsTypes["NATS Type Contracts"] --> Transport
-    WebSocketTypes["WebSocket Type Contracts"] --> Transport
-    ChunkTypes["Chunk Data Contracts"] --> Transport
-    ResponseTypes["Response Envelopes"] --> ApiLayer["API And History Layer"]
-    Transport --> Buffer["Buffered Chunk Boundary"]
-    Buffer --> Processor["Stream Processor"]
-    Processor --> ChatState["Chat Thread Or Dialog State"]
-    ApiLayer --> ChatState
+    Start["Operation fails"] --> Initial["Use initial retry delay"]
+    Initial --> Retry["Retry operation"]
+    Retry --> Success{{"Operation succeeds?"}}
+    Success -->|"Yes"| Done["Return result"]
+    Success -->|"No"| Backoff["Multiply delay by backoff multiplier"]
+    Backoff --> Limit{{"Delay exceeds maximum?"}}
+    Limit -->|"Yes"| Cap["Use maximum retry delay"]
+    Limit -->|"No"| Wait["Wait for calculated delay"]
+    Cap --> Wait
+    Wait --> Retry

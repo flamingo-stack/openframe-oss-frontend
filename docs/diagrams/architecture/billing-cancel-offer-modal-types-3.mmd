@@ -1,0 +1,9 @@
+flowchart TD
+    Start["User selects offer CTA"] --> HasHref{{"Preset has destination?"}}
+    HasHref -->|"Yes"| OpenTab["Open destination in new tab"]
+    HasHref -->|"No"| HasHandler{{"Caller supplied handler?"}}
+    HasHandler -->|"Yes"| InvokeHandler["Invoke onCtaClick"]
+    HasHandler -->|"No"| NoOp["No additional action"]
+    OpenTab --> Preserve["Preserve cancellation modal"]
+    InvokeHandler --> Preserve
+    NoOp --> Preserve

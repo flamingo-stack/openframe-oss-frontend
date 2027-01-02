@@ -1,0 +1,8 @@
+flowchart LR
+    SettingsView["Settings UI"] --> UseApiKeys["useApiKeys hook"]
+    UseApiKeys --> ApiClient["apiClient"]
+    ApiClient --> ApiRoutes["API key HTTP routes"]
+    ApiRoutes --> ApiClient
+    ApiClient --> UseApiKeys
+    UseApiKeys --> LocalState["items, isLoading, error"]
+    UseApiKeys --> AccessHandling["Access refusal handling"]

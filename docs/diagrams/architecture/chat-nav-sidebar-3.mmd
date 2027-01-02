@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Host as Chat host
+    participant Sidebar as ChatNavSidebar
+    participant Row as ChatListItem
+    participant User as User
+    Host->>Sidebar: Provide items, list content, and footer
+    Sidebar->>Row: Render chat row children
+    User->>Row: Select a loaded row
+    Row-->>Host: Invoke inherited onClick handler
+    Host->>Sidebar: Update active item or active row
+    User->>Sidebar: Scroll chat list
+    Sidebar->>Sidebar: Update edge fade state

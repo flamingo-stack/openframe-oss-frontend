@@ -1,0 +1,6 @@
+flowchart TD
+    StatusList["Server Transition Entries"] --> TransitionMapper["toTransitionTable"]
+    TransitionMapper --> KnownValues["Filter to Known InsightStatus Values"]
+    KnownValues --> TransitionTable["Readonly Transition Table"]
+    TransitionTable --> Lookup["transitionsFrom"]
+    Lookup --> ActionMenu["Available Status Actions"]

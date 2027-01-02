@@ -1,0 +1,10 @@
+flowchart LR
+    Idle["Idle"] --> Thinking["Thinking"]
+    Thinking --> Streaming["Streaming"]
+    Streaming --> Idle
+    Thinking --> Idle
+    Thinking --> DirectStop["Direct Mode Stop"]
+    Streaming --> DirectStop
+    DirectStop --> Idle
+    Idle -->|"Tool work or restored busy tail"| Thinking
+    Streaming -->|"Delta or tool chunk"| Streaming

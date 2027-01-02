@@ -1,10 +1,9 @@
-flowchart TD
-    Click["User selects a prompt"] --> CallbackCheck{"Surface onOpen exists?"}
-    CallbackCheck -->|"Yes"| SurfaceCallback["Call surface onOpen(full request)"]
-    CallbackCheck -->|"No"| RuntimeCallback{"Runtime open exists?"}
-    RuntimeCallback -->|"Yes"| RuntimeOpen["Call runtime.open(full request)"]
-    RuntimeCallback -->|"No"| LegacyOpen["Call openAskAi(source, request)"]
-    SurfaceCallback --> Report["reportAsk(prompt)"]
-    RuntimeOpen --> Report
-    LegacyOpen --> Report
-    Report --> OnAsk["Runtime onAsk with prompt ID and topic"]
+flowchart LR
+    Runtime["Assistant Runtime"] -->|"askPromptsUrl"| SurfaceHook["useAskSurface"]
+    SurfaceHook -->|"topic, count, exclude"| UrlBuilder["buildAskPromptsUrl"]
+    UrlBuilder --> SelfFetch["useSelfFetch"]
+    SelfFetch -->|"AskPromptsResponse"| SurfaceHook
+    SurfaceHook -->|"prompt IDs"| Queue["Per-Endpoint Ask Queue"]
+    SurfaceHook -->|"topic and request"| OpenStrategy["useAssistantOpen"]
+    OpenStrategy -->|"open or ask-ai behavior"| Runtime
+    SurfaceHook -->|"prompt ID and topic"| AskReport["Assistant onAsk"]

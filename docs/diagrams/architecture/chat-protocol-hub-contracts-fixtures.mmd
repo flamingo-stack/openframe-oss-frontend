@@ -1,0 +1,7 @@
+flowchart LR
+    Hub["OpenFrame Hub"] -->|"Manifest and contract JSON"| Fixture["Chat Protocol Hub Contracts Fixtures"]
+    Fixture -->|"Verified ChatWire"| ChatTests["Chat Protocol Tests"]
+    Fixture -->|"Verified PlaybookWire"| PlaybookTests["Playbook Tests"]
+    Fixture -->|"Verified RecordLinkVectors"| RecordTests["Record Link Tests"]
+    ChatProtocol["Frontend Chat Protocol Types"] --> Fixture
+    ChatTypes["ChatMessage, ChatPart, UiChunk"] --> Fixture

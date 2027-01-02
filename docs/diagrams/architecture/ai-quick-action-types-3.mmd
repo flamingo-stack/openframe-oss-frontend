@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Customer as Customer AI form
+    participant Mingo as Mingo AI form
+    participant Contract as QuickActionsFormValues
+    participant Schema as quickActionSchema
+    participant Editor as Quick action editor
+    Customer->>Contract: Provide collection form values
+    Mingo->>Contract: Provide collection form values
+    Contract->>Editor: Expose actions and default-mode flag
+    Editor->>Schema: Validate edited action
+    Schema-->>Editor: Return parsed value or validation errors
+    Editor-->>Customer: Report state to Customer AI form
+    Editor-->>Mingo: Report state to Mingo AI form

@@ -1,7 +1,8 @@
 flowchart LR
-    HostResolver["Host Preview Resolver"] --> Hook["useOpenFrameAttachmentPreviews"]
-    Hook --> Store["Module-Level Attachment Store"]
-    Store --> Snapshot["Encoded External-Store Snapshot"]
-    Snapshot --> Consumer["Attachment Rendering Consumer"]
-    Consumer --> Retry["retryOpenFrameAttachmentPreview"]
-    Retry --> Store
+    ChatThread["Chat Thread"] --> AttachmentView["Attachment Presentation"]
+    AttachmentView --> PreviewHook["useOpenFrameAttachmentPreviews"]
+    PreviewHook --> PreviewStore["Shared Preview Store"]
+    PreviewStore --> HostResolver["Host Preview Resolver"]
+    HostResolver --> PreviewStore
+    PreviewStore --> AttachmentView
+    AttachmentView --> Lightbox["Lightbox Viewer"]

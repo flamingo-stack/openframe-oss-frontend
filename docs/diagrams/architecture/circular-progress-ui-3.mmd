@@ -1,0 +1,10 @@
+flowchart TD
+    Dimensions["size and strokeWidth"] --> Radius["radius = (size - strokeWidth) / 2"]
+    Radius --> Circumference["circumference = radius x 2 x pi"]
+    RingValue["normalized ring percentage"] --> Offset["dashOffset = circumference - filled length"]
+    Circumference --> Offset
+    Offset --> ProgressCircle["Progress SVG circle"]
+    Circumference --> TrackCircle["Track SVG circle"]
+    ProgressCircle --> RotatedSvg["SVG rotated negative 90 degrees"]
+    TrackCircle --> RotatedSvg
+    RotatedSvg --> CenterLabel["Optional centered label"]

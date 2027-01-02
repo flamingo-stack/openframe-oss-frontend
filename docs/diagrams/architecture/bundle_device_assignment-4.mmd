@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as User
+    participant Hook as Bundle Device Assignment
+    participant API as GraphQL API
+    participant Relay as Relay Environment
+    participant Picker as Device Picker
+
+    User->>Hook: Click bulk action
+    Hook->>Hook: Read live filter and search
+    Hook->>API: Submit bundle ID and narrowing
+    API-->>Hook: Return bundle ID and device count
+    Hook->>User: Show selected count toast
+    Hook->>Relay: Network-only read of available list
+    Hook->>Relay: Network-only read of assigned list
+    Relay-->>Picker: Replace both displayed connections

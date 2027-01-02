@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive Playbook Field"] --> HasSource{{"Has a record source?"}}
+    HasSource -->|"No"| TextFallback["Render Playbook Text Control"]
+    HasSource -->|"Yes"| CanPick{{"Can the runtime pick records?"}}
+    CanPick -->|"No"| TextFallback
+    CanPick -->|"Yes"| Picker["Render Record Field"]
+    TextFallback --> EndState["Return Control"]
+    Picker --> EndState

@@ -1,0 +1,4 @@
+flowchart TD
+    Frontend["OpenFrame OSS Frontend"] -->|"npm dependency"| Library["OpenFrame OSS Library"]
+    Library --> Hook["Image Fallback Hooks"]
+    Hook --> Components["Avatar, Entity, Chat, and Cover Consumers"]

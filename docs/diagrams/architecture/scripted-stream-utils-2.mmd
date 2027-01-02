@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Read Next Chat Message"] --> Role{{"Assistant Message?"}}
+    Role -->|"No"| User["Append Complete User or Non Assistant Turn"]
+    User --> UserFrame["Emit Idle Frame"]
+    Role -->|"Yes"| Think["Emit Thinking Frame When Content Exists"]
+    Think --> Parts["Process Assistant Parts in Order"]
+    Parts --> Text{{"Text Part?"}}
+    Text -->|"Yes"| Tokens["Reveal Tokens One at a Time"]
+    Text -->|"No"| Card["Insert or Replace Complete Part"]
+    Tokens --> More{{"More Parts?"}}
+    Card --> More
+    More -->|"Yes"| Parts
+    More -->|"No"| Complete["Append Complete Assistant Message"]
+    Complete --> Idle["Emit Final Idle Frame for Turn"]
+    UserFrame --> Next{{"More Messages?"}}
+    Idle --> Next
+    Next -->|"Yes"| Start
+    Next -->|"No"| Finish["Return Frames with Terminal Typing State"]

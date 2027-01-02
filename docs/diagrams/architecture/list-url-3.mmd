@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Card as Entity Card Loader
+    participant Url as List Url
+    participant Hub as Content Hub API
+    participant Match as Row Matcher
+    Card->>Url: Provide content type and record ids
+    Url-->>Card: Return endpoint URL or null
+    alt URL exists
+        Card->>Hub: Fetch batch endpoint
+        Hub-->>Card: Return rows
+        Card->>Match: Match rows to requested ids
+        Match-->>Card: Return hydrated card data
+    else URL is null
+        Url-->>Card: Skip network request
+        Card-->>Card: Render no-fetch or empty state
+    end

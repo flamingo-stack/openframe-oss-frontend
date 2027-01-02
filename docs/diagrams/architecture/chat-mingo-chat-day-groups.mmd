@@ -1,6 +1,9 @@
 flowchart LR
-    DialogSource["Mingo dialog list"] --> Grouping["groupDialogsByDay"]
-    Grouping --> Timestamp["dialogTimestamp"]
-    Grouping --> DayLabel["chatDayLabel"]
-    Grouping --> Groups["DialogDayGroup array"]
-    Groups --> History["Mingo history or archive presentation"]
+    DialogList["DialogItem list"] --> GroupFunction["groupDialogsByDay"]
+    GroupFunction --> TimestampFunction["dialogTimestamp"]
+    TimestampFunction --> TimestampValue["Epoch milliseconds or null"]
+    GroupFunction --> CalendarBoundaries["Viewer local calendar boundaries"]
+    GroupFunction --> DayLabel["chatDayLabel"]
+    DayLabel --> GroupResult["DialogDayGroup list"]
+    TimestampValue --> GroupResult
+    CalendarBoundaries --> GroupResult

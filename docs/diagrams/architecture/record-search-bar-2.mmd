@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User
+    participant Consumer as Search Consumer
+    participant Bar as Record Search Bar
+    participant Input as SearchInput
+    participant Hook as Hub Search Hook
+    participant Target as Record Destination
+
+    User->>Input: Enter search text
+    Input->>Bar: onQueryChange(value)
+    Bar->>Consumer: Forward value
+    Consumer->>Hook: Request results for query
+    Hook-->>Consumer: Results and loading state
+    Consumer->>Bar: Render results and isLoading
+    Bar->>Input: Pass results and state
+    Input->>User: Show typeahead dropdown
+    User->>Input: Select a result with optional modifiers
+    Input->>Bar: onResultSelect(result, modifiers)
+    Bar->>Consumer: Forward selection unchanged
+    Consumer->>Target: Navigate or open a new tab

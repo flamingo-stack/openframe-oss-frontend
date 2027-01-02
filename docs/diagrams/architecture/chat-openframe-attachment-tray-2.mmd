@@ -1,10 +1,9 @@
 flowchart TD
-    Start["Render tray"] --> Empty{"Items empty?"}
+    Start["Receive items and profile"] --> Empty{{"Items empty?"}}
     Empty -->|"Yes"| Null["Render nothing"]
-    Empty -->|"No"| Resolve["Resolve placement"]
-    Resolve --> Below{"Placement below?"}
-    Below -->|"Yes"| Wrap["Render wrapping list below composer"]
-    Below -->|"No"| Scroll["Render horizontal scrolling list above composer"]
-    Scroll --> Fade["Add right-edge fade and bottom border"]
-    Wrap --> Tiles["Render attachment tiles"]
-    Fade --> Tiles
+    Empty -->|"No"| Resolve["Resolve explicit placement or profile placement"]
+    Resolve --> Position{{"Placement"}}
+    Position -->|"below"| Wrap["Render wrapping list below the input row"]
+    Position -->|"above"| Scroll["Render horizontal scrolling list with edge fade"]
+    Wrap --> Tiles["Render one attachment tile per item"]
+    Scroll --> Tiles

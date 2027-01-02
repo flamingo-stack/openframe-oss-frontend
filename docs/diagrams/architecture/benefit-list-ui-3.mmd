@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Render BenefitList"] --> BuildTerms["Build trial term items"]
+    BuildTerms --> Merge["Merge custom items and terms"]
+    Merge --> EmptyCheck{"Any items?"}
+    EmptyCheck -->|"No"| NullOutput["Return null"]
+    EmptyCheck -->|"Yes"| List["Render unordered list"]
+    List --> MapItems["Map each BenefitItem"]
+    MapItems --> IconCheck{"Icon supplied?"}
+    IconCheck -->|"Yes"| IconSlot["Render decorative icon slot"]
+    IconCheck -->|"No"| NoIcon["Render label without icon"]
+    IconSlot --> LoadingCheck{"Loading enabled?"}
+    NoIcon --> LoadingCheck
+    LoadingCheck -->|"Yes"| Placeholder["Render LoadingLabel"]
+    LoadingCheck -->|"No"| Label["Render normal label"]

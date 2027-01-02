@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["React component"] --> Helper["useMdUp or useLgUp"]
+    Legacy["useSmUp"] --> Helper
+    Helper --> MediaHook["useMediaQuery"]
+    MediaHook --> Breakpoints["Shared breakpoint query"]
+    MediaHook --> Browser["window.matchMedia"]
+    Browser --> MediaState["Boolean match state"]
+    MediaState --> Consumer
+    LayoutSteps["LAYOUT_STEPS"] --> Breakpoints

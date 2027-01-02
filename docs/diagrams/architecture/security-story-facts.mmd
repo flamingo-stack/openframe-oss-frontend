@@ -1,0 +1,10 @@
+flowchart TD
+    StoryPage["Security Story Page"] --> Facts["Security Story Facts"]
+    StoryPage --> FactData["Ordered Security Story Facts"]
+    FactData --> Facts
+    Facts --> DefinitionList["Definition List"]
+    Facts --> LoadingScope["Loading Scope"]
+    LoadingScope --> LoadingDecision{{"Loading active?"}}
+    LoadingDecision -->|"Yes"| Skeleton["Text Line Skeleton Rows"]
+    LoadingDecision -->|"No"| FactRows["Label and Value Rows"]
+    DefinitionList --> FactRows

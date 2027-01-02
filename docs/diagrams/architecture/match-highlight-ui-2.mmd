@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive text and query"] --> Normalize["Trim and lowercase query"]
+    Normalize --> Empty{{"Query empty?"}}
+    Empty -->|"Yes"| ReturnText["Return original text"]
+    Empty -->|"No"| Locate["Locate text prefix or word-prefix match"]
+    Locate --> Found{{"Match index is non-negative?"}}
+    Found -->|"No"| ReturnText
+    Found -->|"Yes"| Split["Split text into prefix, match, and suffix"]
+    Split --> Render["Render match with bold primary-text styling"]

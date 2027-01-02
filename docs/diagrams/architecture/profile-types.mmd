@@ -1,0 +1,8 @@
+flowchart LR
+    ProfileApi["Profile API Responses"] --> Contracts["Profile Types"]
+    Contracts --> Aggregate["Profile Data Aggregate"]
+    Contracts --> ProfileComponents["Profile Components"]
+    Aggregate --> ProfileComponents
+    Loading["Loading State"] --> ProfileComponents
+    VendorDomain["Vendor Domain Data"] --> Contracts
+    DepartmentDomain["Department References"] --> Contracts

@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Parent feature"] -->|"title, optional lead, caption, children"| StripCard["StripCard"]
+    StripCard -->|"compose class names"| Cn["cn utility"]
+    StripCard -->|"read loading state"| LoadingScope["useLoadingScope"]
+    StripCard -->|"empty title in loading scope"| Skeleton["StripCardSkeleton"]
+    Skeleton -->|"render title and caption bars"| TextSkeleton["TextLineSkeleton"]
+    StripCard -->|"render caller-owned content"| Body["Card body"]
+    Skeleton -->|"render inert caller-owned content"| Body

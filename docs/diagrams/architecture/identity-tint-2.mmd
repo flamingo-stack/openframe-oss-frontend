@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Receive accent"] --> HasAccent{{"Accent is truthy?"}}
+    HasAccent -->|"No"| NoStyle["Return undefined"]
+    HasAccent -->|"Yes"| BuildWash["Build 2% transparent wash"]
+    BuildWash --> BuildBorder["Build 30% mixed border color"]
+    BuildBorder --> BuildGlow["Build lower-right 4% radial glow"]
+    BuildGlow --> BuildWashLayer["Build full-surface linear wash"]
+    BuildWashLayer --> JoinLayers["Join background layers"]
+    JoinLayers --> ReturnStyle["Return CSSProperties"]

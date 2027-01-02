@@ -1,0 +1,13 @@
+flowchart TD
+    Server["Server Rate Table"] --> Normalize["Read ModelTokenRate Values"]
+    Normalize --> Group["groupTokenRatesByProvider"]
+    Group --> Provider["tokenRateProviderLabel"]
+    Group --> RateFormat["formatTokenRate"]
+    RateFormat --> RateTable["Rate Table"]
+    Provider --> RateTable
+    Balance["OpenFrame Token Balance"] --> Estimate["tokensForBalance"]
+    Estimate --> AmountFormat["formatTokenAmount"]
+    AmountFormat --> BalanceView["Balance Estimate"]
+    Purchase["TokenPrice"] --> Cost["tokenCost"]
+    Usage["Used OpenFrame Tokens"] --> Cost
+    Cost --> CostView["USD Cost"]

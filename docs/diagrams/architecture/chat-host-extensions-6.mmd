@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Stream as Answer Stream
+    participant Chat as Chat Surface
+    participant Host as Host Extension
+    participant Store as Host Memory Store
+    Stream-->>Chat: Message with applied-rules reference
+    Chat->>Host: load(messageId)
+    Host->>Store: Fetch applied rules
+    Store-->>Host: ChatAppliedRule and session-note data
+    Host-->>Chat: Rules and host labels
+    Chat->>Host: Render optional rule or note actions
+    Host-->>Chat: React nodes or open callback

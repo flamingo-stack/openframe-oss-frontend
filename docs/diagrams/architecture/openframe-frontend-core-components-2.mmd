@@ -1,0 +1,14 @@
+flowchart LR
+    Transport["SSE or NATS Transport"] --> Stream["Chat Stream"]
+    Stream --> Engine["Chat Engine"]
+    Engine --> Thread["Chat Thread State"]
+    Thread --> MessageParts["Chat Message Parts"]
+    MessageParts --> MessageUI["Rendered Chat Messages"]
+    Engine --> Composer["Chat Composer"]
+    Engine --> History["Mingo Chat History"]
+    MessageParts --> EntityCards["Chat Entity Cards"]
+    MessageParts --> Playbooks["Chat Playbook Components"]
+    MessageParts --> Approvals["Chat Approval Components"]
+    HostExtensions["Chat Host Extensions"] --> MessageUI
+    HostExtensions --> Composer
+    HostExtensions --> EntityCards

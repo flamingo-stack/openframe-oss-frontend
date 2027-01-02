@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Story and Story URL"] --> Withdrawn{"Withdrawn?"}
+    Withdrawn -->|"Yes"| NoLink["Return null"]
+    Withdrawn -->|"No"| Dedicated{"Dedicated Fix Page Requested?"}
+    Dedicated -->|"Yes"| ScriptCheck{"Script Has Steps?"}
+    ScriptCheck -->|"Yes"| FixPage["Return Story URL plus /fix"]
+    ScriptCheck -->|"No"| Inline{"Story Has Inline Steps?"}
+    Dedicated -->|"No"| Inline
+    Inline -->|"Yes"| Anchor["Return Story URL plus Steps Anchor"]
+    Inline -->|"No"| NoLink

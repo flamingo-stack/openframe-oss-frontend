@@ -1,0 +1,11 @@
+flowchart LR
+    Form["Ticket Form"] --> CreateInput["CreateTicketInput"]
+    Form --> UpdateInput["UpdateTicketInput"]
+    CreateInput --> CreateMutation["Create Mutation"]
+    UpdateInput --> UpdateMutation["Update Mutation"]
+    CreateMutation --> CreatePayload["TicketPayload"]
+    UpdateMutation --> UpdatePayload["TicketPayload"]
+    CreatePayload --> TicketAggregate["Ticket"]
+    UpdatePayload --> TicketAggregate
+    TicketAggregate --> Board["Board and List Views"]
+    TicketAggregate --> Detail["Ticket Detail View"]

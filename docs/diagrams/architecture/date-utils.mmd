@@ -1,0 +1,6 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Core["OpenFrame Frontend Core"]
+    Core --> DateUtils["Date Utils"]
+    DateUtils --> DateRuntime["JavaScript Date Runtime"]
+    DateUtils --> Format["formatDateWithTimezone"]
+    DateUtils --> Results["Labels, Dates, Booleans, UTC Strings"]

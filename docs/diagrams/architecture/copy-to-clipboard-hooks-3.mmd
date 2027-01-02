@@ -1,0 +1,5 @@
+flowchart LR
+    HookWords["Hook-level words"] --> Merge["Per-copy merge"]
+    CopyWords["Words supplied to copy"] --> Merge
+    Merge --> SuccessPath["Success toast"]
+    Merge --> ErrorPath["Error toast"]

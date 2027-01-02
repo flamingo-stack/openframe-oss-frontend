@@ -1,0 +1,9 @@
+flowchart TD
+    ScopeState["Loading Scope Active"] --> StaticCheck{{"staticText Is True?"}}
+    StaticCheck -->|"Yes"| ScopeIgnored["Render Real Badge"]
+    StaticCheck -->|"No"| ScopeLoading["Loading"]
+    Explicit["loading Prop"] --> ExplicitCheck{{"Explicit Loading Is True?"}}
+    ExplicitCheck -->|"Yes"| Forced["Loading"]
+    ExplicitCheck -->|"No"| ScopeState
+    ScopeLoading --> Skeleton["Render UnifiedSkeleton"]
+    Forced --> Skeleton

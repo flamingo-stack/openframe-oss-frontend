@@ -1,0 +1,10 @@
+flowchart LR
+    Registry["OPENFRAME_DEV_SECTIONS registry"] --> Navigator["Homepage navigator"]
+    Registry --> Hero["Destination page hero"]
+    Registry --> Controls["Search and filter controls"]
+    Registry --> Lists["Section list views"]
+    ParamKeys["DEV_SECTION_PARAM_KEYS and anchor helpers"] --> Controls
+    ParamKeys --> Lists
+    ParamKeys --> DeepLinks["Ticket deep links"]
+    DeepLinks --> TicketList["Help Center list and drawer"]
+    Lists --> Records["Roadmap, delivery, release, and ticket records"]

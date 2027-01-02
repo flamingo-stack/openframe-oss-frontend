@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Meeting Link Record"] --> NamePath["Name Semantics"]
+    Input --> SlugPath["Slug Identity"]
+    NamePath --> Parse["parseSchedulingLinkName"]
+    Parse --> Listed["isListedSchedulingName"]
+    Listed --> Group["schedulingAudienceKey"]
+    Group --> Directory["Booking Directory Groups"]
+    SlugPath --> Normalize["normalizeSchedulingSlug"]
+    Normalize --> Validate["isValidSchedulingSlug"]
+    Validate --> Resolution["Caller Performs Lookup"]

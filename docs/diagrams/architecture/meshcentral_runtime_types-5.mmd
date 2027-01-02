@@ -1,0 +1,13 @@
+flowchart LR
+    DeviceId["MeshCentral Node ID"] --> Rest["Device Status Request"]
+    Rest --> Normalize["Normalize Status And Last Seen"]
+    Normalize --> Store["DevicesState"]
+    Store --> Select["Select Device"]
+    Select --> Tunnel["Create MeshTunnel"]
+    Tunnel --> Pairing["Pair Relay With Agent"]
+    Pairing --> Desktop["Attach MeshDesktop"]
+    Settings["Remote Settings"] --> Desktop
+    Desktop --> Frames["Decode Screen Size And JPEG Tiles"]
+    Frames --> Canvas["Render Canvas"]
+    Canvas --> Input["Encode Mouse And Keyboard Input"]
+    Input --> Tunnel

@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame application"] --> PhoneInput["PhoneInput"]
+    PhoneInput --> React["React hooks"]
+    PhoneInput --> SharedInput["Shared Input"]
+    PhoneInput --> SharedSelect["Shared Select"]
+    PhoneInput --> CountryUtils["country-phone-utils"]
+    CountryUtils --> LibPhone["libphonenumber-js"]

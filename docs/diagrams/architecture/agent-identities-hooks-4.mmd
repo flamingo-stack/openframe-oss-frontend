@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant UI as Identity-aware UI
+    participant Hook as useAgentIdentities
+    participant Cache as TanStack Query
+    participant Fetch as contentFetch
+    participant Host as Embed auth host
+    participant API as Agent identities endpoint
+
+    UI->>Hook: Mount with endpoint and enabled state
+    Hook->>Cache: Find or create endpoint query
+    Cache->>Fetch: Start request with abort signal
+    Fetch->>Host: Ask host to prepare authenticated request
+    Host->>API: Send GET request
+    API-->>Fetch: Return agents and icons
+    Fetch-->>Cache: Return normalized icon map
+    Cache-->>Hook: Publish shared data
+    Hook-->>UI: Return slug-keyed identities
+    Host-->>Hook: Report credential change
+    Hook->>Cache: Re-fetch idle failed query when eligible

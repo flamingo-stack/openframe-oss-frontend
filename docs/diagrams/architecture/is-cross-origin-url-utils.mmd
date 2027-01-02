@@ -1,0 +1,7 @@
+flowchart TD
+    Consumer["Chat navigation or anchor consumer"] --> Classifier["isCrossOriginUrl"]
+    Classifier --> Decision["Cross-origin boolean"]
+    Classifier --> SameOrigin["Same-document or relative URL"]
+    Classifier --> ExplicitHost["Absolute or protocol-relative URL"]
+    DeviceSurface["Device-oriented UI surface"] --> Wallpaper["DEVICE_WALLPAPER_CLASS"]
+    Wallpaper --> Gradient["Shared device-screen gradient"]

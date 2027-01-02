@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> Disabled
+    Disabled --> Connecting: enabled and authenticated
+    Connecting --> Connected: server confirms subscription
+    Connecting --> NoStream: server returns 204
+    Connected --> Connected: ticket event or summary
+    Connected --> Connecting: transport reconnect
+    NoStream --> Connecting: window focus
+    NoStream --> Connecting: ticket created
+    Connected --> Disabled: disabled or unavailable
+    Connecting --> Disabled: disabled or unavailable
+    Disabled --> [*]

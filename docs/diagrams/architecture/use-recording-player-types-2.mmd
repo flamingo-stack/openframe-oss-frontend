@@ -1,0 +1,39 @@
+classDiagram
+    class UseRecordingPlayerResult {
+        +RecordingPlayerState state
+        +number currentMs
+        +number durationMs
+        +RecordingPlaybackSpeed speed
+        +protocol protocol
+        +RecordingTimeline timeline
+        +resolution resolution
+        +loadSegments(sources)
+        +togglePlay()
+        +seek(ms)
+        +seekToTime(atMs)
+        +stepBack()
+        +stepForward()
+        +setSpeed(speed)
+        +cycleSpeed()
+    }
+    class McrecPlayer {
+        +play()
+        +pause()
+        +seek(ms)
+        +seekToTime(atMs)
+        +stepBack()
+        +stepForward()
+        +setSpeed(speed)
+        +loadParsed(recording)
+        +extend(recording)
+        +dispose()
+    }
+    class RecordingRenderer {
+        +attach(player)
+    }
+    class DesktopRecordingRenderer
+    class TerminalRecordingRenderer
+    UseRecordingPlayerResult --> McrecPlayer : commands delegate
+    McrecPlayer --> RecordingRenderer : draws frames
+    DesktopRecordingRenderer --|> RecordingRenderer
+    TerminalRecordingRenderer --|> RecordingRenderer

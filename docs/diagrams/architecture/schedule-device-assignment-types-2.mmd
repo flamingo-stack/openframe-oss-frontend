@@ -1,0 +1,8 @@
+flowchart LR
+    Input["User changes filter or search"] --> Live["Live narrowing"]
+    Live --> Capture["Committed effect updates live ref"]
+    Capture --> BulkClick["Bulk click reads current live ref"]
+    Live --> Transition["Deferred query transition"]
+    Transition --> Mounted["Mounted Relay queries"]
+    Mounted --> Deferred["Deferred narrowing ref"]
+    Deferred --> StoreWrites["Connection updates and refresh variables"]

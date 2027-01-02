@@ -1,0 +1,7 @@
+flowchart LR
+    SearchControl["Search Control"] -->|"setQuery"| SearchHook["useSearch"]
+    SearchHook -->|"debounced query"| SearchFunction["Caller searchFn"]
+    SearchFunction -->|"raw items"| ResultMapper["Caller mapResult"]
+    ResultMapper -->|"SearchResult list"| SearchHook
+    SearchHook -->|"query, results, status"| SearchControl
+    Debounce["useDebounce"] -->|"debounced value"| SearchHook

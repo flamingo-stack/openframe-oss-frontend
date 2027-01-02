@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant Page as Logs Page View
+    participant Table as Logs Table View
+    participant Data as Shared Data Table
+    participant User as User
+
+    Host->>Page: Provide search state and refresh callback
+    Page->>Table: Render table as children
+    Host->>Table: Provide logs, facets, filters, and paging state
+    Table->>Table: Build columns and controlled filter state
+    Table->>Data: Render rows, headers, skeletons, and footer
+    User->>Page: Enter search text or open filters
+    Page->>Host: Report search change or filter open
+    User->>Data: Select a column filter or row action
+    Data->>Table: Emit filter update or action event
+    Table->>Host: Report filters, quick view, copy, or load more
+    Host->>Table: Provide refreshed rows and loading state

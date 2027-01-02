@@ -1,0 +1,9 @@
+flowchart TD
+    Changes["story.changes"] --> Copy["Copy Input Array"]
+    Copy --> Sort["Sort by Parsed Date Descending"]
+    Sort --> MapChanges["Map to Change Events"]
+    Checkers["story.checkers or Empty List"] --> MapCheckers["Map to Actor Events"]
+    PublishedAt["story.publishedAt"] --> MapCheckers
+    MapChanges --> Combine["Concatenate Changes and Checkers"]
+    MapCheckers --> Combine
+    Combine --> Timeline["Timeline"]

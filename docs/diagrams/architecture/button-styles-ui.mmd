@@ -1,0 +1,13 @@
+flowchart TD
+    Consumer["Button or Button-Like Consumer"] --> Surface["buttonSurfaceClasses"]
+    Consumer --> Kind["BUTTON_KIND_CLASS"]
+    Consumer --> Size["BUTTON_SIZE_CLASS"]
+    Consumer --> Focus["TAB_FOCUS_CLASS"]
+    Consumer --> Split["Split Layout Helpers"]
+    Split --> Glyph["splitGlyphSizeBySize"]
+    Split --> Divider["splitDividerColorClasses"]
+    Consumer --> Icon["buttonIconSlotClass"]
+    Kind --> Input["Input Height and Radius Tokens"]
+    Surface --> Tokens["ODS Color Tokens"]
+    Kind --> Tokens
+    Size --> Tokens

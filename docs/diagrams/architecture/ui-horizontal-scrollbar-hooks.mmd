@@ -1,0 +1,9 @@
+flowchart LR
+    AppComponent["React Component"] --> Hook["useHorizontalScrollbar"]
+    Hook --> ScrollContainer["Scrollable Container"]
+    Hook --> ScrollTrack["Scrollbar Track"]
+    Hook --> ScrollThumb["Scrollbar Thumb"]
+    ResizeObserverNode["ResizeObserver"] --> Hook
+    MutationObserverNode["MutationObserver"] --> Hook
+    ScrollContainer --> ScrollEvents["Scroll and Content Changes"]
+    ScrollEvents --> Hook

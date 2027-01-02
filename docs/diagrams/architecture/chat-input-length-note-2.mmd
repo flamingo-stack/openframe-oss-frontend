@@ -1,0 +1,13 @@
+flowchart TD
+    Input["User edits draft"] --> Trim["Trim draft for submission"]
+    Trim --> Measure["Measure character length"]
+    Measure --> Near["Compare with 90 percent threshold"]
+    Measure --> Over["Compare with maximum"]
+    Limit["Maximum character count"] --> Near
+    Limit --> Over
+    Near --> Visibility["Parent decides whether to mount note"]
+    Over --> Warning["Component renders status warning"]
+    Measure --> Count["Component renders formatted count"]
+    Visibility --> Count
+    Warning --> User["User understands send constraint"]
+    Count --> User

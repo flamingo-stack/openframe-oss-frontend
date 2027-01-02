@@ -1,0 +1,9 @@
+flowchart LR
+    ScopeInput["MemoryScopeInput"] --> Kind["Scope Kind"]
+    ScopeInput --> OrganizationIds["Organization IDs"]
+    Kind --> Personal["PERSONAL"]
+    Kind --> Customer["CUSTOMER"]
+    Kind --> Tenant["TENANT"]
+    Kind --> Session["SESSION"]
+    Scope["MemoryScope"] --> Organization["MemoryOrganization"]
+    OrganizationIds --> Scope

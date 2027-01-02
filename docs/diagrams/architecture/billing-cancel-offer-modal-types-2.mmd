@@ -1,0 +1,27 @@
+classDiagram
+    class CancelOfferModalProps {
+        +boolean isOpen
+        +CancelReason reason
+        +boolean isPending
+        +function onClose
+        +function onConfirm
+        +function onCtaClick
+    }
+    class OfferPreset {
+        +string title
+        +string description
+        +string ctaTitle
+        +string ctaDescription
+        +ComponentType ctaIcon
+        +string ctaHref
+    }
+    class CancelReason {
+        <<union>>
+        TOO_EXPENSIVE
+        NOT_USING_ENOUGH
+        MISSING_FEATURE
+        TECHNICAL_ISSUES
+        OTHER
+    }
+    CancelOfferModalProps --> CancelReason : reason
+    CancelReason --> OfferPreset : selects

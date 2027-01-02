@@ -1,0 +1,13 @@
+classDiagram
+    class EmailDomainValidationResult {
+        +boolean valid
+        +string error
+        +string cleanedDomain
+    }
+    class EmailDomainListValidationResult {
+        +boolean valid
+        +string error
+        +string[] cleanedDomains
+    }
+    validateEmailDomain --> EmailDomainValidationResult : returns
+    validateEmailDomainList --> EmailDomainListValidationResult : returns

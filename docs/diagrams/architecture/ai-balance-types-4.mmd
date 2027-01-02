@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Surface as Billing Surface
+    participant Hook as useAiTopUp
+    participant Catalog as Token Price Catalog
+    participant Action as Billing Action
+    Surface->>Catalog: Load token price
+    Surface->>Hook: Provide price and options
+    Hook-->>Surface: Return choice and derived state
+    Surface->>Hook: Select preset or custom amount
+    Hook-->>Surface: Recalculate amount and token estimate
+    Surface->>Hook: Call validate
+    alt Choice is invalid
+        Hook-->>Surface: Return validation message
+    else Choice is valid
+        Hook-->>Surface: Return null
+        Surface->>Action: Submit resolved amount
+        Action-->>Surface: Complete purchase or refill flow
+    end

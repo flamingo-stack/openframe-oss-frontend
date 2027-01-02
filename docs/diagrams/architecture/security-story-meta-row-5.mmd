@@ -1,0 +1,7 @@
+flowchart LR
+    StoryFields["Selected Story Fields"] --> Formatter["securityStoryFacts"]
+    CompactFlag["compact Flag"] --> Formatter
+    Formatter --> FactArray["Ordered Fact Array"]
+    FactArray --> FactGroup["Secondary Facts Group"]
+    FactGroup --> FactOne["Non-Wrapping Fact"]
+    FactGroup --> FactTwo["Middle-Dot Separator And Fact"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Panel as Test-Clock Panel
+    participant Hook as Provisioning Hook
+    participant Relay as Relay Network
+    participant API as Billing API
+    Panel->>Hook: Enable polling
+    Hook->>Relay: fetchQuery with network-only policy
+    Relay->>API: Request provisioning status
+    API-->>Relay: state and message
+    Relay-->>Hook: Successful response
+    Hook-->>Panel: ProvisioningStatus
+    alt state is PENDING
+        Hook->>Hook: Schedule next poll after 3 seconds
+    else state is terminal or unknown
+        Hook-->>Panel: Stop polling with latest status
+    end

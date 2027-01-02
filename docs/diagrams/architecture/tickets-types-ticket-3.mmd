@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Composer as Ticket Composer
+    participant Upload as Attachment Upload Flow
+    participant Types as Tickets Types Ticket
+    participant Mutation as Ticket Mutation
+    participant View as Ticket Detail View
+    Composer->>Upload: Select file
+    Upload-->>Composer: Temporary attachment identifier and upload URL
+    Composer->>Mutation: Submit tempAttachmentIds
+    Mutation-->>View: TicketAttachment in TicketPayload
+    View->>View: Render file metadata and optional thumbnail

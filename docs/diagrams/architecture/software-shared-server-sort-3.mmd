@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Unsorted
+    Unsorted --> Descending: "click sortable column"
+    Descending --> Ascending: "click active column"
+    Ascending --> Unsorted: "click active column"
+    Descending --> Descending: "click different column"
+    Ascending --> Descending: "click different column"

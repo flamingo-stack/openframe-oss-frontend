@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> WaitingForViewport
+    WaitingForViewport --> Playing : "inView and autoplay enabled"
+    Playing --> Paused : "autoplay is held"
+    Paused --> Playing : "autoplay resumes"
+    Playing --> Answered : "visitor selects approval or rejection"
+    Answered --> Playing : "selected answer releases autoplay"
+    Playing --> Finished : "last frame is visible"
+    Finished --> Completed : "seven second timeout elapses and onFinished exists"
+    Finished --> Playing : "seven second timeout elapses and next round starts"
+    Completed --> [*]

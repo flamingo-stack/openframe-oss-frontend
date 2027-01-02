@@ -1,0 +1,8 @@
+flowchart LR
+    Visibility["Scene Visibility"] --> Policy["Playback Policy"]
+    Interaction["Pointer and Focus"] --> Policy
+    TabState["Tab Visibility"] --> Policy
+    MotionPreference["Reduced Motion Preference"] --> Policy
+    Policy -->|"playing"| Hook["useMotionTimeline"]
+    Hook -->|"held or released"| Timeline["Motion Timeline"]
+    Timeline --> Effects["Scene Motion Effects"]

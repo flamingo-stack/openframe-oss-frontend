@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Begins"] --> CreateOrReuse["Create Or Reuse Stable Wrapper"]
+    CreateOrReuse --> RenderResult["Return Wrapper From Render"]
+    RenderResult --> Decision{{"Does Render Commit?"}}
+    Decision -->|"No"| Discard["Discard Render Callback"]
+    Decision -->|"Yes"| RunEffect["Run Effect"]
+    RunEffect --> UpdateRef["Update Callback Ref"]
+    UpdateRef --> Ready["Future Calls Use New Callback"]

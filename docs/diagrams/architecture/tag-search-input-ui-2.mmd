@@ -1,0 +1,14 @@
+flowchart TD
+    InputProps["tags, searchValue, and options"] --> Derive["derive visible and hidden tags"]
+    Derive --> Measure["measure tag widths and field width"]
+    Measure --> Inline["render visible tag chips"]
+    Measure --> Overflow["render +N overflow badge"]
+    InputEvent["user types"] --> SearchChange["onSearchChange(value)"]
+    SearchChange --> ParentState["parent updates searchValue"]
+    ParentState --> InputProps
+    RemoveInline["user removes inline tag"] --> TagRemove["onTagRemove(value)"]
+    RemoveHidden["user removes popup tag"] --> TagRemove
+    TagRemove --> ParentTags["parent updates tags"]
+    ParentTags --> InputProps
+    Enter["Enter key"] --> Submit["onSubmit(searchValue)"]
+    Clear["clear-all button"] --> ClearCallback["onClearAll() and refocus input"]

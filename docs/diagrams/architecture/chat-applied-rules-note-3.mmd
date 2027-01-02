@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Receive messageId, rules, and sessionNotes"] --> Snapshot{{"Snapshot provided?"}}
+    Snapshot -->|"Yes"| UseSnapshot["Use supplied rules and session notes"]
+    Snapshot -->|"No"| HostLoad{{"Host loader available?"}}
+    HostLoad -->|"Yes"| Load["Load rules for messageId"]
+    HostLoad -->|"No"| EmptyLoad["Use empty loaded-rule list"]
+    Load --> Result{{"Load succeeds?"}}
+    Result -->|"Yes"| Match{{"Result belongs to current message?"}}
+    Result -->|"No"| EmptyLoad
+    Match -->|"Yes"| UseLoaded["Use loaded rules"]
+    Match -->|"No"| EmptyLoad
+    UseSnapshot --> Render["Resolve visible entries"]
+    UseLoaded --> Render
+    EmptyLoad --> Render
+    Render --> Visible{{"Any rules or notes?"}}
+    Visible -->|"No"| Hide["Render nothing"]
+    Visible -->|"Yes"| Summary["Render collapsed summary"]

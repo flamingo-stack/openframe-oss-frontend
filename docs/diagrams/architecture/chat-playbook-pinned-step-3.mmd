@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Parent as "Chat Parent"
+    participant Pinned as "Chat Playbook Pinned Step"
+    participant Root as "Thread Scroll Root"
+    participant Observer as "Intersection Observer"
+    participant Step as "Active Step Element"
+
+    Parent->>Pinned: "Provide plan and scroll reference"
+    Pinned->>Root: "Resolve matching run and current step"
+    Pinned->>Observer: "Observe active step with root"
+    Observer-->>Pinned: "Report step outside root"
+    Pinned-->>Parent: "Render Show button"
+    Parent->>Pinned: "Activate Show button"
+    Pinned->>Parent: "Call onShow()"
+    Pinned->>Step: "Scroll into view, centered"
+    Step-->>Pinned: "Intersection changes"
+    Observer-->>Pinned: "Report step visible"
+    Pinned-->>Parent: "Remove pinned row"

@@ -1,0 +1,11 @@
+flowchart LR
+    Ui["Monitoring Policy UI"] --> Hook["usePolicies Hook"]
+    Hook --> Params["ListPoliciesParams"]
+    Hook --> Create["CreatePolicyData"]
+    Hook --> Update["UpdatePolicyData"]
+    Hook --> Client["Fleet API Client"]
+    Client --> Api["Fleet Policy API"]
+    Api --> Model["Policy Resource"]
+    Model --> Hook
+    Hook --> Cache["React Query Cache"]
+    Hook --> Feedback["Toast and API Error Feedback"]

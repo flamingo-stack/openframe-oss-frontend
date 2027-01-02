@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant User as Settings User
+    participant Form as Customer Assistant Form
+    participant Types as Ai Customer Assistant Types
+    participant AiMutation as Agent Configuration Mutation
+    participant ViewMutation as Client View Mutation
+
+    User->>Form: Edit assistant settings
+    Form->>Types: Validate with customerAiAssistantSchema
+    Types-->>Form: Valid CustomerAiAssistantFormValues
+    Form->>Types: Call toCustomerAiAssistantSubmit
+    Types-->>Form: ai and view payloads
+    Form->>AiMutation: Submit AgentAiConfigInput
+    Form->>ViewMutation: Submit ClientViewInput
+    AiMutation-->>Form: AI configuration result
+    ViewMutation-->>Form: Client view result

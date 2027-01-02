@@ -1,0 +1,10 @@
+flowchart TD
+    Edit["User edits fields"] --> Save["handleSave"]
+    Save --> Reveal["Set showErrors to true"]
+    Reveal --> Validate["Run editScheduleFormSchema"]
+    Validate -->|"Valid"| Submit["Build payload and commit mutation"]
+    Validate -->|"Invalid"| Invalid["Toast validation error"]
+    Invalid --> Scroll["Scroll to first invalid field"]
+    Submit --> Result{{"Mutation succeeds?"}}
+    Result -->|"Yes"| Navigate["Show success toast and navigate"]
+    Result -->|"No"| MutationError["Show destructive error toast"]

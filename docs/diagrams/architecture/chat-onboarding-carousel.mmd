@@ -1,9 +1,6 @@
 flowchart LR
-    Host["Host chat surface"] -->|"steps and onComplete"| Carousel["OnboardingCarousel"]
-    Carousel --> State["Local active index"]
-    State --> Track["Horizontal slide track"]
-    State --> Indicators["Step indicators"]
-    State --> Controls["Previous and Next controls"]
-    Carousel --> Accessibility["Carousel accessibility state"]
-    Carousel --> Styling["cn utility and Button primitive"]
-    Controls -->|"final step"| Complete["Host completion behavior"]
+    App["OpenFrame OSS Frontend"] -->|"Consumes pinned package"| Core["OpenFrame Frontend Core"]
+    Core --> Carousel["OnboardingCarousel"]
+    Carousel --> Button["Shared Button"]
+    Carousel --> ClassNames["cn class-name helper"]
+    App -->|"Steps and completion callback"| Carousel

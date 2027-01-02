@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> IdentityLoading
+    IdentityLoading --> Authenticated
+    IdentityLoading --> Anonymous
+    Authenticated --> TicketListLoading
+    TicketListLoading --> TicketListReady
+    TicketListLoading --> TicketListError
+    Anonymous --> [*]
+    TicketListReady --> [*]
+    TicketListError --> [*]

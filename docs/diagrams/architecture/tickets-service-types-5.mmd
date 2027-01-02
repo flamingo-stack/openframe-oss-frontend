@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Caller as Feature caller
+    participant Service as TicketService
+    participant Backend as Backend transport
+    Caller->>Service: Build typed request
+    Service->>Backend: Send server query or mutation
+    Backend-->>Service: Return rows, page info, count, or errors
+    Service-->>Caller: Resolve typed result
+    Caller->>Service: Optional abort or follow-up mutation
+    Service->>Backend: Cancel read or update state

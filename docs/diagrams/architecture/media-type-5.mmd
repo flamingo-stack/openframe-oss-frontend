@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Caller
+    participant Keyer as Media Type
+    participant BlobApi as Blob API
+    participant Reader as FileReader
+    participant Crypto as Web Crypto
+
+    Caller->>Keyer: fileContentKey(file)
+    Keyer->>BlobApi: Request arrayBuffer()
+    alt arrayBuffer is available
+        BlobApi-->>Keyer: File bytes
+    else arrayBuffer is unavailable
+        Keyer->>Reader: readAsArrayBuffer(file)
+        Reader-->>Keyer: File bytes or error
+    end
+    Keyer->>Crypto: digest(SHA-256, bytes)
+    Crypto-->>Keyer: Digest bytes
+    Keyer-->>Caller: Lowercase hexadecimal key

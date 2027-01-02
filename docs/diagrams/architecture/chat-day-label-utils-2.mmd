@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive timestamp and reference time"] --> Present{{"Timestamp present?"}}
+    Present -->|"No"| NullResult["Return null"]
+    Present -->|"Yes"| Normalize["Use Date directly or construct Date from string"]
+    Normalize --> Valid{{"Date is valid?"}}
+    Valid -->|"No"| NullResult
+    Valid -->|"Yes"| TodayBoundary["Compute start of today"]
+    TodayBoundary --> TodayCheck{{"Timestamp is today or later?"}}
+    TodayCheck -->|"Yes"| TodayResult["Return Today"]
+    TodayCheck -->|"No"| YesterdayBoundary["Compute start of yesterday"]
+    YesterdayBoundary --> YesterdayCheck{{"Timestamp is yesterday?"}}
+    YesterdayCheck -->|"Yes"| YesterdayResult["Return Yesterday"]
+    YesterdayCheck -->|"No"| FormatOlder["Format older date with viewer timezone and locale"]
+    FormatOlder --> OlderResult["Return localized date"]

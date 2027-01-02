@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Modal as Take Over Ticket Modal Ui
+    participant Consumer
+    participant Server
+
+    User->>Modal: Type technician query
+    Modal->>Consumer: onAssigneeSearchChange(raw query)
+    Consumer->>Server: Debounced technician search
+    Server-->>Consumer: Matching assignee options
+    Consumer-->>Modal: Updated assigneeOptions and loading state
+    Modal-->>User: Render current rows with avatars
+    User->>Modal: Choose technician
+    Modal->>Consumer: onAssigneeSearchChange(empty query)
+    Modal-->>User: Keep selected label and avatar available

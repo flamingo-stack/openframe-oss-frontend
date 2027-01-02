@@ -1,0 +1,8 @@
+flowchart LR
+    ServerData["Server-generated install link"] --> InstallContract["MobileAppInstallLink"]
+    InstallContract --> MobileAppQr["MobileAppQr"]
+    MobileAppQr --> SvgSurface["Inline SVG surface"]
+    SvgSurface --> Camera["Phone camera"]
+    Caller["Application layout"] --> MobileAppQr
+    Caller --> Surface["Card or page surface"]
+    Surface --> SvgSurface

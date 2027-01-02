@@ -1,10 +1,9 @@
 stateDiagram-v2
-    [*] --> sniffing
-    sniffing --> uploading: "Magic bytes accepted"
-    sniffing --> error: "Unreadable or disallowed format"
-    uploading --> ready: "Signed PUT succeeds"
-    uploading --> error: "Mint or PUT fails"
-    sniffing --> [*]: "Removed or cleared"
-    uploading --> [*]: "Removed or cleared"
-    ready --> [*]: "Removed or cleared"
-    error --> [*]: "Removed or cleared"
+    [*] --> Sniffing: addFiles accepts file
+    Sniffing --> Error: unreadable or unsupported bytes
+    Sniffing --> Uploading: MIME accepted
+    Uploading --> Error: mint or PUT fails
+    Uploading --> Ready: signed PUT succeeds
+    Uploading --> [*]: removed or cleared
+    Error --> [*]: removed or conversation cleared
+    Ready --> [*]: conversation cleared

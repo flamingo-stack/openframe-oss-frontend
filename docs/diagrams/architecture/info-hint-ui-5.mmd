@@ -1,0 +1,6 @@
+flowchart TD
+    ParentState["Parent component state"] --> Props["InfoHint props"]
+    Props --> Render["Icon trigger and hidden description"]
+    Props --> Tooltip["FloatingTooltip content and side"]
+    Tooltip --> HoverState["Shared hover state"]
+    HoverState --> Presentation["Tooltip presentation"]

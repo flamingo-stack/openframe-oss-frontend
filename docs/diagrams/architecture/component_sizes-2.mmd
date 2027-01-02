@@ -1,0 +1,15 @@
+flowchart LR
+    Frontend["OpenFrame Frontend"] --> Package["openframe-frontend-core Package"]
+    Package --> Sizes["Component Sizes Module"]
+    Sizes --> Text["Text Tokens"]
+    Sizes --> Media["Media Tokens"]
+    Sizes --> Avatar["Avatar Tokens"]
+    Sizes --> Glyph["Icon and Dot Tokens"]
+    Sizes --> Tile["Tile Tokens"]
+    Sizes --> Control["Control Tokens"]
+    Text --> Rendered["Rendered UI"]
+    Media --> Rendered
+    Avatar --> Rendered
+    Glyph --> Rendered
+    Tile --> Rendered
+    Control --> Rendered

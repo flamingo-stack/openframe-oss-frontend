@@ -1,7 +1,12 @@
-flowchart TD
-    Input["External or indexed record"] --> Projection["Server-side projection"]
-    Projection --> Contract["Entity type contract"]
-    Contract --> Message["Chat message or API response"]
-    Message --> Resolver["Card and navigation resolver"]
-    Resolver --> Display["Rendered entity card"]
-    Resolver --> Destination["Source destination"]
+sequenceDiagram
+    participant Source as Source System
+    participant Mapper as Source Mapper
+    participant Contract as Entity Contract
+    participant Chat as Chat Transport
+    participant Card as Entity Card
+    Source->>Mapper: Provide row or content record
+    Mapper->>Mapper: Select fields and apply visibility
+    Mapper->>Contract: Produce typed projection
+    Contract->>Chat: Deliver entity data
+    Chat->>Card: Render card-ready values
+    Card->>Card: Apply labels, formatting, and actions

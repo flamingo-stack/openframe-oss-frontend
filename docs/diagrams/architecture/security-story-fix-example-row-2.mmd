@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Receive Optional Example"] --> HasExample{{"Example Available?"}}
+    HasExample -->|"Yes"| LoadedFace["Render Requester Face"]
+    HasExample -->|"Yes"| Company["Format Company Context"]
+    Company --> Request["Render Quoted Request"]
+    Request --> Outcome["Render Fix Result"]
+    Outcome --> HasMinutes{{"Minutes Are Not Null?"}}
+    HasMinutes -->|"Yes"| Duration["Render Duration"]
+    HasMinutes -->|"No"| LoadedEnd["Finish Loaded Row"]
+    Duration --> LoadedEnd
+    HasExample -->|"No"| SkeletonFace["Render Agent Face Placeholder"]
+    SkeletonFace --> CompanySkeleton["Render Company-Line Skeleton"]
+    CompanySkeleton --> RequestSkeleton["Render Breakpoint-Aware Request Skeleton"]
+    RequestSkeleton --> ResultSkeleton["Render Result Skeleton"]
+    ResultSkeleton --> LoadingEnd["Finish Loading Row"]

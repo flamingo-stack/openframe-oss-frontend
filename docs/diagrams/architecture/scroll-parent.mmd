@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["OpenFrame UI caller"] --> Utility["Scroll Parent utilities"]
+    Utility --> DOM["HTMLElement parent chain"]
+    Utility --> CSS["Computed overflow styles"]
+    CSS --> Decision["Scrollable ancestor decision"]
+    Decision --> Result["Ordered element result"]

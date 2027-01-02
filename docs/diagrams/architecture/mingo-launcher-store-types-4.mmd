@@ -1,0 +1,7 @@
+flowchart TD
+    Request["Page Raises Request"] --> MountedCheck{{"Dock Mounted?"}}
+    MountedCheck -->|"No"| Wait["Keep Request Pending"]
+    MountedCheck -->|"Yes"| Drain["Dock Consumes Request"]
+    Wait --> DockMount["Dock Mounts"]
+    DockMount --> Drain
+    Drain --> Dispatch["Dispatch by Request Kind"]

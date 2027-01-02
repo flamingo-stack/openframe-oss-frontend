@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant View as "Status Settings View"
+    participant Form as "Form Hook"
+    participant Query as "Statuses Query"
+    participant API as "GraphQL API"
+    participant Cache as "React Query Cache"
+
+    View->>Form: Initialize status editor
+    Form->>Query: Request ordered statuses
+    Query->>API: Fetch ticket status definitions
+    API-->>Query: Definitions with positions and system flags
+    Query-->>Form: System statuses, custom statuses, snapshot
+    Form-->>View: Render editable custom rows
+    View->>Form: Submit valid changes
+    Form->>API: Create, update, and reorder statuses
+    API-->>Form: Persisted status results
+    Form->>Cache: Invalidate statuses and transition rules
+    Cache-->>View: Refetch current configuration

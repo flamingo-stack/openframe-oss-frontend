@@ -1,0 +1,10 @@
+flowchart LR
+    Input["Stories and Props"] --> ScopeCheck["Resolve Loading Scope"]
+    ScopeCheck --> Decision{{"Loading Active?"}}
+    Decision -->|"Yes"| Skeletons["Create skeletonCount Undefined Cells"]
+    Decision -->|"No"| Stories["Use Story Summaries"]
+    Skeletons --> Reserve["Calculate Reserved Fillers"]
+    Stories --> Reserve
+    Reserve --> List["Render Grid List"]
+    List --> Cards["Render Security Story Cards"]
+    List --> Slots["Render Invisible Filler Slots"]

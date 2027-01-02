@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Receive data and optional order"] --> HasData{{"Has at least one row?"}}
+    HasData -->|"No"| Empty["Return empty column list"]
+    HasData -->|"Yes"| FirstKeys["Read keys from first row"]
+    FirstKeys --> HasOrder{{"Has a non-empty column order?"}}
+    HasOrder -->|"No"| Natural["Return first-row key order"]
+    HasOrder -->|"Yes"| Filter["Keep requested keys that exist"]
+    Filter --> Append["Append remaining first-row keys"]
+    Append --> Result["Return resolved columns"]
+    Natural --> Result
+    Empty --> Result

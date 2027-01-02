@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Display
+    Display --> Editing: Edit button
+    Editing --> Display: Save valid draft
+    Editing --> Display: Cancel button
+    Editing --> Display: Escape key
+    Display --> Display: Delete callback
+    Editing --> Editing: Invalid save attempt

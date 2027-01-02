@@ -1,11 +1,11 @@
-sequenceDiagram
-    participant Driver as Driver marquee
-    participant Controller as Sync controller
-    participant Peer as Sibling marquee
-    Driver->>Controller: Register position writer
-    Peer->>Controller: Register position writer
-    Controller-->>Driver: Driver seat
-    Driver->>Controller: Publish position each frame
-    Controller->>Peer: Apply shared position
-    Driver->>Controller: Unregister on unmount
-    Controller-->>Peer: Re-elect surviving driver
+flowchart TD
+    Start["Receive items"] --> Empty{{"Items empty?"}}
+    Empty -->|"Yes"| Null["Render nothing"]
+    Empty -->|"No"| Map["Map items to chips"]
+    Map --> Mode{{"Mode plain?"}}
+    Mode -->|"Yes"| Static["Render one static row"]
+    Mode -->|"No"| Pad["Repeat short track to minChips"]
+    Pad --> Motion["Run horizontal marquee"]
+    Static --> Finish["Show quick-action strip"]
+    Motion --> Finish
+    Null --> Finish

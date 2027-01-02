@@ -1,0 +1,6 @@
+flowchart TD
+    ParentView["Parent View"] -->|"title and content"| TitleContentBlock["TitleContentBlock"]
+    TitleContentBlock -->|"titleAs and title classes"| TitleElement["Title Element"]
+    TitleContentBlock -->|"contentAs and content classes"| ContentElement["Content Element"]
+    TitleContentBlock -->|"spacing and container classes"| Container["Layout Container"]
+    Styling["Design System Utility Classes"] -->|"class names"| TitleContentBlock

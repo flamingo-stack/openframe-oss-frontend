@@ -1,0 +1,10 @@
+flowchart TD
+    Inputs["Start, end, and running inputs"] --> HasRange{{"Usable time range?"}}
+    HasRange -->|"No"| Empty["Return null"]
+    HasRange -->|"Yes"| EndChoice{{"End timestamp present?"}}
+    EndChoice -->|"Yes"| EndTime["Parse end timestamp"]
+    EndChoice -->|"No"| CurrentTime["Use current clock value"]
+    EndTime --> Difference["Subtract parsed start timestamp"]
+    CurrentTime --> Difference
+    Difference --> Format["Call formatElapsed"]
+    Format --> Result["Return formatted duration"]

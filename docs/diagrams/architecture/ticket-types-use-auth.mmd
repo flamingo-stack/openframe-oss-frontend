@@ -1,0 +1,13 @@
+flowchart LR
+    User["User"] --> AuthScreens["Authentication Screens"]
+    AuthScreens --> AuthLayout["Auth Layout"]
+    AuthScreens --> AuthHooks["Authentication Hooks"]
+    AuthHooks --> AuthApi["Auth API Client"]
+    AuthHooks --> NativeShell["Native Shell Adapters"]
+    AuthHooks --> QueryCache["React Query Auth Cache"]
+    AuthHooks --> AuthStore["Persisted Auth Store"]
+    AuthApi --> AuthService["Authentication Service"]
+    NativeShell --> AuthService
+    AuthStore --> RouteGuard["Session and Route Guards"]
+    QueryCache --> RouteGuard
+    RouteGuard --> Landing["Tenant Application"]

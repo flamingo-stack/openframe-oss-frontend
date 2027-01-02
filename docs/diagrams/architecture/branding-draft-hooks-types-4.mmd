@@ -1,0 +1,12 @@
+flowchart LR
+    Draft["Branding Draft"] --> NamePart["Product Name Part"]
+    Draft --> ColorPart["Brand Color Part"]
+    Draft --> IconParts["Changed Icon Parts"]
+    NamePart --> Ordered["Ordered BrandPart List"]
+    ColorPart --> Ordered
+    IconParts --> Ordered
+    Ordered --> Persistence["Sequential Persistence"]
+    Persistence --> Cache["Query Cache Updates"]
+    Persistence --> Failures["Failure Collection"]
+    Cache --> Preview["Saved Preview Baseline"]
+    Failures --> Feedback["Toast Feedback"]

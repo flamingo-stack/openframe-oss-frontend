@@ -1,0 +1,8 @@
+flowchart LR
+    Host["Embed Host"] -->|"register, replace, or clear"| Writer["writeRegisteredAdapter"]
+    Writer --> Slot["globalThis adapter slot"]
+    Writer --> Events["globalThis listener set"]
+    Slot --> Reader["readRegisteredAdapter"]
+    Events --> Subscriber["subscribeRegisteredAdapter"]
+    Reader --> AuthFetch["Embed-authenticated fetch consumers"]
+    Subscriber --> AuthFetch

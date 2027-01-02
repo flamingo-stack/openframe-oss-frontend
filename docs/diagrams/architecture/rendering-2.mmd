@@ -1,0 +1,12 @@
+flowchart LR
+    Inputs["Rows and ordered columns"] --> LoadingCheck{{"Loading?"}}
+    LoadingCheck -->|"Yes"| SkeletonColumns["Create unnamed skeleton columns"]
+    LoadingCheck -->|"No"| LoadedColumns["Map keys to column definitions"]
+    SkeletonColumns --> TableState["useDataTable"]
+    LoadedColumns --> TableState
+    Inputs --> DataChoice{{"Loading data?"}}
+    DataChoice -->|"Yes"| EmptyRows["Use empty row data"]
+    DataChoice -->|"No"| ResultRows["Use query result rows"]
+    EmptyRows --> TableState
+    ResultRows --> TableState
+    TableState --> GridOutput["DataTable with grid layout"]

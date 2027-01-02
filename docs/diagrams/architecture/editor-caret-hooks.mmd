@@ -1,0 +1,6 @@
+flowchart LR
+    Composer["Chat Composer"] -->|"editor ref and handlers"| CaretHook["useEditorCaret"]
+    CaretHook -->|"selection reads and writes"| BrowserSelection["Window Selection API"]
+    CaretHook -->|"DOM containment checks"| EditorDom["Contenteditable Editor"]
+    CaretHook -->|"focus and pointer callbacks"| Composer
+    CaretHook -->|"fallback placement"| EndHelper["placeCaretAtEnd"]

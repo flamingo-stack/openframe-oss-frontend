@@ -1,0 +1,12 @@
+flowchart TD
+    Click["User answers approval"] --> Lookup["Find newest pending card"]
+    Lookup --> Found{{"Card found?"}}
+    Found -->|"No"| ReturnFalse["Return false"]
+    Found -->|"Yes"| Select["Select pending batch parts"]
+    Select --> Mark["Apply approval response chunks"]
+    Mark --> Continue["Continue card or start answer"]
+    Continue --> Open["Open approval stream"]
+    Open --> Apply["Apply output and receipt chunks"]
+    Apply --> Check["Check unanswered parts"]
+    Check --> Outcome["Write refusal or unknown outcome"]
+    Outcome --> Settle["Flush and settle turn"]

@@ -1,0 +1,14 @@
+flowchart LR
+    Start["Caller Builds Input"] --> Operation{{"Operation Type?"}}
+    Operation -->|"List"| List["Build List Cache Key"]
+    Operation -->|"Create"| Create["Send CreateQueryData"]
+    Operation -->|"Update"| Update["Send UpdateQueryData"]
+    Operation -->|"Delete"| Delete["Send Query Identifier"]
+    List --> Fetch["Fetch Query Records"]
+    Create --> Validate["Check API Success"]
+    Update --> Validate
+    Delete --> ValidateDelete["Check Delete Success"]
+    Fetch --> Return["Return Query Array"]
+    Validate --> Invalidate["Invalidate All Query Keys"]
+    ValidateDelete --> Invalidate
+    Invalidate --> Notify["Notify Caller and Refresh Data"]

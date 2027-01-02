@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["Chat component"] --> Hook["useCollapsible"]
+    Hook --> Ref["innerRef callback"]
+    Hook --> Style["containerStyle"]
+    Ref --> Element["Measured content element"]
+    Element --> Browser["scrollHeight and ResizeObserver"]
+    Style --> Container["Animated collapsible container"]

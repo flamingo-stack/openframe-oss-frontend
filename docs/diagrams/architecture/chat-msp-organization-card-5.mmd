@@ -1,6 +1,12 @@
-stateDiagram-v2
-    [*] --> Loaded
-    Loaded --> Loading: Context or prop requests loading
-    Loading --> Loaded: Both loading sources clear
-    Loaded: Real avatar and organization content
-    Loading: Skeleton content and inert action
+flowchart LR
+    Organization["Organization Data"] --> Name["name"]
+    Organization --> Website["website"]
+    Organization --> Logo["logoUrl"]
+    Organization --> Destination["href or onOpenWebsite"]
+    Name --> Avatar["Square Avatar or Initials"]
+    Name --> Title["Generated or Overridden Title"]
+    Website --> WebsiteLine["Card Website Line"]
+    Website --> Label["Accessible Action Label"]
+    Destination --> Action["External Link or Callback Button"]
+    Loading["Explicit or Scoped Loading"] --> Skeletons["Avatar and Text Skeletons"]
+    Loading --> Inert["Inert Action"]

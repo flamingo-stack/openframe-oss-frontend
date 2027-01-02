@@ -1,0 +1,24 @@
+flowchart TD
+    Input["Receive Markdown and options"] --> Defaults["Merge default options"]
+    Defaults --> Scan["Scan headings and structural blocks"]
+    Scan --> Candidate["Read next scanned heading"]
+    Candidate --> LevelCheck{{"Heading level within limit?"}}
+    LevelCheck -->|"No"| Candidate
+    LevelCheck -->|"Yes"| FormatCheck{{"Strip formatting markers?"}}
+    FormatCheck -->|"Yes"| StripFormatting["Normalize visible title"]
+    FormatCheck -->|"No"| KeepTitle["Keep scanned title"]
+    StripFormatting --> EmojiCheck{{"Remove emojis?"}}
+    KeepTitle --> EmojiCheck
+    EmojiCheck -->|"Yes"| StripEmoji["Remove heading emojis"]
+    EmojiCheck -->|"No"| KeepEmoji["Keep title characters"]
+    StripEmoji --> Slug["Create slug base"]
+    KeepEmoji --> Slug
+    Slug --> EmptyCheck{{"Slug base empty?"}}
+    EmptyCheck -->|"Yes"| Fallback["Use section ordinal fallback"]
+    EmptyCheck -->|"No"| Id["Use slug base"]
+    Fallback --> DedupeCheck{{"Handle duplicate IDs?"}}
+    Id --> DedupeCheck
+    DedupeCheck -->|"Yes"| Dedupe["Apply counter suffix"]
+    DedupeCheck -->|"No"| Emit["Append section"]
+    Dedupe --> Emit
+    Emit --> Candidate

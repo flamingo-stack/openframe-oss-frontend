@@ -1,0 +1,8 @@
+flowchart TD
+    Layer["Absolute composer-sheet layer"] --> Scrim["Scrim extends to dock bottom"]
+    Layer --> Panel["Bottom-aligned dialog panel"]
+    Panel --> Tab["Optional resize tab"]
+    Panel --> Card["Conversation card"]
+    Card --> Children["Host-provided chat content"]
+    Tab --> Grip["Two-line resize grip"]
+    Tab --> Feet["Decorative curved SVG feet"]

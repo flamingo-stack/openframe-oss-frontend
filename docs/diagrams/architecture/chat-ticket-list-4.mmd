@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Host as Host Application
+    participant List as Chat Ticket List
+    participant Scope as Loading Scope
+    participant Fade as Scroll Fade
+    participant Row as Chat Ticket Item
+    Host->>List: Render with tickets and options
+    List->>Scope: Read ambient loading state
+    List->>Fade: Attach viewport ref and measure edges
+    alt Loading is active
+        List->>Row: Render skeleton rows from skeletonCount
+    else Loaded tickets are present
+        List->>Row: Render one row per ticket
+        Row-->>Host: Invoke onTicketClick with ticket id
+    else Loaded ticket collection is empty
+        List-->>Host: Render nothing
+    end

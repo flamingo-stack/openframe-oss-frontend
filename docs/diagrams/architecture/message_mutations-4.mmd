@@ -1,0 +1,7 @@
+flowchart TD
+    Request["Tool approval request"] --> BatchId["Read batch ID"]
+    BatchId --> BatchKnown{{"Answered batch status?"}}
+    BatchKnown -->|"Yes"| BatchResult["Return batch ID and status"]
+    BatchKnown -->|"No"| CardKnown{{"Answered card status?"}}
+    CardKnown -->|"Yes"| CardResult["Return approval ID and status"]
+    CardKnown -->|"No"| Unknown["Return null"]

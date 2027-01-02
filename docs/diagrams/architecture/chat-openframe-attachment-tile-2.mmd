@@ -1,25 +1,11 @@
-classDiagram
-    class OpenFrameAttachmentTile {
-        +item: OpenFrameAttachmentItem
-        +profile: OpenFrameAttachmentProfile
-        +onRemove?: (id: string) => void
-        +onOpen?: () => void
-        +hideTokenEstimate?: boolean
-        +caption?: string
-        +className?: string
-    }
-    class TileLeading {
-        +render(item)
-    }
-    class TileFileName {
-        +render(name)
-    }
-    class AttachmentViewUtilities {
-        +attachmentAccessibleName(item, profile)
-        +attachmentCaption(item, profile)
-        +isImageAttachment(item)
-        +splitFileNameForTile(name)
-    }
-    OpenFrameAttachmentTile --> TileLeading
-    OpenFrameAttachmentTile --> TileFileName
-    OpenFrameAttachmentTile --> AttachmentViewUtilities
+flowchart TD
+    Group["Outer group"] --> Frame["Tile frame"]
+    Group --> RemoveButton["Optional remove button"]
+    Frame --> OpenFrame["Open button when onOpen exists"]
+    Frame --> StaticFrame["Static div otherwise"]
+    OpenFrame --> Body["Shared tile body"]
+    StaticFrame --> Body
+    Body --> Leading["32px leading area"]
+    Body --> Text["Two-line text area"]
+    Text --> FileName["Filename with middle truncation"]
+    Text --> Caption["State, size, type, or custom caption"]

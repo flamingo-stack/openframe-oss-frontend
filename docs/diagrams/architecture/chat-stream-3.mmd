@@ -1,8 +1,12 @@
 flowchart TD
-    Key["Dialog and side key"] --> Retain["Retained consumer"]
-    Key --> Lru["LRU registry"]
-    Lru --> Idle["Idle reducer may be evicted"]
-    Lru --> Busy["Streaming reducer is protected"]
-    Retain --> Pinned["Pinned reducer is protected"]
-    Idle --> Park["Park messages, approvals, sequence, and echoes"]
-    Park --> Restore["Recreate and initialize"]
+    Create["Create or retrieve reducer"] --> Retain["Retain while a consumer is live"]
+    Retain --> Hydrate["Hydrate history and parked state"]
+    Hydrate --> Apply["Apply live entries"]
+    Apply --> Active{{"Streaming?"}}
+    Active -->|"Yes"| Apply
+    Active -->|"No"| Park["Remain available or become LRU candidate"]
+    Park --> Evict{{"Retained or active?"}}
+    Evict -->|"Yes"| Park
+    Evict -->|"No"| Snapshot["Park messages, approvals, sequence, and echoes"]
+    Snapshot --> Recreate["Recreate and initialize with parked state"]
+    Recreate --> Apply

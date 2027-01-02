@@ -1,0 +1,12 @@
+flowchart TD
+    Turn["Chat Turn"] --> Row["TURN_ROW_CLASS"]
+    Row --> AvatarRegion["Optional Avatar Region"]
+    Row --> Body["TURN_BODY_CLASS"]
+    Body --> NameGroup["Name Group"]
+    NameGroup --> NameRow["Name Row"]
+    NameRow --> Name["Speaker Name"]
+    NameRow --> Time["Optional Time"]
+    NameGroup --> Meta["Optional Metadata"]
+    Body --> ChildCheck{{"Children is a string?"}}
+    ChildCheck -->|"Yes"| Paragraph["Styled Paragraph"]
+    ChildCheck -->|"No"| Node["Caller Supplied Node"]

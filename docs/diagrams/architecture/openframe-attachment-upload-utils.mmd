@@ -1,0 +1,12 @@
+flowchart TD
+    Pick["Selected file"] --> Queue["OpenFrameUploadQueue"]
+    Queue --> Create["uploader.createUpload"]
+    Create --> Draft["Server draft and upload target"]
+    Draft --> Put["putFileWithProgress"]
+    Put --> Progress["Whole-percent progress callbacks"]
+    Put --> Complete["uploader.completeUpload"]
+    Complete --> Checked["Uploaded status or undefined"]
+    Create --> Failed["Error-code callback"]
+    Put --> Failed
+    Complete --> Failed
+    Cancel["AbortSignal aborted"] --> Stop["Suppress callbacks and stop workflow"]

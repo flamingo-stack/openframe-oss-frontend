@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Source as Markdown source
+    participant Scan as Heading scanner
+    participant Slug as Slug functions
+    participant IDs as ID deduper
+    participant Consumer as Renderer or extractor
+    Source->>Scan: Read document lines
+    Scan-->>Consumer: Return ordered headings
+    Consumer->>Slug: Normalize heading text
+    Slug-->>Consumer: Return base slug
+    Consumer->>IDs: Submit base slug
+    IDs-->>Consumer: Return unique anchor ID
+    Consumer->>Consumer: Associate ID with heading line

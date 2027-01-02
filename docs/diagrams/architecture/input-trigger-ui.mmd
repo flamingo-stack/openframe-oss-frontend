@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Popup or Form Caller"] -->|"Provides props and trigger wiring"| InputTrigger["InputTrigger"]
+    InputTrigger -->|"variant field"| Button["Shared Button"]
+    InputTrigger -->|"Reads loading state"| LoadingScope["Loading Scope Context"]
+    InputTrigger -->|"Loading value"| ValueSkeleton["FieldValueSkeleton"]
+    InputTrigger -->|"Normal value"| ValueRenderer["Selected Label or Placeholder"]
+    InputTrigger -->|"Optional adornments"| Icons["Start and End Icons"]
+    Button -->|"Receives ref and button attributes"| TriggerSurface["Button Trigger Surface"]

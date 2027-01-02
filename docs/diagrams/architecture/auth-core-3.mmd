@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant App as Application
+    participant Options as Connection Options
+    participant AuthCore as Auth Core
+    participant Client as Client Core
+    participant Server as NATS Server
+    App->>Options: Configure credentials
+    Options->>AuthCore: Create or populate Auth
+    Options->>Client: Start connection
+    Client->>AuthCore: Read authentication inputs
+    alt Precomputed signature exists
+        Client->>Client: Use signature bytes
+    else Signature callback exists
+        Client->>Client: Request deferred signature
+    else Other credential exists
+        Client->>Client: Use configured credential fields
+    end
+    Client->>Server: Send authenticated handshake
+    Server-->>Client: Accept or reject connection

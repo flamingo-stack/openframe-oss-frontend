@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Route Segments"] --> Join["Join Segments"]
+    Join --> Decode["Decode URI Path"]
+    Decode --> Lower["Lowercase Path and Index Name"]
+    Lower --> IsIndex{{"Folder Index Suffix?"}}
+    IsIndex -->|"Yes, nested"| StripSuffix["Strip Index Suffix"]
+    IsIndex -->|"Yes, root"| Empty["Return Empty Path"]
+    IsIndex -->|"No"| Keep["Keep Normalized Path"]
+    StripSuffix --> Lookup["Canonical Content Lookup"]
+    Empty --> Lookup
+    Keep --> Lookup

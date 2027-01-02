@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant User
+    participant Form as "OS Policy Form"
+    participant Picker as "Device Picker"
+    participant Relay as "Relay Store"
+    participant API as "GraphQL API"
+
+    User->>Form: Open or edit policy
+    Form->>Picker: Pass policy id and selection
+    Picker->>Relay: Read available and assigned connections
+    Relay->>API: Query device rows with search and filters
+    API-->>Relay: Return rows, counts, and page information
+    Relay-->>Picker: Render active tab
+    User->>Picker: Search, filter, add, or remove devices
+    Picker->>Picker: Update form-local selection
+    User->>Picker: Switch tabs
+    Picker->>Picker: Clear search and narrowing for the new tab
+    User->>Form: Save policy
+    Form->>API: Persist policy values and selected devices

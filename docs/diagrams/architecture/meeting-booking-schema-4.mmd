@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Visitor as Browser Visitor
+    participant Widget as Scheduler Widget
+    participant Host as Host Booking Route
+    participant HubSpot as HubSpot API
+    Visitor->>Widget: Select link and enter details
+    Widget->>Widget: Build strict or deferred schema from availability
+    Widget->>Widget: Validate identity, answers, timezone, locale, and consent
+    Widget->>Host: Submit booking payload and bot-gate signals
+    Host->>Host: Read raw bot signals before parsing
+    Host->>Host: Fetch link metadata from the authoritative source
+    Host->>Host: Rebuild strict schema from fetched metadata
+    Host->>Host: Strip unknown fields and validate payload
+    Host->>HubSpot: Submit validated booking request
+    HubSpot-->>Host: Booking result or typed error
+    Host-->>Widget: Whitelisted confirmation or recovery code

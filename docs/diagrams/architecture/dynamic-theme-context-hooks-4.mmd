@@ -1,0 +1,7 @@
+flowchart TD
+    Start["Consumer Requests Theme"] --> CallSetter["Call setTheme"]
+    CallSetter --> StubSetter{{"Current Stub?"}}
+    StubSetter -->|"Yes"| Ignore["Ignore Theme Name"]
+    StubSetter -->|"No"| HostUpdate["Host Updates Theme State"]
+    Ignore --> StableState["theme Remains light"]
+    HostUpdate --> NewState["Consumer Reads Updated Context"]

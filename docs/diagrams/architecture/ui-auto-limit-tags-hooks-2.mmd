@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Recalculation starts"] --> Elements{"Container and measurement layer available?"}
+    Elements -->|"No"| Unmeasured["Set measured count to null"]
+    Elements -->|"Yes"| Empty{"Tag count is zero?"}
+    Empty -->|"Yes"| Zero["Set measured count to zero"]
+    Empty -->|"No"| Metrics["Read padding, gap, and container width"]
+    Metrics --> Input{"Reserve input width?"}
+    Input -->|"Yes"| InputSpace["Reserve placeholder or input minimum width plus trailing gap"]
+    Input -->|"No"| NoInput["Reserve no input width or input gap"]
+    InputSpace --> Available["Compute available tag width"]
+    NoInput --> Available
+    Available --> Widths["Read offsetWidth for every tag copy"]
+    Widths --> AllFit{"Do all tags fit?"}
+    AllFit -->|"Yes"| ShowAll["Set measured count to total count"]
+    AllFit -->|"No"| BadgeSpace["Subtract overflow badge width and one gap"]
+    BadgeSpace --> Prefix["Accumulate tag widths until space is exhausted"]
+    Prefix --> SetFit["Set measured count to fitted prefix"]

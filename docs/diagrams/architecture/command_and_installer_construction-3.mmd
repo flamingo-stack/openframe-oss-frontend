@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Operator
+    participant Console
+    participant Gateway
+    participant Client
+    Operator->>Console: Select platform and installation settings
+    Console->>Console: Generate machine id
+    Console->>Console: Build download and install command
+    Console-->>Operator: Display copyable command
+    Operator->>Gateway: Run download request with x-machine-id
+    Gateway-->>Operator: Redirect to latest client bundle
+    Operator->>Operator: Extract client and apply executable permissions
+    Operator->>Client: Run install with server, keys, and organization
+    Client-->>Gateway: Register device

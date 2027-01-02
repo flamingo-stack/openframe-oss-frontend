@@ -1,0 +1,10 @@
+flowchart TD
+    Host["Chat Host"] --> Engine["UnifiedChatState"]
+    Engine --> Provider["ChatEngineProvider"]
+    Provider --> SurfaceA["Chat Surface A"]
+    Provider --> SurfaceB["Chat Surface B"]
+    Provider --> SurfaceC["Chat Surface C"]
+    SurfaceA --> Hook["useChatEngineContext"]
+    SurfaceB --> Hook
+    SurfaceC --> Hook
+    Hook --> Provider

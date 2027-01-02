@@ -1,0 +1,8 @@
+flowchart LR
+    Consumer["React Consumer"] --> Hook["useInView Hook"]
+    Hook --> RefState["Observed Element State"]
+    RefState --> Effect["React Effect"]
+    Effect --> Observer["IntersectionObserver"]
+    Observer --> Callback["Intersection Callback"]
+    Callback --> Visibility["inView Boolean"]
+    Visibility --> Consumer

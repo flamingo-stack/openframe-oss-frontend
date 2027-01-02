@@ -1,0 +1,9 @@
+flowchart TD
+    Props["MobileAppQrProps"] --> ViewBox["Set square viewBox"]
+    Props --> Label["Build accessible label from URL"]
+    Props --> Path["Draw supplied QR path"]
+    ViewBox --> Svg["Inline SVG"]
+    Label --> Svg
+    Path --> Svg
+    Svg --> Crisp["Crisp vector modules"]
+    Svg --> Scan["Camera scans encoded address"]

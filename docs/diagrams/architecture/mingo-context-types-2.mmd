@@ -1,0 +1,6 @@
+flowchart TD
+    Start["Candidate Context Kind"] --> Check["Is the kind MDM_PROFILE?"]
+    Check -->|"No"| Allow["Available"]
+    Check -->|"Yes"| Flag["Are Windows MDM profiles enabled?"]
+    Flag -->|"Yes"| Allow
+    Flag -->|"No"| Reject["Unavailable"]

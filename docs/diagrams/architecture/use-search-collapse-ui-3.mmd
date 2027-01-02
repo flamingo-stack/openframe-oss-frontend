@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant User
+    participant Trigger as Magnifier trigger
+    participant Hook as useSearchCollapse
+    participant Input as Search input
+    participant Wrapper as Search wrapper
+
+    User->>Trigger: Activate magnifier
+    Trigger->>Hook: expand()
+    Hook->>Hook: flushSync(hasFocus = true)
+    Hook->>Input: focus()
+    Input-->>User: Expanded field receives focus
+    User->>Input: Enter text or select a chip
+    Input->>Hook: Parent updates holdsSomething
+    Hook-->>Wrapper: collapsed becomes false
+    User->>Wrapper: Move focus outside
+    Wrapper->>Hook: onBlur(event)
+    Hook->>Hook: Check relatedTarget and activeElement
+    alt Bar is empty
+        Hook-->>Wrapper: Clear hasFocus
+        Wrapper-->>User: Return to compact magnifier
+    else Bar holds text or a chip
+        Hook-->>Wrapper: Keep bar visible
+    end

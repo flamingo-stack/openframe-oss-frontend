@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Picker as Template Picker
+    participant Query as React Query
+    participant API as GraphQL API
+    participant Types as Policy Types
+    participant Editor as Policy Editor
+
+    Picker->>Query: Request template summaries
+    Query->>API: POST GuardrailPolicies
+    API-->>Types: Summary response fields
+    Types-->>Query: GuardrailPolicySummaryGql items
+    Query-->>Picker: PolicyTemplateSummary list
+    Picker->>Query: Select policy identifier
+    Query->>API: POST GuardrailPolicy with id
+    API-->>Types: Detail response fields
+    Types-->>Query: GuardrailPolicyDetailGql object
+    Query-->>Editor: PolicyTemplateDetail with mapped rules and overrides

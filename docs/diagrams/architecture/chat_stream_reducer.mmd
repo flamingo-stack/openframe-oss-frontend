@@ -1,0 +1,12 @@
+flowchart LR
+    HubStream["Hub Stream"] --> Decoder["Stream Decoder"]
+    NatsStream["NATS Stream"] --> Decoder
+    History["History Hydration"] --> Reducer["Chat Stream Reducer"]
+    Decoder --> Entries["Sequenced Chat Stream Entries"]
+    Entries --> Reducer
+    Protocol["Chat Protocol Chunk Utilities"] --> Reducer
+    DialogStore["Dialog Store"] --> Reducer
+    Reducer --> Snapshot["Chat Reducer State"]
+    Snapshot --> Renderers["Chat Renderers"]
+    Reducer --> Effects["Metadata Effects"]
+    Effects --> Host["Host Integration"]

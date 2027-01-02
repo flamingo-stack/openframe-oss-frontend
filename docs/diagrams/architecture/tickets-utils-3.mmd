@@ -1,0 +1,8 @@
+flowchart TD
+    DialogRoot["dialogs"] --> DialogLists["list parameters"]
+    DialogRoot --> BoardRoot["boardColumn"]
+    BoardRoot --> Status["status ID"]
+    Status --> BoardFilters["board filters"]
+    TicketRoot["tickets"] --> Detail["detail by ticket ID"]
+    Detail --> Related["email, requester, attachments, external reference"]
+    TicketRoot --> Collections["tags, statistics, statuses, transitions"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Resolve Script Parameters"] --> ArgsCheck{{"Custom Arguments Present?"}}
+    ArgsCheck -->|"Yes"| CustomArgs["Use Custom Arguments"]
+    ArgsCheck -->|"No"| DefaultArgs["Use Script Default Arguments"]
+    CustomArgs --> EnvCheck{{"Custom Environment Variables Present?"}}
+    DefaultArgs --> EnvCheck
+    EnvCheck -->|"Yes"| CustomEnv["Normalize Custom Environment Variables"]
+    EnvCheck -->|"No"| DefaultEnv["Normalize Script Environment Variables"]
+    CustomEnv --> Result["Return Effective Parameters"]
+    DefaultEnv --> Result

@@ -1,0 +1,10 @@
+flowchart LR
+    RelayData["Relay machine data"] --> PickerEdges["Picker connection edges"]
+    PickerEdges --> RowAdapter["toPolicyDevices"]
+    RowAdapter --> DeviceTransform["machineSelectorToDevice"]
+    DeviceTransform --> PolicyFragment["policyDevice_machine"]
+    PolicyFragment --> PolicyRow["PolicyDevice rows"]
+    PolicyRow --> Selection["Selected devices"]
+    Selection --> MoveCheck["devicesToMove"]
+    MoveCheck --> PolicySummary["policiesLeft"]
+    PolicySummary --> FormFeedback["Policy form feedback"]

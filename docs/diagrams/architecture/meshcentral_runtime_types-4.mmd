@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Start MeshTunnel"] --> Dial["Build Relay WebSocket URL"]
+    Dial --> Connecting["State Connecting"]
+    Connecting --> Open["WebSocket Open"]
+    Open --> Pair["Request Control Pairing"]
+    Pair --> Handshake{"Receive c Or cr?"}
+    Handshake -->|"No"| Wait["Ignore Non Handshake Data"]
+    Wait --> Handshake
+    Handshake -->|"Yes"| Options["Send Optional Tunnel Options"]
+    Options --> Protocol["Send Protocol Number"]
+    Protocol --> Connected["State Connected"]
+    Connected --> Traffic["Handle Text, Control, And Binary Traffic"]
+    Traffic --> Close{"Relay Closed?"}
+    Close -->|"Reconnect"| Dial
+    Close -->|"Stop Or Fail"| Stopped["State Stopped"]

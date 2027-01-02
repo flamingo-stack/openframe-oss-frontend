@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant App as Frontend application
+    participant Formatter as Copyright Line utility
+    participant View as Footer view
+    App->>Formatter: Provide legal name and optional year
+    Formatter->>Formatter: Trim name and inspect final punctuation
+    Formatter-->>App: Return copyright sentence
+    App->>View: Render returned sentence

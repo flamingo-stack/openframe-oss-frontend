@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Flow Mounted"] --> Reason["Open Reason Dialog"]
+    Reason --> Decision{{"Reason Submitted?"}}
+    Decision -->|"No"| CloseReason["Invoke onClose"]
+    Decision -->|"Yes"| Capture["Store Reason and Comment"]
+    Capture --> Offer["Open Retention Offer"]
+    Offer --> OfferChoice{{"User Choice"}}
+    OfferChoice -->|"Change Plan"| Plan["Invoke onChangePlan"]
+    OfferChoice -->|"Close"| CloseOffer["Invoke onClose"]
+    OfferChoice -->|"Continue Cancellation"| Pending["Submit Cancellation Mutation"]
+    Pending --> MutationResult{{"Mutation Succeeds?"}}
+    MutationResult -->|"No"| Offer
+    MutationResult -->|"Yes"| Notify["Set Cancelled Step and Invoke onCancelled"]
+    Notify --> Complete["Show Cancellation Details"]
+    Complete --> End["Invoke onClose When Finished"]

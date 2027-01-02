@@ -1,0 +1,12 @@
+flowchart LR
+    Preview["Preview Summary"] --> TurnOn["turnOn"]
+    Scope["Organization IDs"] --> TurnOn
+    TurnOn --> Variables["Relay Variables"]
+    Variables --> Backend["OS Update Policy Mutation"]
+    Backend --> Policies["Updated Policies"]
+    Policies --> Store["Invalidated Relay Store"]
+    Store --> RefreshViews["Refreshed OS Update Views"]
+    Backend --> Completion["onCompleted"]
+    Completion --> Toast["Success Toast"]
+    Completion --> Enrollment["New-Device Enrollment Setting"]
+    Completion --> Done["onDone"]

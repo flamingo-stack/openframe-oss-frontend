@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Render View"] --> Read["Read URL State"]
+    Read --> Build["Build Request Query"]
+    Build --> Scope{{"Loading Scope Active?"}}
+    Scope -->|"Yes"| Skeleton["Render Stable Skeleton Slots"]
+    Scope -->|"No"| Fetch["Fetch or Use initialData"]
+    Fetch --> Result{{"Response State?"}}
+    Result -->|"Error"| ErrorState["Render Retryable Error"]
+    Result -->|"Empty"| EmptyState["Render Filtered or Generic Empty State"]
+    Result -->|"Data"| Cards["Render Release Rows"]
+    Cards --> Page["Render Loaded or Reserved Pager"]
+    Skeleton --> PageSkeleton["Render Pagination Skeleton"]
+    PageSkeleton --> EndState["Stable Page Layout"]
+    ErrorState --> EndState
+    EmptyState --> EndState
+    Page --> EndState

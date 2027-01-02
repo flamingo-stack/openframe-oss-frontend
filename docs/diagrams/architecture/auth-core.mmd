@@ -1,0 +1,6 @@
+flowchart LR
+    Application["Application"] --> Options["Connection Options"]
+    Options --> AuthCore["Auth Core"]
+    AuthCore --> Handshake["NATS Authentication Handshake"]
+    Handshake --> Server["NATS Server"]
+    ClientCore["Client Core"] --> Handshake

@@ -1,0 +1,9 @@
+flowchart TD
+    MediaInput["Candidate Media URL"] --> ResolveMedia["resolveAppOriginUrl"]
+    ResolveMedia --> AppTarget{{"Accepted App Origin?"}}
+    AppTarget -->|"Yes"| Fetcher{{"URL Fetcher Path?"}}
+    Fetcher -->|"No"| AllowApp["Allow Application Media"]
+    Fetcher -->|"Yes"| Deny["Reject Media"]
+    AppTarget -->|"No"| Storage{{"Public File on storageOrigin?"}}
+    Storage -->|"Yes"| AllowStorage["Allow Public Storage Media"]
+    Storage -->|"No"| Deny

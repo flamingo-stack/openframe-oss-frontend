@@ -1,0 +1,15 @@
+flowchart TD
+    Layout["TableLayout"] --> Choice{{"Grid layout?"}}
+    Choice -->|"No"| Cards["Shared actions column"]
+    Choice -->|"Yes"| Grid["Separate Delete and Open columns"]
+    Live["Live rows"] --> Shared["Shared session column builder"]
+    Actions["Open, delete, and requirements"] --> Shared
+    Date["Date filter and current time"] --> Shared
+    Shared --> Cards
+    Shared --> Grid
+    Device["Device options"] --> Tenant["Tenant-specific columns"]
+    Customer["Customer options"] --> Tenant
+    Pending["Options pending"] --> Tenant
+    Tenant --> Result["Tenant session columns"]
+    Cards --> Result
+    Grid --> Result

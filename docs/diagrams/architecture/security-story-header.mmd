@@ -1,0 +1,11 @@
+flowchart TD
+    HostPage["Security Story Detail Page"] --> Header["Security Story Header"]
+    Header --> Navigation["Breadcrumbs or Back Button"]
+    Header --> Notice["Status Notice"]
+    Header --> Metadata["Kind, Urgency, Facts, PDF"]
+    Header --> Narrative["Title, Subtitle, Audience"]
+    Header --> Attribution["Byline and Fact Check Policy"]
+    Header --> Tags["Story Tags"]
+    Header --> Cover["Security Story Cover"]
+    HostPage --> MobileBar["Story Phone Action Bar"]
+    Header -.->|"metaRef anchor"| MobileBar

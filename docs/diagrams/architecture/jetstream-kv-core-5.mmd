@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Read Key"] --> Validate["Validate Key"]
+    Validate --> DirectCheck{{"Direct Access Enabled?"}}
+    DirectCheck -->|"Yes"| Direct["Direct Read Latest Or Revision"]
+    DirectCheck -->|"No"| Raw["Read Raw Stream Message"]
+    Direct --> Found{{"Message Found?"}}
+    Raw --> Found
+    Found -->|"No"| Missing["Return None"]
+    Found -->|"Yes"| Decode["Decode Operation And Metadata"]
+    Decode --> Result["Return Entry"]

@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Content-reference type, ids, optional base"] --> AliasMap["Legacy alias map"]
+    AliasMap --> SpecialCase{"marketing_campaign?"}
+    SpecialCase -->|"Yes"| AdminBranch["Static marketing campaigns URL"]
+    SpecialCase -->|"No"| BuilderGuard["Own-property builder lookup"]
+    BuilderGuard --> Supported{"Builder exists?"}
+    Supported -->|"Yes"| BuilderFunction["Selected type builder"]
+    Supported -->|"No"| NullResult["Return null"]
+    BuilderFunction --> UrlResult["Return deterministic URL"]
+    AdminBranch --> UrlResult
+    Input --> EmptyGuard{"ids is empty?"}
+    EmptyGuard -->|"Yes"| NullResult

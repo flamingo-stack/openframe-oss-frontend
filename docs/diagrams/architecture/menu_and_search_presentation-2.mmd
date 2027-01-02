@@ -1,0 +1,12 @@
+flowchart TD
+    Context["Device Menu Context"] --> Build["buildDeviceMenuItems"]
+    Build --> Shell["buildRemoteShellItem"]
+    Build --> Details["Device Details"]
+    Build --> Control["Remote Control or Watch live"]
+    Build --> Files["Manage Files"]
+    Build --> Logs["Device Logs"]
+    Shell --> Windows["Windows CMD and PowerShell Submenu"]
+    Shell --> Unix["Bash or Generic Remote Shell Link"]
+    SearchText["User Search Text"] --> Parse["parseDeviceLogSearch"]
+    Parse --> Terms["Contains and Excludes Arrays"]
+    Parse --> Error["Limit Error or Null"]

@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant Page as "Customer page"
+    participant Form as "useCustomerForm"
+    participant Panel as "Auxiliary panels"
+    participant API as "Customer mutation API"
+    participant Logo as "Pending logo upload"
+    participant Cache as "Customer query cache"
+    participant Router as "Application router"
+
+    Page->>Form: handleSave()
+    Form->>Form: Validate form with React Hook Form and Zod
+    Form->>Panel: Validate AI and device guardrails handles
+    Panel-->>Form: Validation result
+    Form->>API: Create or update organization
+    API-->>Form: Saved organization identifier
+    Form->>Logo: Flush pending logo when creating
+    Logo-->>Form: Upload result or warning
+    Form->>Panel: Commit AI and general guardrails
+    Panel-->>Form: Commit result
+    Form->>Cache: Invalidate customer queries
+    Form->>Panel: Commit device guardrails
+    Panel-->>Form: Commit result
+    Form->>Router: Navigate to customer details or customer list

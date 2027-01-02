@@ -1,0 +1,10 @@
+flowchart TD
+    Caller["Content View"] --> Hook["useSelfFetch"]
+    Hook --> Scope["useLoadingScope"]
+    Hook --> Fetcher["contentFetch"]
+    Fetcher --> Endpoint["Configured Content URL"]
+    Hook --> State["Data and Status State"]
+    Hook --> Visibility["Document Visibility Event"]
+    Visibility --> Reload["Force Reload"]
+    Reload --> Hook
+    State --> Caller

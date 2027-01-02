@@ -1,0 +1,7 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Core["openframe-frontend-core"]
+    Core --> Attachment["Chat attachment protocol"]
+    Core --> Markdown["Unified Markdown Engine"]
+    Core --> Regex["Regex escaping utility"]
+    Markdown --> Policy["Sanitizer and media policy"]
+    Markdown --> UI["Markdown and file-management UI"]

@@ -1,0 +1,7 @@
+flowchart LR
+    StoryModel["Security Story Model"] -->|"steps"| StorySteps["StorySteps Component"]
+    LoadingScope["Shared Loading Scope"] --> StorySteps
+    StorySteps --> OrderedRows["Ordered Step Rows"]
+    OrderedRows --> StepNumber["StepNumber"]
+    OrderedRows --> Typography["Shared Typography"]
+    OrderedRows --> Skeletons["Loading Skeletons"]

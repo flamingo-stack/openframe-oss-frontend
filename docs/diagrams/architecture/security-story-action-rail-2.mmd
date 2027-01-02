@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Render Security Story Action Rail"] --> Loading["Read Loading Scope"]
+    Loading --> LabelCheck{"Loading or Fix Line?"}
+    LabelCheck -->|"Yes"| Label["Render Fix Label"]
+    LabelCheck -->|"No"| Paragraph["Render Fix Paragraph"]
+    Label --> Paragraph
+    Paragraph --> Mingo["Render Full-Width Mingo Action"]
+    Mingo --> ScriptCheck{"Loading or Story Script?"}
+    ScriptCheck -->|"Yes"| Separator["Render Centered Separator"]
+    ScriptCheck -->|"No"| Email["Render Full-Width Email Action"]
+    Separator --> Email
+    Email --> HostCheck{"Host Provides Fix Page?"}
+    HostCheck -->|"No"| Finish["Finish Card"]
+    HostCheck -->|"Yes"| StoryCheck{"Loading or Story Has Fix Page?"}
+    StoryCheck -->|"Yes"| Link["Render Fix-Page Link"]
+    StoryCheck -->|"No"| Finish
+    Link --> Finish

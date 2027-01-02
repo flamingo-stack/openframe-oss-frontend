@@ -1,0 +1,12 @@
+flowchart TD
+    Consumer["OpenFrame Consumer"] --> Badge["Badge Component"]
+    Badge --> Scope["Loading Scope Check"]
+    Scope -->|"Ready"| Normal["Variant Styled Div"]
+    Scope -->|"Loading"| Loading["Badge Skeleton"]
+    Badge -->|"loading is true"| Loading
+    Badge -->|"holdsContent is true"| Held["Content Sized Skeleton"]
+    Loading --> Held
+    Loading --> Fixed["Fixed Width Skeleton"]
+    Normal --> Variants["badgeVariants"]
+    Held --> Variants
+    Fixed --> Variants

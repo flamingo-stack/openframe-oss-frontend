@@ -1,0 +1,13 @@
+flowchart LR
+    Config["Caller Configuration"] --> Props["StoreBadgeLinks Props"]
+    Props --> Check["At Least One URL?"]
+    Check -->|"No"| Empty["Render Nothing"]
+    Check -->|"Yes"| Row["Create Flex Row"]
+    Row --> AppCheck["App Store URL Present?"]
+    Row --> GoogleCheck["Google Play URL Present?"]
+    AppCheck -->|"Yes"| AppAnchor["Link To App Store"]
+    AppCheck -->|"No"| SkipApp["Skip Apple Badge"]
+    GoogleCheck -->|"Yes"| GoogleAnchor["Link To Google Play"]
+    GoogleCheck -->|"No"| SkipGoogle["Skip Google Badge"]
+    AppAnchor --> AppSVG["Render AppStoreBadge"]
+    GoogleAnchor --> GoogleSVG["Render GooglePlayBadge"]

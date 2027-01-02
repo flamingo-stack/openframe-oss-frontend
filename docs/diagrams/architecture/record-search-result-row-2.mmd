@@ -1,0 +1,16 @@
+flowchart TD
+    Start["Receive result and highlight state"] --> Parse["Parse metadata sourceId"]
+    Parse --> HasType{{"Document type available?"}}
+    HasType -->|"Yes"| MapType["Map document type to source table"]
+    HasType -->|"No"| FallbackSource["Use null source repository"]
+    MapType --> Resolve["Resolve source icon and label"]
+    FallbackSource --> Resolve
+    Resolve --> Primary["Choose title or path"]
+    Primary --> GroupCheck{{"Is result a group?"}}
+    GroupCheck -->|"Yes"| RenderPrimary["Render primary label only"]
+    GroupCheck -->|"No"| PathCheck{{"Does path contain a slash?"}}
+    PathCheck -->|"Yes"| FormatPath["Format relative path"]
+    PathCheck -->|"No"| RenderPrimary
+    FormatPath --> RenderSubtitle["Render primary label and subtitle"]
+    RenderSubtitle --> Finish["Return compact result row"]
+    RenderPrimary --> Finish

@@ -1,0 +1,14 @@
+flowchart TD
+    Start["Receive Installer Line"] --> Blank{{"Blank Line?"}}
+    Blank -->|"Yes"| Drop["Drop Line"]
+    Blank -->|"No"| Json{{"Valid JSON Log?"}}
+    Json -->|"Yes"| JsonRow["Use JSON Message, Level, and Timestamp"]
+    Json -->|"No"| Tracing{{"Compact Tracing Format?"}}
+    Tracing -->|"Yes"| TracingRow["Use Embedded Timestamp and Level"]
+    Tracing -->|"No"| Doctor{{"Doctor Check Format?"}}
+    Doctor -->|"Yes"| DoctorRow["Map Check Marker to Level"]
+    Doctor -->|"No"| Continuation{{"Indented Continuation?"}}
+    Continuation -->|"Yes"| ContinuationRow["Inherit Previous Level"]
+    Continuation -->|"No"| Failure{{"Failure Prefix?"}}
+    Failure -->|"Yes"| ErrorRow["Use ERROR and Arrival Time"]
+    Failure -->|"No"| InfoRow["Use INFO and Arrival Time"]

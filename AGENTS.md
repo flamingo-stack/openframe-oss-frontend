@@ -5,7 +5,7 @@
 
 This repository is a app in the OpenFrame ecosystem.
 It publishes: openframe_console.
-Depends on: async_nats, @flamingo-stack/openframe-frontend-core https://pkg.pr.new/flamingo-stack/openframe-oss-lib/@flamingo-stack/openframe-frontend-core@0.0.977.
+Depends on: async_nats 0.53.1, @flamingo-stack/openframe-frontend-core https://pkg.pr.new/flamingo-stack/openframe-oss-lib/@flamingo-stack/openframe-frontend-core@0.0.1124, openframe_common v0.0.77.
 Details: docs/reference/architecture/ecosystem.md (generated on every merge).
 
 ### Changes that span repositories

@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render device icon"] --> ConnectivityGiven{{"connectivity is provided?"}}
+    ConnectivityGiven -->|"No"| Monitor["Render plain monitor icon"]
+    ConnectivityGiven -->|"Yes"| DisplayMode{{"display mode is lifecycle?"}}
+    DisplayMode -->|"No"| Monitor
+    DisplayMode -->|"Yes"| Loading{{"Card is loading?"}}
+    Loading -->|"Yes"| Monitor
+    Loading -->|"No"| StateIcon["Render DeviceConnectivityIcon"]

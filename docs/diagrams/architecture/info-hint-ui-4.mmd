@@ -1,0 +1,6 @@
+flowchart LR
+    Definition["children content"] --> TooltipContent["Floating tooltip content"]
+    Definition --> HiddenCopy["Visually hidden copy"]
+    HiddenCopy --> DescriptionId["Generated id"]
+    DescriptionId --> Trigger["aria-describedby on button"]
+    Trigger --> ScreenReader["Accessible description"]

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant User as User
+    participant List as Vertical Tab List Ui
+    participant Parent as Parent state
+    participant Panel as Tab panel
+    User->>List: Press ArrowDown, ArrowUp, Home, or End
+    List->>List: Resolve target index and prevent default
+    List->>Parent: Call onTabChange(nextTabId)
+    List->>List: Focus target tab row
+    Parent->>List: Re-render with new activeTab
+    Parent->>Panel: Render or update selected content

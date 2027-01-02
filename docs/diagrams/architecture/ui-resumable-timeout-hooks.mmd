@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["UI caller"] --> Hook["useResumableTimeout"]
+    Hook --> Running["running option"]
+    Hook --> Key["resetKey option"]
+    Hook --> Duration["durationMs option"]
+    Hook --> Banked["Banked elapsed ref"]
+    Hook --> Shown["Shown elapsed state"]
+    Hook --> Timer["Remaining timeout"]
+    Timer --> Callback["Latest onElapsed callback"]
+    Shown --> Progress["Progress renderer"]

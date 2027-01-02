@@ -1,0 +1,20 @@
+flowchart TD
+    Input["Program Row and Kind"] --> Resolve["Resolve ProgramInstant"]
+    Resolve --> Kind{{"Program Kind"}}
+    Kind -->|"Podcast"| PodcastCheck{{"Positive Duration and Not Scheduled?"}}
+    PodcastCheck -->|"Yes"| PodcastDuration["Format Duration"]
+    PodcastCheck -->|"No"| NoTypeMeta["No Type Metadata"]
+    Kind -->|"Event"| LocationCheck{{"Non-empty Location?"}}
+    LocationCheck -->|"Yes"| Location["Use Location"]
+    LocationCheck -->|"No"| NoLocation["No Type Metadata"]
+    Kind -->|"Webinar"| StartCheck{{"Start Time Present?"}}
+    StartCheck -->|"Yes"| Webinar["Format Webinar Metadata"]
+    StartCheck -->|"No"| NoWebinar["No Type Metadata"]
+    PodcastDuration --> Audience["Add Event Audience When Applicable"]
+    Location --> Audience
+    Webinar --> Audience
+    NoTypeMeta --> Audience
+    NoLocation --> Audience
+    NoWebinar --> Audience
+    Audience --> Join["Join Non-empty Parts with a Middle Dot"]
+    Join --> Output["Metadata Line"]

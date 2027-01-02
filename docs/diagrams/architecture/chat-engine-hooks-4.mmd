@@ -1,7 +1,19 @@
-stateDiagram-v2
-    [*] --> Pending
-    Pending --> Approved: Approve
-    Pending --> Rejected: Reject
-    Pending --> Cancelled: Superseded by send
-    Approved --> Pending: Transport failure
-    Rejected --> Pending: Transport failure
+sequenceDiagram
+    participant Host as "Chat Host"
+    participant Engine as "Chat Engine"
+    participant History as "History Backend"
+    participant Transport as "Chat Transport"
+    participant Store as "Thread Store"
+
+    Host->>Engine: Mount with transport and optional history
+    Engine->>History: Fetch dialog record and first page
+    History-->>Engine: Dialog record and messages
+    Engine->>Store: Hydrate selected thread
+    Engine->>Transport: Subscribe or prepare stream
+    Host->>Engine: Send message
+    Engine->>Store: Add optimistic user row and placeholder
+    Engine->>Transport: Publish or open turn
+    Transport-->>Engine: Chunks and lifecycle events
+    Engine->>Store: Apply reducer updates
+    Store-->>Engine: Updated snapshot
+    Engine-->>Host: Unified chat state

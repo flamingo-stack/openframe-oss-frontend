@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Source as Ticket data source
+    participant Adapter as Ticket adapter
+    participant Contract as Dialog contract
+    participant Board as Ticket board
+    Source->>Adapter: Return ticket and dialog fields
+    Adapter->>Contract: Normalize owner, status, activity, and enrichment
+    Contract-->>Board: Provide Dialog values
+    Board->>Board: Derive stale presentation from lastActivityAt
+    Board->>Board: Render unread count and available transitions
+    Board->>Adapter: Request next cursor using endCursor
+    Adapter-->>Board: Return another DialogConnection page

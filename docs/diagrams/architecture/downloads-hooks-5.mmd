@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Button as Download Button
+    participant Hook as Downloads Hook
+    participant Store as Shared Store
+    participant Fetch as Content Fetch
+    participant Api as Downloads Endpoint
+    Button->>Hook: Request visitor desktop download
+    Hook->>Hook: Detect visitor operating system
+    Hook->>Store: Resolve entry by endpoint
+    Store-->>Hook: Return cached state or empty state
+    Hook->>Fetch: Load when enabled and not held
+    Fetch->>Api: GET public downloads projection
+    Api-->>Fetch: JSON DownloadsPublic response
+    Fetch-->>Store: Publish data or error
+    Store-->>Hook: Notify subscribers
+    Hook->>Hook: Select first compatible binary installer
+    Hook-->>Button: Return known state and download

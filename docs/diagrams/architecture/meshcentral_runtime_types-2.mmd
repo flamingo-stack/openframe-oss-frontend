@@ -1,0 +1,11 @@
+flowchart TD
+    Request["Request Device Status"] --> Response["REST Response"]
+    Response --> Valid{"Valid Object?"}
+    Valid -->|"No"| Unknown["Return Null"]
+    Valid -->|"Yes"| Info["MeshCentralDeviceInfo"]
+    Info --> Online{"online Is True?"}
+    Online -->|"Yes"| Present["Status Online, Last Seen Null"]
+    Online -->|"No"| Offline["Status Offline"]
+    Offline --> Time{"lastConnectTime Exists?"}
+    Time -->|"Yes"| LastSeen["Format Last Seen"]
+    Time -->|"No"| NoLastSeen["Last Seen Null"]

@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Registration caller"] --> Client["Access Code Client"]
+    Client --> Endpoints["AccessCodeEndpoints"]
+    Endpoints --> ValidateUrl["Validation URL"]
+    Endpoints --> ConsumeUrl["Consumption URL"]
+    ValidateUrl --> ValidationApi["Access code validation API"]
+    ConsumeUrl --> ConsumptionApi["Access code consumption API"]
+    Client --> Responses["Normalized response objects"]

@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User as User
+    participant Controller as Fullscreen Switch Controller
+    participant Browser as Browser
+    participant Consumer as Surface Consumer
+
+    User->>Controller: toggle()
+    Controller->>Controller: Add switching mask
+    Controller->>Browser: Request or exit fullscreen
+    Browser-->>Controller: fullscreenchange
+    Controller->>Controller: Read fullscreen element
+    Controller->>Consumer: onFullscreenChange(state)
+    Controller->>Browser: Observe resize events
+    Browser-->>Controller: resize
+    Controller->>Consumer: onGeometryPulse()
+    Controller->>Controller: End after quiet period or cap
+    Controller->>Consumer: Final onGeometryPulse()

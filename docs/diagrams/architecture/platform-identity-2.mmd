@@ -1,0 +1,15 @@
+flowchart TD
+    Platform["Platform Name"] --> Display["Display Name Maps"]
+    Platform --> Copy["Description and Slogan Maps"]
+    Platform --> Brand["Platform Brand Record"]
+    Brand --> Stems["Accent and Secondary Stems"]
+    Stems --> Tokens["ODS Stem Tokens"]
+    Stems --> Classes["Static ODS Tailwind Classes"]
+    Tokens --> Variables["ODS CSS Variable Names"]
+    Variables --> References["CSS var Values"]
+    Brand --> Hex["Platform Hex Color Mirror"]
+    Display --> Presentation["Presentation Metadata"]
+    Copy --> Presentation
+    Classes --> Presentation
+    References --> Presentation
+    Hex --> Presentation

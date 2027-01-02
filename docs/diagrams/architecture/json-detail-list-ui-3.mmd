@@ -1,0 +1,8 @@
+flowchart TD
+    CurrentValue["Current Value"] --> IsObject{{"Object?"}}
+    IsObject -->|"No"| StandardValue["Standard Value Rules"]
+    IsObject -->|"Yes"| DepthCheck{{"Depth Less Than Three?"}}
+    DepthCheck -->|"Yes"| NestedList["Nested Definition List"]
+    DepthCheck -->|"No"| PrettyJson["Pretty JSON Fallback"]
+    NestedList --> Increment["Increment Depth"]
+    Increment --> CurrentValue

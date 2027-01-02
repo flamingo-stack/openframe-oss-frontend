@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Connecting: startCampaign succeeds
+    Connecting --> Running: SockJS open frame
+    Running --> Running: totals or result message
+    Running --> Completed: status finished
+    Running --> Canceled: stopCampaign
+    Running --> TimedOut: five minute timeout
+    Running --> Failed: socket closes unexpectedly
+    Connecting --> Failed: setup or connection failure
+    Completed --> Idle: cleanup
+    Canceled --> Idle: cleanup
+    TimedOut --> Idle: cleanup
+    Failed --> Idle: cleanup

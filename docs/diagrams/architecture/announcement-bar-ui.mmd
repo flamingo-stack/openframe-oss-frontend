@@ -1,0 +1,9 @@
+flowchart LR
+    Consumer["Application Consumer"] --> Props["AnnouncementBarViewProps"]
+    Props --> Bar["AnnouncementBarView"]
+    Bar --> Layout["44px Responsive Layout"]
+    Bar --> Content["Content Row"]
+    Bar --> Action["Primary Action Slot"]
+    Bar --> Dismiss["Trailing Slot"]
+    Bar --> Media["Breakpoint Check"]
+    Content --> Callback["onContentClick Below md"]

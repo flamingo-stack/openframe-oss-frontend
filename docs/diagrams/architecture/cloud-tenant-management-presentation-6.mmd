@@ -1,0 +1,7 @@
+flowchart TD
+    Counts["Unattributed and total user counts"] --> Available{"Unattributed count available?"}
+    Available -->|"No"| Loading["Return null"]
+    Available -->|"Yes"| Word["Use shared unattributedLabel"]
+    Word --> Warning{"Text describes unattributed users?"}
+    Warning -->|"Yes"| Alert["Return text with warning true"]
+    Warning -->|"No"| Complete["Return Fully attributed with warning false"]

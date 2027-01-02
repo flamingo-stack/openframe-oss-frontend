@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Dashboard caller"] --> Props["DashboardInfoCardProps"]
+    Props --> Card["DashboardInfoCard"]
+    Card --> Content["Card content"]
+    Content --> Value["Value and metadata"]
+    Content --> Icon["Icon slot"]
+    Content --> Caption["Caption"]
+    Card --> Progress["Circular progress"]
+    Card --> Loading["Loading placeholders"]
+    Card --> Navigation["Optional navigation link"]

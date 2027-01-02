@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant Customer
+    participant Center as Ticket Center
+    participant Identity as Identity Hook
+    participant List as Ticket List Hook
+    participant Actions as Ticket Actions Hook
+    participant Service as Ticket Data Source
+
+    Customer->>Center: Open ticket page
+    Center->>Identity: Read identity
+    Identity-->>Center: Authenticated email
+    Center->>List: Read tickets for email
+    List->>Service: Fetch current tickets
+    Service-->>List: Ticket data and sync metadata
+    List-->>Center: Tickets and loading state
+    Center-->>Customer: Form, header, and rows
+    Customer->>Center: Submit new ticket
+    Center->>Actions: Submit ticket input
+    Actions-->>Center: Add optimistic placeholder
+    Center-->>Customer: Show new row at top
+    Actions->>Service: Create ticket
+    Service-->>Actions: Result or failure
+    Actions-->>Center: Remove placeholder or report support failure
+    Customer->>Center: Expand, message, close, or reopen a row
+    Center->>Actions: Run row action
+    Actions->>Service: Persist ticket action
+    Service-->>Actions: Action result
+    Actions-->>Center: Update row state and notifications

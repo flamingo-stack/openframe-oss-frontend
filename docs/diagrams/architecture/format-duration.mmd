@@ -1,0 +1,4 @@
+flowchart LR
+    App["OpenFrame Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Formatter["formatDuration"]
+    Formatter --> Display["minutes:seconds String"]

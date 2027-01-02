@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Consumer calls fetchIntegratedTools"] --> Reset["Set loading true and clear error"]
+    Reset --> Request["POST GraphQL query with filter and search"]
+    Request --> Aborted{{"Abort signal already completed?"}}
+    Aborted -->|"Yes"| Empty["Return empty array"]
+    Aborted -->|"No"| Transport{{"HTTP response ok?"}}
+    Transport -->|"No"| Failure["Create transport error"]
+    Transport -->|"Yes"| GraphQLErrors{{"GraphQL errors present?"}}
+    GraphQLErrors -->|"Yes"| Failure
+    GraphQLErrors -->|"No"| Extract["Read integratedTools.tools"]
+    Extract --> Store["Store tools and return result"]
+    Failure --> Handle["Set error, show destructive toast, rethrow"]
+    Empty --> Finish["Finish without clearing loading early"]
+    Store --> FinishState["Set loading false in finally"]
+    Handle --> FinishState

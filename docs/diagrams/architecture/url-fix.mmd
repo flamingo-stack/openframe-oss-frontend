@@ -1,0 +1,8 @@
+flowchart TD
+    Caller["Web application or shared frontend code"] --> Storage["fixSupabaseStorageUrl"]
+    Caller --> Join["joinUrlPath"]
+    Caller --> General["fixUrlDoubleSlashes"]
+    Storage -->|"recognized storage path"| General
+    Storage -->|"unrecognized URL"| Original["Original URL"]
+    Join --> Joined["Joined path"]
+    General --> Fixed["Normalized URL"]

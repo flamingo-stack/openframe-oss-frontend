@@ -1,0 +1,15 @@
+flowchart TD
+    Input["Vendor response"] --> ShapeCheck{{"Which fields are available?"}}
+    ShapeCheck -->|"logo_url"| DirectLogo["Use direct logo URL"]
+    ShapeCheck -->|"legacy logo"| LegacyLogo["Use legacy logo URL"]
+    ShapeCheck -->|"vendor_media"| MediaSearch["Search vendor_media"]
+    ShapeCheck -->|"none"| Empty["Return null or empty result"]
+    MediaSearch -->|"logo"| LogoItem["Select logo item"]
+    MediaSearch -->|"image predicate"| ImageItem["Select first image"]
+    MediaSearch -->|"video predicate"| VideoItem["Select first video"]
+    DirectLogo --> Normalize["Normalize with fixSupabaseStorageUrl"]
+    LegacyLogo --> Normalize
+    LogoItem --> Normalize
+    ImageItem --> Normalize
+    VideoItem --> Normalize
+    Normalize --> Result["Return URL"]

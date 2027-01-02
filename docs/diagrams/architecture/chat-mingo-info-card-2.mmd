@@ -1,18 +1,15 @@
 flowchart TD
-    Start["Render Mingo Info Card"] --> LoadingCheck{"Loading active?"}
-    LoadingCheck -->|"Yes"| Skeleton["Render Skeleton"]
-    LoadingCheck -->|"No"| AnchorCheck{"Anchor properties supplied?"}
-    AnchorCheck -->|"Yes"| Anchor["Render Link Content Region"]
-    AnchorCheck -->|"No"| ClickCheck{"Click handler supplied?"}
-    ClickCheck -->|"Yes"| Button["Render Button Content Region"]
-    ClickCheck -->|"No"| Static["Render Static Content Region"]
-    Anchor --> Trailing["Resolve Trailing Control"]
-    Button --> Trailing
-    Static --> Trailing
-    Trailing --> ProviderCheck{"Provider action exists?"}
-    ProviderCheck -->|"Yes"| HostAction["Render Host Action"]
-    ProviderCheck -->|"No"| MenuCheck{"Menu groups are non-empty?"}
-    MenuCheck -->|"Yes"| Overflow["Render Overflow Menu"]
-    MenuCheck -->|"No"| Complete["Render Without Trailing Control"]
-    HostAction --> Complete
-    Overflow --> Complete
+    Start["Receive card props"] --> Scope["Read loading scope"]
+    Scope --> LoadingCheck{{"Loading active?"}}
+    LoadingCheck -->|"Yes"| RenderSkeleton["Render span-only skeleton"]
+    LoadingCheck -->|"No"| ReadAction["Read action context"]
+    ReadAction --> MediaCheck["Choose image, icon, or no media"]
+    MediaCheck --> ContentCheck{{"Anchor supplied?"}}
+    ContentCheck -->|"Yes"| RenderAnchor["Render link content region"]
+    ContentCheck -->|"No"| ClickCheck{{"Click handler supplied?"}}
+    ClickCheck -->|"Yes"| RenderButton["Render button content region"]
+    ClickCheck -->|"No"| RenderStatic["Render static content region"]
+    RenderAnchor --> Trailing["Choose host action, menu, or none"]
+    RenderButton --> Trailing
+    RenderStatic --> Trailing
+    Trailing --> Complete["Render complete card"]

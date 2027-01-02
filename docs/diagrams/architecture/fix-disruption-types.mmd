@@ -1,0 +1,7 @@
+flowchart LR
+    SourceEvidence["Story Sources"] --> Assessment["Disruption Assessment"]
+    WriterJudgment["Writer Judgment"] --> Assessment
+    Assessment --> Contract["Fix Disruption Contract"]
+    Contract --> WebUI["Web Application UI"]
+    Contract --> Workflow["Approval or Change Workflow"]
+    Contract --> Audit["Evidence and Audit Display"]

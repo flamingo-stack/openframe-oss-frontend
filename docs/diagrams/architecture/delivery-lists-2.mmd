@@ -1,0 +1,12 @@
+flowchart TD
+    Start["URL or Filter Change"] --> Read["Read search and task_type"]
+    Read --> Build["Build URLSearchParams"]
+    Build --> Completed["Request Completed Bucket"]
+    Build --> Active["Request In Progress Bucket"]
+    Completed --> Join["Await Both Responses"]
+    Active --> Join
+    Join --> Check["Check HTTP Status"]
+    Check -->|"Failure"| ErrorState["Render Load Error"]
+    Check -->|"Success"| Parse["Parse Bucket Envelopes"]
+    Parse --> Normalize["Normalize Missing Items"]
+    Normalize --> Render["Render Two Delivery Tables"]

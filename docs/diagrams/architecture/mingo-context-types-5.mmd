@@ -1,0 +1,5 @@
+flowchart LR
+    Enriched["ContextRefWithLabel"] --> Select["Select type and id"]
+    Select --> Minimal["ContextRef"]
+    Minimal --> Send["sendMessage Context Payload"]
+    Enriched -.->|"label, description, page stay client-side"| Client["Client Presentation State"]

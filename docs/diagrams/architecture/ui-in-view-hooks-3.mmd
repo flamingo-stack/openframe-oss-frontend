@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> NoElement
+    NoElement --> Waiting: ref receives element
+    Waiting --> Visible: observer reports qualifying entry
+    Waiting --> Hidden: observer reports non-qualifying entry
+    Visible --> Hidden: element leaves effective viewport
+    Hidden --> Visible: element re-enters effective viewport
+    Visible --> NoElement: ref receives null
+    Hidden --> NoElement: ref receives null
+    NoElement --> [*]

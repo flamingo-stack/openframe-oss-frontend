@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Page as Detail Page
+    participant Store as Mingo Context Store
+    participant Hook as Context Memory Hook
+    participant Gate as Profiles Gate
+    participant Chat as Chat Context Strip
+
+    Page->>Store: Set open view or mark view pending
+    Hook->>Store: Read open and recent views
+    Hook->>Gate: Read gate state
+    Hook->>Hook: Combine and filter views
+    Hook-->>Chat: Return items and pending state
+    Chat->>Hook: Invoke onRemove(item)
+    Hook->>Store: removeView(item)
+    Store-->>Hook: Updated context state
+    Hook-->>Chat: Recompute visible items

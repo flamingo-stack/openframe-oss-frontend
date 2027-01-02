@@ -1,0 +1,7 @@
+flowchart TD
+    Change["Configuration or view changes"] --> FormKey["Compare form synchronization key"]
+    FormKey -->|"Changed"| ResetForm["Reset form defaults"]
+    FormKey -->|"Unchanged"| KeepForm["Keep current form edits"]
+    Change --> ViewKey["Compare avatar synchronization key"]
+    ViewKey -->|"Changed"| ResetAvatar["Clear preview and staged avatar"]
+    ViewKey -->|"Unchanged"| KeepAvatar["Preserve staged avatar"]

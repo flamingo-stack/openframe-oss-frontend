@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> active
+    [*] --> inactive
+    active --> failing: Delivery errors
+    failing --> active: Delivery succeeds
+    failing --> turnedOff: Failure limit reached
+    inactive --> active: User enables webhook
+    turnedOff --> active: User fixes or confirms address
+    turnedOff --> inactive: User disables webhook

@@ -1,0 +1,13 @@
+flowchart LR
+    TicketData["Ticket And Technician Data"] --> Consumer["Application Consumer"]
+    Consumer --> Options["Status And Assignee Options"]
+    Consumer --> Defaults["Initial Selections"]
+    Options --> Modal["Take Over Ticket Modal Ui"]
+    Defaults --> Modal
+    Modal --> Search["Assignee Search Callback"]
+    Search --> Consumer
+    Modal --> Selection["Status And Assignee Selection"]
+    Selection --> Confirm["onConfirm"]
+    Confirm --> Mutation["Application Mutation And Mode Switch"]
+    Mutation --> Pending["isPending"]
+    Pending --> Modal

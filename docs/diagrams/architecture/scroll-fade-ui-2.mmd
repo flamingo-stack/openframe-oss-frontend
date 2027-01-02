@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Shadow as ScrollShadow
+    participant Hook as useScrollFade
+    participant Element as Scrollable Element
+    participant Observers as Browser Observers
+    participant Mask as edgeFadeMask
+
+    Consumer->>Shadow: Provide axis, fadeSize, and children
+    Shadow->>Hook: Create scroll state and ref
+    Hook->>Element: Attach scrollRef
+    Hook->>Element: Measure initial geometry
+    Element-->>Hook: Return scroll dimensions and offsets
+    Hook->>Mask: Convert active flags into edge mask styles
+    Mask-->>Element: Apply maskImage styles
+    Element->>Hook: Emit onScroll
+    Hook->>Element: Recalculate active edges
+    Element->>Observers: Report resize or content mutation
+    Observers->>Hook: Invoke update
+    Hook->>Mask: Recompute mask styles

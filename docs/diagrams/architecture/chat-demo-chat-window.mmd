@@ -1,0 +1,9 @@
+flowchart TD
+    Consumer["Marketing Page Or Demo Surface"] --> Window["DemoChatWindow"]
+    Window --> Frame["AppWindowFrame"]
+    Window --> Identity["Agent Identity Resolution"]
+    Identity --> Name["useAgentIdentityName"]
+    Window --> Avatar["AgentAvatar"]
+    Window --> Skeleton["TextLineSkeleton"]
+    Window --> Scope["useLoadingScope"]
+    Window --> Content["Conversation Children"]

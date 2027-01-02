@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Menu as Actions Menu
+    participant Context as Header Context
+    participant Control as Reusable Control
+    Menu->>Context: Provide header-row value
+    Control->>Context: Read useIsInActionsMenuHeader()
+    Context-->>Control: Return true or false
+    Control->>Control: Select header or normal framing
+    Control-->>Menu: Render adapted control

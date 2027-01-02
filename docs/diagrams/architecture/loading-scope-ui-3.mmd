@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Page as Page
+    participant Scope as LoadingScope
+    participant ScreenReader as AssistiveTechnology
+    participant Child as ChildComponent
+    Page->>Scope: Set loading true
+    Scope->>Child: Provide loading context
+    Child->>Child: Render own skeleton
+    Scope->>ScreenReader: Expose polite loading status
+    Scope->>Child: Apply inert and aria-hidden to region
+    Page->>Scope: Set loading false
+    Scope->>Child: Preserve mounted tree and update context
+    Child->>Child: Render loaded content

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Parent as Ticket note parent
+    participant Card as Ticket Note Card
+    participant User as User
+    participant Service as Ticket data service
+    Parent->>Card: Render note and optional callbacks
+    Card-->>User: Show note and permitted actions
+    User->>Card: Select edit
+    Card-->>User: Show focused input with note text
+    User->>Card: Change draft
+    User->>Card: Press Enter or select save
+    Card->>Card: Trim and validate draft
+    Card->>Parent: onEdit(note.id, trimmedText)
+    Parent->>Service: Persist note update
+    Service-->>Parent: Return mutation result
+    Parent->>Card: Render updated note data

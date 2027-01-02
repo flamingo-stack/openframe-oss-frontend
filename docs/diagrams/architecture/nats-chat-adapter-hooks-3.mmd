@@ -1,12 +1,9 @@
 flowchart TD
-    Start["Adapter Active"] --> DialogMode{{"fetchDialogs Provided?"}}
-    DialogMode -->|"No"| Bare["Bare Transport Mode"]
-    DialogMode -->|"Yes"| Managed["Managed Dialog Mode"]
-    Managed --> List["Fetch Dialog Page"]
-    List --> Select["Select Active Dialog"]
-    Select --> History{{"fetchDialogMessages Provided?"}}
-    History -->|"Yes"| Fetch["Fetch Historical Messages"]
-    History -->|"No"| Empty["Empty Thread Until Streaming"]
-    Fetch --> Render["Process And Render History"]
-    Bare --> RenderLive["Render Live Transport State"]
-    Render --> RenderLive
+    Start["Host Calls useNatsChatAdapter"] --> ActiveCheck{{"Adapter Active?"}}
+    ActiveCheck -->|"No"| Idle["Preserve Local State And Disable Transport"]
+    ActiveCheck -->|"Yes"| Build["Build natsWsEngineConfig"]
+    Build --> Tail["Create natsWsLiveTail"]
+    Build --> Ports["Attach Publish Fetch Stop And Approval Ports"]
+    Tail --> Engine["Call useChatEngine"]
+    Ports --> Engine
+    Engine --> State["Return UnifiedChatState"]

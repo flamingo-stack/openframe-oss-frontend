@@ -1,0 +1,11 @@
+flowchart TD
+    Props["Delivery Row props"] --> Scope["Loading scope check"]
+    Scope -->|"Loading"| Skeleton["Delivery Row skeleton"]
+    Scope -->|"Ready"| Item["Delivery item"]
+    Item --> Format["Format display values"]
+    Format --> Content["Build shared row content"]
+    Content --> Outer["Choose outer element"]
+    Outer --> AnchorExternal["External anchor behavior"]
+    Outer --> AnchorInternal["Internal link behavior"]
+    Outer --> Plain["Non-clickable div behavior"]
+    Skeleton --> Placeholder["Text and badge skeletons"]

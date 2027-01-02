@@ -1,0 +1,11 @@
+flowchart TD
+    Query["User enters query"] --> Trim["Trim whitespace"]
+    Trim --> HasQuery{{"Query is non-empty?"}}
+    HasQuery -->|"No"| NoCreate["Hide create row"]
+    HasQuery -->|"Yes"| Existing{{"Case-insensitive label exists?"}}
+    Existing -->|"Yes"| NoCreate
+    Existing -->|"No"| Handler{{"onCreate supplied?"}}
+    Handler -->|"No"| NoCreate
+    Handler -->|"Yes"| Length{{"Query exceeds max length?"}}
+    Length -->|"Yes"| Error["Show maximum-length message"]
+    Length -->|"No"| Create["Show Create row"]

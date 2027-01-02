@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Page View Record"] --> Sanitize["Sanitize Server URL"]
+    Sanitize --> HasComposer{{"Composer Configured?"}}
+    HasComposer -->|"Yes"| Compose["Pass Type, Slug, Platforms, and Safe URL"]
+    HasComposer -->|"No"| HasUrl{{"Safe URL Present?"}}
+    Compose --> Result["Return ComposedContentUrl"]
+    HasUrl -->|"Yes"| Fallback["Return Safe URL and Null Platform"]
+    HasUrl -->|"No"| Empty["Return Empty Href and Null Platform"]
+    Fallback --> Result
+    Empty --> Result

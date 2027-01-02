@@ -1,0 +1,11 @@
+flowchart LR
+    DeviceRecord["Resolved Device Record"] --> DeviceValue["deviceName"]
+    DeviceRecord --> OrganizationValue["organization"]
+    DeviceValue --> NameCheck["Truthiness and Sentinel Check"]
+    OrganizationValue --> OrgCheck["Truthiness and Sentinel Check"]
+    NameCheck --> NameLine["Primary Truncated Line"]
+    OrgCheck --> OrgLine["Secondary Truncated Line"]
+    NameCheck --> RenderGate["Render Gate"]
+    OrgCheck --> RenderGate
+    RenderGate -->|"No usable values"| NoMarkup["Empty Fragment"]
+    RenderGate -->|"At least one usable value"| Card["Compact Device Summary"]

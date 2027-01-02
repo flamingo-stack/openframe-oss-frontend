@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Caller as Interface Caller
+    participant Body as BodyMarkdown
+    participant Profile as Profile Map
+    participant Renderer as SimpleMarkdownRenderer
+    participant Output as Rendered Content
+
+    Caller->>Body: Provide content, optional size, and className
+    Body->>Profile: Resolve selected typography profile
+    Profile-->>Body: Return textSize and root className
+    Body->>Renderer: Pass content, textSize, and merged classes
+    Renderer->>Renderer: Parse Markdown and apply sanitizer
+    Renderer-->>Output: Render body or note content

@@ -1,0 +1,10 @@
+flowchart LR
+    Schema["Generated directory enums"] --> Presentation["Cloud Tenant Management Presentation"]
+    Backend["Tenant and consent response data"] --> Presentation
+    Core["OpenFrame frontend core"] --> Presentation
+    DateUtils["Application date utilities"] --> Presentation
+    Presentation --> TenantList["Tenant list views"]
+    Presentation --> Details["Tenant details views"]
+    Presentation --> Consent["Consent and reconnect UI"]
+    Presentation --> Rules["Attribution rule editor"]
+    Presentation --> Support["Support issue details"]

@@ -1,0 +1,4 @@
+flowchart LR
+    SearchController["List Search Controller"] -->|"supplies search state"| SearchedFor["Searched For"]
+    SearchedFor -->|"renders message fragment"| ListStatus["List Status or Empty State"]
+    SearchedFor -->|"uses class"| DesignTokens["ODS Text Styling"]

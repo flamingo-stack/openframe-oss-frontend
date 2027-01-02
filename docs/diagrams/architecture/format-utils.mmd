@@ -1,0 +1,11 @@
+flowchart TD
+    Consumers["Frontend Cards, Tables, Headers, Reports"] --> FormatUtils["Format Utils"]
+    FormatUtils --> DatePolicy["Date And Time Policy"]
+    FormatUtils --> NumericPolicy["Numeric And Metric Policy"]
+    FormatUtils --> IdentityPolicy["Name And Initial Policy"]
+    FormatUtils --> TextPolicy["Text And Label Policy"]
+    FormatUtils --> UrlPolicy["URL Display Policy"]
+    DatePolicy --> Intl["Intl.DateTimeFormat And Intl.NumberFormat"]
+    NumericPolicy --> IntlNumber["Locale Number Formatting"]
+    FormatUtils --> VendorCopy["Vendor Classification Copy"]
+    FormatUtils --> ProgramInstant["ProgramInstant Input"]

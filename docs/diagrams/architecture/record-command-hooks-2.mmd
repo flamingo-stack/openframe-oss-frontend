@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Draft Changes"] --> Read["Read Command Syntax"]
+    Read --> HasName{{"Command Name Present?"}}
+    HasName -->|"No"| None["No Target"]
+    HasName -->|"Yes"| ListedCheck{{"Listed Command Available?"}}
+    ListedCheck -->|"Yes"| UseListed["Use Listed Command"]
+    ListedCheck -->|"No"| FetchCheck{{"Command Provider Available?"}}
+    FetchCheck -->|"No"| None
+    FetchCheck -->|"Yes"| CacheCheck{{"Successful Result Cached?"}}
+    CacheCheck -->|"Yes"| UseCache["Use Cached Command"]
+    CacheCheck -->|"No"| Fetch["Fetch Command With Abort Signal"]
+    Fetch --> Found{{"Command Found?"}}
+    Found -->|"Yes"| Cache["Cache Result"]
+    Found -->|"No"| None
+    UseListed --> Classify["Classify Direct or Group Command"]
+    UseCache --> Classify
+    Cache --> Classify

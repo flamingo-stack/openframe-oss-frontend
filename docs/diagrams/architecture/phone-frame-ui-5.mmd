@@ -1,0 +1,9 @@
+flowchart TD
+    Props["PhoneFrame props"] --> Labels["Choose fixed or live labels"]
+    Labels --> Shell["Build fixed-size device shell"]
+    Shell --> Chrome["Render lock-screen chrome"]
+    Props --> Notifications["Render children"]
+    Notifications --> Region["Place in clipped flex region"]
+    Chrome --> Output["Phone frame output"]
+    Region --> Output
+    Clock["One-second clock subscription"] --> Labels

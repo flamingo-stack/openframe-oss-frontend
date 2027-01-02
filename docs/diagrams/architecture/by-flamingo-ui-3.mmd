@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Consumer as Application Component
+    participant Byline as ByFlamingo
+    participant Identity as Platform Identity
+    participant Domains as Platform Domains
+    participant Navigation as Site Navigation Context
+    participant UI as Shared UI Primitives
+
+    Consumer->>Byline: Provide presentation props
+    Byline->>Identity: Read BRAND_NAME
+    Byline->>UI: Render Flamingo mark and Span
+    alt linked is true
+        Byline->>Domains: Resolve Flamingo platform URL
+        Byline->>Navigation: Create host navigation link
+        Navigation-->>Byline: Return linked brand content
+    else linked is false
+        Byline-->>Byline: Keep brand content unlinked
+    end
+    Byline-->>Consumer: Return inline byline

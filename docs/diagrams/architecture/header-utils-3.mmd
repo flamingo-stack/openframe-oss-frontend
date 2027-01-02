@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Caller as "Caller"
+    participant Map as "HeaderMap"
+    participant Encoder as "Wire Encoder"
+    participant Nats as "NATS Server"
+
+    Caller->>Map: "Insert or append headers"
+    Map->>Map: "Validate names and sanitize values"
+    Caller->>Encoder: "Publish message with headers"
+    Encoder->>Encoder: "Write NATS preamble"
+    Encoder->>Encoder: "Write one line per value"
+    Encoder->>Nats: "Send header block and payload"

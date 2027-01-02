@@ -1,0 +1,7 @@
+flowchart TD
+    MouseDown["mousedown occurs"] --> Target["Read event target"]
+    Target --> InBadge{{"Inside +N button?"}}
+    InBadge -->|"Yes"| KeepOpen["Keep list open"]
+    InBadge -->|"No"| InList{{"Inside popup?"}}
+    InList -->|"Yes"| KeepOpen
+    InList -->|"No"| Close["setIsOpen(false)"]

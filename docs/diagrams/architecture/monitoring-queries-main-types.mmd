@@ -1,0 +1,6 @@
+flowchart LR
+    QueryDefinition["Query definition"] -->|"query id"| HostReport["Host query report"]
+    QueryDefinition -->|"query id"| ReportResponse["Query report response"]
+    ReportResponse --> ResultRows["Query result rows"]
+    HostReport --> HostSummary["Per-host summary"]
+    QueryReportParams["Report ordering parameters"] --> ReportResponse

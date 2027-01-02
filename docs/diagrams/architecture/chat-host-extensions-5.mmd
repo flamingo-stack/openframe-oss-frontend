@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Chat as Chat Card
+    participant Ext as Host Extensions
+    participant Editor as Host Editor
+    participant Backend as Chat Backend
+    Chat->>Ext: Check approvalInput.handles(call)
+    Ext-->>Chat: Handle or ignore
+    Chat->>Editor: Render editor with request and call
+    Editor-->>Chat: Report ApprovalInputState
+    Chat->>Chat: Enable Approve only when ready
+    Chat->>Backend: Submit approval and optional toolCallInputs
+    Backend-->>Chat: Approval result and stream updates

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Consumer as React consumer
+    participant Hook as Header height hook
+    participant Document as Browser document
+    participant Observer as Browser observers
+
+    Consumer->>Hook: Mount with options
+    Hook->>Document: Locate header elements
+    Hook->>Hook: Initialize or update height state
+    Hook->>Observer: Register resize and mutation observers
+    Observer-->>Hook: Element or DOM change
+    Hook->>Document: Read offsetHeight and transform
+    Hook-->>Consumer: Re-render with pixel height
+    Consumer->>Hook: Unmount or change dependencies
+    Hook->>Observer: Disconnect all observers

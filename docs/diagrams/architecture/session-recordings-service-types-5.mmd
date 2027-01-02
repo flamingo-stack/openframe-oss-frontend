@@ -1,0 +1,12 @@
+flowchart TD
+    Caller["Recording or live-session page"] --> Contract["ISessionRecordingsService"]
+    Contract --> Adapter["SessionRecordingsApiService"]
+    Adapter --> Queries["Network-only GraphQL queries"]
+    Adapter --> Mutations["GraphQL retention and delete mutations"]
+    Adapter --> Files["Raw recording fetch"]
+    Queries --> Mapper["Wire-to-domain mapping"]
+    Mutations --> Errors["Server refusal or typed error"]
+    Files --> Errors
+    Mapper --> Domain["Stable recording types"]
+    Domain --> Caller
+    Errors --> Caller

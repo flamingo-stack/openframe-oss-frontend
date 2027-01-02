@@ -1,0 +1,5 @@
+flowchart TD
+    Root["DocNode: Folder"] --> ChildFolder["DocNode: Folder"]
+    Root --> MarkdownFile["DocNode: File, Markdown"]
+    ChildFolder --> PdfFile["DocNode: File, PDF"]
+    ChildFolder --> ExternalFile["DocNode: File, Google Sheet, Figma, Or File"]

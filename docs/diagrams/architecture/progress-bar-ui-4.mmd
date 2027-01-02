@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Host as Host View
+    participant Bar as ProgressBar
+    participant Scope as Loading Scope
+    participant Browser as Browser Layout
+
+    Host->>Bar: Provide progress and options
+    Bar->>Scope: Read loading state
+    Scope-->>Bar: Loading or ready
+    alt Loading
+        Bar-->>Host: Render responsive skeleton box
+    else Ready
+        Bar->>Browser: Observe container size
+        Browser-->>Bar: Report width
+        Bar-->>Host: Render measured segment row
+        Browser-->>Bar: Report later resize
+        Bar-->>Host: Re-render with new segment count
+    end

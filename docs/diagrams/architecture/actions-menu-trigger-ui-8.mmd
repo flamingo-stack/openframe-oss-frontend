@@ -1,0 +1,6 @@
+flowchart LR
+    Host["Menu Host"] --> TriggerOnDemand["Actions Menu Trigger Button"]
+    Host --> Loader["On-Demand Menu Loader"]
+    TriggerOnDemand --> StableSurface["Stable Trigger Surface"]
+    Loader --> Dropdown["Actions Menu Dropdown"]
+    StableSurface --> Dropdown

@@ -1,11 +1,10 @@
-stateDiagram-v2
-    [*] --> Disabled
-    Disabled --> Connecting: enabled and URL available
-    Connecting --> Connected: connection established
-    Connected --> Subscribed: topics subscribed
-    Subscribed --> Connected: connection remains active
-    Subscribed --> Reconnecting: disconnect detected
-    Reconnecting --> Connecting: authentication refreshed or retry allowed
-    Reconnecting --> Disabled: retry paused or terminated
-    Connected --> Disabled: disabled or dialog cleared
-    Subscribed --> Disabled: disabled or dialog cleared
+flowchart TD
+    Composer["Chat Composer"] --> Submit["Chat API Request"]
+    Submit --> Service["Chat Service"]
+    Service --> Accepted["Chat API Response"]
+    Service --> Publish["Publish Chat Chunk"]
+    Publish --> Nats["NATS Or JetStream"]
+    Nats --> Subscription["Dialog Subscription"]
+    Subscription --> Callback["onEvent Or onChunkReceived"]
+    Callback --> Store["Dialog Or Thread Store"]
+    Store --> View["Chat Message View"]

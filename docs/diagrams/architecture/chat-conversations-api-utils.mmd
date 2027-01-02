@@ -1,0 +1,8 @@
+flowchart LR
+    ChatUi["Chat conversation UI"] --> ChatApi["ChatConversationsApi"]
+    ChatApi --> QueryBuilder["Query and path builder"]
+    ChatApi --> AuthFetch["embedAuthedFetch"]
+    AuthFetch --> ConversationService["Conversation service"]
+    ConversationService --> Envelope["Route-base response envelope"]
+    Envelope --> Narrowing["Wire validation and mapping"]
+    Narrowing --> DialogState["DialogItem list and next cursor"]

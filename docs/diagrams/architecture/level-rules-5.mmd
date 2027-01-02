@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Editor as Role editor
+    participant Rules as Level Rules
+    participant Draft as Role draft
+    participant Backend as Backend catalogue
+    Editor->>Rules: Request area and level
+    Rules->>Rules: Copy snapshot and apply request
+    Rules->>Rules: Propagate requirements or dependents
+    Rules-->>Editor: Updated levels and moved explanations
+    Editor->>Draft: Store edited role
+    Draft->>Rules: Check brokenDependencies before save
+    Rules-->>Draft: Applicable unmet dependencies
+    Draft->>Backend: Submit role according to application flow

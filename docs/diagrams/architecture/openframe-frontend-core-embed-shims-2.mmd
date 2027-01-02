@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Host as "Application Host"
+    participant Shim as "Embed Shim"
+    participant Runtime as "Registered Runtime"
+    participant Fallback as "Browser or React Fallback"
+    participant Component as "Shared Component"
+
+    Host->>Shim: Register optional host implementation
+    Component->>Shim: Call dynamic, image, or navigation API
+    alt Implementation registered
+        Shim->>Runtime: Delegate compatible call
+        Runtime-->>Component: Host-specific result
+    else No implementation registered
+        Shim->>Fallback: Execute fallback behavior
+        Fallback-->>Component: Portable result
+    end

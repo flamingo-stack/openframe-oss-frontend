@@ -1,0 +1,11 @@
+flowchart TD
+    PlatformName["Platform Name"] --> PlatformAppType["Platform App Type"]
+    PlatformName --> PlatformRecord["Platform Record"]
+    PlatformName --> PlatformFilter["Platform Filter"]
+    PlatformName --> LegacyPlatform["Legacy Platform"]
+    PlatformName --> PlatformStats["Platform Stats"]
+    PlatformRecord --> PlatformConfig["Platform Config"]
+    PlatformName --> PlatformOption["Platform Option"]
+    PlatformConfig --> ApiConsumers["Platform Aware API Consumers"]
+    PlatformOption --> FilterControls["Dropdowns and Filters"]
+    PlatformStats --> ContentReporting["Content Reporting"]

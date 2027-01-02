@@ -1,0 +1,7 @@
+flowchart TD
+    KeyEvent["Keydown on row or descendant"] --> TargetCheck{{"Target is row itself?"}}
+    TargetCheck -->|"No"| Ignore["Ignore event"]
+    TargetCheck -->|"Yes"| KeyCheck{{"Enter or Space?"}}
+    KeyCheck -->|"No"| Ignore
+    KeyCheck -->|"Yes"| Prevent["Prevent default behavior"]
+    Prevent --> Activate["Call onClick"]

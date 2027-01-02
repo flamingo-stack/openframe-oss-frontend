@@ -1,17 +1,15 @@
 flowchart TD
-    Row["Conversation Row"] --> Loading{"Loading?"}
-    Loading -->|"Yes"| Skeleton["Title Skeleton"]
-    Loading -->|"No"| Selectable["Selectable Row"]
-    Selectable --> Click["Click, Enter, or Space"]
-    Click --> Select["onSelectDialog"]
-    Selectable --> MenuCheck{"Action Callback Present?"}
-    MenuCheck -->|"No"| Avatar["Optional Owner Avatar"]
-    MenuCheck -->|"Yes"| Menu["Chat Actions Menu"]
-    Menu --> Rename["Rename"]
-    Menu --> Archive["Archive"]
-    Menu --> Link["Copy Link"]
-    Menu --> Compact["Compact Memory"]
-    Rename --> HostAction["Host Callback"]
-    Archive --> HostAction
-    Link --> HostAction
-    Compact --> HostAction
+    Fetch["Host Fetches Dialog Page"] --> Props["Pass Dialogs and State"]
+    Props --> Normalize["Read Timestamp and Dialog Fields"]
+    Normalize --> Sections["Build Today, Yesterday, Older Groups"]
+    Sections --> Render["Render History Rows"]
+    Render --> UserAction{"User Action"}
+    UserAction -->|"Select"| Open["Host Opens Dialog"]
+    UserAction -->|"Rename or Archive"| Modal["Host Opens Confirmation Modal"]
+    UserAction -->|"Copy Link"| Link["Host Builds and Copies Link"]
+    UserAction -->|"Compact Memory"| Compact["Host Starts Compaction"]
+    UserAction -->|"Load More"| Fetch
+    Open --> Refresh["Host Updates Active State"]
+    Modal --> Refresh
+    Link --> Refresh
+    Compact --> Refresh

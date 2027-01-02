@@ -1,0 +1,11 @@
+flowchart LR
+    Viewer["Claude Artifact Viewer"] --> Hook["useClaudeMirrorSrc"]
+    Hook --> Runtime["Endpoints Runtime Context"]
+    Runtime --> Base["Storage View Base URL"]
+    Hook --> Converter["Claude Mirror Path Converter"]
+    Converter --> Candidate["Mirror Candidate URL"]
+    Candidate --> Proxy["Host Storage View Proxy"]
+    Proxy --> Artifact["Self Hosted Artifact Mirror"]
+    Hook --> State["Claude Mirror State"]
+    State --> Viewer
+    Viewer --> Fallback["Original claude.ai Fallback"]

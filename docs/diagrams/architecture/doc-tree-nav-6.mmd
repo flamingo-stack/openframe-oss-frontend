@@ -1,0 +1,9 @@
+flowchart LR
+    TreeBuilder["Tree construction"] --> Tree["Recursive DocNode structure"]
+    PathUtils["Route and path utilities"] --> Selected["Clean selected path"]
+    Tree --> NavResolution["Doc Tree Nav helpers"]
+    Selected --> NavResolution
+    NavResolution --> SidebarState["Expanded and selected sidebar state"]
+    NavResolution --> FetchPath["Content fetch path"]
+    FetchPath --> Client["Client content loader"]
+    FetchPath --> Server["Server-rendered content loader"]

@@ -1,0 +1,14 @@
+flowchart TD
+    UrlState["URL audit parameters"] --> QueryState["useAuditLogQuery"]
+    QueryState --> List["AuditLogList"]
+    List --> Facets["useAuditLogFacets"]
+    List --> Table["AuditLogTable"]
+    Facets --> Toolbar["AuditLogToolbar"]
+    QueryState --> Toolbar
+    Table --> GraphQL["Relay auditLogTableQuery"]
+    GraphQL --> RowMapping["toAuditRow"]
+    RowMapping --> TableColumns["auditLogColumns"]
+    TableColumns --> LiveTable["Shared LiveTable"]
+    Table --> Pagination["Cursor pagination"]
+    Table --> Refresh["Auto refresh on whole log"]
+    Table --> EventRoute["Audit event route"]

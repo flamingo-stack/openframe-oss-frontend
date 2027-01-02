@@ -1,0 +1,15 @@
+flowchart TD
+    Query["GraphQL or integration response"] --> Envelope["GraphQlResponse<T>"]
+    Envelope --> Node["DeviceGraphQlNode"]
+    Node --> Identity["Identity and lifecycle"]
+    Node --> Organization["Organization and enrollment"]
+    Node --> Tags["Tag assignments"]
+    Node --> Connections["Tool connections and installed agents"]
+    Identity --> Device["Unified Device"]
+    Organization --> Device
+    Tags --> Device
+    Connections --> Device
+    Device --> Lists["Device list rows"]
+    Device --> Details["Device detail views"]
+    Device --> SoftwareTabs["Software and vulnerability tabs"]
+    Device --> PolicyTabs["Policy and issue summaries"]

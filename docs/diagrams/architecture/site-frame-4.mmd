@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as Host Layout
+    participant Utility as Site Frame Utility
+    participant Tailwind as Tailwind CSS
+    participant Browser as Browser Layout Engine
+    Host->>Utility: Import a layout class constant
+    Utility-->>Host: Return a complete class string
+    Host->>Tailwind: Render the class string in markup
+    Tailwind-->>Browser: Provide generated utility rules
+    Browser->>Browser: Read layout variables and viewport size
+    Browser-->>Host: Render aligned content and panels

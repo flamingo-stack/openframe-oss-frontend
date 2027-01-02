@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Input string"] --> Present{"Input present?"}
+    Present -->|"No"| Unknown["Return undefined"]
+    Present -->|"Yes"| Exact["Try exact alias"]
+    Exact -->|"Match"| Result["Return canonical ToolType"]
+    Exact -->|"No match"| Upper["Try uppercase alias"]
+    Upper -->|"Match"| Result
+    Upper -->|"No match"| Lower["Try lowercase alias"]
+    Lower -->|"Match"| Result
+    Lower -->|"No match"| Unknown

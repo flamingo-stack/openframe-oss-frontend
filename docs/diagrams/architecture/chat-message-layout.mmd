@@ -1,0 +1,10 @@
+flowchart LR
+    ChatTypes["Chat message and component types"] --> MessageRow["ChatMessageRow"]
+    ChatTypes --> MessageParts["Message part renderers"]
+    Layout["Chat Message Layout constants"] --> MessageRow
+    Layout --> MessageSkeleton["ChatMessageSkeleton"]
+    MessageParts --> MessageRow
+    MessageRow --> ThreadColumn["Full or narrow thread column"]
+    ThreadColumn --> Scroller["Scrollable message thread"]
+    Tokens["ODS colors and spacing tokens"] --> Layout
+    Scroller --> Composer["Chat composer boundary"]

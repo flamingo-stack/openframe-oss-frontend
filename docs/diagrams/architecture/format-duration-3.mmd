@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Caller as "Calling Component"
+    participant Utility as "formatDuration"
+    Caller->>Utility: Provide duration in milliseconds
+    Utility->>Utility: Calculate whole minutes
+    Utility->>Utility: Calculate remaining whole seconds
+    Utility->>Utility: Pad seconds and assemble string
+    Utility-->>Caller: Return minutes:seconds text

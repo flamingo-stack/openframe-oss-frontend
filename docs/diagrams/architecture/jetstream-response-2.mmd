@@ -1,7 +1,8 @@
 flowchart TD
-    Input["JetStream Response Bytes"] --> Parse["Serde Parses Input"]
-    Parse --> Shape{"Response Shape?"}
-    Shape -->|"Object with error field"| Error["Response::Err { error }"]
-    Shape -->|"Payload matching T"| Ok["Response::Ok(T)"]
-    Error --> Consumer["Caller Handles Result"]
-    Ok --> Consumer
+    Input["JetStream Response Data"] --> Shape{{"Contains Error Object?"}}
+    Shape -->|"Yes"| ErrorShape["Deserialize error Field"]
+    ErrorShape --> ErrorValue["Response::Err"]
+    Shape -->|"No"| SuccessShape["Deserialize Operation Payload"]
+    SuccessShape --> SuccessValue["Response::Ok"]
+    ErrorValue --> Caller["Caller Handles Outcome"]
+    SuccessValue --> Caller

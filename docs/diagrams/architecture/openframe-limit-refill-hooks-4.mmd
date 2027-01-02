@@ -1,0 +1,30 @@
+classDiagram
+    class OpenFrameLimitRefillOptions {
+        +entries
+        +itemsRef
+        +runInLine
+        +mounted
+        +latest
+        +uncountedIds()
+        +commit(change)
+        +makePreview(file, mediaType)
+        +enqueue(id)
+    }
+    class useOpenFrameLimitRefill {
+        +useOpenFrameLimitRefill(freed, options)
+    }
+    class TrayLimitUtilities {
+        +openFrameStagedCount(items)
+        +openFrameChatFileCount(ids, uncounted, tally)
+        +openFrameLimitRefills(items, holding, limits)
+        +applyOpenFrameLimitRefill(items, found, admitted)
+    }
+    class AttachmentFlow {
+        +increment freed
+        +provide latest refs
+        +commit tray
+        +enqueue upload
+    }
+    OpenFrameLimitRefillOptions <.. useOpenFrameLimitRefill : accepts
+    useOpenFrameLimitRefill --> TrayLimitUtilities : delegates policy
+    AttachmentFlow --> useOpenFrameLimitRefill : supplies callbacks

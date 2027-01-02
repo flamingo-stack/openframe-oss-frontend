@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Built-In Row And Query"] --> SearchCheck{{"Search Matches Name?"}}
+    SearchCheck -->|"No"| Reject["Reject Row"]
+    SearchCheck -->|"Yes Or Empty"| OrgCheck{{"Organization Filter Matches?"}}
+    OrgCheck -->|"No"| Reject
+    OrgCheck -->|"Yes Or Empty"| StatusCheck{{"Status Filter Matches A Positive Count?"}}
+    StatusCheck -->|"No"| Reject
+    StatusCheck -->|"Yes Or Empty"| Admit["Admit Row"]

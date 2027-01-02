@@ -1,0 +1,14 @@
+flowchart TD
+    Consumer["Report Consumer"] --> Props["QueryReportTableProps"]
+    Props --> Columns["deriveColumns"]
+    Props --> Export["exportToCSV"]
+    Props --> Variant{{"Default or Compact?"}}
+    Variant --> Header["QueryReportTableHeader"]
+    Variant --> Row["QueryReportTableRow"]
+    Variant --> Grid["QueryReportTableGrid"]
+    Props --> Loading["QueryReportTableSkeleton"]
+    Grid --> DataTable["Shared DataTable"]
+    Grid --> UseTable["useDataTable"]
+    Header --> Tooltip["Tooltip for truncated headers"]
+    Row --> TooltipCell["Tooltip for truncated cells"]
+    Loading --> LoadingRegion["LoadingRegion and LoadingItems"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Site["SiteNav"] --> Menus["Header menus"]
+    Site --> MobileMenus["Optional mobile menus"]
+    Site --> Footer["Footer columns"]
+    Site --> Legal["Legal metadata"]
+    Site --> Brand["Brand metadata"]
+    Menus --> Columns["NavGroup columns"]
+    Columns --> Links["NavLink records"]
+    Menus --> Features["NavFeature cards"]
+    Brand --> Social["Social and feed links"]

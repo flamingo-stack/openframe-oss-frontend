@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Page as Billing Page
+    participant Hook as Billing Actions Hook
+    participant Relay as Relay Subscription Data
+    participant User as User
+    participant Billing as Billing Mutation
+    participant Stripe as Stripe Hosted Destination
+
+    Page->>Hook: Provide fragment reference and callbacks
+    Hook->>Relay: Read status, invoices, and plan schedule
+    Relay-->>Hook: Return fragment data
+    Hook-->>Page: Return actions and menu actions
+    User->>Page: Select a billing action
+    Page->>Billing: Invoke callback or billing mutation
+    Billing-->>Page: Return success or failure
+    Page->>Hook: Refetch or re-evaluate state
+    User->>Page: Select Pay Overage
+    Page->>Stripe: Open newest hosted invoice URL when available

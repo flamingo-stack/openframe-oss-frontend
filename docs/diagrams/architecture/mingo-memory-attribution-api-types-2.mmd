@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Caller
+    participant Attribution as "Attribution API"
+    participant Relay as "Relay ID Helpers"
+    participant Memory as "Memory GraphQL Client"
+    participant Graph as "GraphQL Node API"
+
+    Caller->>Attribution: fetchMessageMemoryAttribution(messageId, signal)
+    Attribution->>Relay: ensureGlobalIdForType("Message", messageId)
+    Relay-->>Attribution: globalMessageId
+    Attribution->>Memory: memoryGraphql(query, variables, signal)
+    Memory->>Graph: node(id: globalMessageId)
+    Graph-->>Memory: node payload
+    Memory-->>Attribution: typed response
+    Attribution->>Relay: rawIdOfType("Message", node.id)
+    Relay-->>Attribution: normalized returned ID
+    Attribution-->>Caller: attribution, null, or undefined

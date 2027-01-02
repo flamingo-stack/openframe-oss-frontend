@@ -1,0 +1,11 @@
+flowchart TD
+    Types["Remote access domain types"] --> Service["RemoteAccessPolicyApiService"]
+    Interface["IRemoteAccessPolicyService"] --> Service
+    RelayEnvironment["getRelayEnvironment"] --> Service
+    RelayCommit["commitMutationPromise"] --> Service
+    RelayIds["toGlobalId"] --> Service
+    WireHelpers["oneOf"] --> Service
+    Generated["Relay generated query and fragment types"] --> Service
+    Service --> TenantOps["Tenant operations"]
+    Service --> OrganizationOps["Organization operations"]
+    Service --> DeviceOps["Device operations"]

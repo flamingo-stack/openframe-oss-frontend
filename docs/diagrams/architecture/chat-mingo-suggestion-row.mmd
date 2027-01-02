@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Mingo Suggestions Container"] --> Row["Mingo Suggestion Row"]
+    Action["Mingo Quick Action"] --> Row
+    Scope["Loading Scope"] --> Row
+    Row --> Button["Row Button"]
+    Button --> Icon["Action Icon"]
+    Button --> Text["Label And Description"]
+    Button --> Skeleton["Loading Skeleton"]
+    Button --> Event["Action On Click"]

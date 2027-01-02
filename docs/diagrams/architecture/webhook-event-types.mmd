@@ -1,0 +1,11 @@
+flowchart LR
+    Catalogue["Event Catalogue"] --> Grouping["groupEventTypes"]
+    Selected["Chosen Event Names"] --> Grouping
+    Selected --> Summary["eventTypesSummary"]
+    Grouping --> Groups["EventTypeGroup[]"]
+    Summary --> RowSummary["Summary Text And Groups"]
+    Grouping --> Label["eventGroupLabel"]
+    Label --> Groups
+    Pluralize["pluralize"] --> Summary
+    AllEvents["ALL_EVENT_TYPES"] --> Grouping
+    AllEvents --> Summary

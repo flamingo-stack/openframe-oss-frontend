@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Reserved: isTyping becomes true
+    Reserved --> Visible: shown becomes true
+    Visible --> Visible: text changes
+    Visible --> Reserved: shown becomes false
+    Reserved --> Collapsing: isTyping becomes false
+    Visible --> Collapsing: isTyping becomes false
+    Collapsing --> Idle: transition completes

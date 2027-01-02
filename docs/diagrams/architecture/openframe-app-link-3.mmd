@@ -1,0 +1,7 @@
+flowchart TD
+    UI["Browser UI Action"] --> Api["Openframe App Link API"]
+    Api --> Scheme["openframe-console Scheme"]
+    Scheme --> OS["Operating System Protocol Dispatch"]
+    OS --> App["OpenFrame Desktop Application"]
+    App --> RouteHandler["Desktop Route Handler"]
+    RouteHandler --> Mingo["Mingo Message Box"]

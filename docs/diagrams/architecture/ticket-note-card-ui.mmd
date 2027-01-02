@@ -1,0 +1,6 @@
+flowchart LR
+    Parent["Ticket note parent"] -->|"note and callbacks"| Card["Ticket Note Card"]
+    Card -->|"renders"| Avatar["Square Avatar"]
+    Card -->|"renders"| Controls["Button and Input"]
+    Card -->|"onEdit or onDelete"| Parent
+    Parent -->|"persists changes"| Backend["Ticket data service"]

@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Consumer as Consumer
+    participant Module as Ods Color Tokens Stub
+    participant Store as colorTokens
+    participant Resolver as getColorValue
+
+    Consumer->>Module: Import token API
+    alt Direct token access
+        Consumer->>Store: Read known property
+        Store-->>Consumer: Hex color string
+    else Dynamic lookup
+        Consumer->>Resolver: Pass token path
+        Resolver-->>Consumer: Primary color or dark fallback
+    end

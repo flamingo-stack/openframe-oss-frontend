@@ -1,0 +1,6 @@
+flowchart TD
+    RangeStart["type equals range"] --> RangeInput["Build native range input"]
+    RangeInput --> RangeLabel{"Label supplied?"}
+    RangeLabel -->|"Yes"| RangeWrapper["Wrap slider with FieldWrapper"]
+    RangeLabel -->|"No"| RangeOutput["Return slider directly"]
+    RangeWrapper --> RangeOutput

@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Form as Settings Form
+    participant Hook as useGrantableAccess
+    participant Query as useNonSuspendingQuery
+    participant Server as GraphQL Server
+
+    Form->>Hook: Enable hook with fetch policy
+    Hook->>Query: Request grantable access with list true
+    Query->>Server: Execute useGrantableAccessQuery
+    Server-->>Query: Return roles and customer scope
+    Query-->>Hook: Update data and loading state
+    Hook-->>Form: Return access and isLoading
+    Form->>Hook: Call refetch
+    Hook-->>Form: Set isRefetching true
+    Hook->>Query: Refetch current access
+    Query->>Server: Execute query again
+    Server-->>Query: Return refreshed data or error
+    Query-->>Hook: Resolve or reject refetch
+    Hook-->>Form: Preserve data and clear isRefetching

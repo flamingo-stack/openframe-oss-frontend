@@ -1,0 +1,7 @@
+flowchart LR
+    Consumer["Image Consumer"] --> Hook["useImageRatio"]
+    Hook --> State["Measured Source and Ratio"]
+    Image["HTML Image Element"] -->|"load event"| Handler["onLoad Callback"]
+    Handler --> Hook
+    Hook --> Result["ratio and onLoad"]
+    Result --> Consumer

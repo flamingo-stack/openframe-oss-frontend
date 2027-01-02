@@ -1,0 +1,10 @@
+flowchart LR
+    Layout["Image Layout Role"] --> Slot["Select Semantic Slot"]
+    Slot --> Browser["Browser Estimates Width"]
+    Widths["Shared Width Ladder"] --> Browser
+    Browser --> Variant["Select Cached Variant"]
+    Fixed["Fixed Box"] --> FixedHelper["fixedImageSlot"]
+    Measured["Measured Width"] --> WidthHelper["imageWidthFor"]
+    FixedHelper --> Variant
+    WidthHelper --> Variant
+    Frame["Server Image Request"] --> Output["Canonical Image Frame"]

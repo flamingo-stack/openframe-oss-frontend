@@ -1,0 +1,11 @@
+flowchart TD
+    Input["kind: SecurityStoryKind"] --> IconLookup["SECURITY_STORY_KIND_ICON[kind]"]
+    Input --> LabelLookup["SECURITY_STORY_KIND_LABELS[kind]"]
+    LoadingProp["loading prop"] --> LoadingDecision{{"Loading active?"}}
+    Scope["useLoadingScope()"] --> LoadingDecision
+    LoadingDecision -->|"Yes"| LoadingView["Unified Skeleton"]
+    LoadingDecision -->|"No"| TileView["Bordered Icon Tile"]
+    IconLookup --> TileView
+    LabelLookup --> TileView
+    TileView --> TileSize["TILE_SIZE.xs"]
+    TileView --> IconSize["ICON_SIZE.sm"]

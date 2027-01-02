@@ -1,7 +1,5 @@
 flowchart LR
-    Wire["Wire Field Names"] --> Mapping["Serde Field Mapping"]
-    Mapping --> Typed["Typed PublishAck Fields"]
-    Typed --> Consumer["Publish Result Consumer"]
-    Feature["server_2_14 Feature"] -.-> BatchFields["Batch Fields"]
-    Mapping --> BatchFields
-    BatchFields --> Typed
+    Frontend["OpenFrame OSS Frontend"] --> AsyncNats["async_nats 0.53.1"]
+    AsyncNats --> NatsRepo["NATS Rust Client"]
+    PublishModule["Jetstream Publish"] --> AsyncNats
+    PublishModule --> Serde["Serde Deserialization"]

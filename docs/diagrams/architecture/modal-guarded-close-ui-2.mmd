@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Open: ask(title, body)
+    Open --> Idle: Confirm resolves true
+    Open --> Idle: Cancel resolves false
+    Open --> Idle: Modal close resolves false
+    Open --> Idle: Host unmount resolves false
+    Open --> Open: Second ask resolves false immediately

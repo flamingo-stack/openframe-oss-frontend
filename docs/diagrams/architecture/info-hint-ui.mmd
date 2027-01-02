@@ -1,0 +1,7 @@
+flowchart TD
+    Consumer["Feature or configuration row"] --> InfoHint["InfoHint component"]
+    InfoHint --> Button["Shared Button"]
+    InfoHint --> FloatingTooltip["Shared FloatingTooltip"]
+    FloatingTooltip --> TooltipContent["Definition content"]
+    InfoHint --> SrOnly["Visually hidden description"]
+    SrOnly --> AssistiveTech["Assistive technology"]

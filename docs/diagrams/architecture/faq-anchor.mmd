@@ -1,0 +1,9 @@
+flowchart LR
+    SectionName["FAQ category name"] --> SectionHelper["faqSectionSlug"]
+    SectionHelper --> SectionId["faq-prefixed section id"]
+    ItemId["FAQ numeric or string id"] --> ItemHelper["faqItemAnchor"]
+    ItemHelper --> ItemAnchor["faq-item-prefixed row id"]
+    UrlHash["URL hash"] --> Parser["parseFaqHash"]
+    Parser --> ItemTarget["Item target"]
+    Parser --> SectionTarget["Section target"]
+    Parser --> NoTarget["Null for unsupported hash"]

@@ -1,0 +1,18 @@
+flowchart TD
+    Input["Customer or Device Input"] --> SearchHandler["onSearch"]
+    SearchHandler --> SearchState["Local Search State"]
+    SearchState --> DebouncedState["300 Millisecond Debounced Search"]
+    DebouncedState --> OrganizationQuery["Organization Option Query"]
+    DebouncedState --> DeviceQuery["Device Option Query"]
+    CustomerPin["Customer pin"] --> CustomerState["pickedCustomer"]
+    CustomerPin --> ClearDevice["Clear pickedDevice and deviceSearch"]
+    DevicePin["Device pin"] --> DeviceState["pickedDevice"]
+    OrganizationQuery --> CustomerMerge["Customer withOption Merge"]
+    DeviceQuery --> DeviceMerge["Device withOption Merge"]
+    CustomerState --> CustomerMerge
+    DeviceState --> DeviceMerge
+    ClearDevice --> DeviceMerge
+    InitialCustomer["startCustomer"] --> CustomerMerge
+    InitialDevice["startDevice"] --> DeviceMerge
+    CustomerMerge --> CustomerOutput["customers FieldOptions"]
+    DeviceMerge --> DeviceOutput["devices FieldOptions"]

@@ -1,0 +1,8 @@
+flowchart TD
+    LifecycleInput["Ticket Status Input"] --> KindCheck{{"Uses Canonical Style?"}}
+    KindCheck -->|"Yes"| KindMapping["Map Status Kind To Canonical Status"]
+    KindCheck -->|"No"| BackendFields["Use Legacy Status And Backend Color"]
+    KindMapping --> CanonicalProps["Status Without Custom Color"]
+    BackendFields --> CustomProps["Status Name And Optional Custom Color"]
+    CanonicalProps --> ResolvedProps["Resolved Status Tag Props"]
+    CustomProps --> ResolvedProps

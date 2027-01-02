@@ -1,0 +1,16 @@
+flowchart TD
+    Parent["Chat Message Renderer"] --> Props["attachments and callbacks"]
+    Props --> Component["OpenFrameMessageAttachments"]
+    Component --> Derived["Memoized Drawn Attachments"]
+    Derived --> FileEntries["Files"]
+    Derived --> ImageEntries["Images"]
+    ImageEntries --> Existing["Existing Preview URL"]
+    ImageEntries --> Missing["Missing Preview"]
+    Missing --> Resolver["resolveAttachmentPreview"]
+    Resolver --> Fresh["Fresh URL"]
+    Fresh --> Thumbnail["Thumbnail"]
+    Existing --> Thumbnail
+    Thumbnail --> GalleryState["OpenLightbox IDs"]
+    GalleryState --> Modal["ImageGalleryModal"]
+    FileEntries --> FileCallback["onOpenAttachment"]
+    Modal --> FileCallback

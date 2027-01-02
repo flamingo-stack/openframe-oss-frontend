@@ -1,0 +1,8 @@
+flowchart LR
+    Original["Original track"] --> Layout["Endless-loop layout"]
+    Layout --> Clone["Visual clone track"]
+    Clone --> Wrapper["aria-hidden clone wrapper"]
+    Wrapper --> Hook["Ui Suppress Clone Focus Hooks"]
+    Hook --> TabOrder["Descendants removed from tab order"]
+    Wrapper --> Pointer["Native pointer interaction remains enabled"]
+    Original --> Keyboard["Primary keyboard-accessible content"]

@@ -1,15 +1,13 @@
-flowchart LR
-    Created["Notification created or changed"] --> Connection["GraphQL notifications connection"]
-    Connection --> Normalize["Read fragment and normalize fields"]
-    Normalize --> Render["Render row"]
-    Render --> Open["Open linked destination"]
-    Render --> Complete["Mark complete"]
-    Render --> Delete["Delete history item"]
-    Render --> Decide["Approve or reject request"]
-    Open --> Refresh["Refetch current page"]
-    Complete --> Refresh
-    Delete --> Refresh
-    Decide --> Refresh
-    Connection --> Signal["Live bridge signal"]
-    Signal --> Refresh
-    Refresh --> Connection
+flowchart TD
+    Input["Unknown Notification Field"] --> SeverityCheck{{"Valid Severity?"}}
+    SeverityCheck -->|"Yes"| SeverityValue["Use NotificationSeverity"]
+    SeverityCheck -->|"No"| SeverityDefault["Use INFO Default"]
+    Input --> CategoryCheck{{"Valid Category?"}}
+    CategoryCheck -->|"Yes"| CategoryValue["Use NotificationCategory"]
+    CategoryCheck -->|"No"| CategoryDefault["Use GENERIC Default"]
+    SeverityValue --> SeverityLabel["Read Severity Label"]
+    SeverityDefault --> SeverityLabel
+    CategoryValue --> CategoryLabel["Read Category Label"]
+    CategoryDefault --> CategoryLabel
+    SeverityLabel --> Render["Host Notification Presentation"]
+    CategoryLabel --> Render

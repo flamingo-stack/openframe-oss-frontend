@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller
+    participant Target as "navLinkTarget"
+    participant Runtime as "Chat runtime"
+    participant Policy as "New-tab policy"
+    participant Anchor as "Anchor builder"
+
+    Caller->>Target: Provide href, platform, and optional openIn
+    Target->>Runtime: Check mode and host ownership
+    Runtime-->>Target: Return resolved href or host route
+    Target->>Policy: Decide tab behavior for resolved address
+    Policy-->>Target: Return isNewTab
+    Target-->>Caller: Return NavLinkTarget
+    Caller->>Anchor: Build anchor props from href and isNewTab
+    Anchor-->>Caller: Return href, target, and rel

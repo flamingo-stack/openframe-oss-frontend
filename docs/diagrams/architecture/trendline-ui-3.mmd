@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Host as Host Component
+    participant Trend as Trendline
+    participant Helper as Trend Helpers
+    participant Tip as Floating Tooltip
+    participant History as Trend History
+    Host->>Trend: Pass values, label, and display options
+    Trend->>Helper: Calculate delta, tone, and geometry
+    Helper-->>Trend: SVG points or bars and tone class
+    Trend-->>Host: Render compact trend and change
+    Host->>Trend: Hover or focus trend
+    Trend->>Tip: Mount lazy details content
+    Tip->>History: Render title, columns, and rows
+    History-->>Tip: Show loaded, loading, or error state

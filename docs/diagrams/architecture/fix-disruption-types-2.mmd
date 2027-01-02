@@ -1,0 +1,13 @@
+flowchart TD
+    Evidence["Evidence Positions"] --> Normalize["Assess Fix Impact"]
+    Judgment["Writer Judgment"] --> Normalize
+    Normalize --> Level["Select Disruption Level"]
+    Normalize --> Restart["Select Restart Boundary"]
+    Normalize --> Reversibility["Select Undo Status"]
+    Normalize --> Narrative["Write Downtime and Impact"]
+    Level --> Record["Build Fix Disruption"]
+    Restart --> Record
+    Reversibility --> Record
+    Narrative --> Record
+    Evidence --> Record
+    Record --> Render["Render or Persist Assessment"]

@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Effect starts"] --> Measure["Measure first header and announcement bar"]
+    Measure --> Total{{"Total height greater than zero?"}}
+    Total -->|"Yes"| StoreMeasured["Store combined offsetHeight"]
+    Total -->|"No"| StoreFallback["Store defaultHeight"]
+    StoreMeasured --> Attach["Observe available elements"]
+    StoreFallback --> Attach
+    Attach --> Resize["ResizeObserver callback"]
+    Attach --> Mutation["MutationObserver callback"]
+    Resize --> Measure
+    Mutation --> Recheck["Recheck announcement bar and measure"]
+    Recheck --> Measure
+    Measure --> Return["Return current height"]

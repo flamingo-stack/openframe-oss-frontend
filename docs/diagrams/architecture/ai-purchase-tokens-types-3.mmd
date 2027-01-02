@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Caller invokes mutate"] --> OpenTab["Open deferred invoice tab"]
+    OpenTab --> Mutation["Commit purchaseTokens mutation"]
+    Mutation --> Result{{"Mutation completed?"}}
+    Result -->|"No"| CancelError["Cancel tab and show error toast"]
+    Result -->|"Yes"| UrlCheck{{"paymentUrl returned?"}}
+    UrlCheck -->|"No"| CancelMissing["Cancel tab and show missing invoice toast"]
+    UrlCheck -->|"Yes"| Navigate["Navigate tab to invoice"]
+    Navigate --> Success["Invoke onSuccess"]
+    Success --> Payment["Customer pays invoice"]
+    Payment --> Credit["Backend credits AI tokens"]

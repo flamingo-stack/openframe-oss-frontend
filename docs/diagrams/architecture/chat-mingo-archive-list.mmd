@@ -1,11 +1,10 @@
 flowchart TD
-    Parent["Mingo archive container"] -->|"dialogs and state"| Archive["MingoArchiveList"]
-    Parent -->|"onSelectDialog"| Archive
-    Parent -->|"onLoadMore"| Archive
-    Archive --> Rows["ChatListItem"]
-    Archive --> Loading["ChatListItemLoadingPage"]
-    Archive --> Empty["ChatListEmptyState"]
-    Archive --> Avatar["SquareAvatar"]
-    Archive --> Time["formatRelativeTime"]
-    Archive --> Icon["BoxArchiveIcon"]
-    Archive --> Observer["IntersectionObserver"]
+    ParentState["Archive State Owner"] -->|"dialogs and paging props"| ArchiveList["MingoArchiveList"]
+    ArchiveList -->|"renders"| ChatRows["ChatListItem Rows"]
+    ArchiveList -->|"renders"| LoadingPage["ChatListItemLoadingPage"]
+    ArchiveList -->|"renders"| EmptyState["ChatListEmptyState"]
+    ArchiveList -->|"formats timestamps"| RelativeTime["formatRelativeTime"]
+    ArchiveList -->|"renders owner identity"| Avatar["SquareAvatar"]
+    ArchiveList -->|"renders archive glyph"| ArchiveIcon["BoxArchiveIcon"]
+    ArchiveList -->|"notifies selection"| ParentState
+    ArchiveList -->|"requests another page"| ParentState

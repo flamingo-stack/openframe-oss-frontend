@@ -1,0 +1,8 @@
+flowchart TD
+    Request["Drag Reordering"] --> Pointer{{"Fine Pointer?"}}
+    Pointer -->|"No"| Disabled["Disable Drag"]
+    Pointer -->|"Yes"| Hover{{"Hover Supported?"}}
+    Hover -->|"No"| Disabled
+    Hover -->|"Yes"| Width{{"At Least md?"}}
+    Width -->|"No"| Disabled
+    Width -->|"Yes"| Enabled["Enable Drag"]

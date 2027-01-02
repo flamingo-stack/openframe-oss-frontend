@@ -1,0 +1,13 @@
+flowchart TD
+    Service["Mingo API Service"] --> Create["useCreateDialogMutation"]
+    Service --> Send["useSendMessageMutation"]
+    Service --> Approve["useApproveRequestMutation"]
+    Service --> Stop["useStopGenerationMutation"]
+    Service --> Reject["useRejectRequestMutation"]
+    Create --> CreateOptions["CreateMingoDialogOptions"]
+    Send --> SendContext["SendMessageContext"]
+    Create --> Ticket["ticketService"]
+    Send --> Ticket
+    Approve --> Ticket
+    Stop --> Ticket
+    Reject --> Ticket

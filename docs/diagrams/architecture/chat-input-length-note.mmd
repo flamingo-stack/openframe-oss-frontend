@@ -1,0 +1,9 @@
+flowchart LR
+    Composer["Chat composer"] --> Draft["Trimmed draft length"]
+    Draft --> Visibility["showsLengthNote"]
+    Draft --> Note["ChatInputLengthNote"]
+    Limit["Configured maximum"] --> Visibility
+    Limit --> Note
+    Visibility --> Decision["Near-limit visibility decision"]
+    Decision --> Composer["Composer layout"]
+    Note --> Feedback["Count and over-limit feedback"]

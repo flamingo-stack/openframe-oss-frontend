@@ -1,0 +1,6 @@
+flowchart LR
+    Target["Target element"] --> Parent["Walk parent elements"]
+    Parent --> Check["Check overflow-y and scroll height"]
+    Check -->|"auto, scroll, or overlay and content overflows"| Ancestor["Use ancestor scrollTop"]
+    Check -->|"No match"| Document["Use window scrollY and scrollTo"]
+    Hidden["hidden or clip wrapper"] --> Parent

@@ -1,0 +1,9 @@
+flowchart TD
+    PageMount["Detail Page Mounts"] --> EntityReady{{"Entity Reference Available?"}}
+    EntityReady -->|"Yes"| Register["Create Open View Record"]
+    EntityReady -->|"No, loading"| Pending["Mark Open View Pending"]
+    Pending --> EntityLoaded["Entity Resolves"]
+    EntityLoaded --> Register
+    Register --> PageChange["Entity Changes or Page Unmounts"]
+    PageChange --> Clear["Clear Matching Open View"]
+    Clear --> Recent["Store Previous View in Recent Views"]

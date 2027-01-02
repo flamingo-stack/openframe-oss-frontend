@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Caller as Caller
+    participant Tag as Tag
+    participant Scope as Loading Scope
+    participant Label as Tag Label
+    participant Tooltip as Floating Tooltip
+    participant Close as Close Button
+
+    Caller->>Tag: Provide label and display props
+    Tag->>Scope: Read current loading scope
+    alt Explicit loading or empty scoped label
+        Tag-->>Caller: Render size-matched skeleton
+    else Label is available
+        Tag->>Label: Render icon and label slots
+        Label->>Tooltip: Enable only when a string is clipped
+        Tag->>Close: Render close button when onClose exists
+        Close-->>Caller: Stop propagation and invoke callback
+        Tag-->>Caller: Render styled tag
+    end

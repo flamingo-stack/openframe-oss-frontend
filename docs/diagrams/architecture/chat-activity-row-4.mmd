@@ -1,0 +1,6 @@
+flowchart LR
+    ActivityLine["Activity line"] -->|"No children"| PlainLine["Secondary text row"]
+    ActivityLine -->|"Children exist"| DisclosureButton["Button with aria-expanded"]
+    DisclosureButton -->|"Collapsed"| InertPanel["Hidden from interaction"]
+    DisclosureButton -->|"Expanded"| Rail["Bordered detail rail"]
+    Rail --> Detail["Arguments or output"]

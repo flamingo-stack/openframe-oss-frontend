@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive Row Props"] --> IconCheck{{"Icon Provided?"}}
+    IconCheck -->|"Yes"| RenderIcon["Render Icon Slot"]
+    IconCheck -->|"No"| LoadingCheck{{"Loading?"}}
+    RenderIcon --> LoadingCheck
+    LoadingCheck -->|"Yes"| RenderSkeleton["Render Half Width Label Skeleton"]
+    LoadingCheck -->|"No"| DescriptionCheck{{"Description Provided?"}}
+    DescriptionCheck -->|"Yes"| RenderTwoLines["Render Label and Description"]
+    DescriptionCheck -->|"No"| RenderLabel["Render Label Only"]
+    RenderSkeleton --> EndState["Return Row Content Fragment"]
+    RenderTwoLines --> Trailing["Render Trailing Content"]
+    RenderLabel --> Trailing
+    Trailing --> EndState

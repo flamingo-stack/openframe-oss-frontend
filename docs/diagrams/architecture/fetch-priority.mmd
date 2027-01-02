@@ -1,0 +1,9 @@
+flowchart TD
+    ReactRuntime["Loaded React Runtime"] --> VersionRead["Read React.version"]
+    VersionRead --> MajorParse["Parse React Major Version"]
+    MajorParse --> PropName["Select Prop Spelling"]
+    Caller["Caller Input"] --> Normalize["Normalize Priority Value"]
+    PropName --> Build["Build Props Object"]
+    Normalize --> Build
+    Build --> Element["Image or Iframe Element"]
+    Element --> Browser["Browser fetchpriority Attribute"]

@@ -1,0 +1,8 @@
+flowchart LR
+    App["Web Application"] --> Core["OpenFrame Frontend Core"]
+    Core --> Hook["useDynamicTheming"]
+    Hook --> ThemeState["ThemeConfig State"]
+    Hook --> DarkState["isDark State"]
+    Hook --> Media["Browser matchMedia"]
+    ThemeState --> Consumer["Theme Consumer"]
+    DarkState --> Consumer

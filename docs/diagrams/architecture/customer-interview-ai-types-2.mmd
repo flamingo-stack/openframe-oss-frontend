@@ -1,0 +1,14 @@
+flowchart TD
+    Control["Processing Control"] --> Request["AI Processing Request"]
+    Control --> Options["Video Processing Options"]
+    Provider["Provider Data"] --> AssemblyData["AssemblyAI Transcript And Summary"]
+    Provider --> TwelveData["Twelve Labs Search Result"]
+    Normalized["Normalized Results"] --> TranscriptResult["Transcription Result"]
+    Normalized --> ClipResult["Video Clips Result"]
+    Normalized --> Combined["Video Processing Result"]
+    AssemblyData --> TranscriptResult
+    TwelveData --> ClipResult
+    TranscriptResult --> Combined
+    ClipResult --> Combined
+    Combined --> Presentation["Presentation Props"]
+    Request --> Status["AI Status Response"]

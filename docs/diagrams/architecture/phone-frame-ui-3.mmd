@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Browser as Browser runtime
+    participant Store as Clock subscription
+    participant Frame as PhoneFrame
+    participant User as Visitor
+    Browser->>Frame: Initial render
+    Frame->>Store: Request client snapshot
+    Store-->>Frame: Current locale-aware date and time
+    Frame-->>User: Render status bar and lock screen
+    loop Every second
+        Store->>Frame: Notify of clock tick
+        Frame->>Browser: Read current date and time
+        Browser-->>Frame: Formatted locale-aware values
+        Frame-->>User: Update labels when values differ
+    end

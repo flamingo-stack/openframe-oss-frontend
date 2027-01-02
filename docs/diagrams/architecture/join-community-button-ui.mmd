@@ -1,0 +1,8 @@
+flowchart TD
+    HostApp["Host application"] --> JoinButton["JoinCommunityButton"]
+    JoinButton --> SharedButton["Shared Button"]
+    JoinButton --> JoinUrl["getSlackCommunityJoinUrl"]
+    JoinButton --> SlackLogo["SlackLogoIcon"]
+    JoinButton --> SlackMono["SlackMonoIcon"]
+    SharedButton --> Browser["Browser navigation"]
+    Browser --> Slack["Slack community join address"]

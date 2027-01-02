@@ -1,0 +1,8 @@
+flowchart TD
+    Host["Host Application"] -->|"stories, index, loading"| Deck["Security Story Deck"]
+    Host -->|"onSelect"| Deck
+    Scope["Loading Scope Context"] -->|"loading state"| Deck
+    Deck -->|"full story"| Stage["Security Story Stage Card"]
+    Deck -->|"story title"| Edge["Pointer Story Edge"]
+    Deck -->|"depth and z-index"| Frame["Deck Frame"]
+    Stage -->|"metadata, cover, highlights, sources"| StoryView["Visible Story Presentation"]

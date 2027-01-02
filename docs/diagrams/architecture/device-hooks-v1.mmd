@@ -1,0 +1,11 @@
+flowchart TD
+    View["Devices Surface"] --> UrlHook["useDevicesUrlParamsV1"]
+    UrlHook --> UrlState["URL Parameters"]
+    UrlHook --> DerivedFilters["Normalized Filters, Tags, Sort, and Pager Reset"]
+    DerivedFilters --> DataHook["useDevicesV1"]
+    DataHook --> Relay["React Relay"]
+    Relay --> GraphQL["devices GraphQL Query"]
+    GraphQL --> Page["One Cursor Page"]
+    Page --> Mapper["listedMachineToDevice"]
+    Mapper --> DeviceRows["Device Rows"]
+    Refresh["Device Epoch or Retry Key"] --> DataHook

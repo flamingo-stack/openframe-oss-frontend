@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Debounced Type or Query Changes"] --> ResetKey["Build reset key from type and query"]
+    ResetKey --> QueryBoundary["Query Error Reset Boundary"]
+    QueryBoundary --> ContextBoundary["Context Error Boundary"]
+    ContextBoundary --> Suspense["Loading Suspense"]
+    Suspense --> Reader["Context Items Reader"]
+    Reader --> LoadingCheck{{"Loading Scope Active?"}}
+    LoadingCheck -->|"Yes"| Skeleton["Empty Context Items List with Loading Scope"]
+    LoadingCheck -->|"No"| Host["Call Host renderItems"]
+    Host --> Success["Render Host Items"]
+    Host --> Failure["Render Failed to Load Row"]
+    Failure --> Retry["Reset Query Error and Retry Boundary"]
+    Retry --> QueryBoundary

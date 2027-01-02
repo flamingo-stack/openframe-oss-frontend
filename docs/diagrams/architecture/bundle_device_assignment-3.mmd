@@ -1,0 +1,9 @@
+flowchart TD
+    Click["User Clicks Add Or Remove"] --> Guard{"Bulk Busy Or Device In Flight?"}
+    Guard -->|"Yes"| Ignore["Ignore Click"]
+    Guard -->|"No"| Mark["Mark Device In Flight"]
+    Mark --> Commit["Commit Single-Device Mutation"]
+    Commit --> Optimistic["Apply Optimistic Assignment Update"]
+    Optimistic --> Result{"Mutation Result"}
+    Result -->|"Success"| Success["Clear Guard And Show Success Toast"]
+    Result -->|"Failure"| Failure["Clear Guard, Show Error, Drop Optimistic Layer"]

@@ -1,10 +1,13 @@
-flowchart TD
-    Core["Frontend core package"] --> Presentation["Notifications presentation"]
-    Graphql["Local GraphQL helpers"] --> Query["Relay page query"]
-    Relay["Relay runtime"] --> Query
-    Query --> Presentation
-    Mutations["Notification mutations"] --> Presentation
-    Navigation["Notification navigation helpers"] --> Presentation
-    LiveBridge["Live connection pairs"] --> Refresh["Page refresh coordinator"]
-    Mutations --> Refresh
-    Refresh --> Query
+sequenceDiagram
+    participant Source as External Source
+    participant Host as Host Application
+    participant Module as Notifications Module
+    participant View as Notification View
+    Source->>Host: Provide notification fields
+    Host->>Module: Validate category and severity
+    Module-->>Host: Return type guard results
+    Host->>Module: Read defaults for invalid fields
+    Module-->>Host: Return GENERIC or INFO fallback
+    Host->>Module: Read presentation labels
+    Module-->>Host: Return category and severity copy
+    Host->>View: Render normalized notification

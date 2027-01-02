@@ -1,0 +1,13 @@
+flowchart TD
+    Input["Vendor Value"] --> Opaque["Parameter Treated as Opaque"]
+    Opaque --> Fixed["Construct Fixed Summary"]
+    Fixed --> Range["Range: 0 to 100 USD"]
+    Fixed --> Subscription["Model: Subscription"]
+    Fixed --> Unit["Unit: User"]
+    Fixed --> Flags["Free Tier: False"]
+    Fixed --> Type["Classification: Commercial"]
+    Range --> Output["Structured Pricing Summary"]
+    Subscription --> Output
+    Unit --> Output
+    Flags --> Output
+    Type --> Output

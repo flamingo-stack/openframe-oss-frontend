@@ -1,0 +1,14 @@
+flowchart TD
+    Response["GraphQL Ticket Response"] --> Connection["Ticket Connection"]
+    Connection --> Edges["Edges And Nodes"]
+    Edges --> Normalize["normalizeTicketToDialog"]
+    Normalize --> Identity["Raw Ticket And Dialog IDs"]
+    Normalize --> Status["Status And Transition Metadata"]
+    Normalize --> Context["Owner, Device, Organization, And Assignment"]
+    Normalize --> Activity["Unread, Activity, Escalation, And Approval State"]
+    Normalize --> Notes["Flattened Notes And Attachments"]
+    Identity --> Dialog["Dialog Model"]
+    Status --> Dialog
+    Context --> Dialog
+    Activity --> Dialog
+    Notes --> Dialog

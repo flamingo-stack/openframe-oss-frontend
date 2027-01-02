@@ -1,0 +1,8 @@
+sequenceDiagram
+    participant Caller as Frontend caller
+    participant Utility as Count Of utility
+    participant Runtime as JavaScript runtime
+    Caller->>Utility: countOf(count, one, many)
+    Utility->>Runtime: Format count with en-US locale
+    Runtime-->>Utility: Formatted number
+    Utility-->>Caller: Number plus selected noun

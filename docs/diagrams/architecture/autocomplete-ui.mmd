@@ -1,0 +1,9 @@
+flowchart LR
+    Host["Host Application"] -->|"value and options"| Autocomplete["Autocomplete"]
+    Autocomplete -->|"renders"| Anchor["Field Anchor and Input"]
+    Autocomplete -->|"opens"| Popover["Popover Option List"]
+    Autocomplete -->|"delegates"| Toggle["Autocomplete Toggle"]
+    Autocomplete -->|"uses"| SearchState["Search and Selection State"]
+    Popover -->|"shows"| Options["Options or Loading Rows"]
+    Anchor -->|"reports"| Host
+    Toggle -->|"opens or closes"| Popover

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Technician as Technician UI
+    participant Api as Approval API Service
+    participant Device as User Device
+    participant Notify as Technician Notification
+    Technician->>Api: Create desktop access request
+    Api->>Device: Publish approval prompt
+    Device-->>Notify: REMOTE_ACCESS_DECISION DELIVERED
+    Device->>Device: User approves or denies
+    Device-->>Notify: REMOTE_ACCESS_DECISION terminal status
+    Notify-->>Technician: Update request state
+    Api-->>Technician: Status GET fallback every 2 seconds

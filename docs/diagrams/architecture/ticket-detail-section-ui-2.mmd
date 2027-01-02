@@ -1,0 +1,7 @@
+flowchart LR
+    Props["Ticket Detail Section Props"] --> Wrapper["Outer Flex Column Wrapper"]
+    Wrapper --> Label["Label Paragraph"]
+    Wrapper --> Children["Caller-Provided Children"]
+    Defaults["flex flex-col gap-1"] --> ClassMerge["cn Class Merge"]
+    CustomClass["Optional className"] --> ClassMerge
+    ClassMerge --> Wrapper

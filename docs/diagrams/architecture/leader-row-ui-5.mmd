@@ -1,0 +1,7 @@
+flowchart LR
+    Data["Prepared application data"] --> Content["ReactNode label, value, status"]
+    Content --> Props["LeaderRowProps"]
+    LoadingState["Explicit prop or loading scope"] --> State["Effective loading state"]
+    Props --> Render["Leader Row render"]
+    State --> Render
+    Render --> Output["Accessible visual row"]

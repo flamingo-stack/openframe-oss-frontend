@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> CommandWindow: commandSentAt is set
+    CommandWindow --> CommandWindow: less than ten minutes and no activity
+    CommandWindow --> Active: device reports activity
+    CommandWindow --> Idle: ten minutes elapsed
+    Active --> Active: device remains underway
+    Active --> Idle: activity ends and no command window remains

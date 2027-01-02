@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Caller as Frontend Caller
+    participant Campaign as Campaign Url
+    participant Query as queryString Utility
+    Caller->>Campaign: Provide URL and CampaignTags
+    Campaign->>Campaign: Map fields to UTM names
+    Campaign->>Query: Encode defined parameters
+    Query-->>Campaign: Return joined query string
+    Campaign->>Campaign: Separate fragment and choose separator
+    Campaign-->>Caller: Return tagged URL

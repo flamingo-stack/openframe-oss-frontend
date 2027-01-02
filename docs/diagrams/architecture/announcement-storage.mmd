@@ -1,0 +1,8 @@
+flowchart TD
+    Consumer["Announcement Bar or Test Harness"] --> Storage["Announcement Storage"]
+    Storage --> Key["Platform Key Construction"]
+    Storage --> DismissCookie["Dismissal Cookie Utilities"]
+    DismissCookie --> Cookie["Cookie Store"]
+    DismissCookie --> LocalStore["Local Storage Fallback"]
+    Storage --> Legacy["Legacy Per-ID Read Path"]
+    Legacy --> LocalStore

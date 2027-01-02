@@ -1,0 +1,10 @@
+flowchart LR
+    Caller["Chat thread caller"] --> Hook["useEasedGrowth"]
+    Hook --> Spacer["Spacer element"]
+    Hook --> Scroller["Scroller element"]
+    Spacer --> Observer["ResizeObserver"]
+    Observer --> Measure["Layout measurement"]
+    Measure --> Decision["Growth decision"]
+    Decision --> Animation["Additive translate animation"]
+    Animation --> Scroller
+    Motion["Reduced-motion preference"] --> Decision

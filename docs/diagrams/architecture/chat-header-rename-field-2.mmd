@@ -1,0 +1,10 @@
+flowchart LR
+    Mount["Mount"] --> Initialize["Draft = initialValue"]
+    Initialize --> Focus["Focus and select input"]
+    Focus --> Editing["Editing"]
+    Editing --> Decision{{"Terminal event?"}}
+    Decision -->|"Enter or blur"| Submit["Mark settled and call onSubmit"]
+    Decision -->|"Escape"| Cancel["Mark settled and call onCancel"]
+    Submit --> Unmount["Host unmounts field"]
+    Cancel --> Unmount
+    Unmount --> Ignore["Any later blur is ignored"]

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Surface as Moving Surface
+    participant Provider as Registry Provider
+    participant Overlay as Overlay Component
+    participant Hook as Reporting Hook
+
+    Surface->>Provider: Mount provider with onOpenChange
+    Provider-->>Overlay: Provide stable registry through context
+    Overlay->>Hook: Report open state as true
+    Hook->>Provider: Acquire one overlay slot
+    Provider-->>Surface: onOpenChange(true)
+    Surface->>Surface: Suspend automatic movement
+    Overlay->>Hook: Report open state as false
+    Hook->>Provider: Release overlay slot
+    Provider-->>Surface: onOpenChange(false)
+    Surface->>Surface: Resume movement and catch up when appropriate

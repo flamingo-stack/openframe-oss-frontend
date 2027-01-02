@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant User
+    participant AddButton as "Chat Attachment Add Button"
+    participant Picker as "Picker Hook"
+    participant Input as "Hidden File Input"
+    participant Host as "Attachment Host"
+    User->>AddButton: "Click plus control"
+    AddButton->>Picker: "Call openPicker"
+    Picker->>Picker: "Check disabled and available slots"
+    Picker->>Input: "Trigger native file dialog"
+    User->>Input: "Choose one or more allowed files"
+    Input->>Host: "Call onAddFiles with FileList"
+    Input->>Input: "Reset value for repeat selection"
+    Host-->>User: "Render staged chips"

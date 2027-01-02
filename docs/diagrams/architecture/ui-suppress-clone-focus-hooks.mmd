@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Marquee or endless-loop caller"] --> Hook["useSuppressCloneFocus(active)"]
+    Hook --> Ref["Returned div ref"]
+    Ref --> Wrapper["Clone wrapper with aria-hidden"]
+    Hook --> Selector["Focusable descendant selector"]
+    Hook --> Observer["MutationObserver"]
+    Selector --> Stamp["Set tabindex to -1"]
+    Observer --> Stamp
+    Wrapper --> Visible["Pointer-clickable clone content"]

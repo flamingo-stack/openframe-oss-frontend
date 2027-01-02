@@ -1,0 +1,4 @@
+flowchart LR
+    App["OpenFrame web application"] -->|"imports utilities"| Package["@flamingo-stack/openframe-frontend-core"]
+    Package --> Module["Url Fix module"]
+    Module --> Result["URL or path string"]

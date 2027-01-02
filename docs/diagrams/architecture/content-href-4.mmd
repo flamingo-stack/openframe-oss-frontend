@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Surface as Content Surface
+    participant Resolver as Content Href Resolver
+    participant Safety as Safe Href Utility
+    participant Composer as Host Composer
+    participant Navigation as Navigation Policy
+    Surface->>Resolver: Provide type, slug, platforms, and server URL
+    Resolver->>Safety: Sanitize server URL
+    Safety-->>Resolver: Safe URL or absent URL
+    alt Host composer is configured
+        Resolver->>Composer: Compose canonical type, slug, platforms, and safe URL
+        Composer-->>Resolver: href and targetPlatform
+    else Host composer is absent
+        Resolver-->>Resolver: Keep safe server URL and null platform
+    end
+    Resolver-->>Surface: Return ComposedContentUrl
+    Surface->>Navigation: Apply ownership and tab policy

@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Resolver as "Icon name resolver"
+    participant Table as "ICON_LOADERS"
+    participant Bundler as "Dynamic import boundary"
+    participant Module as "Single icon module"
+
+    Resolver->>Table: Look up an export name
+    Table->>Bundler: Invoke the matching loader
+    Bundler->>Module: Import one icon module
+    Module-->>Resolver: Return component

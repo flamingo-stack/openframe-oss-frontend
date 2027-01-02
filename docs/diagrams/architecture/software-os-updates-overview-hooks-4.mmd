@@ -1,0 +1,11 @@
+flowchart TD
+    Severity["Severity facet"] --> PositiveCheck{{"count greater than zero?"}}
+    PositiveCheck -->|"No"| Omit["Omit option"]
+    PositiveCheck -->|"Yes"| NoneCheck{{"value is NONE?"}}
+    NoneCheck -->|"Yes"| NotRated["Use Not rated"]
+    NoneCheck -->|"No"| TagLookup["Look up severityTag(value)"]
+    TagLookup -->|"Known tag"| TagLabel["Use tag label"]
+    TagLookup -->|"Unknown value"| ServerLabel["Use server label"]
+    NotRated --> Output["Severity filter option"]
+    TagLabel --> Output
+    ServerLabel --> Output

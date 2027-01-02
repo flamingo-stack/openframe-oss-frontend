@@ -1,0 +1,10 @@
+flowchart TD
+    ServerFacet["Server facet entries"] --> RelayFragment["Relay inline fragment"]
+    RelayFragment --> ReadFacet["readFacet"]
+    ReadFacet --> FacetEntry["FacetEntry[]"]
+    FacetEntry --> SortedTransform["facetToSortedOptions"]
+    FacetEntry --> MappedTransform["facetToMappedOptions"]
+    SortedTransform --> FilterMetadata["Filter metadata"]
+    MappedTransform --> FilterMetadata
+    FilterMetadata --> PendingWrapper["facetFilter"]
+    PendingWrapper --> TableUI["Filterable table column"]

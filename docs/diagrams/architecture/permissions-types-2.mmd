@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Host as Host State
+    participant Panel as Policy Panel
+    participant User as Operator
+    User->>Panel: Select approval level
+    alt Single policy change
+        Panel->>Host: onPolicyPermissionChange(categoryId, policyId, level)
+        Host->>Host: Update one PermissionPolicy
+    else Category change
+        Panel->>Host: onCategoryPermissionChange(categoryId, level)
+        Host->>Host: Update every policy in the category
+    end
+    Host-->>Panel: Render updated categories

@@ -1,0 +1,7 @@
+flowchart TD
+    Chunk["Incoming realtime chunk"] --> Sequence["Sequence-aware checks"]
+    Sequence -->|"No sequence protection"| Window["Select content or system window"]
+    Window --> Recent["hasRecentMessage"]
+    Recent -->|"Match in bounded rows"| Drop["Suppress replay"]
+    Recent -->|"No match"| Apply["Apply message mutation"]
+    Sequence -->|"Already identified"| Drop

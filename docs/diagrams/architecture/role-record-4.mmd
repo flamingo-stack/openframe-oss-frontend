@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Server as GraphQL Server
+    participant Relay as Relay Store
+    participant Mapper as Role Record Mapper
+    participant Page as Roles Page
+    participant Draft as Role Draft
+
+    Server-->>Relay: Role fragment payload
+    Relay-->>Mapper: roleRecord_role key
+    Mapper-->>Page: RoleRecord
+    Page->>Draft: Initialize editable state
+    Draft-->>Page: Changed name, description, and levels
+    Page->>Server: Submit mutation with role id and version
+    Server-->>Page: Updated role payload
+    Page->>Mapper: Normalize mutation response

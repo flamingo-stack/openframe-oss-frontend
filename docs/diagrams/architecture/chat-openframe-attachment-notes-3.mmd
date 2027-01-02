@@ -1,7 +1,10 @@
 flowchart TD
-    Files["Staged Attachment Items"] --> Validation["Validation and Server Results"]
-    Validation --> Counts["Counts and Token Estimates"]
-    Counts --> Copy["Preformatted Notes"]
-    Copy --> Summary["OpenFrameTraySummary"]
-    Summary --> Notes["OpenFrameAttachmentNotes"]
-    Notes --> Paragraphs["Status Paragraphs"]
+    Start["Receive summary"] --> HasNotice{{"Any notice or note?"}}
+    HasNotice -->|"No"| Empty["Return null"]
+    HasNotice -->|"Yes"| Render["Render status container"]
+    Render --> General["Render general notice"]
+    General --> Errors["Render refused-file notes"]
+    Errors --> MessageLimit["Render message-limit note"]
+    MessageLimit --> ContextLimit["Render context-limit note"]
+    ContextLimit --> Pending["Render pending note"]
+    Pending --> LeftOut["Render left-out note"]

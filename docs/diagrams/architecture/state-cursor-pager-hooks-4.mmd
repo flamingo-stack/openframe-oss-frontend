@@ -1,0 +1,10 @@
+flowchart TD
+    Response["Page response"] --> Cursor{"Current cursor?"}
+    Cursor -->|"No"| Valid["Not stale"]
+    Cursor -->|"Yes"| Empty{"Row count is zero?"}
+    Empty -->|"Yes"| Stale["Drop cursor"]
+    Empty -->|"No"| Reliable{"Reliable previous-page flag and forward request?"}
+    Reliable -->|"No"| Valid
+    Reliable -->|"Yes"| HasPrev{"hasPreviousPage is false?"}
+    HasPrev -->|"Yes"| Stale
+    HasPrev -->|"No"| Valid

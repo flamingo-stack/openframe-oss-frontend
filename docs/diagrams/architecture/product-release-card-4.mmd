@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Product Release Card Receives Props"] --> Scope{{"Loading Scope Active?"}}
+    Scope -->|"Yes"| Skeleton["Render Skeleton"]
+    Scope -->|"No"| Explicit{{"Explicit Loading True?"}}
+    Explicit -->|"Yes"| Skeleton
+    Explicit -->|"No"| Loaded["Render Loaded Card"]
+    Skeleton --> Size["Use Requested Size Or Large Default"]
+    Loaded --> Variant{{"Requested Size"}}
+    Variant -->|"lg"| Large["Render Catalog Layout"]
+    Variant -->|"sm"| Compact["Render Compact Layout"]

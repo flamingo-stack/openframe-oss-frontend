@@ -1,0 +1,12 @@
+flowchart TD
+    Scope["Search and filter scope"] --> Count["Server match count"]
+    Count -->|"zero"| Local["Apply shown rows"]
+    Count -->|"nonzero"| PageOne["Fetch first page"]
+    PageOne --> More{{"More pages?"}}
+    More -->|"Yes"| Next["Fetch next cursor page"]
+    Next --> More
+    More -->|"No"| Apply["Apply all matching devices"]
+    Local --> Selection["Selection state"]
+    Apply --> Selection
+    PageOne --> Errors["Relay error handler"]
+    Errors --> Toast["Destructive toast"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Receive optional image URL"] --> HasUrl{{"URL present?"}}
+    HasUrl -->|"No"| Empty["Return empty string"]
+    HasUrl -->|"Yes"| HostMapper{{"Host mapper supplied?"}}
+    HostMapper -->|"Yes"| Mapped["Return proxyImageUrl result"]
+    HostMapper -->|"No"| RuntimeConfig["Read optional ChatRuntime proxy settings"]
+    RuntimeConfig --> ProxyUtility["Call getProxiedImageUrl"]
+    ProxyUtility --> UtilityResult{{"Utility returned a value?"}}
+    UtilityResult -->|"Yes"| Proxied["Return resolved value"]
+    UtilityResult -->|"No"| Original["Return original URL"]

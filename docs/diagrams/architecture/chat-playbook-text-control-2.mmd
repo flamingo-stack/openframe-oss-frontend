@@ -1,0 +1,15 @@
+flowchart TD
+    Field["Playbook Field"] --> Question["playbookQuestionOf(field)"]
+    Question --> Label["Input Label"]
+    Existing["Existing Options"] --> First["First Option Label"]
+    First --> Initial["Input Initial Value"]
+    User["User Types Text"] --> Trim["Trim Leading and Trailing Whitespace"]
+    Trim --> NonEmpty{{"Non-empty Text?"}}
+    NonEmpty -->|"Yes"| Option["Create One Chat Playbook Option"]
+    NonEmpty -->|"No"| Empty["Create Empty Option Array"]
+    Option --> Change["onChange"]
+    Empty --> Change
+    Limit["PLAYBOOK_WIRE_LIMITS.answer"] --> Input["Shared Input"]
+    Label --> Input
+    Initial --> Input
+    Input --> User

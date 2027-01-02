@@ -1,0 +1,8 @@
+flowchart TD
+    ParentFlow["Cancellation Flow"] -->|"props"| Modal["Cancel Offer Modal"]
+    Reason["Cancel Reason"] -->|"selects"| PresetMap["Offer Preset Map"]
+    PresetMap -->|"provides content"| Modal
+    Modal -->|"onConfirm"| CancelAction["Subscription Cancellation"]
+    Modal -->|"onClose"| KeepAction["Keep Subscription"]
+    Modal -->|"CTA click"| RetentionAction["In-Place Retention Action"]
+    Modal -->|"optional href"| HelpCenter["Tenant Help Center"]

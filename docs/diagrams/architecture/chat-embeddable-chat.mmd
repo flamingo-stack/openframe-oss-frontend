@@ -1,0 +1,6 @@
+flowchart LR
+    Host["Web application host"] --> Loader["Chat Embeddable Chat loader"]
+    Loader -->|"lazy import"| Main["Full EmbeddableChat implementation"]
+    Loader -->|"loadStyles callback"| Styles["Chat-specific styles"]
+    Main --> Runtime["Chat runtime context"]
+    Main --> Protocol["Chat protocol and transport layers"]

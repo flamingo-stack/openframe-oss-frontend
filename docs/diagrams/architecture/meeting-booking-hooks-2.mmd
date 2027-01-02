@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant UI as Scheduler UI
+    participant Hook as Meeting Hook
+    participant Query as React Query
+    participant Proxy as Host Proxy
+    participant API as Availability API
+
+    UI->>Hook: Select meeting or month
+    Hook->>Query: Read key for host, meeting, month
+    Query->>Proxy: GET availability with signal
+    Proxy->>API: Forward authenticated request
+    API-->>Proxy: Meeting availability
+    Proxy-->>Query: JSON response
+    Query-->>Hook: Data and request state
+    Hook-->>UI: Calendar and time-column state

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as List Row Host
+    participant Row as Dev Card Row Content
+    participant Scope as Loading Scope
+    participant Child as Row Output
+    Host->>Row: Provide title, subtitle, description, badges, and markers
+    Row->>Scope: Read current loading state
+    alt Loading is active
+        Scope-->>Row: Active
+        Row->>Child: Render skeleton with forwarded markers
+    else Record is available
+        Scope-->>Row: Inactive
+        Row->>Child: Render text column and badge column
+    end
+    Child-->>Host: Return row content for the host container

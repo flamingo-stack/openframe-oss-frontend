@@ -1,0 +1,9 @@
+flowchart TD
+    Input["Submitted custom statuses and snapshot"] --> Create["Create rows missing from snapshot"]
+    Create --> Update["Update changed persisted rows"]
+    Update --> Resolve["Resolve temporary IDs"]
+    Resolve --> Compare["Compare final order with snapshot"]
+    Compare --> Decision{{"Order changed or rows created?"}}
+    Decision -->|"Yes"| Reorder["Send reorder operations"]
+    Decision -->|"No"| Return["Return normalized custom rows"]
+    Reorder --> Return

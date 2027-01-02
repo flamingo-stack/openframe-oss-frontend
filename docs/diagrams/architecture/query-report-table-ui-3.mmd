@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Consumer
+    participant Table as "Query Report Table"
+    participant Utility as "deriveColumns"
+    participant View as "Header, Rows, or Grid"
+    participant Loading as "Skeleton and Loading Region"
+
+    Consumer->>Table: Provide data and display options
+    Table->>Utility: Derive columns from first result row
+    Utility-->>Table: Return ordered column keys
+    alt loading is true
+        Table->>Loading: Render requested skeleton rows and columns
+        Loading-->>Consumer: Announce Loading results when enabled
+    else data is available
+        Table->>View: Render headers and result rows
+        View-->>Consumer: Show values and overflow tooltips
+    end

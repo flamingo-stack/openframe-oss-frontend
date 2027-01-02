@@ -1,0 +1,262 @@
+# Rendering
+
+The Rendering module contains the query-report-table presentation layer in the OpenFrame frontend core library. It turns query result rows and their derived column names into readable tabular output, including grid-table rendering, compact or default row presentation, truncation tooltips, and loading skeletons.
+
+The module is located under `openframe-frontend-core/src/components/ui/query-report-table` in the `@flamingo-stack/openframe-frontend-core` artifact. The OpenFrame OSS Frontend consumes this artifact through its pinned prerelease package dependency.
+
+## Responsibilities
+
+The module is responsible for:
+
+- Rendering query results as a horizontally scrollable data-table grid.
+- Preserving the query's column order and using the query field names as headers.
+- Converting nullish cell values to a visible dash, `-`.
+- Providing default and compact visual variants for row-oriented report output.
+- Detecting clipped headers and cells on hover and exposing their complete values through tooltips.
+- Rendering deterministic loading headers, rows, and cells before result columns or rows are available.
+- Delegating table behavior, row layout, loading markers, and accessibility announcements to shared UI primitives.
+
+It does not define query execution, column derivation, export behavior, sorting, or data fetching. Those concerns are supplied by the surrounding query-report-table layer and its consumers.
+
+## Architecture Overview
+
+The module has two related rendering paths. `QueryReportTableGrid` adapts query results to the shared `DataTable` abstraction. `QueryReportTableHeader`, `QueryReportTableRow`, and `QueryReportTableSkeleton` provide reusable row-oriented pieces for report layouts that need direct control over the header, rows, and loading state.
+
+```mermaid
+flowchart TD
+    QueryResults["Query result rows"] --> Grid["QueryReportTableGrid"]
+    ColumnNames["Derived column names"] --> Grid
+    Grid --> ColumnDefinitions["TanStack column definitions"]
+    ColumnDefinitions --> DataTable["Shared DataTable"]
+    DataTable --> GridHeader["DataTable header"]
+    DataTable --> GridBody["DataTable body"]
+    QueryResults --> RowRenderer["QueryReportTableRow"]
+    ColumnNames --> HeaderRenderer["QueryReportTableHeader"]
+    RowRenderer --> RowLayout["Shared row layout classes"]
+    HeaderRenderer --> HeaderLayout["Shared header layout classes"]
+    LoadingState["Loading state"] --> Grid
+    LoadingState --> Skeleton["QueryReportTableSkeleton"]
+    Skeleton --> LoadingRegion["LoadingRegion and LoadingItems"]
+```
+
+## Component Inventory
+
+| Component | Primary Role | Main Inputs |
+| --- | --- | --- |
+| `QueryReportTableGrid` | Renders a complete grid-layout report through `DataTable`. | Rows, columns, widths, loading options, and skeleton dimensions |
+| `QueryReportTableHeader` | Renders report column headings with optional compact styling. | Column names, column width, variant, and class name |
+| `QueryReportTableRow` | Renders one report row with fixed-width, truncated cells. | A result row, column names, column width, variant, and loading props |
+| `QueryReportTableSkeleton` | Renders a header and rows while query results are loading. | Loading announcement flag, row and column counts, width, and variant |
+
+The implementation is split across the following verified source files:
+
+- [`QueryReportTableGrid`](https://github.com/flamingo-stack/openframe-oss-lib/blob/cd31c6ba7e8df90494b24b217e489cac942e3e3d/openframe-frontend-core/src/components/ui/query-report-table/query-report-table-grid.tsx)
+- [`QueryReportTableHeader`](https://github.com/flamingo-stack/openframe-oss-lib/blob/cd31c6ba7e8df90494b24b217e489cac942e3e3d/openframe-frontend-core/src/components/ui/query-report-table/query-report-table-header.tsx)
+- [`QueryReportTableRow`](https://github.com/flamingo-stack/openframe-oss-lib/blob/cd31c6ba7e8df90494b24b217e489cac942e3e3d/openframe-frontend-core/src/components/ui/query-report-table/query-report-table-row.tsx)
+- [`QueryReportTableSkeleton`](https://github.com/flamingo-stack/openframe-oss-lib/blob/cd31c6ba7e8df90494b24b217e489cac942e3e3d/openframe-frontend-core/src/components/ui/query-report-table/query-report-table-skeleton.tsx)
+
+## Grid Rendering
+
+`QueryReportTableGrid` is the complete grid adapter. It accepts an array of `QueryResultRow` values and a separately supplied ordered list of column keys.
+
+### Column Definition Construction
+
+The component memoizes its TanStack `ColumnDef` array:
+
+- During loading, it creates `skeletonColumns` unnamed definitions with stable loading IDs such as `loading-0`.
+- After loading, it maps each column key to an accessor definition.
+- Each loaded definition uses the key as its ID and header.
+- Each loaded column receives the configured starting width.
+- The minimum width is constrained by the shared text-grid minimum.
+- Sorting is disabled for both loading and loaded definitions.
+- Cell display text is generated by `reportText`, which converts `null` and `undefined` to `-` and stringifies all other values.
+
+The table receives an empty data array during loading. This prevents stale results from appearing beneath the loading header and allows the shared `DataTable.Body` to render its loading form.
+
+```mermaid
+flowchart LR
+    Inputs["Rows and ordered columns"] --> LoadingCheck{{"Loading?"}}
+    LoadingCheck -->|"Yes"| SkeletonColumns["Create unnamed skeleton columns"]
+    LoadingCheck -->|"No"| LoadedColumns["Map keys to column definitions"]
+    SkeletonColumns --> TableState["useDataTable"]
+    LoadedColumns --> TableState
+    Inputs --> DataChoice{{"Loading data?"}}
+    DataChoice -->|"Yes"| EmptyRows["Use empty row data"]
+    DataChoice -->|"No"| ResultRows["Use query result rows"]
+    EmptyRows --> TableState
+    ResultRows --> TableState
+    TableState --> GridOutput["DataTable with grid layout"]
+```
+
+### Row Identity
+
+The grid supplies a row ID based on the row's array index. This is appropriate for the report's positional presentation because the component does not expose a domain-specific row key. Consumers that require stable domain identity should provide that concern at a higher layer rather than assuming the grid derives it.
+
+### Layout Behavior
+
+The grid passes `layout="grid"` to `DataTable`. Its header receives the loading flag, and its body receives the loading-region flag and skeleton row count. The component therefore centralizes the table state while leaving actual row and loading layout to the shared data-table implementation.
+
+## Header Rendering
+
+`QueryReportTableHeader` renders each supplied column in order. It selects the compact style when `variant` is `compact`; otherwise it uses the default header shell.
+
+Each column is rendered by the internal `TruncatedHeaderCell` component:
+
+1. A fixed-width header cell is created.
+2. The inner text uses truncation styling.
+3. On mouse entry, the component compares `scrollWidth` with `clientWidth`.
+4. A tooltip is enabled only when the text is actually clipped.
+5. The full column name appears below the header when the tooltip opens.
+
+The tooltip provider uses a 300 millisecond delay. When the value fits, the tooltip is explicitly closed rather than showing redundant content.
+
+## Row Rendering
+
+`QueryReportTableRow` renders a single result row in the same column order used by the header. Each cell has the configured fixed width and uses the shared report cell class to prevent horizontal content from expanding the row.
+
+### Value Normalization
+
+A cell value is displayed as follows:
+
+| Input | Display |
+| --- | --- |
+| `null` | `-` |
+| `undefined` | `-` |
+| Any other value | `String(value)` |
+
+This keeps empty result fields visually consistent with grid rendering and loading or card-style report output.
+
+### Variants
+
+The default variant uses the standard data-table card frame and desktop row height. The compact variant uses a bottom border and a 56 pixel row height. Text sizing also changes between the variants: default cells use the larger report text style, while compact cells use the compact heading style.
+
+The row spreads loading-item properties onto its outer frame. This allows the shared loading scope to identify report rows consistently with other loading lists.
+
+### Cell Truncation
+
+The internal `TruncatedCell` uses the same deferred truncation check pattern as the header:
+
+- It measures the rendered span only when the pointer enters the cell.
+- It opens a tooltip only if the rendered text is wider than its available width.
+- It places the full value above the cell.
+- It preserves the one-line layout with the shared truncate class.
+
+```mermaid
+sequenceDiagram
+    participant User as "User"
+    participant Cell as "Report cell"
+    participant Measure as "Overflow measurement"
+    participant Tip as "Tooltip"
+    User->>Cell: "Move pointer over cell"
+    Cell->>Measure: "Compare scroll width and client width"
+    alt "Text is clipped"
+        Measure-->>Cell: "Truncated"
+        Cell->>Tip: "Allow tooltip"
+        Tip-->>User: "Show complete value"
+    else "Text fits"
+        Measure-->>Cell: "Not truncated"
+        Cell->>Tip: "Keep tooltip closed"
+    end
+```
+
+## Loading Skeletons
+
+`QueryReportTableSkeleton` provides a complete report-shaped loading state. It uses `LoadingRegion` with the accessible label `Loading results`. The `region` prop controls whether the loading state is announced.
+
+The skeleton has two layers:
+
+1. A header row containing one text-line skeleton per requested column.
+2. A row stack containing the requested number of rows, with one text-line skeleton per cell.
+
+Skeleton dimensions follow the selected variant. Header skeletons use the header text type. Default cells use the report cell text type, while compact cells use the compact text type.
+
+Skeleton widths are intentionally varied using the row and column indexes. This produces a less repetitive loading surface without depending on result values. The skeleton still preserves the same fixed column widths, row frame classes, cell classes, and row gaps as the loaded report.
+
+```mermaid
+flowchart TD
+    Begin["Loading begins"] --> Region["Create loading region"]
+    Region --> HeaderSkeleton["Render one skeleton per column"]
+    Region --> RowCount["Create configured number of rows"]
+    RowCount --> CellCount["Create configured number of cells per row"]
+    CellCount --> Widths["Apply deterministic varied widths"]
+    HeaderSkeleton --> ReportShape["Preserve report shape"]
+    Widths --> ReportShape
+    ReportShape --> Results["Replace with loaded report"]
+```
+
+## Shared Dependencies
+
+The module composes shared primitives rather than implementing table mechanics itself:
+
+- `DataTable` owns the grid table surface and receives TanStack table state.
+- `useDataTable` creates the table instance used by the grid renderer.
+- TanStack `ColumnDef` describes report columns and accessors.
+- Shared data-table row classes provide the default frame, shell, height, and minimum-width conventions.
+- `LoadingRegion`, `LoadingItems`, and `TextLineSkeleton` provide loading semantics and visual placeholders.
+- `loadingItemProps` marks row frames for loading-scope integration.
+- `Tooltip`, `TooltipTrigger`, `TooltipContent`, and `TooltipProvider` provide conditional full-value disclosure.
+- `cn` merges variant-specific and caller-provided class names.
+- `QueryResultRow` and the component prop types define the report contracts.
+
+```mermaid
+flowchart LR
+    ReportRenderers["Rendering components"] --> TablePrimitives["DataTable and useDataTable"]
+    ReportRenderers --> LoadingPrimitives["Loading primitives"]
+    ReportRenderers --> TooltipPrimitives["Tooltip primitives"]
+    ReportRenderers --> LayoutClasses["Data-table layout classes"]
+    ReportRenderers --> ReportContracts["Query report types"]
+    TablePrimitives --> UserInterface["Rendered report"]
+    LoadingPrimitives --> UserInterface
+    TooltipPrimitives --> UserInterface
+    LayoutClasses --> UserInterface
+```
+
+## State And Data Flow
+
+The module is presentational and receives all query results through props. Its state is limited to rendering concerns:
+
+- `QueryReportTableGrid` memoizes column definitions from loading state, columns, width, and skeleton count.
+- Header and cell truncation components locally track whether content overflows.
+- Loading state determines whether the grid uses skeleton column definitions and empty data.
+- The skeleton component does not retain query state; it renders from explicit row and column counts.
+
+```mermaid
+flowchart TD
+    QueryLayer["Query or report controller"] --> Props["Rows, columns, loading, dimensions"]
+    Props --> GridPath["Grid rendering path"]
+    Props --> PartsPath["Header, row, or skeleton path"]
+    GridPath --> Normalize["Normalize values and widths"]
+    PartsPath --> Normalize
+    Normalize --> VisualOutput["Headers, cells, tooltips, or skeletons"]
+    VisualOutput --> PointerState["Local truncation state"]
+    PointerState --> TooltipOutput["Conditional full-value tooltip"]
+```
+
+## Behavioral Guarantees
+
+The implementation establishes the following observable guarantees:
+
+- Column order is the order supplied by the caller.
+- Grid sorting is disabled.
+- Nullish values are never rendered as blank or the literal JavaScript words `null` or `undefined`; they become `-`.
+- Loading grids do not render the previous data set.
+- Header and cell tooltips are shown only after overflow is detected.
+- Compact and default variants share the same data model and differ in shell, spacing, height, and text sizing.
+- Loading output preserves the intended number of columns and rows even when result data is not yet available.
+- Caller class names are merged into the component's root presentation element.
+
+## Extension Guidance
+
+When extending the module:
+
+1. Preserve the supplied column order unless the report contract explicitly changes.
+2. Reuse the existing row and cell classes so loaded and loading states remain aligned.
+3. Keep nullish-value handling consistent across grid cells, direct rows, and any new renderer.
+4. Add sorting, filtering, or export behavior outside these rendering components unless the component contract is intentionally expanded.
+5. Keep overflow disclosure conditional; showing a tooltip for every cell adds noise and duplicates visible content.
+6. If a new loading state is added, preserve the `LoadingRegion` announcement behavior and loading-item markers.
+7. If row identity becomes domain-based, update the grid contract and table configuration together rather than changing only the visual row component.
+
+## Operational Summary
+
+At runtime, a report controller supplies query rows, ordered columns, loading state, and presentation dimensions. The Rendering module converts those inputs into either a shared grid table or reusable report fragments. It keeps the report structurally stable during loading, makes long values discoverable without widening the layout, and presents missing values consistently. Query execution, result shaping, column derivation, and export remain outside this module.

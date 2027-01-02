@@ -1,0 +1,11 @@
+flowchart LR
+    Source["Documentation Source"] --> Dal["DocSourceDal"]
+    Dal --> Structure["DocNode Tree"]
+    Dal --> Content["DocContent"]
+    Structure --> Viewer["DocViewer"]
+    Content --> Viewer
+    Viewer --> Handlers["DocRenderHandlers"]
+    Handlers --> Renderer["Markdown Or Rich Renderer"]
+    Renderer --> Resolver["Resolve Link Endpoint"]
+    Resolver --> Result["ResolveLinkResult"]
+    Result --> Renderer

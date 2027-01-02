@@ -1,0 +1,5 @@
+flowchart TD
+    SharedCore["openframe-frontend-core"] --> ApprovalLevel["ApprovalLevel"]
+    ApprovalLevel --> PolicyRule["PolicyRule.approvalLevel"]
+    ApprovalLevel --> Overrides["PolicyTemplateDetail.customOverrides"]
+    ApprovalLevel --> RequestOverrides["CustomPolicyRequest.overrides"]

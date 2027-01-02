@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive FieldWrapper Props"] --> Chrome{{"Has Label, Error, Slot, or Class?"}}
+    Chrome -->|"No"| Direct["Return Child Directly"]
+    Chrome -->|"Yes"| Box["Render Relative Field Box"]
+    Box --> LabelCheck{{"Has Label?"}}
+    LabelCheck -->|"Yes"| Label["Render Label and Required Mark"]
+    LabelCheck -->|"No"| Child["Render Child"]
+    Label --> Child
+    Child --> ErrorCheck{{"Has Error?"}}
+    ErrorCheck -->|"Yes"| Status["Render Positioned Status Message"]
+    ErrorCheck -->|"No"| Finish["Finish Wrapper"]
+    Status --> Finish
+    Direct --> Finish

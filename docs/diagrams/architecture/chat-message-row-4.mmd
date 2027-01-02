@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant List as Message list
+    participant Row as ChatMessageRow
+    participant Scope as Loading scope
+    participant View as Row view
+    List->>Row: Render props and data markers
+    Row->>Scope: Read ambient loading state
+    Scope-->>Row: Loading state
+    alt Loading state is true
+        Row->>View: Render avatar, header, body, and footer skeletons
+    else Loading state is false
+        Row->>View: Render resolved avatar, header, body, and footer
+    end
+    View-->>List: Return one stable row

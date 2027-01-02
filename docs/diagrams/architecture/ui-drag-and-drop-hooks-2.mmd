@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Environment Changes"] --> MediaQuery["Evaluate Drag Media Query"]
+    MediaQuery --> PointerWidth{{"Fine Pointer and Tablet Width?"}}
+    PointerWidth -->|"Yes"| DragAvailable["Drag-and-Drop Available"]
+    PointerWidth -->|"No"| DragUnavailable["Drag-and-Drop Unavailable"]
+    DragAvailable --> DragPolicy["useDragAndDropEnabled returns true"]
+    DragUnavailable --> ButtonPolicy["useDragAndDropEnabled returns false"]
+    DragPolicy --> ReorderPolicy["useReorderControls returns drag after hydration"]
+    ButtonPolicy --> ReorderPolicyButtons["useReorderControls returns buttons after hydration"]

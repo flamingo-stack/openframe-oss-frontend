@@ -1,0 +1,8 @@
+flowchart TD
+    Consumer["Animation-aware component"] --> ReducedHook["Ui Prefers Reduced Motion Hooks"]
+    ReducedHook --> BooleanHook["usePrefersReducedMotion"]
+    ReducedHook --> StateHook["usePrefersReducedMotionState"]
+    BooleanHook --> QueryHook["useMediaQuery"]
+    StateHook --> QueryHook
+    QueryHook --> Browser["window.matchMedia"]
+    Browser --> Preference["prefers-reduced-motion: reduce"]

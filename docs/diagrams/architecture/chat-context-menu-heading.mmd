@@ -1,0 +1,8 @@
+flowchart TD
+    ContextPicker["Chat Context Picker"] --> ContextList["Context Items List"]
+    ContextList --> Heading["Context Menu Heading"]
+    ContextList --> Rows["Context Menu Rows"]
+    Heading --> ClassNames["Shared cn Utility"]
+    ClassNames --> Rendered["Styled Heading Element"]
+    Rows --> RenderedMenu["Rendered Context Menu"]
+    Rendered --> RenderedMenu

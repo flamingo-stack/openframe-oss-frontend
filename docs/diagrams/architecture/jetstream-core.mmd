@@ -1,0 +1,14 @@
+flowchart TD
+    Client["NATS Client"] --> Constructor{"Context Constructor"}
+    Constructor --> DefaultContext["new: Default Context"]
+    Constructor --> DomainContext["with_domain: Domain Context"]
+    Constructor --> PrefixContext["with_prefix: Custom API Prefix"]
+    DefaultContext --> Context["JetStream Context"]
+    DomainContext --> Context
+    PrefixContext --> Context
+    Context --> Streams["Streams"]
+    Context --> Consumers["Consumers"]
+    Context --> Messages["Messages"]
+    Context --> Publish["Publishing"]
+    Context --> KeyValue["Key Value Store"]
+    Context --> ObjectStore["Object Store"]

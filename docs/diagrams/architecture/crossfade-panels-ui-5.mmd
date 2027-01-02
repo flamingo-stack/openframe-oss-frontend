@@ -1,0 +1,6 @@
+flowchart LR
+    FrontendApp["Frontend Application"] --> CoreArtifact["OpenFrame Frontend Core"]
+    CoreArtifact --> Crossfade["Crossfade Panels Ui"]
+    Crossfade --> Cn["Shared cn Utility"]
+    Crossfade --> React["React Rendering Runtime"]
+    Crossfade --> Browser["CSS Grid And Accessibility APIs"]

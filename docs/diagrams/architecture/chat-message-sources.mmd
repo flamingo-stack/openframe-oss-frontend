@@ -1,0 +1,14 @@
+flowchart LR
+    Message["ChatMessage"] --> Sources["ChatMessageSources"]
+    Sources --> Split["splitCitedSources"]
+    Split --> Cited["Cited Source Groups"]
+    Split --> Uncited["Uncited Source Groups"]
+    Cited --> Chips["SourceChips"]
+    Uncited --> Chips
+    Chips --> Chip["SourceChip"]
+    Chip --> Runtime["Chat Runtime"]
+    Chip --> Destination["Record Destination Resolver"]
+    Destination --> Anchor["Record Anchor"]
+    Destination --> Ask["Record Discussion Action"]
+    Anchor --> Host["Host Navigation"]
+    Ask --> Chat["Chat Discussion Flow"]

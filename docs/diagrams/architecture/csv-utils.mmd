@@ -1,0 +1,10 @@
+flowchart LR
+    Rows["Application Rows"] --> Columns["CsvColumn Definitions"]
+    Columns --> ToCsv["toCsv"]
+    Rows --> ToCsv
+    ToCsv --> Escape["csvEscape"]
+    Escape --> CsvDocument["CSV Document"]
+    CsvDocument --> Parse["parseCsv"]
+    Parse --> Cells["String Cell Matrix"]
+    Cells --> Unescape["csvUnescape"]
+    Unescape --> Values["Original Export Values"]

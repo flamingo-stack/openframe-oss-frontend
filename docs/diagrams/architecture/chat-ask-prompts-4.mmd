@@ -1,0 +1,7 @@
+flowchart TD
+    Runtime["Assistant Runtime"] --> BaseUrl["askPromptsUrl"]
+    BaseUrl --> Url["Prompt URL With Count, Topic, And Exclusions"]
+    Url --> Fetch["useAskPrompts Fetch"]
+    Fetch --> Result["prompts, isLoading, supported"]
+    Result --> View["AskPrompts Or AskCard"]
+    View --> User["Question Chip Selection"]

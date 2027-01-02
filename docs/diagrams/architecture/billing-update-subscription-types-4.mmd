@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant Caller as Billing UI Caller
+    participant Hook as useUpdateSubscription
+    participant Relay as Relay Mutation
+    participant Api as GraphQL API
+    participant Toast as Toast System
+    Caller->>Hook: mutate(input, options)
+    Hook->>Relay: commit variables with input
+    Relay->>Api: updateSubscription(input)
+    Api-->>Relay: subscription status and errors
+    Relay-->>Hook: onCompleted(response)
+    alt response contains backend errors
+        Hook->>Toast: Show destructive failure toast
+    else response is successful
+        Hook->>Toast: Show success toast
+        Hook-->>Caller: Invoke onSuccess when provided
+    end
+    Api-->>Relay: Transport or Relay error when request fails
+    Relay-->>Hook: onError(error)
+    Hook->>Toast: Show destructive failure toast

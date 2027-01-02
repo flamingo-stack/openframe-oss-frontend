@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Collapsed
+    Collapsed --> Open: "open step"
+    Open --> Collapsed: "close current step"
+    Open --> Open: "switch to another step"
+    Open --> Open: "external URL selects another step"

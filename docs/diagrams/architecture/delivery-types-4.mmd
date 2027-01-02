@@ -1,0 +1,12 @@
+flowchart TD
+    Response["DeliveryResponse"] --> Completed["Completed Items"]
+    Response --> Progress["In-Progress Items"]
+    Completed --> Item["DeliveryItem"]
+    Progress --> Item
+    Item --> CoreFields["Title, Description, Status, Dates"]
+    Item --> Classification["Task Type and Custom Item ID"]
+    Item --> Lists["Associated List Names"]
+    Item --> AssigneeData["Optional Assignees"]
+    Classification --> Labels["Task Type Labels"]
+    Classification --> Colors["Task Type Text Colors"]
+    AssigneeData --> Avatars["Avatar Stack"]

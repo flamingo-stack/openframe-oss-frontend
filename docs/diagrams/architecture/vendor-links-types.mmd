@@ -1,0 +1,10 @@
+flowchart LR
+    Database["Normalized Vendor Link Records"] --> Record["VendorLink"]
+    Legacy["Legacy Vendor URL Columns"] --> Vendor["VendorWithLinks"]
+    Record --> Vendor
+    Write["Create Or Update Payload"] --> Input["VendorLinkInput"]
+    Input --> Database
+    Vendor --> Resolve["Fallback Resolution"]
+    Resolve --> Fallback["VendorLinkFallback"]
+    Fallback --> UI["Vendor Link UI"]
+    Config["LinkDisplayConfig"] --> UI

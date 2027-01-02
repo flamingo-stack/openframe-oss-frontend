@@ -1,0 +1,10 @@
+flowchart TD
+    Target["Candidate Record Target"] --> Resolved{{"Command Resolved?"}}
+    Resolved -->|"No"| Closed["Picker Closed"]
+    Resolved -->|"Yes"| Source{{"Record Source Known?"}}
+    Source -->|"No"| Closed
+    Source -->|"Yes"| Dismissed{{"Target Dismissed?"}}
+    Dismissed -->|"Yes"| Closed
+    Dismissed -->|"No"| Link{{"Record Link Already Present?"}}
+    Link -->|"Yes"| Closed
+    Link -->|"No"| Open["Open Record Picker"]

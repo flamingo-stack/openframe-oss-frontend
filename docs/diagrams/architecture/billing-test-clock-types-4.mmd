@@ -1,0 +1,8 @@
+flowchart TD
+    Mutation["Relay mutation"] --> Completion["onCompleted(response, errors)"]
+    Completion --> HasErrors{{"errors contains entries?"}}
+    HasErrors -->|"Yes"| GraphqlToast["Show GraphQL messages"]
+    HasErrors -->|"No"| Success["Invalidate store and invoke callback"]
+    Mutation --> Transport["onError(error)"]
+    Transport --> Format["getRelayErrorMessage"]
+    Format --> TransportToast["Show fallback or formatted error"]

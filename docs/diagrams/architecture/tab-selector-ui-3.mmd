@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant Parent as Parent State
+    participant Selector as Tab Selector Ui
+    participant Segment as Segment Button
+    Parent->>Selector: Render value and items
+    Selector->>Segment: Set active state from value equals item id
+    Segment->>Selector: User clicks enabled segment
+    Selector->>Parent: Call onValueChange with item id
+    Parent->>Selector: Re-render with updated value
+    Selector->>Segment: Mark the new segment active

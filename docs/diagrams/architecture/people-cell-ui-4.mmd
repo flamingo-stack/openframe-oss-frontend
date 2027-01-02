@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Reading
+    Reading --> ScopedLoading: "Loading scope becomes active"
+    Reading --> ExplicitLoading: "PersonCell loading is true"
+    ScopedLoading --> Skeleton: "Render matching skeleton"
+    ExplicitLoading --> Skeleton: "Render matching skeleton"
+    Skeleton --> Reading: "Data is available"

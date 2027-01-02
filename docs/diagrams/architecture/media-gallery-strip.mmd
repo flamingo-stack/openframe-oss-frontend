@@ -1,0 +1,11 @@
+flowchart LR
+    ParentPage["Detail Page"] --> MediaGalleryStrip["Media Gallery Strip"]
+    MediaGalleryStrip --> Classification["Media Type Classification"]
+    Classification --> ImageTile["Image Tile"]
+    Classification --> VideoTile["Video Tile"]
+    ImageTile --> NextImage["Image Adapter"]
+    ImageTile --> CardButton["Card Button"]
+    ImageTile --> GalleryModal["Image Gallery Modal"]
+    VideoTile --> VideoPlayer["Inline Video"]
+    MediaGalleryStrip --> LoadingScope["Loading Scope"]
+    LoadingScope --> StripSkeleton["Strip Skeleton"]

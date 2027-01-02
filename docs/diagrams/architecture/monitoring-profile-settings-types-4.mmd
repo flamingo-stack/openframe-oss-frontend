@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Form as Profile Form
+    participant Types as Monitoring Profile Settings Types
+    participant Parser as Browser XML Parser
+    participant API as Profile API
+    Form->>Types: Validate XML payload
+    Types->>Parser: Parse synthetic profile document
+    Parser-->>Types: Parsed document or parser error
+    Types-->>Form: Validity result
+    Form->>Types: Read settings for display or comparison
+    Types->>Parser: Parse payload again
+    Parser-->>Types: Parsed profile
+    Types-->>Form: Ordered ProfileSetting records
+    Form->>API: Submit XML profile
+    API-->>Form: Determine available settings

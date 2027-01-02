@@ -1,0 +1,6 @@
+flowchart LR
+    Consumer["Chat chip action controls"] --> Import["Import CHIP_ACTION_BUTTON_CLASS"]
+    Import --> Classes["Shared Tailwind class string"]
+    Classes --> Appearance["Consistent compact button appearance"]
+    Tokens["ODS design tokens"] --> Classes
+    Focus["Keyboard focus state"] --> Classes

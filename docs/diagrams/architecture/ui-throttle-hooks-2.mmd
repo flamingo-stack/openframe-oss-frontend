@@ -1,0 +1,11 @@
+flowchart TD
+    Start["value or limit changes"] --> ReadClock["Read current time"]
+    ReadClock --> Calculate["Calculate elapsed time"]
+    Calculate --> Enough{{"Elapsed time meets limit?"}}
+    Enough -->|"Yes"| PublishNow["Publish value immediately"]
+    PublishNow --> RecordNow["Record current timestamp"]
+    Enough -->|"No"| CalculateDelay["Calculate remaining delay"]
+    CalculateDelay --> Schedule["Schedule timeout"]
+    Schedule --> PublishLater["Publish captured value when timer fires"]
+    PublishLater --> RecordLater["Record timer timestamp"]
+    Schedule --> Cleanup["Clear timer on effect cleanup"]

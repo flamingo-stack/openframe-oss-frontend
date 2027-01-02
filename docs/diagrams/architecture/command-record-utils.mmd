@@ -1,0 +1,13 @@
+flowchart LR
+    CommandInput["Playbook command text"] --> CommandParse["Command and record parsing"]
+    PageState["Current page record"] --> RecordMatch["Record identity comparison"]
+    CommandParse --> RecordMatch
+    RecordMatch --> CommandName["Name command record"]
+    RecordMatch --> AnswerName["Name answer records"]
+    CommandParse --> StripRecord["Remove record address"]
+    CommandParse --> ContextBuild["Build ordered context items"]
+    RecordProtocol["Record-link protocol"] --> CommandParse
+    PlaybookProtocol["Playbook command protocol"] --> CommandParse
+    ContextBuild --> ChatContext["Chat context items"]
+    CommandName --> DisplayText["Human-readable chat text"]
+    AnswerName --> AnswerValues["Named playbook answers"]

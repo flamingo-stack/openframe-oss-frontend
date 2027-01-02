@@ -1,0 +1,5 @@
+flowchart TD
+    SeverityInput["LogSeverity Value"] --> ColorLookup["LOG_SEVERITY_COLORS Lookup"]
+    SeverityInput --> LabelLookup["LOG_SEVERITY_LABELS Lookup"]
+    ColorLookup --> VisualIndicator["Colored Severity Indicator"]
+    LabelLookup --> AccessibleText["Human-Readable Severity Text"]

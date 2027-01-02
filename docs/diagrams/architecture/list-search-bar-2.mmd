@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> ActiveSearch
+    ActiveSearch --> PendingText: "visitor edits field"
+    PendingText --> ActiveSearch: "submit trimmed text"
+    PendingText --> ActiveSearch: "empty field"
+    ActiveSearch --> ActiveSearch: "parent changes search externally"
+    ActiveSearch --> [*]

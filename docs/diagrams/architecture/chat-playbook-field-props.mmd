@@ -1,0 +1,11 @@
+flowchart LR
+    Protocol["Chat Playbook Protocol"] --> Props["Playbook Field Props"]
+    Props --> Dispatcher["Playbook Field Dispatcher"]
+    Dispatcher --> Choice["Choice Control"]
+    Dispatcher --> Text["Text Control"]
+    Dispatcher --> Record["Record Control"]
+    Parent["Playbook Inputs Card"] --> Props
+    Choice --> Callback["onChange callback"]
+    Text --> Callback
+    Record --> Callback
+    Callback --> Parent

@@ -1,0 +1,9 @@
+flowchart LR
+    BackendSchema["Backend GraphQL Schema"] --> TicketTypes["Tickets Types Ticket"]
+    TicketTypes --> QueryAdapters["Ticket Query Adapters"]
+    TicketTypes --> MutationAdapters["Ticket Mutation Adapters"]
+    TicketTypes --> TicketHooks["Ticket Hooks"]
+    TicketTypes --> TicketViews["Ticket Lists and Detail Views"]
+    DialogTypes["Ticket Dialog Types"] --> TicketTypes
+    MachineRegistry["Device Registry Data"] --> TicketOwner
+    TicketOwner["Resolved Ticket Ownership"] --> TicketTypes

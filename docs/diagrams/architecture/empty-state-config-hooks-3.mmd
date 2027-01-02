@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Chat as Chat Surface
+    participant Hook as Empty State Hook
+    participant Host as Host Endpoint
+    participant Auth as Authenticated Fetch
+    Chat->>Hook: Request configuration for page
+    Hook->>Hook: Add topic and record to URL
+    Hook->>Auth: GET resolved URL with abort signal
+    Auth->>Host: Authenticated request
+    Host-->>Auth: Configuration JSON or HTTP error
+    Auth-->>Hook: Response
+    Hook->>Hook: Normalize playbooks into chips
+    Hook-->>Chat: Config or neutral fallback

@@ -1,0 +1,10 @@
+flowchart LR
+    Picker["Chat context picker shell"] --> Items["Chat Context Items List"]
+    Search["Context item search"] --> HostState["Host query state"]
+    HostState --> Items
+    Types["Chat context item types"] --> Items
+    Items --> RowContent["Context row content"]
+    Items --> Loading["Loading scope and region"]
+    Items --> Button["Design-system row button"]
+    Items --> Icon["Selected check icon"]
+    Items --> HostState

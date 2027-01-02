@@ -1,0 +1,11 @@
+flowchart LR
+    App["OpenFrame Web Application"] --> Hook["useAuthenticatedImage Hook"]
+    Init["configureAuthenticatedImage"] --> Config["Global Image Configuration"]
+    Hook --> Config
+    Hook --> Resolve["URL Resolution"]
+    Resolve --> Request["Authenticated Fetch"]
+    Request --> Endpoint["Tenant Image Endpoint"]
+    Request --> Blob["Response Blob"]
+    Blob --> Cache["Global Blob URL Cache"]
+    Cache --> Result["imageUrl, isLoading, error"]
+    Result --> View["Image View"]

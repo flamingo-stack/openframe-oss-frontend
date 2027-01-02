@@ -1,0 +1,8 @@
+flowchart LR
+    WebApp["Web Application"] --> PlatformHook["Platform Config Hooks"]
+    PlatformHook --> PlatformApi["GET /api/config/platforms"]
+    PlatformHook --> PlatformUtils["Platform Configuration Utilities"]
+    PlatformHook --> ReactState["React State and Effects"]
+    PlatformHook --> Consumers["Filters, Selectors, and Validators"]
+    PlatformApi --> PlatformHook
+    PlatformUtils --> Consumers

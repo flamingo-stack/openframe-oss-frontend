@@ -1,0 +1,7 @@
+flowchart LR
+    TriggerLevel["Current level on area"] --> TriggerCheck{{"At trigger threshold?"}}
+    TriggerCheck -->|"No"| Inactive["Dependency does not apply"]
+    TriggerCheck -->|"Yes"| RequiredLevel["Current level on required area"]
+    RequiredLevel --> RequirementCheck{{"At required threshold?"}}
+    RequirementCheck -->|"Yes"| Satisfied["Dependency is met"]
+    RequirementCheck -->|"No"| Broken["Dependency is broken"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Input["URL-derived options"] --> Validate["Validate sort field"]
+    Validate --> Direction["Normalize direction"]
+    Direction --> Query["Memoized query sort"]
+    Direction --> Indicator["Live header sort state"]
+    Indicator --> Click["Header click handler"]
+    Click --> Cycle["Cycle unsorted, desc, asc"]
+    Cycle --> Callback["Write URL parameters"]
+    Callback --> Input
+    Query --> Refetch["Deferred refetch observes object identity"]

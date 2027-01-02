@@ -1,0 +1,11 @@
+flowchart LR
+    Consumer["Fullscreen Surface"] --> Options["FullscreenSwitchOptions"]
+    Options --> Controller["FullscreenSwitchController"]
+    Controller --> Browser["Browser Fullscreen API"]
+    Browser --> Change["Fullscreen Change Events"]
+    Browser --> Resize["Viewport Resize Events"]
+    Change --> Controller
+    Resize --> Controller
+    Controller --> State["onFullscreenChange"]
+    Controller --> Geometry["onGeometryPulse"]
+    Controller --> Classes["html Active and Switching Classes"]

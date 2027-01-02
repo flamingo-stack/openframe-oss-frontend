@@ -1,0 +1,7 @@
+flowchart LR
+    Hook["AI Settings Raw POST Hook"] -->|"response and fallback message"| Guard["throwOnErrors"]
+    Guard -->|"transport or missing data"| TransportError["Transport Error"]
+    Guard -->|"top-level errors"| GraphqlError["GraphQL Error"]
+    Guard -->|"first mutation payload userErrors"| UserError["Mutation User Error"]
+    Guard -->|"no recognized errors"| Continue["Continue With Response"]
+    Guard --> Endpoint["AI Agent /chat/graphql"]

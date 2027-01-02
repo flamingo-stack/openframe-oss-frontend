@@ -1,0 +1,9 @@
+flowchart TD
+    Start["Read Header Top"] --> Query["Query SITE_HEADER_SELECTOR"]
+    Query --> Found{{"Header Found?"}}
+    Found -->|"No"| Zero["Use 0"]
+    Found -->|"Yes"| Rect["Read Bounding Client Rect"]
+    Rect --> Round["Round top Coordinate"]
+    Round --> Clamp["Clamp to Minimum 0"]
+    Zero --> Result["Return Integer Pixel Offset"]
+    Clamp --> Result

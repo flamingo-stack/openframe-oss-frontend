@@ -1,0 +1,8 @@
+flowchart LR
+    Caller["Billing Action Caller"] --> Contract["CancelPendingDowngradeOptions"]
+    Caller --> Hook["useCancelPendingDowngrade"]
+    Hook --> ReactRelay["React Relay"]
+    Hook --> CoreHooks["OpenFrame Frontend Core hooks"]
+    ReactRelay --> GraphQL["cancelPendingDowngrade field"]
+    GraphQL --> Subscription["Subscription lifecycle"]
+    CoreHooks --> Toasts["Toast presentation"]

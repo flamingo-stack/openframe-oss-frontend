@@ -1,0 +1,9 @@
+flowchart TD
+    Click["Technician Clicks Take Over"] --> Validate["Validate Effective Status And Assignee"]
+    Validate --> Missing{{"Required Selection Missing?"}}
+    Missing -->|"Yes"| Stop["Do Nothing"]
+    Missing -->|"No"| Pending{{"Confirmation Pending?"}}
+    Pending -->|"Yes"| Stop
+    Pending -->|"No"| Emit["Call onConfirm With Selection"]
+    Emit --> ConsumerWork["Consumer Performs Ticket Mutation"]
+    ConsumerWork --> State["Consumer Updates isPending And Modal State"]

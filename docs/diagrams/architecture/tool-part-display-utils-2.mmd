@@ -1,0 +1,12 @@
+flowchart TD
+    input["ChatToolPart Input"] --> state["Read Part State"]
+    state --> row["Build Tool Execution Row"]
+    state --> gate["Read Approval Gate"]
+    gate --> tier["Resolve Approval Tier"]
+    tier --> hidden["Hide Non-Inline Tier"]
+    gate --> batch["Group Batch Parts"]
+    batch --> executions["Derive Per-Call Execution States"]
+    batch --> status["Derive Aggregate Batch Status"]
+    batch --> card["Build Approval Batch View"]
+    row --> toolrow["Tool Row Presentation"]
+    card --> approvalcard["Approval Card Presentation"]

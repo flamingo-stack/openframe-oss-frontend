@@ -1,0 +1,9 @@
+flowchart TD
+    CardFrame["Card Frame"] --> CardHeader["Header Row"]
+    CardHeader --> ServiceIdentity["Icon, Title, and Subtitle"]
+    CardHeader --> ServiceTag["Optional Outline Tag"]
+    CardFrame --> Rows["Rows with Vertical Spacing"]
+    Rows --> LabelColumn["Optional Fixed Label Column"]
+    Rows --> FlexibleValue["Flexible Value Box"]
+    FlexibleValue --> TextRegion["Truncated Text Region"]
+    FlexibleValue --> ActionRegion["Non-Shrinking Action Region"]

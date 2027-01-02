@@ -1,0 +1,8 @@
+flowchart TD
+    Link["Record-link URI"] --> Match["Match source message part by URI"]
+    Match --> Known["Collect known record fields"]
+    Known --> Build["Build in-memory ChatRef"]
+    Build --> Decide{{"Host renderer supports type?"}}
+    Decide -->|"Yes"| Entity["Render entity-specific card or chip"]
+    Decide -->|"No"| Fallback["Render title and available URL"]
+    Build --> Hover["Use sanitized preview when present"]

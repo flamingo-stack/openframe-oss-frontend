@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Plain string from runtime"] --> Lookup{"Known presentation entry?"}
+    Lookup -->|"Yes"| Known["Use mapped label, copy, or tag"]
+    Lookup -->|"No"| Fallback["Preserve raw value or use neutral fallback"]
+    Known --> UI["Render UI presentation"]
+    Fallback --> UI

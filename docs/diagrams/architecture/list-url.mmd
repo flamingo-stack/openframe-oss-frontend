@@ -1,0 +1,8 @@
+flowchart LR
+    ChatRef["Compact record reference"] --> CardLoader["Chat entity-card loader"]
+    CardLoader --> Canonicalizer["canonicalContentRefType"]
+    Canonicalizer --> UrlBuilder["buildListUrl"]
+    UrlBuilder --> Endpoint["Type-specific list or hydration endpoint"]
+    Endpoint --> CardLoader
+    CardLoader --> RenderedCard["Hydrated entity card"]
+    UrlBuilder -->|"Unsupported type or empty ids"| NoFetch["No fetch"]

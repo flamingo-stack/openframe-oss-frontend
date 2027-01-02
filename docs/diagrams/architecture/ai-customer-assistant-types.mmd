@@ -1,0 +1,12 @@
+flowchart LR
+    ExistingConfig["Existing AgentAiConfig"] --> Defaults["getCustomerAiAssistantDefaults"]
+    ExistingView["Existing ClientView"] --> Defaults
+    Defaults --> FormState["CustomerAiAssistantFormValues"]
+    FormState --> Schema["customerAiAssistantSchema"]
+    Schema --> ValidForm["Validated Form Values"]
+    ValidForm --> SubmitMapper["toCustomerAiAssistantSubmit"]
+    SubmitMapper --> AiPayload["AgentAiConfigInput"]
+    SubmitMapper --> ViewPayload["ClientViewInput"]
+    LogicTypes["AI Logic Types"] --> Schema
+    LogicTypes --> Defaults
+    LogicTypes --> SubmitMapper

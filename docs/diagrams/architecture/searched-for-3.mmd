@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant List as List Search UI
+    participant Logic as Search Logic
+    participant View as Searched For
+    User->>List: Enter search text
+    List->>Logic: Submit or update query
+    Logic-->>List: Return interpreted value and original query
+    List->>Logic: Check matching records
+    Logic-->>List: No records found
+    List->>View: Pass searchedFor and search
+    View-->>List: Return message fragment
+    List-->>User: Show corrected-query explanation

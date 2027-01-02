@@ -1,0 +1,17 @@
+flowchart LR
+    Start["File Selected"] --> Header["Read Header"]
+    Header --> Signature{"PNG Signature?"}
+    Signature -->|"No"| RefuseType["Refuse Format"]
+    Signature -->|"Yes"| Size{"Within Byte Limit?"}
+    Size -->|"No"| RefuseSize["Refuse Size"]
+    Size -->|"Yes"| Dimensions["Read Header Dimensions"]
+    Dimensions --> Shape{"Square And Allowed Size?"}
+    Shape -->|"No"| RefuseDimensions["Refuse Dimensions"]
+    Shape -->|"Yes"| Whole["Verify Complete PNG"]
+    Whole --> Decode["Decode To IconPixels"]
+    Decode --> Macos{"macOS Menu-Bar Icon?"}
+    Macos -->|"No"| Accept["Accept Without Pixel Warnings"]
+    Macos -->|"Yes"| Alpha{"Has Transparency?"}
+    Alpha -->|"No"| RefuseAlpha["Refuse Solid Background"]
+    Alpha -->|"Yes"| Analyze["Analyze Shape And Details"]
+    Analyze --> AcceptWarnings["Accept With Optional Warnings"]

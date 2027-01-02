@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Caller as "Chat caller"
+    participant Validator as "Attachment validator"
+    participant Reader as "Browser file reader"
+    participant Sniffer as "file-type"
+
+    Caller->>Validator: Provide files, profile, and current counts
+    loop Each file in input order
+        Validator->>Validator: Check size and empty-file condition
+        Validator->>Reader: Read bytes when type inspection is required
+        Reader-->>Validator: Return byte buffer
+        Validator->>Sniffer: Inspect file signature
+        Sniffer-->>Validator: Return MIME type or no signature
+        Validator->>Validator: Check archive policy and text fallback
+        Validator->>Validator: Check chat limit, then message limit
+        Validator-->>Caller: Append one structured verdict
+    end
+    Validator-->>Caller: Return ordered verdict array

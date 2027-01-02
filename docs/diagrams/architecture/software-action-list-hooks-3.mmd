@@ -1,0 +1,9 @@
+flowchart TD
+    Facet["Facet record"] --> Positive{{"count greater than zero?"}}
+    Positive -->|"No"| Omit["Do not expose option"]
+    Positive -->|"Yes"| Local{{"Local label available?"}}
+    Local -->|"Yes"| UseLocal["Use application label"]
+    Local -->|"No"| UseServer["Use server label"]
+    UseLocal --> Build["Build id, label, value, and count"]
+    UseServer --> Build
+    Build --> Option["DataTableFilterOption"]

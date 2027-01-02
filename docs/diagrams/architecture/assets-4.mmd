@@ -1,13 +1,6 @@
-classDiagram
-    class AssetsModule {
-        +SAD_FLAMINGO_SVG_DATA_URI: string
-    }
-    class ApplicationView {
-        +renderIllustration(src: string)
-    }
-    class BrowserImageDecoder {
-        +decodeDataUri(src: string)
-        +renderPixels()
-    }
-    AssetsModule --> ApplicationView : provides source
-    ApplicationView --> BrowserImageDecoder : supplies data URI
+flowchart TD
+    Consumer["UI consumer"] --> Import["Static import"]
+    Import --> Asset["SAD_FLAMINGO_SVG_DATA_URI"]
+    Asset --> ImageProp["Image source property"]
+    ImageProp --> Decode["Browser SVG and PNG decoding"]
+    Decode --> Illustration["Rendered illustration"]

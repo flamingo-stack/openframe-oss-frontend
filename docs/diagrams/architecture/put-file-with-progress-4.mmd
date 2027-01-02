@@ -1,0 +1,7 @@
+flowchart TD
+    Caller["Attachment or Guide Uploader"] --> Inputs["URL, Blob, headers, signal"]
+    Inputs --> PutModule["Put File With Progress"]
+    PutModule --> Xhr["Browser XMLHttpRequest"]
+    Xhr --> SignedUrl["Supabase or Tenant Presigned Storage"]
+    PutModule --> ProgressCallback["Caller Progress State"]
+    PutModule --> Promise["Caller Completion Handling"]

@@ -1,0 +1,6 @@
+flowchart LR
+    IdentityData["Agent Identity Data"] --> Accent["Resolved Accent Color"]
+    Accent --> Tint["identityTint"]
+    Tint --> Style["CSSProperties Style Object"]
+    Style --> Surface["Agent-Owned Surface"]
+    Surface --> Render["Tinted Border and Background"]

@@ -1,0 +1,7 @@
+flowchart TD
+    Resize["Browser resize event"] --> Read["Read innerWidth and innerHeight"]
+    Read --> Compare{{"Both dimensions unchanged?"}}
+    Compare -->|"Yes"| Retain["Retain previous state object"]
+    Compare -->|"No"| Replace["Store new width and height object"]
+    Retain --> NoRender["Avoid an unnecessary consumer update"]
+    Replace --> Render["Consumer can render with new dimensions"]

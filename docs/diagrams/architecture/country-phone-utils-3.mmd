@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Caller as Frontend Consumer
+    participant Resolver as Country Phone Utils
+    participant Alias as Alias Table
+    participant Data as Country Metadata
+    Caller->>Resolver: getCountryByName(name)
+    Resolver->>Resolver: Trim and lowercase input
+    Resolver->>Alias: Look up normalized alias
+    alt Alias found
+        Alias-->>Resolver: ISO country code
+        Resolver->>Data: Find country by code
+    else Alias not found
+        Resolver->>Data: Match exact English display name
+    end
+    Data-->>Resolver: CountryPhoneData or undefined
+    Resolver-->>Caller: Country result

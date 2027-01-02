@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Viewer
+    participant Host as "Documentation host"
+    participant Tree as "Documentation tree"
+    participant Content as "Content loader"
+    participant Titles as "Doc Page Title"
+    Viewer->>Host: Select route or tree node
+    Host->>Titles: findDocumentNode(address, structure)
+    Titles->>Tree: Resolve exact path
+    Tree-->>Titles: Node or null
+    Host->>Content: Load node content
+    Content-->>Host: DocContent
+    Host->>Titles: isSelectedDocument(node, content.path)
+    Titles-->>Host: Selection status
+    Host->>Titles: documentPageTitle(content, node)
+    Titles-->>Host: Heading or undefined
+    Host->>Titles: withoutTitleHeading(content)
+    Titles-->>Host: Renderable content
+    Host-->>Viewer: Heading and body

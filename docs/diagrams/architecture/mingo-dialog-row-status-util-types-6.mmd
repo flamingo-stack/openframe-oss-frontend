@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant List as Dialog List Query
+    participant Open as Open Chat Stream
+    participant Utility as Row Status Utility
+    participant UI as Chat List Row
+    List->>Utility: serverRowState(streamState, pendingApproval)
+    Open->>Utility: liveRowState(phase, messages)
+    Utility->>Utility: Reconcile approval parts
+    Utility->>UI: dialogRowStatus(state, unread)
+    UI-->>UI: Render status indicator

@@ -1,0 +1,8 @@
+flowchart TD
+    React["React hooks"] --> Hook["useAutoHideToolbar"]
+    Hook --> Contract["AutoHideToolbar contract"]
+    Hook --> Timers["Hide and dwell timers"]
+    Hook --> Holds["Named hold set"]
+    Hook --> RemoteDesktop["Remote desktop toolbar integration"]
+    StorageKey["Exported storage key"] --> PreferenceLayer["Consumer preference layer"]
+    PreferenceLayer --> Hook

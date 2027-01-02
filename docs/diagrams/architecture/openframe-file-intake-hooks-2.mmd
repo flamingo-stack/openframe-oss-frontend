@@ -1,8 +1,15 @@
-flowchart TD
-    Trigger["Host calls open()"] --> Dialog["Native file dialog"]
-    Dialog --> Change["Input change event"]
-    Change --> Read["Convert FileList to File array"]
-    Read --> Reset["Clear input value"]
-    Reset --> HasFiles{"Files selected?"}
-    HasFiles -->|"No"| Ignore["Ignore selection"]
-    HasFiles -->|"Yes"| Callback["Invoke onFiles"]
+sequenceDiagram
+    participant User
+    participant Trigger as "Host trigger"
+    participant Picker as "File picker hook"
+    participant Browser
+    participant Host as "Host attachment handler"
+    participant Pipeline as "Validation and staging"
+    User->>Trigger: Activates upload action
+    Trigger->>Picker: Calls open()
+    Picker->>Browser: Clicks hidden file input
+    User->>Browser: Selects one or more files
+    Browser-->>Picker: Dispatches change event
+    Picker->>Picker: Copies FileList and resets input value
+    Picker-->>Host: Sends File[]
+    Host->>Pipeline: Validates and stages files

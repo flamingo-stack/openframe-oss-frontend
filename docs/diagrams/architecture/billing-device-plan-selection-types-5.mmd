@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Card as Billing Plan Card
+    participant Hook as Device Plan Selection Hook
+    participant Relay as Relay Store
+    participant Helpers as Plan Selection Helpers
+    Card->>Hook: Provide product, subscription, and fleet size
+    Hook->>Relay: Read product and subscription fragments
+    Relay-->>Hook: Product catalog and active package data
+    Hook->>Hook: Normalize catalog and opening state
+    Hook->>Helpers: Build selection, diff, and checkout data
+    Helpers-->>Hook: Product updates
+    Hook-->>Card: Catalog, state, validation, and callbacks
+    Card->>Hook: Change mode or quantity
+    Hook->>Hook: Recompute selection and validity
+    Hook-->>Card: Stable updates for rendering or submission

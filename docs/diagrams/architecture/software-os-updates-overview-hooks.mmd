@@ -1,0 +1,8 @@
+flowchart LR
+    RelayQuery["Relay query"] --> InlineFragment["osUpdatesFilterOptions_filters"]
+    InlineFragment --> Converter["toOsUpdatesFilterOptions"]
+    Converter --> ClassificationMapper["classificationLabel"]
+    Converter --> SeverityMapper["severityTag and OsUpdateSeverityFilter"]
+    Converter --> FilterContract["DataTableFilterOption[]"]
+    FilterContract --> OverviewTable["OS updates overview filters"]
+    LoadingConstant["NO_OS_UPDATES_FILTER_OPTIONS"] --> OverviewTable

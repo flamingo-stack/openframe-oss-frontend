@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Host as Host Page
+    participant View as Author Detail View
+    participant Scope as Loading Scope
+    participant Proxy as Image Proxy Hook
+    participant Header as Page Title Header
+    participant Row as Social Icon Row
+    participant Slot as Children Slot
+
+    Host->>View: Render with AuthorProfile and options
+    View->>Scope: Read loading state
+    View->>Proxy: Resolve avatar URL when loaded
+    View->>Header: Pass name, parents, title, and author line
+    alt Loading profile
+        View->>Row: Render five social skeleton buttons
+    else Loaded profile
+        View->>Row: Render mapped social links
+    end
+    View->>Slot: Render host-provided published content

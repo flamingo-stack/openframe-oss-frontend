@@ -1,8 +1,8 @@
-flowchart LR
-    Backend["Backend Chat Event"] --> Wire["TicketEscalatedData"]
-    Wire --> Message["TicketEscalatedMessage"]
-    Message --> Body["Server Text Or Default Body"]
-    Message --> Shell["AiAssistantInfo"]
-    Shell --> Chat["Rendered Chat Receipt"]
-    Message --> Icon["InfoCircleIcon"]
-    Icon --> Shell
+flowchart TD
+    MessageData["Ticket Escalated Data"] --> Adapter["Ticket Escalated Message"]
+    Adapter --> Body["Backend Text Or Default Body"]
+    Adapter --> Icon["Information Icon"]
+    Adapter --> Shell["AI Assistant Info Shell"]
+    Shell --> ChatRow["Rendered Chat Message Block"]
+    Timestamp["Optional Message Timestamp"] --> Shell
+    Attributes["HTML Div Attributes"] --> Shell

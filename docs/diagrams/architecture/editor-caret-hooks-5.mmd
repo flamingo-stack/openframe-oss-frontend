@@ -1,0 +1,13 @@
+flowchart TD
+    Start["User edits composer"] --> SelectionChange["Selection changes"]
+    SelectionChange --> ActiveEditor{{"Editor is active?"}}
+    ActiveEditor -->|"Yes"| Save["Clone and save range"]
+    ActiveEditor -->|"No"| Ignore["Ignore unrelated selection"]
+    Save --> Blur["Editor loses focus"]
+    Blur --> ExternalAction["Picker, command, Tab, or code action"]
+    ExternalAction --> FocusBack["Editor receives focus"]
+    FocusBack --> PointerOrigin{{"Focus came from pointer?"}}
+    PointerOrigin -->|"Yes"| UserPosition["Preserve clicked position"]
+    PointerOrigin -->|"No"| ValidateSaved["Validate saved range"]
+    ValidateSaved -->|"Valid"| RestoreSaved["Restore saved caret"]
+    ValidateSaved -->|"Invalid"| Fallback["Place caret before trailing BR or at end"]

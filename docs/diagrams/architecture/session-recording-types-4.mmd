@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Tab as Remote Sessions Tab
+    participant Service as Session Recording Service
+    participant Types as Session Recording Types
+    participant Page as Recording Page
+    participant Player as Recording Player
+    Tab->>Service: Request session summaries
+    Service-->>Tab: RecordingSummary rows
+    Tab->>Page: Open recordingId
+    Page->>Service: Request recording details
+    Service-->>Types: Session detail payload
+    Types-->>Page: RecordingDetail
+    Page->>Player: Provide segments in oldest-first order
+    Player->>Player: Join available segment files into one timeline
+    Page->>Page: Render chat and retention metadata

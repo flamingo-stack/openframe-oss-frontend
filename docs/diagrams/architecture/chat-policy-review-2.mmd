@@ -1,16 +1,15 @@
-flowchart LR
-    Command["Chat Command"] --> Review["Policy Review Data"]
-    Review --> Decision["Decision"]
-    Review --> Rules["Matched Rules"]
-    Review --> Levels["Policy And Approval Levels"]
-    Review --> Operations["Operation Codes"]
-    Review --> Reason["Escalation Reason"]
-    Decision --> Escalated["Escalation Decision"]
-    Rules --> Escalated
-    Levels --> LevelText["Policy Level Text"]
-    Operations --> RowValues["Operations Row"]
-    Reason --> AlertText["Alert Description"]
-    Escalated --> AlertText
-    LevelText --> Rows["Policy Review Rows"]
-    RowValues --> Rows
-    AlertText --> Alert["Escalation Note"]
+flowchart TD
+    Start["Policy Review"] --> DecisionPresent{{"Decision Present?"}}
+    DecisionPresent -->|"Yes"| EscalatedDecision["Check Decision Against Rule Decisions"]
+    DecisionPresent -->|"No"| MatchedRules["Check Matched Rules"]
+    EscalatedDecision --> Escalated{{"Escalated?"}}
+    MatchedRules --> Escalated
+    Escalated -->|"Yes"| NoPolicyLevel["Do Not Use Policy Level"]
+    Escalated -->|"No"| ApprovalLevel["Use Approval Level"]
+    NoPolicyLevel --> NoRow["No Policy Level Row"]
+    ApprovalLevel --> PolicyLevel["Use Policy Level Or Approval Level"]
+    PolicyLevel --> Fallback{{"Decision Is FALLBACK?"}}
+    Fallback -->|"Yes"| Unmatched["Append Unmatched Actions"]
+    Fallback -->|"No"| Label["Use Approval-Level Label"]
+    Unmatched --> Row["Guardrail Policy Row"]
+    Label --> Row

@@ -1,0 +1,12 @@
+flowchart TD
+    Props["ContentLoaderProps"] --> Defaults["Apply defaults"]
+    Defaults --> Variant["Select variant"]
+    Variant --> Card["Card skeleton"]
+    Variant --> Form["Form skeleton"]
+    Variant --> Detail["Detail skeleton"]
+    Variant --> List["List skeleton"]
+    Card --> Wrap["Wrap in LoadingRegion"]
+    Form --> Wrap
+    Detail --> Wrap
+    List --> Wrap
+    Wrap --> Output["Accessible loading UI"]

@@ -1,0 +1,10 @@
+flowchart TD
+    Request["Content request"] --> Select["Select plain or authenticated path"]
+    Select -->|"Plain"| Fetch["Platform fetch"]
+    Select -->|"Authenticated"| Guard["Assert same origin"]
+    Guard --> Headers["Build request headers and auth material"]
+    Headers --> Send["Send request"]
+    Send --> Status{{"Refreshable unauthorized response?"}}
+    Status -->|"No"| Return["Return response"]
+    Status -->|"Yes"| Refresh["Refresh embedded credentials"]
+    Refresh --> Headers

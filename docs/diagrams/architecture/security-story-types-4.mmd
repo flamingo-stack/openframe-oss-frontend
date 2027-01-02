@@ -1,0 +1,10 @@
+flowchart TD
+    CvePage["CVE Page"] --> Words["Editorial CVE Words"]
+    CvePage --> Listings["Exploited-Flaw Listings"]
+    CvePage --> Record["Public CVE Record"]
+    CvePage --> Nvd["NVD Analysis"]
+    CvePage --> Epss["EPSS Score"]
+    CvePage --> Stories["Published Story Summaries"]
+    Record --> Scores["CVSS And SSVC"]
+    Record --> Affected["Affected Products And Versions"]
+    Stories --> Recap["Recap Membership"]

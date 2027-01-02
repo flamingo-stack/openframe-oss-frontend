@@ -1,0 +1,11 @@
+flowchart TD
+    Source["Content Records"] --> Build["Build Reference Metadata"]
+    Build --> Validate["Apply Producer Validation"]
+    Validate --> Suggest["Optional Suggestion Service"]
+    Suggest --> Enrich["Add Suggestion Reason"]
+    Validate --> Ordered["ContentRef Collection"]
+    Enrich --> ReasonedCollection["ContentRefWithReason Collection"]
+    Ordered --> Sort["Order by display_order"]
+    ReasonedCollection --> Sort
+    Sort --> Render["Render Related Content"]
+    Render --> Navigate["Navigate or Embed via url"]

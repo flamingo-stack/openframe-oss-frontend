@@ -1,0 +1,14 @@
+flowchart TD
+    ImpactRoot["StoryImpact"] --> AtRisk["SecurityStoryFactCard"]
+    ImpactRoot --> RevenuePicker["Revenue band FilterPill group"]
+    ImpactRoot --> FigureGrid["Responsive story grid"]
+    FigureGrid --> Money["Money SecurityStoryFigureTile"]
+    FigureGrid --> Time["Time SecurityStoryFigureTile"]
+    FigureGrid --> Law["Legal SecurityStoryFigureTile"]
+    FigureGrid --> FixDisruption["DisruptionTile"]
+    FixDisruption --> ImpactTile["SecurityStoryImpactTile"]
+    Money --> ImpactTile
+    Time --> ImpactTile
+    Law --> ImpactTile
+    ImpactRoot --> Note["Lead explanatory figure tile"]
+    ImpactRoot --> Disclaimer["Secondary study disclaimer"]

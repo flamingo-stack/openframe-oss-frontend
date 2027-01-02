@@ -1,287 +1,234 @@
+
 # Security
 
-This document describes the authentication, authorization, data-handling, and secure-coding practices used in OpenFrame OSS Frontend. It is written for engineers who work on the Next.js web console (`apps/web`), the Android mobile shell (`apps/mobile`), and the desktop Tauri runtime (`apps/desktop`). It also covers how secrets and environment configuration are managed across these surfaces.
+This document describes the security model for the OpenFrame OSS Frontend repository (`flamingo-stack/openframe-oss-frontend`): how authentication and authorization are handled at the frontend boundary, how secrets and encrypted data are managed in the desktop and mobile shells, how input is validated, which vulnerability classes the codebase guards against, and how the team runs security review and testing. It complements the [Development Overview](../README.md), [Architecture Overview](../architecture/README.md), and [Testing Guide](../testing/README.md).
 
-> This repository is the application layer only. It consumes `@flamingo-stack/openframe-frontend-core` as a published npm dependency (installed from `https://pkg.pr.new/flamingo-stack/openframe-oss-lib/@flamingo-stack/openframe-frontend-core@0.0.977`) and `async_nats` from the NATS Rust Client for the desktop runtime. Several security-critical primitives (token-store internals, gated identity providers, GraphQL schema enforcement) live upstream in those repositories; this document covers how this repository uses them, not their internal implementation.
+> This document describes application-level security practices inside the repository. For the organization's vulnerability-disclosure process, supported versions, and how to report a security issue, see the repository's `SECURITY.md` and email `security@flamingo.run`. Do not open a public GitHub issue or discussion for a security report.
 
-## Table Of Contents
+## Repository Role In The Security Picture
 
-- [Authentication And Authorization](#authentication-and-authorization)
-- [Data Encryption And Secure Storage](#data-encryption-and-secure-storage)
-- [Input Validation And Sanitization](#input-validation-and-sanitization)
-- [Common Vulnerabilities And Mitigations](#common-vulnerabilities-and-mitigations)
-- [Security Testing And Code Review](#security-testing-and-code-review)
-- [Environment Variables And Secrets Management](#environment-variables-and-secrets-management)
+OpenFrame OSS Frontend is the **app** layer: the Next.js web application (`apps/web`), the Tauri desktop shell (`apps/desktop`), and the Capacitor mobile shell (`apps/mobile`). It does not implement its own authorization engine or persistence layer. Instead, it:
 
-## Authentication And Authorization
+- Consumes `@flamingo-stack/openframe-frontend-core` (npm, pinned via `pkg.pr.new`) for shared chat, auth-stub, hooks, and UI primitives.
+- Consumes `openframe_common` (cargo, `v0.0.77`) for Rust-side authentication tokens, encrypted persistence, and WebSocket connection setup in the desktop shell.
+- Consumes `async_nats` (cargo, `0.53.1`) for NATS messaging from the Rust desktop runtime.
 
-### Overview
-
-Authentication is implemented as a client-side orchestration layer under `apps/web/src/app/(auth)/auth`, documented in detail in [Auth architecture](../../reference/architecture/auth/auth.md). The module does not implement cryptography or token issuance itself — it coordinates calls to the authentication gateway, normalizes responses, and keeps session state consistent across the browser, the Android WebView shell, and the desktop Tauri shell.
+Per the ecosystem graph, coverage is **partial** and no downstream consumers are recorded for this repository — it is a leaf application, not a library other repositories build on. Security obligations therefore center on how this repository *consumes* its dependencies and how it protects the browser, desktop, and mobile runtimes it ships to end users, rather than on a published API contract.
 
 ```mermaid
 flowchart LR
-    Browser["Browser or Native Shell"] --> Layout["Auth Layout"]
-    Layout --> Forms["Login and Organization Forms"]
-    Forms --> Actions["useAuth Actions"]
-    Actions --> AuthClient["Auth API Client"]
-    AuthClient --> Gateway["Authentication Gateway"]
-    Gateway --> Session["Session and Tenant Services"]
-    Session --> SessionHook["useAuthSession"]
-    SessionHook --> Store["Persisted Auth Store"]
-    Store --> Guard["Route Guard and App Shell"]
+    Frontend["OpenFrame OSS Frontend"] -->|"npm"| Core["openframe-frontend-core"]
+    Frontend -->|"cargo"| Common["openframe_common"]
+    Frontend -->|"cargo"| Nats["async_nats"]
+    Web["apps/web"] --> Frontend
+    Desktop["apps/desktop Tauri shell"] --> Frontend
+    Mobile["apps/mobile Capacitor shell"] --> Frontend
 ```
 
-### Session Verification Is The Source Of Truth
+## Authentication And Authorization Patterns
 
-`useAuthSession` (documented in [Auth architecture](../../reference/architecture/auth/auth.md)) is the single place that decides whether the current client is authenticated. It queries the tenant `/me` endpoint through `authApiClient` and distinguishes:
+### Host-Overridable Auth Boundary
 
-- HTTP `401`/`403` → definitively signed out.
-- Transient network, gateway, or refresh-service failures → **not** signed out; prior session state is preserved and the query retries with exponential backoff.
+The shared component library does not own authentication. Instead it exposes an **Auth Stub** boundary (`AuthStubUser`, `AuthContextType`, `setRealAuthHook`, `useAuth`, `AuthProvider`) that reusable UI components call through. The host application (this repository) registers its real authentication hook with `setRealAuthHook` during startup; until it does, or whenever the registered hook throws or returns no user, library components fall back to a deterministic mock identity.
 
-This distinction matters for security reviews: never treat a non-`401` failure as "safe to log the user out," and never treat the *absence* of an error as proof of authentication — always check the resolved session state before gating access to sensitive UI.
+Key implications for this repository:
 
-### Token Refresh And Rotation
+- Treat `useAuth()` results from the shared library as **not proof of authentication** by themselves — the mock fallback exists precisely so UI-kit previews render without a real session. Components performing privileged actions must rely on host-side authorization checks, never solely on the presence of a `user` object.
+- Registration via `setRealAuthHook` is global to the JavaScript module instance and should happen once during application setup, not per-render.
+- The error-swallowing fallback is intentional (it prevents an auth integration failure from crashing shared UI) but can mask misconfiguration; verify the real hook is wired correctly in each runtime (web, embedded contexts) rather than relying on silent fallback during development.
 
-Credential renewal is centralized in the token-refresh manager (`apps/web/src/lib/token-refresh-manager.ts`, documented in [Runtime and token refresh](../../reference/architecture/lib/runtime-and-token-refresh/runtime-and-token-refresh.md)). Key properties engineers must preserve when touching authenticated request code:
+### Authentication Check Interval And DevTicket Flow
 
-- A `401` alone does not prove the session is dead. The manager returns a three-state outcome — `refreshed`, `transient`, or `terminal` — and only `terminal` should ever trigger sign-out.
-- Refresh calls are serialized within a browser tab and across tabs using the Web Locks API plus a token-free `localStorage` rotation marker (`of_token_rotated_at`), preventing two tabs from racing a single-use refresh token.
-- A stale `401` (the credential already rotated while the request was in flight) is recognized by comparing token epochs and is treated as `refreshed`, not as a reason to clear a newer, still-valid credential.
-- In bearer mode, a successful rotation response **without** a replacement access token is treated as `terminal` — the old refresh token may already be spent, so retaining it would produce a misleading authenticated UI state.
+`apps/web/.env.example` documents the web app's authentication-related configuration surface:
 
-When writing new authenticated request code, always capture the token epoch before sending a request and pass it into `refreshTokens(observedEpoch)` so stale failures are classified correctly. Never call the boolean compatibility helper `refreshAccessToken()` to decide whether to sign a user out — use the three-state `refreshTokens` result instead.
+- `NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER` enables automatic devTicket detection and exchange for SSO authentication.
+- `NEXT_PUBLIC_AUTH_CHECK_INTERVAL` controls how often authentication status is polled (default `60000` ms).
+- `NEXT_PUBLIC_APP_MODE` (`oss-tenant` | `saas-tenant` | `saas-shared`) changes which authentication and tenancy assumptions the build makes.
 
-### Native Shell Token Custody
+Treat these as security-relevant configuration, not just feature flags: disabling the devTicket observer or lengthening the auth-check interval changes how quickly a revoked session is detected in the browser.
 
-- **Android** (`apps/mobile/android/app/src/main/java/ai/openframe/mobile/SecureTokenStore.java`, `TokenLifecycle.java`, `NativeAuthPlugin.java`) stores the access/refresh token pair as a single combined AES-256-GCM blob in the Android Keystore, optionally gated behind biometric authentication using an RSA-2048/OAEP envelope. The refresh token never crosses the Capacitor bridge into the WebView — only the access token is exposed to page script as `PageTokens`, because a script in the page could exfiltrate a long-lived refresh token.
-- **Desktop** (`apps/desktop/src-tauri/src/tokens.rs`) applies the same principle in Rust: the shell owns refresh, serializes it with a mutex to prevent racing refreshers, and only ever disposes the current custody epoch to the webview — never the refresh token itself. Refresh timing is deliberately tuned (see `REFRESH_MARGIN_SECS`, `WAKE_SETTLE_SECS` in that file) to avoid rotating a credential while the host OS is asleep, since a lost rotation response can end the session irrecoverably.
+### Native-Shell Token Custody (Desktop And Mobile)
 
-> When adding new native bridge methods that touch tokens, follow the existing pattern: the webview requests work through a narrow plugin method (`getTokens`, `setTokens`, `refreshTokens`, `clearTokens`); it is never handed the refresh token directly.
+The desktop (`apps/desktop/src-tauri`) and mobile (`apps/mobile/android`) shells implement their own authentication boundary because browser `fetch` in those shells cannot reliably attach bearer headers across the shell/webview divide, and because session continuity must survive OS sleep, app backgrounding, and webview reloads.
 
-### SSO And Ticket-Based Flows
+- `apps/desktop/src-tauri/src/tokens.rs` implements shell-owned token lifecycle: custody (`tokens.json`), scheduled freshness checks, refresh against the gateway, and a "tenant-gone" terminal state. It enforces **a single refresher** — because refresh tokens rotate, a webview-driven refresh racing a shell-driven refresh would invalidate each other's tokens. The module documents, in its own constants, carefully tuned timing margins (`REFRESH_MARGIN_SECS`, `WAKE_SETTLE_SECS`, `REFRESH_GRACE_SECS`, `LOST_ROTATION_RETRY_AFTER_SECS`) to avoid losing a session to a token rotation whose response was lost during laptop sleep. Do not shorten these margins without re-reading the reasoning recorded alongside each constant — they exist because of an observed production session loss.
+- `apps/mobile/android/app/src/main/java/ai/openframe/mobile/NativeAuthPlugin.java` performs OAuth login through a Chrome Custom Tab (never a WebView, because third-party identity providers refuse embedded WebViews), exchanges a dev-ticket for tokens over native HTTP by reading `Access-Token` / `Refresh-Token` response headers, and proxies `getTokens` / `setTokens` / `clearTokens` / `refreshTokens` to `TokenLifecycle`.
+- `apps/mobile/android/app/src/main/java/ai/openframe/mobile/SecureTokenStore.java` stores tokens in the Android Keystore, in two modes:
+  - **Ungated** (biometric login off, the default): tokens are AES-256-GCM encrypted with a non-exportable, hardware-backed Keystore key. Reads and writes are silent.
+  - **Gated** (biometric login on): a hybrid envelope — a fresh random AES-256-GCM content key encrypts the token blob, and that content key is wrapped with a biometric-gated RSA-2048/OAEP key whose private half requires `setUserAuthenticationRequired(true)` with `AUTH_BIOMETRIC_STRONG`. Only the **read** path prompts; writes (e.g., after a silent refresh) remain prompt-free because wrapping uses the public key.
+  - The exchange endpoint (`EXCHANGE_PATH = /oauth/dev-exchange`) is validated as HTTPS with a pinned path before any request is made, specifically so the bridge that hands token headers to page script cannot be used as an arbitrary-URL fetch primitive.
 
-Verified SSO identities and signup tickets (`useSsoSignupTakeover`, `pendingSsoIdentityByTicket`, documented in [Auth architecture](../../reference/architecture/auth/auth.md) and [Auth API Client](../../reference/architecture/lib/api-client-core/auth_api_client.md)) are held only in memory — never written to a route, `localStorage`, or logs. Apple-provided authorization codes are single-use; a failed registration attempt must distinguish a retryable request failure from a spent credential rather than prompting a pointless retry with a dead code.
+When touching native-shell authentication code, preserve these invariants:
 
-SSO continuation and join endpoints (`continueUrl`, `completeSsoRegistrationUrl`, `ssoJoinReturnUrl`) return navigation URLs rather than performing `fetch` calls, because the redirect chain is what commits authentication cookies in the browser. `ssoJoinReturnUrl` is validated against a server-side allow-list rather than navigating directly to a caller-supplied destination — never bypass this by constructing a raw redirect URL client-side.
+1. The shell, not the webview, owns refresh scheduling and rotation.
+2. Only one refresh may be in flight at a time (single-flight, enforced with a lock).
+3. The access token is the only value exposed to the webview (`PageTokens`); the refresh token never crosses the shell/webview boundary.
+4. URL validation on any token-related native HTTP call must check both scheme and exact path before dispatching the request.
 
-### Route-Level Authorization
+### Role And Permission Editing
 
-[`RouteGuard`](../../reference/architecture/route-guard/route-guard.md) (`apps/web/src/components/route-guard.tsx`) enforces which pathnames are valid for the current application mode (`oss-tenant`, `saas-tenant`, `saas-shared`) by delegating to `isRouteAllowedInCurrentMode`. This is explicitly **not** an authorization boundary — it only prevents a page from rendering UI that is invalid for the current deployment mode. It performs no authentication check and no server-side enforcement.
+The Settings Roles Hooks module (`apps/web/src/app/(app)/settings/roles/hooks/`) shows the pattern this repository follows for authorization-sensitive editing UI:
 
-> Any API, GraphQL resolver, or backend service that `RouteGuard` happens to gate client-side access to must independently enforce its own authorization. Treat a denied route here as a UX improvement, never as the mechanism that protects sensitive data.
+- A role draft captures the server-side `version` it started from; saves send that version so the backend can reject a concurrent edit (`VERSION_CONFLICT`).
+- Drafts are cleared automatically when the authenticated user ID changes, preventing one user's in-progress edits from leaking to a different identity in the same browser session.
+- The `grantableRoles` GraphQL field is only requested when the current user has Manage permission on Users and roles (`canManage`), because requesting a field the backend would refuse can fail the entire response — queries must be shaped around what the caller is authorized to see.
 
-### Approval Workflows As An Authorization Pattern
+### Route And Service-Layer Authorization Rules
 
-The [Approvals module](../../reference/architecture/approvals/approvals.md) illustrates the repository's pattern for human-in-the-loop authorization of sensitive or automated actions (for example, actions proposed by Mingo AI or pending ticket operations). Key invariants worth preserving when extending this pattern:
+This repository enforces two active organization-wide review rules for API route code (see `get_code_rules`):
 
-- A decision is only reflected locally **after** the server-side approval mutation succeeds — never apply optimistic "approved" UI state before the backend accepts it.
-- Approval decisions are recorded in a React-independent Zustand store (`approval-decisions.ts`) specifically so the shared approval mutation can be called from any surface without a React dependency, and so a decision made in one surface (ticket board, Mingo thread, notification drawer) is reflected everywhere without waiting for the next poll.
-- Approval requests with type `CLIENT` are excluded from the technician inbox by design — do not relax that filter without confirming the intended audience for the action.
+- **ROUTE-001** — a route handler under `app/api/**/route.ts` must declare its contract (inline validation of what comes in) and delegate to exactly one function in a service or data layer. Authorization branching, combining multiple service calls, or scheduling deferred work inside the route handler itself is flagged.
+- **AUDIT-001** — the decision of whether a caller may read or change a record, and the corresponding audit log line, belongs inside the service or data function being called (which takes the caller as an argument), never inside the route. A route that loads a record just to pre-check visibility, or that filters a response's contents itself, is a violation.
+
+Both rules exist so that authorization and audit logic is enforced once, centrally, and applies uniformly regardless of which entry point (page, route, agent tool, job) triggers it. When adding or modifying an `app/api/**/route.ts` file, check these rules before writing the handler body.
 
 ## Data Encryption And Secure Storage
 
-### Storage Classification
-
-| Data | Where it lives | Protection |
+| Surface | Mechanism | Notes |
 | --- | --- | --- |
-| Access/refresh tokens (web, bearer mode) | Token store (browser) | Owned by the token-store layer, never persisted inside `useAuthStore` |
-| Access/refresh tokens (Android) | Android Keystore via `SecureTokenStore.java` | AES-256-GCM, optional biometric-gated RSA-2048/OAEP envelope; hardware-backed where available |
-| Access/refresh tokens (Desktop) | OS-level secure storage via `apps/desktop/src-tauri/src/tokens.rs` | Shell-owned custody with single-flight refresh and a custody epoch to invalidate stale in-flight rotations |
-| Persisted user identity (`User`, `isAuthenticated`, `tenantId`) | `useAuthStore` (Zustand, persisted) | Only these three fields are persisted under `AUTH_STORAGE_KEY`; tokens are explicitly excluded |
-| Announcement cache | `localStorage` key `of.announcement.last` | Versioned (`v: 1`), 7-day TTL, fails open (treated as cache miss) on any storage or parse error — see [Announcement Cache](../../reference/architecture/lib/announcement-and-session-health/announcement-cache.md) |
-| Session health state | In-memory Zustand store | Not persisted; reset on sign-out/sign-in boundary — see [Session Health](../../reference/architecture/lib/announcement-and-session-health/session-health.md) |
+| Android token storage | AES-256-GCM via Android Keystore, optional RSA-2048/OAEP biometric gate | `SecureTokenStore.java`; non-exportable, hardware-backed where available; excluded from backup/device transfer. |
+| Desktop token custody | In-process custody plus scheduled refresh, single-flight locking | `apps/desktop/src-tauri/src/tokens.rs`; the refresh token never reaches the webview. |
+| Browser-facing tokens | Access token only (`PageTokens`) | The native shells deliberately withhold the refresh token from the webview layer to limit the blast radius of a compromised page script. |
+| Shared Rust persistence | `openframe_common` (pinned `v0.0.77`) | Provides encrypted persistence and authentication-token helpers consumed by the desktop runtime; this repository does not reimplement token encryption in Rust outside of `tokens.rs`. |
+| Authenticated assets (images, tracks) | Fetch-then-blob-URL pattern | See "Authenticated Assets" below. |
 
-### Principles For Secure Storage
+### Authenticated Assets Instead Of Direct URLs
 
-1. **Never persist tokens through `useAuthStore`.** The auth store's persistence layer is deliberately scoped to non-sensitive identity fields (`user`, `isAuthenticated`, `tenantId`). Token custody is owned exclusively by the platform-specific token store (browser token store, Android `SecureTokenStore`, desktop `tokens.rs`).
-2. **Treat storage access as fallible, not authoritative.** The announcement cache and session health modules both demonstrate the pattern required elsewhere: a read/write failure (blocked storage, quota, private browsing, malformed JSON) must be swallowed and treated as a cache miss, never surfaced as an application error or used to make a security decision.
-3. **Prefer hardware-backed storage on native shells.** The Android implementation generates its AES master key inside the AndroidKeyStore (non-exportable) and wraps content keys per-write with a biometric-gated RSA key when biometric login is enabled; it never stores a key material outside the Keystore boundary.
-4. **Reset session-scoped state on tenant/session boundaries.** `resetSessionHealth()` and the auth store's logout path both clear state fully — including onboarding progress — so that a new user in a reused browser tab or native shell cannot inherit a previous session's local state.
+Native browser subresource requests (an `<img src="">`, a `<track>`, a font) cannot generally attach an `Authorization` header. The shared `useAuthedAsset` / `useAuthedImage` hooks solve this by:
 
-### Tenant-Deletion Signal As A Storage Boundary
+1. Resolving the input URL through the host's asset resolver.
+2. Classifying the URL as `native` (cookie-authenticated or public — loaded directly) or `bearer` (requires an authenticated fetch).
+3. For `bearer` URLs, fetching with `embedAuthedFetch`, validating the response is not an HTML fallback page (which would indicate an unauthenticated or missing-asset response disguised as success), and converting a valid response to a `Blob` with `URL.createObjectURL`.
+4. Revoking blob URLs on session end via `clearAuthedAssetCache` / `clearAuthedImageCache`, and on delayed release after all consumers unmount.
 
-[Session Health](../../reference/architecture/lib/announcement-and-session-health/session-health.md) treats an HTML `410 Gone` response **from the tenant gateway specifically** as proof the workspace has been deleted, entering a terminal `gone` state that blocks further requests locally via `SessionGoneError`. This classification is intentionally narrow:
+A related hook, `useAuthenticatedImage`, performs the same blob-URL pattern directly against tenant API image endpoints with `credentials: 'include'` and, only when `enableDevMode` is explicitly set, an optional bearer token read from `localStorage`. **Development-mode bearer tokens in `localStorage` should never be enabled in production builds** — `enableDevMode` exists for local development against environments that cannot rely on cookies.
 
-- A JSON `410` from a tenant service (for example, a missing recording) is **not** tenant deletion.
-- A `410` from the hub/discovery lookup is **not** tenant deletion.
+When rendering any asset that requires authentication, use these hooks rather than assigning an authenticated URL directly to an `src` attribute: a direct assignment can silently return a `401` to the browser with no application-level error handling, or can leak the URL structure in the DOM without actually loading a credentialed response.
 
-When adding new request paths that call `noteGatewayResponse`, only pass responses that actually originate from the tenant gateway. Misclassifying a resource-level `410` as tenant deletion would incorrectly lock out an otherwise healthy session.
+### Secrets At Rest In This Repository
+
+This repository itself does not store runtime secrets in source control. Secret-like values are:
+
+- **Environment variables** read at build or runtime (see the Environment Variables section below) — never committed with real values; `apps/web/.env.example` documents names and defaults only.
+- **Native Keystore / Keychain entries** managed entirely by the mobile and desktop shells, never written to application logs.
+- **reCAPTCHA and tenant host values**, which are public-facing configuration, not credentials (see below).
 
 ## Input Validation And Sanitization
 
-### Schema-Driven Form Validation
+### Schema-First Validation With Zod
 
-Forms across the web application use `react-hook-form` (`7.71.1`) with `@hookform/resolvers` (`5.2.2`) and `zod` (`4.6.6`) schemas. The pattern is consistent: a Zod schema defines the shape and constraints, `zodResolver` wires it into the form, and `form.trigger()` is called before any mutation is submitted. The [Customer Policy Configuration](../../reference/architecture/customers/customer_policy_configuration.md) module is a representative example — `customerAiAssistantSchema` validates the AI assistant form, and the `validate()` imperative handle short-circuits when a block is in "inherit defaults" mode so unused fields are not spuriously validated.
+The frontend uses `zod` (declared in `apps/web/package.json`) together with `react-hook-form` and `@hookform/resolvers` for form validation. The Software Os Updates Policy Hooks module is a representative example:
 
-When adding a new form:
+- `osPolicySchema` validates every field of an operating-system update policy: trimmed name length bounds, enumerated restart-deadline and countdown values, whole-number release delays bounded `0`–`365`, and window-time cross-field rules (a window cannot have identical start and end hours).
+- A stricter `limitedOsPolicySchema` adds an additional invariant for customer-restricted users: at least one organization must be selected, because an empty list means "all customers" in the general schema but is rejected by the backend for a limited user. The schema choice itself is driven by the user's access level (`useCustomerLimit`), so authorization state participates in which validation rules apply.
+- `toPolicyInput` performs the API-boundary conversion and normalization (trimming, converting sentinel values like `none` to `null`, stripping UI-only fields) — a good model for keeping form-shaped state and wire-shaped state distinct, rather than sending raw form values to the backend.
 
-- Define a Zod schema rather than validating ad hoc in a submit handler.
-- Call `trigger()` (or the resolver equivalent) and check the boolean result before invoking a mutation.
-- Keep client-side validation defense-in-depth only — the backend GraphQL/REST layer remains the authoritative validator.
+Apply this schema-first pattern for any new form or mutation input: define a Zod schema for validation, keep a focused converter function for the API input shape, and surface validation failures through the established toast mechanism rather than ad hoc error strings.
 
-### Tenant Subdomain Validation
+### Route And Service Contracts
 
-`useOrganizationDomain` (described in [Auth architecture](../../reference/architecture/auth/auth.md)) is the single owner of tenant-domain sanitization for password signup, browser SSO continuation, and native Apple signup. It:
+Per ROUTE-001 (above), an `app/api/**/route.ts` handler should declare its input contract inline (with Zod) and pass only validated, parsed input into its single service call. Input shaping, defaulting, or cleanup that a contract schema could perform should live in the schema, not in handler logic — this keeps validation consistent and testable independent of the HTTP layer.
 
-1. Sanitizes input to the accepted subdomain character set before ever sending it to the server.
-2. Performs a debounced availability check for UX feedback.
-3. **Re-checks availability at submit time** to close the race between a stale debounced result and the actual submission — a classic time-of-check/time-of-use gap that would otherwise allow a submission based on outdated validation state.
+### GraphQL Response Validation
 
-Any new tenant-identifier input should reuse this hook rather than re-implementing subdomain sanitization, to avoid diverging validation rules between entry points.
+`fetchOrganizations` (in the Dashboard Overview Types module) throws an explicit `Invalid organizations overview response structure` error if the expected `organizations` field is absent from a GraphQL response, rather than silently returning an empty or misleading result. The Mingo GraphQL transport (`postMingoGraphql`) similarly distinguishes:
 
-### GraphQL And Query Input Normalization
+1. A non-success HTTP response → `MingoGraphqlError`.
+2. A response with GraphQL errors and unresolved top-level data → rejected.
+3. A response with usable data and only partial resolver errors → accepted.
 
-The GraphQL layer (`apps/web/src/graphql`, see [GraphQL](../../reference/architecture/graphql/graphql.md)) centralizes input normalization and domain mapping so individual features do not hand-construct GraphQL variables from raw UI state. Dashboard and device-count queries (see [Customer Overview](../../reference/architecture/dashboard/customer_overview.md)) use shared filter constants (`DEVICE_STATUS`, `DEVICE_CONNECTIVITY`) from `@flamingo-stack/openframe-frontend-core` rather than free-form strings, which prevents malformed or inconsistent filter values from reaching the backend.
+This prevents a flaky or unauthorized optional resolver from making an otherwise valid record look deleted or absent. When consuming a new GraphQL field, follow the same pattern: validate the response shape explicitly and fail loudly rather than coercing `undefined` into a false "not found" state.
 
-### Honeypot And Bot Mitigation
+### URL And Path Validation Before Native Requests
 
-`requestDownloadLink` in the [Auth API Client](../../reference/architecture/lib/api-client-core/auth_api_client.md) posts a honeypot field alongside the email address, and signup, password-reset, and download-link flows attach a reCAPTCHA Enterprise header when `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` is configured (see `apps/web/.env.example`). When that variable is unset — the default for OSS and local development — no token is sent, which is acceptable for self-hosted deployments but would be rejected by an edge firewall that enforces the check. Do not remove the reCAPTCHA header logic from a flow without confirming the deployment target does not require it.
+`NativeAuthPlugin.exchangeTicket` (Android) parses the target URL and refuses the request unless the scheme is `https` and the path, after collapsing repeated slashes, exactly matches `/oauth/dev-exchange`. This guard exists because the method hands response headers directly to page script — it is a deliberate narrowing from "fetch any URL" to "fetch exactly this one endpoint." Any new native bridge method that forwards a host-supplied or remote URL into a privileged native request must apply the same scheme-and-path allowlist before dispatching.
 
-### Native Deep-Link And URL Validation
+## Common Security Vulnerabilities And Mitigations
 
-The Android `NativeAuthPlugin.exchangeTicket` method explicitly restricts ticket-exchange requests to `https` URLs whose path matches the pinned `/oauth/dev-exchange` endpoint (with repeated-slash collapsing applied before comparison). This is a deliberate narrow allow-list, not a generic "fetch any URL" bridge method — the response's token headers are handed back to page script, so an unrestricted URL would turn the plugin into an arbitrary-request proxy. Any new native bridge method that accepts a URL from JavaScript must apply the same host/scheme/path validation pattern before dispatching a native HTTP request.
+| Vulnerability Class | Where It Matters Here | Mitigation In This Repository |
+| --- | --- | --- |
+| Credential exfiltration via subresource URLs | Images, tracks, fonts loaded from authenticated endpoints | `useAuthedAsset`/`useAuthedImage` fetch-and-blob pattern keeps bearer tokens out of the DOM; native shells withhold the refresh token from the webview entirely. |
+| Session fixation / stale identity bleed-through | Shared client caches and drafts across user switches | `RoleDraftStore` clears drafts on authenticated-user-ID change; `clearAuthedAssetCache` / `clearAuthedImageCache` revoke cached blobs at logout. |
+| Token rotation race conditions | Desktop/mobile shell refresh vs. webview refresh | Single-flight refresh lock in `tokens.rs`; the shell is the sole refresher when `refreshTokens` is exposed to the frontend. |
+| Arbitrary URL fetch via native bridge | `exchangeTicket` and similar native methods that take a URL argument | Scheme (`https`) and exact-path allowlisting before any request is issued. |
+| Authorization logic duplicated or bypassed at different entry points | API routes, pages, agent tools | ROUTE-001 and AUDIT-001 push authorization and audit logic into a single service/data function that every caller shares. |
+| Concurrent-edit data loss or silent overwrite | Role editing, OS update policy editing | Version capture and `VERSION_CONFLICT` handling in `useRoleDraft`/`useSaveRole`; duplicate-name detection via `ROLE_NAME_TAKEN`. |
+| Mock/placeholder identity mistaken for a real session | Shared UI components rendered without a registered host auth hook | `useAuth`'s mock fallback is documented as non-authoritative; privileged UI must gate on host-side authorization, not merely `user` presence. |
+| HTML error pages masquerading as valid asset responses | Authenticated asset fetches in native-shell contexts | The authenticated-asset fetch validator explicitly rejects successful `text/html` responses as invalid assets. |
+| Biometric key invalidation after enrollment change | Android gated token storage | RSA keypair is created with `setInvalidatedByBiometricEnrollment(true)`; callers catch `KeyPermanentlyInvalidatedException` and surface `BIOMETRIC_INVALIDATED` rather than silently failing open. |
+| Dependency supply-chain drift | `@flamingo-stack/openframe-frontend-core` installed from a `pkg.pr.new` preview URL | `renovate.json` defines a custom regex manager that tracks this dependency against the `flamingo-stack/openframe-oss-lib` repository's real tags, keeping the preview pin auditable and updatable like a normal dependency. |
 
-## Common Vulnerabilities And Mitigations
+### Third-Party And Upstream Vulnerabilities
 
-### Cross-Tab Credential Races (Refresh-Token Reuse)
+Per the organization's `SECURITY.md`, vulnerabilities in upstream projects this platform includes (for example Fleet, MeshCentral, and osquery) that are **not** caused by how OpenFrame uses them should be reported to the upstream project, with a note to Flamingo AI if OpenFrame users are affected. Vulnerabilities in this repository's own code, including how it integrates those upstream projects, are in scope for `security@flamingo.run`.
 
-**Risk:** Refresh tokens rotate on use and are not compare-and-swap safe. Two browser tabs refreshing concurrently can leave one tab holding an already-spent token, producing spurious sign-outs.
-
-**Mitigation:** The token-refresh manager serializes refresh attempts using the Web Locks API (`openframe-token-refresh` lock) plus a `localStorage` rotation-timestamp marker that other tabs observe via the `storage` event. A bounded wait (refresh timeout + 10 seconds) prevents an unresponsive lock holder from blocking other tabs indefinitely. See [Runtime and token refresh](../../reference/architecture/lib/runtime-and-token-refresh/runtime-and-token-refresh.md).
-
-### Treating Transient Failures As Session Termination
-
-**Risk:** Classifying a WAF block, gateway timeout, or `5xx` as "the user is signed out" causes unnecessary forced sign-outs during infrastructure incidents, and can mask real attacks behind "expected" error noise.
-
-**Mitigation:** The refresh manager and `useAuthSession` both use an explicit three/two-state outcome model (`refreshed`/`transient`/`terminal`, and authenticated/signed-out/error) instead of collapsing every failure into a boolean. Only a `401`/`403` from `/me`, or a `terminal` refresh outcome, clears the session.
-
-### Layout-Shift And Pre-Paint Script Injection Surface
-
-**Risk:** The announcement pre-paint seed script (`announcementSeedScript` in [Announcement Cache](../../reference/architecture/lib/announcement-and-session-health/announcement-cache.md)) runs in the document head before React hydrates, reading `localStorage` and cookies and writing `data-announcement`/CSS variables onto the document root.
-
-**Mitigation:** Every check in the generated script is defensive: malformed JSON, an invalid cache version, a future or expired timestamp, or an invalid regular expression in `excluded_paths` all cause the script to do nothing rather than throw or act on untrusted data. When modifying this script, preserve the "any uncertainty → no-op" posture; it must never execute consumer-controlled values in a way that could inject markup or scripts.
-
-### Native Keystore Key Invalidation Loop
-
-**Risk:** On Android, if a biometric-gated RSA key becomes permanently invalidated (for example, after enrollment changes) but the old ciphertext is left in place, re-enabling biometric login can create an infinite `BIOMETRIC_INVALIDATED` → re-login loop.
-
-**Mitigation:** `SecureTokenStore.java` deletes the biometric keypair and any gated ciphertext wrapped under the deleted key on every re-enable, forcing a fresh keypair bound to the current enrollment. Follow this pattern for any new biometric-gated secret.
-
-### Lost Refresh Rotation During Device Sleep
-
-**Risk:** On desktop, a refresh-token rotation POST that never receives a response (for example, because the OS suspended mid-request) can leave the shell holding a token the server already retired, ending the session unrecoverably once the server's grace window expires.
-
-**Mitigation:** `apps/desktop/src-tauri/src/tokens.rs` tracks wake/sleep state via monotonic-vs-wall-clock divergence, delays rotation until the machine has been continuously awake for `WAKE_SETTLE_SECS`, and re-presents a refresh whose outcome is "in doubt" within a bounded window (`LOST_ROTATION_RETRY_AFTER_SECS`..`LOST_ROTATION_RETRY_WITHIN_SECS`) that is deliberately inside the server's refresh-token grace period. Do not shortcut this logic when touching desktop refresh code — the constants encode measured failure windows, not arbitrary tuning.
-
-### Dependency Supply-Chain Exposure
-
-**Risk:** A compromised or vulnerable third-party package could be pulled into the web or mobile build.
-
-**Mitigation:** `renovate.json` enables `osvVulnerabilityAlerts` and `vulnerabilityAlerts` org-wide, and enforces a 7-day minimum release age for ordinary npm dependencies (`minimumReleaseAge: "7 days"`) before they are offered, reducing exposure to just-published malicious or broken releases. The `@flamingo-stack/openframe-frontend-core` dependency is pinned via a custom regex manager tied to the upstream repository's tagged releases rather than an arbitrary preview build, and is grouped with elevated PR priority so security-relevant updates to shared UI/auth code are not lost among routine dependency noise.
-
-### Outdated-Client Risk
-
-The devices feature includes an explicit `outdated-client-banner.tsx` and `use-outdated-client-facet.ts` (under `apps/web/src/app/(app)/devices`) surfacing agents running old client versions. Outdated managed-device agents are a security exposure (missed patches, deprecated protocols); keep this facet wired into device-list filtering rather than treating it as cosmetic.
-
-## Security Testing And Code Review
+## Security Testing And Code Review Guidelines
 
 ### Automated Dependency And Vulnerability Scanning
 
-`renovate.json` governs automated dependency hygiene for this repository:
+`renovate.json` configures the repository's automated dependency management with security-relevant settings:
 
-- `osvVulnerabilityAlerts: true` and `vulnerabilityAlerts.enabled: true` surface known CVEs across npm, GitHub Actions, and Dockerfile-managed dependencies.
-- GitHub Actions versions are grouped and given a 3-day minimum release age before being offered, balancing CI stability against prompt patching.
-- Docker base images are pinned by digest (`pinDigests: true`) and a Node major-version bump is deliberately excluded from automatic PRs (`enabled: false` for `matchUpdateTypes: ["major"]`), since a runtime major bump is a decision, not a routine patch.
+- `osvVulnerabilityAlerts: true` and `vulnerabilityAlerts.enabled: true` — OSV and Renovate vulnerability alerts are active for this repository.
+- `minimumReleaseAge: "7 days"` for ordinary npm dependencies, and `"3 days"` for GitHub Actions — new releases must "settle" before being offered, reducing exposure to compromised just-published packages.
+- Docker base images in CI are `pinDigests: true`, pinned by digest rather than floating tag, and a Node major-version bump is treated as a deliberate decision (`enabled: false` for that rule) rather than an automatic update.
+- The `@flamingo-stack/openframe-frontend-core` dependency has a dedicated custom regex manager that maps its `pkg.pr.new` preview version back to real tags in `flamingo-stack/openframe-oss-lib`, so its updates go through the same review and alerting pipeline as a normal npm package rather than being invisible to dependency scanning.
 
-### CI Delivery And Image Builds
+### Active Code Review Rules
 
-Per the ecosystem graph, this repository builds and publishes container images through two workflows:
+Beyond dependency scanning, this repository enforces organization-wide code-review rules relevant to security through its automated reviewer, including ROUTE-001 and AUDIT-001 described above. Before writing or modifying an API route, service function, or data-access function, check the active rule set for the files you are touching — the reviewer applies these automatically, and designing authorization and auditing into the service layer from the start avoids review churn.
 
-| Workflow | Image | Purpose |
-| --- | --- | --- |
-| `.github/workflows/release.yml` | `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend` | Release build |
-| `.github/workflows/test.yml` | `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend` | Test/CI build |
+### What To Test For Security-Sensitive Changes
 
-Both workflows generate image metadata before publishing. Any change to authentication, token handling, or native bridge code should be validated through these CI pipelines before merge, since the published image is what downstream deployments actually run.
+When changing authentication, token handling, or authorization-adjacent code, include test coverage (see the [Testing Guide](../testing/README.md) for the broader testing approach) for:
 
-### Review Focus Areas For This Repository
+- **Auth fallback behavior**: confirm a component behaves correctly both when `setRealAuthHook` is registered and when it is not, and when the registered hook throws.
+- **Token refresh edge cases**: a rejected access token, a concurrent refresh attempt, and recovery after the device resumes from sleep (for native-shell token logic).
+- **Biometric invalidation**: confirm `KeyPermanentlyInvalidatedException` surfaces as `BIOMETRIC_INVALIDATED` rather than a generic failure, and that the frontend's reaction (forced logout, clearing tokens) is exercised.
+- **Draft/session isolation**: confirm a role or policy draft is cleared when the authenticated user changes, and that a version conflict is surfaced rather than silently overwritten.
+- **GraphQL error discrimination**: confirm partial-data-with-resolver-errors is accepted while unresolved-top-level-data-with-errors is rejected, for any new GraphQL read added to the chat or dashboard layers.
+- **Validation boundaries**: for any new Zod schema, test both the accepted range and the rejected values at each boundary (for example release-delay `0` and `365` accepted, `366` and `-1` rejected).
 
-Because no automated code-review rule catalog is currently published for this repository, reviewers should apply the architectural invariants documented above as manual review criteria. When reviewing a pull request that touches authentication, tokens, or storage, confirm:
+### Manual Review Checklist For Pull Requests
 
-1. **No token ever reaches `useAuthStore`'s persisted fields.** Only `user`, `isAuthenticated`, and `tenantId` belong there.
-2. **No new code treats a non-`401`/`403` response as "signed out.**" Check that failures are routed through the existing transient/terminal classification instead of a new ad hoc check.
-3. **No new native bridge method accepts an unrestricted URL or token value from JavaScript.** Apply the scheme/host/path allow-list pattern used in `NativeAuthPlugin.exchangeTicket`.
-4. **No new `localStorage`/`sessionStorage` read assumes success.** Wrap in try/catch and treat failure as a cache miss, matching the announcement-cache and session-health patterns.
-5. **No new form submits without schema validation.** Use Zod plus `react-hook-form`, and re-validate anything whose correctness could have gone stale between a debounced check and submission (the tenant-subdomain pattern).
-6. **No secret or credential is logged.** Verified SSO identities, signup tickets, and reCAPTCHA tokens must never be written to `console.log`, analytics events, or error-reporting payloads.
-7. **ESLint custom rules are respected.** This repository ships custom ESLint rules under `apps/web/eslint-rules/` (`component-shape.mjs`, `form-label-scale.mjs`, `no-graphql-folder.mjs`, `react-hook-form-needs-no-memo.mjs`, registered in `apps/web/eslint-rules/index.mjs`). Run the configured lint scripts before submitting a PR that touches forms or GraphQL-adjacent code, since these rules encode conventions the automated reviewer and CI expect.
-
-For broader contribution and review expectations beyond security, see [Contributing Guidelines](../contributing/guidelines.md) and the general [Testing](../testing/README.md) documentation.
-
-### What To Test Explicitly
-
-- **Session edge cases:** authenticated, signed-out (`401`/`403`), and transient-failure states for `useAuthSession`, per the matrix implied in [Auth architecture](../../reference/architecture/auth/auth.md).
-- **Refresh races:** stale-epoch `401`s, cross-tab serialization, and bearer-mode rotation without a replacement access token, per [Runtime and token refresh](../../reference/architecture/lib/runtime-and-token-refresh/runtime-and-token-refresh.md).
-- **Session-health transition matrix:** every transition in the `healthy`/`paused`/`gone` state machine, including that a `gone` state cannot be revived by anything except `resetSessionHealth()` — see [Session Health](../../reference/architecture/lib/announcement-and-session-health/session-health.md).
-- **Approval decision ordering:** that local UI state never reflects an approval/rejection before the server mutation succeeds, per [Approvals](../../reference/architecture/approvals/approvals.md).
-- **Route guard policy:** allowed/denied rendering for each application mode and shell combination, per [Route Guard](../../reference/architecture/route-guard/route-guard.md).
+- Does a new or modified `app/api/**/route.ts` delegate its entire body to one service/data function (ROUTE-001), with authorization and audit logic inside that function (AUDIT-001)?
+- Does any new native-bridge method that accepts a URL validate both scheme and exact path before issuing the request?
+- Does any new authenticated image, font, or media reference go through `useAuthedAsset`/`useAuthedImage` rather than a bare `src` assignment?
+- Are new environment variables added to `apps/web/.env.example` with an accurate comment, and is any default value safe for OSS/local use (see the next section)?
+- Does any code reading `localStorage` for a token guard that access behind an explicit, narrowly scoped development flag (matching the `enableDevMode` pattern), rather than using it unconditionally?
 
 ## Environment Variables And Secrets Management
 
-### Public Runtime Configuration
+### Web Application Configuration
 
-The web application's environment contract is defined in `apps/web/.env.example`. Every variable there is a `NEXT_PUBLIC_*` value, meaning it is **bundled into client-side JavaScript and is not a secret**:
-
-```bash
-# OpenFrame React Frontend Environment Variables
-
-NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER=false
-NEXT_PUBLIC_AUTH_CHECK_INTERVAL=60000
-NEXT_PUBLIC_APP_MODE=oss-tenant
-NEXT_PUBLIC_GTM_CONTAINER_ID=
-NEXT_PUBLIC_RECAPTCHA_SITE_KEY=
-NEXT_PUBLIC_BREW_CASK=
-NEXT_PUBLIC_SUPABASE_HOST=
-NEXT_PUBLIC_FEATURE_SCRIPT_SCHEDULE=false
-NEXT_PUBLIC_PR_NUMBER_ENABLED=false
-```
+`apps/web/.env.example` is the canonical reference for the web application's environment variables. It documents:
 
 | Variable | Purpose | Security Note |
 | --- | --- | --- |
-| `NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER` | Enables automatic devTicket detection/exchange for SSO | Should remain `false` outside development; the dev-ticket flow is a non-production authentication shortcut |
-| `NEXT_PUBLIC_AUTH_CHECK_INTERVAL` | Polling interval (ms) for session checks | Lowering it increases request volume against the auth gateway |
-| `NEXT_PUBLIC_APP_MODE` | One of `oss-tenant`, `saas-tenant`, `saas-shared` | Drives `RouteGuard` policy; do not treat as a secret, but do not misconfigure in production either |
-| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | reCAPTCHA Enterprise site key | Public by design (site keys are not secret); unset = no token sent, acceptable for OSS/local, refused by a SaaS edge that enforces the check |
-| `NEXT_PUBLIC_BREW_CASK` | Homebrew cask name for the install command shown in the devices UI | Cosmetic; not security-sensitive |
-| `NEXT_PUBLIC_SUPABASE_HOST` | Hub Supabase project host for direct (non-proxied) image loads | Only needed when pointing at a non-default hub project |
-| `NEXT_PUBLIC_FEATURE_SCRIPT_SCHEDULE` | Feature flag for script scheduling | Not security-sensitive |
-| `NEXT_PUBLIC_PR_NUMBER_ENABLED` | Shows a PR-number field on signup, for test registrations | Must stay disabled on staging and production |
+| `NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER` | Enables automatic devTicket detection/exchange for SSO | Defaults to `false`; only enable where the SSO devTicket flow is actually in use. |
+| `NEXT_PUBLIC_AUTH_CHECK_INTERVAL` | Polling interval (ms) for authentication status | Default `60000`; shortening it increases responsiveness to a revoked session at the cost of more requests. |
+| `NEXT_PUBLIC_APP_MODE` | `oss-tenant` \| `saas-tenant` \| `saas-shared` | Changes tenancy and auth assumptions; must match the deployment target. |
+| `NEXT_PUBLIC_GTM_CONTAINER_ID` | Google Tag Manager container | Analytics, not a secret, but still an identifier that should match the intended environment. |
+| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | reCAPTCHA Enterprise **public** site key used by the edge firewall to score password signup/reset | This is a public key by design. Leaving it unset is fine for OSS and local development (no token is sent); a SaaS edge that enforces the check will refuse requests without it. |
+| `NEXT_PUBLIC_BREW_CASK` | Homebrew cask name used by the Add Device Brew command | Unset defaults to the production cask (`openframe-client`); environment-specific casks (`@stage`, `@dev`) should only be set in non-production builds. |
+| `NEXT_PUBLIC_SUPABASE_HOST` | Hub Supabase project host whose images load directly instead of through the image proxy | Read at build time; only override for a hub on a different Supabase project. |
+| `NEXT_PUBLIC_FEATURE_SCRIPT_SCHEDULE` | Feature flag for script scheduling | Not a secret; gates a feature surface. |
+| `NEXT_PUBLIC_PR_NUMBER_ENABLED` | Shows a PR-number field on the signup form for testing | Must stay disabled on stage and production; enable only on development environments. |
 
-> **No true secret belongs in `NEXT_PUBLIC_*` variables.** Anything prefixed `NEXT_PUBLIC_` is inlined into the client JavaScript bundle at build time and is visible to anyone who loads the page. Treat every value in `apps/web/.env.example` as public configuration, never as a credential.
+All of these are `NEXT_PUBLIC_*` variables, meaning they are bundled into client-side JavaScript and are **not a mechanism for storing secrets**. Do not add an actual credential, API key, or bearer token to a `NEXT_PUBLIC_*` variable — anything prefixed this way should be treated as public configuration, on the same trust level as text visible in page source.
 
-### Where Actual Credentials Live
+> Refer to your environment configuration for the actual values used in a given deployment; this document intentionally does not list example credentials.
 
-This repository's client code does not hold backend credentials, database passwords, or signing keys. Authentication material is handled as follows:
+### Where Real Secrets Live
 
-- **Session cookies and bearer tokens** are issued by the backend authentication gateway and held by the browser's cookie jar or the platform-specific secure token store described in [Data Encryption And Secure Storage](#data-encryption-and-secure-storage) — never by application environment variables.
-- **Native shell secrets** (Android Keystore keys, desktop OS-level secure storage) are generated and held on-device; they are never derived from or exposed through build-time environment variables.
-- **reCAPTCHA** uses only the public site key client-side; the corresponding secret key is a server-side concern outside this repository.
+This repository's frontend code does not read or reference a private API key, database credential, or signing secret directly in `apps/web`. Secrets that the running system needs (gateway credentials, signing keys, backend database access) belong to the backend services this frontend talks to, not to this repository. Within this repository, the closest equivalent to a "secret" is:
 
-If your work requires a credential that is not already represented as a `NEXT_PUBLIC_*` configuration value or a platform-specific secure store entry, do not invent a new plaintext environment variable for it — raise the requirement so it can be routed through the appropriate backend or native secure-storage mechanism. For local environment setup beyond security, see [Environment Setup](../setup/environment.md) and [Local Development](../setup/local-development.md).
+- The **refresh token** held by the native shells (`tokens.rs`, `SecureTokenStore.java`), which is deliberately never exposed to the webview layer.
+- The optional **development bearer token** read from `localStorage` behind `enableDevMode` in `useAuthenticatedImage`, which exists only for local/dev convenience and must not be relied on in any production configuration.
 
-### Build And Release Secrets
+### CI And Release Secrets
 
-CI publishes images to `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend` from `.github/workflows/release.yml` and `.github/workflows/test.yml`. Any credential those workflows need (registry authentication, signing) is managed as CI-platform secrets, not as repository files — this document intentionally does not enumerate CI secret names, since they are not part of the application's own configuration surface.
+The repository's CI workflows (`.github/workflows/release.yml`, `.github/workflows/test.yml`) build and publish the `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend` container image. Any credentials those workflows use (registry push credentials, signing keys) are managed as GitHub Actions secrets outside of this repository's tracked files and are out of scope for source-level documentation; do not add workflow credentials to tracked files or `.env.example`.
 
-### Handling `.env` Files Locally
+### Reporting A Security Issue
 
-1. Copy `apps/web/.env.example` to a local `.env` file (not committed) and adjust values for your environment.
-2. Keep `NEXT_PUBLIC_PR_NUMBER_ENABLED` and `NEXT_PUBLIC_ENABLE_DEV_TICKET_OBSERVER` disabled unless you are actively testing the corresponding flow.
-3. Do not commit a populated `.env` file. `apps/web/.env.example` exists specifically so real values stay out of version control.
-
-For the broader local setup process, including how these variables fit into running the application, see [Environment Setup](../setup/environment.md), [Local Development](../setup/local-development.md), and [Quick Start](../../getting-started/quick-start.md).
-
-## Related Reading
-
-This document focuses on security practices specific to this repository's authentication orchestration, token handling, and client-side storage. For the surrounding architecture these mechanisms plug into, see [Auth](../../reference/architecture/auth/auth.md), [Route Guard](../../reference/architecture/route-guard/route-guard.md), [Session Health](../../reference/architecture/lib/announcement-and-session-health/session-health.md), and the [Architecture Overview](../architecture/README.md). For privacy and data-handling commitments at the product level, see `apps/mobile/SECURITY.md`, which documents the Flamingo AI Privacy Policy covering self-hosted OpenFrame deployments, OpenMSP, and the Flamingo website.
+If you discover a vulnerability in this repository's code — including in how it handles authentication, tokens, or environment configuration — email `security@flamingo.run` rather than opening a public GitHub issue, pull request, or Slack post. See the repository's `SECURITY.md` for the full coordinated-disclosure policy, scope, and expected response times.

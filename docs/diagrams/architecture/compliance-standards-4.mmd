@@ -1,0 +1,16 @@
+classDiagram
+    class ComplianceStandard {
+        +string key
+        +string body
+        +string mark
+        +readonly string[] aliases
+        +ComplianceLogoKey logo
+    }
+    class COMPLIANCE_STANDARDS {
+        +readonly ComplianceStandard[] registry
+    }
+    class complianceStandardForName {
+        +ComplianceStandard or null resolve(names)
+    }
+    complianceStandardForName ..> COMPLIANCE_STANDARDS : searches
+    COMPLIANCE_STANDARDS o-- ComplianceStandard : contains

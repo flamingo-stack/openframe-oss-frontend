@@ -1,5 +1,8 @@
 flowchart LR
-    Props["ExpandChevron props"] --> Compose["cn class composition"]
-    Compose --> IconProps["Icon className"]
-    IconModule["Generated Chevron02DownIcon"] --> IconProps
-    IconProps --> DOM["Client-rendered SVG icon"]
+    Input["expanded boolean"] --> Decision{{"Expanded?"}}
+    Decision -->|"Yes"| Rotate["Add rotate-180"]
+    Decision -->|"No"| Default["Keep default orientation"]
+    Rotate --> Classes["Compose className"]
+    Default --> Classes
+    Custom["Optional className"] --> Classes
+    Classes --> Render["Render Chevron02DownIcon"]

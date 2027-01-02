@@ -1,0 +1,9 @@
+flowchart TD
+    Selections["Stack Vendor Selections"] --> Pricing["Pricing for Seat Count"]
+    Options["Cost Calculation Options"] --> Pricing
+    Pricing --> Subcategory["Subcategory Cost Breakdowns"]
+    Subcategory --> Category["Category Cost Breakdowns"]
+    Category --> Calculation["Stack Cost Calculation"]
+    Calculation --> Margin["Margin Analysis"]
+    Calculation --> Report["Stack Detail Response"]
+    Margin --> Report

@@ -1,0 +1,6 @@
+flowchart LR
+    Caller["Command Menu or List Caller"] -->|"hints and className"| KeyHints["KeyHints Component"]
+    KeyHints -->|"maps each hint"| KeyHint["KeyHint Data Contract"]
+    KeyHints -->|"merges classes"| Cn["cn Utility"]
+    KeyHints -->|"renders"| Footer["Keyboard Hint Footer"]
+    Footer -->|"aria-hidden"| SightedUser["Sighted Keyboard User"]

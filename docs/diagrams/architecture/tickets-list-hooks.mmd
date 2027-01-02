@@ -1,0 +1,8 @@
+flowchart LR
+    ParentView["Ticket List Parent"] -->|"customerEmail and filters"| TicketsHook["Tickets List Hooks"]
+    Runtime["Chat Runtime Context"] -->|"findTicketUrl"| TicketsHook
+    TicketsHook -->|"authenticated POST"| FindTicket["find-ticket Endpoint"]
+    FindTicket -->|"tickets, count, page, sync"| TicketsHook
+    TicketsHook -->|"normalized list state"| ParentView
+    LiveProvider["Ticket Live Provider"] -->|"invalidate tickets queries"| QueryCache["TanStack Query Cache"]
+    TicketsHook --> QueryCache

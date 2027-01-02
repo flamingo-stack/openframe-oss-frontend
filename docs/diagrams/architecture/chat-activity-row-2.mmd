@@ -1,0 +1,13 @@
+flowchart TD
+    Input["ActivityRow props"] --> State["Resolve state, default done"]
+    State --> Indicator["Choose running dot, failure icon, or caller icon"]
+    State --> Duration["Compute elapsed duration"]
+    Input --> Line["Build activity line"]
+    Indicator --> Line
+    Duration --> Line
+    Line --> HasDetails{{"Detail children present?"}}
+    HasDetails -->|"No"| Static["Render non-interactive activity line"]
+    HasDetails -->|"Yes"| Toggle["Render row button and chevron"]
+    Toggle --> Expanded{{"Expanded?"}}
+    Expanded -->|"No"| Closed["Keep detail collapsed and inert"]
+    Expanded -->|"Yes"| Open["Show detail on a left rail"]

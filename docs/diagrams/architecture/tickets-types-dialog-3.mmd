@@ -1,0 +1,17 @@
+classDiagram
+    class DialogOwner {
+        +DialogOwnerEnum type
+    }
+    class ClientDialogOwner {
+        +string machineId
+        +Machine machine
+    }
+    class Machine {
+        +string id
+        +string machineId
+        +string hostname
+        +string nickname
+        +string organizationId
+    }
+    DialogOwner <|-- ClientDialogOwner
+    ClientDialogOwner --> Machine

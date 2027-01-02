@@ -1,11 +1,39 @@
-flowchart TD
-    Base["MessageDataBase"] --> Union["MessageData"]
-    Union --> Text["Text and thinking"]
-    Union --> Sources["Attachments and record cards"]
-    Union --> Tools["Tool execution"]
-    Union --> Approval["Approval messages"]
-    Union --> Ticket["Escalation and ticket events"]
-    Union --> Meta["Metadata and token usage"]
-    Union --> System["System and direct messages"]
-    Union --> Email["Email envelope"]
-    Union --> Context["Context compaction"]
+classDiagram
+    class MessageDataBase {
+        +MessageType type
+    }
+    class TextMessageData {
+        +string type
+        +string text
+        +contextItems[]
+        +string playbookCommand
+    }
+    class ToolMessageData {
+        +string integratedToolType
+        +string toolFunction
+        +object parameters
+        +string result
+        +boolean success
+    }
+    class ApprovalMessageData {
+        +string approvalRequestId
+        +string approvalType
+        +PendingToolCallData[] toolCalls
+    }
+    class TicketMessageData {
+        +string ticketId
+        +string reason
+        +string text
+    }
+    class HistoricalMessage {
+        +string id
+        +string createdAt
+        +MessageData[] parts
+        +MessageOwner owner
+        +number lastChunkStreamSeq
+    }
+    MessageDataBase <|-- TextMessageData
+    MessageDataBase <|-- ToolMessageData
+    MessageDataBase <|-- ApprovalMessageData
+    MessageDataBase <|-- TicketMessageData
+    HistoricalMessage o-- MessageDataBase

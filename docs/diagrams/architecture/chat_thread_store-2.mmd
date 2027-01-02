@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Transport as Stream Transport
+    participant Binding as Bound Chat Thread
+    participant Store as Chat Thread Store
+    participant Batch as Delta Batcher
+    participant Dialog as Chat Dialog Store
+    participant Reducer as Chat Stream Reducer
+    Transport->>Binding: Raw chunk
+    Binding->>Store: decode and apply
+    Store->>Batch: Push delta entry
+    Batch->>Dialog: Apply consecutive deltas about once per frame
+    Dialog->>Reducer: Accumulate message state
+    Reducer-->>Store: Changed reducer state
+    Store-->>Binding: Cached snapshot and notifications

@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Owner as Theme owner
+    participant Root as Root HTML element
+    participant Observer as MutationObserver
+    participant React as React external store
+    participant View as Theme-aware view
+    Owner->>Root: Update theme attribute
+    Root-->>Observer: Attribute mutation
+    Observer->>React: Invoke onChange
+    React->>Root: Read current attribute
+    Root-->>React: Raw theme value
+    React->>React: Normalize to light or dark
+    React->>View: Re-render when snapshot changes

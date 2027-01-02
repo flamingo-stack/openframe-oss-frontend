@@ -1,0 +1,14 @@
+flowchart TD
+    Metadata["Result Metadata"] --> UrlField["metadata.url"]
+    Metadata --> SourceField["metadata.sourceId"]
+    UrlField --> UrlPath["URL Resolution Path"]
+    SourceField --> RecordPath["Record Reference Path"]
+    UrlPath --> Standalone["safeHref When No Runtime"]
+    UrlPath --> RuntimePath["resolveRecordDestination When Runtime Exists"]
+    Standalone --> NavAction["Navigation Action"]
+    RuntimePath --> NavAction
+    RecordPath --> AskAction["Ask-AI Action"]
+    UrlPath --> MissingDestination["Unresolved Destination"]
+    RecordPath --> MissingRecord["Unparseable Reference"]
+    MissingDestination --> Noop["noop"]
+    MissingRecord --> Noop

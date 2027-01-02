@@ -1,0 +1,11 @@
+flowchart LR
+    MarkdownInput["Markdown content"] --> SectionExtractor["extractSections"]
+    SectionExtractor --> HeadingScanner["scanHeadings"]
+    HeadingScanner --> HeadingRecords["Scanned headings"]
+    HeadingRecords --> LevelFilter["Maximum level filter"]
+    LevelFilter --> TitleNormalizer["Title normalization"]
+    TitleNormalizer --> SlugChain["Shared slug chain"]
+    SlugChain --> DuplicateHandler["Duplicate ID deduper"]
+    DuplicateHandler --> Sections["MarkdownSection array"]
+    HeadingIds["Renderer heading IDs"] -.-> SlugChain
+    PlainText["stripInlineMarkdown"] --> TitleNormalizer

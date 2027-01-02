@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> WaitingForIdentity: Fetchable ticket
+    WaitingForIdentity --> FirstRead: Authenticated identity ready
+    FirstRead --> ShowingTimeline: Successful read
+    FirstRead --> FailedRead: Retries exhausted
+    ShowingTimeline --> BackgroundRead: Focus, mount, stream invalidation, or manual refetch
+    BackgroundRead --> ShowingTimeline: Read succeeds
+    BackgroundRead --> ShowingTimeline: Read fails and prior data remains
+    FailedRead --> FirstRead: Manual refetch
+    ShowingTimeline --> [*]: Ticket is no longer observed

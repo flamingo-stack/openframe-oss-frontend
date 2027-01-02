@@ -1,11 +1,5 @@
-sequenceDiagram
-    participant Client as JetStream Client
-    participant Server as JetStream Server
-    participant Decoder as Serde Decoder
-    participant Consumer as Application Consumer
-    Client->>Server: Request account information
-    Server-->>Client: Account response payload
-    Client->>Decoder: Deserialize payload
-    Decoder->>Decoder: Normalize negative optional limits
-    Decoder-->>Client: Account model
-    Client-->>Consumer: Expose usage, limits, requests, and tiers
+flowchart TD
+    Input["Wire quota value"] --> Parse["Deserialize as i64"]
+    Parse --> Check{{"Value is negative?"}}
+    Check -->|"Yes"| Unlimited["Return None"]
+    Check -->|"No"| Explicit["Return Some(value)"]

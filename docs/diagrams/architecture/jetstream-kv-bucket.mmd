@@ -1,6 +1,8 @@
 flowchart LR
-    Client["Desktop Application"] --> Native["Native Integration"]
-    Native --> AsyncNats["async_nats JetStream Client"]
-    AsyncNats --> StreamInfo["JetStream Stream Info"]
-    StreamInfo --> Status["Jetstream Kv Bucket Status"]
-    Status --> Consumer["Status Consumer"]
+    App["OpenFrame Desktop Application"] --> AsyncNats["async_nats Artifact"]
+    AsyncNats --> BucketModule["Jetstream Kv Bucket"]
+    BucketModule --> Status["Status"]
+    Status --> StreamInfo["jetstream::stream::Info"]
+    StreamInfo --> StreamConfig["Stream Configuration"]
+    StreamInfo --> StreamState["Stream State"]
+    Status --> BucketName["Bucket Name"]

@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Notification Payload"] --> Parse["parseRemoteSessionEvent"]
+    Parse --> Valid{{"Recognized Event With Session ID?"}}
+    Valid -->|"No"| Ignore["Return null"]
+    Valid -->|"Yes"| Event["RemoteSessionEvent"]
+    Event --> Existing["Known RemoteSession Or Null"]
+    Existing --> Fold["applyRemoteSessionEvent"]
+    Fold --> Started{{"Event Is STARTED?"}}
+    Started -->|"Yes"| Active["Create Or Preserve ACTIVE Session"]
+    Started -->|"No"| Ended["Set Status To ENDED"]
+    Active --> ReadModel["RemoteSession Read Model"]
+    Ended --> ReadModel

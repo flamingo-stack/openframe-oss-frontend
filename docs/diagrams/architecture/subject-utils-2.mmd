@@ -1,0 +1,10 @@
+flowchart TD
+    Candidate["Candidate Subject"] --> Empty{{"Empty?"}}
+    Empty -->|"Yes"| Reject["Invalid"]
+    Empty -->|"No"| Boundary{{"Leading or trailing dot?"}}
+    Boundary -->|"Yes"| Reject
+    Boundary -->|"No"| Whitespace{{"Contains whitespace?"}}
+    Whitespace -->|"Yes"| Reject
+    Whitespace -->|"No"| Consecutive{{"Contains consecutive dots?"}}
+    Consecutive -->|"Yes"| Reject
+    Consecutive -->|"No"| Accept["Valid NATS Subject"]

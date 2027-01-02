@@ -1,14 +1,7 @@
-sequenceDiagram
-    participant Caller as NATS Caller
-    participant Nats as NATS Server
-    participant Endpoint as Endpoint Stream
-    participant Handler as Application Handler
-    participant Request as Request
-
-    Caller->>Nats: Publish request with reply subject
-    Nats->>Endpoint: Deliver queued message
-    Endpoint->>Handler: Yield Request
-    Handler->>Request: respond or respond_with_headers
-    Request->>Nats: Publish response to reply subject
-    Nats-->>Caller: Deliver response
-    Request->>Request: Update endpoint statistics
+flowchart TD
+    Service["Service: products"] --> Group["Group: v1"]
+    Group --> EndpointA["Endpoint: v1.products"]
+    Group --> EndpointB["Nested Group or Endpoint"]
+    EndpointA --> Queue["Queue Group"]
+    Queue --> WorkerA["Worker Instance A"]
+    Queue --> WorkerB["Worker Instance B"]

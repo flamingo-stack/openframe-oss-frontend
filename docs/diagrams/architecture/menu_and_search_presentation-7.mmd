@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant View as Device View
+    participant Policy as Availability Policy
+    participant Menu as Menu Builder
+    participant Search as Search Parser
+    participant Service as Device Log Service
+    View->>Policy: Resolve device action availability
+    View->>Menu: Build menu context
+    Menu-->>View: Return device menu items
+    View->>Search: Parse search-box text
+    Search-->>View: Return contains, excludes, and error
+    alt Search result has no error
+        View->>Service: Request logs with parsed filters
+        Service-->>View: Return matching logs
+    else Search result has an error
+        View-->>View: Display validation message and skip filter request
+    end

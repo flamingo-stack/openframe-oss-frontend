@@ -1,15 +1,20 @@
-stateDiagram-v2
-    [*] --> Disconnected
-    Disconnected --> Connecting: connect()
-    Connecting --> Connected: connection succeeds
-    Connecting --> Disconnected: connection fails
-    Connected --> Reconnecting: reconnect signal
-    Reconnecting --> Connected: reconnect succeeds
-    Connected --> Disconnected: disconnect or stale connection
-    Connected --> Error: status or operation error
-    Reconnecting --> Error: status loop failure
-    Connected --> Closing: close()
-    Reconnecting --> Closing: close()
-    Closing --> Closed: drain and close complete
-    Error --> Closed: underlying connection closes
-    Closed --> Connecting: connect()
+sequenceDiagram
+    participant App as OpenFrame Runtime
+    participant Client as Client Core
+    participant Conn as Connection Management
+    participant Server as NATS Server
+    participant Js as Jetstream Context
+
+    App->>Client: Publish or request
+    Client->>Conn: Send client operation
+    Conn->>Server: Encode and transmit NATS frame
+    Server-->>Conn: Return protocol response
+    Conn-->>Client: Decode message or response
+    Client-->>App: Deliver result
+
+    App->>Js: Use stream or consumer API
+    Js->>Client: Issue JetStream request
+    Client->>Server: Send request
+    Server-->>Client: Return JetStream response
+    Client-->>Js: Decode typed result
+    Js-->>App: Return stream, consumer, or message data

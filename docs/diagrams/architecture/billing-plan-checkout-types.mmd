@@ -1,0 +1,12 @@
+flowchart LR
+    RelayQuery["Relay Query Data"] --> CheckoutHook["usePlanCheckout Hook"]
+    DeviceCatalog["Device Product Catalog"] --> DeviceSelection["useDevicePlanSelection"]
+    SubscriptionState["Subscription And Usage"] --> CheckoutHook
+    AICatalog["AI Product Catalog"] --> TokenPricing["aiTokenPrice"]
+    TokenPricing --> RequiredTopUp["Required AI Top Up"]
+    TokenPricing --> OptionalTopUp["Optional AI Top Up"]
+    DeviceSelection --> CheckoutHook
+    RequiredTopUp --> CheckoutHook
+    OptionalTopUp --> CheckoutHook
+    CheckoutHook --> CheckoutForm["Checkout Form View Model"]
+    CheckoutForm --> SessionCreator["Checkout Session Creation"]

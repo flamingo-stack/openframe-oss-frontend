@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Loading
+    Loading --> LoadedCollapsed: Ticket data available
+    LoadedCollapsed --> LoadedExpanded: Summary activated
+    LoadedExpanded --> LoadedCollapsed: Summary activated
+    LoadedCollapsed --> Optimistic: Temporary ticket received
+    Optimistic --> LoadedCollapsed: Real ticket identity available
+    LoadedExpanded --> [*]: Row unmounted
+    LoadedCollapsed --> [*]: Row unmounted
+    Loading --> [*]: Row unmounted
+    Optimistic --> [*]: Row unmounted

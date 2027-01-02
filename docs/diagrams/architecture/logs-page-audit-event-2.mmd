@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User as "User"
+    participant Page as "Audit Event Page"
+    participant Target as "Audit Target Block"
+    participant Chain as "Audit Chain Section"
+    participant Relay as "Relay Environment"
+    participant API as "Audit API"
+
+    User->>Page: Open audit event
+    Page->>Target: Render fragment reference
+    Target->>Relay: Read target fragment
+    Relay->>API: Fetch event details and live records
+    API-->>Relay: Event fields and optional live entities
+    Relay-->>Target: Resolve target presentation
+    Page->>Chain: Decide whether a chain is needed
+    Chain->>Relay: Read chain ancestor or root
+    Relay->>API: Fetch one chain level
+    API-->>Relay: Event row or typed read error
+    Relay-->>Chain: Continue walk or stop at archive boundary
+    Chain-->>Page: Render isolated chain state
+    Page-->>User: Show event details and navigable chain

@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant Tech as "Technician"
+    participant Page as "Device page"
+    participant Gate as "Feature and permission gates"
+    participant API as "Relay API"
+    participant Menu as "Menu presentation"
+    participant Toast as "Toast feedback"
+
+    Tech->>Page: Open device
+    Page->>Gate: Read identity, MDM and RBAC gates
+    Gate-->>Page: Gate results
+    Page->>API: Read primary user and MDM fields
+    API-->>Page: Device state
+    Page->>Menu: Map state to cards, banners and actions
+    Menu-->>Tech: Render available actions
+    Tech->>Menu: Choose mark, remove, lock, unlock or wipe
+    Menu->>API: Commit guarded mutation
+    API-->>Menu: Mutation result or error
+    Menu->>Toast: Report success or failure
+    Menu->>API: Refetch affected state
+    API-->>Page: Updated last-known state

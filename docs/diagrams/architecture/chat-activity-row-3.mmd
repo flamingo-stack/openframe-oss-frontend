@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Done
+    Done --> Running: "state changes to running"
+    Running --> Done: "work completes"
+    Running --> Failed: "work fails"
+    Done --> Failed: "completion is reported as failure"
+    Failed --> Running: "a new activity starts"

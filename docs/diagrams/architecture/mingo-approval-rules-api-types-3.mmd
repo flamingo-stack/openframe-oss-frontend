@@ -1,0 +1,7 @@
+flowchart TD
+    Disable["disableApprovalRule id"] --> Mutation["Send disable mutation"]
+    Mutation --> UserError{{"User errors?"}}
+    UserError -->|"Yes"| WriteError["Throw MemoryWriteError"]
+    UserError -->|"No"| RulePresent{{"Rule returned and disabled?"}}
+    RulePresent -->|"Yes"| Success["Resolve void"]
+    RulePresent -->|"No"| Invalid["Throw disable confirmation error"]

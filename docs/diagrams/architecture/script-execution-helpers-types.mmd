@@ -1,0 +1,8 @@
+flowchart TD
+    SchemaEnums["Generated Schema Enums"] --> Helpers["Execution Helpers"]
+    CoreLibrary["OpenFrame Frontend Core Presentation Tables"] --> Helpers
+    ExhaustiveMap["presentationFor Utility"] --> Helpers
+    EmptyValue["EMPTY_VALUE Constant"] --> Helpers
+    Helpers --> History["Execution History Table"]
+    Helpers --> Details["Execution Details Page"]
+    Helpers --> Diagnostics["Output and Diagnostic Views"]

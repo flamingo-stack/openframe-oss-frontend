@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant UI as Billing UI
+    participant Hook as Update Hook
+    participant Relay as Relay Mutation
+    participant API as Billing Backend
+    participant Store as Relay Store
+    participant Toast as Toast System
+
+    UI->>Hook: mutate(input, options)
+    Hook->>Relay: commit variables input
+    Relay->>API: updateAutoTopUp(input)
+    API-->>Relay: settings payload
+    Relay->>Store: Read updateAutoTopUp root field
+    Store->>Store: Link payload as autoTopUpSettings
+    Relay-->>Hook: onCompleted response
+    Hook->>Hook: Convert response to AutoTopUpStatus
+    Hook-->>UI: Invoke options.onCompleted(status)
+    API-->>Relay: Error
+    Relay-->>Hook: onError(error)
+    Hook->>Toast: Show destructive failure message

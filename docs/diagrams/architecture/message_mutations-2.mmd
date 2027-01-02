@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Sender as "Message sender"
+    participant Id as "nextId"
+    participant Reducer as "Chat stream reducer"
+    Sender->>Id: Request user identifier
+    Id-->>Sender: user-timestamp-random
+    Sender->>Id: Request assistant identifier
+    Id-->>Sender: assistant-timestamp-random
+    Sender->>Reducer: Insert user row and assistant placeholder

@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant H as Host page
+    participant D as StoryItDetails
+    participant U as CVE URL builder
+    participant L as StoryNamedLink
+    participant F as SecurityStoryFacts
+    H->>D: Provide story and optional CVE routing
+    D->>D: Read cveIds and itDetails
+    alt CVE routing is available
+        loop For each CVE identifier
+            D->>U: Build or receive identifier URL
+            U-->>D: Return CVE URL
+            D->>L: Create named link
+            L-->>D: Return link element
+        end
+    else No CVE routing
+        D->>D: Keep identifiers as text
+    end
+    D->>F: Pass official names and IT facts
+    F-->>H: Render technical details

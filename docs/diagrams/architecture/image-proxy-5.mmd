@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Caller as Image caller
+    participant Proxy as Image Proxy
+    participant Host as Host matcher
+    participant Browser as Browser or image loader
+    Caller->>Proxy: getProxiedImageUrl(source, options)
+    Proxy->>Proxy: Check empty, self-skip, protocol, and HTTPS policy
+    Proxy->>Host: Match parsed host against skipDomains
+    Host-->>Proxy: Match or no match
+    Proxy-->>Caller: Original URL or encoded proxy URL
+    Caller->>Proxy: generateImageSizes(source)
+    Proxy-->>Caller: Responsive sizes string
+    Caller->>Proxy: skipsImageOptimizer(source)
+    Proxy-->>Caller: Optimizer bypass decision
+    Caller->>Browser: Load resolved URL with image policy

@@ -1,0 +1,13 @@
+flowchart TD
+    Message["Chat message with record reference"] --> Dispatch["renderChatInlineEntityCard"]
+    Dispatch --> Registry["CHAT_CARD_REGISTRY"]
+    Registry --> Loader["ChatCardLoader"]
+    Loader --> Destination["Resolve destination and target"]
+    Loader --> Hydration["Fetch record by type and id"]
+    Hydration --> State{{"Loading, loaded, or failure?"}}
+    State -->|Loading| Skeleton["Type-specific skeleton"]
+    State -->|Failure| Failure["Visible failure card or fallback chip"]
+    State -->|Loaded| Card["Type-specific entity card"]
+    Card --> Actions["Record menu and discussion action"]
+    Card --> Disclosure["Optional video disclosure"]
+    Disclosure --> Player["ChatVideoEntityCard"]

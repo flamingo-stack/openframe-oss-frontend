@@ -1,7 +1,12 @@
-flowchart TD
-    PublishRequest["Publish Request"] --> JetStreamClient["JetStream Client"]
-    JetStreamClient --> NatsServer["NATS JetStream Server"]
-    NatsServer --> AckPayload["Publish Acknowledgment Payload"]
-    AckPayload --> Serde["Serde Deserialization"]
-    Serde --> PublishAck["PublishAck"]
-    PublishAck --> Application["Application Logic"]
+sequenceDiagram
+    participant App as OpenFrame Desktop Application
+    participant Context as JetStream Context
+    participant Client as NATS Rust Client
+    participant Server as JetStream Server
+
+    App->>Context: Request message publish
+    Context->>Client: Send JetStream publish request
+    Client->>Server: Publish subject and payload
+    Server-->>Client: Acknowledgment payload
+    Client-->>Context: Deserialize response
+    Context-->>App: Return PublishAck

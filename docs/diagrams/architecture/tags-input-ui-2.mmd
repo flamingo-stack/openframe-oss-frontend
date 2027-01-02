@@ -1,0 +1,9 @@
+flowchart LR
+    InputText["Transient input text"] -->|"Trim"| Candidate["Candidate tag"]
+    Candidate --> Duplicate{{"Already present?"}}
+    Duplicate -->|"Yes"| Clear["Clear input only"]
+    Duplicate -->|"No"| Limit{{"Maximum reached?"}}
+    Limit -->|"Yes"| Keep["Keep current value"]
+    Limit -->|"No"| Append["Append to value"]
+    Append --> OnChange["Call onChange"]
+    OnChange --> ParentState["Parent committed tags"]

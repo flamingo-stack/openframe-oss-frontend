@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Host as Host Page
+    participant Page as Legal Document Page
+    participant Docs as useLegalDocs
+    participant List as useLegalDocuments
+    participant API as Legal API
+    Host->>Page: Render with docType and optional overrides
+    Page->>Docs: Request document data
+    Page->>List: Request list when documentsEndpoint exists
+    Docs->>API: Fetch document endpoint
+    API-->>Docs: Loading or document result
+    List-->>Page: Optional title list
+    Page-->>Host: Render skeleton while loading
+    Docs-->>Page: Document, error, or no document
+    Page-->>Host: Render resolved state

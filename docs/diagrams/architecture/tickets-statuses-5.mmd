@@ -1,0 +1,11 @@
+flowchart TD
+    Server["Server Status Snapshot"] --> Definition["Ticket Status Definitions"]
+    Definition --> Mapping["Feature Mapping Functions"]
+    Mapping --> FormState["Custom Status Form State"]
+    FormState --> Validation["Zod Validation"]
+    Validation --> Save["Parent Save Mutation"]
+    Definition --> SystemView["System Status Presentation"]
+    FormState --> DeleteOptions["Replacement Options"]
+    DeleteOptions --> DialogState["Dialog Selection State"]
+    DialogState --> DeleteConfirm["Replacement ID Callback"]
+    DeleteConfirm --> DeleteMutation["Parent Delete Mutation"]

@@ -1,0 +1,14 @@
+flowchart TD
+    Input["Enhanced message properties"] --> Author["messageAuthorOf"]
+    Input --> View["useMessageBodyView"]
+    Author --> View
+    View --> Body["MessageBody"]
+    Body --> Part["MessagePart"]
+    Part --> Renderers["Specialized part views"]
+    View --> Grouping["Ask runs and approval batches"]
+    View --> Cards["Record card cache"]
+    View --> Markdown["Markdown overrides"]
+    Renderers --> Output["Rendered message body"]
+    Grouping --> Part
+    Cards --> Part
+    Markdown --> Part

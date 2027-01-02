@@ -1,16 +1,6 @@
-flowchart TD
-    Props["RoadmapGrid props"] --> RoadmapGrid["RoadmapGrid"]
-    RoadmapGrid --> Bucket["Quarter bucketing and sorting"]
-    RoadmapGrid --> Expansion["Accordion expansion state"]
-    RoadmapGrid --> VoteState["Shared vote state"]
-    RoadmapGrid --> LoadingBranch["Loading branch"]
-    RoadmapGrid --> EmptyBranch["Empty branch"]
-    RoadmapGrid --> FlatBranch["Flat branch"]
-    RoadmapGrid --> GroupedBranch["Grouped branch"]
-    LoadingBranch --> GridSkeleton["RoadmapGridSkeleton"]
-    LoadingBranch --> QuarterSkeleton["RoadmapGridQuarterSkeleton"]
-    FlatBranch --> SingleGrid["RoadmapGridSingle"]
-    GroupedBranch --> Accordion["Accordion by quarter"]
-    Accordion --> SingleGrid
-    SingleGrid --> Card["RoadmapCard"]
-    VoteState --> Card
+flowchart LR
+    Items["Roadmap Items"] --> Bucket["Bucket by quarter"]
+    Bucket --> StatusSort["Sort by status priority"]
+    StatusSort --> QuarterSort["Sort quarters chronologically"]
+    QuarterSort --> Accordion["Render quarter accordions"]
+    Accordion --> QuarterGrid["Render card grid per quarter"]

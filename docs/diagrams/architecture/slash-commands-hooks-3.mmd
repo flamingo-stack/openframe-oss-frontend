@@ -1,10 +1,11 @@
-flowchart TD
-    Change["Prefix or commandsUrl changes"] --> Schedule["Schedule after 150 ms"]
-    Schedule --> Active{{"Effect still active?"}}
-    Active -->|"No"| Stop["Abort and clear timer"]
-    Active -->|"Yes"| Fetch["Fetch suggestions"]
-    Fetch --> Success["Store answer tagged with prefix"]
-    Fetch --> Abort["Ignore expected abort"]
-    Fetch --> Error["Log and store empty answer"]
-    Success --> Ready["Return commands and loading false"]
-    Error --> Ready
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Waiting: "prefix becomes non-null"
+    Waiting --> Fetching: "150 millisecond timer expires"
+    Waiting --> Waiting: "prefix changes, old timer cancelled"
+    Fetching --> Answered: "successful response"
+    Fetching --> Answered: "ordinary failure becomes empty list"
+    Fetching --> Waiting: "prefix changes or component unmounts"
+    Answered --> Waiting: "new prefix"
+    Answered --> Idle: "prefix becomes null"
+    Fetching --> [*]: "abort on unmount"

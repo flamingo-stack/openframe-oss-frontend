@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant Parent as Story Card Or Tab
+    participant Tile as Security Story Kind Tile
+    participant Scope as Loading Scope
+    participant Maps as Icon And Label Maps
+    participant Skeleton as Unified Skeleton
+
+    Parent->>Tile: Provide kind and optional loading
+    Tile->>Scope: Read inherited loading state
+    Scope-->>Tile: Return scope status
+    alt Loading is active
+        Tile->>Skeleton: Render rectangular placeholder
+        Skeleton-->>Parent: Return stable tile-sized skeleton
+    else Loading is inactive
+        Tile->>Maps: Resolve icon and accessible label
+        Maps-->>Tile: Return icon component and label
+        Tile-->>Parent: Return bordered accessible tile
+    end

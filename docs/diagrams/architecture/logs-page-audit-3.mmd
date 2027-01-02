@@ -1,0 +1,8 @@
+flowchart LR
+    AuditModule["Logs Page Audit"] --> OpenFrameCore["OpenFrame frontend core"]
+    AuditModule --> RelayRuntime["React Relay runtime"]
+    AuditModule --> GraphQLSchema["Generated audit GraphQL types"]
+    AuditModule --> SharedTable["Shared DataTable and LiveTable"]
+    AuditModule --> Routes["Application route helpers"]
+    AuditModule --> AuditEventSurface["Audit event surface"]
+    AuditModule --> ScopedSurfaces["Device, session, and incident surfaces"]

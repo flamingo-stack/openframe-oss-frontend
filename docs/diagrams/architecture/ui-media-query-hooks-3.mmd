@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Component as React component
+    participant Helper as Responsive helper
+    participant Hook as useMediaQuery
+    participant Window as Browser matchMedia
+
+    Component->>Helper: Render useLgUp or useMdUp
+    Helper->>Hook: Pass shared breakpoint query
+    Hook->>Window: Create MediaQueryList
+    Window-->>Hook: Return current match result
+    Hook-->>Component: Return boolean or undefined
+    Window-->>Hook: Emit change event
+    Hook-->>Component: Trigger state update
+    Component->>Hook: Unmount or change query
+    Hook->>Window: Remove change listener

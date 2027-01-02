@@ -1,0 +1,30 @@
+sequenceDiagram
+    participant Visitor
+    participant Player as "Chat Demo Conversation Player"
+    participant View as "Viewport and Autoplay Hooks"
+    participant Script as "Conversation Script Utilities"
+    participant Stream as "Scripted Stream Hook"
+    participant List as "Chat Message List"
+    participant Timer as "Completion Timer"
+
+    Player->>View: Observe root container at 30 percent visibility
+    View-->>Player: Return inView and playing
+    Player->>Script: Build frames with conversation, asker, answer, and timestamp
+    Script-->>Player: Return ordered frames
+    Player->>Stream: Provide frames, round, and pause state
+    Stream-->>Player: Return current frame and typing state
+    Player->>List: Render messages, identity, and actions
+    Visitor->>List: Select approve or reject
+    List-->>Player: Invoke selected action
+    Player->>Player: Store answer for current round
+    Player->>View: Release autoplay hold
+    Player->>Script: Rebuild frames with the selected answer
+    Stream-->>Player: Continue with answer-aware frame sequence
+    Stream-->>Player: Mark final frame active
+    Player->>Timer: Start seven-second resumable delay
+    Timer-->>Player: Delay elapsed
+    alt Host supplied onFinished
+        Player-->>Visitor: Notify host that playback finished
+    else No completion callback
+        Player->>Player: Increment round and restart scripted playback
+    end

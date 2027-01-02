@@ -1,0 +1,13 @@
+flowchart TD
+    Seed["Optional SSR Announcement"] --> PreviewCheck{"Preview Mode?"}
+    PreviewCheck -->|"Yes"| RenderPreview["Render Inert Preview"]
+    PreviewCheck -->|"No"| FetchCheck{"Announcement Seed Present?"}
+    FetchCheck -->|"No"| FetchActive["Fetch Active Announcement"]
+    FetchCheck -->|"Yes"| Evaluate["Evaluate Announcement"]
+    FetchActive --> Evaluate
+    Evaluate --> ActiveCheck{"Active And Eligible?"}
+    ActiveCheck -->|"No"| NotifyHidden["Report Collapsed State"]
+    ActiveCheck -->|"Yes"| RenderBar["Render Announcement Bar"]
+    RenderBar --> DismissCheck{"Dismissed?"}
+    DismissCheck -->|"Yes"| NotifyHidden
+    DismissCheck -->|"No"| NotifyVisible["Report Expanded State"]

@@ -1,0 +1,10 @@
+flowchart LR
+    Authoring["Scenario authoring"] --> Data["DemoConversationData"]
+    Data --> Person["DemoConversationPerson"]
+    Data --> Run["Ordered run"]
+    Run --> Step["DemoConversationStep"]
+    Data --> Approval["Approval checkpoint"]
+    Data --> FollowUp["DemoConversationFollowUp"]
+    Data --> Player["DemoConversation player"]
+    Player --> Chat["Product chat experience"]
+    Library["OpenFrame Frontend Core library"] --> Data

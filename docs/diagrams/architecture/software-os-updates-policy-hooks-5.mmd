@@ -1,0 +1,13 @@
+flowchart LR
+    Initial["Stored machine ids"] --> Stored["Immutable stored set"]
+    Initial --> Current["Current machine ids"]
+    Add["Add devices"] --> Current
+    Remove["Remove devices"] --> Current
+    Add --> Touched["Touched device map"]
+    Remove --> Touched
+    Stored --> Added["Compute added"]
+    Current --> Added
+    Stored --> Dropped["Compute dropped"]
+    Current --> Dropped
+    Touched --> Added
+    Touched --> Dropped

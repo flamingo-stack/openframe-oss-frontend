@@ -1,0 +1,11 @@
+flowchart TD
+    Extractor["Markdown Section Extractor"] --> HeadingId["markdown-heading-id utilities"]
+    Extractor --> PlainText["markdown-to-plain utility"]
+    HeadingId --> Scanner["scanHeadings"]
+    HeadingId --> Slugger["slugifyHeadingBase"]
+    HeadingId --> EmojiCleaner["stripHeadingEmojis"]
+    HeadingId --> Deduper["createHeadingIdDeduper"]
+    PlainText --> MarkerCleaner["stripInlineMarkdown"]
+    Scanner --> FenceTracker["Shared fence tracking"]
+    Extractor --> FrontendLibrary["OpenFrame OSS Library"]
+    FrontendLibrary --> FrontendApp["OpenFrame OSS Frontend web app"]

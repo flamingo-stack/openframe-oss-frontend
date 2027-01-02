@@ -1,0 +1,7 @@
+flowchart LR
+    Box["Container Width"] --> Formula["Add One Gap"]
+    Gap["Segment Gap"] --> Formula
+    Width["Effective Segment Width"] --> Formula
+    Formula --> Floor["Floor Division"]
+    Floor --> Count["Segment Count"]
+    Count --> Render["Render Fixed-Width Segments"]

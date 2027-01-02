@@ -1,0 +1,12 @@
+flowchart LR
+    StoryData["Security Story Data"] --> Eligibility["Fix Eligibility"]
+    StoryData --> DetailLink["Story Detail Link"]
+    Query["Urgency Query"] --> UrgencyParse["Urgency Parser"]
+    UrgencyParse --> FilterState["Filter State"]
+    FilterState --> ListLink["Filtered List Link"]
+    Eligibility --> FixDestination["Fix Page or Steps Anchor"]
+    DetailLink --> Navigation["Application Navigation"]
+    ListLink --> Navigation
+    FixDestination --> Navigation
+    CveInput["CVE or CWE Identifier"] --> ExternalLinks["Encoded External or Internal Reference"]
+    ExternalLinks --> Navigation

@@ -1,0 +1,9 @@
+flowchart LR
+    Host["OpenFrame host view"] --> DeviceCard["DeviceCard"]
+    DeviceCard --> DeviceModel["Device and DeviceCardProps"]
+    DeviceCard --> StatusDisplay["useDeviceStatusDisplay"]
+    DeviceCard --> Connectivity["DeviceConnectivityIcon"]
+    DeviceCard --> OperatingSystem["OSTypeIcon"]
+    DeviceCard --> SharedUi["Tag and skeleton primitives"]
+    DeviceCard --> DateUtils["formatDate and formatTime"]
+    DeviceCard --> DeviceActions["More, details, and custom actions"]

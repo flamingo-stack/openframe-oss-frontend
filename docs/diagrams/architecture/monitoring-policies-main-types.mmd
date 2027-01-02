@@ -1,0 +1,8 @@
+flowchart TD
+    PolicyTypes["Monitoring Policies Main Types"] --> PolicyModel["Policy Contract"]
+    PolicyTypes --> PolicyFilterModel["Policy Filters Contract"]
+    PolicyModel --> PolicyViews["Monitoring Policy Views"]
+    PolicyModel --> PolicyHooks["Policy Data Hooks"]
+    PolicyFilterModel --> PolicyHooks
+    PolicyHooks --> MonitoringApi["Monitoring API Boundary"]
+    MonitoringApi --> PolicyHooks

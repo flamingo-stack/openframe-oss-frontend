@@ -1,0 +1,9 @@
+flowchart LR
+    Field["Chat Playbook Field"] --> Question["playbookQuestionOf"]
+    Question --> RequiredLabel["Required Question Label"]
+    Question --> OptionalLabel["Optional Question Label"]
+    Field --> CurrentValue["Current Option Value"]
+    CurrentValue --> RecordInput["Record Field"]
+    CurrentValue --> TextInput["Playbook Text Control"]
+    RecordInput --> ChangeHandler["Shared onChange"]
+    TextInput --> ChangeHandler

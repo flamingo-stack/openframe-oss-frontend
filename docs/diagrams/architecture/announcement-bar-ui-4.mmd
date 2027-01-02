@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Consumer as Application Consumer
+    participant Bar as AnnouncementBarView
+    participant Media as md Media Query
+    participant User as User
+    Consumer->>Bar: Pass content, action, adornments, and callbacks
+    Bar->>Media: Read breakpoint when content row is activated
+    User->>Bar: Tap content row
+    Media-->>Bar: Report viewport size
+    alt viewport is below md
+        Bar->>Consumer: Invoke onContentClick
+    else viewport is md or larger
+        Bar-->>User: Keep inline action as primary CTA
+    end
+    User->>Bar: Activate supplied action
+    Bar-->>User: Run the action's own behavior

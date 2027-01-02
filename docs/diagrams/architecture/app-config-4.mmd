@@ -1,0 +1,6 @@
+flowchart LR
+    Defaults["Readonly Defaults"] --> ConfigConsumers["Configuration Consumers"]
+    Environment["Build-Time Public Environment"] --> TypeResolver["getAppType"]
+    MissingEnvironment["Missing or Unsupported Host"] --> Fallback["openmsp Fallback"]
+    TypeResolver --> ConfigConsumers
+    Fallback --> ConfigConsumers

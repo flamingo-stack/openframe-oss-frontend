@@ -1,20 +1,15 @@
-sequenceDiagram
-    participant User
-    participant Form as "Edit Mailbox form"
-    participant Relay as "Relay mutation"
-    participant API as "Mailbox API"
-    participant Block as "Block list saver"
-    participant Lists as "List refresh state"
-
-    User->>Form: Submit routing defaults and block rows
-    Form->>Relay: updateMailbox with complete defaults
-    Relay->>API: Persist mailbox defaults
-    API-->>Relay: Mailbox or user error
-    Relay-->>Form: Continue only when defaults succeed
-    Form->>Block: Compare stored entries with form rows
-    Block->>API: Remove changed and deleted entries first
-    Block->>API: Add new entries one at a time
-    API-->>Block: Entry or row-specific refusal
-    Block-->>Form: Stored entries, rows, and errors
-    Form->>Lists: Mark emailBlockList changed
-    Form-->>User: Stay for row errors or navigate to details
+flowchart TD
+    test_run["Forwarding Test Run"] --> state["Read Test State"]
+    state --> idle["Idle: no tag"]
+    state --> waiting["Waiting: test email pending"]
+    state --> passed["Passed: forwarding works"]
+    state --> failed["Failed: build failure copy"]
+    failed --> reason["Failure Reason"]
+    reason --> bounce["Bounce and Delivery Report"]
+    reason --> arrival["Nothing Arrived"]
+    reason --> sender["Original Sender Lost"]
+    reason --> google["Google Confirmation Without Email"]
+    bounce --> context["Setup or Mailbox Context"]
+    arrival --> context
+    sender --> context
+    google --> context

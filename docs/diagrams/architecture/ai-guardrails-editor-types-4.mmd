@@ -1,0 +1,19 @@
+flowchart TD
+    SaveCall["save()"] --> SavingGuard{"Already saving?"}
+    SavingGuard -->|"yes"| SaveFalse["Return false"]
+    SavingGuard -->|"no"| DraftCheck{"Draft exists?"}
+    DraftCheck -->|"no"| SaveTrue["Return true"]
+    DraftCheck -->|"stock template"| ActivationCheck{"Different from active?"}
+    ActivationCheck -->|"yes"| Activate["Activate template"]
+    ActivationCheck -->|"no"| SaveTrue
+    DraftCheck -->|"new custom"| SaveNew["Save base template and sparse overrides"]
+    DraftCheck -->|"existing custom with edits"| SaveExisting["Merge existing and draft overrides"]
+    DraftCheck -->|"existing custom without edits"| CustomActivationCheck{"Custom policy differs from active?"}
+    CustomActivationCheck -->|"yes"| ActivateCustom["Activate custom policy"]
+    CustomActivationCheck -->|"no"| SaveTrue
+    Activate --> MutationResult{"Mutation succeeds?"}
+    SaveNew --> MutationResult
+    SaveExisting --> MutationResult
+    ActivateCustom --> MutationResult
+    MutationResult -->|"yes"| SaveTrue
+    MutationResult -->|"no"| SaveFalse

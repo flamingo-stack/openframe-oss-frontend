@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant User as User
+    participant Actions as Approval Batch Actions
+    participant Host as Chat Host
+    participant Server as Approval Backend
+    User->>Actions: Select Approve or an approval scope
+    Actions->>Actions: Validate inputs and typed confirmation
+    Actions->>Actions: Build ruleScope, toolCallInputs, and confirmation
+    Actions->>Host: onApprove(requestId, options)
+    Host->>Server: Resolve approval request
+    Server-->>Host: Approval result
+    Host-->>Actions: Update answer and execution state

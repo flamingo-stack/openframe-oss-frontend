@@ -1,0 +1,9 @@
+flowchart TD
+    Ticket["Ticket"] --> Source["Read creationSource"]
+    Source --> IsForm{"FAE_FORM?"}
+    IsForm -->|"Yes"| Receipt["Receipt Eligible"]
+    IsForm -->|"No"| IsTechnician{"ADMIN_DASHBOARD or API?"}
+    IsTechnician -->|"Yes"| Receipt
+    IsTechnician -->|"No"| NoReceipt["No Receipt"]
+    Receipt --> RoleText["Choose Request or Technician Lead"]
+    NoReceipt --> ExistingStart["Use Existing Conversation Start"]

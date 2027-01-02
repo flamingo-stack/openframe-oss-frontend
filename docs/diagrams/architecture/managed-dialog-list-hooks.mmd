@@ -1,6 +1,10 @@
 flowchart LR
-    Adapter["Chat transport adapter"] -->|"fetch and mutation callbacks"| Hook["useManagedDialogList"]
-    Hook -->|"DialogItem rows and commands"| ListUI["Chat history list UI"]
-    Hook -->|"onDialogRemoved"| Adapter
-    Adapter -->|"NATS or hub conversation API"| Backend["Conversation backend"]
-    Refresh["External refresh"] -->|"applyFreshFirstPage"| Hook
+    HostAdapter["Chat Transport Adapter"] --> Hook["useManagedDialogList"]
+    Hook --> Fetch["fetchDialogs callback"]
+    Hook --> Mutations["Rename, archive, and delete callbacks"]
+    Fetch --> Backend["Dialog List Backend"]
+    Mutations --> Backend
+    Hook --> Rows["Dialog rows and cursor state"]
+    Hook --> Removal["onDialogRemoved callback"]
+    Removal --> HostAdapter
+    HostAdapter --> History["Active dialog and message transport"]

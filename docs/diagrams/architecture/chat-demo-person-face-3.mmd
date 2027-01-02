@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant Host as "Demo host"
+    participant Face as "DemoPersonFace"
+    participant Identity as "Agent identity context"
+    participant Avatar as "SquareAvatar"
+    Host->>Face: "Provide person, agent, sizePx, and framing"
+    Face->>Identity: "Look up accent for agent slug"
+    Identity-->>Face: "Valid accent or undefined"
+    Face->>Face: "Select shape and calculate ring state"
+    Face->>Avatar: "Provide identity, loading, size, and styles"
+    Avatar-->>Host: "Render avatar or loading form"

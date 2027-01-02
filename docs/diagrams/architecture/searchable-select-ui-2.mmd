@@ -1,0 +1,12 @@
+flowchart TD
+    Host["Host application"] --> Props["Searchable Select Props"]
+    Props --> State["Open state and search state"]
+    State --> Mode{{"Local or server search?"}}
+    Mode -->|"Local"| Local["Filter label and keywords"]
+    Mode -->|"Server"| Query["Call onSearchChange"]
+    Query --> Settled["Use settled options"]
+    Local --> Display["Display options"]
+    Settled --> Display
+    Display --> Choice["User selects an option"]
+    Choice --> Change["Call onValueChange"]
+    Change --> Host

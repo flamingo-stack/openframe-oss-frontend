@@ -1,0 +1,10 @@
+flowchart LR
+    AvailableTags["tags"] --> SelectedView["Filter selected tags"]
+    SelectedIds["selectedIds"] --> SelectedView
+    AvailableTags --> SearchView["Filter by search text"]
+    SearchText["search"] --> SearchView
+    SelectedView --> Anchor["Field Anchor"]
+    SearchView --> Dropdown["Dropdown List"]
+    CreateCheck["No exact case-insensitive match"] --> CreateOption["Create Option"]
+    SearchText --> CreateCheck
+    Dropdown --> CreateOption

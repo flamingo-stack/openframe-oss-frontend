@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Receive legal name and optional year"] --> Trim["Trim legal name"]
+    Trim --> Punctuation{{"Name ends with period, exclamation mark, or question mark?"}}
+    Punctuation -->|"Yes"| NoPeriod["Use no additional period"]
+    Punctuation -->|"No"| AddPeriod["Use an additional period"]
+    NoPeriod --> Assemble["Assemble copyright sentence"]
+    AddPeriod --> Assemble
+    Assemble --> Result["Return formatted string"]

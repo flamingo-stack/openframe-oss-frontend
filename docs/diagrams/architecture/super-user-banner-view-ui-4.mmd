@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant Host as Host application
+    participant Banner as SuperUserBannerView
+    participant Scope as Loading scope
+    participant Bar as AnnouncementBarView
+    participant User as User
+
+    Host->>Banner: Provide tenant and optional environment
+    Scope-->>Banner: Report ambient loading state
+    Banner->>Banner: Combine scope and prop loading
+    Banner->>Bar: Render warning strip and content slots
+    alt Tenant name is loading
+        Bar-->>User: Show warning copy and inline tenant skeleton
+    else Tenant name is ready
+        Bar-->>User: Show warning copy and tenant name
+    end
+    opt Environment label is provided and viewport is medium or wider
+        Bar-->>User: Show critical environment tag
+    end

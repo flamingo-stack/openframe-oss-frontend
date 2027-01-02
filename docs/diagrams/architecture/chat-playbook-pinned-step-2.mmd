@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Render Or Relevant Dependency Change"] --> Active["Find Active Step"]
+    Active --> HasActive{{"Active Step Exists?"}}
+    HasActive -->|"No"| Hidden["Render Nothing"]
+    HasActive -->|"Yes"| Resolve["Resolve Matching Run And Current Step Element"]
+    Resolve --> Target{{"Target And Scroll Root Exist?"}}
+    Target -->|"No"| Hidden
+    Target -->|"Yes"| Observe["Observe Target In Scroll Root"]
+    Observe --> Visible{{"Target Intersects Root?"}}
+    Visible -->|"Yes"| Hidden
+    Visible -->|"No"| Render["Render Pinned Row"]

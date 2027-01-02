@@ -1,0 +1,6 @@
+flowchart LR
+    Error["Mutation failure"] --> Structured{"Structured error message?"}
+    Structured -->|"Yes"| RelayMessage["Use getRelayErrorMessage"]
+    Structured -->|"No"| Fallback["Use NOT_SAVED fallback"]
+    RelayMessage --> FailureToast["Destructive Update Failed toast"]
+    Fallback --> FailureToast

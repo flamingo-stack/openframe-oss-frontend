@@ -1,11 +1,7 @@
 flowchart LR
-    Host["Web application host"] --> Data["ChatUsagePanelData"]
-    Billing["Billing data"] --> Data
-    Dialog["Dialog token usage"] --> Data
-    Data --> Rules["Pure usage functions"]
-    Rules --> Panel["ChatUsagePanel"]
-    Rules --> Counter["Chat token counter"]
-    Panel --> Allowance["Free token allowance"]
-    Panel --> Balance["Current AI balance"]
-    Panel --> Context["Chat context and compaction"]
-    Panel --> Breakdown["Last reply breakdown"]
+    HostChat["Host Chat Experience"] --> UsageData["ChatUsagePanelData"]
+    UsageData --> Panel["ChatUsagePanel"]
+    Panel --> UsageUtils["Chat Usage Utilities"]
+    Panel --> Progress["ProgressBar"]
+    Panel --> Loading["Loading Scope and Skeleton"]
+    Panel --> UsageView["Read-Only Usage View"]

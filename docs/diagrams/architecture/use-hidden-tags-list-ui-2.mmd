@@ -1,0 +1,11 @@
+flowchart LR
+    Field["Field wrapper"] --> FieldRef["fieldRef"]
+    Trigger["+N button"] --> BadgeRef["badgeRef"]
+    Popup["Hidden-tags popup"] --> ListRef["listRef"]
+    FieldRef --> Hook["useHiddenTagsList"]
+    BadgeRef --> Hook
+    ListRef --> Hook
+    Hook --> OpenState["isOpen"]
+    OpenState --> Popup
+    EscapeKey["Escape from popup"] --> OnEscape["onEscape"]
+    OnEscape --> BadgeRef

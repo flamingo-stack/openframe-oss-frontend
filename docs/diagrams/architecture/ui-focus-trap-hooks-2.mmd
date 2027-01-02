@@ -1,0 +1,18 @@
+flowchart TD
+    Start["Effect runs"] --> Active{"Active?"}
+    Active -->|"No"| Idle["No listener or focus change"]
+    Active -->|"Yes"| Container{"Container exists?"}
+    Container -->|"No"| Idle
+    Container -->|"Yes"| Remember["Remember document.activeElement"]
+    Remember --> Find["Find visible focusable descendants"]
+    Find --> Initial["Focus first descendant"]
+    Initial --> Fallback{"First descendant exists?"}
+    Fallback -->|"Yes"| Listen["Attach container keydown listener"]
+    Fallback -->|"No"| FocusContainer["Focus container"]
+    FocusContainer --> Listen
+    Listen --> Deactivate["Effect cleanup"]
+    Deactivate --> Remove["Remove keydown listener"]
+    Remove --> RestoreGuard["Evaluate guarded restore"]
+    RestoreGuard --> Restore{"Focus still belongs to surface?"}
+    Restore -->|"Yes"| Previous["Restore previous focus"]
+    Restore -->|"No"| Preserve["Preserve current focus"]

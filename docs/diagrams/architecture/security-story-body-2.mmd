@@ -1,0 +1,14 @@
+flowchart LR
+    Header["Story header"] --> Steps["Steps section"]
+    Steps --> Rail["Action rail in narrow layout"]
+    Rail --> Affects["Affects section"]
+    Steps -. "Wide layout" .-> DesktopRail["Sticky action rail"]
+    DesktopRail --> Affects
+    Affects --> Happened["What happened"]
+    Happened --> Cost["Potential cost"]
+    Cost --> Disruption["Fix disruption"]
+    Disruption --> Sources["Sources"]
+    Sources --> Software["Software"]
+    Software --> Details["IT details"]
+    Details --> History["History"]
+    History --> Related["Related records"]

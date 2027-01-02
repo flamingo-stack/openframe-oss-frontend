@@ -1,0 +1,8 @@
+flowchart TD
+    Module["Component Sizes"] --> Static["Static Tailwind class strings"]
+    Static --> Scanner["Tailwind source scanner"]
+    Scanner --> Css["Generated CSS utilities"]
+    Module --> TypeCheck["TypeScript checks"]
+    TypeCheck --> AvatarPairing["Avatar class and pixel-map pairing"]
+    Css --> Runtime["Browser runtime"]
+    AvatarPairing --> Runtime

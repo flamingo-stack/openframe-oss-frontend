@@ -1,0 +1,12 @@
+flowchart TD
+    Input["Query result data"] --> Props["QueryReportTableProps"]
+    Props --> Resolve["Resolve columns"]
+    Resolve --> Display["Render header and rows"]
+    Resolve --> ExportButton["Export action"]
+    Props --> ExportOptions["Filename and callback options"]
+    ExportButton --> ExportOptions
+    ExportOptions --> Serialize["Serialize selected columns"]
+    Serialize --> Escape["Escape CSV cells"]
+    Escape --> Blob["Create CSV Blob"]
+    Blob --> Download["Start local download"]
+    Download --> Callback["Run onExport callback in table integration"]

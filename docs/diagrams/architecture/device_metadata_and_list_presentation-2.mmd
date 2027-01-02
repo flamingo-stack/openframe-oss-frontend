@@ -1,0 +1,11 @@
+flowchart TD
+    PrimaryUser["Primary user exists?"] -->|"No"| EmptyResult["Return use with null person, addedBy, and addedOn"]
+    PrimaryUser -->|"Yes"| PersonResult["Copy person id and display name"]
+    PersonResult --> Technician["Technician name available?"]
+    Technician -->|"Yes"| TechnicianAttribution["Use technician name"]
+    Technician -->|"No"| DirectoryCheck["Directory source with exactly one directory?"]
+    DirectoryCheck -->|"Yes"| DirectoryAttribution["Use linked directory name"]
+    DirectoryCheck -->|"No"| SourceAttribution["Use primary-user source label"]
+    TechnicianAttribution --> CompleteResult["Return normalized primary-user model"]
+    DirectoryAttribution --> CompleteResult
+    SourceAttribution --> CompleteResult

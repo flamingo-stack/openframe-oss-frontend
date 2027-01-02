@@ -1,0 +1,7 @@
+flowchart LR
+    Caller["Billing UI Caller"] -->|"amountUsd and options"| PurchaseHook["usePurchaseTokens Hook"]
+    PurchaseHook -->|"PurchaseTokensOptions.onSuccess"| Caller
+    PurchaseHook -->|"Relay mutation"| BillingApi["Billing GraphQL API"]
+    BillingApi -->|"paymentUrl"| PurchaseHook
+    PurchaseHook -->|"Navigate invoice tab"| PaymentProvider["Payment Provider Invoice"]
+    PaymentProvider -->|"Paid invoice"| TokenBalance["AI Token Balance"]

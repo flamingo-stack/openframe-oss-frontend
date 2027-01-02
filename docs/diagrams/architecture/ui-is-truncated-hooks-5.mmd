@@ -1,0 +1,6 @@
+flowchart LR
+    Frontend["OpenFrame OSS Frontend"] --> Core["OpenFrame Frontend Core"]
+    Core --> Hook["Ui Is Truncated Hooks"]
+    Hook --> Browser["React client runtime"]
+    Hook --> Dom["HTMLElement layout APIs"]
+    Hook --> Resize["ResizeObserver when available"]

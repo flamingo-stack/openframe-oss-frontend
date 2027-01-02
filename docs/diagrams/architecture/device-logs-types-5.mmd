@@ -1,0 +1,8 @@
+flowchart LR
+    DeviceEntry["DeviceLogEntry"] --> Types["DeviceLogRow"]
+    Types --> Columns["Column definitions"]
+    FrontendUi["Frontend-core UI"] --> Columns
+    DateUtils["Date format utilities"] --> Columns
+    NumberUtils["Number format utilities"] --> Columns
+    LevelUtils["Device log-level utilities"] --> Columns
+    Columns --> DeviceLogs["Device log table"]

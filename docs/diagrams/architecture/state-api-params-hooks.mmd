@@ -1,0 +1,11 @@
+flowchart LR
+    BrowserUrl["Browser URL query string"] --> Navigation["Navigation adapter"]
+    Navigation --> ApiParams["useApiParams hook"]
+    Schema["Manual ParamSchema"] --> ApiParams
+    ApiParams --> ParsedState["Typed params"]
+    ApiParams --> PendingState["pendingParams"]
+    ApiParams --> RequestParams["urlSearchParams"]
+    RequestParams --> RestClient["REST request builder"]
+    ApiParams --> SearchUtils["Search-parameter utilities"]
+    SearchUtils --> ApiParams
+    RestClient --> ApiEndpoint["REST API endpoint"]

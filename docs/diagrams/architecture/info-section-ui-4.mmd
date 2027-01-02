@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Parent as Parent Feature
+    participant Section as InfoSection
+    participant Scope as Loading Scope
+    participant Loader as LoadingWhen
+    participant Value as Row Value
+
+    Parent->>Section: Pass rows and optional loading
+    Section->>Scope: Read ambient loading state
+    Scope-->>Section: Scope state
+    Section->>Loader: Pass effective loading state
+    Loader->>Value: Render value or loading representation
+    Value-->>Section: Stable value box content
+    Section-->>Parent: Card with labels and preserved row structure

@@ -1,0 +1,10 @@
+flowchart TD
+    Consumer["Menu or Focus Management Consumer"] --> Target["tabOutTarget(trigger, backward)"]
+    Selector["FOCUSABLE_SELECTOR"] --> Query["Collect Focus Candidates"]
+    Target --> Scope["Choose Dialog or Document Scope"]
+    Scope --> Query
+    Query --> Filter["isTabbable Per Element"]
+    Layer["Popup Layer Identity"] --> Filter
+    Filter --> Order["Preserve DOM Query Order"]
+    Order --> Neighbor["Select Adjacent Candidate"]
+    Neighbor --> Result["HTMLElement or null"]

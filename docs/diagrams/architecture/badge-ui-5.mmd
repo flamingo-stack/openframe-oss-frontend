@@ -1,0 +1,10 @@
+flowchart TD
+    Input["Caller Supplies Label and Props"] --> Inherited["Read Loading Scope"]
+    Inherited --> Check["Select Ready or Loading Branch"]
+    Check --> Ready["Apply Variant Surface and Render Div"]
+    Check --> Loading["Build Badge Shaped Skeleton"]
+    Loading --> Known["Use Content Width When Known"]
+    Loading --> Unknown["Use Default Fixed Width When Unknown"]
+    Ready --> Stable["Consistent Badge Presentation"]
+    Known --> Stable
+    Unknown --> Stable

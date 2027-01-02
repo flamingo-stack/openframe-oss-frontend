@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant View as Chat view
+    participant Hook as Thread Playbooks Hooks
+    participant Protocol as Playbook protocol helpers
+    participant Activity as Activity helpers
+    participant Stable as Stable shallow helper
+    View->>Hook: Provide messages and busy
+    Hook->>Protocol: Discover plans
+    Protocol-->>Hook: Plans with IDs and message indexes
+    loop For each discovered plan
+        Hook->>Protocol: Derive standing and liveness
+    end
+    Hook->>Stable: Stabilize run map
+    Stable-->>Hook: Stable runs record
+    alt A plan is available
+        Hook->>Activity: Inspect run calls and approval state
+        Activity-->>Hook: Approval status
+        Hook->>Protocol: Normalize begun step
+        Protocol-->>Hook: Display-ready plan
+        Hook-->>View: runs and optional pinned plan
+    else No plans are available
+        Hook-->>View: runs and null pinned plan
+    end

@@ -1,0 +1,9 @@
+flowchart TD
+    ReleaseRow["Product release API row"] --> Caller["Release card caller"]
+    Caller --> Mapper["releaseTypeToBadgeColor"]
+    Mapper --> KnownColor["Known badge color"]
+    Mapper --> UnknownColor["undefined for unknown input"]
+    KnownColor --> CardProps["releaseTypeBadgeColor prop"]
+    UnknownColor --> CardFallback["Card fallback behavior"]
+    CardProps --> ProductCard["Product Release Card"]
+    CardFallback --> ProductCard

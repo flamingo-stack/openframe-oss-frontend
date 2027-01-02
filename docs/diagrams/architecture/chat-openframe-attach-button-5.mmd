@@ -1,7 +1,6 @@
 flowchart TD
-    Trigger["Chat Openframe Attach Button"] --> Intake["Attachment Intake"]
-    Intake --> Validation["Attachment Validation"]
-    Validation --> Upload["Attachment Upload"]
-    Upload --> Status["Attachment Status"]
-    Status --> Preview["Attachment Preview"]
-    Preview --> Message["Message Composer and Submission"]
+    AttachButton["Chat Openframe Attach Button"] --> Button["Shared Button Primitive"]
+    AttachButton --> Icon["Generated Plus Icon"]
+    Parent["Chat Composer"] --> AttachButton
+    Parent --> AttachmentSubsystem["Attachment Subsystem"]
+    AttachmentSubsystem --> ChatState["Composer and Message State"]

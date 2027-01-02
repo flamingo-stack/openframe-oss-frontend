@@ -1,8 +1,9 @@
-flowchart LR
-    Props["Header Props"] --> Derived["Derived Display State"]
-    Derived --> Cells["Rendered Header Cells"]
-    Cells --> Events["User Events"]
-    Events --> Callbacks["Host Callbacks"]
-    Callbacks --> HostState["Host-Owned Chat State"]
-    HostState --> Props
-    Props --> Cells
+sequenceDiagram
+    participant User
+    participant Header as ChatHeader
+    participant Host
+    participant Panel
+    User->>Header: Activates list, collapse, or close control
+    Header->>Host: Invokes the corresponding callback
+    Host->>Panel: Updates panel and list state
+    Panel-->>Header: Re-renders with new props

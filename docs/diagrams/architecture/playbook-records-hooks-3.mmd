@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Person as "Person typing"
+    participant Hook as "usePlaybookRecords"
+    participant Search as "searchPlaybookRecords"
+    participant Hub as "Hub records endpoint"
+    Person->>Hook: "Change command, input, or query"
+    Hook->>Hook: "Abort previous page-one request"
+    Hook->>Search: "Request page one with a fresh signal"
+    Search->>Hub: "Authenticated GET /records"
+    Hub-->>Search: "Envelope with records and hasMore"
+    Search-->>Hook: "Normalized page or null"
+    Hook-->>Person: "Update options and loading state"

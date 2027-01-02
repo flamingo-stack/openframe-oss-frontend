@@ -1,0 +1,7 @@
+flowchart TD
+    FrontendApp["OpenFrame Frontend Application"] --> FrontendCore["OpenFrame Frontend Core"]
+    FrontendCore --> Components["Core Components"]
+    Components --> TrendlineUi["Trendline Ui"]
+    TrendlineUi --> LoadingScope["Loading Scope"]
+    TrendlineUi --> FloatingTooltip["Floating Tooltip"]
+    TrendlineUi --> FormatUtils["Number Formatting"]

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User as "User Interaction"
+    participant Surface as "Marquee Surface"
+    participant Engine as "useMarqueeEngine"
+    participant DOM as "DOM Driver"
+    User->>Surface: "Request next or previous movement"
+    Surface->>Engine: "glideBy(signed distance)"
+    loop "Each animation frame"
+        Engine->>Engine: "Read latest options"
+        Engine->>Engine: "Consume part of glide distance"
+        Engine->>Engine: "Wrap signed position"
+        Engine->>DOM: "apply(position)"
+        Engine->>Surface: "onAfterFrame()"
+    end
+    Engine-->>Surface: "Glide reaches zero"

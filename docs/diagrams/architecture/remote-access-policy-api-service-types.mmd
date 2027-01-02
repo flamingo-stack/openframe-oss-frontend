@@ -1,0 +1,7 @@
+flowchart LR
+    Callers["Device UI and hooks"] --> Contract["IRemoteAccessPolicyService"]
+    Contract --> Service["RemoteAccessPolicyApiService"]
+    Service --> Relay["Relay environment and generated GraphQL types"]
+    Relay --> Api["Remote access GraphQL API"]
+    Service --> Models["Remote access policy read models"]
+    Models --> Callers

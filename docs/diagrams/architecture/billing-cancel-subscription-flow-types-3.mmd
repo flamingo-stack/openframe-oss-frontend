@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant User
+    participant Flow as Cancel Flow
+    participant Reason as Reason Modal
+    participant Offer as Offer Modal
+    participant Hook as Cancel Hook
+    participant Page as Billing Page
+    participant Final as Cancelled Modal
+
+    User->>Reason: Choose reason and optional comment
+    Reason-->>Flow: Confirm selected values
+    Flow->>Flow: Save reason and comment
+    Flow->>Offer: Open retention offer
+    User->>Offer: Continue cancellation
+    Offer->>Hook: mutate reason and description
+    Hook-->>Flow: Success callback
+    Flow->>Flow: Set step to cancelled
+    Flow->>Page: Invoke onCancelled
+    Page-->>Flow: Refetched subscription state
+    Flow->>Final: Show effective end date and package messaging

@@ -1,0 +1,7 @@
+flowchart TD
+    State["In-Memory Store"] --> Partialize["Select recentViews Only"]
+    Partialize --> Storage["mingo-context-store Storage Entry"]
+    Storage --> Reload["Browser Reload"]
+    Reload --> Restore["Restore Recent Views"]
+    Restore --> NoOpen["openView Starts as null"]
+    NoOpen --> Reassert["Mounted Detail Page Reasserts Active View"]

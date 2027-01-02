@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User
+    participant List as "AccessChangesList"
+    participant Pager as "Cursor Pager"
+    participant Relay as "Relay Store and Network"
+    participant API as "GraphQL API"
+    participant Table as "LiveTable"
+
+    User->>List: Select customer or page action
+    List->>Pager: Update customer or cursor state
+    Pager-->>List: Return page variables
+    List->>Relay: Read accessChanges with deferred variables
+    Relay->>API: Query tenant or customer page
+    API-->>Relay: Edges, totalCount, and pageInfo
+    Relay-->>List: Return query data
+    List->>Table: Map rows and render pending state
+    Table-->>User: Display newest-first access changes

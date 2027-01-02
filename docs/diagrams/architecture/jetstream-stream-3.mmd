@@ -1,7 +1,9 @@
 flowchart TD
-    Start["Create information request"] --> First["Fetch first subject page"]
-    First --> Yield["Yield subject and count"]
-    Yield --> More{{"More subjects available?"}}
-    More -->|"Yes"| Page["Fetch next page with offset"]
-    Page --> Yield
-    More -->|"No"| Done["Complete iterator"]
+    Request["Message Read Request"] --> Choice{{"Direct Or Raw?"}}
+    Choice -->|"Direct"| Replica["Direct API And Eligible Replica"]
+    Choice -->|"Raw"| Leader["STREAM.MSG.GET And Stream Leader"]
+    Replica --> Decode["Convert NATS Message"]
+    Leader --> Base64["Decode Raw Payload And Headers"]
+    Base64 --> Parse["Parse NATS Headers"]
+    Parse --> Message["StreamMessage Or StreamValue"]
+    Decode --> Message

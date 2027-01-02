@@ -1,0 +1,11 @@
+flowchart TD
+    Picker["Schedule Device Picker"] --> Hook["useScheduleDeviceAssignment"]
+    Hook --> Single["Single-device mutations"]
+    Hook --> Bulk["Bulk assignment mutations"]
+    Hook --> Criteria["Criteria mutation"]
+    Hook --> Relay["Relay environment and store"]
+    Hook --> Toast["Toast notifications"]
+    Single --> Updaters["assignmentUpdaters"]
+    Bulk --> Refresh["Network-only list refresh"]
+    Criteria --> Invalidate["Schedule record invalidation"]
+    Relay --> Queries["Picker connections"]

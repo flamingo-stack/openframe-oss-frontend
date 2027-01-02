@@ -1,0 +1,15 @@
+flowchart TD
+    Start["Caller starts save or reset"] --> Mutation["React Query mutation"]
+    Mutation --> Request["POST chat GraphQL request"]
+    Request --> Response{"Response valid?"}
+    Response -->|"No"| Throw["Throw combined error"]
+    Response -->|"Yes"| UserErrors{"User errors present?"}
+    UserErrors -->|"Yes"| Throw
+    UserErrors -->|"No"| Saved["Normalize saved view when applicable"]
+    Saved --> Invalidate{"Invalidate on success?"}
+    Invalidate -->|"No"| Return["Return mutation result"]
+    Invalidate -->|"Yes"| Scope{"Tenant default or organization override?"}
+    Scope -->|"Tenant default"| Family["Invalidate client-view query family"]
+    Scope -->|"Organization override"| Detail["Invalidate organization detail key"]
+    Family --> Return
+    Detail --> Return

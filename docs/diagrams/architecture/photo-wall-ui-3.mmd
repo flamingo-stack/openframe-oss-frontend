@@ -1,0 +1,12 @@
+flowchart LR
+    Input["Measured Photos"] --> Buckets["Bucket By Orientation"]
+    Buckets --> Pick["Pick Most Numerous Remaining Orientation"]
+    Pick --> Avoid{{"Can Avoid Previous Orientation?"}}
+    Avoid -->|"Yes"| Different["Choose Different Orientation"]
+    Avoid -->|"No"| Same["Use Remaining Orientation"]
+    Different --> Shortest["Find Shortest Column"]
+    Same --> Shortest
+    Shortest --> Place["Append Photo And Add Frame Height"]
+    Place --> More{{"Photos Remaining?"}}
+    More -->|"Yes"| Pick
+    More -->|"No"| Columns["Balanced Non-Empty Columns"]

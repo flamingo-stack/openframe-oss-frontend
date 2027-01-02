@@ -16,8 +16,9 @@ OpenFrame OSS Frontend is a **app** (bash, java, javascript, rust, tsx, typescri
 
 | Repository | Artifact | Pinned version | Edge |
 |---|---|---|---|
-| [NATS Rust Client](https://github.com/flamingo-stack/nats.rs) | `async_nats` | n/a | cargo |
-| [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib) | `@flamingo-stack/openframe-frontend-core` | https://pkg.pr.new/flamingo-stack/openframe-oss-lib/@flamingo-stack/openframe-frontend-core@0.0.977 | npm |
+| [NATS Rust Client](https://github.com/flamingo-stack/nats.rs) | `async_nats` | 0.53.1 | cargo |
+| [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib) | `@flamingo-stack/openframe-frontend-core` | https://pkg.pr.new/flamingo-stack/openframe-oss-lib/@flamingo-stack/openframe-frontend-core@0.0.1124 | npm |
+| [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib) | `openframe_common` | v0.0.77 | cargo |
 
 ## Downstream consumers
 
@@ -34,13 +35,13 @@ None recorded.
 
 ```mermaid
 flowchart LR
-  r_c4894568bcce4be89f8df71c["NATS Rust Client"]
+  r_c4894568bcce4be89f8df71c["NATS Rust Client (stale)"]
   r_3d64a44c28ad44118397f9a9["OpenFrame OSS Frontend"]
   r_01d21e68fc3743ce874eef90["OpenFrame OSS Library"]
   r_01d21e68fc3743ce874eef90 -->|"cargo 0.53.1"| r_c4894568bcce4be89f8df71c
-  r_3d64a44c28ad44118397f9a9 -->|"npm https://pkg.pr.new/flamingo-stack/openframe-oss-lib/@flamingo-stack/openframe-frontend-core@0.0.977"| r_01d21e68fc3743ce874eef90
-  r_3d64a44c28ad44118397f9a9 -->|"cargo"| r_c4894568bcce4be89f8df71c
-  class r_c4894568bcce4be89f8df71c roleLibrary
+  r_3d64a44c28ad44118397f9a9 -->|"npm https://pkg.pr.new/flamingo-stack/openframe-oss-lib/@flamingo-stack/openframe-frontend-core@0.0.1124"| r_01d21e68fc3743ce874eef90
+  r_3d64a44c28ad44118397f9a9 -->|"cargo 0.53.1"| r_c4894568bcce4be89f8df71c
+  class r_c4894568bcce4be89f8df71c stateStale
   class r_3d64a44c28ad44118397f9a9 roleApp
   class r_01d21e68fc3743ce874eef90 roleLibrary
   classDef roleLibrary stroke-width:2px
@@ -55,6 +56,6 @@ flowchart LR
 
 ## Index state
 
-- Snapshot: `9e29b010b242` on `main`, indexed 2026-12-03T18:52:49.786+00:00
+- Snapshot: `6f0e8692d8ff` on `main`, indexed 2027-01-02T04:41:25.116+00:00
 - Coverage: partial (some repositories have no fresh graph, so an empty consumer list proves nothing about them)
-- Not indexed: 1 repository not visible to this repository
+- Not indexed: CodeWiki, Homebrew Openframe, MeshAgent, MeshCentral, NATS Rust Client, OpenFrame CLI, Registry, osquery

@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant Frame as Animation frame
+    participant Engine as Marquee engine
+    participant Writer as Position writer
+    participant Track as Track element
+    participant Registry as Track offset registry
+    Frame->>Engine: Advance position by speed
+    Engine->>Engine: Wrap position by measured seam
+    Engine->>Writer: Publish logical position
+    Writer->>Track: Apply translate3d transform
+    Writer->>Registry: Store applied offset and wrap
+    Track-->>Frame: Paint current copy pair

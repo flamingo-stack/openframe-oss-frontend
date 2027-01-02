@@ -1,0 +1,8 @@
+flowchart LR
+    LogData["Device log entries"] --> RowModel["DeviceLogRow"]
+    ViewState["Device view state"] --> Options["DeviceLogColumnsOptions"]
+    RowModel --> ColumnFactory["deviceLogColumns()"]
+    Options --> ColumnFactory
+    ColumnFactory --> Table["Shared DataTable"]
+    ColumnFactory --> Grid["Responsive grid cells"]
+    ColumnFactory --> Details["Log details callback"]

@@ -1,0 +1,11 @@
+flowchart LR
+    Machine["Machine"] --> MdmRecord["DeviceMdm"]
+    MdmRecord --> MenuSource["MdmMenuSource"]
+    MdmRecord --> BannerSource["MdmBannerSource"]
+    MdmRecord --> EncryptionSource["DiskEncryptionCardSource"]
+    MenuSource --> MenuItems["MDM menu items"]
+    BannerSource --> TabBanner["MDM tab banner"]
+    EncryptionSource --> EncryptionCard["Disk Encryption card"]
+    MenuItems --> Actions["Lock, Unlock, Recovery Key, Wipe"]
+    TabBanner --> Actions
+    EncryptionCard --> RecoveryKey["Audited recovery-key reveal"]

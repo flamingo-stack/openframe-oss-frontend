@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Render Component"] --> MergeClasses["Merge Phone Width Class and Caller Classes"]
+    MergeClasses --> CheckLoading{"Loading Scope Active?"}
+    CheckLoading -->|"Yes"| RenderSkeleton["Render Interactive Button Skeleton"]
+    CheckLoading -->|"No"| BuildMailto["Call stepsMailto with Story"]
+    BuildMailto --> RenderButton["Render Outline Button"]
+    RenderButton --> DisplayLabel["Display Resolved Label"]
+    RenderButton --> FollowLink["Follow Mailto Href on Activation"]

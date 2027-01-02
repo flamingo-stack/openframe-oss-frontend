@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant UI as Settings UI
+    participant Hook as Organization Query Hook
+    participant Cache as React Query Cache
+    participant Client as API Client
+    participant API as ai-agent GraphQL API
+    UI->>Hook: Request organization guardrails
+    Hook->>Cache: Read organization detail key
+    Hook->>Client: POST GetOrganizationGuardrails
+    Client->>API: organizationId variable
+    API-->>Client: Effective guardrails payload
+    Client-->>Hook: GraphQL response
+    Hook->>Hook: Extract data and normalize rules
+    Hook->>Cache: Store normalized result
+    Hook-->>UI: guardrails, loading, error, refetch

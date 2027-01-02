@@ -1,0 +1,6 @@
+flowchart TD
+    Input["Card receives item"] --> PlatformCheck{{"targetPlatform is truthy?"}}
+    PlatformCheck -->|"Yes"| RuntimeAction["Resolve runtime-aware link properties"]
+    RuntimeAction --> NamedButton["Outline button with linkProps"]
+    PlatformCheck -->|"No"| DirectAction["Use item.link directly"]
+    DirectAction --> ExternalButton["Outline button with openInNewTab"]

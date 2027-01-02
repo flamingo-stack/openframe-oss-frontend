@@ -1,0 +1,10 @@
+flowchart LR
+    BrowserForm["Public Form"] --> RescueHook["Form Rescue Hook"]
+    RescueHook --> SharedRules["Shared Form Rescue Rules"]
+    SharedRules --> DraftEndpoint["Host Draft Endpoint"]
+    DraftEndpoint --> ServerParser["parseFormDraftSaveRequest"]
+    ServerParser --> DraftStore["Draft Storage"]
+    DraftStore --> ResumeLink["Resume Link"]
+    ResumeLink --> BrowserForm
+    SharedRules --> Analytics["captureFormRescueEvent"]
+    Analytics --> PostHog["PostHog"]

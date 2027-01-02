@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Receive Input"] --> Request["POST GraphQL Mutation"]
+    Request --> Payload["Read Mutation Payload"]
+    Payload --> HasRefusal{{"User Error Present?"}}
+    HasRefusal -->|"Yes"| Refused["Return NOT_SENT with Refusal Message"]
+    HasRefusal -->|"No"| Delivery["Read Delivery State"]
+    Delivery --> Sent{{"State is SENT?"}}
+    Sent -->|"Yes"| Confirmed["Return SENT"]
+    Sent -->|"No"| Failed{{"State is FAILED?"}}
+    Failed -->|"Yes"| FailedResult["Return NOT_SENT with Failure Reason"]
+    Failed -->|"No"| NeverRan{{"Known Pre-Mutation Refusal?"}}
+    NeverRan -->|"Yes"| NeverRanResult["Return NOT_SENT with Transport or GraphQL Reason"]
+    NeverRan -->|"No"| Unconfirmed["Return UNCONFIRMED"]

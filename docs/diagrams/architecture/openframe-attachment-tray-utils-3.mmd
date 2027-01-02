@@ -1,0 +1,9 @@
+flowchart TD
+    Check["Validated pick result"] --> Accepted{{"Accepted?"}}
+    Accepted -->|"Yes"| Uploading["Create uploading item"]
+    Uploading --> Preview["Create optional image preview"]
+    Preview --> Queue["Add id to upload queue"]
+    Accepted -->|"No"| Limit{{"Message or chat limit?"}}
+    Limit -->|"Yes and media type exists"| Waiting["Create waiting limit entry"]
+    Waiting --> Refused["Add error item eligible for refill"]
+    Limit -->|"No"| Terminal["Create terminal error item"]

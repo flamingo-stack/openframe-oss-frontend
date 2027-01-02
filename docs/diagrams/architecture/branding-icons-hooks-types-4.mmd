@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Unsaved Icon Edit"] --> Build["Build IconChange"]
+    Build --> Decision{{"Upload or clear?"}}
+    Decision -->|"Upload"| Upload["uploadWithAuth endpoint and file"]
+    Decision -->|"Clear"| Delete["deleteWithAuth endpoint"]
+    Upload --> LocalSaved["Record local preview and replaced hash"]
+    Delete --> LocalCleared["Record cleared local state"]
+    LocalSaved --> RemoveEdit["Remove edit"]
+    LocalCleared --> RemoveEdit
+    RemoveEdit --> Refetch["Receive later Branding record"]
+    Refetch --> Reconcile["isIn compares server icon state"]

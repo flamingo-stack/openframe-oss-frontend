@@ -1,0 +1,8 @@
+flowchart LR
+    State["Parent Expansion State"] --> Props["expanded Prop"]
+    User["User Activation"] --> Callback["onToggle Callback"]
+    Callback --> State
+    Props --> ButtonState["aria-expanded And Chevron Rotation"]
+    Props --> CollapseState["useCollapsible Presentation"]
+    Children["Caller Detail Content"] --> Detail["In Place Detail Region"]
+    CollapseState --> Detail

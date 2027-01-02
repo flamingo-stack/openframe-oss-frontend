@@ -1,0 +1,20 @@
+flowchart TD
+    AppStart["Android application start"] --> MainActivity["MainActivity"]
+    AppStart --> Application["OpenFrameApplication"]
+    MainActivity --> NativeUpdate["NativeUpdate"]
+    MainActivity --> NativePlugins["Capacitor native plugins"]
+    Application --> TokenLifecycle["Token lifecycle"]
+    Application --> PushNotifications["Push notifications"]
+    NativeUpdate --> UpdateChecker["Update checker"]
+    UpdateChecker --> Manifest["Signed manifest"]
+    UpdateChecker --> BundleReader["Verified bundle reader"]
+    UpdateChecker --> EnvCopy["Built-in environment copy"]
+    UpdateChecker --> OtaSession["OTA session decisions"]
+    OtaSession --> UpdateStore["Update store"]
+    UpdateStore --> OtaState["Persistent OTA state"]
+    OtaState --> MainActivity
+    PushNotifications --> ActionReceiver["Notification action receiver"]
+    ActionReceiver --> ActionWorker["Notification action worker"]
+    ActionWorker --> TokenLifecycle
+    ActionWorker --> TenantGateway["Tenant GraphQL gateway"]
+    NativePlugins --> WebView["Capacitor WebView"]

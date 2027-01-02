@@ -1,0 +1,14 @@
+flowchart TD
+    Device["Device Override"] --> DeviceValue{{"Value Present?"}}
+    DeviceValue -->|"Yes"| Effective["Effective Setting"]
+    DeviceValue -->|"No"| Tag["Tag Override"]
+    Tag --> TagValue{{"Value Present?"}}
+    TagValue -->|"Yes"| Effective
+    TagValue -->|"No"| Customer["Customer Override"]
+    Customer --> CustomerValue{{"Value Present?"}}
+    CustomerValue -->|"Yes"| Effective
+    CustomerValue -->|"No"| Global["Global Setting"]
+    Global --> GlobalValue{{"Value Present?"}}
+    GlobalValue -->|"Yes"| Effective
+    GlobalValue -->|"No"| BuiltIn["Built-In Default"]
+    BuiltIn --> Effective

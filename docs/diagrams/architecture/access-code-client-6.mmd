@@ -1,0 +1,6 @@
+flowchart TD
+    AccessClient["Access Code Client"] --> ResponseTypes["Access code response types"]
+    AccessClient --> ErrorHelper["API error message helper"]
+    AccessClient --> BrowserFetch["Fetch API"]
+    IntegrationHook["React integration hook"] --> AccessClient
+    IntegrationHook --> RuntimeContext["Endpoints runtime context"]

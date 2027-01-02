@@ -1,0 +1,8 @@
+flowchart TD
+    Props["Input props"] --> ExplicitInvalid{"invalid is true?"}
+    ExplicitInvalid -->|"Yes"| Invalid["Invalid field styling"]
+    ExplicitInvalid -->|"No"| HasMessage{"Error message is present?"}
+    HasMessage -->|"No"| Normal["Normal field styling"]
+    HasMessage -->|"Yes"| Variant{"Variant is error or warning?"}
+    Variant -->|"Yes"| Invalid
+    Variant -->|"No"| Informational["Informational message styling"]

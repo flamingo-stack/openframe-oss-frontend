@@ -1,7 +1,6 @@
-flowchart LR
-    Caller["Chat disclosure caller"] --> State["Expanded state"]
-    State --> Chevron["ExpandChevron"]
-    Chevron --> Icon["Chevron02DownIcon"]
-    Chevron --> Classes["cn class composition"]
-    Icon --> Surface["Rendered chat surface"]
-    Classes --> Surface
+flowchart TD
+    Parent["Chat Disclosure Parent"] -->|"expanded and className"| Chevron["ExpandChevron"]
+    Chevron -->|"compose classes"| ClassUtil["cn Utility"]
+    Chevron -->|"render icon"| Icon["Chevron02DownIcon"]
+    ClassUtil --> Styled["Resolved Icon Classes"]
+    Icon --> Styled

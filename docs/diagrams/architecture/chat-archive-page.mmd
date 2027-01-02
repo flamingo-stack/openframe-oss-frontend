@@ -1,0 +1,9 @@
+flowchart TD
+    HostPage["Host page"] --> ArchivePage["Chat Archive Page"]
+    ArchivePage --> MetaLayout["tableMetaRowLayout"]
+    MetaLayout --> MetaRow["DataTableMetaRow"]
+    ArchivePage --> History["MingoChatHistory"]
+    History --> GroupedRows["Date-grouped archived chat rows"]
+    ArchivePage --> LoadError["ChatListLoadError"]
+    ArchivePage --> EmptyState["ChatListEmptyState"]
+    EmptyState --> ArchiveIcon["Box archive icon"]

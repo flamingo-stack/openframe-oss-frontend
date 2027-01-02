@@ -1,0 +1,6 @@
+flowchart TD
+    Views["Customer and tenant assistant views"] --> Select["Select customer view or tenant view"]
+    Select --> Identity["Resolve name and full avatar URL"]
+    Identity --> Author["Build Fae message author"]
+    Identity --> Decorate["Decorate assistant messages without an avatar"]
+    Decorate --> Preserve["Preserve user, admin, and already-attributed messages"]

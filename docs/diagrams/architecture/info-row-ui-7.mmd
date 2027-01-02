@@ -1,0 +1,7 @@
+flowchart TD
+    Source["Application data"] --> Format["Caller formatting and localization"]
+    Format --> Props["InfoRow props"]
+    Props --> Render["InfoRow render"]
+    Render --> LabelOutput["Displayed label"]
+    Render --> ValueOutput["Displayed value"]
+    Props --> IconOutput["Optional icon node"]

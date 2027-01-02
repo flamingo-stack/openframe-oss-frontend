@@ -1,0 +1,5 @@
+flowchart TD
+    App["OpenFrame Frontend Application"] --> Hook["Nats Hooks"]
+    Hook --> CoreNats["Frontend Core NATS Client"]
+    CoreNats --> WebSocket["NATS WebSocket Endpoint"]
+    Hook --> React["React Hooks Runtime"]

@@ -1,0 +1,6 @@
+flowchart TD
+    TicketCenter["Ticket Center"] --> TicketRow["Ticket Row"]
+    TicketRow --> ChatTicketItem["Chat Ticket Item"]
+    TicketRow --> TicketDetailDrawer["Ticket Detail Drawer"]
+    TicketLinkedDeliveryCard["Ticket Linked Delivery Card"] --> DeliveryRow["Delivery Row"]
+    TicketLinkedDeliveryCard --> LinkedTask["Linked ClickUp Task"]

@@ -1,0 +1,8 @@
+flowchart LR
+    HostSurface["Chat Header Or History Row"] --> Factory["chatDialogMenuItems Factory"]
+    Factory --> Contract["ChatDialogMenuActions"]
+    Factory --> SharedItems["ActionsMenuItem Array"]
+    SharedItems --> ActionsMenu["Shared Actions Menu UI"]
+    Factory --> Icons["Generated Chat Menu Icons"]
+    HostSurface --> Handlers["Host-Owned Action Handlers"]
+    Handlers --> Factory

@@ -1,0 +1,13 @@
+flowchart TD
+    Start["Hook Called"] --> BuildUrl["Build List URL"]
+    BuildUrl --> Enabled{"URL And ID Present?"}
+    Enabled -->|"No"| Disabled["Query Disabled"]
+    Enabled -->|"Yes"| Request["Call embedAuthedFetch"]
+    Request --> Status404{"Response Is 404?"}
+    Status404 -->|"Yes"| Missing["Return notFound True"]
+    Status404 -->|"No"| StatusOk{"Response Is OK?"}
+    StatusOk -->|"No"| Failure["Throw Fetch Error"]
+    StatusOk -->|"Yes"| Parse["Parse JSON As Unknown"]
+    Parse --> ExtractItems["Extract Card Items"]
+    ExtractItems --> Match["Match Extracted ID"]
+    Match --> Result["Return Row Or Null"]

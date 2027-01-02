@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Parent as Parent Selector
+    participant Swatch as Color Swatch Ui
+    participant Scope as Loading Scope
+    participant Loader as Unified Skeleton
+    participant Browser as Browser
+    Parent->>Swatch: Provide color and optional className
+    Swatch->>Scope: Read loading state
+    alt Loading is active
+        Scope-->>Swatch: Active
+        Swatch->>Loader: Render shared box classes
+        Loader-->>Browser: Draw placeholder box
+    else Loading is inactive
+        Scope-->>Swatch: Inactive
+        Swatch-->>Browser: Draw span with background color
+    end

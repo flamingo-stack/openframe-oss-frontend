@@ -1,0 +1,8 @@
+flowchart TD
+    User["Receive Initiator"] --> Present{{"Initiator Present?"}}
+    Present -->|"No"| Unknown["Name: Unknown, Initials: UN"]
+    Present -->|"Yes"| Names{{"Any Name Characters?"}}
+    Names -->|"Yes"| NameResult["Use Name and Name Initials"]
+    Names -->|"No"| Email{{"Email Present?"}}
+    Email -->|"Yes"| EmailResult["Use Email and First Two Email Characters"]
+    Email -->|"No"| Unknown

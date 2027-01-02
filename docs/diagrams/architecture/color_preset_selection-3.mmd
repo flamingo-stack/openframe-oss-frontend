@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant User
+    participant Trigger as ColorPresetSelect
+    participant Menu as ActionsMenuDropdown
+    participant Host as Host State
+
+    User->>Trigger: Open color menu
+    Trigger->>Menu: Render preset actions
+    User->>Menu: Choose named preset
+    Menu->>Host: onChange with color and preset key
+    Host->>Trigger: Render updated value and label
+    User->>Menu: Choose Custom
+    Menu->>Host: onChange with current color and no preset

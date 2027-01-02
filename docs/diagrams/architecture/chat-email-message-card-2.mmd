@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Receive Email Envelope"] --> Normalize["Join Addresses and Derive Delivery Text"]
+    Normalize --> Align["Choose Left or Right Alignment"]
+    Align --> Header["Render Sender and Recipients"]
+    Header --> CcCheck{{"Copied Recipients Present?"}}
+    CcCheck -->|"Yes"| CcControl["Render CC Count and Tooltip"]
+    CcCheck -->|"No"| BodyCheck{{"Visible Body Present?"}}
+    CcControl --> BodyCheck
+    BodyCheck -->|"Yes"| Body["Render Quote Stripped Body"]
+    BodyCheck -->|"No"| QuoteCheck{{"Quoted Text Present?"}}
+    Body --> QuoteCheck
+    QuoteCheck -->|"Yes"| Toggle["Render Quote Disclosure"]
+    QuoteCheck -->|"No"| DeliveryCheck{{"Sending or Failed?"}}
+    Toggle --> DeliveryCheck
+    DeliveryCheck -->|"Yes"| Delivery["Render Delivery Status"]
+    DeliveryCheck -->|"No"| Complete["Finish Card"]
+    Delivery --> Complete

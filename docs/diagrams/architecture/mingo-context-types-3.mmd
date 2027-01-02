@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Picker as Context Picker
+    participant Store as Context Store
+    participant Wire as Message Payload
+    participant Chip as Context Chip
+    participant GraphQL as GraphQL Node Query
+    Picker->>Picker: Decode global id to raw id
+    Picker->>Store: Save ContextRefWithLabel with raw id
+    Store->>Wire: Strip display metadata
+    Wire->>Wire: Send type and raw id
+    Chip->>Chip: Read raw id and context kind
+    Chip->>Chip: Re-encode using relay typename
+    Chip->>GraphQL: Fetch node with global id

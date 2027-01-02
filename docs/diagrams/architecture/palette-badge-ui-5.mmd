@@ -1,0 +1,6 @@
+flowchart TD
+    App["OpenFrame Application"] --> Package["openframe-frontend-core package"]
+    Package --> PaletteBadge["PaletteBadge"]
+    PaletteBadge --> BadgePalette["badge-palette utility"]
+    PaletteBadge --> StatusBadge["StatusBadge"]
+    StatusBadge --> Ods["ODS styling tokens"]

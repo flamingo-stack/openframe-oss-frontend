@@ -1,0 +1,8 @@
+flowchart LR
+    Protocol["Chat Playbook Steps Data"] --> Card["Playbook Steps Card"]
+    Liveness["Playbook Run Liveness"] --> Card
+    Callbacks["Step Callbacks"] --> Card
+    Card --> Progress["Progress Status"]
+    Card --> Rows["Ordered Step Rows"]
+    Rows --> StepState["Drawn Step State"]
+    Card --> OpenFrame["Optional OpenFrame Link"]

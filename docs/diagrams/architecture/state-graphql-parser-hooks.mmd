@@ -1,0 +1,7 @@
+flowchart LR
+    QuerySource["GraphQL DocumentNode"] --> Visitor["GraphQL AST visitor"]
+    Visitor --> TypeParser["Private type parser"]
+    TypeParser --> TypeMapper["GraphQL to JavaScript type mapper"]
+    TypeMapper --> Definitions["Record of VariableDefinition"]
+    Definitions --> StateLayer["URL state handling"]
+    StateLayer --> QueryExecution["Application query variables"]

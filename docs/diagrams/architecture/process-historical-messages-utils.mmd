@@ -1,0 +1,15 @@
+flowchart TD
+    HistoricalRows["Persisted HistoricalMessage rows"] --> HistoricalProcessor["processHistoricalMessages"]
+    HistoricalProcessor --> RowClassification["Classify system, ticket, user, and assistant rows"]
+    RowClassification --> UserMessages["User ChatMessage objects"]
+    RowClassification --> SystemMessages["System ChatMessage objects"]
+    RowClassification --> AssistantRows["Assistant rows"]
+    AssistantRows --> Decoder["Mingo decoder"]
+    Decoder --> UiChunks["Decoded UiChunk values"]
+    UiChunks --> ChunkReducer["applyChunkToMessages"]
+    ChunkReducer --> AssistantMessages["Replayed assistant ChatMessage objects"]
+    AssistantRows --> Rules["Applied rules and session notes"]
+    Rules --> ChunkReducer
+    UserMessages --> Thread["Reconstructed chat thread"]
+    SystemMessages --> Thread
+    AssistantMessages --> Thread

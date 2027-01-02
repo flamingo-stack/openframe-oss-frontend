@@ -1,0 +1,8 @@
+flowchart TD
+    Start["Registration submits email and code"] --> Validate["Validate access code"]
+    Validate --> IsValid{{"Code valid?"}}
+    IsValid -->|"No"| ValidationFailure["Return validation failure"]
+    IsValid -->|"Yes"| Consume["Consume access code"]
+    Consume --> IsConsumed{{"Code consumed?"}}
+    IsConsumed -->|"Yes"| Granted["Return access granted result"]
+    IsConsumed -->|"No"| ConsumptionFailure["Return consumption failure"]

@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Requester Selected"] --> HasCustomer{{"Ticket Has Customer?"}}
+    HasCustomer -->|"Yes"| CheckMembership["Check Person Customer Membership"]
+    HasCustomer -->|"No"| OneCustomer{{"Person Has Exactly One Customer?"}}
+    OneCustomer -->|"Yes"| SetCustomer["Set Ticket Customer"]
+    OneCustomer -->|"No"| KeepCustomer["Leave Customer Unchanged"]
+    SetCustomer --> UpdateDevice["Clear Device Unless Selection Keeps Device"]
+    KeepCustomer --> UpdateDevice
+    CheckMembership -->|"Valid"| SaveRequester["Save Requester"]
+    CheckMembership -->|"Invalid"| ClearRequester["Clear Requester"]
+    UpdateDevice --> SaveRequester

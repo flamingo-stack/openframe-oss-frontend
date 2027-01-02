@@ -1,0 +1,12 @@
+flowchart TD
+    AppFeatures["OpenFrame Application Features"] --> DomainUtils["Domain Utilities"]
+    AppFeatures --> ChatUtils["Chat Utilities"]
+    AppFeatures --> CoreUtils["Frontend Core Utilities"]
+    DomainUtils --> NormalizedData["Normalized Data and UI Decisions"]
+    ChatUtils --> ChatState["Chat State and Message Processing"]
+    CoreUtils --> SharedContracts["Shared Types and Contracts"]
+    CoreUtils --> Browser["Browser and Platform APIs"]
+    NormalizedData --> AppFeatures
+    ChatState --> AppFeatures
+    SharedContracts --> CoreUtils
+    Browser --> CoreUtils

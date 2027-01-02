@@ -1,0 +1,7 @@
+flowchart LR
+    App["OpenFrame Desktop Application"] -->|"async_nats API"| Lib["Lib Core"]
+    Lib -->|"connection commands"| Handler["Connection Handler"]
+    Handler -->|"socket I/O"| Server["NATS Server"]
+    Server -->|"protocol operations"| Handler
+    Handler -->|"messages and events"| Lib
+    Lib -->|"streams and results"| App

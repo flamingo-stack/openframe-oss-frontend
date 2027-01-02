@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Selected Search Result"] --> ReadMeta["Read Result Metadata"]
+    ReadMeta --> HasUrl{{"Non-empty URL?"}}
+    HasUrl -->|"Yes"| HasRuntime{{"Chat Runtime Available?"}}
+    HasRuntime -->|"No"| SafeUrl["Validate URL With safeHref"]
+    SafeUrl --> Safe{{"Safe URL?"}}
+    Safe -->|"No"| NoopUrl["Return noop"]
+    Safe -->|"Yes"| StandaloneTarget["Apply Standalone Navigation Policy"]
+    HasRuntime -->|"Yes"| ResolveDestination["Resolve Record Destination"]
+    ResolveDestination --> DestinationUrl{{"Destination URL Exists?"}}
+    DestinationUrl -->|"No"| NoopDestination["Return noop"]
+    DestinationUrl -->|"Yes"| RuntimeTarget["Apply Runtime Navigation Policy"]
+    StandaloneTarget --> NavigationKind["Choose Same-Tab Or New-Tab"]
+    RuntimeTarget --> NavigationKind
+    HasUrl -->|"No"| HasRecord{{"Record Reference Present?"}}
+    HasRecord -->|"Yes"| AskAi["Create ask-ai Action"]
+    HasRecord -->|"No"| NoopMissing["Return noop"]

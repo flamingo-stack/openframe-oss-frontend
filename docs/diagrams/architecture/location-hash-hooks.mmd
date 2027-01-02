@@ -1,0 +1,7 @@
+flowchart LR
+    Browser["Browser Location"] --> Events["Browser Events"]
+    Writers["Hash Writers"] --> SyncEvent["Location Hash Sync Event"]
+    Events --> Subscribe["useLocationHash Subscription"]
+    SyncEvent --> Subscribe
+    Subscribe --> Store["React External Store"]
+    Store --> Consumer["Anchor Aware Consumer"]

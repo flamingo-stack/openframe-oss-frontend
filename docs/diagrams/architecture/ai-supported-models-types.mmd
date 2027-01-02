@@ -1,0 +1,10 @@
+flowchart LR
+    SettingsUI["AI Settings UI"] --> Hook["useSupportedModels"]
+    Hook --> Access["useMingoAccess"]
+    Hook --> Client["apiClient"]
+    Client --> ChatGraphql["Chat GraphQL endpoint"]
+    ChatGraphql --> Extractor["extractGraphQlData"]
+    Extractor --> Normalize["Provider-indexed normalization"]
+    Normalize --> Catalog["SupportedModelsByProvider"]
+    Catalog --> SettingsUI
+    Catalog --> Labels["Model label helpers"]

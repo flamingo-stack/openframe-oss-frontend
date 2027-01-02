@@ -1,0 +1,11 @@
+flowchart TD
+    Start["Caller invokes mutate"] --> Read["Read optional reason and description"]
+    Read --> HasInput{{"Any cancellation text?"}}
+    HasInput -->|"No"| NullInput["Set input to null"]
+    HasInput -->|"Yes"| ObjectInput["Create input with nullable fields"]
+    NullInput --> Commit["Commit Relay mutation"]
+    ObjectInput --> Commit
+    Commit --> Outcome{{"Mutation outcome"}}
+    Outcome -->|"Success"| Invalidate["Invalidate Relay store"]
+    Invalidate --> Callback["Invoke onSuccess when supplied"]
+    Outcome -->|"Failure"| FailureToast["Show destructive error toast"]

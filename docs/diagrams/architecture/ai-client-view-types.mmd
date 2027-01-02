@@ -1,0 +1,8 @@
+flowchart LR
+    SettingsScreen["AI Settings Screen"] --> ClientHook["Ai Client View Types"]
+    ClientHook --> SettingsTypes["AI Settings Types"]
+    ClientHook --> QueryDocuments["AI Settings Query Documents"]
+    ClientHook --> ReactQuery["React Query Cache"]
+    ClientHook --> ApiClient["API Client"]
+    ApiClient --> ChatGraphql["Chat GraphQL Endpoint"]
+    ChatGraphql --> ClientHook

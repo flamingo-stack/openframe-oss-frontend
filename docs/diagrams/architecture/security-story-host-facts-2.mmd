@@ -1,0 +1,16 @@
+flowchart TD
+    HostConfig["Host Configuration"] --> FixMode{"runInMingo present?"}
+    FixMode -->|"Yes"| InAppMode["Use In-App Mingo Mode"]
+    FixMode -->|"No"| ExternalMode["Use External Try-Free Mode"]
+    HostConfig --> Navigation["Back Button Configuration"]
+    Navigation --> BackHref["securityStoryBackHref"]
+    Navigation --> BackLabel["securityStoryBackLabel"]
+    HostConfig --> ReaderMode["securityStoryReaderCopy"]
+    InAppMode --> OpenFrameCopy["OpenFrame Reader Copy"]
+    ExternalMode --> SiteCopy["Site Reader Copy"]
+    HostConfig --> OptionalFacts["PDF, CVE, Fix, Policy, Share Facts"]
+    BackHref --> Page["Rendered Story Page"]
+    BackLabel --> Page
+    OpenFrameCopy --> Page
+    SiteCopy --> Page
+    OptionalFacts --> Page

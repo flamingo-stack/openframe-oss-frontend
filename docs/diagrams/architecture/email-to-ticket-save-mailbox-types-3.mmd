@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Ready: save with null mailboxId
+    Ready --> UpdatingMailbox: save with loaded mailbox
+    UpdatingMailbox --> MailboxFailed: request error or user error
+    UpdatingMailbox --> SavingBlockList: mailbox update accepted
+    SavingBlockList --> BlockListFailed: operation error
+    SavingBlockList --> PartialSave: row refusals returned
+    SavingBlockList --> Saved: all rows accepted
+    PartialSave --> Ready: form shows refused rows
+    MailboxFailed --> Ready: error toast shown
+    BlockListFailed --> Ready: error toast shown
+    Saved --> DetailsPage: success toast and route replacement

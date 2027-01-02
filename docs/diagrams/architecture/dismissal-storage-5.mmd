@@ -1,0 +1,5 @@
+flowchart TD
+    Start["Reset or test requests a clear"] --> Clear["Call clearWalkthroughDismissal"]
+    Clear --> Fallback["Clear fallback value"]
+    Fallback --> Cookie["Expire cookie"]
+    Cookie --> EndState["No dismissal stored for the key"]

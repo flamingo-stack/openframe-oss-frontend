@@ -1,0 +1,12 @@
+flowchart LR
+    State["Parent Active State"] --> Props["ContextMenuActiveRowProps"]
+    Props --> Identity["id and groupId"]
+    Props --> Active["active"]
+    Props --> Presentation["icon, label, description, trailing, actions"]
+    Props --> Events["onClick and onPointerMove"]
+    Identity --> Dom["Semantic row DOM"]
+    Active --> Dom
+    Presentation --> Content["ContextRowContent"]
+    Events --> Dom
+    Dom -->|"user interaction"| Callbacks["Parent callbacks"]
+    Callbacks --> State

@@ -1,0 +1,11 @@
+flowchart LR
+    Source["src files"] --> Inputs["Normalized input list"]
+    Config["Build and shipped configuration"] --> Inputs
+    Inputs --> Hash["SHA-256 source stamp"]
+    Hash --> Built["dist/source-stamp.json"]
+    Hash --> Checkout["sourceStamp checkout value"]
+    Built --> Compare["Consumer freshness comparison"]
+    Checkout --> Compare
+    Compare --> Decision{{"Stamp matches?"}}
+    Decision -->|"Yes"| Use["Use built copy"]
+    Decision -->|"No"| Rebuild["Rebuild package"]

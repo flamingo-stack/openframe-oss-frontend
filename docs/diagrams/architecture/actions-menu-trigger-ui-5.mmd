@@ -1,0 +1,10 @@
+flowchart LR
+    Input["Host Props"] --> ResolveLabel["Resolve Aria Label"]
+    Input --> ResolveGlyph["Resolve Glyph"]
+    Input --> ResolveStyle["Resolve Trigger Classes"]
+    Input --> PassThrough["Pass Through Button Props"]
+    ResolveLabel --> Render["Rendered Button"]
+    ResolveGlyph --> Render
+    ResolveStyle --> Render
+    PassThrough --> Render
+    Ref["Host Ref"] --> Render

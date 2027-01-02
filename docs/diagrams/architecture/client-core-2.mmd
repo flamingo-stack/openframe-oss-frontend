@@ -1,0 +1,9 @@
+flowchart TD
+    Caller["Application Task"] --> Facade["Client Facade"]
+    Facade --> Validation["Input and Payload Validation"]
+    Validation --> CommandQueue["Async Command Channel"]
+    CommandQueue --> Handler["Connection Handler"]
+    Handler --> Transport["NATS Transport"]
+    Transport --> Handler
+    Handler --> ReplyChannel["Reply, Subscriber, or Watch Channel"]
+    ReplyChannel --> Caller

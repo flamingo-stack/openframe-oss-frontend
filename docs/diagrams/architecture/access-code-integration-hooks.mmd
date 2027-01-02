@@ -1,0 +1,10 @@
+flowchart TD
+    Component["React Component"] --> Hook["useAccessCodeIntegration"]
+    Hook --> Runtime["EndpointsRuntimeContext"]
+    Runtime --> Endpoints["Access Code Endpoints"]
+    Hook --> Validate["validateAccessCode"]
+    Hook --> Consume["consumeAccessCode"]
+    Hook --> Combined["validateAndConsumeAccessCode"]
+    Validate --> Service["Configured Access Code Service"]
+    Consume --> Service
+    Combined --> Service

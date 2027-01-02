@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant User
+    participant Composer
+    participant Embeddable
+    participant Unified
+    participant Backend
+    User->>Composer: Enter prompt or select action
+    Composer->>Embeddable: onSend(text)
+    Embeddable->>Embeddable: Check lock and first-turn state
+    Embeddable->>Embeddable: Collect attachments and context items
+    Embeddable->>Unified: sendMessage(text, options)
+    Unified->>Backend: Publish or stream request
+    Backend-->>Unified: Response chunks and status
+    Unified-->>Embeddable: Messages and loading updates
+    Embeddable-->>Composer: Clear or restore draft

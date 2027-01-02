@@ -1,8 +1,11 @@
 flowchart TD
-    Viewport["Overflow-hidden slide viewport"] --> Track["Translated horizontal track"]
-    Track --> PreviousCard["Previous card peek"]
-    Track --> ActiveCard["Centered active card"]
-    Track --> NextCard["Next card peek"]
-    Viewport --> LeftFade["Left edge fade"]
-    Viewport --> RightFade["Right edge fade"]
-    ActiveCard --> StepContent["Icon, title, and description"]
+    Start["Initial render"] --> First["Index 0"]
+    First -->|"Next or ArrowRight"| Advance["Increment index"]
+    Advance --> Clamp["Clamp to valid range"]
+    Clamp --> Card["Render selected card"]
+    Card -->|"Dot click"| Select["Select requested index"]
+    Select --> Clamp
+    Card -->|"Previous or ArrowLeft"| Back["Decrement index"]
+    Back --> Clamp
+    Card -->|"Primary action on final step"| Complete["Invoke onComplete"]
+    Card -->|"Primary action before final step"| Advance
