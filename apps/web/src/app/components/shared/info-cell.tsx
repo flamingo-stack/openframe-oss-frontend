@@ -25,7 +25,8 @@ import { ValueText } from './value-text';
 export interface InfoCellProps {
   /** The value — missing, blank or a formatter's empty mark draws the muted empty mark, so callers pass the raw field. */
   value: React.ReactNode;
-  label: string;
+  /** The line under the value. It sits in a `<p>`, so a label that is more than text is inline elements only. */
+  label: React.ReactNode;
   /** The REAL icon. When it does not switch itself, state `iconSkeleton` and the cell draws its box while loading. */
   icon?: React.ReactNode;
   /** The icon's box while loading (the lib's `MediaSkeleton.Icon` size and classes), for a plain icon. */

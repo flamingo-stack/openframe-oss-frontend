@@ -10,32 +10,31 @@ import {
 import type { ReactNode } from 'react';
 import { graphql, useFragment } from 'react-relay';
 import type { articleDetailSummary_article$key } from '@/__generated__/articleDetailSummary_article.graphql';
-import { DeletedUserAvatar, isDeletedUserStatus } from '@/app/components/shared/deleted-user';
+import { DeletedUserAvatar } from '@/app/components/shared/deleted-user';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { formatDate } from '@/lib/format-date';
-import { getFullImageUrl } from '@/lib/image-url';
 import { ARTICLE_STATUS_VARIANT, toArticleStatus } from '../shared/article-status';
+import { ArticleDetailUpdatedLabel } from './article-detail-updated-label';
 
 const articleDetailSummaryFragment = graphql`
   fragment articleDetailSummary_article on KnowledgeBaseItem {
     status
     createdAt
     updatedAt
-    author {
-      firstName
-      lastName
-      email
-      status
-      image {
-        imageUrl
-        hash
-      }
+    createdBy
+    createdByUser {
+      ...userSummaryFields_user
+    }
+    lastModifiedBy
+    lastModifiedByUser {
+      ...userSummaryFields_user
     }
   }
 `;
 
-// The cells' labels: static copy, so the loading card draws them for real.
-const LABELS = { author: 'Author', updated: 'Updated', status: 'Status' } as const;
+// The labels that are the same for every article, so the loading card draws them for real.
+const LABELS = { author: 'Author', status: 'Status' } as const;
 
 const CELL_CLASSES = 'h-20';
 
@@ -67,18 +66,16 @@ function AuthorCell({ avatar, name }: { avatar: ReactNode; name: ReactNode }) {
 }
 
 /**
- * Who wrote the article, when it last changed and whether it is live. Before the article answers (a loading scope,
- * or no article yet) the card renders itself in a scope: every cell draws its label for real and a bar for its value,
- * and the avatar draws its own shape.
+ * Who wrote the article, who edited it last and when, and whether it is live. Before the article answers (a loading
+ * scope, or no article yet) the card renders itself in a scope: a bar for every value and for the line under the date,
+ * which names the editor, the other labels for real, and the avatar's own shape.
  */
 export function ArticleDetailSummary({ article }: { article: articleDetailSummary_article$key | null }) {
   const data = useFragment(articleDetailSummaryFragment, article);
-  const author = data?.author;
-
-  const fullName = [author?.firstName, author?.lastName].filter(Boolean).join(' ');
-  const authorName = fullName || author?.email || null;
-  // A deleted account keeps its name here, drawn as deleted.
-  const isDeletedAuthor = isDeletedUserStatus(author?.status);
+  const author = data?.createdByUser ? toUserSummary(data.createdByUser) : null;
+  // The ids tell the two apart, never the names: every self-deleted account has the same one.
+  const isEditedByAnother = data?.lastModifiedBy !== data?.createdBy;
+  const editor = isEditedByAnother && data?.lastModifiedByUser ? toUserSummary(data.lastModifiedByUser) : null;
   const articleStatus = toArticleStatus(data?.status);
 
   return (
@@ -87,13 +84,13 @@ export function ArticleDetailSummary({ article }: { article: articleDetailSummar
         author={
           <AuthorCell
             avatar={
-              isDeletedAuthor ? (
+              author?.deleted ? (
                 <DeletedUserAvatar size="md" />
               ) : (
                 <SquareAvatar
-                  src={getFullImageUrl(author?.image?.imageUrl, author?.image?.hash)}
-                  fallback={authorName ?? 'A'}
-                  alt={authorName ?? 'Author'}
+                  src={author?.avatarUrl}
+                  fallback={author?.name ?? 'A'}
+                  alt={author?.name ?? 'Author'}
                   size="md"
                   variant="round"
                 />
@@ -102,8 +99,8 @@ export function ArticleDetailSummary({ article }: { article: articleDetailSummar
             name={
               // Nothing while the article loads: the cell draws its own bar for the name.
               data && (
-                <TruncateText className={isDeletedAuthor ? 'text-ods-error' : undefined}>
-                  {authorName ?? 'Unknown'}
+                <TruncateText className={author?.deleted ? 'text-ods-error' : undefined}>
+                  {author?.name ?? 'Unknown'}
                 </TruncateText>
               )
             }
@@ -112,7 +109,8 @@ export function ArticleDetailSummary({ article }: { article: articleDetailSummar
         updated={
           <InfoCell
             className={CELL_CLASSES}
-            label={LABELS.updated}
+            label={<ArticleDetailUpdatedLabel editor={editor} />}
+            labelSkeletonWidth="w-32"
             value={data ? formatDate(data.updatedAt ?? data.createdAt) : null}
             skeletonWidth="w-24"
           />

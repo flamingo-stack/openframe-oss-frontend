@@ -57,15 +57,13 @@ const updateMutation = graphql`
       parent {
         name
       }
-      author {
-        firstName
-        lastName
-        email
-        status
-        image {
-          imageUrl
-          hash
-        }
+      createdBy
+      createdByUser {
+        ...userSummaryFields_user
+      }
+      lastModifiedBy
+      lastModifiedByUser {
+        ...userSummaryFields_user
       }
       tags {
         id

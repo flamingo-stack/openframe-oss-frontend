@@ -3875,11 +3875,26 @@ type KnowledgeBaseItem implements AssignableTarget & Node {
   status: KnowledgeBaseArticleStatus
   publishedAt: Instant
   createdBy: ID
+
+  """
+  The user createdBy names, who wrote the article; null for a folder and once no account answers to that id.
+  """
+  createdByUser: User
   createdAt: Instant
   lastModifiedBy: ID
+
+  """
+  The user lastModifiedBy names, who last saved the article; null for a folder and once no account answers to that id.
+  Publishing, moving and archiving move updatedAt without changing this person.
+  """
+  lastModifiedByUser: User
   updatedAt: Instant
   tags: [Tag!]!
   attachments: [KnowledgeBaseItemAttachment!]!
+
+  """
+  The last editor, or the writer when no editor is recorded. To tell the two apart, read createdByUser and lastModifiedByUser.
+  """
   author: User
 }
 
