@@ -17,7 +17,7 @@ import { UserStatus } from '@/generated/schema-enums';
 vi.mock('react-relay', async importOriginal => {
   const artifacts: Record<string, unknown> = {
     articleDetailSummary_article: (await import('@/__generated__/articleDetailSummary_article.graphql')).default,
-    articleDetailSummary_person: (await import('@/__generated__/articleDetailSummary_person.graphql')).default,
+    userSummaryFields_user: (await import('@/__generated__/userSummaryFields_user.graphql')).default,
   };
   const actual = await importOriginal<Record<string, unknown> & { default?: Record<string, unknown> }>();
   return {

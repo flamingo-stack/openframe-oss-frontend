@@ -8,13 +8,12 @@ import {
   LoadingWhen,
 } from '@flamingo-stack/openframe-frontend-core/components/ui';
 import type { ReactNode } from 'react';
-import { graphql, readInlineData, useFragment } from 'react-relay';
+import { graphql, useFragment } from 'react-relay';
 import type { articleDetailSummary_article$key } from '@/__generated__/articleDetailSummary_article.graphql';
-import type { articleDetailSummary_person$key } from '@/__generated__/articleDetailSummary_person.graphql';
-import { DeletedUserAvatar, isDeletedUserStatus } from '@/app/components/shared/deleted-user';
+import { DeletedUserAvatar } from '@/app/components/shared/deleted-user';
 import { InfoCell } from '@/app/components/shared/info-cell';
+import { toUserSummary, type UserSummary } from '@/graphql/users/user-summary-fields';
 import { formatDate } from '@/lib/format-date';
-import { getFullImageUrl } from '@/lib/image-url';
 import { ARTICLE_STATUS_VARIANT, toArticleStatus } from '../shared/article-status';
 
 const articleDetailSummaryFragment = graphql`
@@ -24,44 +23,14 @@ const articleDetailSummaryFragment = graphql`
     updatedAt
     createdBy
     createdByUser {
-      ...articleDetailSummary_person
+      ...userSummaryFields_user
     }
     lastModifiedBy
     lastModifiedByUser {
-      ...articleDetailSummary_person
+      ...userSummaryFields_user
     }
   }
 `;
-
-/** Someone the card names. The save of the edit form answers the same fields, so the card is right straight after it. */
-const articleDetailSummaryPersonFragment = graphql`
-  fragment articleDetailSummary_person on User @inline {
-    firstName
-    lastName
-    email
-    status
-    image {
-      imageUrl
-      hash
-    }
-  }
-`;
-
-interface ArticlePerson {
-  name: string;
-  imageUrl: string | undefined;
-  /** A deleted account keeps its name here, drawn as deleted. */
-  deleted: boolean;
-}
-
-function toArticlePerson(ref: articleDetailSummary_person$key): ArticlePerson {
-  const user = readInlineData(articleDetailSummaryPersonFragment, ref);
-  return {
-    name: [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email,
-    imageUrl: getFullImageUrl(user.image?.imageUrl, user.image?.hash),
-    deleted: isDeletedUserStatus(user.status),
-  };
-}
 
 // The labels that are the same for every article, so the loading card draws them for real.
 const LABELS = { author: 'Author', status: 'Status' } as const;
@@ -99,7 +68,7 @@ function AuthorCell({ avatar, name }: { avatar: ReactNode; name: ReactNode }) {
  * The line under the date: who edited the article last, or only "Updated" when that is nobody but its writer, or
  * somebody without an account (an AI agent). Inline elements: it is a cell's label.
  */
-function UpdatedLabel({ editor }: { editor: ArticlePerson | null }) {
+function UpdatedLabel({ editor }: { editor: UserSummary | null }) {
   if (!editor) return 'Updated';
   if (!editor.deleted) {
     return (
@@ -126,10 +95,10 @@ function UpdatedLabel({ editor }: { editor: ArticlePerson | null }) {
  */
 export function ArticleDetailSummary({ article }: { article: articleDetailSummary_article$key | null }) {
   const data = useFragment(articleDetailSummaryFragment, article);
-  const author = data?.createdByUser ? toArticlePerson(data.createdByUser) : null;
+  const author = data?.createdByUser ? toUserSummary(data.createdByUser) : null;
   // The ids tell the two apart, never the names: every self-deleted account has the same one.
   const isEditedByAnother = data?.lastModifiedBy !== data?.createdBy;
-  const editor = isEditedByAnother && data?.lastModifiedByUser ? toArticlePerson(data.lastModifiedByUser) : null;
+  const editor = isEditedByAnother && data?.lastModifiedByUser ? toUserSummary(data.lastModifiedByUser) : null;
   const articleStatus = toArticleStatus(data?.status);
 
   return (
@@ -142,7 +111,7 @@ export function ArticleDetailSummary({ article }: { article: articleDetailSummar
                 <DeletedUserAvatar size="md" />
               ) : (
                 <SquareAvatar
-                  src={author?.imageUrl}
+                  src={author?.avatarUrl}
                   fallback={author?.name ?? 'A'}
                   alt={author?.name ?? 'Author'}
                   size="md"

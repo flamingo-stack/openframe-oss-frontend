@@ -59,11 +59,11 @@ const updateMutation = graphql`
       }
       createdBy
       createdByUser {
-        ...articleDetailSummary_person
+        ...userSummaryFields_user
       }
       lastModifiedBy
       lastModifiedByUser {
-        ...articleDetailSummary_person
+        ...userSummaryFields_user
       }
       tags {
         id
