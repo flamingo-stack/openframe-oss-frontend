@@ -107,6 +107,28 @@ describe('loading', () => {
     expect(state.imported).toBe(0);
   });
 
+  it('sends an event from before it loaded once it has', async () => {
+    analytics.captureDesktopEvent('app_link_opened', { page: '/ai/playbook' });
+    expect(sdk.instance.capture).not.toHaveBeenCalled();
+    await started();
+    expect(sdk.instance.capture.mock.calls.filter(([name]) => name === 'app_link_opened')).toEqual([
+      ['app_link_opened', { page: '/ai/playbook' }],
+    ]);
+  });
+
+  it('keeps no event for a client that never comes', async () => {
+    state.key = '';
+    analytics.captureDesktopEvent('app_link_opened', { page: '/before' });
+    analytics.startDesktopPostHog();
+    analytics.captureDesktopEvent('app_link_opened', { page: '/after' });
+    state.key = 'phc_test';
+    await started();
+    analytics.captureDesktopEvent('app_link_opened', { action: 'started' });
+    expect(sdk.instance.capture.mock.calls.filter(([name]) => name === 'app_link_opened')).toEqual([
+      ['app_link_opened', { action: 'started' }],
+    ]);
+  });
+
   it('starts once, with the injected key and host', async () => {
     await started();
     analytics.startDesktopPostHog();

@@ -12,7 +12,11 @@
  * `signup_started`, `signup_completed`, `identify`.
  */
 
-import { isAppShell } from '@/lib/platform';
+import { type AppLink, appLinkPage } from '@flamingo-stack/openframe-frontend-core/app-links';
+import { detectVisitorOs } from '@flamingo-stack/openframe-frontend-core/utils';
+import { clientBundleVersion } from '@/lib/client-identity';
+import { isAppShell, isDesktopShell } from '@/lib/platform';
+import { captureDesktopEvent } from '@/lib/posthog/desktop-posthog';
 
 /** dataLayer event names for the signup funnel. */
 export const FUNNEL_EVENTS = {
@@ -97,6 +101,20 @@ export function capturePaywallEvent(
   properties: PaywallEventProperties,
 ): void {
   captureDirect(event, properties);
+}
+
+export type AppLinkResult = 'opened' | 'refused' | 'other_workspace';
+
+/**
+ * Record that an open link was followed: the page it opens and where it was clicked, never what it carried. The hub's
+ * launch page reports where it sent people, under the same name. Not from the phone app: its store privacy labels do
+ * not cover product events.
+ */
+export function trackAppLinkOpened(link: AppLink, result: AppLinkResult): void {
+  const page = appLinkPage(link);
+  const properties = { page, source: link.source, system: detectVisitorOs(navigator.userAgent), result };
+  if (isDesktopShell()) captureDesktopEvent('app_link_opened', properties);
+  else captureDirect('app_link_opened', { ...properties, app_version: clientBundleVersion() });
 }
 
 /** How long a page that has just opened waits for GTM to load PostHog. */

@@ -257,7 +257,7 @@ src-tauri/
   src/autostart.rs    start-at-login registration and the headless start
   src/updater.rs      silent startup update, background poll, update commands
   src/installer.rs    installs the OpenFrame agent on this computer
-  src/download_link.rs, playbook_link.rs, pending_link.rs  links that open the app
+  src/pending_link.rs  links that open the app, kept until the page handled them
   src/macos_wake.rs   token refresh on wake
 www/                  staged frontend bundle (generated, git-ignored)
 ```

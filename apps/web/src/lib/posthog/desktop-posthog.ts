@@ -29,6 +29,15 @@ let superProperties: Record<string, string> = {};
 /** The signed-in person's distinct id, `null` after a sign-out, `undefined` until the bridge reports either. */
 let person: string | null | undefined;
 let pageviewPending = false;
+/** Events from before the client has loaded: a link that started the app is followed at once. */
+let pendingEvents: { name: string; properties: object }[] = [];
+/** This build has no analytics, or they failed to load: nothing is kept for a client that never comes. */
+let unavailable = false;
+
+function giveUp(): void {
+  unavailable = true;
+  pendingEvents = [];
+}
 
 export function desktopPostHogConfig(apiHost: string): Partial<PostHogConfig> {
   return {
@@ -97,8 +106,12 @@ export function startDesktopPostHog(): void {
   if (started || !isDesktopShell()) return;
   const key = runtimeEnv.posthogKey();
   const host = runtimeEnv.posthogHost();
-  if (!key || !host) return;
+  if (!key || !host) {
+    giveUp();
+    return;
+  }
   started = true;
+  unavailable = false;
   void Promise.all([import('posthog-js/dist/module.slim.no-external'), nativeShellVersion()])
     .then(([{ default: posthog }, shellVersion]) => {
       superProperties = { app_platform: 'desktop', app_version: shellVersion ?? clientBundleVersion() };
@@ -110,10 +123,13 @@ export function startDesktopPostHog(): void {
           registerSuperProperties(instance);
           applyPerson();
           if (pageviewPending) capturePageview();
+          for (const { name, properties } of pendingEvents) captureDesktopEvent(name, properties);
+          pendingEvents = [];
         },
       });
     })
     .catch((error: unknown) => {
+      giveUp();
       console.warn('[Desktop analytics] PostHog did not start:', error);
     });
 }
@@ -127,6 +143,20 @@ export function captureDesktopPageview(): void {
   if (!started) return;
   if (client) capturePageview();
   else pageviewPending = true;
+}
+
+/** One product event; the app's version is on every one. Nothing outside the desktop app. */
+export function captureDesktopEvent(name: string, properties: object): void {
+  if (!isDesktopShell() || unavailable) return;
+  if (!client) {
+    pendingEvents.push({ name, properties });
+    return;
+  }
+  try {
+    client.capture(name, { ...properties });
+  } catch {
+    // Analytics is best-effort.
+  }
 }
 
 /**

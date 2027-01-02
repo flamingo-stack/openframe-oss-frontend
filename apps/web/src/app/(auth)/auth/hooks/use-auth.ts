@@ -27,6 +27,7 @@ import { runtimeEnv } from '@/lib/runtime-config';
 import { isBearerAuthMode } from '@/lib/token-store';
 import { AUTH_ERROR_CODE } from '../constants/auth-error-codes';
 import { useAuthStore } from '../stores/auth-store';
+import { TENANT_INFO_STORAGE_KEY } from '../utils/known-workspace';
 import { authSessionQueryKey } from './use-auth-session';
 import { useTokenStorage } from './use-token-storage';
 
@@ -113,7 +114,7 @@ export function useAuth() {
   const { clearTokens } = useTokenStorage();
 
   const [email, setEmail] = useLocalStorage('auth:email', '');
-  const [tenantInfo, setTenantInfo] = useLocalStorage<TenantInfo | null>('auth:tenantInfo', null);
+  const [tenantInfo, setTenantInfo] = useLocalStorage<TenantInfo | null>(TENANT_INFO_STORAGE_KEY, null);
   const [hasDiscoveredTenants, setHasDiscoveredTenants] = useLocalStorage('auth:hasDiscoveredTenants', false);
 
   const [isLoading, setIsLoading] = useState(false);

@@ -1,5 +1,4 @@
 mod autostart;
-mod download_link;
 mod installer;
 // The background notification actions and the REST calls behind them exist on
 // both desktop platforms; Linux has no notification backend at all, so neither
@@ -15,7 +14,6 @@ mod nats;
 mod notification_actions;
 mod notifications;
 mod pending_link;
-mod playbook_link;
 mod tokens;
 mod updater;
 #[cfg(target_os = "windows")]
@@ -70,8 +68,8 @@ use tauri::ActivationPolicy;
 
 pub(crate) const MAIN_LABEL: &str = "main";
 
-/// The one URI scheme this app claims with the OS. Four hosts ride on it, and the
-/// host is what tells them apart:
+/// The one URI scheme this app claims with the OS. Two hosts on it are ours
+/// alone, and every other one is a link that opens the app:
 ///
 /// - `openframe-console://auth?devTicket=…` — the OAuth callback. The login runs
 ///   in the user's **default browser**, where their SSO session already is, so
@@ -79,10 +77,9 @@ pub(crate) const MAIN_LABEL: &str = "main";
 ///   back by the OS.
 /// - `openframe-console://notify?payload=…` — what a Windows toast activates
 ///   (`notifications::CLICK_URI_PREFIX`).
-/// - `openframe-console://download?id=…` - the download page's "Open the app"
-///   link, carrying the id the installer was downloaded with (`download_link`).
-/// - `openframe-console://ai/playbook?name=…` - opens Mingo with a chat command
-///   written in its message box, never sent (`playbook_link`).
+/// - anything else, `openframe-console://ai/playbook?name=…` or the download
+///   page's `openframe-console://download?id=…` - handed to the page as it came
+///   (`pending_link`).
 ///
 /// Registered on macOS by `Info.plist` (`CFBundleURLTypes`) and on Windows by
 /// [`register_url_scheme`] (HKCU): one scheme, one registration, every use.
@@ -1685,8 +1682,8 @@ fn take_pending_notification_click(window: WebviewWindow) -> Option<serde_json::
 }
 
 /// Deliver a scheme URI carried in a process's arguments — how Windows delivers
-/// an OAuth callback, a toast click, an "Open the app" and a playbook link, either as our own argv (cold start)
-/// or forwarded by the single-instance plugin (warm). macOS delivers neither
+/// an OAuth callback, a toast click or a link that opens the app, either as our own argv
+/// (cold start) or forwarded by the single-instance plugin (warm). macOS delivers neither
 /// this way: URL activation there is an Apple Event, which reaches us as
 /// `RunEvent::Opened`.
 ///
@@ -1697,8 +1694,7 @@ fn take_pending_notification_click(window: WebviewWindow) -> Option<serde_json::
 fn handle_scheme_argv(app: &AppHandle, args: &[String]) -> bool {
     args.iter().any(|arg| {
         handle_scheme_url(app, arg)
-            || download_link::handle_url(app, arg)
-            || playbook_link::handle_url(app, arg)
+            || pending_link::handle_url(app, arg)
             || notifications::handle_notification_uri(app, arg)
     })
 }
@@ -1897,8 +1893,7 @@ pub fn run() {
         .manage(tokens::BundleWindows::default())
         .manage(updater::UpdateManager::default())
         .manage(installer::InstallerState::default())
-        .manage(download_link::DownloadLinkState::default())
-        .manage(playbook_link::PlaybookLinkState::default())
+        .manage(pending_link::PendingLink::default())
         .invoke_handler(tauri::generate_handler![
             native_auth_start,
             native_auth_cancel,
@@ -1917,8 +1912,8 @@ pub fn run() {
             autostart::autostart_status,
             autostart::autostart_set,
             installer::agent_install_start,
-            download_link::take_pending_download_id,
-            playbook_link::take_pending_playbook_command
+            pending_link::pending_app_link,
+            pending_link::clear_pending_app_link
         ])
         .setup(|app| {
             build_tray(app)?;
@@ -2130,7 +2125,7 @@ pub fn run() {
             // laxer, since there the same URL arrives as a second process launch
             // and the single-instance handler raises for any relaunch.
             //
-            // An "Open the app" link and a playbook one bring the window up as well. Not by building
+            // A link that opens the app brings the window up as well. Not by building
             // one: a link that started the app arrives before setup has, and
             // setup's own open then reveals it unpainted. `show_primary_window`
             // leaves that to setup, and builds one only where setup never will.
@@ -2139,9 +2134,7 @@ pub fn run() {
                 for url in urls {
                     if handle_scheme_url(app, url.as_str()) {
                         raise_or_open_main_window(app);
-                    } else if download_link::handle_url(app, url.as_str())
-                        || playbook_link::handle_url(app, url.as_str())
-                    {
+                    } else if pending_link::handle_url(app, url.as_str()) {
                         show_primary_window(app);
                     }
                 }

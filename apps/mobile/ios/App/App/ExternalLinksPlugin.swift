@@ -14,7 +14,7 @@ import WebKit
  * `itms-apps:`), which SFSafariViewController cannot open anyway. Subframe loads
  * (embedded players) are never touched. While a browser is up the plugin also
  * reports the app inactive through `@capacitor/app`'s event (see `browser`), and a
- * notification tap closes it (`dismissBrowser()`). A page asked for by a notification
+ * notification tap or a link that opens the app closes it (`dismissBrowser()`). A page asked for by a notification
  * tap (an announcement's link) arrives before the app is active and after that close
  * has started, so `open(_:)` holds it until activation and `present(_:)` waits for the
  * dismissal.
@@ -41,9 +41,10 @@ public class ExternalLinksPlugin: CAPPlugin, CAPBridgedPlugin {
     private var pendingURL: URL?
     private var activationObserver: NSObjectProtocol?
     private var backgroundObserver: NSObjectProtocol?
+    private var openLinkObserver: NSObjectProtocol?
 
     deinit {
-        for observer in [activationObserver, backgroundObserver].compactMap({ $0 }) {
+        for observer in [activationObserver, backgroundObserver, openLinkObserver].compactMap({ $0 }) {
             NotificationCenter.default.removeObserver(observer)
         }
     }
@@ -73,6 +74,13 @@ public class ExternalLinksPlugin: CAPPlugin, CAPBridgedPlugin {
         // they asked for, so it must not pop up at some later return.
         backgroundObserver = NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
             self?.pendingURL = nil
+        }
+        // A link that opens the app (`/open`, the only Universal Links it claims): like a
+        // notification tap, its page opens behind a browser left up.
+        openLinkObserver = NotificationCenter.default.addObserver(
+            forName: .capacitorOpenUniversalLink, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.dismissBrowser()
         }
     }
 
@@ -148,8 +156,8 @@ public class ExternalLinksPlugin: CAPPlugin, CAPBridgedPlugin {
         reportAppState(isActive: false)
     }
 
-    /// A notification tap is about to navigate the page behind the browser
-    /// (`NotificationActions.forward`): close it so the user lands on the item. Through
+    /// A notification tap (`NotificationActions.forward`) or a link that opens the app is
+    /// about to navigate the page behind the browser: close it so the user lands on the item. Through
     /// the presenter, so whatever the browser itself has up (a share sheet) goes too; a
     /// programmatic dismiss never calls `safariViewControllerDidFinish`, so the state is
     /// cleared here. When the app is not active yet, `@capacitor/app`'s activation

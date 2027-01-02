@@ -16,5 +16,14 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- The app takes `/open/…` links on these sites (Universal Links); which paths, the site's own
+	     apple-app-site-association says. Per environment: the OPENFRAME_LINK_* build settings. The
+	     second site is there because iOS leaves a tap on a link to the page's own site in Safari;
+	     stage and dev have none and repeat the first. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:$(OPENFRAME_LINK_HOST)</string>
+		<string>applinks:$(OPENFRAME_LINK_SECOND_HOST)</string>
+	</array>
 </dict>
 </plist>

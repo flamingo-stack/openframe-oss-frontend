@@ -336,6 +336,10 @@ export interface AppPlugin {
     eventName: 'appStateChange',
     listenerFunc: (state: { isActive: boolean }) => void,
   ): CapacitorListenerHandle;
+  /** An address the OS opened the running app with: an `/open/` link, or a sign-in's return on the app's scheme. */
+  addListener(eventName: 'appUrlOpen', listenerFunc: (event: { url: string }) => void): CapacitorListenerHandle;
+  /** The address the app was last opened with, for as long as it runs. */
+  getLaunchUrl(): Promise<{ url: string } | null | undefined>;
   /** `version` is the marketing version (`MARKETING_VERSION` / `versionName`), `build` the build number. */
   getInfo(): Promise<{ name: string; id: string; build: string; version: string }>;
   exitApp(): Promise<void>;
@@ -878,51 +882,89 @@ export function onDesktopUpdateError(callback: (error: DesktopUpdateError) => vo
   return listenDesktop('update:error', callback);
 }
 
-/** The value the desktop shell holds from one of the app's own links, taken once; null when there is none. */
-async function takePending(command: string): Promise<string | null> {
-  if (!isDesktopShell()) return null;
-  const invoke = tauriInvoke();
-  if (!invoke) return null;
+/**
+ * The open links this phone app took, for as long as its WebView lives. A reloaded page asks for the launch URL again,
+ * and gets the address that started the app (Android) or the latest one (iOS), taken or not.
+ */
+const TAKEN_LINKS_KEY = 'of_taken_links';
+/** Only the launch address is ever looked up: the first link of the session on Android, the latest on iOS. */
+const TAKEN_LINKS_MAX = 10;
+
+function takenLinks(): string[] {
   try {
-    const value = await invoke(command);
-    return typeof value === 'string' ? value : null;
+    const stored: unknown = JSON.parse(window.sessionStorage.getItem(TAKEN_LINKS_KEY) ?? '[]');
+    return Array.isArray(stored) ? stored.filter(link => typeof link === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberTaken(url: string): void {
+  const [first = url, ...later] = takenLinks();
+  const taken = [...new Set([first, ...later.filter(link => link !== url).slice(2 - TAKEN_LINKS_MAX), url])];
+  try {
+    window.sessionStorage.setItem(TAKEN_LINKS_KEY, JSON.stringify(taken));
+  } catch {
+    // Storage that is full or refused: the link is still followed, and at worst a reload follows it once more.
+  }
+}
+
+/** Takes in an address the app was opened with, and answers whether it was a link that asks for something. */
+type ReceiveAppLink = (address: string) => boolean;
+
+/** The desktop shell's link commands and event: `apps/desktop/src-tauri/src/pending_link.rs`. */
+async function receiveDesktopAppLinks(receive: ReceiveAppLink): Promise<void> {
+  const invoke = tauriInvoke();
+  if (!invoke) return;
+  const takeOne = async () => {
+    try {
+      const address = await invoke('pending_app_link');
+      if (typeof address !== 'string') return;
+      receive(address);
+      // Only now: a page that reloads before it kept the link still finds it.
+      await invoke('clear_pending_app_link', { link: address });
+    } catch (error) {
+      // A misconfigured capability: the link stays with the shell for the next take.
+      console.error('[Native Shell] pending_app_link failed:', error);
+    }
+  };
+  // One at a time: a second look before the first one's clear would hand the same link over twice.
+  let taking = Promise.resolve();
+  const takeHeld = () => (taking = taking.then(takeOne));
+  try {
+    await listenDesktop('app-link:received', () => void takeHeld());
   } catch (error) {
-    // The command returns an Option and cannot fail, so it never ran: a
-    // misconfigured capability. The value stays with the shell for the next take.
-    console.error(`[Native Shell] ${command} failed:`, error);
-    return null;
+    console.error('[Native Shell] app link listener failed:', error);
+  }
+  // After the listener, so a link that lands in between is taken by one of the two.
+  await takeHeld();
+}
+
+/** A phone: the OS gives the app every `/open/` link it claims, by event while it runs and as its launch URL. */
+async function receivePhoneAppLinks(receive: ReceiveAppLink): Promise<void> {
+  const app = appPlugin();
+  if (!app) return;
+  // The phone hands over every address the app was opened with, a sign-in return and its ticket included: only a link is
+  // remembered.
+  const take = (url: string) => {
+    if (receive(url)) rememberTaken(url);
+  };
+  void app.addListener('appUrlOpen', ({ url }) => take(url));
+  try {
+    const launch = await app.getLaunchUrl();
+    if (launch?.url && !takenLinks().includes(launch.url)) take(launch.url);
+  } catch (error) {
+    console.error('[Native Shell] getLaunchUrl failed:', error);
   }
 }
 
 /**
- * The download id the desktop shell holds from the download page's "Open the
- * app" link, taken once: the page keeps it until signup. Resolves null when
- * there is none, and outside the desktop shell.
+ * Hands over every open link the shell was opened with, the one that started the app and those that come while it runs.
+ * Resolves once the first is in.
  */
-export function takeDesktopDownloadId(): Promise<string | null> {
-  return takePending('take_pending_download_id');
-}
-
-/**
- * An "Open the app" link reached the app while this page was open. The event
- * carries nothing: take the id with `takeDesktopDownloadId`.
- */
-export function onDesktopDownloadLink(callback: () => void): Promise<boolean> {
-  return listenDesktop('download-link:received', () => callback());
-}
-
-/**
- * The command the desktop shell holds from a playbook link (`openframe-console://ai/playbook?name=/opensec …`),
- * taken once: the page writes it in Mingo's message box and the person sends it. The shell has already refused
- * anything that is not one command. Resolves null when there is none, and outside the desktop shell.
- */
-export function takeDesktopPlaybookCommand(): Promise<string | null> {
-  return takePending('take_pending_playbook_command');
-}
-
-/** A playbook link reached the app while this page was open. Take its command with `takeDesktopPlaybookCommand`. */
-export function onDesktopPlaybookLink(callback: () => void): Promise<boolean> {
-  return listenDesktop('playbook-link:received', () => callback());
+export async function receiveShellAppLinks(receive: ReceiveAppLink): Promise<void> {
+  if (isDesktopShell()) await receiveDesktopAppLinks(receive);
+  else if (isMobileShell()) await receivePhoneAppLinks(receive);
 }
 
 /**

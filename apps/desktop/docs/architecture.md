@@ -217,7 +217,7 @@ and `write_atomic`, which the crate already has.
   user opening it. So the setting covers a manual launch too — the tray icon, a
   notification click or a second launch brings the window up. Two things still
   win over it: an update's `autostart_show_window_next_start`, and on Windows a
-  toast click, an "Open the app" link or a playbook link that cold-started the
+  toast click, a link that cold-started the
   app, whose payload setup has just stashed for a window only setup builds. When
   the hidden copy started first and our registration starts a second one, the
   single-instance plugin forwards that launch's `--autostart`, and a forwarded

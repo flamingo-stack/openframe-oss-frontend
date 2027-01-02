@@ -60,6 +60,15 @@ const SYNTAX = {
     selector,
     message: 'Build internal URLs with routes.* from src/lib/routes.ts, never a raw path string (see ROUTES.md).',
   })),
+  /** A link that opens an app is written by the library's `app-links` alone, never typed. */
+  appAddress: ['Literal[value=RX]', 'TemplateElement[value.raw=RX]'].map(selector => ({
+    selector: selector.replace(
+      'RX',
+      String.raw`/^(openframe-(console|chat)|intent):|[/][/]hub[.]openframe[.](ai|miami)[/]open\b/`,
+    ),
+    message:
+      "Write a link that opens an app with appLink or desktopAppUrl from the library's app-links, never by hand.",
+  })),
   /** New GraphQL against /api/graphql is Relay; /chat/graphql stays raw-POST by design (OPENFRAM-002-2). */
   rawGraphql: [
     {

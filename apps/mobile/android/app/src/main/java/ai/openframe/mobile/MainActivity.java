@@ -1,5 +1,6 @@
 package ai.openframe.mobile;
 
+import android.content.Intent;
 import android.os.Bundle;
 
 import com.getcapacitor.BridgeActivity;
@@ -24,6 +25,10 @@ public class MainActivity extends BridgeActivity {
         File bundle = NativeUpdate.get(this).bootDirectory(savedInstanceState != null);
         if (bundle != null) {
             bridgeBuilder.setServerPath(new ServerPath(ServerPath.PathType.BASE_PATH, bundle.getPath()));
+        }
+        // Opened again from the recent apps, Android repeats the link that first started the app.
+        if ((getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            getIntent().setData(null);
         }
         super.onCreate(savedInstanceState);
     }

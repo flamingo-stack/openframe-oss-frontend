@@ -4,6 +4,7 @@ import type { Notification } from '@flamingo-stack/openframe-frontend-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toGlobalId } from '@/lib/relay-id';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
+import { useAppLinksStore } from '../app-links/app-links-store';
 import {
   followNotificationTap,
   natsNotificationRawId,
@@ -18,7 +19,9 @@ import {
 // The tenant host is what tells a link into the app from one out of it. Unset, the page's own
 // origin stands in, and jsdom's is plain http, which no announcement link can match.
 const tenant = vi.hoisted(() => ({ host: '' }));
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => tenant.host } }));
+vi.mock('@/lib/runtime-config', () => ({
+  runtimeEnv: { tenantHostUrl: () => tenant.host, sharedHostUrl: () => 'https://openframe.ai' },
+}));
 
 /** The route each transport's tap would push; these tests pin the routes, not the action shape. */
 const pushRoute = (data: unknown) => resolvePushNotificationAction(data)?.route ?? null;
@@ -638,6 +641,17 @@ describe('followNotificationTap', () => {
     expect(open).toHaveBeenCalledWith('https://www.flamingo.run/', '_blank', 'noopener,noreferrer');
     expect(navigate).not.toHaveBeenCalled();
     expect(markRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows a link that opens OpenFrame in the app, never in a browser over it', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const markRead = vi.fn();
+    const externalUrl = 'https://hub.openframe.ai/open/devices/details?id=d-1';
+    followNotificationTap({ label: 'Open Link', externalUrl, readOnOpen: true }, { navigate: vi.fn(), markRead });
+    expect(useAppLinksStore.getState().clicked).toMatchObject({ address: '/devices/details?id=d-1' });
+    expect(open).not.toHaveBeenCalled();
+    expect(markRead).toHaveBeenCalledTimes(1);
+    useAppLinksStore.getState().setClicked(null);
   });
 
   it('pushes a route, and the notifications page when there is nothing to open', () => {

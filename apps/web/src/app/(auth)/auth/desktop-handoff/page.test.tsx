@@ -72,6 +72,16 @@ afterEach(() => {
 });
 
 describe('DesktopHandoffPage opened by the app', () => {
+  it('brings back the open link that waits here', async () => {
+    document.cookie = `of_open=${encodeURIComponent('https://hub.openframe.ai/open/ai/playbook?name=%2Fdisk-cleanup')}; Path=/`;
+    client.desktopDownloadHandoff.mockResolvedValue({ ok: true, data: { downloadId: DOWNLOAD_ID } });
+    await render(OPENED_BY_APP);
+    expect(launch).toHaveBeenCalledExactlyOnceWith(
+      `openframe-console://ai/playbook?name=%2Fdisk-cleanup&link_download=${DOWNLOAD_ID}`,
+    );
+    expect(document.cookie).not.toContain('of_open=');
+  });
+
   it('launches the app once with the download id the gateway found, and strips the marker', async () => {
     client.desktopDownloadHandoff.mockResolvedValue({ ok: true, status: 200, data: { downloadId: DOWNLOAD_ID } });
     await render(OPENED_BY_APP);

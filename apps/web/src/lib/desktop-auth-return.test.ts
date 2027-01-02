@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   DESKTOP_APP_SCHEME,
   desktopAuthReturnTarget,
   landingLocation,
+  launchDesktopApp,
   readDesktopAuthReturn,
 } from './desktop-auth-return';
 import { MOBILE_AUTH_ERROR } from './mobile-auth-return';
@@ -151,4 +152,15 @@ describe('the desktop shell contract', () => {
     expect(rustConst('LOGIN_TIMEOUT_ERROR')).toBe(DESKTOP_LOGIN_ERROR.TIMEOUT);
     expect(rustConst('LOGIN_INCOMPLETE_ERROR')).toBe(DESKTOP_LOGIN_ERROR.INCOMPLETE);
   });
+});
+
+it('opening the app remembers that it is on this computer, however often it is opened', () => {
+  const assign = vi.fn();
+  vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, hostname: 'localhost', assign });
+  launchDesktopApp('openframe-console://download');
+  launchDesktopApp('openframe-console://download');
+  expect(assign).toHaveBeenCalledTimes(2);
+  expect(document.cookie.match(/of_app=1/g)).toHaveLength(1);
+  document.cookie = 'of_app=; Max-Age=0; Path=/';
+  vi.restoreAllMocks();
 });

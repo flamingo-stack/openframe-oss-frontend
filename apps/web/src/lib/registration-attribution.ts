@@ -1,3 +1,4 @@
+import { readDownloadId } from '@flamingo-stack/openframe-frontend-core/app-links';
 import { readCookie } from './cookies';
 import { isAppShell } from './platform';
 import {
@@ -180,9 +181,6 @@ const FBC_PARAM = 'fbc';
 /** localStorage entry (`of_attr_download_id`) for the id an "Open the app" link brought. */
 const DOWNLOAD_ID_STORAGE_PARAM = 'download_id';
 
-/** A download id as the gateway records it: a lowercase UUID. Anything else it ignores. */
-const DOWNLOAD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
 /** A HubSpot visitor token: 32 hex characters, the `hubspotutk` cookie value. */
 const HUBSPOT_UTK_PATTERN = /^[0-9a-f]{32}$/i;
 
@@ -319,14 +317,8 @@ export function captureAttributionFromUrl(): void {
  * latest one wins (see the header); one that is not a UUID is dropped, as the gateway would.
  */
 export function storeDownloadId(id: string): void {
-  const normalized = normalizeDownloadId(id);
-  if (normalized) writeStored(DOWNLOAD_ID_STORAGE_PARAM, normalized);
-}
-
-/** A download id as the gateway records it (a lowercase UUID), or undefined for anything else. */
-export function normalizeDownloadId(id: string): string | undefined {
-  const normalized = id.trim().toLowerCase();
-  return DOWNLOAD_ID_PATTERN.test(normalized) ? normalized : undefined;
+  const downloadId = readDownloadId(id.trim());
+  if (downloadId) writeStored(DOWNLOAD_ID_STORAGE_PARAM, downloadId);
 }
 
 /** Whether a download id is kept for the signup (one that has not expired). */

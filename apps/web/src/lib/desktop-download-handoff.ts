@@ -1,8 +1,13 @@
+import {
+  type AppLink,
+  desktopAppUrl,
+  openAppLink,
+  readDownloadId,
+} from '@flamingo-stack/openframe-frontend-core/app-links';
 import { authApiClient } from './auth-api-client';
-import { DESKTOP_APP_SCHEME } from './desktop-auth-return';
 import { getStoredTenantHost } from './native-shell';
 import { isDesktopShell } from './platform';
-import { hasStoredDownloadId, normalizeDownloadId } from './registration-attribution';
+import { hasStoredDownloadId } from './registration-attribution';
 import { routes } from './routes';
 import { runtimeEnv } from './runtime-config';
 import { hasTokensSync } from './token-store';
@@ -18,7 +23,7 @@ import { hasTokensSync } from './token-store';
  * hand-off page on the shared host in the default browser (`/auth/desktop-handoff`). The page asks
  * the gateway for the id (`authApiClient.desktopDownloadHandoff`; the gateway logs whether it found
  * one) and hands it to the app on `openframe-console://download?id=<id>`, the link "Open the app"
- * uses, so the shell's link handler and `storeDownloadId` take it from there. Without an id
+ * uses, or on the open link that waits in this browser, so the app takes it as any other link. Without an id
  * (another default browser, a private window, cookies cleared, an install from winget, Homebrew or
  * Chocolatey, which never goes through the gateway) the page launches the bare link, which only
  * brings the app back, and the signup falls back to the backend's email or IP match, as before.
@@ -85,14 +90,15 @@ export function startDownloadHandoff(): boolean {
 export async function lookUpHandoffDownloadId(): Promise<string | null> {
   const response = await authApiClient.desktopDownloadHandoff(AbortSignal.timeout(DOWNLOAD_HANDOFF_LOOKUP_TIMEOUT_MS));
   const id = response.ok ? response.data?.downloadId : undefined;
-  return (typeof id === 'string' && normalizeDownloadId(id)) || null;
+  return typeof id === 'string' ? readDownloadId(id) : null;
 }
 
 /**
- * The link that takes the person back to the app: `download_link.rs` in the shell stores the id it
- * carries, and brings its window up with or without one.
+ * The link that takes the person back to the app, with this browser's download id when it has one, and
+ * with the open link that waits here (someone tapped it, then installed the app).
  */
-export function desktopDownloadAppUrl(downloadId: string | null): string {
-  const url = `${DESKTOP_APP_SCHEME}://download`;
-  return downloadId ? `${url}?${new URLSearchParams({ id: downloadId })}` : url;
+export function desktopDownloadAppUrl(downloadId: string | null, waiting: AppLink | null = null): string {
+  // A link for Fae is not this app's: its address would start Fae.
+  const link = waiting?.app === 'console' ? waiting : openAppLink();
+  return desktopAppUrl({ ...link, download: downloadId });
 }

@@ -33,6 +33,18 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="@string/custom_url_scheme" android:host="auth" />
             </intent-filter>
+
+            <!-- Links that open OpenFrame, and nothing else on that site. Android gives them to
+                 this app only once the site's assetlinks.json names it and its Play signing key. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="${linkHost}" />
+                <data android:path="/open" />
+                <data android:pathPrefix="/open/" />
+            </intent-filter>
         </activity>
 
         <!-- FCM delivery is ours (OpenFrameMessagingService): the data-only pushes

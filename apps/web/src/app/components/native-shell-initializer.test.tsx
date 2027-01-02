@@ -1,7 +1,6 @@
 /**
- * The desktop shell's two page-startup seams. The "Open the app" link: the initializer subscribes
- * to the shell's arrival signal, takes the download id the shell holds, and stores it for the
- * signup, then offers the one-time download hand-off. An OS notification click: the initializer
+ * The desktop shell's two page-startup seams. The links that open the app: the initializer takes in
+ * what the shell hands over, then offers the one-time download hand-off. An OS notification click: the initializer
  * follows the payload the shell forwards, the click that started the app included. What the shell
  * holds, whether the hand-off opens and how the signup sends the id are tested on their own sides;
  * verified here is the seam.
@@ -19,12 +18,9 @@ const shell = vi.hoisted(() => ({
   mobile: false,
   boot: [] as string[],
   backFails: false,
-  calls: [] as string[],
   pending: [] as (string | null)[],
   heldTake: null as Promise<string | null> | null,
-  signal: null as (() => void) | null,
-  listenFails: false,
-  store: vi.fn<(id: string) => void>(),
+  receive: vi.fn<(address: string) => void>(),
   handoff: vi.fn<() => boolean>(),
   hydration: Promise.resolve(),
   clickTransport: false,
@@ -61,14 +57,16 @@ vi.mock('@/lib/native-update', () => ({
 }));
 vi.mock('@/lib/desktop-download-handoff', () => ({ startDownloadHandoff: shell.handoff }));
 // The tenant host decides whether an announcement's link is a page of the app.
-vi.mock('@/lib/runtime-config', () => ({ runtimeEnv: { tenantHostUrl: () => shell.tenantHost } }));
+vi.mock('@/lib/runtime-config', () => ({
+  runtimeEnv: { tenantHostUrl: () => shell.tenantHost, sharedHostUrl: () => 'https://openframe.ai' },
+}));
 vi.mock('@/lib/platform', () => ({
   isAppShell: () => shell.desktop || shell.mobile,
   isDesktopShell: () => shell.desktop,
   isMobileShell: () => shell.mobile,
   shellKind: () => (shell.desktop ? 'desktop' : shell.mobile ? 'mobile' : 'web'),
 }));
-vi.mock('@/lib/registration-attribution', () => ({ storeDownloadId: shell.store }));
+vi.mock('@/lib/app-links/waiting-app-link', () => ({ receiveAppLink: shell.receive }));
 vi.mock('@/lib/native-shell', () => ({
   hideSplashScreen: () => Promise.resolve(),
   initNativeChrome: () => {
@@ -82,15 +80,9 @@ vi.mock('@/lib/native-shell', () => ({
     return Promise.resolve(true);
   },
   takeNativeStartupNotificationClick: () => Promise.resolve(shell.startupClick),
-  onDesktopDownloadLink: (callback: () => void) => {
-    shell.calls.push('listen');
-    if (shell.listenFails) return Promise.reject(new Error('no event transport'));
-    shell.signal = callback;
-    return Promise.resolve(true);
-  },
-  takeDesktopDownloadId: () => {
-    shell.calls.push('take');
-    return shell.heldTake ?? Promise.resolve(shell.pending.shift() ?? null);
+  receiveShellAppLinks: async (receive: (address: string) => void) => {
+    const address = await (shell.heldTake ?? Promise.resolve(shell.pending.shift() ?? null));
+    if (address) receive(address);
   },
 }));
 
@@ -116,12 +108,9 @@ beforeEach(() => {
   shell.mobile = false;
   shell.boot = [];
   shell.backFails = false;
-  shell.calls = [];
   shell.pending = [];
   shell.heldTake = null;
-  shell.signal = null;
-  shell.listenFails = false;
-  shell.store.mockReset();
+  shell.receive.mockReset();
   shell.handoff.mockReset();
   shell.hydration = Promise.resolve();
   shell.clickTransport = false;
@@ -141,46 +130,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('the "Open the app" download id', () => {
-  it('is taken after the arrival signal is subscribed, and stored', async () => {
-    shell.pending = ['0f8fad5b-d9cb-469f-a165-70867728950e'];
+describe('the links that open the app', () => {
+  it('are taken in as the shell hands them over', async () => {
+    shell.pending = ['openframe-console://download?id=0f8fad5b-d9cb-469f-a165-70867728950e'];
     await mount();
-    await vi.waitFor(() => expect(shell.store).toHaveBeenCalledWith('0f8fad5b-d9cb-469f-a165-70867728950e'));
-    expect(shell.calls).toEqual(['listen', 'take']);
+    await vi.waitFor(() => expect(shell.receive).toHaveBeenCalledWith(expect.stringContaining('//download?id=')));
   });
 
-  it('is taken again when a link arrives while the page is open', async () => {
-    await mount();
-    await vi.waitFor(() => expect(shell.calls).toEqual(['listen', 'take']));
-    expect(shell.store).not.toHaveBeenCalled();
-
-    shell.pending = ['11111111-2222-4333-8444-555555555555'];
-    await act(async () => shell.signal?.());
-    await vi.waitFor(() => expect(shell.store).toHaveBeenCalledWith('11111111-2222-4333-8444-555555555555'));
-  });
-
-  it('is still taken when the signal cannot be subscribed', async () => {
-    shell.listenFails = true;
-    shell.pending = ['0f8fad5b-d9cb-469f-a165-70867728950e'];
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    await mount();
-    await vi.waitFor(() => expect(shell.store).toHaveBeenCalledWith('0f8fad5b-d9cb-469f-a165-70867728950e'));
-  });
-
-  it('is left alone outside the desktop shell', async () => {
+  it('reach the phone app too, with no download hand-off', async () => {
     shell.desktop = false;
+    shell.mobile = true;
+    shell.pending = ['https://hub.openframe.ai/open/ai/playbook?name=%2Fa'];
     await mount();
-    expect(shell.calls).toEqual([]);
+    await vi.waitFor(() => expect(shell.receive).toHaveBeenCalledTimes(1));
     expect(shell.handoff).not.toHaveBeenCalled();
   });
 });
 
 describe('the download hand-off', () => {
-  it('is offered after the id a link brought is stored', async () => {
+  it('is offered after the link that started the app is in', async () => {
     shell.pending = ['0f8fad5b-d9cb-469f-a165-70867728950e'];
     await mount();
     await vi.waitFor(() => expect(shell.handoff).toHaveBeenCalledTimes(1));
-    expect(shell.store.mock.invocationCallOrder[0]).toBeLessThan(shell.handoff.mock.invocationCallOrder[0]);
+    expect(shell.receive.mock.invocationCallOrder[0]).toBeLessThan(shell.handoff.mock.invocationCallOrder[0]);
   });
 
   it('waits for the take even when the token store hydrated first', async () => {
@@ -189,13 +161,12 @@ describe('the download hand-off', () => {
       release = resolve;
     });
     await mount();
-    await vi.waitFor(() => expect(shell.calls).toEqual(['listen', 'take']));
     await act(async () => {});
     expect(shell.handoff).not.toHaveBeenCalled();
 
     await act(async () => release('0f8fad5b-d9cb-469f-a165-70867728950e'));
     await vi.waitFor(() => expect(shell.handoff).toHaveBeenCalledTimes(1));
-    expect(shell.store.mock.invocationCallOrder[0]).toBeLessThan(shell.handoff.mock.invocationCallOrder[0]);
+    expect(shell.receive.mock.invocationCallOrder[0]).toBeLessThan(shell.handoff.mock.invocationCallOrder[0]);
   });
 
   it('waits for the token store to hydrate', async () => {
@@ -204,17 +175,10 @@ describe('the download hand-off', () => {
       hydrated = resolve;
     });
     await mount();
-    await vi.waitFor(() => expect(shell.calls).toEqual(['listen', 'take']));
+    await act(async () => {});
     expect(shell.handoff).not.toHaveBeenCalled();
 
     await act(async () => hydrated());
-    await vi.waitFor(() => expect(shell.handoff).toHaveBeenCalledTimes(1));
-  });
-
-  it('is still offered when the signal cannot be subscribed', async () => {
-    shell.listenFails = true;
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    await mount();
     await vi.waitFor(() => expect(shell.handoff).toHaveBeenCalledTimes(1));
   });
 
