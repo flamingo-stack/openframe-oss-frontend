@@ -1,3 +1,5 @@
+/* oxlint-disable openframe/no-graphql-folder -- Older than the rule. The folder is frozen: this module leaves it when
+ * its operations move to the files that read them. */
 import type { Notification, NotificationVariant } from '@flamingo-stack/openframe-frontend-core';
 import { ConnectionHandler, type RecordProxy, type RecordSourceSelectorProxy, readInlineData } from 'relay-runtime';
 import type {

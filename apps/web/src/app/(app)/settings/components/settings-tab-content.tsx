@@ -23,6 +23,8 @@ export function SettingsTabContent({ activeTab }: SettingsTabContentProps) {
 
   return (
     <div className="min-h-[400px]">
+      {/* oxlint-disable-next-line react/static-components -- The component is looked up in a module-level registry,
+       * not declared here: it is stable for its key, and another key should remount. */}
       <TabComponent />
     </div>
   );

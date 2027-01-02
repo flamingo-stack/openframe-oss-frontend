@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 /**
  * What a ticket's client chat hands the lib's chat engine: the client side of the dialog's two sides, the direct-mode
  * barrier, the technician's own direct echo, the commands it sends, the events it refreshes the ticket on, and the

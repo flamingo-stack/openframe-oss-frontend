@@ -1,3 +1,7 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
 'use client';
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
@@ -388,11 +392,15 @@ export function SsoConfigurationTab() {
   );
 
   useEffect(() => {
+    /* oxlint-disable-next-line react/set-state-in-effect -- The effect starts a network read, and the state it
+     * sets says that the read runs; the read's own end clears it. */
     loadData();
     loadOpenframeSso();
   }, [loadData, loadOpenframeSso]);
 
   useEffect(() => {
+    /* oxlint-disable-next-line react/set-state-in-effect -- The effect starts a network read, and the state it
+     * sets says that the read runs; the read's own end clears it. */
     if (domainAccess === 'allowed') loadDomainData();
   }, [domainAccess, loadDomainData]);
 

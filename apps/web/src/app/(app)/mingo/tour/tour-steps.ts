@@ -1,3 +1,5 @@
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
 import { recordLinkMarkdown, OPENFRAME_RECORD_TYPE } from '@flamingo-stack/openframe-frontend-core/chat-protocol';
 import {
   AlertCircleIcon,

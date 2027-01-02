@@ -59,6 +59,7 @@ export function GoogleTagManager({ containerId, noscriptFallback }: GoogleTagMan
       {noscriptFallback && (
         <noscript>
           <iframe
+            title="Google Tag Manager"
             src={`https://www.googletagmanager.com/ns.html?id=${id}`}
             height="0"
             width="0"

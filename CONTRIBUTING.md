@@ -74,20 +74,20 @@ Since this project tracks discussion on Slack rather than GitHub Issues, there a
 
 ### Linting and Formatting Stack
 
-The web app (`apps/web`) uses ESLint (flat config, `eslint.config.mjs`) plus Prettier (`prettier.config.mjs`), both sourced from the shared `@flamingo-stack/openframe-frontend-core/eslint-config` preset so this repository, the core library, and other Flamingo frontends share one rule set. `.vscode/extensions.json` recommends `esbenp.prettier-vscode` and `dbaeumer.vscode-eslint`, and explicitly marks `biomejs.biome` as unwanted — do not re-enable Biome locally; the project migrated off it.
+The web app (`apps/web`) uses Oxlint (`oxlint.config.mts`) plus Prettier (`prettier.config.mjs`), both sourced from the shared `@flamingo-stack/openframe-frontend-core` presets (`oxlint-config`, `prettier-config`) so this repository, the core library, and other Flamingo frontends share one rule set. `.vscode/extensions.json` recommends `esbenp.prettier-vscode` and `oxc.oxc-vscode`, and explicitly marks `biomejs.biome` as unwanted.
 
-`apps/web/eslint.config.mjs` layers four pieces in a load-bearing order: `next` (the base rule set from the shared preset), `relay` (fragment colocation and hook-argument rules), `tests` (Vitest-aware rules), and `prettierCompat` (always last, so it wins over any stylistic rule a future preset release might add). Narrow `files:`-scoped blocks turn off one rule for a named set of files with a comment explaining why. This pattern — fix the finding, or carry it in a named, documented, files-scoped exception — is itself an enforced rule: widening an existing exception to unrelated files, or disabling a rule globally, is a violation. Inline `eslint-disable` comments do nothing here: the shared config sets `noInlineConfig`, and the linter reports each one as an error.
+`apps/web/oxlint.config.mts` layers `next` (the base rule set from the shared preset), `relay` (fragment colocation and hook-argument rules) and `tests` (Vitest-aware rules), then this repository's own blocks; a later block wins. Its own rules are in `apps/web/lint-rules/`. A rule that is wrong about one file is switched off in that file, by a comment that names it and says why (`/* oxlint-disable <rule> -- <why> */`). Lint refuses a comment without a reason and one nothing needs any more, and the review shows a person every new one. `oxlint.config.mts` never names a single file.
 
-Two ESLint configs exist for different speeds:
+Two more configs extend it:
 
-- `eslint.config.mjs` — the fast pass, no type-aware rules. This is what the editor loads and what `npm run lint` runs.
-- `eslint.types.mjs` — the type-aware half, extending the fast pass. Run it before pushing with `npm run lint:types` (it needs a larger heap).
+- `oxlint.types.mts` adds the rules that need types. They still carry a backlog, so no gate runs them: `npm run lint:types`.
+- `oxlint.ci.mts` leaves out `relay/unused-fields`, the one rule of the main config still carrying a backlog. Do not add further rules to that exclusion.
 
 ```bash
 cd apps/web
-npm run lint          # fast pass, cached, zero warnings allowed
-npm run lint:fix      # fast pass with autofix
-npm run lint:types    # type-aware pass (run before pushing)
+npm run lint          # every rule that needs no types, zero warnings allowed
+npm run lint:fix      # the same with autofix
+npm run lint:types    # the rules that need types too
 npm run lint:cycles   # import-cycle check
 npm run lint:ci       # the exact set CI and the pre-commit hook enforce
 npm run format        # prettier --check .
@@ -95,11 +95,9 @@ npm run format:fix    # prettier --write .
 npm run type-check    # tsc --noEmit
 ```
 
-`eslint.ci.mjs` is the fast pass minus `relay/unused-fields` — the one rule still carrying a backlog. Do not add further rules to that exclusion list.
-
 ### Formatting
 
-Prettier settings come entirely from the shared preset (120 columns, single quotes, trailing commas, avoided arrow parens), plus Tailwind class sorting on top. `apps/web/prettier.config.mjs` re-exports the shared config unchanged — do not add repository-specific overrides unless genuinely necessary. Import ordering is handled by the `perfectionist/sort-imports` ESLint rule, not the editor's own "Organize Imports" action.
+Prettier settings come entirely from the shared preset (120 columns, single quotes, trailing commas, avoided arrow parens), plus Tailwind class sorting on top. `apps/web/prettier.config.mjs` re-exports the shared config unchanged — do not add repository-specific overrides unless genuinely necessary. Import ordering is handled by the `perfectionist/sort-imports` lint rule, not the editor's own "Organize Imports" action.
 
 ### TypeScript Conventions
 
@@ -118,7 +116,7 @@ Prettier settings come entirely from the shared preset (120 columns, single quot
 
 ### Architectural Conventions Enforced by Review
 
-Beyond ESLint, several structural conventions are enforced by the organization's code review rules:
+Beyond lint, several structural conventions are enforced by the organization's code review rules:
 
 - **GraphQL data fetching goes through react-relay.** New fetches against `/api/graphql` use `useLazyLoadQuery`, `useFragment`, `usePaginationFragment`, or `useMutation` — run `npm run relay` and commit the generated artifacts. `@tanstack/react-query` is reserved for REST APIs and legacy GraphQL code not yet migrated. The one standing exception is the `/chat/graphql` domain (tickets, Mingo, AI settings), which stays on raw POST through `apiClient` permanently.
 - **Relay fragments are colocated**: a component declares its own fragment in its own file and reads it with `useFragment`; a table owns its query and pagination fragment. Shared row shapes are declared once as `@inline` fragments and read through a plain mapper function, never a hand-written structural interface.
@@ -204,7 +202,7 @@ No numeric coverage threshold or coverage-reporting tool is configured in this r
 `.husky/pre-commit` runs automatically on every commit (installed via the `prepare` script in `apps/web/package.json`). It operates only on staged `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, and `.cjs` files under `apps/web`, and:
 
 1. Refuses the commit if any staged file also has further unstaged edits.
-2. Runs ESLint with `eslint.ci.mjs` (`--max-warnings 0`) over the staged files.
+2. Runs Oxlint with `oxlint.ci.mts` over the staged files.
 3. Runs Prettier's `--check` over the staged files.
 4. Runs `tsc --noEmit`, filtered to diagnostics anchored in the staged files.
 
@@ -215,8 +213,8 @@ Fix reported issues (or run `npm run lint:fix` / `npm run format:fix`) rather th
 Run these from `apps/web` before pushing:
 
 ```bash
-npm run lint         # fast ESLint pass
-npm run lint:types   # type-aware ESLint pass (needs the larger heap)
+npm run lint         # Oxlint
+npm run lint:types   # the rules that need types too
 npm run format       # Prettier check
 npm run type-check   # tsc --noEmit
 npm run test         # vitest run + node:test suite
@@ -228,9 +226,9 @@ Additional scripts worth running depending on what changed: `npm run lint:cycles
 
 ### Checklist for Reviewers
 
-- **Lint and type cleanliness** — confirm the author ran `lint:types`, which the fast pass and editor do not cover.
+- **Lint and type cleanliness** — confirm the author ran `lint:types`, which `lint` and the editor do not cover.
 - **Relay colocation** — new GraphQL reads use `react-relay` hooks and colocate their fragment with the component that reads it, with `/chat/graphql` being the one standing exception.
-- **ESLint exceptions are justified** in `eslint.config.mjs` — any new `files:`-scoped override carries a comment explaining why, rather than silencing a rule globally or widening an existing block.
+- **Lint exceptions are justified**: each `oxlint-disable` comment says why the code is right, not only that the rule is in the way.
 - **Shell bridge changes are complete** — a new or changed Tauri command or Capacitor plugin method updates `native-shell.ts`, the shell implementation, and (for Tauri) `build.rs` and the capabilities file together.
 - **High-frequency gesture handlers** avoid per-event `setState`.
 - **Performance claims cite WebKit, not Chrome alone**, for render-heavy surfaces.

@@ -1,3 +1,5 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
 'use client';
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
@@ -270,6 +272,8 @@ function SessionActions<T extends RecordingSummary>({
       {openHint ? (
         <TouchFriendlyTooltip content={openHint} side="top">
           {/* WebKit (the desktop shell) sends no pointer events to a disabled button: the wrapper takes the hover. */}
+          {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A disabled button takes no focus, so
+           * the box around it does: it is the one place the reason can be read from by keyboard. */}
           <span tabIndex={0} className="inline-flex cursor-not-allowed">
             {openButton}
           </span>
@@ -308,6 +312,8 @@ function SessionOpenGridAction<T extends RecordingSummary>({
   return (
     <TouchFriendlyTooltip content={openHint} side="top">
       {/* A disabled button takes no pointer events (none at all in WebKit): the wrapper takes the hover. */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A disabled button takes no focus, so
+       * the box around it does: it is the one place the reason can be read from by keyboard. */}
       <span tabIndex={0} className="inline-flex cursor-not-allowed [&_button]:pointer-events-none">
         {openButton}
       </span>

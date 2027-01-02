@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type DocumentNode, Kind, print } from 'graphql';
 import { act } from 'react';

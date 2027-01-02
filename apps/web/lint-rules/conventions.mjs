@@ -1,5 +1,5 @@
 /*
- * The repo's mechanical conventions, as rule options `eslint.config.mjs` puts on app source. Each one is the lint half
+ * The repo's mechanical conventions, as rule options `oxlint.config.mts` puts on app source. Each one is the lint half
  * of a hub review rule (named beside it): what a tool can check lives here, the reviewer judges the rest.
  */
 
@@ -25,8 +25,8 @@ const PAGE_PATH = String.raw`/^\/(?!api\/|\/)/`;
 const NAVIGATES = String.raw`/^(push|replace|prefetch)$/`;
 
 /**
- * `no-restricted-syntax` entries by convention. They are one rule, and a later block setting the rule replaces the
- * options of an earlier one, so a file that keeps one convention for a reason gets `restrictedSyntaxExcept(...)`.
+ * `no-restricted-syntax` entries by convention. They are one rule, so a line that breaks one for a reason is excused by
+ * itself (`oxlint-disable-next-line`): a comment for the whole file would switch the others off too.
  */
 const SYNTAX = {
   /** `NEXT_PUBLIC_*` through `runtimeEnv`: a direct read is inlined at build time (OPENFRAM-007-2). */
@@ -64,20 +64,18 @@ const SYNTAX = {
   /** New GraphQL against /api/graphql is Relay; /chat/graphql stays raw-POST by design (OPENFRAM-002-2). */
   rawGraphql: [
     {
-      selector: "CallExpression[callee.property.name='post'] > Literal.arguments:first-child[value='/api/graphql']",
+      selector: "CallExpression[callee.property.name='post'][arguments.0.value='/api/graphql']",
       message: 'Query /api/graphql through react-relay (useLazyLoadQuery, useFragment, useMutation), not a raw POST.',
     },
   ],
 };
 
-/** Every convention's entries, minus the ones a file keeps for a stated reason. */
-export function restrictedSyntaxExcept(...kept) {
-  return Object.entries(SYNTAX).flatMap(([key, entries]) => (kept.includes(key) ? [] : entries));
-}
+/** Every convention's entries, as the one rule's options. */
+export const RESTRICTED_SYNTAX = Object.values(SYNTAX).flat();
 
 /**
  * eslint-plugin-jsx-a11y 6.10's `recommended` set (A11Y-001), at `warn`: none of it is autofixable. Listed by name,
- * because the plugin is registered by `eslint-config-next` and is not a dependency of this app to import.
+ * because Oxlint has the rules built in and no preset of them to import.
  * `no-autofocus` ignores components: autofocusing a dialog's first field through the lib's `Input` is focus
  * management, which is what the rule asks for.
  */
@@ -150,24 +148,3 @@ export const A11Y_RECOMMENDED = Object.fromEntries(
     'tabindex-no-positive',
   ].map(rule => [`jsx-a11y/${rule}`, ['warn', ...(A11Y_OPTIONS[rule] ?? [])]]),
 );
-
-/**
- * One `no-restricted-syntax` block per set of conventions a group of files keeps off, from `{ convention: files }`. A
- * file on two lists gets one block that keeps both off, since a second block would replace the first.
- */
-export function restrictedSyntaxExceptions(filesByConvention) {
-  const kept = new Map();
-  for (const [convention, files] of Object.entries(filesByConvention)) {
-    for (const file of files) kept.set(file, [...(kept.get(file) ?? []), convention].sort());
-  }
-  const groups = new Map();
-  for (const [file, conventions] of kept) {
-    const key = conventions.join('+');
-    groups.set(key, [...(groups.get(key) ?? []), file]);
-  }
-  return [...groups].map(([key, files]) => ({
-    name: `openframe-frontend/restricted-syntax-keeps-${key}`,
-    files,
-    rules: { 'no-restricted-syntax': ['warn', ...restrictedSyntaxExcept(...key.split('+'))] },
-  }));
-}

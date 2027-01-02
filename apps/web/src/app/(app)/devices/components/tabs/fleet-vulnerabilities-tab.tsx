@@ -1,3 +1,7 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
 'use client';
 
 import { TextLineSkeleton } from '@flamingo-stack/openframe-frontend-core/components';
@@ -138,6 +142,8 @@ function DiscoveredGridCell({ date }: { date: string | undefined }) {
   return (
     <DataTable.Cell
       text={formatDate(value)}
+      /* oxlint-disable-next-line react/purity -- An age is as of now, so it is read while rendering. It is in
+       * whole days, so two renders agree. */
       secondary={pluralize(differenceInCalendarDays(new Date(), value), 'day')}
     />
   );

@@ -1,3 +1,5 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
 import {
   MINGO_CREATE_DIALOG_MUTATION,
   MINGO_RESOLVE_APPROVAL_REQUEST_MUTATION,

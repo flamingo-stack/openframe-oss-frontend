@@ -4,7 +4,7 @@ import { noGraphqlFolder } from './no-graphql-folder.mjs';
 import { reactHookFormNeedsNoMemo } from './react-hook-form-needs-no-memo.mjs';
 import { relayVisitKey } from './relay-visit-key.mjs';
 
-/** The plugin object `eslint.config.mjs` registers under the `openframe/` prefix. */
+/** The plugin object `oxlint.config.mts` registers under the `openframe/` prefix. */
 const openframePlugin = {
   rules: {
     'component-shape': componentShape,

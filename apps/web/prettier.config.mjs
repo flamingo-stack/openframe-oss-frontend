@@ -1,4 +1,4 @@
-import shared from '@flamingo-stack/openframe-frontend-core/eslint-config/prettier';
+import shared from '@flamingo-stack/openframe-frontend-core/prettier-config';
 
 /*
  * Formatting comes from the shared preset, which reproduces the outgoing Biome

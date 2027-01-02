@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 /**
  * The sidebar's chat history is the lib's section over the session's chat state:
  * a row opens its chat page, ⋯ "Chat archive" the archive page, and the row menu runs

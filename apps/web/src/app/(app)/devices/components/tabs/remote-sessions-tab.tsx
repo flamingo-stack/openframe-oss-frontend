@@ -1,3 +1,7 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
 'use client';
 
 import { ComputerMouseIcon, Filter02Icon } from '@flamingo-stack/openframe-frontend-core/components/icons-v2';

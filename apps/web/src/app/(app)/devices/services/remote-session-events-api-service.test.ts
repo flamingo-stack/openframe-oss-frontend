@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 /**
  * The recording page asks for the rows it lists, viewers included, and tells a
  * colleague watching from the host watching their own session in a second tab.

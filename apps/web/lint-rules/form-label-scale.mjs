@@ -46,7 +46,7 @@ function literal(attr) {
   return undefined;
 }
 
-/** @type {import('eslint').Rule.RuleModule} */
+/** @type {import('@oxlint/plugins').Rule} */
 export const formLabelScale = {
   meta: {
     type: 'suggestion',

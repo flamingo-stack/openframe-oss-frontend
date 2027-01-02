@@ -1,3 +1,5 @@
+/* oxlint-disable openframe/component-shape -- Over 10 props or 3 effects since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
 'use client';
 
 import { scrollElementIntoView } from '@flamingo-stack/openframe-frontend-core/utils';

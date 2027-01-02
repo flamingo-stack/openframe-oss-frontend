@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 /**
  * `sendMessage` carries the page a Mingo message was sent from (`currentPage`) and the
  * list on it (`currentList`) beside the entity context, and nothing it was not given. With files it asks which file

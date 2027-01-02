@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 /**
  * The bug this guards (CU-17tkuw628nw): `Machine.tags` carried each device's values under the tag DEFINITION's id,
  * so Relay kept one `Tag` record for every device sharing a tag and the last device read won. The row fragment now

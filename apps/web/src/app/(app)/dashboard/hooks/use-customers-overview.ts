@@ -115,6 +115,7 @@ async function fetchOrganizations(): Promise<{
   organizations: OrganizationNode[];
   totalOrganizations: number;
 }> {
+  // oxlint-disable-next-line eslint-js/no-restricted-syntax -- older than the rule: moves to Relay when the feature is reworked
   const orgsResponse = await apiClient.post<GraphQlResponse<OrganizationsResponse>>('/api/graphql', {
     query: GET_ORGANIZATIONS_QUERY,
     variables: { first: 100 },

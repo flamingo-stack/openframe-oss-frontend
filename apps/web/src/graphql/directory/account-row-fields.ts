@@ -1,3 +1,5 @@
+/* oxlint-disable openframe/no-graphql-folder -- Older than the rule. The folder is frozen: this module leaves it when
+ * its operations move to the files that read them. */
 import { graphql, readInlineData } from 'react-relay';
 import type { accountRowFields_account$key } from '@/__generated__/accountRowFields_account.graphql';
 import type { UserRow } from '@/app/(app)/users/components/users-list/user-row-cells';

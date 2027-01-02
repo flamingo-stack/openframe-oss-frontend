@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 /**
  * Possible duplicates (17tkuw6hqk3; Figma "IAM 20261225" 2.1, 2.2, 2.7, 2.8), over the real screens and a fake network:
  * - the banner on a customer's Users tab: how many pairs, and Review to their page; nothing at all with no pair

@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 /**
  * The ai-agent's Relay migration: node ids are globals, but routes, cache keys, NATS
  * subjects and notification ids are raw, so the view-model is keyed by the raw

@@ -96,6 +96,8 @@ export function GuardrailsTemplatePicker({
                   <CustomPolicyButton onClick={() => onCreateCustomPolicyFrom(option.id)} disabled={disabled} />
                   {/* Mobile: collapsed into an ellipsis actions menu. preventDefault
                 stops the wrapping radio label from selecting the option. */}
+                  {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions --
+                   * Not a control: it keeps a click on the menu inside it from picking the row. The menu button has its own keys. */}
                   <div
                     // The phone's menu button sits at the row's top, beside the name (Figma 4365-22419).
                     className="self-start content-md:hidden"

@@ -1,3 +1,5 @@
+/* oxlint-disable openframe/no-graphql-folder -- Older than the rule. The folder is frozen: this module leaves it when
+ * its operations move to the files that read them. */
 'use client';
 
 import { useToast } from '@flamingo-stack/openframe-frontend-core/hooks';

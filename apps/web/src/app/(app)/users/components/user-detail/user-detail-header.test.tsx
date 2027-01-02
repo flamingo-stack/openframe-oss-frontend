@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 /**
  * The user page's title (Figma 1014:1222, 1019:38344): the person's initials, and a READ ONLY tag when the provider
  * will not take a change to this account. Edit User stays either way, for the fields OpenFrame keeps itself.

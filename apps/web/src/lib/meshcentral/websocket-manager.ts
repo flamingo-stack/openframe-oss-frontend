@@ -1,3 +1,7 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
+/* oxlint-disable no-unused-private-class-members -- Older than the rule. A private field that is written and never
+ * read. */
 import { isTokenRefreshing, refreshAccessToken, waitForRefresh } from '../token-refresh-manager';
 import { getTokenEpoch } from '../token-store';
 

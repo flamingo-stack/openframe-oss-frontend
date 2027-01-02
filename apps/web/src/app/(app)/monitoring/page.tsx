@@ -46,6 +46,8 @@ export default function Monitoring() {
             person has, or waits. */}
         <PageGate gate={accessTo(activeTab)} refused={null}>
           <LoadingWhen loading={activeTab === PROFILES_TAB_ID && loadingProfiles}>
+            {/* oxlint-disable-next-line react/static-components -- The component is looked up in a module-level
+             * registry, not declared here: it is stable for its key, and another key should remount. */}
             {TabComponent ? <TabComponent /> : null}
           </LoadingWhen>
         </PageGate>
