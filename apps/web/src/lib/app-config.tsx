@@ -127,16 +127,6 @@ export interface AppConfig {
     headerBackground?: string;
     headerBorder?: string;
     headerClassName?: string;
-    getHeaderActions: (params: {
-      user: { id?: string; email?: string } | null | undefined;
-      router: { push: (href: string) => void };
-      pathname?: string;
-      onSignUp?: () => void;
-      onToggleAdminSidebar?: () => void;
-    }) => {
-      left: React.ReactElement[];
-      right: React.ReactElement[];
-    };
     mobileNav?: {
       menuIcon?: React.ReactElement;
       closeIcon?: React.ReactElement;

@@ -1,7 +1,5 @@
 /* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
  * work on it, and never let it grow. */
-/* oxlint-disable no-unused-private-class-members -- Older than the rule. A private field that is written and never
- * read. */
 import { isTokenRefreshing, refreshAccessToken, waitForRefresh } from '../token-refresh-manager';
 import { getTokenEpoch } from '../token-store';
 
@@ -40,7 +38,6 @@ export class WebSocketManager {
   private messageQueue: Array<string | ArrayBuffer | Blob> = [];
   private isDisposed = false;
   private isConnecting = false;
-  private lastConnectTime = 0;
   private lastRefreshAttempt = 0;
   /** Token epoch at the time `getUrl()` last baked a credential into the socket URL. */
   private urlEpoch = 0;
@@ -162,7 +159,6 @@ export class WebSocketManager {
       this.isConnecting = false;
       this.setState('connected');
       if (this.options.resetAttemptsOnOpen) this.resetReconnectAttempts();
-      this.lastConnectTime = Date.now();
 
       if (this.reconnectTimer) {
         clearTimeout(this.reconnectTimer);
