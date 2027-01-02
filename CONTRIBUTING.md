@@ -1,11 +1,10 @@
-
 # Contributing to OpenFrame OSS Frontend
 
 Thank you for your interest in contributing to OpenFrame OSS Frontend. This guide covers how to set up a development environment, the branch and pull-request workflow, code style conventions, testing, and how to report a security issue.
 
-OpenFrame OSS Frontend is a multi-app repository: the Next.js web console (`apps/web`), a Capacitor mobile shell (`apps/mobile`), and a Tauri desktop console (`apps/desktop`). It publishes the `openframe_console` cargo artifact (the desktop shell) and depends on two upstream repositories: `@flamingo-stack/openframe-frontend-core` from [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib), and `async_nats` from [NATS Rust Client](https://github.com/flamingo-stack/nats.rs). No other repository in the organization's dependency graph is currently recorded as consuming artifacts published from this one (coverage of that graph is partial, so this means "no known consumer," not a guarantee that none exists).
+OpenFrame OSS Frontend is a multi-app repository: the Next.js web console (`apps/web`), a Capacitor mobile shell (`apps/mobile`), and a Tauri desktop console (`apps/desktop`). It publishes the `openframe_console` cargo artifact (version `0.1.0`, the desktop shell) and pins two upstream dependencies from [OpenFrame OSS Library](https://github.com/flamingo-stack/openframe-oss-lib) — `@flamingo-stack/openframe-frontend-core` (npm) and `openframe_common` (cargo, `v0.0.77`) — plus `async_nats` (cargo, `0.53.1`) from [NATS Rust Client](https://github.com/flamingo-stack/nats.rs). According to the repository ecosystem graph, no other repository is currently recorded as consuming this repository's published artifact, and coverage of that graph is partial (CodeWiki, Homebrew Openframe, MeshAgent, MeshCentral, NATS Rust Client, OpenFrame CLI, Registry, and osquery have no fresh snapshot) — so an empty consumer list is "no known consumer," not a guarantee that none exists.
 
-> This project does not use GitHub Issues or GitHub Discussions. Discussion, proposals, and questions are handled on the OpenMSP Slack community (`https://www.openmsp.ai/`, invite: `https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA`).
+> This project does not use GitHub Issues or GitHub Discussions. Discussion, proposals, and questions are handled on the OpenMSP Slack community (https://www.openmsp.ai/, invite: https://join.slack.com/t/openmsp/shared_invite/zt-36bl7mx0h-3~U2nFH6nqHqoTPXMaHEHA). Open a pull request directly for code changes.
 
 ---
 
@@ -17,7 +16,7 @@ Full setup instructions — required tools, Node.js and npm versions, editor con
 - [Local Development](./docs/development/setup/local-development.md) — cloning, installing dependencies, and running the web, desktop, and mobile apps locally.
 - [Architecture Overview](./docs/development/architecture/README.md) — how the web app, shared core library, and native shells fit together.
 
-If you are new to the project, start with [Prerequisites](./docs/getting-started/prerequisites.md) and [Quick Start](./docs/getting-started/quick-start.md) before working through the development setup docs above.
+If you are new to the project, start with [Introduction](./docs/getting-started/introduction.md), [Prerequisites](./docs/getting-started/prerequisites.md) and [Quick Start](./docs/getting-started/quick-start.md) before working through the development setup docs above.
 
 ---
 
@@ -25,117 +24,108 @@ If you are new to the project, start with [Prerequisites](./docs/getting-started
 
 ### Branches
 
-There is no single mandated branch-naming scheme enforced by this repository's workflows, but two prefixes are reserved for automated pipelines and must not be reused for ordinary feature branches:
+There is no single mandated branch-naming scheme beyond what CI workflows key off of, but the following prefixes have special meaning to automation and should not be reused for manual work:
 
-- `code-documentation/` — the documentation pipeline's own pull requests.
-- `setup/` and `ai-fix/` — automation branches (installation and automated fixes).
+- `ai-fix/*` — reserved for automated fix branches.
+- `setup/*` — reserved for repository setup automation.
+- `code-documentation/*` — reserved for the automated documentation pipeline's branches.
 
-Branches with no commits for 60 days are automatically deleted by a scheduled cleanup workflow (excluding protected branches), so keep active work pushed regularly.
+Name your feature or fix branch descriptively for the change it carries — referencing the app area touched (`devices`, `customers`, `cloud-tenant-management`, `chat`, and so on, matching the directory structure under `apps/web/src/app`) is the convention in this monorepo.
+
+The `Cleanup` workflow (`.github/workflows/cleanup.yml`) runs daily and removes any unprotected branch with no commit in the last 60 days, so keep active work pushed regularly or expect the branch to be deleted once it goes quiet.
 
 ### Opening a Pull Request
 
 1. Branch from `main`.
-2. Make your changes, following the code style conventions below.
-3. Run the local checks before pushing (see the Review Checklist below) — the same checks the pre-commit hook and CI enforce will otherwise reject the push or the PR.
+2. Make your change, keeping it scoped — the unit-size and component-shape lint limits (see Code Style below) exist partly so a single PR stays reviewable.
+3. Run the local checks before pushing (see the Review Checklist below); the pre-commit hook (`.husky/pre-commit`) runs a subset of these automatically on staged files.
 4. Open the pull request against `main` at [flamingo-stack/openframe-oss-frontend/pulls](https://github.com/flamingo-stack/openframe-oss-frontend/pulls).
-5. CI runs `Openframe Test`, which builds and scans a Docker image for the web app when `apps/web`-relevant paths change, and `Flamingo Code Review`, which posts an automated review. On the first review request, check the box or comment `@flamingo-review` on the pull request to invite a pass; `@flamingo-review full` re-reviews the whole cumulative diff rather than just the incremental delta.
-6. Address findings, push updates, and request a fresh review when ready.
+5. CI runs `Openframe Test` (`.github/workflows/test.yml`), which builds and Trivy-scans a PR image of the web app when `apps/web` changes are detected and the `build` label is applied, and `🦩 flamingo Code Review`, which reviews the diff.
+6. Ask for a review, or trigger one explicitly: commenting `@flamingo-review` on the PR asks for an incremental review of what changed since the last pass; `@flamingo-review full` re-reads the whole cumulative diff. Checking the checkbox in the bot's own summary comment does the same thing without typing a command.
+7. Address findings, push updates, and merge once checks are green and the PR is approved.
 
-### What CI Checks
+### What Happens On Merge
 
-For web changes (anything outside `apps/desktop/**` and `apps/mobile/**`) on a non-draft pull request with the `build` label, and always in the merge queue, CI builds a multi-arch (`linux/amd64`, `linux/arm64`) Docker image from `apps/web/Dockerfile`, scans it with Trivy, and — for pull request events — pushes a `pr-<number>` tagged image to `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend`. A fixable HIGH or CRITICAL finding from the scan fails the job. When a pull request closes, its `pr-<number>` images are deleted from the registry.
+Once a change lands on `main`, pushes (excluding changes under `docs/**` and `**.md`) trigger the code-graph rebuild and, separately, the `Openframe Release` workflow (`.github/workflows/release.yml`) builds and pushes the frontend image to `ghcr.io/flamingo-stack/openframe-oss-frontend/openframe-oss-frontend` (tagged `latest` on every push to `main`, plus a semantic version tag on an explicit release dispatch). Desktop and mobile artifacts are built the same way when their paths change or a release is dispatched manually. You do not need to do anything for this beyond merging a clean PR.
 
-Merges into `main` also trigger a release workflow on push (building the web image and, for desktop-path changes, the Tauri shells), but publishing a GitHub Release itself only runs on an explicit manual dispatch, not automatically from a push.
+### Required Checks
 
-### Code Ownership and Reviews
-
-`.github/CODEOWNERS` assigns review responsibility:
-
-- The whole repository defaults to `@flamingo-stack/frontend-engineers`, `@flamingo-stack/tech-leads`, and `@flamingo-stack/tech-heads-of`.
-- `/apps/desktop/src-tauri/` additionally routes to `@flamingo-stack/client-engineers`.
-- `/.github/CODEOWNERS` itself is owned by `@flamingo-stack/devops-engineers`.
-
-Because CODEOWNERS uses last-match-wins, more specific paths are listed below broader ones — keep that ordering if you ever extend the file.
-
-### Commit Messages
-
-There is no commit-lint tool wired into this repository's hooks or CI, so no single template is checked mechanically on every commit. Write commit messages that:
-
-- State what changed and, where it is not obvious, why.
-- Reference the relevant module or feature domain at the start of the subject line when it helps reviewers orient quickly (for example, `feat(devices): ...` or a subject mentioning "dashboard" rather than only "fix bug").
-- Avoid bundling unrelated changes — the pre-commit hook already blocks a commit containing files with partially staged (staged-plus-unstaged) edits, which naturally encourages atomic, reviewable commits.
-- Keep history readable for `git log` and for CODEOWNERS-based review assignment.
-
-Since this project tracks discussion on Slack rather than GitHub Issues, there are no issue numbers to reference; if a change responds to a Slack conversation, summarizing the decision in the commit body is more useful than a dangling reference.
+PRs that touch `apps/web` build a Docker image and run a Trivy vulnerability scan (`.github/workflows/test.yml`, job `Test Frontend`) — a fixable HIGH or CRITICAL finding fails the job. PRs that touch `apps/desktop/**` or `.github/steps/rust-setup` additionally exercise the desktop build path via the same workflow's path filters.
 
 ---
 
 ## Code Style and Conventions
 
-### Linting and Formatting Stack
+### Tooling: Oxlint and Prettier, Not ESLint or Biome
 
-The web app (`apps/web`) uses Oxlint (`oxlint.config.mts`) plus Prettier (`prettier.config.mjs`), both sourced from the shared `@flamingo-stack/openframe-frontend-core` presets (`oxlint-config`, `prettier-config`) so this repository, the core library, and other Flamingo frontends share one rule set. `.vscode/extensions.json` recommends `esbenp.prettier-vscode` and `oxc.oxc-vscode`, and explicitly marks `biomejs.biome` as unwanted.
+This app lints with **Oxlint** alone and formats with **Prettier**. There is no ESLint and no Biome here — both are explicitly disabled in `.vscode/settings.json` (`"eslint.enable": false`, `"biome.enabled": false`) so a globally installed extension does not fight the project's own configuration.
 
-`apps/web/oxlint.config.mts` layers `next` (the base rule set from the shared preset), `relay` (fragment colocation and hook-argument rules) and `tests` (Vitest-aware rules), then this repository's own blocks; a later block wins. Its own rules are in `apps/web/lint-rules/`. A rule that is wrong about one file is switched off in that file, by a comment that names it and says why (`/* oxlint-disable <rule> -- <why> */`). Lint refuses a comment without a reason and one nothing needs any more, and the review shows a person every new one. `oxlint.config.mts` never names a single file.
+- `apps/web/oxlint.config.mts` is what the editor and `npm run lint` load. It composes shared rule blocks from `@flamingo-stack/openframe-frontend-core/oxlint-config` (plus its `next` and `relay` variants) and `@flamingo-stack/openframe-frontend-core/oxlint-config/tests`, then layers this repository's own blocks from `apps/web/lint-rules/` on top.
+- `apps/web/oxlint.ci.mts` is what CI and the pre-commit hook enforce — the same rule set minus one backlog rule (`relay/unused-fields`). Do not add further rules to that exclusion (**OFFE-006**).
+- `apps/web/oxlint.types.mts` extends the base config with rules that need type information and still carry a backlog; it runs separately via `npm run lint:types`.
+- `apps/web/prettier.config.mjs` re-exports the shared `@flamingo-stack/openframe-frontend-core/prettier-config` preset (120 columns, single quotes, trailing commas, avoided arrow parens) plus Tailwind class sorting. There is nothing repo-specific to add there — keep it that way.
 
-Two more configs extend it:
-
-- `oxlint.types.mts` adds the rules that need types. They still carry a backlog, so no gate runs them: `npm run lint:types`.
-- `oxlint.ci.mts` leaves out `relay/unused-fields`, the one rule of the main config still carrying a backlog. Do not add further rules to that exclusion.
+Useful scripts from `apps/web/package.json`:
 
 ```bash
-cd apps/web
-npm run lint          # every rule that needs no types, zero warnings allowed
-npm run lint:fix      # the same with autofix
-npm run lint:types    # the rules that need types too
+npm run lint          # oxlint .
+npm run lint:fix      # oxlint . --fix
+npm run lint:types    # oxlint . --config oxlint.types.mts
 npm run lint:cycles   # import-cycle check
-npm run lint:ci       # the exact set CI and the pre-commit hook enforce
+npm run lint:ci       # lint:cycles + oxlint . --config oxlint.ci.mts (the CI gate)
 npm run format        # prettier --check .
 npm run format:fix    # prettier --write .
 npm run type-check    # tsc --noEmit
+npm run test          # vitest run && npm run test:node
 ```
 
-### Formatting
+### Conventions Enforced By Local Lint Blocks
 
-Prettier settings come entirely from the shared preset (120 columns, single quotes, trailing commas, avoided arrow parens), plus Tailwind class sorting on top. `apps/web/prettier.config.mjs` re-exports the shared config unchanged — do not add repository-specific overrides unless genuinely necessary. Import ordering is handled by the `perfectionist/sort-imports` lint rule, not the editor's own "Organize Imports" action.
+These are repository-specific rules defined in `apps/web/oxlint.config.mts` and `apps/web/lint-rules/`. Know them before you write code that might trip one:
 
-### TypeScript Conventions
+- **No `next/image` directly.** Draw pictures with the core lib's `SquareAvatar`, `EntityImage`, or the boxed `Image` from `@flamingo-stack/openframe-frontend-core/embed-shims` — `next/image` alone cannot load a gateway picture in the native (desktop/mobile) shells.
+- **No spinners from the restricted list** (`NO_SPINNERS`, defined in `apps/web/lint-rules/conventions.mjs`) — use the shared loading-standard primitives instead.
+- **Unit size.** A file holds at most 300 lines of code; a function, component, or hook holds at most 150 — blank lines and comments excluded (`max-lines`, `max-lines-per-function`). This is a `warn`-level rule, but CI runs with `--max-warnings 0`, so it still blocks a PR.
+- **Component shape.** A component takes at most 10 props; a component or hook runs at most 3 effects of its own (`openframe/component-shape`).
+- **Shell globals go through `platform.ts`.** Never read `window.Capacitor`, `window.__TAURI__`, `window.__TAURI_INTERNALS__`, or `window.__OPENFRAME_SHELL__` directly. Use `src/lib/platform.ts` (`isAppShell()` / `isMobileShell()` / `isDesktopShell()`) or `native-shell.ts`.
+- **No new modules under `src/graphql/`.** Operations live with their readers; that folder only shrinks (`openframe/no-graphql-folder`).
+- **Relay visit-key discipline.** A `store-and-network` read composes its boundary's key, or an interrupted visit leaves its answer for the next one (`openframe/relay-visit-key`).
+- **Form label scale.** Dashboard forms use the core lib's `large` field-label size consistently (`openframe/form-label-scale`); auth pages under `src/app/(auth)/**` are exempt.
+- **react-hook-form needs no memo.** Enforced wherever the form hooks are used (`openframe/react-hook-form-needs-no-memo`), since `react-hook-form` mutates `control` and proxies `formState` in ways the React Compiler's memoization cannot observe.
+- **Accessibility.** `eslint-plugin-jsx-a11y`'s recommended rule set is enforced on top of the Next.js preset's six rules across `src/**/*.tsx` — WCAG 2.1 AA is a requirement. Beyond what lint catches mechanically, the reviewer checks that every control is keyboard-reachable and named, that focus lands and returns around dialogs/menus, and that state is announced (see organization rule `A11Y-001`).
+- **Restricted syntax.** A shared block in `apps/web/lint-rules/conventions.mjs` covers things like: `NEXT_PUBLIC_*` env vars accessed only through the runtime-env helper, Open Design System colour tokens used only as tokens (not raw class strings), internal URLs referenced only through the shared `routes` module, and no new raw POST calls to `/api/graphql`.
 
-`apps/web/tsconfig.json` enables `strict` mode, targets ES6, and uses the `@/*` path alias mapped to `./src/*`. Keep new code consistent with strict-mode expectations: avoid `any` (prefer `unknown` with type guards), avoid type assertions and non-null assertions unless necessary and commented, and handle `null`/`undefined` explicitly.
+### Disabling a Rule Requires a Stated Reason, in the File
 
-### File Naming
+When a lint finding genuinely does not apply, fix it or excuse it — but the excuse is a comment in the file it is about, naming the rule and explaining why the code is correct, never a blanket rule turned off app-wide or a new path added to `apps/web/oxlint.config.mts`'s exclusions (organization rule **OFFE-006**):
 
-| Type | Convention | Example |
-|------|-----------|---------|
-| React components | `kebab-case.tsx` | `device-details-view.tsx` |
-| React hooks | `use-*.ts` or `use-*.tsx` | `use-device-details.ts` |
-| Utility functions | `kebab-case.ts` | `device-action-utils.ts` |
-| Type definitions | `*.types.ts` | `device.types.ts` |
-| GraphQL queries | `*-queries.ts` or `*-relay.ts` | `devices-queries.ts` |
-| Zustand stores | `*-store.ts` | `mingo-messages-store.ts` |
+```typescript
+/* oxlint-disable relay/unused-fields -- backlog: field consumed by a not-yet-migrated screen, see TICKET-123 */
+```
 
-### Architectural Conventions Enforced by Review
+or, for a single line:
 
-Beyond lint, several structural conventions are enforced by the organization's code review rules:
+```typescript
+// oxlint-disable-next-line no-console -- intentional debug trace, removed before release
+```
 
-- **GraphQL data fetching goes through react-relay.** New fetches against `/api/graphql` use `useLazyLoadQuery`, `useFragment`, `usePaginationFragment`, or `useMutation` — run `npm run relay` and commit the generated artifacts. `@tanstack/react-query` is reserved for REST APIs and legacy GraphQL code not yet migrated. The one standing exception is the `/chat/graphql` domain (tickets, Mingo, AI settings), which stays on raw POST through `apiClient` permanently.
-- **Relay fragments are colocated**: a component declares its own fragment in its own file and reads it with `useFragment`; a table owns its query and pagination fragment. Shared row shapes are declared once as `@inline` fragments and read through a plain mapper function, never a hand-written structural interface.
-- **A shell bridge change moves both sides in one PR**: a Tauri command or Capacitor plugin method added, renamed, or removed updates `apps/web/src/lib/native-shell.ts` together with the shell implementation (`apps/desktop/src-tauri/**` for desktop, the iOS/Android plugin sources for mobile) in the same pull request. A new Tauri command is also registered in `apps/desktop/src-tauri/build.rs` and, if a page calls it, added to the Tauri capabilities file.
-- **No per-event React state updates on high-frequency gestures**: pointer/mouse/touch move, wheel, scroll, and drag handlers that affect layout write directly to the DOM (or a ref) during the gesture and commit to React state once, on gesture end.
-- **Performance claims on render paths cite WebKit measurements**, not only Chrome — the desktop shell and iOS app both run on WKWebView.
+A reason that only says "the rule is in the way" is not acceptable, and lint itself refuses a disable comment with no reason and one that nothing needs. `eslint-disable` comments do nothing in this repository — only Oxlint runs.
 
-Before writing non-trivial code, check [Architecture Overview](./docs/development/architecture/README.md) for the module you are touching.
+### Single Source Of Truth
 
-### Security-Relevant Conventions
+Every constant, label, threshold, formatter, parser, or computed value should have exactly one owner that everything else imports or reads (organization rule **SSOT-001**). Before adding a new helper, a new label map, or a new formatter, check whether the core library (`@flamingo-stack/openframe-frontend-core`) or an existing module in this repo already owns it — a second copy that happens to agree today is still a defect, because a future change to one will silently miss the other. Re-exporting is not a fix: import from the module that actually defines the value.
 
-A few conventions matter enough to call out here; see [Security](./docs/development/security/README.md) for the full picture:
+### Every New Import Must Resolve
 
-- Never persist tokens through `useAuthStore` — only `user`, `isAuthenticated`, and `tenantId` belong in its persisted state.
-- Never treat a non-`401`/`403` response as "signed out" — route failures through the existing transient/terminal classification.
-- Never add a native bridge method that accepts an unrestricted URL or token value from JavaScript without a scheme/host/path allow-list.
-- All form inputs are validated with Zod schemas (`react-hook-form` + `@hookform/resolvers` + `zod`), and anything that could go stale between a debounced check and submission is re-validated at submit time.
-- `NEXT_PUBLIC_*` variables are visible to every user in the browser — never put secrets there.
-- Never log access tokens, refresh tokens, or user credentials.
+An import added by a change must resolve to a local file (through the `@/*` alias), a declared dependency, or a symbol published by another managed repository — never a phantom module (organization rule **IMPORT-001**).
+
+### Route Handlers Stay Thin
+
+An `app/api/**/route.ts` handler declares its contract (inline validation of what comes in) and delegates to exactly one function in a service or data layer; it does not branch on the caller or combine multiple service calls itself (organization rule **ROUTE-001**). The decision of whether a caller may read or change a record, and the corresponding audit log line, belongs inside that service or data function, never inside the route (organization rule **AUDIT-001**).
+
+### TypeScript Configuration
+
+`apps/web/tsconfig.json` targets `ES6`, uses `strict: true`, `jsx: react-jsx`, and the `@/*` path alias resolving to `apps/web/src/*`. Keep new code compiling cleanly under `npm run type-check`; the pre-commit hook also runs `tsc --noEmit` and will block a commit on new type errors in staged files.
 
 ---
 
@@ -145,27 +135,29 @@ Full details — suite layout, CI gating, and per-platform conventions — are i
 
 ### Web App (`apps/web`)
 
-Two parallel mechanisms: Vitest for `.ts`/`.tsx` files under `src/**` (config in `vitest.config.mts`, environment `jsdom`), and Node's built-in test runner for `src/lib/*.test.mjs` files that `import 'node:test'` directly.
+Two parallel mechanisms: Vitest for `.ts`/`.tsx` files under `src/**` (config in `vitest.config.mts`, environment `jsdom`), and Node's built-in test runner for `src/lib/*.test.mjs` and `lint-rules/*.test.mjs` files that `import 'node:test'` directly.
 
 ```bash
 cd apps/web
 npm run test         # vitest run && npm run test:node
-npx vitest run        # Vitest suite only, once
-npm run test:watch    # Vitest in watch mode
-npm run test:node     # node:test suite only
+npm run test:watch   # vitest (watch mode)
+npm run test:node    # node --test src/lib/*.test.mjs lint-rules/*.test.mjs
 ```
 
-Co-locate a new test with the module it covers, using `*.test.ts`/`*.test.tsx`. Because `globals: false` is set in Vitest's config, import test primitives explicitly:
-
-```typescript
-import { describe, it, expect, vi } from 'vitest';
-```
-
-For routing or query-parameter assertions, use the registered mocks from the frontend-core Vitest setup (`setMockSearchParams`, `mockReplace`, `mockPush`) rather than mocking `next/navigation` directly, since application code reads navigation hooks from an embed shim.
+Co-locate a new test with the module it covers, named `<module>.test.ts` or `<module>.test.tsx`; Vitest's `include` glob picks these up automatically, no registration step needed. A new oxlint rule added to `apps/web/lint-rules/index.mjs` should carry its own `<rule-name>.test.mjs` file beside the rule implementation.
 
 ### Mobile App (`apps/mobile`)
 
-Android has three JUnit layers: plain JVM unit tests under `apps/mobile/android/app/src/test`, shared cases under `apps/mobile/android/app/src/sharedTest` consumed by both JVM and instrumented runs, and instrumented tests under `apps/mobile/android/app/src/androidTest` that require a device or emulator (for behavior tied to Android's security provider or filesystem).
+The mobile shell's OTA (over-the-air update) logic is pure Node.js, tested with the built-in runner:
+
+```bash
+cd apps/mobile
+npm run test   # node --test scripts/ota.test.mjs scripts/ota-fixtures.test.mjs scripts/ota-stamp.test.mjs
+```
+
+Node's test runner requires each file to be explicitly named on that command line; adding a new `.test.mjs` file alone will not be picked up unless it is also added to that script entry.
+
+The Android native shell has two further, independent JUnit layers, both under `apps/mobile/android/app/src`: plain JVM unit tests (`src/test/java`) for pure logic, and instrumented tests (`src/androidTest/java`, `AndroidJUnit4`) for behavior tied to Android's real security provider or filesystem. Cases meaningful on both runtimes live in `src/sharedTest/java/ai/openframe/mobile/ota/SharedCases.java`, driven by JSON fixtures under `apps/mobile/ota/fixtures`.
 
 ```bash
 cd apps/mobile/android
@@ -173,88 +165,38 @@ cd apps/mobile/android
 ./gradlew connectedAndroidTest  # instrumented tests (device/emulator required)
 ```
 
-The mobile app's own Node-side OTA tooling tests run with:
-
-```bash
-cd apps/mobile
-npm run test   # node --test scripts/ota.test.mjs scripts/ota-fixtures.test.mjs scripts/ota-stamp.test.mjs
-```
-
 ### Desktop App (`apps/desktop`)
 
-Standard Rust convention — `#[cfg(test)]` modules inside the relevant source file under `apps/desktop/src-tauri/src/`:
+No dedicated `test` script is defined in `apps/desktop/package.json`; Rust-side coverage runs through the crate's own toolchain conventions:
 
 ```bash
-cd apps/desktop/src-tauri
-cargo test
+cd apps/desktop
+make test
 ```
+
+`make test` runs `web-placeholder` first (so the crate can compile without a real web export), then `cargo test` inside `src-tauri`.
 
 ### Coverage Expectations
 
-No numeric coverage threshold or coverage-reporting tool is configured in this repository. In its absence, apply the repository's evidenced expectations: new hooks and utilities under `apps/web/src` should get a co-located test exercising both the success path and at least one failure/edge path; OTA and update-store changes on mobile must preserve the three-way distinction between "missing," "malformed/recoverable," and "present but unreadable" state; and CI's Trivy scan on the built web Docker image is a hard gate on HIGH/CRITICAL findings for every pull request.
-
----
-
-## Review Checklist
-
-### Pre-Commit Hook
-
-`.husky/pre-commit` runs automatically on every commit (installed via the `prepare` script in `apps/web/package.json`). It operates only on staged `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, and `.cjs` files under `apps/web`, and:
-
-1. Refuses the commit if any staged file also has further unstaged edits.
-2. Runs Oxlint with `oxlint.ci.mts` over the staged files.
-3. Runs Prettier's `--check` over the staged files.
-4. Runs `tsc --noEmit`, filtered to diagnostics anchored in the staged files.
-
-Fix reported issues (or run `npm run lint:fix` / `npm run format:fix`) rather than bypassing the hook.
-
-### Manual Checklist Before Opening a Pull Request
-
-Run these from `apps/web` before pushing:
-
-```bash
-npm run lint         # Oxlint
-npm run lint:types   # the rules that need types too
-npm run format       # Prettier check
-npm run type-check   # tsc --noEmit
-npm run test         # vitest run + node:test suite
-npm run relay        # regenerate Relay artifacts if you touched GraphQL fragments/queries/mutations
-npm run build        # verify the build passes
-```
-
-Additional scripts worth running depending on what changed: `npm run lint:cycles` (import cycles), `npm run check:loading` (page skeleton conventions for a new or changed loading state), and `npm run css:budget:check` (Tailwind CSS output budget, if you added significant styling).
-
-### Checklist for Reviewers
-
-- **Lint and type cleanliness** — confirm the author ran `lint:types`, which `lint` and the editor do not cover.
-- **Relay colocation** — new GraphQL reads use `react-relay` hooks and colocate their fragment with the component that reads it, with `/chat/graphql` being the one standing exception.
-- **Lint exceptions are justified**: each `oxlint-disable` comment says why the code is right, not only that the rule is in the way.
-- **Shell bridge changes are complete** — a new or changed Tauri command or Capacitor plugin method updates `native-shell.ts`, the shell implementation, and (for Tauri) `build.rs` and the capabilities file together.
-- **High-frequency gesture handlers** avoid per-event `setState`.
-- **Performance claims cite WebKit, not Chrome alone**, for render-heavy surfaces.
-- **CODEOWNERS routing** — reviewers include the owning team for the paths touched.
-- **Commit hygiene** — changes are scoped, and messages describe intent.
-- **No reintroduction of Biome.**
-- **Docker/image impact** — if the change affects `apps/web/Dockerfile` or build-time dependencies, confirm the Trivy scan passes without a fixable HIGH/CRITICAL finding.
-- **No hardcoded credentials, secrets, or tokens**, and no `console.log` of tokens or credentials.
-- **Form inputs validated with Zod**, and API calls go through `apiClient` rather than a raw `fetch` for protected endpoints.
+No numeric coverage threshold, coverage reporter, or coverage-gating CI step is configured for this repository: `apps/web/vitest.config.mts` has no `coverage` block, and `.github/workflows/test.yml` does not invoke a coverage command. In its absence, treat the functional expectation as the real gate: a pull request that changes behavior in `apps/web/src`, `apps/mobile/scripts`, or `apps/mobile/android/app/src` should keep the existing suite for that area green, and a new hook or utility should ship a co-located test covering both the success path and at least one failure/edge path. The per-app `npm run test` commands above — plus the relevant Gradle test task for Android changes — are the authoritative local gate before pushing, since CI's `Openframe Test` workflow builds and Trivy-scans the Docker image rather than invoking these test commands itself.
 
 ---
 
 ## Reporting Security Issues
 
-Do not open a pull request, issue, or community post for a security vulnerability. Follow the process in [SECURITY.md](./SECURITY.md), which covers how to report, what to expect, and the program's scope.
+Do not open a public GitHub issue, pull request, or Slack post for a security report. See [SECURITY.md](./SECURITY.md) for the full vulnerability-disclosure policy, including how to report to `security@flamingo.run`, what to expect in response, and which parts of the flamingo-stack organization are in scope.
+
+For the application-level security practices enforced inside this repository — the auth-stub boundary, native-shell token custody, input validation conventions, and the review checklist for security-sensitive changes — see [Security](./docs/development/security/README.md).
 
 ---
 
-## Where to Find More Documentation
+## Where To Find More Documentation
 
-- [Development Hub](./docs/development/README.md) — the entry point for environment setup, architecture, testing, and security docs.
-- [Architecture Overview](./docs/development/architecture/README.md) — how the web app, native shells, and shared core library fit together.
-- [Security](./docs/development/security/README.md) — authentication, token handling, and secure-storage practices.
-- [Getting Started](./docs/getting-started/introduction.md) and [Quick Start](./docs/getting-started/quick-start.md) — onboarding for running the app.
-- [docs/README.md](./docs/README.md) — the documentation index.
+Start at [docs/README.md](./docs/README.md) for the full documentation index. Within this repository's docs, the most relevant entry points for contributors are:
 
----
-
-*Thank you for contributing to OpenFrame OSS. Every improvement helps MSPs worldwide.*
+- [Development Overview](./docs/development/README.md) — entry point for building, testing, and contributing.
+- [Architecture Overview](./docs/development/architecture/README.md) — how `apps/web`, `apps/desktop`, and `apps/mobile` relate to each other and to `@flamingo-stack/openframe-frontend-core`.
+- [Environment Setup](./docs/development/setup/environment.md) and [Local Development](./docs/development/setup/local-development.md) — tooling and day-to-day commands.
+- [Testing](./docs/development/testing/README.md) — full suite layout and CI expectations.
+- [Security](./docs/development/security/README.md) — authentication, token custody, and secure-storage conventions.
+- [Introduction](./docs/getting-started/introduction.md), [Prerequisites](./docs/getting-started/prerequisites.md), [Quick Start](./docs/getting-started/quick-start.md), and [First Steps](./docs/getting-started/first-steps.md) — onboarding for new contributors.
