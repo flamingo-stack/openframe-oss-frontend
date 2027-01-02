@@ -6,9 +6,11 @@
  * `ChatEngineProvider`, not as props.
  */
 
+import type { MingoQuickAction } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AUDIT_LOG_QUICK_ACTIONS } from '@/app/(app)/logs-page/audit/lib/audit-mingo';
 import { makeFakeChat } from '@/app/(app)/mingo/providers/__tests__/fake-mingo-chat';
 import type { ProfileQuickActionPage } from '@/app/(app)/monitoring/profiles/profile-quick-actions';
 import type { AiQuickAction } from '@/app/(app)/settings/ai-settings/types/ai-settings';
@@ -46,8 +48,21 @@ let container: HTMLDivElement;
 let root: Root;
 const seen: { props: OpenframeChatProps | null } = { props: null };
 
-function Probe({ page }: { page?: ProfileQuickActionPage }) {
-  const props = useOpenframeChatProps({ dialogStatusOf: chat.dialogStatusOf, profileQuickActionPage: page });
+function Probe({
+  page,
+  audit,
+  auditLoading,
+}: {
+  page?: ProfileQuickActionPage;
+  audit?: readonly MingoQuickAction[];
+  auditLoading?: boolean;
+}) {
+  const props = useOpenframeChatProps({
+    dialogStatusOf: chat.dialogStatusOf,
+    profileQuickActionPage: page,
+    auditQuickActions: audit,
+    auditQuickActionsLoading: auditLoading,
+  });
   useLayoutEffect(() => {
     seen.props = props;
   });
@@ -115,5 +130,15 @@ describe('useOpenframeChatProps', () => {
       'Write it with Mingo',
       'Check this file (Windows MDM)',
     ]);
+  });
+
+  it("offers an audit page's prompts, and keeps the row loading while the audit log's flags are read", () => {
+    act(() => root.render(<Probe audit={AUDIT_LOG_QUICK_ACTIONS} />));
+    expect(seen.props?.pageQuickActions).toBe(AUDIT_LOG_QUICK_ACTIONS);
+    expect(seen.props?.mingoWelcome?.quickActionsLoading).toBe(false);
+
+    act(() => root.render(<Probe auditLoading />));
+    expect(seen.props?.pageQuickActions).toBeUndefined();
+    expect(seen.props?.mingoWelcome?.quickActionsLoading).toBe(true);
   });
 });

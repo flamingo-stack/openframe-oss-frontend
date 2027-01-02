@@ -318,6 +318,10 @@ function getFlagValue(flagName: string, envFallback: () => boolean): boolean {
  */
 export const FEATURE_FLAGS_WAIT_MS = 5_000;
 
+/**
+ * Whether the server has answered the flags (or terminally failed): `useFeatureFlagsReady` outside React, for a read
+ * where "not answered yet" must not pass for off.
+ */
 export function featureFlagsAnswered(): boolean {
   return useFeatureFlagsStore.getState().isLoaded;
 }
@@ -375,6 +379,28 @@ export const featureFlags = {
   windowsMdmProfiles: {
     enabled(): boolean {
       return getFlagValue('windows-mdm-profiles', () => false);
+    },
+  },
+  /** The new data table. Gating goes through `useTableGridGate`; this accessor is for imperative reads. */
+  dataTableGrid: {
+    enabled(): boolean {
+      return getFlagValue('data-table-grid', () => false);
+    },
+  },
+  /** The audit log. Gating goes through `useAuditLogGate`; this accessor is for imperative reads. */
+  auditLog: {
+    enabled(): boolean {
+      return getFlagValue('audit-log', () => false);
+    },
+  },
+
+  /**
+   * Roles (RBAC), the flag alone: `permissionAllowed` adds what `/me` says. Components use `useRolesGate`. Off opens
+   * every permission, so read it with `featureFlagsAnswered`.
+   */
+  roles: {
+    enabled(): boolean {
+      return getFlagValue('roles', () => false);
     },
   },
   subscription: {

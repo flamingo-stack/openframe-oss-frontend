@@ -12,11 +12,14 @@ import { clientOutdatedFilter, TRASH_STATUSES } from '@flamingo-stack/openframe-
 import { type NavModuleId, navModuleLabel, navModuleOf } from '@/lib/navigation-config';
 import { routes } from '@/lib/routes';
 import { readDeviceStatusPicks } from '../../devices/utils/device-status-picks';
+import { auditPageOf } from '../../logs-page/audit/lib/audit-mingo';
 import { mingoCustomizationViewOf } from '../../settings/ai-settings/mingo-customization-views';
 import type { ListModule, MessageListRef, MessagePageRef } from '../../tickets/services/ticket-service.types';
-import { MINGO_CONTEXT_ENTITY_TYPES } from './context-sources';
+import { MINGO_VIEW_ENTITY_TYPES } from './context-sources';
 import {
+  AUDIT_EVENT_CONTEXT_KIND,
   type ContextEntityKind,
+  type ContextKindFlags,
   type ContextRefWithLabel,
   isContextKindAvailable,
   MDM_PROFILE_CONTEXT_KIND,
@@ -93,6 +96,7 @@ const ENTITY_PAGES: Record<string, ContextEntityKind> = {
   '/software/details': 'SOFTWARE',
   '/software/vulnerability': 'VULNERABILITY',
   '/settings/employees/details': 'USER',
+  [routes.logs.auditEventPath]: AUDIT_EVENT_CONTEXT_KIND,
 };
 
 /** Pages that are neither a list nor an entity, by the name their page shows. */
@@ -139,7 +143,7 @@ function clip(value: string, max: number): string {
 }
 
 function entityLabel(kind: string): string | undefined {
-  return MINGO_CONTEXT_ENTITY_TYPES.find(type => type.type === kind)?.label;
+  return MINGO_VIEW_ENTITY_TYPES.find(type => type.type === kind)?.label;
 }
 
 /**
@@ -201,16 +205,22 @@ function pageRef(kind: MessagePageRef['kind'], title: string, section?: string |
   return ref;
 }
 
+/** The names Mingo is told for the audit log's pages, where the audit log is on (`useAuditLogGate`). */
+const AUDIT_LOG_PAGE_TITLE = 'Audit log';
+const AUDIT_EVENT_PAGE_TITLE = 'Audit event';
+
 /**
  * The page context of `href` (a path with its query). `openView` names the entity of
  * an entity page ("Device: MacBook"); without it, or for another entity, the page is
- * its module's page, OTHER ("Devices"), never an ENTITY with no record.
+ * its module's page, OTHER ("Devices"), never an ENTITY with no record. A page behind a
+ * module flag that is off is the page shown in its place.
  */
 export function resolvePageContext(
   href: string,
   openView: ContextRefWithLabel | null,
-  windowsMdmProfiles = false,
+  flags: ContextKindFlags = {},
 ): PageContext {
+  const { windowsMdmProfiles = false, auditLog = false } = flags;
   const url = new URL(href, 'http://local');
   const pathname = trimSlash(url.pathname);
   const query = url.searchParams;
@@ -262,6 +272,15 @@ export function resolvePageContext(
     return { currentPage: pageRef('LIST', navModuleLabel(list.nav)), currentList: listOf(list, query) };
   }
 
+  // The Logs page's Audit log tab: no list module of the agent's names it yet, so it is a page by its name, and its
+  // filters are not sent as a Logs list's. An audit event's page is its event (ENTITY, below), and the page by its
+  // name without one: while the event is read, or when there is none. With the audit log off the tab is Logs and the
+  // event page is not found, and they are named as such.
+  const auditPage = auditLog ? auditPageOf(pathname, query.get('tab')) : undefined;
+  if (auditPage === 'log') return { currentPage: pageRef('OTHER', AUDIT_LOG_PAGE_TITLE) };
+  if (auditPage === 'event' && openView?.type !== AUDIT_EVENT_CONTEXT_KIND)
+    return { currentPage: pageRef('OTHER', AUDIT_EVENT_PAGE_TITLE) };
+
   const list = LIST_PAGES[pathname];
   if (list) {
     return { currentPage: pageRef('LIST', navModuleLabel(list.nav), list.section), currentList: listOf(list, query) };
@@ -271,7 +290,7 @@ export function resolvePageContext(
   // (the record this page shows), and without one Mingo would say it cannot see the item. While the page
   // reads its record, or when it is gone, it is its module's page (OTHER, "Incidents").
   const entity = ENTITY_PAGES[pathname];
-  if (entity) {
+  if (entity && isContextKindAvailable(entity, flags)) {
     const kindLabel = entityLabel(entity) ?? entity;
     if (openView?.type === entity) return { currentPage: pageRef('ENTITY', `${kindLabel}: ${openView.label}`) };
     const nav = navModuleOf(pathname);
@@ -344,7 +363,7 @@ export function openerView(href: string, views: readonly ContextRefWithLabel[]):
   return views.find(view => view.type === kind && view.page?.path === page.path && view.page.id === page.id) ?? null;
 }
 
-export interface MessagePageSources {
+export interface MessagePageSources extends ContextKindFlags {
   location: { pathname: string; search: string };
   /** The last page other than the chat page this tab was on (`useMingoSheetStore`). */
   lastPage: string | null;
@@ -355,7 +374,6 @@ export interface MessagePageSources {
   /** The chat a message goes to, and the one that was open when this tab entered the chat page. */
   dialogId: string | null;
   openerDialogId: string | null;
-  windowsMdmProfiles?: boolean;
 }
 
 export interface MessagePageContext extends PageContext {
@@ -375,16 +393,9 @@ export interface MessagePageContext extends PageContext {
  * the page its new chat was started over, the same way.
  */
 export function messagePageContext(sources: MessagePageSources): MessagePageContext {
-  const {
-    location,
-    lastPage,
-    phone,
-    openView,
-    recentViews,
-    dialogId,
-    openerDialogId,
-    windowsMdmProfiles = false,
-  } = sources;
+  const { location, lastPage, phone, openView, recentViews, dialogId, openerDialogId, windowsMdmProfiles, auditLog } =
+    sources;
+  const flags: ContextKindFlags = { windowsMdmProfiles, auditLog };
   const href = pageContextHref(location, lastPage, phone);
   const path = trimSlash(location.pathname);
   let view: ContextRefWithLabel | null = openView;
@@ -394,6 +405,6 @@ export function messagePageContext(sources: MessagePageSources): MessagePageCont
   } else if (path === routes.mingo.home && phone) {
     view = openerView(href, openView ? [openView, ...recentViews] : recentViews);
   }
-  if (view && !isContextKindAvailable(view.type, windowsMdmProfiles)) view = null;
-  return { ...resolvePageContext(href, view, windowsMdmProfiles), href, view };
+  if (view && !isContextKindAvailable(view.type, flags)) view = null;
+  return { ...resolvePageContext(href, view, flags), href, view };
 }

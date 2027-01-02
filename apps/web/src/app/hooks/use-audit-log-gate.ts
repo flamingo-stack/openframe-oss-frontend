@@ -1,11 +1,12 @@
 'use client';
 
 import { isSaasTenantMode } from '@/lib/app-mode';
-import type { FeatureFlagGate } from '@/lib/feature-flags';
+import { type FeatureFlagGate, featureFlags } from '@/lib/feature-flags';
 import { runtimeEnv } from '@/lib/runtime-config';
+import { permissionAllowed } from './permission-allowed';
 import { useFeatureFlagGate } from './use-feature-flag';
 import { useFeatureWithView } from './use-permission-gate';
-import { useTableGridGate } from './use-table-layout';
+import { tableGridEnabled, useTableGridGate } from './use-table-layout';
 
 /**
  * A developer's switch for a local run against an environment whose `audit-log` flag is off:
@@ -28,4 +29,14 @@ export function useAuditLogGate(): FeatureFlagGate {
   if (audit === 'off' || grid === 'off') return 'off';
   if (audit === 'loading' || grid === 'loading') return 'loading';
   return 'on';
+}
+
+/** `useAuditLogGate() === 'on'` outside React (a send's context snapshot); not answered yet reads as off. */
+export function auditLogEnabled(): boolean {
+  return (
+    isSaasTenantMode() &&
+    (localOn() || featureFlags.auditLog.enabled()) &&
+    tableGridEnabled() &&
+    permissionAllowed('AUDIT_LOG_VIEW')
+  );
 }

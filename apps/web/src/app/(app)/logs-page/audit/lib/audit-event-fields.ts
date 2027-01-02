@@ -3,6 +3,10 @@ import { presentationFor } from '@/lib/exhaustive-map';
 import { mingoDialogLink, routes } from '@/lib/routes';
 import { AUDIT_OUTCOME_LABELS, AUDIT_OUTCOME_TAG_VARIANT } from './audit-actor';
 
+/** The warning triangle's words: on a list row and on a card in Mingo's answer. */
+export const AUDIT_HAS_FAILURES_HINT =
+  'Has failures: something this action started failed or was refused. Open to see which.';
+
 /** An outcome's tag: its name and colour, or its code in grey for a value this build does not know. */
 export function auditOutcomeTag(outcome: string): {
   label: string;
@@ -119,6 +123,13 @@ export function auditEventMissing(codes: readonly string[]): AuditEventMissing |
   if (codes.includes('NOT_FOUND')) return 'not-found';
   return null;
 }
+
+/** Where there is no event to show (the event's page, its card in Mingo's answer): past the 92 days. */
+export const AUDIT_EVENT_ARCHIVED = 'This event is older than 92 days and is in the archive.';
+/** Where there is no event to show: an id the API does not know. */
+export const AUDIT_EVENT_NOT_FOUND = 'This event was not found.';
+/** Where the event's read failed. */
+export const AUDIT_EVENT_LOAD_ERROR = "Couldn't load this audit event.";
 
 /** The action of an AI chat message: its event gets the Message block. */
 export const AUDIT_CHAT_MESSAGE_ACTION = 'ai.message.create';

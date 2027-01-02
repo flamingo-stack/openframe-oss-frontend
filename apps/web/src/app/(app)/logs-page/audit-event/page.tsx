@@ -28,7 +28,7 @@ export default function AuditEventPage() {
         label="AuditEvent"
         resetKey={id}
         fallback={(retry, { isOffline, error }) => (
-          <AuditEventLoadError retry={retry} isOffline={isOffline} error={error} />
+          <AuditEventLoadError eventId={id} retry={retry} isOffline={isOffline} error={error} />
         )}
       >
         {/* While the flag is unanswered the page draws itself in a loading scope and reads nothing. */}

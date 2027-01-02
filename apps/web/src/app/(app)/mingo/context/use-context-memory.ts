@@ -20,6 +20,7 @@
 import type { ChatContextItem } from '@flamingo-stack/openframe-frontend-core/components/chat';
 import { useCallback, useMemo } from 'react';
 import { useWindowsMdmProfilesGate } from '@/app/(app)/monitoring/profiles/use-windows-mdm-profiles-gate';
+import { useAuditLogGate } from '@/app/hooks/use-audit-log-gate';
 import { useMingoContextStore } from '../stores/mingo-context-store';
 import { isContextKindAvailable } from './context-types';
 
@@ -36,20 +37,23 @@ export function useMingoContextMemory(): MingoContextMemory {
   const removeView = useMingoContextStore(s => s.removeView);
   const openViewPending = useMingoContextStore(s => s.openViewPending);
   const profilesGate = useWindowsMdmProfilesGate();
+  const auditGate = useAuditLogGate();
 
   // Memoized for its identity, not for speed: `items` below is memoized on it for the lib's strip.
   const views = useMemo(() => (openView ? [openView, ...recentViews] : recentViews), [openView, recentViews]);
-  // Until the profiles flag answers, a memory that holds a profile is drawn in its loading form: listing the rest
-  // first would add the profile a moment later and shift the strip.
-  const flagPending = profilesGate === 'loading' && views.some(view => !isContextKindAvailable(view.type, false));
-  const items = useMemo<ChatContextItem[]>(
-    () => (flagPending ? [] : views.filter(view => isContextKindAvailable(view.type, profilesGate === 'on'))),
-    [flagPending, views, profilesGate],
-  );
-  const pending = openViewPending || flagPending;
+  // Until its flag answers, a memory that holds a profile or an audit event is drawn in its loading form: listing the
+  // rest first would add that one a moment later and shift the strip.
+  const items = useMemo<ChatContextItem[] | null>(() => {
+    const now = { windowsMdmProfiles: profilesGate === 'on', auditLog: auditGate === 'on' };
+    const possible = { windowsMdmProfiles: profilesGate !== 'off', auditLog: auditGate !== 'off' };
+    const available = views.filter(view => isContextKindAvailable(view.type, now));
+    const kept = views.filter(view => isContextKindAvailable(view.type, possible));
+    return kept.length > available.length ? null : available;
+  }, [views, profilesGate, auditGate]);
+  const pending = openViewPending || items === null;
 
   // The store keys on `type:id`, which is exactly what the lib's row hands back.
   const onRemove = useCallback((item: ChatContextItem) => removeView(item), [removeView]);
 
-  return useMemo(() => ({ items, onRemove, pending }), [items, onRemove, pending]);
+  return useMemo(() => ({ items: items ?? [], onRemove, pending }), [items, onRemove, pending]);
 }

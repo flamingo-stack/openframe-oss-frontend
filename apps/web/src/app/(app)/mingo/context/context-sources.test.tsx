@@ -8,21 +8,27 @@ import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFeatureFlagsStore } from '@/stores/feature-flags-store';
-import { MINGO_CONTEXT_ENTITY_TYPES, useMingoContextEntityTypes } from './context-sources';
-import { MDM_PROFILE_CONTEXT_KIND } from './context-types';
+import { MINGO_CONTEXT_ENTITY_TYPES, useMingoContextEntityTypes, useMingoViewEntityTypes } from './context-sources';
+import { AUDIT_EVENT_CONTEXT_KIND, MDM_PROFILE_CONTEXT_KIND } from './context-types';
 
 const role = vi.hoisted(() => ({ gate: 'allowed' as 'loading' | 'allowed' | 'denied' }));
-vi.mock('@/app/hooks/use-permission-gate', () => ({ useAdminRoleGate: () => role.gate }));
+vi.mock('@/app/hooks/use-permission-gate', async () => ({
+  ...(await import('@/app/hooks/permission-gate.fixtures')).rolesOff(),
+  useAdminRoleGate: () => role.gate,
+}));
 
 let container: HTMLDivElement;
 let root: Root;
 let latest: ChatContextEntityType[] | null = null;
+let latestView: readonly ChatContextEntityType[] | null = null;
 
 function Probe() {
   const types = useMingoContextEntityTypes();
+  const viewTypes = useMingoViewEntityTypes();
   // Recorded after the commit, never during render (react-hooks/globals).
   useEffect(() => {
     latest = types;
+    latestView = viewTypes;
   });
   return null;
 }
@@ -55,6 +61,7 @@ describe('useMingoContextEntityTypes', () => {
     act(() => root.unmount());
     container.remove();
     latest = null;
+    latestView = null;
     window.__ENV = { NODE_ENV: 'test' };
   });
 
@@ -105,6 +112,22 @@ describe('useMingoContextEntityTypes', () => {
 
     act(() => useFeatureFlagsStore.getState().setFlags([{ name: 'windows-mdm-profiles', enabled: false }]));
     expect(kinds()).not.toContain(MDM_PROFILE_CONTEXT_KIND);
+  });
+
+  it("names an audit event as a page's record while the audit log is on, and never offers one in the picker", () => {
+    const viewKinds = () => latestView?.map(t => t.type) ?? [];
+    window.__ENV = { NODE_ENV: 'test', NEXT_PUBLIC_APP_MODE: 'saas-tenant' } as typeof window.__ENV;
+    act(() => root.render(<Probe />));
+    expect(viewKinds()).not.toContain(AUDIT_EVENT_CONTEXT_KIND);
+
+    act(() =>
+      useFeatureFlagsStore.getState().setFlags([
+        { name: 'audit-log', enabled: true },
+        { name: 'data-table-grid', enabled: true },
+      ]),
+    );
+    expect(viewKinds()).toEqual([...kinds(), AUDIT_EVENT_CONTEXT_KIND]);
+    expect(kinds()).not.toContain(AUDIT_EVENT_CONTEXT_KIND);
   });
 
   it('drops Policy and Query for a role the Fleet proxy refuses, and only those', () => {
