@@ -12,9 +12,10 @@ import { graphql, useFragment } from 'react-relay';
 import type { articleDetailSummary_article$key } from '@/__generated__/articleDetailSummary_article.graphql';
 import { DeletedUserAvatar } from '@/app/components/shared/deleted-user';
 import { InfoCell } from '@/app/components/shared/info-cell';
-import { toUserSummary, type UserSummary } from '@/graphql/users/user-summary-fields';
+import { toUserSummary } from '@/graphql/users/user-summary-fields';
 import { formatDate } from '@/lib/format-date';
 import { ARTICLE_STATUS_VARIANT, toArticleStatus } from '../shared/article-status';
+import { ArticleDetailUpdatedLabel } from './article-detail-updated-label';
 
 const articleDetailSummaryFragment = graphql`
   fragment articleDetailSummary_article on KnowledgeBaseItem {
@@ -65,30 +66,6 @@ function AuthorCell({ avatar, name }: { avatar: ReactNode; name: ReactNode }) {
 }
 
 /**
- * The line under the date: who edited the article last, or only "Updated" when that is nobody but its writer, or
- * somebody without an account (an AI agent). Inline elements: it is a cell's label.
- */
-function UpdatedLabel({ editor }: { editor: UserSummary | null }) {
-  if (!editor) return 'Updated';
-  if (!editor.deleted) {
-    return (
-      <TruncateText as="span" variant="h6" tone="secondary">
-        {`Edited by ${editor.name}`}
-      </TruncateText>
-    );
-  }
-  return (
-    <span className="flex min-w-0 items-center gap-[var(--spacing-system-xxs)]">
-      <span className="shrink-0">Edited by</span>
-      <DeletedUserAvatar size="sm" className="h-[1lh] w-[1lh]" />
-      <TruncateText as="span" variant="h6" className="text-ods-error">
-        {editor.name}
-      </TruncateText>
-    </span>
-  );
-}
-
-/**
  * Who wrote the article, who edited it last and when, and whether it is live. Before the article answers (a loading
  * scope, or no article yet) the card renders itself in a scope: a bar for every value and for the line under the date,
  * which names the editor, the other labels for real, and the avatar's own shape.
@@ -132,7 +109,7 @@ export function ArticleDetailSummary({ article }: { article: articleDetailSummar
         updated={
           <InfoCell
             className={CELL_CLASSES}
-            label={<UpdatedLabel editor={editor} />}
+            label={<ArticleDetailUpdatedLabel editor={editor} />}
             labelSkeletonWidth="w-32"
             value={data ? formatDate(data.updatedAt ?? data.createdAt) : null}
             skeletonWidth="w-24"
