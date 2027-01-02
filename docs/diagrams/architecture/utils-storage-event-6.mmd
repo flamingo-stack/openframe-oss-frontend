@@ -1,4 +1,0 @@
-flowchart LR
-    External["Untyped event input"] --> Boundary["Runtime validation"]
-    Boundary -->|"valid"| Safe["Normalized detail"]
-    Boundary -->|"invalid"| Ignore["null and no exception"]

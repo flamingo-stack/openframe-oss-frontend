@@ -1,8 +1,0 @@
-flowchart LR
-    Component["React component"] --> Hook["useApiParams hook"]
-    Hook --> Schema["Manual parameter schema"]
-    Hook --> Parser["Schema parser and URL serializer"]
-    Hook --> Navigation["Navigation adapter"]
-    Navigation --> Browser["Browser query string"]
-    Hook --> Request["REST request construction"]
-    Request --> Api["REST API"]

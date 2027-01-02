@@ -1,7 +1,0 @@
-stateDiagram-v2
-    [*] --> idle
-    idle --> thinking: "sendMessage called"
-    thinking --> streaming: "first stream output"
-    thinking --> idle: "request finishes without output"
-    streaming --> idle: "turn completes or stops"
-    idle --> idle: "no in-flight turn"
