@@ -1,6 +1,6 @@
 name: Cleanup
 
-# 1) Deletes Branches with no activity for 60 days
+# 1) Deletes Branches with no activity for 60 days (test change, never merged)
 
 # =============================================================================
 # WORKFLOW CONFIGURATION
