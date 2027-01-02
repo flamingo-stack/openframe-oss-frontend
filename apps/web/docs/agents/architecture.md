@@ -26,7 +26,7 @@
 | Date Utils | date-fns | 4.1 |
 | Icons | `@flamingo-stack/openframe-frontend-core/components/icons-v2` (no `lucide-react` — not a dependency; `import/no-extraneous-dependencies` rejects it) | — |
 | Runtime Env | next-runtime-env | 3.3 |
-| Linting | ESLint + `@flamingo-stack/openframe-frontend-core/eslint-config` | 9.39 |
+| Linting | Oxlint + `@flamingo-stack/openframe-frontend-core/oxlint-config` | 1.100 |
 | Formatting | Prettier + the shared preset (Tailwind class sorting) | 3.9 |
 | Git Hooks | Husky | 9.1 |
 

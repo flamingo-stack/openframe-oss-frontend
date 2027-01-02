@@ -1,3 +1,5 @@
+/* oxlint-disable openframe/no-graphql-folder -- Older than the rule. The folder is frozen: this module leaves it when
+ * its operations move to the files that read them. */
 import { commitMutation, graphql } from 'react-relay';
 import type { IEnvironment, RecordSourceSelectorProxy } from 'relay-runtime';
 import type { markNotificationReadMutation as MarkReadMutationType } from '@/__generated__/markNotificationReadMutation.graphql';

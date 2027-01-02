@@ -1,3 +1,5 @@
+/* oxlint-disable openframe/no-graphql-folder -- Older than the rule. The folder is frozen: this module leaves it when
+ * its operations move to the files that read them. */
 import { fetchQuery, graphql } from 'react-relay';
 import { commitLocalUpdate, type IEnvironment } from 'relay-runtime';
 import type { entityUnreadCountsInsightQuery as EntityUnreadCountsInsightQueryType } from '@/__generated__/entityUnreadCountsInsightQuery.graphql';

@@ -1,3 +1,5 @@
+/* oxlint-disable openframe/no-graphql-folder -- Older than the rule. The folder is frozen: this module leaves it when
+ * its operations move to the files that read them. */
 import type { TimeTrackerEntry, TimeTrackerStatus } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { endOfDay, startOfDay } from 'date-fns';
 import { ConnectionHandler, type RecordSourceSelectorProxy } from 'relay-runtime';

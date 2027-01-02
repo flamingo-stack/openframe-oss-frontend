@@ -1,3 +1,5 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
 /**
  * Typed access to the native shells' bridges. Each shell exposes its own:
  * `window.Capacitor.Plugins` on mobile (openframe-mobile IS Capacitor; this web

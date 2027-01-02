@@ -1,3 +1,5 @@
+/* oxlint-disable openframe/no-graphql-folder -- Older than the rule. The folder is frozen: this module leaves it when
+ * its operations move to the files that read them. */
 import type { DeviceFilters, TagFilterOption } from '@flamingo-stack/openframe-frontend-core/components/features';
 import { graphql, readInlineData } from 'react-relay';
 import type { deviceFacetsFields_filters$key } from '@/__generated__/deviceFacetsFields_filters.graphql';

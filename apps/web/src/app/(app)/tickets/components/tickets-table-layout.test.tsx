@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 /**
  * The ticket tables in their two layouts: the /tickets list and its archive (`TicketsTable`), the table body they
  * share with other screens (`TicketTableBody`) and the shared ticket columns.

@@ -1,9 +1,13 @@
+/* oxlint-disable max-lines -- Over 300 lines since before the limit (2026-11-23). Split it by responsibility when you
+ * work on it, and never let it grow. */
+/* oxlint-disable max-lines-per-function -- Over 150 lines in one function since before the limit (2026-11-23). Split
+ * it by responsibility when you work on it, and never let it grow. */
 'use client';
 
 import { useLocalStorage, useToast } from '@flamingo-stack/openframe-frontend-core/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { getLandingPath } from '@/lib/app-mode';
 import { authApiClient, getRecaptchaCheckedFailureMessage } from '@/lib/auth-api-client';
 import { MOBILE_AUTH_ERROR } from '@/lib/mobile-auth-return';
@@ -114,14 +118,8 @@ export function useAuth() {
   const [hasDiscoveredTenants, setHasDiscoveredTenants] = useLocalStorage('auth:hasDiscoveredTenants', false);
 
   const [isLoading, setIsLoading] = useState(false);
-  const [isInitialized, setIsInitialized] = useState(false);
   /** The address of the most recent discovery request, so a stale response cannot overwrite it. */
   const latestDiscovery = useRef<string | null>(null);
-
-  // Track when localStorage hooks are initialized
-  useEffect(() => {
-    setIsInitialized(true);
-  }, []);
 
   const discoverTenants = async (userEmail: string): Promise<TenantDiscoveryResponse | null> => {
     setIsLoading(true);
@@ -435,7 +433,6 @@ export function useAuth() {
     tenantInfo,
     hasDiscoveredTenants,
     isLoading,
-    isInitialized,
     discoverTenants,
     registerOrganization,
     loginWithSso,

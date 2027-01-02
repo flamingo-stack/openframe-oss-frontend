@@ -1,3 +1,5 @@
+/* oxlint-disable no-unsafe-optional-chaining -- `(value?.field as Type).other` throws when `value` is missing, and in
+ * a test that is the failure it should be. */
 /**
  * What Mingo hands the lib's chat engine besides its transport and history: the link a dialog is copied as, Compact
  * behind its flag, the faces of history rows, the slash-command catalog a card's Display runs, and the engine's own

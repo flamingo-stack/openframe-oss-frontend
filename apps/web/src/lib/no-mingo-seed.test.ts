@@ -1,3 +1,5 @@
+/* oxlint-disable no-new-func -- The test runs the script the root layout puts into <head> the way a browser does. The
+ * source is our own constant. */
 /** The chat's room before paint: `<html>` is marked only for the stored user, and only when their last answer had no Mingo. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';

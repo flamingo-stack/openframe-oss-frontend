@@ -45,7 +45,7 @@ Feature flags are **not** env vars — they are server-loaded via GraphQL (`CLAU
 | Command | Purpose |
 |---------|---------|
 | `npm run type-check` | TypeScript validation |
-| `npm run lint` | ESLint (fast pass) |
+| `npm run lint` | Oxlint |
 | `npm run format` | Prettier formatting check |
 | `npm run build` | Production build verification |
 
@@ -85,8 +85,8 @@ npm run core:unlink   # back to the pinned version
 npm run lint:fix          # Auto-fix most issues
 npm run format:fix        # Fix formatting
 ```
-An `// eslint-disable` comment will not silence anything — `noInlineConfig` is on. See
-`docs/agents/lint.md` for what to do instead.
+When a rule is wrong about a file, say so in that file, with the reason. See
+`docs/agents/lint.md` for how.
 
 **API Connection:**
 - Verify `NEXT_PUBLIC_TENANT_HOST_URL` matches backend

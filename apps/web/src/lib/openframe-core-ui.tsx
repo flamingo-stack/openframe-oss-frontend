@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-imports -- This is the client boundary of the whole UI barrel, not a caller of it. */
 'use client';
 
 // Client boundary wrapper for `@flamingo-stack/openframe-frontend-core/components/ui`.

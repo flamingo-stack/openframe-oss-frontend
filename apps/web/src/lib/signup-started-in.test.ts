@@ -1,3 +1,5 @@
+/* oxlint-disable no-new-func -- The test runs the script the root layout puts into <head> the way a browser does. The
+ * source is our own constant. */
 /**
  * The desktop app's sign-up finishes in the browser: the hand-off link says where it began, and the tab keeps that for
  * the registration while the address loses it.

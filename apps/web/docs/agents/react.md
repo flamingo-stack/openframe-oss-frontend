@@ -69,7 +69,7 @@ What it changes about how you write code here:
   today are the react-hook-form opt-outs below.
 
 **react-hook-form files are opted out, and `openframe/react-hook-form-needs-no-memo`
-(`eslint-rules/`, at `error`, autofixable) enforces it.** The library mutates `control` and proxies
+(`lint-rules/`, at `error`, autofixable) enforces it.** The library mutates `control` and proxies
 `formState`, so memoization on top of it does not re-read what it cannot see change — stale
 `watch()`, dead `reset()`
 ([discussion](https://github.com/orgs/react-hook-form/discussions/12524)) — and the compiler's own

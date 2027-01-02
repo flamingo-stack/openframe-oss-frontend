@@ -6,39 +6,30 @@
   "typescript.tsdk": "apps/web/node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
 
-  // Format on save + ESLint autofix on save, as one action. Having only
+  // Format on save + lint autofix on save, as one action. Having only
   // formatOnSave is what produced "I save, it reformats, but the warning stays"
   // in the old Biome setup: a formatter never applies linter fixes.
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   // Object form, not the deprecated array form: VS Code has warned on the array
   // shape since 1.85 and will drop it.
-  "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" },
+  "editor.codeActionsOnSave": { "source.fixAll.oxc": "explicit" },
 
-  // Import order is an ESLint rule (perfectionist/sort-imports), not a
-  // formatter concern, so `source.fixAll.eslint` above already sorts imports on
+  // Import order is a lint rule (perfectionist/sort-imports), not a
+  // formatter concern, so `source.fixAll.oxc` above already sorts imports on
   // save. Do NOT add an organize-imports action here — VS Code's own
   // `source.organizeImports` uses the TypeScript server's ordering, which
   // disagrees with the rule and the two would fight on every save.
 
-  // The editor loads eslint.config.mjs — the fast pass. The type-aware rules
-  // live in eslint.types.mjs and are deliberately not run here: they need a
-  // TypeScript program and an 8 GB heap. Run `npm run lint:types` before pushing.
-  "eslint.useFlatConfig": true,
-  // The web app's eslint config and node_modules live in apps/web, not at the
-  // workspace root the editor opens.
-  "eslint.workingDirectories": [{ "directory": "apps/web", "changeProcessCWD": true }],
-  "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"],
-  "eslint.problems.shortenToSingleLine": true,
-
-  // Off, and load-bearing: with `eslint.format.enable` on (it is on in at least
-  // one machine's user settings here) the ESLint extension registers itself as a
-  // document formatter, and then "Format Document" runs `eslint --fix` instead of
-  // Prettier. In this repo that formats NOTHING — the shared config spreads
-  // eslint-config-prettier last, which turns every stylistic rule off by design.
-  // The result looks exactly like format-on-save being broken. Fixes still run,
-  // via `source.fixAll.eslint` above; only the formatter role is taken away.
-  "eslint.format.enable": false,
+  // The extension finds apps/web/oxlint.config.mts, the config `npm run lint` runs, by
+  // itself: it looks for a config beside the file. Leave `oxc.configPath` unset, it
+  // switches that off. Only the binary is stated, because node_modules is in apps/web
+  // and not at the workspace root the editor opens. The rules that need types
+  // (`npm run lint:types`) still have a backlog and are not in that config.
+  "oxc.path.oxlint": "apps/web/node_modules/.bin/oxlint",
+  // Gone (2026-12-31), like Biome below: a globally installed extension must not
+  // lint this workspace against a config that no longer exists.
+  "eslint.enable": false,
 
   // Biome is gone (2026-09-01). Left explicitly off so a globally installed
   // Biome extension does not keep formatting this workspace against a config
