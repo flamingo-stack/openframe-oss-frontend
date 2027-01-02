@@ -32,6 +32,7 @@ vi.mock('react-relay', async importOriginal => {
 import { ArticleDetailSummary } from './article-detail-summary';
 
 const ARTICLE_ID = 'article-1';
+const LONG_NAME = 'Maximiliana-Alexandra Featherstonehaugh-Cholmondeley';
 
 const person = (firstName: string, status: string = UserStatus.ACTIVE) => ({
   __typename: 'User',
@@ -88,7 +89,7 @@ function render(people: object | null) {
 const text = () => container.textContent ?? '';
 const labels = () => [...container.querySelectorAll('p')].map(label => label.textContent);
 const redTexts = () => [...container.querySelectorAll('.text-ods-error')].map(red => red.textContent).filter(Boolean);
-const deletedIcons = () => container.querySelectorAll('[aria-label="Deleted user"]').length;
+const redDeletedIcons = () => container.querySelectorAll('[aria-label="Deleted user"] svg.text-ods-error').length;
 
 beforeEach(() => {
   environment = new Environment({
@@ -103,6 +104,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.restoreAllMocks();
 });
 
 describe("the people on an article's card", () => {
@@ -145,14 +147,31 @@ describe("the people on an article's card", () => {
     render({ createdBy: 'alice', createdByUser: person('Alice', UserStatus.DELETED), ...byBob });
 
     expect(redTexts()).toEqual(['Alice Smith']);
-    expect(deletedIcons()).toBe(1);
+    expect(redDeletedIcons()).toBe(1);
   });
 
   it('draws a deleted editor in red, with the same icon', () => {
     render({ ...ALICE, lastModifiedBy: 'bob', lastModifiedByUser: person('Bob', UserStatus.DELETED) });
 
     expect(redTexts()).toEqual(['Bob Smith']);
-    expect(deletedIcons()).toBe(1);
+    expect(redDeletedIcons()).toBe(1);
+  });
+
+  it.each([
+    ['an editor', UserStatus.ACTIVE, `Edited by ${LONG_NAME} Smith`],
+    ['a deleted editor', UserStatus.DELETED, `${LONG_NAME} Smith`],
+  ])('cuts a long name of %s to one line, and shows all of it on hover', async (_case, status, shown) => {
+    // The test's page has no layout: every text is wider than its cell.
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    render({ ...ALICE, lastModifiedBy: 'long', lastModifiedByUser: person(LONG_NAME, status) });
+
+    const name = [...container.querySelectorAll('span.truncate')].find(cut => cut.textContent === shown);
+    expect(name).toBeDefined();
+    // The tooltip listens on the element around the text.
+    await act(async () => name?.parentElement?.dispatchEvent(new MouseEvent('mouseenter')));
+
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe(shown);
   });
 
   it('claims nobody while the article loads', () => {
